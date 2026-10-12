@@ -12,7 +12,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
-- **Git:** 1 commit (`f42b37b` Proyecto inicial). Sin remoto.
+- **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
 - **Código hecho:**
   - `src/main/db.ts`: pool de `pg`.
   - `src/main/sesion.ts`: sesión con rol `usuario`/`admin`.
@@ -35,11 +35,16 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - [ ] Instalar el 0.2.0 en la PC de escritorio.
 - [ ] Mostrar el prototipo al ingeniero y aclarar las preguntas abiertas (offline, estados, numeración, etc.).
 - [ ] Tarea 2: pasar multi-PC al proyecto real (tickets en `public`, migraciones, borrar esquema `prueba`).
-- [ ] Subir el repo a un remoto privado (GitHub) para tener todo en cualquier PC.
+- [x] Repo subido a GitHub (privado): `Christopher-Armas/HelpDesk-FAE`.
+- [ ] Invitar a la compañera (y al ingeniero si quiere) en Settings → Collaborators.
 
 ---
 
 ## Historial
+
+### 2026-10-12 — Subido a GitHub
+- Repo privado `Christopher-Armas/HelpDesk-FAE`. Push de `main` con 2 commits: proyecto inicial + bitácora/cronograma/arreglo de cédula.
+- En otra PC: `git clone https://github.com/Christopher-Armas/HelpDesk-FAE.git`, copiar `config.example.json` como `config.json`, `npm install`.
 
 ### 2026-10-12 — Cronograma
 - Se creó `CRONOGRAMA.md`. Trabajo en pareja con demo al ingeniero cada viernes.
