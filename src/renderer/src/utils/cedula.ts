@@ -4,7 +4,7 @@ export function validarCedula(cedula: string): boolean {
 
   const provincia = Number(cedula.slice(0, 2))
   if (provincia < 1 || provincia > 24) return false
-  if (Number(cedula[2]) >= 6) return false
+  // No se limita el tercer dígito: Guayas ya emite cédulas 096…
 
   let suma = 0
   for (let i = 0; i < 9; i++) {
