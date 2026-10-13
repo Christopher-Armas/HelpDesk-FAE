@@ -26,7 +26,11 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - [ ] Reemplazar `App.tsx` de plantilla por el router con rutas protegidas por rol.
 - [ ] Handlers IPC en `src/main/ipc/` y servicios en `renderer/src/services/`.
 - [x] `validarCedula`: se quitó la regla del tercer dígito < 6, que rechazaba 3 cédulas reales `096…`.
-- [ ] Correr `npm install` y luego `npm run typecheck` (no se pudo verificar porque falta `node_modules`).
+- [x] `npm run typecheck` pasa y `npm run lint` da 0 errores (PC de la oficina, 2026-10-13).
+- [x] Tablas de la semana 1 creadas y probadas en el esquema `prueba2` (`pruebas/db/prueba2.sql`).
+- [x] Prueba de red 2 (`pruebas/HelpDesk_Prueba2`) funcionando en esta PC: `npm test` 5 de 5.
+- [x] Prueba 2 en 2 PCs de la oficina: la laptop por Wi-Fi se conecta sola (búsqueda automática); los tickets y estados llegan en vivo.
+- [ ] Revisar `prueba2` con el ingeniero (estados, campos del ticket) y luego pasarlo a `public` como migración `001_...sql`.
 - [ ] Revisar a mano 9 teléfonos raros del escalafón (ORD. 181, 1061, 1103, 1294, 2586, 3639, 4739, 6377, 7838).
 - [x] Prototipo multi-PC: base lista y pruebas automáticas pasan.
 - [x] Probado con 2 ventanas en la misma PC: el ticket aparece en ambas.
@@ -41,6 +45,76 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 ---
 
 ## Historial
+
+### 2026-10-13 — Pruebas separadas del proyecto
+- Todo lo de pruebas va en la carpeta aislada **`pruebas/`** (`pruebas/HelpDesk_Prueba2/` y `pruebas/db/`). No se mezcla con el proyecto que se presenta a la empresa (`src/`, `db/`).
+- Los archivos de `pruebas/` se subieron sin comentarios ni líneas en blanco, a pedido del usuario. Después de limpiarlos: `npm test` 6 de 6, y los 2 scripts SQL corren.
+- Quedan fuera de git: `config.json`, `config-incluida.json` (claves), `node_modules` y `dist` (el `.exe`).
+
+### 2026-10-13 — PC de la oficina conectada a GitHub + esquema `prueba2`
+- PC de la oficina (`192.168.0.246`): `gh auth login`, remoto `origin` agregado y `main` sigue a `origin/main`. Está al día.
+- En `D:` solo queda el proyecto `D:\HelpDesk_TI`. Las copias auxiliares (`HelpDesk`, `HelpDesk_TI_subir`) se movieron a `D:\viejos`.
+- En esta PC no están el prototipo `HelpDesk_Prueba`, el esquema `prueba`, el usuario `helpdesk_app` ni `HelpDesk.backup`. Se hicieron en la otra PC.
+- `npm run typecheck` pasa. `npm run lint`: 0 errores y 18 avisos de fin de línea (CRLF).
+- Se creó el esquema **`prueba2`** en la base `HelpDesk` para diseñar las tablas nuevas sin tocar `public`. Para quitarlo: `DROP SCHEMA prueba2 CASCADE;`
+- `pruebas/db/prueba2.sql` (en una transacción) crea:
+  - `migraciones`, con `001_tablas_iniciales` registrada.
+  - `estados`: PENDIENTE, EN ATENCIÓN, SOLUCIONADO, ANULADO.
+  - `tecnicos`.
+  - `tickets`: id identity, que se muestra como 001; `timestamptz`; FK a `public.personal`.
+- Reglas comprobadas con inserts de prueba (luego revertidos, id reiniciado a 1):
+  - Rechaza la descripción vacía y las cédulas que no están en `personal`.
+  - ANULADO exige motivo. SOLUCIONADO exige técnico y solución.
+  - `prueba2.tickets` queda vacía.
+- **Prueba de red 2**:
+  - `pruebas/db/prueba2_red.sql`:
+    - Crea el usuario `helpdesk_app` si no existe. Si ya existe, como en la otra PC, conserva su clave.
+    - Permisos: SELECT, INSERT y UPDATE en tickets; sin DELETE. De `personal` solo ve cédula, nombres, grado y reparto, sin teléfono.
+    - Triggers: `actualizado_en` y aviso `pg_notify('prueba2_tickets')`. Agrega un técnico de prueba y registra la migración `002_red_y_avisos`.
+  - App `pruebas/HelpDesk_Prueba2/`, en Electron + `pg` con JS plano:
+    - Registro por cédula con datos bloqueados y confirmación.
+    - Lista en vivo y acciones Atender, Solucionar y Anular con motivo. Ctrl+N abre otra ventana.
+    - Botón **Servidor…** para cambiar la IP.
+    - `config.json` va junto al proyecto o junto al `.exe` portable; no se sube a git.
+  - `npm test`: 5 de 5 pasan.
+    - 50 tickets a la vez sin números repetidos.
+    - El aviso llega a otra conexión.
+    - Atender → solucionar, y después ya no se puede anular.
+    - Anular exige motivo.
+    - `helpdesk_app` no puede borrar ni ver teléfonos.
+    - Al final borra sus tickets y reinicia la numeración.
+  - npm 11 bloquea los scripts de instalación: se aprobó `electron` (`allowScripts` en `package.json`).
+  - `eslint.config.mjs` ignora `pruebas/`.
+  - Simplificada a pedido del usuario: solo **Problema** + **Registrar ticket** + lista con la PC de origen. Usa la tabla `prueba2.red_prueba`, sin cédula; aviso por el canal `prueba2_red`. `npm test`: 4 de 4.
+  - `.exe` portable: `pruebas\HelpDesk_Prueba2\dist\Para la otra PC\`, junto con su `config.json` (host `192.168.0.246`).
+  - Servidor (PC de la oficina, `192.168.0.246`):
+    - `listen_addresses = '*'` (ya estaba).
+    - `pg_hba.conf`: `host HelpDesk helpdesk_app 192.168.0.0/24 scram-sha-256`. Respaldo en `pg_hba.conf.antes_prueba2`.
+    - Regla de firewall "PostgreSQL HelpDesk Prueba2 (red oficina)": TCP 5432, solo desde `192.168.0.0/24`.
+    - Probada la conexión por la IP de red: OK.
+  - **Simular 2 PCs en una:** `pruebas\HelpDesk_Prueba2\Abrir 2 PCs.bat` abre 2 procesos separados.
+    - PC-1 por `127.0.0.1`; PC-2 por `192.168.0.246`, la IP de red.
+    - Cada uno en media pantalla. Opciones: `--equipo`, `--servidor` y `--lado`.
+    - Verificado en `pg_stat_activity`: hay 2 conexiones `LISTEN`, una desde cada dirección.
+    - El usuario registró un ticket desde cada "PC" y cada uno llegó a la otra.
+  - Corregido: `renderer.js` volvía a declarar `api`, que ya expone el preload. La pantalla no arrancaba y se quedaba en "Conectando…".
+  - **Estados** en `red_prueba`: PENDIENTE → EN PROCESO → ARCHIVADO.
+    - También se puede archivar directo desde PENDIENTE. No se retrocede.
+    - `helpdesk_app` solo puede cambiar la columna `estado`.
+    - El aviso también sale al cambiar de estado.
+    - En pantalla: etiqueta de color, botones y filtros con contador.
+    - `npm test`: 5 de 5.
+  - Laptop por Wi-Fi (`192.168.0.248`): `Test-NetConnection 192.168.0.246 -Port 5432` da True, pero la app no conectaba. En el log no había ningún intento de login. Causa probable: `config.json` no estaba junto al `.exe`.
+  - **Búsqueda automática** (`src/buscar.js`):
+    - Orden de búsqueda: primero la última IP, luego `127.0.0.1`, luego las redes /24 de la PC (las reales primero), con 64 a la vez y 500 ms por intento.
+    - Valida cada candidato entrando con las credenciales y comprobando que exista `prueba2.red_prueba`.
+    - Se lanza tras 2 fallos seguidos, cada ~30 s si no aparece el servidor, o con el botón **Buscar servidor**. Guarda la IP encontrada.
+    - El `.exe` lleva `src/config-incluida.json` (credenciales sin IP; está en `.gitignore`). Ya no necesita `config.json` al lado.
+    - El motivo del error se ve escrito bajo la cabecera.
+    - Probado: el `.exe` solo, con IP falsa `192.168.0.250`, encontró el servidor y se conectó. `npm test`: 6 de 6.
+  - **Probado en 2 PCs reales de la oficina: FUNCIONA.**
+    - La laptop por Wi-Fi (`192.168.0.248`) encontró sola el servidor `192.168.0.246` y se conectó.
+    - Registró tickets que llegaron a las otras ventanas, y el cambio de estado también.
 
 ### 2026-10-12 — Subido a GitHub
 - Repo privado `Christopher-Armas/HelpDesk-FAE`. Push de `main` con 2 commits: proyecto inicial + bitácora/cronograma/arreglo de cédula.

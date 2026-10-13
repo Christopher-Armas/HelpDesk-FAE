@@ -1,0 +1,9 @@
+{
+  "db": {
+    "host": "192.168.0.246",
+    "port": 5432,
+    "database": "HelpDesk",
+    "user": "helpdesk_app",
+    "password": "clave_de_helpdesk_app"
+  }
+}

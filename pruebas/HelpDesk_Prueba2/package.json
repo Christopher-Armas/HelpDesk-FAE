@@ -1,0 +1,36 @@
+{
+  "name": "helpdesk-prueba2",
+  "version": "0.1.0",
+  "description": "Prueba de red del HelpDesk TI con las tablas del esquema prueba2",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "ec.fae.helpdesk.prueba2",
+    "productName": "HelpDesk Prueba2",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "HelpDesk-Prueba2-${version}.exe"
+    }
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  }
+}

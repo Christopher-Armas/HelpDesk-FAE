@@ -5,3 +5,6 @@ out
 .eslintcache
 *.log*
 config.json
+
+# Configuración con clave que va dentro del .exe de la prueba 2
+config-incluida.json
