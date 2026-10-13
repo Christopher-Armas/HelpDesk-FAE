@@ -19,6 +19,28 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `utils/cedula.ts`: validación de cédula.
   - `routes/RutaProtegida.tsx`.
 - **Pantallas vacías (solo título):** Login, NuevoTicket, TablaTickets, Graficos, InformeImprimible. `App.tsx` aún es la plantilla de electron-vite.
+- **Dos PCs de trabajo:**
+  - Casa: red `192.168.1.x`. Tiene el prototipo 1 (`HelpDesk_Prueba`) y el esquema `prueba`.
+  - Oficina: `192.168.0.246`. Tiene `pruebas/HelpDesk_Prueba2` y el esquema `prueba2`.
+  - Al empezar: `git pull`. Al terminar: commit y `git push`.
+- **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
+
+### Poner en marcha `pruebas/` en otra PC (la base y las claves no viajan por git)
+1. `git pull`.
+2. Como `postgres`, en la base `HelpDesk`:
+   - `pruebas/db/prueba2.sql`
+   - `pruebas/db/prueba2_red.sql -v clave='...'`
+   - Si `helpdesk_app` ya existe, como en casa, conserva su clave.
+3. En `pruebas/HelpDesk_Prueba2`:
+   - Crear `config.json` copiando `config.example.json`, con host `127.0.0.1` y la clave de `helpdesk_app` de esa PC.
+   - Crear `src/config-incluida.json` igual, pero con host `""`. El `.exe` busca la IP en la red.
+4. Instalar y probar:
+   - `npm install`
+   - `npm install-scripts approve electron` (si npm bloquea Electron)
+   - `npm test` (usa `config.json` de la raíz como `postgres` para limpiar)
+5. `Abrir 2 PCs.bat` simula 2 PCs: la PC-2 usa la IP de red de la oficina, así que en casa hay que cambiarla.
+   - `npm run dist` genera el `.exe` portable.
+   - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
 
 ### Pendientes
 - [ ] Diseñar las tablas `usuarios` y `tickets` en `db/schema.sql`.
