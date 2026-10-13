@@ -42,6 +42,21 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    - `npm run dist` genera el `.exe` portable.
    - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
 
+### ⚠️ Para la tarde en casa (2026-10-13) — hacer primero
+1. **No usar `git pull` esta vez**, porque el historial se reescribió. En la carpeta del proyecto:
+   ```
+   git status
+   git fetch
+   git reset --hard origin/main
+   ```
+   Usar `reset --hard` solo si `git status` no muestra cambios sin subir, porque los borraría.
+2. **Corregir el nombre de git** (en casa salía "ChristxpherArmas", con x):
+   ```
+   git config --global user.name "Christopher Armas"
+   ```
+3. Si se quiere usar la prueba de red 2 en casa, seguir "Poner en marcha `pruebas/` en otra PC", más abajo.
+4. Al terminar: actualizar la bitácora, commit **sin** la línea `Co-Authored-By` de Claude, y `git push`.
+
 ### Pendientes
 - [ ] Diseñar las tablas `usuarios` y `tickets` en `db/schema.sql`.
 - [ ] Pantallas: Login, NuevoTicket, panel admin, tabla de tickets, gráficos, informe imprimible.
