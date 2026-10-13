@@ -68,6 +68,13 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Historial
 
+### 2026-10-13 — Historial de git reescrito (sin "Co-Authored-By: Claude")
+- A pedido del usuario se quitó la línea `Co-Authored-By: Claude` de todos los commits (`git filter-branch` + `push --force-with-lease`). En GitHub ahora los commits salen solo a nombre de Christopher Armas.
+- Cambiaron los códigos de los commits desde el segundo en adelante. **En la PC de casa, la primera vez no usar `git pull`:**
+  1. `git status`: revisar que no haya cambios sin subir.
+  2. `git fetch` y luego `git reset --hard origin/main`.
+- Regla desde ahora: los commits no llevan la línea `Co-Authored-By` de Claude.
+
 ### 2026-10-13 — Pruebas separadas del proyecto
 - Todo lo de pruebas va en la carpeta aislada **`pruebas/`** (`pruebas/HelpDesk_Prueba2/` y `pruebas/db/`). No se mezcla con el proyecto que se presenta a la empresa (`src/`, `db/`).
 - Los archivos de `pruebas/` se subieron sin comentarios ni líneas en blanco, a pedido del usuario. Después de limpiarlos: `npm test` 6 de 6, y los 2 scripts SQL corren.
