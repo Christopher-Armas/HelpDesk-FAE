@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registrarIpcPersonal } from './ipc/personal'
+import { registrarIpcTickets } from './ipc/tickets'
 
 function createWindow(): void {
   // Create the browser window.
@@ -50,7 +51,9 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  // Funciones que las pantallas llaman por IPC
   registrarIpcPersonal()
+  registrarIpcTickets()
 
   createWindow()
 
