@@ -29,6 +29,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - Oficina: `192.168.0.246`. Tiene `pruebas/HelpDesk_Prueba2` y el esquema `prueba2`.
   - Al empezar: `git pull`. Al terminar: commit y `git push`.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
+- **Instrucciones del asistente:** están en `pruebas/CLAUDE.md` (temporal; se retira al depurar `pruebas/`).
+  - En cada PC, la raíz necesita un `CLAUDE.md` local, que no se sube, con una sola línea: `@pruebas/CLAUDE.md`.
+  - Ese archivo de la raíz se oculta a git con la línea `/CLAUDE.md` en `.git/info/exclude`.
 
 ### Poner en marcha `pruebas/` en otra PC (la base y las claves no viajan por git)
 1. `git pull`.
