@@ -11,3 +11,8 @@
 - Los commits van solo a nombre del usuario: sin línea `Co-Authored-By`.
 - Lo de pruebas va en `pruebas/`, sin comentarios ni líneas en blanco, separado de `src/` y `db/`.
 - Este archivo es temporal: se retira al final del proyecto, cuando se depure la carpeta `pruebas/`.
+
+## Preparar en cada PC (no se sube)
+- En la raíz del proyecto crear un `CLAUDE.md` con una sola línea: `@pruebas/CLAUDE.md`.
+- Ocultarlo a git agregando la línea `/CLAUDE.md` en `.git/info/exclude`.
+- Fuera de `pruebas/` no debe aparecer la palabra Claude en el repo (ni en la bitácora ni en los commits).
