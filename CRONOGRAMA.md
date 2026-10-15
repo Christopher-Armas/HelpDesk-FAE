@@ -25,7 +25,8 @@ Cada viernes se hace una **demo corta al ingeniero** con lo que ya funciona.
 | 10 | 7 – 11 dic | **Documentación para la ESPE** (informe, anexos, firmas) | 5 | 30 |
 | | | | **47** | **282 h** |
 
-**Confirmar:** si se trabajó el viernes 9 de octubre (+6 h) y si el lunes 7 de diciembre será feriado por la Fundación de Quito (–6 h).
+**Confirmado:** el viernes 9 de octubre no se trabajó (feriado).
+**Por confirmar:** si el lunes 7 de diciembre será feriado por la Fundación de Quito (–6 h).
 
 ---
 
