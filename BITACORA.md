@@ -133,7 +133,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
 | **Incidencias** | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
 | **Modificación** | **Corregir datos mal escritos** de un ticket (descripción, categoría, teléfono, equipo). **No cambia el estado.** El cambio queda en el historial |
-| **Bajas** | ⏳ **Pendiente: preguntar al ingeniero qué espera.** La propuesta es dar de baja = **anular con motivo**, sin borrar (queda ANULADO). Si se acepta, "Anular" sale de Incidencias y pasa aquí |
+| **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Incidencias y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
 | **Reportes** | Excel y PDF (semana 6) |
 | **Administración** | Técnicos, categorías, días de espera, respaldos y usuarios. **Fase 2, solo con luz verde del ingeniero.** En la Fase 1 queda en gris |
@@ -221,7 +221,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Configuración incluida + búsqueda automática, como en la prueba 2.
 
 **Preguntar al ingeniero en la demo:**
-- **¿Qué espera de "Bajas"?** ¿Anular tickets (sin borrar), dar de baja equipos u otra cosa?
+- **Bajas:** van los tickets dados de baja. ¿Son solo los anulados (por error o duplicado), o también los archivados por tiempo? Se recomienda solo los anulados, porque los archivados se pueden reabrir.
 - ¿Qué PC será el servidor? ¿Podemos usar uno de TICs siempre encendido?
 - ¿Menú lateral o botones grandes como su sistema?
 - ¿Le parece bien el semáforo de EN ESPERA?
