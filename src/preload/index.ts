@@ -1,8 +1,13 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { Api } from './index.d'
 
-// Custom APIs for renderer
-const api = {}
+// Funciones que las pantallas pueden llamar
+const api: Api = {
+  buscarPersona: (cedula) => ipcRenderer.invoke('personal:buscar', cedula),
+  registrarTicket: (cedula, telefono, descripcion) =>
+    ipcRenderer.invoke('tickets:registrar', cedula, telefono, descripcion)
+}
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise

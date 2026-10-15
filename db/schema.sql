@@ -22,4 +22,4 @@ CREATE TABLE personal (
   grado_id    INT NOT NULL REFERENCES grados(id)
 );
 
--- Pendiente: usuarios y tickets
+-- Tickets, técnicos y estados: db/001_tickets.sql

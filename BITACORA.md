@@ -10,6 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
+  - Migraciones `db/001_tickets.sql` (`migraciones`, `estados`, `tecnicos`, `tickets`) y `db/002_telefono_ticket.sql` (teléfono obligatorio en el ticket). Aplicadas en la PC de la compañera.
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -18,7 +19,8 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `src/main/sesion.ts`: sesión con rol `usuario`/`admin`.
   - `utils/cedula.ts`: validación de cédula.
   - `routes/RutaProtegida.tsx`.
-- **Pantallas vacías (solo título):** Login, NuevoTicket, TablaTickets, Graficos, InformeImprimible. `App.tsx` aún es la plantilla de electron-vite.
+- **Menú principal:** `App.tsx` ya tiene el menú lateral (Ant Design, en español) con rutas `HashRouter` a **Registro**, **Atención**, **Consulta** y **Reportes**. Las 4 pantallas solo muestran título y descripción por ahora.
+- **Pantallas sin usar todavía:** Login (Fase 2), TablaTickets, Graficos, InformeImprimible.
 - **Dos PCs de trabajo:**
   - Casa: red `192.168.1.x`. Tiene el prototipo 1 (`HelpDesk_Prueba`) y el esquema `prueba`.
   - Oficina: `192.168.0.246`. Tiene `pruebas/HelpDesk_Prueba2` y el esquema `prueba2`.
@@ -58,10 +60,15 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 4. Al terminar: actualizar la bitácora, commit **sin** la línea `Co-Authored-By` de Claude, y `git push`.
 
 ### Pendientes
-- [ ] Diseñar las tablas `usuarios` y `tickets` en `db/schema.sql`.
+- [x] Tablas `tecnicos`, `estados` y `tickets` en `db/001_tickets.sql` (2026-10-15, PC de la compañera).
+- [ ] Aplicar `db/001_tickets.sql` y `db/002_telefono_ticket.sql` en las PCs de casa y oficina de Christopher.
 - [ ] Pantallas: Login, NuevoTicket, panel admin, tabla de tickets, gráficos, informe imprimible.
-- [ ] Reemplazar `App.tsx` de plantilla por el router con rutas protegidas por rol.
-- [ ] Handlers IPC en `src/main/ipc/` y servicios en `renderer/src/services/`.
+- [x] Reemplazar `App.tsx` de plantilla por el menú y las pantallas vacías (semana 1, compañera, 2026-10-15).
+- [ ] Rutas protegidas por rol con `RutaProtegida` (cuando exista el login, Fase 2).
+- [ ] PC de la compañera: el proyecto vino como ZIP de GitHub, sin historial de git. Christopher debe invitar a `RositaQuito` como colaboradora para clonar y hacer push.
+- [x] Pantalla Registro + IPC `personal:buscar` y `tickets:registrar` (2026-10-15).
+- [ ] Probar el registro de un ticket real en la demo y luego vaciar `tickets` si fue de prueba.
+- [ ] Handlers IPC de atención (semana 3) en `src/main/ipc/`.
 - [x] `validarCedula`: se quitó la regla del tercer dígito < 6, que rechazaba 3 cédulas reales `096…`.
 - [x] `npm run typecheck` pasa y `npm run lint` da 0 errores (PC de la oficina, 2026-10-13).
 - [x] Tablas de la semana 1 creadas y probadas en el esquema `prueba2` (`pruebas/db/prueba2.sql`).
@@ -82,6 +89,71 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 ---
 
 ## Historial
+
+### 2026-10-15 — Menú principal nuevo (PC de la compañera)
+- El menú ahora tiene: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
+  - Altas (`/altas`, pantalla inicial) → `NuevoTicket.tsx`.
+  - Modificación → `pages/admin/Modificacion.tsx` (nueva, vacía).
+  - Bajas → `pages/admin/Bajas.tsx` (nueva, vacía). Es la anulación con motivo de la semana 4.
+  - Incidencias → `Atencion.tsx`. Es la atención del técnico de la semana 3.
+- Falta confirmar con el ingeniero qué va en Modificación y en Incidencias.
+- La descripción del ticket ya no tiene límite de caracteres. El cuadro crece con el texto.
+- Verificado: `npm run typecheck` pasa, `eslint src` 0 errores.
+
+### 2026-10-15 — Teléfono obligatorio en el registro (PC de la compañera)
+- Migración `db/002_telefono_ticket.sql`, aplicada en esta PC:
+  - `tickets.telefono` es obligatorio. Acepta celular `09` + 8 dígitos o fijo `0[2-7]` + 7 dígitos.
+  - El ticket 001, que ya existía, tomó el teléfono del escalafón.
+- En el escalafón de esta PC hay 940 personas sin teléfono y 93 con un formato inválido (91 empiezan con `00`). Viene del Excel antiguo.
+- Registro:
+  - Si el escalafón tiene un teléfono válido, se muestra bloqueado.
+  - Si no lo tiene, o es inválido, el campo es obligatorio. Al guardar se completa `personal.telefono` en la misma transacción. Solo se escribe si estaba vacío o era inválido; nunca se sobrescribe uno válido.
+- Probado en una transacción revertida: se completa el escalafón y se rechaza un teléfono inválido. El contador de tickets quedó en 2.
+
+### 2026-10-15 — Pantalla Registro conectada a la base (semana 2, PC de la compañera)
+- IPC nuevo en `src/main/ipc/tickets.ts` (se registra en `main/index.ts`; se quitó el `ping` de la plantilla):
+  - `personal:buscar`: cédula → grado, nombres y reparto. No devuelve el teléfono.
+  - `tickets:registrar`: inserta en `tickets`. La base pone el número, el estado PENDIENTE y la fecha y hora. Revalida la cédula y la descripción.
+- `preload`: `window.api.buscarPersona` y `window.api.registrarTicket`, con tipos `Persona`, `TicketRegistrado` y `Api` en `preload/index.d.ts`.
+- `pages/usuario/NuevoTicket.tsx`:
+  - Cédula validada con `validarCedula` y botón Buscar (o Enter).
+  - Grado, nombres y reparto bloqueados.
+  - Descripción de hasta 1000 caracteres.
+  - Doble confirmación: casilla "Revisé que los datos…" y luego un diálogo con el resumen.
+  - Al guardar muestra "Ticket N.º 001 registrado" con la fecha y la hora.
+- Verificado: `npm run typecheck` pasa, `eslint src` 0 errores, `npm run dev` arranca.
+
+### 2026-10-15 — Tablas de tickets en `HelpDesk` (PC de la compañera)
+- Nueva migración `db/001_tickets.sql`. Es el diseño de `pruebas/db/prueba2.sql` pasado a `public`, con comentarios:
+  - `migraciones`: registra `001_tickets`.
+  - `estados`: PENDIENTE, EN ATENCIÓN, SOLUCIONADO y ANULADO.
+  - `tecnicos`: cédula opcional enlazada a `personal`, pensada para el login de la Fase 2.
+  - `tickets`: id identity (número del ticket), fechas `timestamptz`, índices por estado, cédula y fecha.
+- Se aplicó en la base `HelpDesk` de esta PC. Las reglas se probaron dentro de una transacción que se deshizo: se bloquean anular sin motivo, solucionar sin técnico, la descripción vacía y una cédula que no existe.
+- Ojo: un `ROLLBACK` no devuelve los números identity. Después de la prueba se usó `ALTER TABLE tickets ALTER COLUMN id RESTART WITH 1`, así que el primer ticket real será el 1.
+- Sigue pendiente revisar los estados y los campos con el ingeniero. Si cambian, se hace una migración `002_...sql`; la 001 no se edita.
+
+### 2026-10-15 — Base `HelpDesk` en la PC de la compañera (desde el Excel)
+- PC de la compañera: PostgreSQL **17** (no 18). Se restableció la clave del usuario `postgres`: se habilitó `trust` por un momento y luego `pg_hba.conf` volvió a quedar igual al original. Respaldo en `pg_hba.conf.antes_cambio_clave`. La clave no se anota aquí.
+- No había `HelpDesk.backup`. La base se armó así:
+  - `CREATE DATABASE "HelpDesk"` y luego `db/schema.sql`.
+  - Carga desde `Downloads\escalafon_personal_limpio.xlsx`, con un script de Node (exceljs + pg) en una transacción.
+- Verificado: 38 repartos, 24 grados, 8.113 personas, 3.470 cédulas con su 0 inicial.
+  - 7.173 personas tienen teléfono. 3 valores no válidos quedaron vacíos.
+  - Este Excel es anterior al CSV corregido del 2026-10-12, por eso los teléfonos no coinciden exactamente con los conteos de esa entrada.
+- `config.json` creado (no se sube a git).
+- Ojo: en PowerShell 5.1, `psql -c 'CREATE DATABASE "HelpDesk"'` pierde las comillas y crea `helpdesk` en minúsculas. Usar un archivo `.sql` con `-f`.
+- En esta PC también existe `helpdesk_fae`, una base de otra práctica que no se usa en el proyecto.
+
+### 2026-10-15 — Menú principal del HelpDesk (compañera, semana 1)
+- PC de la compañera: proyecto descargado como ZIP desde GitHub en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. No tiene `.git`. `npm install` OK.
+- `App.tsx`: se quitó la plantilla de electron-vite. Ahora tiene:
+  - `ConfigProvider` de Ant Design en español (`es_ES`).
+  - `HashRouter`, que funciona con `file://` en la app empaquetada.
+  - Menú lateral: Registro (`/registro`, pantalla inicial), Atención, Consulta y Reportes.
+- Pantallas nuevas vacías: `pages/admin/Atencion.tsx`, `Consulta.tsx` y `Reportes.tsx`. `pages/usuario/NuevoTicket.tsx` pasó a llamarse "Registro de ticket". Cada una anota en un comentario la semana del cronograma en la que se completa.
+- Se borraron los archivos de la plantilla: `Versions.tsx`, `base.css`, `electron.svg` y `wavy-lines.svg`. `main.css` quedó solo con los estilos del menú. El título de la ventana es "HelpDesk TI".
+- Verificado: `npm run typecheck` pasa, `npm run lint` 0 errores y 0 avisos, `electron-vite build` OK.
 
 ### 2026-10-13 — Historial de git reescrito (sin "Co-Authored-By: Claude")
 - A pedido del usuario se quitó la línea `Co-Authored-By: Claude` de todos los commits (`git filter-branch` + `push --force-with-lease`). En GitHub ahora los commits salen solo a nombre de Christopher Armas.
