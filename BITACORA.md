@@ -51,22 +51,29 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    - `npm run dist` genera el `.exe` portable.
    - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
 
-### ⚠️ Para la tarde en casa (2026-10-13) — hacer primero
-1. **No usar `git pull` esta vez**, porque el historial se reescribió. En la carpeta del proyecto:
+### ⚠️ Para la próxima vez en la PC de casa (actualizado 2026-10-15) — hacer primero
+1. **No usar `git pull`**: el historial se reescribió el 13 y el 15 de octubre. En la carpeta del proyecto:
    ```
    git status
    git fetch
    git reset --hard origin/main
    ```
-   Usar `reset --hard` solo si `git status` no muestra cambios sin subir, porque los borraría.
+   Usar `reset --hard` solo si `git status` no muestra cambios sin subir, porque los borraría. Después ya se usa `git pull` normal.
 2. **Corregir el nombre de git** (en casa salía "ChristxpherArmas", con x):
    ```
    git config --global user.name "Christopher Armas"
    ```
-3. Si se quiere usar la prueba de red 2 en casa, seguir "Poner en marcha `pruebas/` en otra PC", más abajo.
-4. Al terminar: actualizar la bitácora, hacer commit y `git push`.
+3. **Instrucciones del asistente:** en la raíz, crear un archivo local con una sola línea que apunte a las de `pruebas/`, y ocultarlo a git. Los pasos están al final de ese archivo dentro de `pruebas/`.
+4. **Base de datos de casa:** correr la migración nueva, como postgres:
+   ```
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/001_tablas_iniciales.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='...' -f db/migraciones/usuario_app.sql
+   ```
+   En casa `helpdesk_app` ya existe, así que conserva su clave. Luego `npm install` y `npm run test:db` para comprobar.
+5. Si se quiere usar la prueba de red 2 en casa, seguir "Poner en marcha `pruebas/` en otra PC", más arriba.
+6. Al terminar: actualizar la bitácora, hacer commit y `git push`.
 
-### Diseño acordado de tickets (2026-10-15) — todavía NO implementado
+### Diseño acordado de tickets (2026-10-15) — implementado en la migración 001
 Se cerró en una sesión de preguntas por rondas. Antes de programarlo se sigue revisando todo.
 
 **Decisiones:**
