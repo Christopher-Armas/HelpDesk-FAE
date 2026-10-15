@@ -272,6 +272,11 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - El usuario cambió el mensaje del dígito verificador a "No se pudo verificar, la cédula no es válida." y se actualizó la prueba.
 - Se cerró el **diseño de tickets** con una sesión de preguntas por rondas (ver "Diseño acordado de tickets" arriba). Todavía no se implementa: se sigue revisando.
 - VS Code: `.vscode/settings.json` oculta `node_modules`, `out`, `dist` y `.eslintcache` del explorador y de las búsquedas.
+- **`CRONOGRAMA.md` reescrito:**
+  - Prácticas del 5 oct al 11 dic, de 08:00 a 14:00 (6 h/día), 10 semanas y 282 h.
+  - Fase 1 completa el **13 nov**. Piloto real y Fase 2 (si hay luz verde) del 16 nov al 4 dic. Documentación de la ESPE del 7 al 11 dic.
+  - Por confirmar: si se trabajó el 9 oct y si el 7 dic es feriado.
+  - El texto del cronograma para el inge de la ESPE se dio en el chat; después se pasa a documento.
 - Se acordó el **plan de instalación** (ver la sección "Plan de instalación"): dos instaladores, el servidor con PostgreSQL por dentro, y 3 candados contra 2 servidores en la misma red.
   - Al revisarlo se encontró que `electron-builder.yml` metería `config.json` y `pruebas/` en el `.exe`. Queda como pendiente, no urgente: todavía no se genera el `.exe`.
 
