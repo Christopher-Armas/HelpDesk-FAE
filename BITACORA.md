@@ -51,7 +51,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    - `npm run dist` genera el `.exe` portable.
    - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
 
-### ⚠️ Para la próxima vez en la PC de casa (actualizado 2026-10-15) — hacer primero
+### Puesta al día de la PC de casa (hecha el 2026-10-15; queda como referencia)
 1. **No usar `git pull`**: el historial se reescribió el 13 y el 15 de octubre. En la carpeta del proyecto:
    ```
    git status
@@ -244,8 +244,9 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] **PC de Rosa:** tiene aplicadas sus tablas provisionales. Antes de correr la 001:
   1. Borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
   2. Correr `db/migraciones/001_tablas_iniciales.sql` y `usuario_app.sql`.
-- [ ] **PC de casa:** correr `001_tablas_iniciales.sql` y `usuario_app.sql`.
+- [x] **PC de casa:** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
+  - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
 - [ ] IPC de Incidencias, Bajas y Modificación sobre las tablas nuevas (semana 4), y que la app llame `archivar_vencidos()` al abrirse y cada pocos minutos.
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
@@ -282,6 +283,14 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-15 — PC de casa al día con la oficina
+- Git: `reset --hard origin/main`. Lo que había sin subir quedó en la rama local `respaldo-casa-12oct` (sistema `npm run migrar`, reemplazado por el de la oficina) y en un `stash`.
+- Nombre de git corregido a "Christopher Armas". Archivo local de instrucciones creado y oculto a git.
+- Base de casa:
+  - Se borró la tabla `migraciones` vieja (de `npm run migrar`, solo 1 fila de control) porque chocaba con la 001 nueva.
+  - Aplicadas `001_tablas_iniciales.sql` y `usuario_app.sql`.
+- Comprobado: `npm install`, `npm run typecheck`, `npm test` 10 de 10 y `npm run test:db` 11 de 11.
 
 ### 2026-10-15 — Migración 001 del diseño acordado (aplicada en la PC de la oficina)
 - `db/migraciones/001_tablas_iniciales.sql` crea estas tablas:
