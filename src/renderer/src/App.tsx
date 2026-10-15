@@ -40,7 +40,7 @@ function Principal(): React.JSX.Element {
       <Layout>
         <Header className="cabecera">
           <Typography.Title level={4} style={{ margin: 0 }}>
-            Mesa de ayuda — FAE
+            Mesa de ayuda - FAE
           </Typography.Title>
         </Header>
         <Content className="contenido">

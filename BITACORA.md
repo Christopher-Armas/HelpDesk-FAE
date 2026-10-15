@@ -290,6 +290,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ### 2026-10-15 — Menú solo con texto (PC de casa (Cris))
 - `App.tsx`: se quitaron los iconos del menú lateral. Por ahora solo texto; los iconos se dejan para el final.
+- Título de arriba: `Mesa de ayuda - FAE`, con guion corto (no se usa el guion largo — en la app).
 - Los iconos de estado del campo de cédula (✓, ✗, cargando) se mantienen porque indican el resultado de la búsqueda.
 - Es parte de `src/renderer` (área de Rosa): que haga `git pull` antes de seguir con el menú.
 
