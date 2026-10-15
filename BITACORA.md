@@ -27,10 +27,13 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Pantallas:**
   - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación. Ya guarda el ticket.
   - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
-- **Dos PCs de trabajo:**
-  - Casa: red `192.168.1.x`. Tiene el prototipo 1 (`HelpDesk_Prueba`) y el esquema `prueba`.
-  - Oficina: `192.168.0.246`. Tiene `pruebas/HelpDesk_Prueba2` y el esquema `prueba2`.
-  - Al empezar: `git pull`. Al terminar: commit y `git push`.
+- **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
+  | Nombre | Quién | Dónde | Qué tiene |
+  |---|---|---|---|
+  | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`, proyecto en `D:\HelpDesk_TI\HelpDesk_TI`. PostgreSQL 18 | Prototipo 1 (`HelpDesk_Prueba`) y esquema `prueba`. Migración 001 aplicada (2026-10-15) |
+  | **PC de la oficina** | Christopher | Oficina, `192.168.0.246` | `pruebas/HelpDesk_Prueba2` y esquema `prueba2`. Migración 001 aplicada |
+  | **PC de Rosa** | Rosa (`RositaQuito`) | Su PC, proyecto en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. PostgreSQL 17 | Pantallas (`src/renderer`). Falta pasar a la migración 001 (ver Pendientes) |
+  - Al empezar en cualquiera: `git pull`. Al terminar: commit y `git push`. Así ninguna se queda atrás.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
 - **Instrucciones del asistente:** están dentro de `pruebas/`, con cómo prepararlas en cada PC. Son temporales: se retiran al depurar `pruebas/`.
 
@@ -51,7 +54,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    - `npm run dist` genera el `.exe` portable.
    - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
 
-### Puesta al día de la PC de casa (hecha el 2026-10-15; queda como referencia)
+### Puesta al día de la PC de casa (Cris) (hecha el 2026-10-15; queda como referencia)
 1. **No usar `git pull`**: el historial se reescribió el 13 y el 15 de octubre. En la carpeta del proyecto:
    ```
    git status
@@ -244,7 +247,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] **PC de Rosa:** tiene aplicadas sus tablas provisionales. Antes de correr la 001:
   1. Borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
   2. Correr `db/migraciones/001_tablas_iniciales.sql` y `usuario_app.sql`.
-- [x] **PC de casa:** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
+- [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
@@ -284,7 +287,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
-### 2026-10-15 — PC de casa al día con la oficina
+### 2026-10-15 — PC de casa (Cris) al día con la oficina
 - Git: `reset --hard origin/main`. Lo que había sin subir quedó en la rama local `respaldo-casa-12oct` (sistema `npm run migrar`, reemplazado por el de la oficina) y en un `stash`.
 - Nombre de git corregido a "Christopher Armas". Archivo local de instrucciones creado y oculto a git.
 - Base de casa:
