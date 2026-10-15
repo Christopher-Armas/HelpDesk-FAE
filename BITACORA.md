@@ -244,8 +244,9 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - **Menú:** los nombres del ingeniero (Altas, Incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
 - [x] Migración 001 del diseño acordado: `db/migraciones/001_tablas_iniciales.sql` + `usuario_app.sql`, con 11 pruebas. Aplicada en la PC de la oficina (2026-10-15).
-- [ ] **PC de Rosa:** tiene aplicadas sus tablas provisionales. Antes de correr la 001:
-  1. Borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
+- [ ] **PC de Rosa (su laptop):** la próxima vez que abra el proyecto:
+  0. `git pull` primero, para bajar la unión de su rama y la migración 001 hechas en la PC de la oficina.
+  1. Sus tablas provisionales ya están aplicadas: borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
   2. Correr `db/migraciones/001_tablas_iniciales.sql` y `usuario_app.sql`.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
