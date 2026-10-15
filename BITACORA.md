@@ -32,7 +32,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   |---|---|---|---|
   | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`, proyecto en `D:\HelpDesk_TI\HelpDesk_TI`. PostgreSQL 18 | Prototipo 1 (`HelpDesk_Prueba`) y esquema `prueba`. Migración 001 aplicada (2026-10-15) |
   | **PC de la oficina** | Christopher | Oficina, `192.168.0.246` | `pruebas/HelpDesk_Prueba2` y esquema `prueba2`. Migración 001 aplicada |
-  | **PC de Rosa** | Rosa (`RositaQuito`) | Su PC, proyecto en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. PostgreSQL 17 | Pantallas (`src/renderer`). Falta pasar a la migración 001 (ver Pendientes) |
+  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. PostgreSQL 17 | Pantallas (`src/renderer`). Falta pasar a la migración 001 (ver Pendientes) |
   - Al empezar en cualquiera: `git pull`. Al terminar: commit y `git push`. Así ninguna se queda atrás.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
 - **Instrucciones del asistente:** están dentro de `pruebas/`, con cómo prepararlas en cada PC. Son temporales: se retiran al depurar `pruebas/`.
@@ -337,6 +337,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - `npm test` 10 de 10, `typecheck` OK, lint 0 errores (594 avisos de formato CRLF).
 
 ### 2026-10-15 — Rama `rosita` unida a `main`
+- En la oficina: Rosa hizo sus 2 commits en su laptop y Christopher los unió a `main` desde la PC de la oficina.
 - Merge de los 2 commits de Rosa: menú con los nombres del ingeniero, Altas con `CampoCedula` que guarda el ticket, teléfono obligatorio (`src/shared/telefono.ts` con pruebas), pantallas vacías y limpieza de la plantilla.
 - El único conflicto fue en esta bitácora; se conservó lo de los dos.
 - Sus `db/001_tickets.sql` y `002_telefono_ticket.sql` entran al repo, pero **son provisionales**: los reemplaza la migración del diseño acordado. No se aplican en las PCs de Christopher.
