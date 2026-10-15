@@ -1,4 +1,4 @@
-# Bitácora — Proyecto HelpDesk TI
+# Bitácora - Proyecto HelpDesk TI
 
 Registro de avances del proyecto. **Leer al empezar, actualizar al terminar cada sesión.**
 Las entradas nuevas van arriba en el Historial (la más reciente primero).
@@ -76,7 +76,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 5. Si se quiere usar la prueba de red 2 en casa, seguir "Poner en marcha `pruebas/` en otra PC", más arriba.
 6. Al terminar: actualizar la bitácora, hacer commit y `git push`.
 
-### Diseño acordado de tickets (2026-10-15) — implementado en la migración 001
+### Diseño acordado de tickets (2026-10-15) - implementado en la migración 001
 Se cerró en una sesión de preguntas por rondas. Antes de programarlo se sigue revisando todo.
 
 **Decisiones:**
@@ -106,7 +106,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 | → SOLUCIONADO | técnico, falla encontrada y solución |
 | → ANULADO | motivo. Es solo para tickets equivocados o duplicados, **no** por tiempo |
 | EN ESPERA → ARCHIVADO | automático al vencer el plazo |
-| ARCHIVADO → EN PROCESO | reabrir cuando llega el repuesto (aunque pasen 1–3 meses), con el **mismo número** |
+| ARCHIVADO → EN PROCESO | reabrir cuando llega el repuesto (aunque pasen 1-3 meses), con el **mismo número** |
 
 - **Plazo de espera:** 7 días calendario desde que entra a EN ESPERA. Configurable en la tabla `configuracion` (`dias_espera`).
 - **Archivado automático:** una función de la base que no hace daño si se llama varias veces. Cada app conectada la llama al abrirse y cada pocos minutos. Si todas las PCs estaban apagadas, se archiva apenas alguien abra la app, con la fecha real del vencimiento.
@@ -131,7 +131,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 2. Escribir pruebas automáticas de cada regla.
 3. Convertirlo en `db/migraciones/001_tablas_iniciales.sql` para presentarlo.
 
-**Idea para sumar al diseño:** un **semáforo** en EN ESPERA: 🟢 días 1–4, 🟡 días 5–6, 🔴 vencido. Viene del sistema del ingeniero.
+**Idea para sumar al diseño:** un **semáforo** en EN ESPERA: 🟢 días 1-4, 🟡 días 5-6, 🔴 vencido. Viene del sistema del ingeniero.
 
 **Teléfono de contacto (acordado 2026-10-15, idea de Rosa):**
 - **Obligatorio en cada ticket**: celular `09` + 8 dígitos, o fijo `0X` + 7 dígitos. Sirve para llamar a la persona, por ejemplo cuando llega el repuesto.
@@ -161,8 +161,8 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 | Poner en espera | motivo; si el equipo se queda en TICs | EN ESPERA |
 | Solucionar | falla encontrada y solución | SOLUCIONADO |
 | Anular (error o duplicado) | motivo | ANULADO |
-| Reabrir (llegó el repuesto) | — | EN PROCESO |
-| Equipo devuelto | — | quita el aviso; el ticket sigue ARCHIVADO |
+| Reabrir (llegó el repuesto) | - | EN PROCESO |
+| Equipo devuelto | - | quita el aviso; el ticket sigue ARCHIVADO |
 
 ### Tareas para la compañera (pantallas, `src/renderer/`)
 **Reparto del código para no pisarse:**
@@ -288,13 +288,17 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
-### 2026-10-15 — Menú solo con texto (PC de casa (Cris))
+### 2026-10-15 - Sin guiones largos en el proyecto (PC de casa (Cris))
+- Se cambiaron todos los guiones largos y medios por el guion corto (-): título de la app, título de la ventana de la prueba 2, bitácora, cronograma e instrucciones de `pruebas/`.
+- Regla nueva en las instrucciones de `pruebas/`: siempre guion corto.
+
+### 2026-10-15 - Menú solo con texto (PC de casa (Cris))
 - `App.tsx`: se quitaron los iconos del menú lateral. Por ahora solo texto; los iconos se dejan para el final.
 - Título de arriba: `Mesa de ayuda - FAE`, con guion corto (en la app no se usa el guion largo).
 - Los iconos de estado del campo de cédula (✓, ✗, cargando) se mantienen porque indican el resultado de la búsqueda.
 - Es parte de `src/renderer` (área de Rosa): que haga `git pull` antes de seguir con el menú.
 
-### 2026-10-15 — PC de casa (Cris) al día con la oficina
+### 2026-10-15 - PC de casa (Cris) al día con la oficina
 - Git: `reset --hard origin/main`. Lo que había sin subir quedó en la rama local `respaldo-casa-12oct` (sistema `npm run migrar`, reemplazado por el de la oficina) y en un `stash`.
 - Nombre de git corregido a "Christopher Armas". Archivo local de instrucciones creado y oculto a git.
 - Base de casa:
@@ -302,7 +306,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - Aplicadas `001_tablas_iniciales.sql` y `usuario_app.sql`.
 - Comprobado: `npm install`, `npm run typecheck`, `npm test` 10 de 10 y `npm run test:db` 11 de 11.
 
-### 2026-10-15 — Migración 001 del diseño acordado (aplicada en la PC de la oficina)
+### 2026-10-15 - Migración 001 del diseño acordado (aplicada en la PC de la oficina)
 - `db/migraciones/001_tablas_iniciales.sql` crea estas tablas:
   - `migraciones`
   - `configuracion` (`dias_espera = 7`, `servidor_id` único)
@@ -343,14 +347,14 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Se borraron `db/001_tickets.sql` y `db/002_telefono_ticket.sql` de Rosa: los reemplaza esta migración.
 - `npm test` 10 de 10, `typecheck` OK, lint 0 errores (594 avisos de formato CRLF).
 
-### 2026-10-15 — Rama `rosita` unida a `main`
+### 2026-10-15 - Rama `rosita` unida a `main`
 - En la oficina: Rosa hizo sus 2 commits en su laptop y Christopher los unió a `main` desde la PC de la oficina.
 - Merge de los 2 commits de Rosa: menú con los nombres del ingeniero, Altas con `CampoCedula` que guarda el ticket, teléfono obligatorio (`src/shared/telefono.ts` con pruebas), pantallas vacías y limpieza de la plantilla.
 - El único conflicto fue en esta bitácora; se conservó lo de los dos.
 - Sus `db/001_tickets.sql` y `002_telefono_ticket.sql` entran al repo, pero **son provisionales**: los reemplaza la migración del diseño acordado. No se aplican en las PCs de Christopher.
 - Mientras no exista la tabla `tickets` en la base de esta PC, **Altas no puede guardar** en la oficina. Buscar por cédula sí funciona.
 
-### 2026-10-15 — PC de la compañera conectada a GitHub y unión con los cambios de Christopher
+### 2026-10-15 - PC de la compañera conectada a GitHub y unión con los cambios de Christopher
 - La carpeta `C:\HelpDesk-FAE\HelpDesk-FAE-main` (ZIP sin historial) se convirtió en repositorio:
   - `git init`, `origin` apuntando al repo y `git reset 05fbd7e`, sin `--hard`. El ZIP coincidía con ese commit.
   - Commit con el trabajo de la compañera y `git merge origin/main` (incluye el campo de cédula de Christopher, de las 09:42).
@@ -366,7 +370,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - `main.tsx` vuelve a cargar `assets/main.css`, que ahora tiene los estilos del menú y no los de la plantilla.
 - ⚠️ El esquema de `db/001` + `002` y el menú de 6 opciones no coinciden con el "Diseño acordado de tickets" ni con las "Opciones del menú". Queda como pendiente decidirlo entre los dos.
 
-### 2026-10-15 — Menú principal nuevo (PC de la compañera)
+### 2026-10-15 - Menú principal nuevo (PC de la compañera)
 - El menú ahora tiene: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
   - Altas (`/altas`, pantalla inicial) → `NuevoTicket.tsx`.
   - Modificación → `pages/admin/Modificacion.tsx` (nueva, vacía).
@@ -376,7 +380,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - La descripción del ticket ya no tiene límite de caracteres. El cuadro crece con el texto.
 - Verificado: `npm run typecheck` pasa, `eslint src` 0 errores.
 
-### 2026-10-15 — Teléfono obligatorio en el registro (PC de la compañera)
+### 2026-10-15 - Teléfono obligatorio en el registro (PC de la compañera)
 - Migración `db/002_telefono_ticket.sql`, aplicada en esta PC:
   - `tickets.telefono` es obligatorio. Acepta celular `09` + 8 dígitos o fijo `0[2-7]` + 7 dígitos.
   - El ticket 001, que ya existía, tomó el teléfono del escalafón.
@@ -386,7 +390,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - Si no lo tiene, o es inválido, el campo es obligatorio. Al guardar se completa `personal.telefono` en la misma transacción. Solo se escribe si estaba vacío o era inválido; nunca se sobrescribe uno válido.
 - Probado en una transacción revertida: se completa el escalafón y se rechaza un teléfono inválido. El contador de tickets quedó en 2.
 
-### 2026-10-15 — Pantalla Registro conectada a la base (semana 2, PC de la compañera)
+### 2026-10-15 - Pantalla Registro conectada a la base (semana 2, PC de la compañera)
 - IPC nuevo en `src/main/ipc/tickets.ts` (se registra en `main/index.ts`; se quitó el `ping` de la plantilla):
   - `personal:buscar`: cédula → grado, nombres y reparto. No devuelve el teléfono.
   - `tickets:registrar`: inserta en `tickets`. La base pone el número, el estado PENDIENTE y la fecha y hora. Revalida la cédula y la descripción.
@@ -399,7 +403,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - Al guardar muestra "Ticket N.º 001 registrado" con la fecha y la hora.
 - Verificado: `npm run typecheck` pasa, `eslint src` 0 errores, `npm run dev` arranca.
 
-### 2026-10-15 — Tablas de tickets en `HelpDesk` (PC de la compañera)
+### 2026-10-15 - Tablas de tickets en `HelpDesk` (PC de la compañera)
 - Nueva migración `db/001_tickets.sql`. Es el diseño de `pruebas/db/prueba2.sql` pasado a `public`, con comentarios:
   - `migraciones`: registra `001_tickets`.
   - `estados`: PENDIENTE, EN ATENCIÓN, SOLUCIONADO y ANULADO.
@@ -409,7 +413,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Ojo: un `ROLLBACK` no devuelve los números identity. Después de la prueba se usó `ALTER TABLE tickets ALTER COLUMN id RESTART WITH 1`, así que el primer ticket real será el 1.
 - Sigue pendiente revisar los estados y los campos con el ingeniero. Si cambian, se hace una migración `002_...sql`; la 001 no se edita.
 
-### 2026-10-15 — Base `HelpDesk` en la PC de la compañera (desde el Excel)
+### 2026-10-15 - Base `HelpDesk` en la PC de la compañera (desde el Excel)
 - PC de la compañera: PostgreSQL **17** (no 18). Se restableció la clave del usuario `postgres`: se habilitó `trust` por un momento y luego `pg_hba.conf` volvió a quedar igual al original. Respaldo en `pg_hba.conf.antes_cambio_clave`. La clave no se anota aquí.
 - No había `HelpDesk.backup`. La base se armó así:
   - `CREATE DATABASE "HelpDesk"` y luego `db/schema.sql`.
@@ -421,7 +425,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Ojo: en PowerShell 5.1, `psql -c 'CREATE DATABASE "HelpDesk"'` pierde las comillas y crea `helpdesk` en minúsculas. Usar un archivo `.sql` con `-f`.
 - En esta PC también existe `helpdesk_fae`, una base de otra práctica que no se usa en el proyecto.
 
-### 2026-10-15 — Menú principal del HelpDesk (compañera, semana 1)
+### 2026-10-15 - Menú principal del HelpDesk (compañera, semana 1)
 - PC de la compañera: proyecto descargado como ZIP desde GitHub en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. No tiene `.git`. `npm install` OK.
 - `App.tsx`: se quitó la plantilla de electron-vite. Ahora tiene:
   - `ConfigProvider` de Ant Design en español (`es_ES`).
@@ -431,10 +435,10 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Se borraron los archivos de la plantilla: `Versions.tsx`, `base.css`, `electron.svg` y `wavy-lines.svg`. `main.css` quedó solo con los estilos del menú. El título de la ventana es "HelpDesk TI".
 - Verificado: `npm run typecheck` pasa, `npm run lint` 0 errores y 0 avisos, `electron-vite build` OK.
 
-### 2026-10-15 — Campo de cédula con dígito verificador y búsqueda en la base (proyecto real)
+### 2026-10-15 - Campo de cédula con dígito verificador y búsqueda en la base (proyecto real)
 - Desde casa no se subió nada; se siguió en la PC de la oficina.
 - `src/shared/cedula.ts`:
-  - `revisarCedula()` dice por qué falla: solo números, cuántos dígitos faltan, provincia 01–24 o dígito verificador (módulo 10). `validarCedula()` se mantiene.
+  - `revisarCedula()` dice por qué falla: solo números, cuántos dígitos faltan, provincia 01-24 o dígito verificador (módulo 10). `validarCedula()` se mantiene.
   - `src/shared/` se agregó a `tsconfig.node.json` y `tsconfig.web.json`.
 - Proceso principal:
   - `src/main/datos/personal.ts`: `buscarPersonaPorCedula()` une `personal`, `grados` y `repartos`.
@@ -469,18 +473,18 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Se acordó el **plan de instalación** (ver la sección "Plan de instalación"): dos instaladores, el servidor con PostgreSQL por dentro, y 3 candados contra 2 servidores en la misma red.
   - Al revisarlo se encontró que `electron-builder.yml` metería `config.json` y `pruebas/` en el `.exe`. Queda como pendiente, no urgente: todavía no se genera el `.exe`.
 
-### 2026-10-13 — Historial de git reescrito
+### 2026-10-13 - Historial de git reescrito
 - Se corrigieron los mensajes de los commits (`git filter-branch` + `push --force-with-lease`).
 - Cambiaron los códigos de los commits desde el segundo en adelante. **En la PC de casa, la primera vez no usar `git pull`:**
   1. `git status`: revisar que no haya cambios sin subir.
   2. `git fetch` y luego `git reset --hard origin/main`.
 
-### 2026-10-13 — Pruebas separadas del proyecto
+### 2026-10-13 - Pruebas separadas del proyecto
 - Todo lo de pruebas va en la carpeta aislada **`pruebas/`** (`pruebas/HelpDesk_Prueba2/` y `pruebas/db/`). No se mezcla con el proyecto que se presenta a la empresa (`src/`, `db/`).
 - Los archivos de `pruebas/` se subieron sin comentarios ni líneas en blanco, a pedido del usuario. Después de limpiarlos: `npm test` 6 de 6, y los 2 scripts SQL corren.
 - Quedan fuera de git: `config.json`, `config-incluida.json` (claves), `node_modules` y `dist` (el `.exe`).
 
-### 2026-10-13 — PC de la oficina conectada a GitHub + esquema `prueba2`
+### 2026-10-13 - PC de la oficina conectada a GitHub + esquema `prueba2`
 - PC de la oficina (`192.168.0.246`): `gh auth login`, remoto `origin` agregado y `main` sigue a `origin/main`. Está al día.
 - En `D:` solo queda el proyecto `D:\HelpDesk_TI`. Las copias auxiliares (`HelpDesk`, `HelpDesk_TI_subir`) se movieron a `D:\viejos`.
 - En esta PC no están el prototipo `HelpDesk_Prueba`, el esquema `prueba`, el usuario `helpdesk_app` ni `HelpDesk.backup`. Se hicieron en la otra PC.
@@ -545,17 +549,17 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
     - La laptop por Wi-Fi (`192.168.0.248`) encontró sola el servidor `192.168.0.246` y se conectó.
     - Registró tickets que llegaron a las otras ventanas, y el cambio de estado también.
 
-### 2026-10-12 — Subido a GitHub
+### 2026-10-12 - Subido a GitHub
 - Repo privado `Christopher-Armas/HelpDesk-FAE`. Push de `main` con 2 commits: proyecto inicial + bitácora/cronograma/arreglo de cédula.
 - En otra PC: `git clone https://github.com/Christopher-Armas/HelpDesk-FAE.git`, copiar `config.example.json` como `config.json`, `npm install`.
 
-### 2026-10-12 — Cronograma
+### 2026-10-12 - Cronograma
 - Se creó `CRONOGRAMA.md`. Trabajo en pareja con demo al ingeniero cada viernes.
   - **Fase 1**, proyecto básico: 7 semanas, del 13 oct al **27 nov 2026**.
   - **Fase 2**, si el ingeniero la pide (login individual, roles, panel de control): diciembre en adelante.
   - Horario: lunes a viernes en la mañana (unas 4 h). Feriados del 2 y 3 de noviembre considerados: la semana 4 es más corta.
 
-### 2026-10-12 — Búsqueda automática del servidor + instalador 0.2.0
+### 2026-10-12 - Búsqueda automática del servidor + instalador 0.2.0
 - `src/buscar.js`: si la app no conecta 2 veces seguidas, recorre las redes /24 de la PC (puerto 5432).
   - Orden: primero la red de la última IP conocida, luego las redes reales, al final las virtuales.
   - Valida cada candidato entrando con las credenciales de `config.json` y comprobando que exista `tickets`.
@@ -568,12 +572,12 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Corrección: la config de la app instalada está en `%APPDATA%\helpdesk-prueba\config.json`.
 - Ojo: `npm test` crea unos 100 tickets "Prueba …". Después se limpian con `DELETE FROM prueba.tickets WHERE titulo LIKE 'Prueba %'` (como `postgres`).
 
-### 2026-10-12 — Prueba en 2 PCs reales: FUNCIONA
+### 2026-10-12 - Prueba en 2 PCs reales: FUNCIONA
 - PC servidor (laptop, `192.168.1.82`) y PC de escritorio (`192.168.1.3`) con el `.exe` instalado, ambas conectadas a la base `HelpDesk`.
 - El ticket 001 creado en una PC apareció automáticamente en la otra, y el cambio de estado también.
 - Queda demostrado el requisito del instructor: varias PCs, una sola base, avisos en tiempo real con LISTEN/NOTIFY.
 
-### 2026-10-12 — Instalador del prototipo y servidor en red
+### 2026-10-12 - Instalador del prototipo y servidor en red
 - Instalador NSIS: `D:\HelpDesk_TI\HelpDesk_Prueba\dist\HelpDesk Prueba Setup 0.1.0.exe` (~90 MB).
   - Acceso directo en el escritorio y en el menú Inicio.
   - Lleva `config-instalador.json` con host `192.168.1.82`.
@@ -583,7 +587,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - Se recargó con `pg_reload_conf()` y se probó la conexión por la IP de red: OK.
 - Regla de firewall "PostgreSQL HelpDesk (red local)" creada por el usuario: TCP 5432, solo desde 192.168.1.0/24.
 
-### 2026-10-12 — Prototipo multi-PC (Tarea 1 del instructor)
+### 2026-10-12 - Prototipo multi-PC (Tarea 1 del instructor)
 - Carpeta aparte, sin tocar el proyecto real: `D:\HelpDesk_TI\HelpDesk_Prueba`.
 - Stack: Electron + `pg`, JS plano sin React, con sandbox y contextIsolation. Pantalla con "Crear ticket" y lista de tickets.
 - Base `helpdesk_prueba`:
@@ -600,16 +604,16 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Verificado: `helpdesk_app` no puede leer `public.personal`. Tickets de prueba borrados (`TRUNCATE ... RESTART IDENTITY`), así que la app empieza en 001.
 - Pruebas: formato 001 y título vacío pasan. Las 3 de base de datos (sin números repetidos con 100 inserts concurrentes, NOTIFY llega a la otra conexión, el usuario limitado no puede borrar) **esperan a que se corra `preparar-base`**.
 
-### 2026-10-12 — Arreglo en validación de cédula
+### 2026-10-12 - Arreglo en validación de cédula
 - `src/renderer/src/utils/cedula.ts`: se eliminó `if (Number(cedula[2]) >= 6) return false`.
   - Guayas ya emite cédulas `096…` y en el escalafón hay 3 así.
   - Con el cambio, las **8.113 cédulas** del escalafón pasan la validación.
 - Pendiente: la provincia `30` (ecuatorianos registrados en el exterior) sigue rechazada; en el escalafón no hay ninguna.
 
-### 2026-10-12 — Bitácora creada
+### 2026-10-12 - Bitácora creada
 - Se creó `BITACORA.md` en la raíz del proyecto, con la regla de leer y actualizar la bitácora en cada sesión.
 
-### 2026-10-11/12 — Limpieza del escalafón de personal
+### 2026-10-11/12 - Limpieza del escalafón de personal
 - Se validó el CSV del escalafón contra el Excel oficial `escalafonPersonal 22-DIC-2025(2).xlsx`: **las 8.113 cédulas coinciden**.
 - Se restauraron los ceros iniciales: 3.470 cédulas pasaron de 9 a 10 dígitos. Todas pasan el módulo 10 y no hay duplicadas.
 - Teléfonos normalizados desde el Excel: 7.084 celulares (`09…`, 10 dígitos), 79 fijos (`0X…`, 9 dígitos), 945 vacíos.

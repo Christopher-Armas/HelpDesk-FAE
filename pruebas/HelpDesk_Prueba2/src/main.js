@@ -125,7 +125,7 @@ function posicion() {
 function crearVentana() {
   const ventana = new BrowserWindow({
     ...posicion(),
-    title: `HelpDesk Prueba2 — ${equipo}`,
+    title: `HelpDesk Prueba2 - ${equipo}`,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
