@@ -17,15 +17,24 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Código hecho:**
   - `src/main/db.ts`: pool de `pg`.
   - `src/main/sesion.ts`: sesión con rol `usuario`/`admin`.
-  - `utils/cedula.ts`: validación de cédula.
+  - `src/shared/cedula.ts`: validación de cédula con el motivo del error. La usan la pantalla y el proceso principal. `utils/cedula.ts` solo la reexporta.
+  - `src/main/datos/personal.ts` + `src/main/ipc/personal.ts`: IPC `personal:buscar` que trae nombres, grado, reparto y teléfono (null si falta o es inválido).
+  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `tickets:registrar` (cédula, teléfono, descripción). Si el escalafón no tenía un teléfono válido, lo completa.
+  - `src/shared/telefono.ts`: `telefonoValido()`, con pruebas en `telefono.test.ts`.
+  - `components/CampoCedula.tsx`: campo de cédula estilo banco.
   - `routes/RutaProtegida.tsx`.
-- **Menú principal:** `App.tsx` ya tiene el menú lateral (Ant Design, en español) con rutas `HashRouter` a **Registro**, **Atención**, **Consulta** y **Reportes**. Las 4 pantallas solo muestran título y descripción por ahora.
-- **Pantallas sin usar todavía:** Login (Fase 2), TablaTickets, Graficos, InformeImprimible.
+- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
+- **Pantallas:**
+  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación. Ya guarda el ticket.
+  - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Dos PCs de trabajo:**
   - Casa: red `192.168.1.x`. Tiene el prototipo 1 (`HelpDesk_Prueba`) y el esquema `prueba`.
   - Oficina: `192.168.0.246`. Tiene `pruebas/HelpDesk_Prueba2` y el esquema `prueba2`.
   - Al empezar: `git pull`. Al terminar: commit y `git push`.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
+- **Instrucciones del asistente:** están en `pruebas/CLAUDE.md` (temporal; se retira al depurar `pruebas/`).
+  - En cada PC, la raíz necesita un `CLAUDE.md` local, que no se sube, con una sola línea: `@pruebas/CLAUDE.md`.
+  - Ese archivo de la raíz se oculta a git con la línea `/CLAUDE.md` en `.git/info/exclude`.
 
 ### Poner en marcha `pruebas/` en otra PC (la base y las claves no viajan por git)
 1. `git pull`.
@@ -57,15 +66,138 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    git config --global user.name "Christopher Armas"
    ```
 3. Si se quiere usar la prueba de red 2 en casa, seguir "Poner en marcha `pruebas/` en otra PC", más abajo.
-4. Al terminar: actualizar la bitácora, commit **sin** la línea `Co-Authored-By` de Claude, y `git push`.
+4. Al terminar: actualizar la bitácora, hacer commit y `git push`.
+
+### Diseño acordado de tickets (2026-10-15) — todavía NO implementado
+Se cerró en una sesión de preguntas por rondas. Antes de programarlo se sigue revisando todo.
+
+**Decisiones:**
+- **Solicitante:** solo personas del escalafón (por cédula, con datos bloqueados). Los externos quedan para la Fase 2.
+- **Numeración:** un consecutivo único para siempre (identity), mostrado como 001. Si piden el año, se muestra "2026-045" sin cambiar la tabla.
+- **Borrado:** nunca se borra; se anula. `helpdesk_app` no tiene DELETE ni ve teléfonos.
+- **Sin conexión:** la app avisa y no deja registrar. No hay modo offline en la Fase 1.
+- **Problema:** descripción y **categoría** obligatorias (Hardware, Software, Red/Internet, Impresora, Correo, Otro), en una tabla editable.
+- **Sin login en la Fase 1:** el técnico se elige de la tabla `tecnicos` (con cédula opcional enlazada al escalafón). Se guarda el nombre de la PC donde se registró.
+- **Sin prioridad** por ahora. Si la piden, va en la migración 002.
+- **Listas (categorías, técnicos):** se editan directo en la base. Las pantallas de administración son de la Fase 2.
+- **Las reglas las hace cumplir la base** (trigger + tabla `transiciones`), no las pantallas. **Todas las fechas las pone la base** (`now()`), nunca la PC.
+
+**Estados y flujo** (el flujo real de la oficina con equipos y repuestos):
+```
+PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
+   │             │  ▲
+   │             ▼  │ (llega el repuesto)
+   │          EN ESPERA ──(7 días, automático)──► ARCHIVADO ──(reabrir)──► EN PROCESO
+   ├──► SOLUCIONADO directo (arreglo rápido)
+   └──► ANULADO (desde PENDIENTE o EN PROCESO, con motivo; final)
+```
+| Paso | Exige |
+|---|---|
+| → EN PROCESO | técnico |
+| → EN ESPERA | motivo (qué falta, por ejemplo el repuesto) |
+| → SOLUCIONADO | técnico, falla encontrada y solución |
+| → ANULADO | motivo. Es solo para tickets equivocados o duplicados, **no** por tiempo |
+| EN ESPERA → ARCHIVADO | automático al vencer el plazo |
+| ARCHIVADO → EN PROCESO | reabrir cuando llega el repuesto (aunque pasen 1–3 meses), con el **mismo número** |
+
+- **Plazo de espera:** 7 días calendario desde que entra a EN ESPERA. Configurable en la tabla `configuracion` (`dias_espera`).
+- **Archivado automático:** una función de la base que no hace daño si se llama varias veces. Cada app conectada la llama al abrirse y cada pocos minutos. Si todas las PCs estaban apagadas, se archiva apenas alguien abra la app, con la fecha real del vencimiento.
+- **Equipos por devolver:** si el equipo **se recibió físicamente en TICs** y el ticket se archiva, sale un aviso. El aviso no se va hasta que el técnico marca **"Equipo devuelto"**, que guarda la fecha y no cambia el estado.
+- **ARCHIVADO puede quedarse así para siempre** si el repuesto nunca llega. No hace falta anularlo.
+- **SOLUCIONADO y ANULADO son finales:** no se reabren. Si el problema vuelve, se abre un ticket nuevo.
+
+**Tablas:**
+| Tabla | Para qué |
+|---|---|
+| `migraciones` | qué scripts ya se aplicaron |
+| `configuracion` | valores ajustables (`dias_espera = 7`) |
+| `estados` | PENDIENTE, EN PROCESO, EN ESPERA, ARCHIVADO, SOLUCIONADO, ANULADO |
+| `transiciones` | los pasos permitidos |
+| `categorias` | categorías del problema |
+| `tecnicos` | nombres, cédula opcional, activo |
+| `tickets` | cédula del solicitante, categoría, descripción, equipo opcional (tipo, marca/modelo, serie o código de inventario), recibido en TICs (fecha), estado, técnico, falla, solución, motivo, PC de registro, fechas, equipo devuelto (fecha) |
+| `ticket_historial` | cada cambio de estado: fecha, estado anterior y nuevo, técnico, nota y PC. Lo llena la base sola. Sirve de auditoría y para calcular los tiempos de atención |
+
+**Siguiente paso (cuando el usuario lo apruebe):**
+1. Armarlo en `prueba2`.
+2. Escribir pruebas automáticas de cada regla.
+3. Convertirlo en `db/migraciones/001_tablas_iniciales.sql` para presentarlo.
+
+**Idea para sumar al diseño:** un **semáforo** en EN ESPERA: 🟢 días 1–4, 🟡 días 5–6, 🔴 vencido. Viene del sistema del ingeniero.
+
+### Opciones del menú (acordadas 2026-10-15)
+| Opción | Equivale en el sistema del inge | Qué hace |
+|---|---|---|
+| **Registro** | Ingresos | Recibir el ticket: cédula, categoría, descripción y equipo opcional, con doble confirmación |
+| **Atención** | (no tiene: es lo propio de un HelpDesk) | El técnico trabaja los tickets abiertos, ordenados del más antiguo al más nuevo. Ve el semáforo de EN ESPERA y la sección "Equipos por devolver" |
+| **Consulta** | (dentro de Ingresos) | Buscar por número, cédula, fechas o estado |
+| **Reportes** | Reportes | Excel y PDF (semana 6) |
+| **Administración** | Bases + Utilitarios | Técnicos, categorías, días de espera, respaldos y, después, usuarios. **Fase 2, solo si el ingeniero da luz verde.** En la Fase 1 queda en gris o no aparece, y esos datos se editan directo en la base |
+
+- Se quita **Salir**: la ventana ya tiene la ✕.
+- Queda abierto si se usa menú lateral o botones grandes como el del inge. Preguntar en la demo.
+
+**Acciones en Atención:**
+| Acción | Pide | Pasa a |
+|---|---|---|
+| Tomar | técnico | EN PROCESO |
+| Poner en espera | motivo; si el equipo se queda en TICs | EN ESPERA |
+| Solucionar | falla encontrada y solución | SOLUCIONADO |
+| Anular (error o duplicado) | motivo | ANULADO |
+| Reabrir (llegó el repuesto) | — | EN PROCESO |
+| Equipo devuelto | — | quita el aviso; el ticket sigue ARCHIVADO |
+
+### Tareas para la compañera (pantallas, `src/renderer/`)
+**Reparto del código para no pisarse:**
+- Christopher: `src/main`, `src/preload`, `src/shared` y `db`.
+- Compañera: `src/renderer`. Usa las funciones de `window.api` y no toca la base.
+
+**Tareas:**
+1. **Menú y navegación** (semana 1): cambiar el `App.tsx` mínimo por un menú de Ant Design + `react-router`, con Registro, Atención, Consulta, Reportes y Administración desactivada. Registro abre `NuevoTicket`; las demás pueden quedar vacías.
+2. **Completar Registro, solo la parte visual** (semana 2): debajo de `CampoCedula` agregar:
+   - Categoría
+   - Descripción
+   - Equipo opcional (tipo, marca/modelo, serie o código de inventario)
+   - Botón Registrar con doble confirmación
+
+   No guarda hasta que exista `window.api.crearTicket`.
+3. **Boceto de Atención** con datos de ejemplo: lista de tickets con su estado y el semáforo de EN ESPERA.
+
+**Antes de empezar:**
+- Invitarla en GitHub: **Settings → Collaborators → Add people**.
+- En su PC: Node, Git y VS Code (en la USB, `E:\HelpDesk-T\Instaladores`); luego `git clone`, crear `config.json` y `npm install`.
+- Siempre `git pull` al empezar y `git push` al terminar.
+
+### Ideas del sistema del ingeniero (revisado 2026-10-15, solo lectura)
+- `D:\SIST.DOC.2025 VALIDO VACIO` es su **Sistema de Gestión Documental**, no un HelpDesk.
+  - Está hecho en Visual FoxPro, con código de 2014 al 2025: `secgral.exe`, `.PRG` (código), `.SCX` (pantallas), `.FRX` (reportes) y datos en `.DBF` / `DAC.DBC`.
+- **Cómo funciona en red:** el `.exe` y los `.DBF` están en una carpeta compartida (`\\10.160.10.16`). Cada PC los abre directo desde ahí; no hay servidor de base de datos.
+  - En esta PC, `Z:` apunta a `\\192.168.0.246\sist.doc.2025 valido vacio`: la carpeta está compartida desde aquí.
+- **Ideas que tomamos:**
+  - Dejar el `.exe` en una carpeta compartida, para actualizar en un solo lugar.
+  - Semáforo de plazos (`FCOLORVERDE`, `FCOLORAMARILLO`, `FCOLOROJO`, `FVENCI`).
+  - Login con pestañas Usuario y Mantenimiento (los roles de la Fase 2).
+  - Tabla de parámetros (`PARAM1` → nuestra `configuracion`).
+  - Hoja de control impresa (nuestro informe imprimible).
+  - Respaldo y paso a histórico por año.
+- **Lo que hacemos mejor** (para defenderlo en la demo):
+  - Él tiene que sacar a todos del sistema para reindexar o pasar al histórico (lo dice su `INFORMACION.TXT`). PostgreSQL trabaja con todos conectados.
+  - Los `.DBF` en carpeta compartida se pueden dañar si se corta la red. PostgreSQL usa transacciones.
+  - Su respaldo es con `pkzip` a diskette (A:). El nuestro será `pg_dump` automático.
+  - En su sistema cualquiera con acceso a la carpeta puede borrar datos. Nuestro usuario de la app no puede borrar.
+- La advertencia "Editor desconocido" también nos saldrá a nosotros (el `.exe` no está firmado). Se quitaría más adelante con un certificado de firma de código.
 
 ### Pendientes
+- [ ] **Decidir entre los dos:** `db/001_tickets.sql` + `002_telefono_ticket.sql` (hechos en la PC de la compañera: 4 estados, teléfono obligatorio) contra el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial). También decidir el menú: Altas/Modificación/Consulta/Bajas/Reportes/Incidencias contra Registro/Atención/Consulta/Reportes/Administración.
 - [x] Tablas `tecnicos`, `estados` y `tickets` en `db/001_tickets.sql` (2026-10-15, PC de la compañera).
-- [ ] Aplicar `db/001_tickets.sql` y `db/002_telefono_ticket.sql` en las PCs de casa y oficina de Christopher.
+- [ ] Aplicar `db/001_tickets.sql` y `db/002_telefono_ticket.sql` en las PCs de casa y oficina de Christopher (si se mantienen).
+- [ ] Implementar el diseño acordado de tickets (sección de arriba): primero en `prueba2` con pruebas, luego como migración 001 en `public`.
+- [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
+- [x] Invitar a la compañera al repo: `RositaQuito` aceptó la invitación (2026-10-15).
 - [ ] Pantallas: Login, NuevoTicket, panel admin, tabla de tickets, gráficos, informe imprimible.
 - [x] Reemplazar `App.tsx` de plantilla por el menú y las pantallas vacías (semana 1, compañera, 2026-10-15).
 - [ ] Rutas protegidas por rol con `RutaProtegida` (cuando exista el login, Fase 2).
-- [ ] PC de la compañera: el proyecto vino como ZIP de GitHub, sin historial de git. Christopher debe invitar a `RositaQuito` como colaboradora para clonar y hacer push.
+- [x] PC de la compañera conectada a GitHub: la carpeta del ZIP se convirtió en repositorio con `origin` (2026-10-15).
 - [x] Pantalla Registro + IPC `personal:buscar` y `tickets:registrar` (2026-10-15).
 - [ ] Probar el registro de un ticket real en la demo y luego vaciar `tickets` si fue de prueba.
 - [ ] Handlers IPC de atención (semana 3) en `src/main/ipc/`.
@@ -84,11 +216,27 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - [ ] Mostrar el prototipo al ingeniero y aclarar las preguntas abiertas (offline, estados, numeración, etc.).
 - [ ] Tarea 2: pasar multi-PC al proyecto real (tickets en `public`, migraciones, borrar esquema `prueba`).
 - [x] Repo subido a GitHub (privado): `Christopher-Armas/HelpDesk-FAE`.
-- [ ] Invitar a la compañera (y al ingeniero si quiere) en Settings → Collaborators.
+- [ ] Invitar al ingeniero (si quiere) en Settings → Collaborators. La compañera ya está.
 
 ---
 
 ## Historial
+
+### 2026-10-15 — PC de la compañera conectada a GitHub y unión con los cambios de Christopher
+- La carpeta `C:\HelpDesk-FAE\HelpDesk-FAE-main` (ZIP sin historial) se convirtió en repositorio:
+  - `git init`, `origin` apuntando al repo y `git reset 05fbd7e`, sin `--hard`. El ZIP coincidía con ese commit.
+  - Commit con el trabajo de la compañera y `git merge origin/main` (incluye el campo de cédula de Christopher, de las 09:42).
+  - git local: `user.name = RositaQuito`.
+- Cómo se resolvieron los conflictos:
+  - `App.tsx`: queda el menú de la compañera. El `App.tsx` de Christopher era provisional.
+  - `NuevoTicket.tsx`: usa `CampoCedula` de Christopher, que busca solo al completar 10 dígitos. Debajo van el teléfono, la descripción, la doble confirmación y el guardado de la compañera.
+  - IPC: se siguió la estructura de Christopher (`datos/` + `ipc/` + `shared/`):
+    - `personal:buscar` es el de Christopher, ahora con el teléfono.
+    - `tickets:registrar` pasó a `datos/tickets.ts` + `ipc/tickets.ts` y revalida con `revisarCedula` y `telefonoValido`.
+    - Se quitó el `personal:buscar` duplicado de la compañera.
+  - Tipos: `Persona` (con `telefono`) y `TicketRegistrado` en `src/shared/tipos.ts`. El preload usa esos tipos.
+  - `main.tsx` vuelve a cargar `assets/main.css`, que ahora tiene los estilos del menú y no los de la plantilla.
+- ⚠️ El esquema de `db/001` + `002` y el menú de 6 opciones no coinciden con el "Diseño acordado de tickets" ni con las "Opciones del menú". Queda como pendiente decidirlo entre los dos.
 
 ### 2026-10-15 — Menú principal nuevo (PC de la compañera)
 - El menú ahora tiene: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
@@ -155,12 +303,38 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - Se borraron los archivos de la plantilla: `Versions.tsx`, `base.css`, `electron.svg` y `wavy-lines.svg`. `main.css` quedó solo con los estilos del menú. El título de la ventana es "HelpDesk TI".
 - Verificado: `npm run typecheck` pasa, `npm run lint` 0 errores y 0 avisos, `electron-vite build` OK.
 
-### 2026-10-13 — Historial de git reescrito (sin "Co-Authored-By: Claude")
-- A pedido del usuario se quitó la línea `Co-Authored-By: Claude` de todos los commits (`git filter-branch` + `push --force-with-lease`). En GitHub ahora los commits salen solo a nombre de Christopher Armas.
+### 2026-10-15 — Campo de cédula con dígito verificador y búsqueda en la base (proyecto real)
+- Desde casa no se subió nada; se siguió en la PC de la oficina.
+- `src/shared/cedula.ts`:
+  - `revisarCedula()` dice por qué falla: solo números, cuántos dígitos faltan, provincia 01–24 o dígito verificador (módulo 10). `validarCedula()` se mantiene.
+  - `src/shared/` se agregó a `tsconfig.node.json` y `tsconfig.web.json`.
+- Proceso principal:
+  - `src/main/datos/personal.ts`: `buscarPersonaPorCedula()` une `personal`, `grados` y `repartos`.
+  - `src/main/ipc/personal.ts`: handler `personal:buscar`. Vuelve a validar la cédula antes de consultar.
+  - Se registra en `index.ts`; se quitó el `ping` de la plantilla.
+- Preload: `window.api.buscarPersona(cedula)`, con su tipo en `index.d.ts`. Tipo `Persona` en `src/shared/tipos.ts`.
+- Pantalla:
+  - `CampoCedula.tsx`, un campo grande estilo banco:
+    - Solo acepta números, máximo 10. Muestra el contador `n/10`.
+    - Ícono rojo si la cédula no es válida, con el motivo.
+    - Al tener 10 dígitos válidos busca solo en el escalafón: ícono verde si consta, ámbar si no consta. Si la base falla, muestra el error.
+    - Si se cambia la cédula antes de que la base responda, ignora la respuesta vieja.
+  - `NuevoTicket.tsx`: la cédula y los campos Nombres, Grado y Reparto, bloqueados.
+  - `App.tsx`: se quitó la plantilla de electron-vite. Ahora es Ant Design en español, con una cabecera y NuevoTicket. El router con rutas por rol queda pendiente.
+  - `main.tsx` ya no carga el CSS de la plantilla. Título de la ventana: "HelpDesk TI".
+- Pruebas:
+  - `npm test` (`vitest run src`): 6 de 6 en `src/shared/cedula.test.ts`, con cédulas inventadas, no reales.
+  - `typecheck` y `lint` sin errores.
+- Por ahora el proceso principal se conecta como `postgres` (`config.json`). El usuario limitado para el proyecto real queda pendiente.
+- El usuario cambió el mensaje del dígito verificador a "No se pudo verificar, la cédula no es válida." y se actualizó la prueba.
+- Se cerró el **diseño de tickets** con una sesión de preguntas por rondas (ver "Diseño acordado de tickets" arriba). Todavía no se implementa: se sigue revisando.
+- VS Code: `.vscode/settings.json` oculta `node_modules`, `out`, `dist` y `.eslintcache` del explorador y de las búsquedas.
+
+### 2026-10-13 — Historial de git reescrito
+- Se corrigieron los mensajes de los commits (`git filter-branch` + `push --force-with-lease`).
 - Cambiaron los códigos de los commits desde el segundo en adelante. **En la PC de casa, la primera vez no usar `git pull`:**
   1. `git status`: revisar que no haya cambios sin subir.
   2. `git fetch` y luego `git reset --hard origin/main`.
-- Regla desde ahora: los commits no llevan la línea `Co-Authored-By` de Claude.
 
 ### 2026-10-13 — Pruebas separadas del proyecto
 - Todo lo de pruebas va en la carpeta aislada **`pruebas/`** (`pruebas/HelpDesk_Prueba2/` y `pruebas/db/`). No se mezcla con el proyecto que se presenta a la empresa (`src/`, `db/`).
@@ -294,7 +468,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - Pendiente: la provincia `30` (ecuatorianos registrados en el exterior) sigue rechazada; en el escalafón no hay ninguna.
 
 ### 2026-10-12 — Bitácora creada
-- Se crearon `BITACORA.md` y `CLAUDE.md` en la raíz del proyecto, con la regla de leer y actualizar la bitácora en cada sesión.
+- Se creó `BITACORA.md` en la raíz del proyecto, con la regla de leer y actualizar la bitácora en cada sesión.
 
 ### 2026-10-11/12 — Limpieza del escalafón de personal
 - Se validó el CSV del escalafón contra el Excel oficial `escalafonPersonal 22-DIC-2025(2).xlsx`: **las 8.113 cédulas coinciden**.

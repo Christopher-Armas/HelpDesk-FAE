@@ -1,77 +1,51 @@
-import { useState } from 'react'
-import { Alert, Button, Checkbox, Form, Input, Modal, Result, Space, Typography } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { useCallback, useState } from 'react'
+import { Alert, Button, Card, Checkbox, Form, Input, Modal, Result, Space } from 'antd'
 import dayjs from 'dayjs'
-import type { Persona, TicketRegistrado } from '../../../../preload/index.d'
-import { validarCedula } from '../../utils/cedula'
-
-// Celular 09 + 8 dígitos, o fijo 0X + 7 dígitos (igual que en la base)
-const TELEFONO_VALIDO = /^(09\d{8}|0[2-7]\d{7})$/
+import CampoCedula from '../../components/CampoCedula'
+import { telefonoValido } from '../../../../shared/telefono'
+import type { Persona, TicketRegistrado } from '../../../../shared/tipos'
 
 // Número del ticket con al menos 3 cifras: 1 → 001
 const numeroTicket = (id: number): string => String(id).padStart(3, '0')
 
-// Quita el prefijo que agrega Electron a los errores que vienen por IPC
-const mensajeError = (error: unknown): string =>
-  String(error instanceof Error ? error.message : error).replace(
+// Electron antepone "Error invoking remote method '...': Error:" al mensaje
+const limpiarError = (err: unknown): string =>
+  (err instanceof Error ? err.message : String(err)).replace(
     /^Error invoking remote method '[^']+': (Error: )?/,
     ''
   )
 
-// Semana 2: cédula, datos bloqueados del personal, teléfono, descripción y doble confirmación
+// Altas: cédula, datos bloqueados del escalafón, teléfono, descripción y doble confirmación
 function NuevoTicket(): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
-  const [cedula, setCedula] = useState('')
   const [persona, setPersona] = useState<Persona | null>(null)
   const [telefono, setTelefono] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [revisado, setRevisado] = useState(false)
-  const [buscando, setBuscando] = useState(false)
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
+  // Cambiar la clave vuelve a montar CampoCedula vacío
+  const [formulario, setFormulario] = useState(0)
 
-  const telefonoValido = TELEFONO_VALIDO.test(telefono)
+  // useCallback evita que CampoCedula vuelva a buscar en cada render
+  const alCambiarPersona = useCallback((p: Persona | null) => {
+    setPersona(p)
+    setTelefono(p?.telefono ?? '')
+    setRevisado(false)
+    setError('')
+  }, [])
 
-  const limpiar = (): void => {
-    setCedula('')
-    setPersona(null)
-    setTelefono('')
+  const telefonoCorrecto = telefonoValido(telefono)
+
+  function limpiar(): void {
+    alCambiarPersona(null)
     setDescripcion('')
-    setRevisado(false)
-    setError('')
     setRegistrado(null)
-  }
-
-  // Al cambiar la cédula se descartan los datos de la búsqueda anterior
-  const cambiarCedula = (valor: string): void => {
-    setCedula(valor.replace(/\D/g, ''))
-    setPersona(null)
-    setTelefono('')
-    setRevisado(false)
-    setError('')
-  }
-
-  const buscar = async (): Promise<void> => {
-    if (!validarCedula(cedula)) {
-      setError('La cédula no es válida. Revise los 10 dígitos.')
-      return
-    }
-    setBuscando(true)
-    try {
-      const encontrada = await window.api.buscarPersona(cedula)
-      if (encontrada) {
-        setPersona(encontrada)
-        setTelefono(encontrada.telefono ?? '')
-      } else setError('La cédula no consta en el escalafón del personal.')
-    } catch (e) {
-      setError(`No se pudo consultar la base de datos: ${mensajeError(e)}`)
-    } finally {
-      setBuscando(false)
-    }
+    setFormulario((n) => n + 1)
   }
 
   // Segunda confirmación: resumen del ticket antes de guardarlo
-  const confirmar = (): void => {
+  function confirmar(): void {
     if (!persona) return
     modal.confirm({
       title: '¿Registrar este ticket?',
@@ -96,8 +70,8 @@ function NuevoTicket(): React.JSX.Element {
       onOk: async () => {
         try {
           setRegistrado(await window.api.registrarTicket(persona.cedula, telefono, descripcion))
-        } catch (e) {
-          setError(`No se pudo registrar el ticket: ${mensajeError(e)}`)
+        } catch (err) {
+          setError(`No se pudo registrar el ticket: ${limpiarError(err)}`)
         }
       }
     })
@@ -119,60 +93,37 @@ function NuevoTicket(): React.JSX.Element {
   }
 
   return (
-    <>
+    <Card title="Nuevo ticket" style={{ maxWidth: 640, margin: '0 auto' }}>
       {contextoModal}
-      <Typography.Title level={3}>Registro de ticket</Typography.Title>
-
-      <Form layout="vertical" style={{ maxWidth: 640 }}>
+      <Form layout="vertical">
         <Form.Item label="Cédula del solicitante" required>
-          <Space.Compact style={{ width: '100%' }}>
-            <Input
-              value={cedula}
-              onChange={(e) => cambiarCedula(e.target.value)}
-              onPressEnter={buscar}
-              maxLength={10}
-              placeholder="10 dígitos"
-              autoFocus
-            />
-            <Button
-              type="primary"
-              icon={<SearchOutlined />}
-              loading={buscando}
-              disabled={cedula.length !== 10}
-              onClick={buscar}
-            >
-              Buscar
-            </Button>
-          </Space.Compact>
+          <CampoCedula key={formulario} onPersona={alCambiarPersona} />
         </Form.Item>
-
-        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+        {/* Datos del escalafón: se llenan solos y no se pueden editar */}
+        <Form.Item label="Nombres">
+          <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
+        </Form.Item>
+        <Form.Item label="Grado">
+          <Input value={persona?.grado ?? ''} readOnly disabled={!persona} />
+        </Form.Item>
+        <Form.Item label="Reparto">
+          <Input value={persona?.reparto ?? ''} readOnly disabled={!persona} />
+        </Form.Item>
 
         {persona && (
           <>
-            {/* Datos del escalafón: solo lectura */}
-            <Form.Item label="Grado">
-              <Input value={persona.grado} disabled />
-            </Form.Item>
-            <Form.Item label="Nombres">
-              <Input value={persona.nombres} disabled />
-            </Form.Item>
-            <Form.Item label="Reparto">
-              <Input value={persona.reparto} disabled />
-            </Form.Item>
-
             {/* Teléfono: bloqueado si el escalafón lo tiene; si no, es obligatorio escribirlo */}
             {persona.telefono ? (
               <Form.Item label="Teléfono">
-                <Input value={persona.telefono} disabled />
+                <Input value={persona.telefono} readOnly disabled />
               </Form.Item>
             ) : (
               <Form.Item
                 label="Teléfono de contacto"
                 required
-                validateStatus={telefono && !telefonoValido ? 'error' : undefined}
+                validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
                 help={
-                  telefono && !telefonoValido
+                  telefono && !telefonoCorrecto
                     ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
                     : 'No consta en el escalafón: es obligatorio registrarlo'
                 }
@@ -181,6 +132,7 @@ function NuevoTicket(): React.JSX.Element {
                   value={telefono}
                   onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
                   maxLength={10}
+                  inputMode="numeric"
                   placeholder="Ej.: 0991234567"
                 />
               </Form.Item>
@@ -195,6 +147,8 @@ function NuevoTicket(): React.JSX.Element {
               />
             </Form.Item>
 
+            {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+
             {/* Primera confirmación */}
             <Form.Item>
               <Checkbox checked={revisado} onChange={(e) => setRevisado(e.target.checked)}>
@@ -205,7 +159,7 @@ function NuevoTicket(): React.JSX.Element {
             <Space>
               <Button
                 type="primary"
-                disabled={!revisado || !telefonoValido || !descripcion.trim()}
+                disabled={!revisado || !telefonoCorrecto || !descripcion.trim()}
                 onClick={confirmar}
               >
                 Registrar ticket
@@ -215,7 +169,7 @@ function NuevoTicket(): React.JSX.Element {
           </>
         )}
       </Form>
-    </>
+    </Card>
   )
 }
 

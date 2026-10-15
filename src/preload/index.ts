@@ -1,11 +1,16 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { Api } from './index.d'
+import type { Persona, TicketRegistrado } from '../shared/tipos'
 
-// Funciones que las pantallas pueden llamar
-const api: Api = {
-  buscarPersona: (cedula) => ipcRenderer.invoke('personal:buscar', cedula),
-  registrarTicket: (cedula, telefono, descripcion) =>
+// Funciones que la pantalla puede llamar en el proceso principal
+const api = {
+  buscarPersona: (cedula: string): Promise<Persona | null> =>
+    ipcRenderer.invoke('personal:buscar', cedula),
+  registrarTicket: (
+    cedula: string,
+    telefono: string,
+    descripcion: string
+  ): Promise<TicketRegistrado> =>
     ipcRenderer.invoke('tickets:registrar', cedula, telefono, descripcion)
 }
 
