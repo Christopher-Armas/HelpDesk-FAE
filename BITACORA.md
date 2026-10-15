@@ -184,8 +184,44 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - En su sistema cualquiera con acceso a la carpeta puede borrar datos. Nuestro usuario de la app no puede borrar.
 - La advertencia "Editor desconocido" también nos saldrá a nosotros (el `.exe` no está firmado). Se quitaría más adelante con un certificado de firma de código.
 
+### Plan de instalación (acordado 2026-10-15, semana 7)
+**Siempre hace falta una PC servidor** con la base para todos. El `.exe` del cliente nunca convierte una PC en servidor. Una base dentro de cada `.exe` (tipo SQLite) no sirve: cada PC vería solo sus tickets, y en carpeta compartida se puede dañar, como los `.DBF`.
+
+**Dos instaladores** (no uno con la opción "servidor/cliente", porque el escalafón viajaría a todas las PCs):
+| Instalador | Qué lleva | Uso |
+|---|---|---|
+| **HelpDesk TI - Servidor.exe** | PostgreSQL por dentro (instalación silenciosa); crea la base, las tablas, `helpdesk_app` y carga el escalafón; abre el 5432 solo para la red de la oficina; programa un respaldo diario con `pg_dump` | **Una sola vez**, en una PC siempre encendida (ideal: un servidor de TICs como `10.160.10.16`). Lo guarda TICs: no se reparte porque lleva datos personales |
+| **HelpDesk TI.exe** | Solo el programa: sin datos ni claves de `postgres` | En todas las PCs. Busca solo el servidor, como la prueba 2. Fuera de la red de la oficina no funciona. Para actualizar se reemplaza el `.exe` (o va en una carpeta compartida, como el sistema del inge) |
+
+**Cómo reconoce el cliente al servidor:** puerto 5432 abierto + acepta la clave de `helpdesk_app` + tiene la base HelpDesk con sus tablas. Guarda la IP para la próxima vez.
+
+| Caso | Qué pasa |
+|---|---|
+| PC de la oficina | Encuentra el servidor y funciona |
+| PC en otra red o en casa | "No se encontró el servidor" y no deja registrar |
+| Servidor apagado | Aviso de "Sin conexión"; reintenta cada 30 s |
+| PC con su propio PostgreSQL | La descarta: no tiene la base ni `helpdesk_app` |
+
+**Candados contra 2 servidores en la misma red** (evitan tickets repartidos y números 001 repetidos):
+1. El **instalador del servidor revisa la red** antes de instalar. Si ya hay un servidor HelpDesk, se detiene y dice en qué IP está.
+2. Cada servidor genera un **código único** al instalarse (en `configuracion`). El cliente recuerda el código de su servidor. Si después encuentra otro distinto, **no se cambia** y avisa a TICs.
+3. Si un cliente nuevo encuentra **2 servidores a la vez**, no elige al azar: avisa a TICs y no se conecta.
+
+**⚠️ Arreglar antes de generar cualquier `.exe` del proyecto real:**
+- `electron-builder.yml` hoy solo excluye `src/`. Metería `config.json` (con la clave de `postgres`), `pruebas/` completa (clave, `node_modules`, `.exe`), `db/` y los `.md`.
+- Dejar en `files` solo `out/**` y `package.json`.
+- Conectar con `helpdesk_app`, nunca con `postgres`.
+- Configuración incluida + búsqueda automática, como en la prueba 2.
+
+**Preguntar al ingeniero en la demo:**
+- ¿Qué PC será el servidor? ¿Podemos usar uno de TICs siempre encendido?
+- ¿Menú lateral o botones grandes como su sistema?
+- ¿Le parece bien el semáforo de EN ESPERA?
+
 ### Pendientes
 - [ ] Implementar el diseño acordado de tickets (sección de arriba): primero en `prueba2` con pruebas, luego como migración 001 en `public`.
+- [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
+- [ ] Antes de generar cualquier `.exe` del proyecto real: arreglar `files` en `electron-builder.yml` y conectar con `helpdesk_app`.
 - [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
 - [ ] Invitar a la compañera al repo y pasarle sus tareas (sección "Tareas para la compañera").
 - [ ] Pantallas: Login, NuevoTicket, panel admin, tabla de tickets, gráficos, informe imprimible.
@@ -238,6 +274,8 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - El usuario cambió el mensaje del dígito verificador a "No se pudo verificar, la cédula no es válida." y se actualizó la prueba.
 - Se cerró el **diseño de tickets** con una sesión de preguntas por rondas (ver "Diseño acordado de tickets" arriba). Todavía no se implementa: se sigue revisando.
 - VS Code: `.vscode/settings.json` oculta `node_modules`, `out`, `dist` y `.eslintcache` del explorador y de las búsquedas.
+- Se acordó el **plan de instalación** (ver la sección "Plan de instalación"): dos instaladores, el servidor con PostgreSQL por dentro, y 3 candados contra 2 servidores en la misma red.
+  - Al revisarlo se encontró que `electron-builder.yml` metería `config.json` y `pruebas/` en el `.exe`. Queda como pendiente, no urgente: todavía no se genera el `.exe`.
 
 ### 2026-10-13 — Historial de git reescrito
 - Se corrigieron los mensajes de los commits (`git filter-branch` + `push --force-with-lease`).
