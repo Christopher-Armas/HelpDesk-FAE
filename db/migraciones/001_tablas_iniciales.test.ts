@@ -1,0 +1,233 @@
+// Prueba la migración 001 en un esquema temporal, dentro de una transacción que al final se deshace:
+// no queda nada en la base real. Necesita config.json (usuario postgres) y el escalafón cargado.
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { Client } from 'pg'
+
+const raiz = join(__dirname, '..', '..')
+const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8')).db
+const migracion = readFileSync(join(__dirname, '001_tablas_iniciales.sql'), 'utf-8')
+  // La transacción la maneja la prueba
+  .replace(/^BEGIN;$/m, '')
+  .replace(/^COMMIT;$/m, '')
+
+const db = new Client(config)
+
+async function uno<T>(sql: string, valores: unknown[] = []): Promise<T> {
+  const { rows } = await db.query(sql, valores)
+  return rows[0] as T
+}
+
+// Ejecuta algo que debe fallar sin romper la transacción de la prueba
+async function debeFallar(sql: string, valores: unknown[], patron: RegExp): Promise<void> {
+  await db.query('SAVEPOINT intento')
+  try {
+    await db.query(sql, valores)
+  } catch (err) {
+    await db.query('ROLLBACK TO SAVEPOINT intento')
+    expect((err as Error).message).toMatch(patron)
+    return
+  }
+  throw new Error(`Se esperaba un error y no lo hubo: ${sql}`)
+}
+
+let cedulaSinTelefono: string
+let cedulaConTelefono: string
+let tecnico: number
+
+async function nuevoTicket(cedula = cedulaConTelefono): Promise<number> {
+  const fila = await uno<{ id: number }>(
+    `INSERT INTO tickets (cedula, telefono, categoria_id, descripcion, pc_registro)
+     VALUES ($1, '0991234567', 1, 'No enciende', 'PC-PRUEBA') RETURNING id`,
+    [cedula]
+  )
+  return fila.id
+}
+
+const estado = async (id: number): Promise<number> =>
+  (await uno<{ estado_id: number }>('SELECT estado_id FROM tickets WHERE id = $1', [id])).estado_id
+
+beforeAll(async () => {
+  await db.connect()
+  await db.query('BEGIN')
+  await db.query('CREATE SCHEMA verif_001')
+  await db.query('SET LOCAL search_path TO verif_001, public')
+  await db.query(migracion)
+  cedulaSinTelefono = (
+    await uno<{ cedula: string }>('SELECT cedula FROM personal WHERE telefono IS NULL LIMIT 1')
+  ).cedula
+  cedulaConTelefono = (
+    await uno<{ cedula: string }>(
+      `SELECT cedula FROM personal WHERE telefono ~ '^09[0-9]{8}$' AND telefono <> '0991234567' LIMIT 1`
+    )
+  ).cedula
+  tecnico = (
+    await uno<{ id: number }>(`INSERT INTO tecnicos (nombres) VALUES ('TÉCNICO DE PRUEBA') RETURNING id`)
+  ).id
+})
+
+afterAll(async () => {
+  await db.query('ROLLBACK')
+  await db.end()
+})
+
+describe('migración 001', () => {
+  it('el ticket nace PENDIENTE aunque la app mande otro estado, y queda en el historial', async () => {
+    const { id } = await uno<{ id: number }>(
+      `INSERT INTO tickets (cedula, telefono, categoria_id, descripcion, pc_registro, estado_id)
+       VALUES ($1, '0991234567', 1, 'Prueba', 'PC-PRUEBA', 5) RETURNING id`,
+      [cedulaConTelefono]
+    )
+    expect(await estado(id)).toBe(1)
+    const historial = await uno<{ nota: string; pc: string }>(
+      'SELECT nota, pc FROM ticket_historial WHERE ticket_id = $1',
+      [id]
+    )
+    expect(historial).toEqual({ nota: 'Alta del ticket', pc: 'PC-PRUEBA' })
+  })
+
+  it('rechaza teléfono inválido, descripción vacía y categoría inexistente', async () => {
+    const insertar = `INSERT INTO tickets (cedula, telefono, categoria_id, descripcion, pc_registro)
+                      VALUES ($1, $2, $3, $4, 'PC')`
+    await debeFallar(insertar, [cedulaConTelefono, '12345', 1, 'x'], /tickets_telefono_check/)
+    await debeFallar(insertar, [cedulaConTelefono, '0991234567', 1, '  '], /tickets_descripcion_check/)
+    await debeFallar(insertar, [cedulaConTelefono, '0991234567', 999, 'x'], /categoria_id/)
+  })
+
+  it('guarda el teléfono en el escalafón solo si no tenía uno válido', async () => {
+    const antes = await uno<{ telefono: string }>('SELECT telefono FROM personal WHERE cedula = $1', [
+      cedulaConTelefono
+    ])
+    await nuevoTicket(cedulaSinTelefono)
+    await nuevoTicket(cedulaConTelefono)
+    const sinTelefono = await uno<{ telefono: string }>(
+      'SELECT telefono FROM personal WHERE cedula = $1',
+      [cedulaSinTelefono]
+    )
+    const conTelefono = await uno<{ telefono: string }>(
+      'SELECT telefono FROM personal WHERE cedula = $1',
+      [cedulaConTelefono]
+    )
+    expect(sinTelefono.telefono).toBe('0991234567')
+    expect(conTelefono.telefono).toBe(antes.telefono)
+  })
+
+  it('solo permite los pasos acordados y exige sus datos', async () => {
+    const id = await nuevoTicket()
+    await debeFallar('UPDATE tickets SET estado_id = 3 WHERE id = $1', [id], /No se puede pasar de PENDIENTE a EN ESPERA/)
+    await debeFallar('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id], /tecnico_obligatorio/)
+    await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
+    await debeFallar('UPDATE tickets SET estado_id = 3 WHERE id = $1', [id], /espera_con_motivo/)
+    await debeFallar(
+      `UPDATE tickets SET estado_id = 5, solucion = 'Cambio de cable' WHERE id = $1`,
+      [id],
+      /solucion_completa/
+    )
+    await db.query(
+      `UPDATE tickets SET estado_id = 5, falla_encontrada = 'Cable dañado', solucion = 'Cambio de cable'
+       WHERE id = $1`,
+      [id]
+    )
+    expect(await estado(id)).toBe(5)
+  })
+
+  it('un ticket SOLUCIONADO o ANULADO ya no cambia', async () => {
+    const id = await nuevoTicket()
+    await db.query(`UPDATE tickets SET estado_id = 6, motivo_anulacion = 'Duplicado' WHERE id = $1`, [id])
+    await debeFallar(`UPDATE tickets SET descripcion = 'otra' WHERE id = $1`, [id], /ya está cerrado \(ANULADO\)/)
+    await debeFallar('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico], /No se puede pasar/)
+  })
+
+  it('dar de baja exige motivo', async () => {
+    const id = await nuevoTicket()
+    await debeFallar('UPDATE tickets SET estado_id = 6 WHERE id = $1', [id], /baja_con_motivo/)
+  })
+
+  it('no deja cambiar la cédula ni la PC de registro', async () => {
+    const id = await nuevoTicket()
+    await debeFallar('UPDATE tickets SET cedula = $2 WHERE id = $1', [id, cedulaSinTelefono], /No se puede cambiar/)
+    await debeFallar(`UPDATE tickets SET pc_registro = 'OTRA' WHERE id = $1`, [id], /No se puede cambiar/)
+  })
+
+  it('espera → archivado al vencer el plazo → equipo devuelto → reabrir', async () => {
+    const id = await nuevoTicket()
+    await db.query(`UPDATE tickets SET equipo_tipo = 'Laptop', equipo_recibido_en = now() WHERE id = $1`, [id])
+    await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
+    await db.query(`UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta disco duro' WHERE id = $1`, [id])
+
+    // Antes del plazo no se puede archivar
+    await debeFallar('UPDATE tickets SET estado_id = 4 WHERE id = $1', [id], /todavía no cumple 7 días/)
+    expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 0 })
+
+    // Con plazo 0 vence de inmediato; se puede llamar varias veces sin daño
+    await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
+    expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 1 })
+    expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 0 })
+    expect(await estado(id)).toBe(4)
+
+    const fechas = await uno<{ igual: boolean }>(
+      `SELECT t.archivado_en = t.en_espera_desde AND h.fecha = t.archivado_en AS igual
+       FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id AND h.estado_nuevo = 4
+       WHERE t.id = $1`,
+      [id]
+    )
+    expect(fechas.igual).toBe(true)
+
+    await db.query('UPDATE tickets SET equipo_devuelto_en = now() WHERE id = $1', [id])
+    const devuelto = await uno<{ nota: string }>(
+      `SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`,
+      [id]
+    )
+    expect(devuelto.nota).toBe('Equipo devuelto')
+
+    // Llegó el repuesto: se reabre con el mismo número y el equipo se vuelve a recibir
+    await db.query('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id])
+    const reabierto = await uno<{ estado_id: number; recibido: string | null; devuelto: string | null }>(
+      `SELECT estado_id, equipo_recibido_en AS recibido, equipo_devuelto_en AS devuelto
+       FROM tickets WHERE id = $1`,
+      [id]
+    )
+    expect(reabierto).toEqual({ estado_id: 2, recibido: null, devuelto: null })
+    await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
+  })
+
+  it('no deja marcar devuelto un equipo que no se recibió', async () => {
+    const id = await nuevoTicket()
+    await debeFallar(
+      'UPDATE tickets SET equipo_devuelto_en = now() WHERE id = $1',
+      [id],
+      /devolucion_de_equipo_recibido/
+    )
+  })
+
+  it('una corrección de datos queda en el historial con el antes y el después', async () => {
+    const id = await nuevoTicket()
+    await db.query('UPDATE tickets SET categoria_id = 4 WHERE id = $1', [id])
+    const fila = await uno<{ nota: string; cambios: Record<string, { antes: number; despues: number }> }>(
+      `SELECT nota, cambios FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`,
+      [id]
+    )
+    expect(fila.nota).toBe('Corrección de datos')
+    expect(fila.cambios.categoria_id).toEqual({ antes: 1, despues: 4 })
+  })
+
+  it('el usuario de la app no puede borrar, ni escribir el historial, ni ver datos de más', async () => {
+    const id = await nuevoTicket()
+    await db.query(`GRANT USAGE ON SCHEMA verif_001 TO helpdesk_app`)
+    await db.query(`GRANT SELECT, INSERT, UPDATE ON tickets TO helpdesk_app`)
+    await db.query(`GRANT SELECT ON ticket_historial, estados, transiciones, configuracion, categorias, tecnicos TO helpdesk_app`)
+    await db.query('SAVEPOINT rol')
+    await db.query('SET LOCAL ROLE helpdesk_app')
+    await debeFallar('DELETE FROM tickets WHERE id = $1', [id], /permiso denegado|permission denied/)
+    await debeFallar(
+      `INSERT INTO ticket_historial (ticket_id, estado_nuevo) VALUES ($1, 5)`,
+      [id],
+      /permiso denegado|permission denied/
+    )
+    await debeFallar('SELECT sexo FROM personal LIMIT 1', [], /permiso denegado|permission denied/)
+    // Lo que sí puede: actualizar un ticket (y la base escribe el historial por él)
+    await db.query(`UPDATE tickets SET descripcion = 'Corregida' WHERE id = $1`, [id])
+    await db.query('ROLLBACK TO SAVEPOINT rol')
+  })
+})

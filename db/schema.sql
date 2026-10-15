@@ -22,4 +22,5 @@ CREATE TABLE personal (
   grado_id    INT NOT NULL REFERENCES grados(id)
 );
 
--- Tickets, técnicos y estados: db/001_tickets.sql
+-- Tickets, estados, técnicos, categorías e historial: db/migraciones/ (en orden: 001, 002...)
+-- Después de cada migración: db/migraciones/usuario_app.sql

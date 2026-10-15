@@ -10,6 +10,12 @@ export interface Persona {
   telefono: string | null
 }
 
+// Categoría del problema (Hardware, Software...)
+export interface Categoria {
+  id: number
+  nombre: string
+}
+
 // Lo que devuelve la base al guardar un ticket
 export interface TicketRegistrado {
   id: number

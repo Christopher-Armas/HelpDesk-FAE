@@ -233,10 +233,14 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
-- [ ] Implementar el diseño acordado de tickets (sección de arriba): primero en `prueba2` con pruebas, luego como migración oficial en `public`. **Reemplaza a `db/001_tickets.sql` y `db/002_telefono_ticket.sql`** de Rosa, que quedan como provisionales:
-  - No aplicarlos en las PCs de Christopher.
-  - En la PC de Rosa ya están aplicados; habrá que pasar esa base a la versión nueva.
-- [ ] Al implementar: adaptar `src/main/datos/tickets.ts` a las tablas nuevas. El llenado del teléfono del escalafón va en una función de la base, no con un `UPDATE personal` desde la app.
+- [x] Migración 001 del diseño acordado: `db/migraciones/001_tablas_iniciales.sql` + `usuario_app.sql`, con 11 pruebas. Aplicada en la PC de la oficina (2026-10-15).
+- [ ] **PC de Rosa:** tiene aplicadas sus tablas provisionales. Antes de correr la 001:
+  1. Borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
+  2. Correr `db/migraciones/001_tablas_iniciales.sql` y `usuario_app.sql`.
+- [ ] **PC de casa:** correr `001_tablas_iniciales.sql` y `usuario_app.sql`.
+- [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
+- [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
+- [ ] IPC de Incidencias, Bajas y Modificación sobre las tablas nuevas (semana 4), y que la app llame `archivar_vencidos()` al abrirse y cada pocos minutos.
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
 - [ ] Antes de generar cualquier `.exe` del proyecto real: arreglar `files` en `electron-builder.yml` y conectar con `helpdesk_app`.
 - [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
@@ -271,6 +275,47 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-15 — Migración 001 del diseño acordado (aplicada en la PC de la oficina)
+- `db/migraciones/001_tablas_iniciales.sql` crea estas tablas:
+  - `migraciones`
+  - `configuracion` (`dias_espera = 7`, `servidor_id` único)
+  - `estados` (6, con marca de final)
+  - `transiciones` (9 pasos)
+  - `categorias` (6)
+  - `tecnicos`
+  - `tickets` (con teléfono, categoría, equipo, motivos de espera y de baja, PC de registro)
+  - `ticket_historial` (con `cambios` en JSONB para las correcciones)
+- **Reglas en la base:**
+  - Trigger `tickets_antes`:
+    - Todo ticket nace PENDIENTE.
+    - Solo se permiten los pasos de `transiciones`.
+    - Los estados finales no cambian.
+    - La cédula, la PC y la fecha de registro no se pueden cambiar.
+    - Todas las fechas las pone el servidor.
+    - Solo se archiva al vencer el plazo, y `archivado_en` = vencimiento real.
+    - Al reabrir se limpia el equipo recibido/devuelto.
+  - Trigger `tickets_despues` (SECURITY DEFINER):
+    - Escribe el historial: alta, cambios de estado y correcciones con el antes y el después.
+    - Completa el teléfono del escalafón solo si estaba vacío o inválido.
+    - Avisa por `pg_notify('tickets_cambios')`.
+  - La app manda su PC con `set_config('helpdesk.pc', …, true)`.
+  - `archivar_vencidos()`: se puede llamar muchas veces sin daño. Devuelve cuántos archivó.
+- `db/migraciones/usuario_app.sql`: permisos de `helpdesk_app`.
+  - Lee el escalafón (con teléfono, sin sexo), los catálogos y el historial.
+  - Hace SELECT, INSERT y UPDATE en tickets. **Sin DELETE.**
+  - Se puede repetir; conserva la clave si el usuario ya existe.
+- **Pruebas** (`npm run test:db`): 11 de 11.
+  - Corren la migración en un esquema temporal `verif_001`, dentro de una transacción que se deshace.
+  - Verificado: el escalafón queda idéntico (misma huella md5 antes y después).
+- Aplicada en la base real de esta PC. La app sigue conectándose como `postgres` (pendiente cambiar a `helpdesk_app`).
+- **Altas adaptada:**
+  - IPC `categorias:listar`.
+  - `tickets:registrar(cedula, telefono, categoriaId, descripcion)`, con la PC tomada de `os.hostname()`.
+  - Se quitó el `UPDATE personal` de la app: ahora lo hace la base.
+  - `NuevoTicket` tiene la lista de categoría, que también aparece en la confirmación.
+- Se borraron `db/001_tickets.sql` y `db/002_telefono_ticket.sql` de Rosa: los reemplaza esta migración.
+- `npm test` 10 de 10, `typecheck` OK, lint 0 errores (594 avisos de formato CRLF).
 
 ### 2026-10-15 — Rama `rosita` unida a `main`
 - Merge de los 2 commits de Rosa: menú con los nombres del ingeniero, Altas con `CampoCedula` que guarda el ticket, teléfono obligatorio (`src/shared/telefono.ts` con pruebas), pantallas vacías y limpieza de la plantilla.
