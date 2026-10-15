@@ -120,19 +120,28 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 **Idea para sumar al diseño:** un **semáforo** en EN ESPERA: 🟢 días 1–4, 🟡 días 5–6, 🔴 vencido. Viene del sistema del ingeniero.
 
-### Opciones del menú (acordadas 2026-10-15)
-| Opción | Equivale en el sistema del inge | Qué hace |
-|---|---|---|
-| **Registro** | Ingresos | Recibir el ticket: cédula, categoría, descripción y equipo opcional, con doble confirmación |
-| **Atención** | (no tiene: es lo propio de un HelpDesk) | El técnico trabaja los tickets abiertos, ordenados del más antiguo al más nuevo. Ve el semáforo de EN ESPERA y la sección "Equipos por devolver" |
-| **Consulta** | (dentro de Ingresos) | Buscar por número, cédula, fechas o estado |
-| **Reportes** | Reportes | Excel y PDF (semana 6) |
-| **Administración** | Bases + Utilitarios | Técnicos, categorías, días de espera, respaldos y, después, usuarios. **Fase 2, solo si el ingeniero da luz verde.** En la Fase 1 queda en gris o no aparece, y esos datos se editan directo en la base |
+**Teléfono de contacto (acordado 2026-10-15, idea de Rosa):**
+- **Obligatorio en cada ticket**: celular `09` + 8 dígitos, o fijo `0X` + 7 dígitos. Sirve para llamar a la persona, por ejemplo cuando llega el repuesto.
+- Si el escalafón **no tiene** un teléfono válido de esa persona, se guarda el que dio. La próxima vez ya aparece y no hay que volver a escribirlo.
+- Si ya tiene uno válido, **no se toca**.
+- Lo hace cumplir la base, con una función que solo llena teléfonos vacíos o inválidos. La app no puede sobrescribir un número bueno.
+- Cambia una decisión anterior: la app ahora **sí lee el teléfono** del escalafón, para mostrarlo ya lleno.
+
+### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
+| Opción | Qué hace |
+|---|---|
+| **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
+| **Incidencias** | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
+| **Modificación** | **Corregir datos mal escritos** de un ticket (descripción, categoría, teléfono, equipo). **No cambia el estado.** El cambio queda en el historial |
+| **Bajas** | ⏳ **Pendiente: preguntar al ingeniero qué espera.** La propuesta es dar de baja = **anular con motivo**, sin borrar (queda ANULADO). Si se acepta, "Anular" sale de Incidencias y pasa aquí |
+| **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
+| **Reportes** | Excel y PDF (semana 6) |
+| **Administración** | Técnicos, categorías, días de espera, respaldos y usuarios. **Fase 2, solo con luz verde del ingeniero.** En la Fase 1 queda en gris |
 
 - Se quita **Salir**: la ventana ya tiene la ✕.
-- Queda abierto si se usa menú lateral o botones grandes como el del inge. Preguntar en la demo.
+- Queda abierto si se usa menú lateral (el que hizo Rosa) o botones grandes como el del inge.
 
-**Acciones en Atención:**
+**Acciones en Incidencias:**
 | Acción | Pide | Pasa a |
 |---|---|---|
 | Tomar | técnico | EN PROCESO |
@@ -148,7 +157,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Compañera: `src/renderer`. Usa las funciones de `window.api` y no toca la base.
 
 **Tareas:**
-1. **Menú y navegación** (semana 1): cambiar el `App.tsx` mínimo por un menú de Ant Design + `react-router`, con Registro, Atención, Consulta, Reportes y Administración desactivada. Registro abre `NuevoTicket`; las demás pueden quedar vacías.
+1. **Menú y navegación** (semana 1): ✅ hecho por Rosa en la rama `rosita`. Falta agregar Administración, desactivada.
 2. **Completar Registro, solo la parte visual** (semana 2): debajo de `CampoCedula` agregar:
    - Categoría
    - Descripción
@@ -212,6 +221,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Configuración incluida + búsqueda automática, como en la prueba 2.
 
 **Preguntar al ingeniero en la demo:**
+- **¿Qué espera de "Bajas"?** ¿Anular tickets (sin borrar), dar de baja equipos u otra cosa?
 - ¿Qué PC será el servidor? ¿Podemos usar uno de TICs siempre encendido?
 - ¿Menú lateral o botones grandes como su sistema?
 - ¿Le parece bien el semáforo de EN ESPERA?
@@ -221,7 +231,14 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
 - [ ] Antes de generar cualquier `.exe` del proyecto real: arreglar `files` en `electron-builder.yml` y conectar con `helpdesk_app`.
 - [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
-- [ ] Invitar a la compañera al repo y pasarle sus tareas (sección "Tareas para la compañera").
+- [x] Rosa (`RositaQuito`) es colaboradora del repo con permiso de escritura.
+- [ ] **Unir la rama `rosita`** (no está en `main`). Se aprovecha:
+  - El menú con `react-router` y el formulario de Altas que ya guarda.
+  - El teléfono obligatorio (`src/shared/telefono.ts`).
+  - La limpieza de la plantilla.
+
+  Se **reemplaza** su `db/001_tickets.sql` + `002_telefono_ticket.sql` (4 estados, sin historial, categorías ni equipo) por el diseño acordado, con teléfono incluido. Hacerlo **junto con ella**.
+- [ ] Explicarle a Rosa el reparto: ella `src/renderer`, Christopher `db`, `src/main` y `src/shared`. Que trabaje en ramas está bien, pero se unen a `main` revisándolas juntos.
 - [ ] Pantallas: Login, NuevoTicket, panel admin, tabla de tickets, gráficos, informe imprimible.
 - [ ] Reemplazar `App.tsx` de plantilla por el router con rutas protegidas por rol.
 - [ ] Handlers IPC en `src/main/ipc/` y servicios en `renderer/src/services/`.
@@ -272,6 +289,10 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - El usuario cambió el mensaje del dígito verificador a "No se pudo verificar, la cédula no es válida." y se actualizó la prueba.
 - Se cerró el **diseño de tickets** con una sesión de preguntas por rondas (ver "Diseño acordado de tickets" arriba). Todavía no se implementa: se sigue revisando.
 - VS Code: `.vscode/settings.json` oculta `node_modules`, `out`, `dist` y `.eslintcache` del explorador y de las búsquedas.
+- **Rama `rosita`** (2 commits de Rosa, hoy 09:52 y 09:55), revisada sin unir:
+  - Hizo el menú (Altas, Modificación, Consulta, Bajas, Reportes, Incidencias), Altas con `CampoCedula` que guarda el ticket, teléfono obligatorio, tablas propias y limpieza de la plantilla.
+  - Diferencias con lo acordado: 4 estados, sin historial ni categorías, toca la base y el proceso principal.
+  - Decisión: se mantienen los **nombres del menú del ingeniero**; Bajas queda pendiente. El **teléfono** se guarda en el escalafón solo si no tiene uno válido.
 - **`CRONOGRAMA.md` reescrito:**
   - Prácticas del 5 oct al 11 dic, de 08:00 a 14:00 (6 h/día), 10 semanas y 282 h.
   - Fase 1 completa el **13 nov**. Piloto real y Fase 2 (si hay luz verde) del 16 nov al 4 dic. Documentación de la ESPE del 7 al 11 dic.
