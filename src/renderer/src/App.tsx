@@ -1,34 +1,23 @@
-import Versions from './components/Versions'
-import electronLogo from './assets/electron.svg'
+import { ConfigProvider, Layout, Typography } from 'antd'
+import esES from 'antd/locale/es_ES'
+import NuevoTicket from './pages/usuario/NuevoTicket'
 
+// Por ahora muestra directamente la pantalla de registro.
+// Pendiente: reemplazar por el menú y el router con rutas protegidas por rol.
 function App(): React.JSX.Element {
-  const ipcHandle = (): void => window.electron.ipcRenderer.send('ping')
-
   return (
-    <>
-      <img alt="logo" className="logo" src={electronLogo} />
-      <div className="creator">Powered by electron-vite</div>
-      <div className="text">
-        Build an Electron app with <span className="react">React</span>
-        &nbsp;and <span className="ts">TypeScript</span>
-      </div>
-      <p className="tip">
-        Please try pressing <code>F12</code> to open the devTool
-      </p>
-      <div className="actions">
-        <div className="action">
-          <a href="https://electron-vite.org/" target="_blank" rel="noreferrer">
-            Documentation
-          </a>
-        </div>
-        <div className="action">
-          <a target="_blank" rel="noreferrer" onClick={ipcHandle}>
-            Send IPC
-          </a>
-        </div>
-      </div>
-      <Versions></Versions>
-    </>
+    <ConfigProvider locale={esES}>
+      <Layout style={{ minHeight: '100vh' }}>
+        <Layout.Header style={{ display: 'flex', alignItems: 'center' }}>
+          <Typography.Title level={4} style={{ color: '#fff', margin: 0 }}>
+            HelpDesk TI
+          </Typography.Title>
+        </Layout.Header>
+        <Layout.Content style={{ padding: 24 }}>
+          <NuevoTicket />
+        </Layout.Content>
+      </Layout>
+    </ConfigProvider>
   )
 }
 

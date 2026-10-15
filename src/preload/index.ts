@@ -1,8 +1,12 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { Persona } from '../shared/tipos'
 
-// Custom APIs for renderer
-const api = {}
+// Funciones que la pantalla puede llamar en el proceso principal
+const api = {
+  buscarPersona: (cedula: string): Promise<Persona | null> =>
+    ipcRenderer.invoke('personal:buscar', cedula)
+}
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
