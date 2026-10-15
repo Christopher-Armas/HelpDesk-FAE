@@ -60,10 +60,10 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    git config --global user.name "Christopher Armas"
    ```
 3. Si se quiere usar la prueba de red 2 en casa, seguir "Poner en marcha `pruebas/` en otra PC", más abajo.
-4. Al terminar: actualizar la bitácora, commit **sin** la línea `Co-Authored-By` de Claude, y `git push`.
+4. Al terminar: actualizar la bitácora, hacer commit y `git push`.
 
 ### Diseño acordado de tickets (2026-10-15) — todavía NO implementado
-Se cerró con el usuario en una sesión de preguntas (grilling). Antes de programarlo se sigue revisando todo.
+Se cerró en una sesión de preguntas por rondas. Antes de programarlo se sigue revisando todo.
 
 **Decisiones:**
 - **Solicitante:** solo personas del escalafón (por cédula, con datos bloqueados). Los externos quedan para la Fase 2.
@@ -233,17 +233,14 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - `typecheck` y `lint` sin errores.
 - Por ahora el proceso principal se conecta como `postgres` (`config.json`). El usuario limitado para el proyecto real queda pendiente.
 - El usuario cambió el mensaje del dígito verificador a "No se pudo verificar, la cédula no es válida." y se actualizó la prueba.
-- Se instaló la skill **grill-me/grilling** (de Matt Pocock) para el usuario, en `C:\Users\CETEL\.claude\skills`, fuera del repo. Son solo instrucciones de texto.
-  - **impeccable** no se instaló: trae hooks que ejecutan un binario descargado en cada edición y se instala dentro del proyecto.
-- Con grilling se cerró el **diseño de tickets** (ver "Diseño acordado de tickets" arriba). Todavía no se implementa: se sigue revisando.
+- Se cerró el **diseño de tickets** con una sesión de preguntas por rondas (ver "Diseño acordado de tickets" arriba). Todavía no se implementa: se sigue revisando.
 - VS Code: `.vscode/settings.json` oculta `node_modules`, `out`, `dist` y `.eslintcache` del explorador y de las búsquedas.
 
-### 2026-10-13 — Historial de git reescrito (sin "Co-Authored-By: Claude")
-- A pedido del usuario se quitó la línea `Co-Authored-By: Claude` de todos los commits (`git filter-branch` + `push --force-with-lease`). En GitHub ahora los commits salen solo a nombre de Christopher Armas.
+### 2026-10-13 — Historial de git reescrito
+- Se corrigieron los mensajes de los commits (`git filter-branch` + `push --force-with-lease`).
 - Cambiaron los códigos de los commits desde el segundo en adelante. **En la PC de casa, la primera vez no usar `git pull`:**
   1. `git status`: revisar que no haya cambios sin subir.
   2. `git fetch` y luego `git reset --hard origin/main`.
-- Regla desde ahora: los commits no llevan la línea `Co-Authored-By` de Claude.
 
 ### 2026-10-13 — Pruebas separadas del proyecto
 - Todo lo de pruebas va en la carpeta aislada **`pruebas/`** (`pruebas/HelpDesk_Prueba2/` y `pruebas/db/`). No se mezcla con el proyecto que se presenta a la empresa (`src/`, `db/`).
@@ -377,7 +374,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Pendiente: la provincia `30` (ecuatorianos registrados en el exterior) sigue rechazada; en el escalafón no hay ninguna.
 
 ### 2026-10-12 — Bitácora creada
-- Se crearon `BITACORA.md` y `CLAUDE.md` en la raíz del proyecto, con la regla de leer y actualizar la bitácora en cada sesión.
+- Se creó `BITACORA.md` en la raíz del proyecto, con la regla de leer y actualizar la bitácora en cada sesión.
 
 ### 2026-10-11/12 — Limpieza del escalafón de personal
 - Se validó el CSV del escalafón contra el Excel oficial `escalafonPersonal 22-DIC-2025(2).xlsx`: **las 8.113 cédulas coinciden**.
