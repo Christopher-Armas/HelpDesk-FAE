@@ -1,14 +1,6 @@
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { ConfigProvider, Layout, Menu, Typography } from 'antd'
 import esES from 'antd/locale/es_ES'
-import {
-  BarChartOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  FileAddOutlined,
-  SearchOutlined,
-  ToolOutlined
-} from '@ant-design/icons'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import Modificacion from './pages/admin/Modificacion'
 import Consulta from './pages/admin/Consulta'
@@ -18,14 +10,15 @@ import Atencion from './pages/admin/Atencion'
 
 const { Sider, Header, Content } = Layout
 
-// Opciones del menú lateral (una por cada pantalla de la Fase 1)
+// Opciones del menú lateral (una por cada pantalla de la Fase 1).
+// Solo texto: los iconos se dejan para el final.
 const opciones = [
-  { key: '/altas', icon: <FileAddOutlined />, label: 'Altas' },
-  { key: '/modificacion', icon: <EditOutlined />, label: 'Modificación' },
-  { key: '/consulta', icon: <SearchOutlined />, label: 'Consulta' },
-  { key: '/bajas', icon: <DeleteOutlined />, label: 'Bajas' },
-  { key: '/reportes', icon: <BarChartOutlined />, label: 'Reportes' },
-  { key: '/incidencias', icon: <ToolOutlined />, label: 'Incidencias' }
+  { key: '/altas', label: 'Altas' },
+  { key: '/modificacion', label: 'Modificación' },
+  { key: '/consulta', label: 'Consulta' },
+  { key: '/bajas', label: 'Bajas' },
+  { key: '/reportes', label: 'Reportes' },
+  { key: '/incidencias', label: 'Incidencias' }
 ]
 
 function Principal(): React.JSX.Element {

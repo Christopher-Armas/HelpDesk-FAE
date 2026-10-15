@@ -288,6 +288,11 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-15 — Menú solo con texto (PC de casa (Cris))
+- `App.tsx`: se quitaron los iconos del menú lateral. Por ahora solo texto; los iconos se dejan para el final.
+- Los iconos de estado del campo de cédula (✓, ✗, cargando) se mantienen porque indican el resultado de la búsqueda.
+- Es parte de `src/renderer` (área de Rosa): que haga `git pull` antes de seguir con el menú.
+
 ### 2026-10-15 — PC de casa (Cris) al día con la oficina
 - Git: `reset --hard origin/main`. Lo que había sin subir quedó en la rama local `respaldo-casa-12oct` (sistema `npm run migrar`, reemplazado por el de la oficina) y en un `stash`.
 - Nombre de git corregido a "Christopher Armas". Archivo local de instrucciones creado y oculto a git.
