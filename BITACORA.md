@@ -336,6 +336,12 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-16 - Numeración reiniciada (PC de la oficina)
+- La prueba de Altas había reservado el número 1 sin registrarlo. Como no había ningún ticket, se borró esa reserva y se reinició la numeración: `ALTER TABLE tickets ALTER COLUMN id RESTART WITH 1`.
+- Se hizo como postgres, en una transacción que se cancela sola si existe algún ticket o una reserva usada.
+- El primer ticket real será el **001**.
+- **No volver a hacerlo cuando haya tickets reales:** los números saltados son parte del registro.
+
 ### 2026-10-16 - Altas: sin marcha atrás después de generar (PC de la oficina)
 - **Decisión del usuario:** una vez generado el ticket ya no hay marcha atrás. Se quitaron **Volver** y **Cancelar** del paso 2.
 - La pregunta de seguridad pasó al paso 1. "Generar ticket" muestra el nombre del solicitante y *"¿Está seguro de generar el ticket?"* ("Sí, generar" / "Revisar los datos").
