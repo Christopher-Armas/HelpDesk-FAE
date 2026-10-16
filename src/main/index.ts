@@ -1,15 +1,26 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcTickets } from './ipc/tickets'
+import { registrarIpcAtencion } from './ipc/atencion'
+import { escucharAvisos } from './avisos'
+
+// Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla)
+let ticketEnCurso: number | null = null
+ipcMain.on('altas:en-curso', (_evento, numero: unknown) => {
+  ticketEnCurso = typeof numero === 'number' ? numero : null
+})
 
 function createWindow(): void {
   // Create the browser window.
+  // Abre maximizada; si se achica, no baja de 1024 x 700 para que las tablas no se desarmen
   const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+    width: 1280,
+    height: 800,
+    minWidth: 1024,
+    minHeight: 700,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -20,7 +31,24 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
+    mainWindow.maximize()
     mainWindow.show()
+  })
+
+  // Si queda un ticket generado sin registrar, pregunta antes de cerrar
+  mainWindow.on('close', (evento) => {
+    if (ticketEnCurso === null) return
+    const numero = String(ticketEnCurso).padStart(3, '0')
+    const respuesta = dialog.showMessageBoxSync(mainWindow, {
+      type: 'warning',
+      title: 'Ticket sin registrar',
+      message: `Tiene el ticket N.º ${numero} sin registrar.`,
+      detail: 'Si cierra ahora, ese número no se usará.',
+      buttons: ['Volver al ticket', 'Cerrar de todas formas'],
+      defaultId: 0,
+      cancelId: 0
+    })
+    if (respuesta === 0) evento.preventDefault()
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -54,6 +82,10 @@ app.whenReady().then(() => {
   // Funciones que las pantallas llaman por IPC
   registrarIpcPersonal()
   registrarIpcTickets()
+  registrarIpcAtencion()
+
+  // Avisos en tiempo real: la lista de Atención se actualiza sola
+  escucharAvisos()
 
   createWindow()
 

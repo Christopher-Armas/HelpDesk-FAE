@@ -1,29 +1,42 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Card, Checkbox, Form, Input, Modal, Result, Select, Space } from 'antd'
+import { useCallback, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Card,
+  Descriptions,
+  Form,
+  Input,
+  Modal,
+  Result,
+  Space,
+  Steps,
+  Tag
+} from 'antd'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import { telefonoValido } from '../../../../shared/telefono'
-import type { Categoria, Persona, TicketRegistrado } from '../../../../shared/tipos'
+import type { Persona, TicketRegistrado } from '../../../../shared/tipos'
+import { limpiarError, numeroTicket } from '../../utils/formato'
 
-// Número del ticket con al menos 3 cifras: 1 → 001
-const numeroTicket = (id: number): string => String(id).padStart(3, '0')
+// Altas en dos pasos:
+// 1. Solicitante: cédula, datos bloqueados del escalafón y teléfono. "Generar ticket" pregunta si está
+//    seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
+// 2. Problema: se ve el número desde el principio, se describe el problema y se registra
+//    con una confirmación final. No hay Volver ni Cancelar: el ticket ya está generado.
+// La pantalla no se cierra al cambiar de opción del menú (App.tsx): el ticket a medias se conserva.
+interface Props {
+  // Avisa el número del ticket generado y sin registrar (null cuando no hay ninguno a medias)
+  alCambiarEnCurso: (numero: number | null) => void
+}
 
-// Electron antepone "Error invoking remote method '...': Error:" al mensaje
-const limpiarError = (err: unknown): string =>
-  (err instanceof Error ? err.message : String(err)).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    ''
-  )
-
-// Altas: cédula, datos bloqueados del escalafón, teléfono, descripción y doble confirmación
-function NuevoTicket(): React.JSX.Element {
+function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
+  const [paso, setPaso] = useState(0)
   const [persona, setPersona] = useState<Persona | null>(null)
   const [telefono, setTelefono] = useState('')
+  const [numero, setNumero] = useState<number | null>(null)
+  const [generando, setGenerando] = useState(false)
   const [descripcion, setDescripcion] = useState('')
-  const [categorias, setCategorias] = useState<Categoria[]>([])
-  const [categoriaId, setCategoriaId] = useState<number | undefined>()
-  const [revisado, setRevisado] = useState(false)
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
   // Cambiar la clave vuelve a montar CampoCedula vacío
@@ -33,34 +46,64 @@ function NuevoTicket(): React.JSX.Element {
   const alCambiarPersona = useCallback((p: Persona | null) => {
     setPersona(p)
     setTelefono(p?.telefono ?? '')
-    setRevisado(false)
     setError('')
   }, [])
 
-  // Categorías de la base (Hardware, Software...)
-  useEffect(() => {
-    window.api
-      .listarCategorias()
-      .then(setCategorias)
-      .catch((err) => setError(`No se pudieron cargar las categorías: ${limpiarError(err)}`))
-  }, [])
-
   const telefonoCorrecto = telefonoValido(telefono)
-  const nombreCategoria = categorias.find((c) => c.id === categoriaId)?.nombre ?? ''
 
   function limpiar(): void {
     alCambiarPersona(null)
+    setPaso(0)
+    setNumero(null)
     setDescripcion('')
-    setCategoriaId(undefined)
     setRegistrado(null)
     setFormulario((n) => n + 1)
+    alCambiarEnCurso(null)
+  }
+
+  // Paso 1 → 2: primero pregunta, porque al generar ya no hay marcha atrás
+  function generar(): void {
+    if (!persona) return
+    setError('')
+    modal.confirm({
+      title: 'Generar ticket',
+      content: (
+        <>
+          <p>
+            Se asignará el número del ticket para{' '}
+            <b>
+              {persona.grado} {persona.nombres}
+            </b>
+            .
+          </p>
+          <p>
+            <b>¿Está seguro de generar el ticket?</b>
+          </p>
+        </>
+      ),
+      okText: 'Sí, generar',
+      cancelText: 'Revisar los datos',
+      onOk: async () => {
+        setGenerando(true)
+        try {
+          const reservado = await window.api.reservarNumeroTicket()
+          setNumero(reservado)
+          setPaso(1)
+          alCambiarEnCurso(reservado)
+        } catch (err) {
+          setError(`No se pudo generar el número del ticket: ${limpiarError(err)}`)
+        } finally {
+          setGenerando(false)
+        }
+      }
+    })
   }
 
   // Segunda confirmación: resumen del ticket antes de guardarlo
   function confirmar(): void {
-    if (!persona || !categoriaId) return
+    if (!persona || numero === null) return
     modal.confirm({
-      title: '¿Registrar este ticket?',
+      title: `¿Registrar el ticket N.º ${numeroTicket(numero)}?`,
       content: (
         <>
           <p>
@@ -73,9 +116,6 @@ function NuevoTicket(): React.JSX.Element {
             <b>Teléfono:</b> {telefono}
           </p>
           <p>
-            <b>Categoría:</b> {nombreCategoria}
-          </p>
-          <p>
             <b>Descripción:</b> {descripcion.trim()}
           </p>
         </>
@@ -85,8 +125,9 @@ function NuevoTicket(): React.JSX.Element {
       onOk: async () => {
         try {
           setRegistrado(
-            await window.api.registrarTicket(persona.cedula, telefono, categoriaId, descripcion)
+            await window.api.registrarTicket(numero, persona.cedula, telefono, descripcion)
           )
+          alCambiarEnCurso(null)
         } catch (err) {
           setError(`No se pudo registrar el ticket: ${limpiarError(err)}`)
         }
@@ -109,93 +150,127 @@ function NuevoTicket(): React.JSX.Element {
     )
   }
 
+  const pasos = (
+    <Steps
+      current={paso}
+      size="small"
+      style={{ marginBottom: 24 }}
+      items={[{ title: 'Solicitante' }, { title: 'Problema' }]}
+    />
+  )
+
   return (
-    <Card title="Nuevo ticket" style={{ maxWidth: 640, margin: '0 auto' }}>
+    <>
       {contextoModal}
-      <Form layout="vertical">
-        <Form.Item label="Cédula del solicitante" required>
-          <CampoCedula key={formulario} onPersona={alCambiarPersona} />
-        </Form.Item>
-        {/* Datos del escalafón: se llenan solos y no se pueden editar */}
-        <Form.Item label="Nombres">
-          <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
-        </Form.Item>
-        <Form.Item label="Grado">
-          <Input value={persona?.grado ?? ''} readOnly disabled={!persona} />
-        </Form.Item>
-        <Form.Item label="Reparto">
-          <Input value={persona?.reparto ?? ''} readOnly disabled={!persona} />
-        </Form.Item>
 
-        {persona && (
-          <>
-            {/* Teléfono: bloqueado si el escalafón lo tiene; si no, es obligatorio escribirlo */}
-            {persona.telefono ? (
-              <Form.Item label="Teléfono">
-                <Input value={persona.telefono} readOnly disabled />
-              </Form.Item>
-            ) : (
-              <Form.Item
-                label="Teléfono de contacto"
-                required
-                validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
-                help={
-                  telefono && !telefonoCorrecto
-                    ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
-                    : 'No consta en el escalafón: es obligatorio registrarlo'
-                }
+      {/* Paso 1: aquí todavía se puede cancelar, porque no se ha generado nada */}
+      {paso === 0 && (
+        <Card
+          title="Nuevo ticket"
+          style={{ maxWidth: 640, margin: '0 auto' }}
+          extra={
+            <Space>
+              <Button
+                type="primary"
+                disabled={!persona || !telefonoCorrecto}
+                loading={generando}
+                onClick={generar}
               >
-                <Input
-                  value={telefono}
-                  onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
-                  maxLength={10}
-                  inputMode="numeric"
-                  placeholder="Ej.: 0991234567"
-                />
-              </Form.Item>
-            )}
-
-            <Form.Item label="Categoría" required>
-              <Select
-                value={categoriaId}
-                onChange={setCategoriaId}
-                options={categorias.map((c) => ({ value: c.id, label: c.nombre }))}
-                placeholder="Elija el tipo de problema"
-              />
+                Generar ticket
+              </Button>
+              <Button onClick={limpiar}>Cancelar</Button>
+            </Space>
+          }
+        >
+          {pasos}
+          <Form layout="vertical">
+            <Form.Item label="Cédula del solicitante" required>
+              <CampoCedula key={formulario} onPersona={alCambiarPersona} />
+            </Form.Item>
+            {/* Datos del escalafón: se llenan solos y no se pueden editar */}
+            <Form.Item label="Nombres">
+              <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
+            </Form.Item>
+            <Form.Item label="Grado">
+              <Input value={persona?.grado ?? ''} readOnly disabled={!persona} />
+            </Form.Item>
+            <Form.Item label="Reparto">
+              <Input value={persona?.reparto ?? ''} readOnly disabled={!persona} />
             </Form.Item>
 
+            {/* Teléfono: bloqueado si el escalafón lo tiene; si no, es obligatorio escribirlo */}
+            {persona &&
+              (persona.telefono ? (
+                <Form.Item label="Teléfono">
+                  <Input value={persona.telefono} readOnly disabled />
+                </Form.Item>
+              ) : (
+                <Form.Item
+                  label="Teléfono de contacto"
+                  required
+                  validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
+                  help={
+                    telefono && !telefonoCorrecto
+                      ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
+                      : 'No consta en el escalafón: es obligatorio registrarlo'
+                  }
+                >
+                  <Input
+                    value={telefono}
+                    onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
+                    maxLength={10}
+                    inputMode="numeric"
+                    placeholder="Ej.: 0991234567"
+                  />
+                </Form.Item>
+              ))}
+
+            {error && <Alert type="error" showIcon title={error} />}
+          </Form>
+        </Card>
+      )}
+
+      {/* Paso 2: el número del ticket se ve desde el principio. Ya no hay marcha atrás. */}
+      {paso === 1 && persona && numero !== null && (
+        <Card
+          title={
+            <Space>
+              <span style={{ fontSize: 20 }}>Ticket N.º {numeroTicket(numero)}</span>
+              <Tag color="blue">PENDIENTE</Tag>
+            </Space>
+          }
+          style={{ maxWidth: 640, margin: '0 auto' }}
+          extra={
+            <Button type="primary" disabled={!descripcion.trim()} onClick={confirmar}>
+              Registrar ticket
+            </Button>
+          }
+        >
+          {pasos}
+          <Descriptions size="small" bordered column={1} style={{ marginBottom: 24 }}>
+            <Descriptions.Item label="Solicitante">
+              {persona.grado} {persona.nombres}
+            </Descriptions.Item>
+            <Descriptions.Item label="Reparto">{persona.reparto}</Descriptions.Item>
+            <Descriptions.Item label="Teléfono">{telefono}</Descriptions.Item>
+          </Descriptions>
+
+          <Form layout="vertical">
             <Form.Item label="Descripción del problema" required>
               <Input.TextArea
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
                 autoSize={{ minRows: 4 }}
+                autoFocus
                 placeholder="Ej.: la impresora no imprime desde esta mañana"
               />
             </Form.Item>
 
-            {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-
-            {/* Primera confirmación */}
-            <Form.Item>
-              <Checkbox checked={revisado} onChange={(e) => setRevisado(e.target.checked)}>
-                Revisé que los datos del solicitante y la descripción son correctos
-              </Checkbox>
-            </Form.Item>
-
-            <Space>
-              <Button
-                type="primary"
-                disabled={!revisado || !telefonoCorrecto || !categoriaId || !descripcion.trim()}
-                onClick={confirmar}
-              >
-                Registrar ticket
-              </Button>
-              <Button onClick={limpiar}>Cancelar</Button>
-            </Space>
-          </>
-        )}
-      </Form>
-    </Card>
+            {error && <Alert type="error" showIcon title={error} />}
+          </Form>
+        </Card>
+      )}
+    </>
   )
 }
 

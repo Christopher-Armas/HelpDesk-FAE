@@ -22,12 +22,16 @@ GRANT SELECT ON grados, repartos TO helpdesk_app;
 -- Catálogos: solo lectura (se editan como postgres; pantalla en la Fase 2)
 GRANT SELECT ON configuracion, estados, transiciones, categorias, tecnicos TO helpdesk_app;
 
--- Tickets: leer, crear y actualizar. Nunca borrar.
-GRANT SELECT, INSERT, UPDATE ON tickets TO helpdesk_app;
+-- Tickets: leer y actualizar. Nunca borrar. Se crean solo con registrar_ticket()
+-- (exige un número reservado), no con un INSERT directo (003).
+GRANT SELECT, UPDATE ON tickets TO helpdesk_app;
+REVOKE INSERT ON tickets FROM helpdesk_app;
 
--- Historial: solo lectura (lo escribe la base)
-GRANT SELECT ON ticket_historial TO helpdesk_app;
+-- Historial y reservas: solo lectura (los escribe la base)
+GRANT SELECT ON ticket_historial, ticket_reservas TO helpdesk_app;
 
-GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera() TO helpdesk_app;
+GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
+  reservar_numero_ticket(TEXT), registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT),
+  agregar_tecnico(TEXT) TO helpdesk_app;
 
 COMMIT;

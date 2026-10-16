@@ -10,7 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones `db/001_tickets.sql` (`migraciones`, `estados`, `tecnicos`, `tickets`) y `db/002_telefono_ticket.sql` (teléfono obligatorio en el ticket). Aplicadas en la PC de la compañera.
+  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` + `usuario_app.sql`. Pruebas: `npm run test:db`.
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -19,14 +19,14 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `src/main/sesion.ts`: sesión con rol `usuario`/`admin`.
   - `src/shared/cedula.ts`: validación de cédula con el motivo del error. La usan la pantalla y el proceso principal. `utils/cedula.ts` solo la reexporta.
   - `src/main/datos/personal.ts` + `src/main/ipc/personal.ts`: IPC `personal:buscar` que trae nombres, grado, reparto y teléfono (null si falta o es inválido).
-  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `tickets:registrar` (cédula, teléfono, descripción). Si el escalafón no tenía un teléfono válido, lo completa.
+  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `categorias:listar` (para Atención) y `tickets:registrar` (cédula, teléfono, descripción). El teléfono del escalafón lo completa la base.
   - `src/shared/telefono.ts`: `telefonoValido()`, con pruebas en `telefono.test.ts`.
   - `components/CampoCedula.tsx`: campo de cédula estilo banco.
   - `routes/RutaProtegida.tsx`.
-- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
+- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Atención de incidencias** (antes "Incidencias"), **Modificación**, **Consulta**, **Bajas** y **Reportes**, en el orden de la vida del ticket.
 - **Pantallas:**
-  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación. Ya guarda el ticket.
-  - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
+  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
+  - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
   |---|---|---|---|
@@ -53,6 +53,38 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 5. `Abrir 2 PCs.bat` simula 2 PCs: la PC-2 usa la IP de red de la oficina, así que en casa hay que cambiarla.
    - `npm run dist` genera el `.exe` portable.
    - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
+
+### ⚠️ Para la próxima vez en la PC de casa (Cris) (actualizado 2026-10-16) - hacer primero
+1. **`git pull`** (ya normal: la casa quedó al día el 15 con `reset --hard`). Trae todo lo del 16:
+   - Altas en 2 pasos con número reservado.
+   - Migraciones 002 y 003.
+   - Diagrama actualizado.
+   - Personas externas (decisión).
+2. `npm install`. No hay librerías nuevas, pero conviene correrlo.
+3. **Base de casa**, como postgres y en este orden (la 001 ya está aplicada):
+   ```
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/002_categoria_al_solucionar.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/003_reservar_numero.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
+   ```
+   `helpdesk_app` ya existe en casa, así que conserva su clave. La `clave='x'` no se usa.
+4. Comprobar:
+   - `npm test`: 10 de 10.
+   - `npm run test:db`: **18 de 18**.
+   - `npm run typecheck`.
+5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
+   - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
+6. Para ver el diagrama `db/modelo_base.drawio` en VS Code: instalar la extensión "Draw.io Integration" (`code --install-extension hediet.vscode-drawio`).
+7. Al terminar: actualizar la bitácora, commit y `git push`.
+
+**Lo que se hizo el 16 en la oficina** (detalle en el Historial):
+- Diagrama de la base actualizado.
+- Categoría al solucionar (002).
+- Personas externas y actualización del escalafón (decisión fija; será la 004).
+- Altas en 2 pasos con número reservado (003).
+- Confirmar antes de generar y sin marcha atrás.
+- Sin la casilla "Revisé…".
+- Numeración reiniciada.
 
 ### Puesta al día de la PC de casa (Cris) (hecha el 2026-10-15; queda como referencia)
 1. **No usar `git pull`**: el historial se reescribió el 13 y el 15 de octubre. En la carpeta del proyecto:
@@ -140,13 +172,54 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Lo hace cumplir la base, con una función que solo llena teléfonos vacíos o inválidos. La app no puede sobrescribir un número bueno.
 - Cambia una decisión anterior: la app ahora **sí lee el teléfono** del escalafón, para mostrarlo ya lleno.
 
+**Categoría (acordado 2026-10-16):** no se pide en Altas. La elige el **técnico al solucionar** y ahí es obligatoria (migración 002).
+
+### Personas externas y actualización del escalafón (ACORDADO 2026-10-16, constante del proyecto)
+**Problema:** hay personas que piden soporte y no están en el escalafón. Por ejemplo, personal nuevo llegado después del Excel del 22-dic-2025, civiles, pasantes o personal de otro reparto. Hoy no se les puede registrar un ticket.
+
+**Decisión: una sola tabla `personal` con dos marcas nuevas** (no una tabla aparte, ni datos sueltos en el ticket):
+| Columna | Valores | Para qué |
+|---|---|---|
+| `origen` | `escalafon` / `externo` | Saber siempre quién vino del Excel oficial y quién se registró a mano |
+| `vigente` | sí / no | Quien ya no aparece en el escalafón nuevo **no se borra**, porque tiene tickets con historial. Se marca "no vigente" |
+
+- La **cédula sigue siendo la clave**. Así, si un externo aparece después en el escalafón, es la **misma fila**: solo cambia `origen` y sus tickets siguen enlazados solos.
+- Los tickets siguen apuntando solo a `personal`, así que las pantallas y los reportes no se complican. Los reportes pueden distinguir escalafón de externo.
+
+**Registrar un externo (Altas):**
+- Si la cédula es válida pero no consta, aparece el botón **"Registrar como externo"**.
+- Se escriben nombres, institución/área y teléfono. La cédula **se sigue validando** con el dígito verificador.
+- La próxima vez la persona se encuentra sola, como alguien del escalafón.
+- Fase 1: cualquiera desde Altas. Fase 2 (con login): solo el admin.
+
+**Si NO llega un escalafón nuevo:** el sistema sigue igual. El personal nuevo se registra como externo la primera vez. No depende del Excel.
+
+**Si SÍ llega un escalafón nuevo (2026, 2027…): se actualiza, nunca se reemplaza todo:**
+| Caso en el Excel nuevo | Qué pasa |
+|---|---|
+| Persona nueva | Se agrega (`origen = escalafon`) |
+| Cambió de grado o de reparto | Se actualiza; sus tickets viejos siguen siendo suyos |
+| Ya no aparece (retiro, baja, pase) | No se borra; `vigente = no` |
+| Era externo y ahora aparece | Pasa a `origen = escalafon` automáticamente, con sus mismos tickets |
+| Teléfono | Si el Excel trae uno válido, se actualiza. Si viene vacío, se conserva el que se juntó en los tickets |
+| Reparto o grado nuevo | Se agrega a `repartos` / `grados` |
+
+- Antes de aplicar se muestra un **resumen** (cuántos nuevos, cuántos cambiaron, cuántos ya no constan) para revisarlo.
+- Se valida el archivo: cédulas con módulo 10 y sin duplicados.
+- Todo va en una transacción: o se aplica completo o nada.
+- Cada carga queda registrada (fecha, archivo y conteos).
+
+**Cuándo:**
+- Registrar externos: **migración 005** + botón en Altas. Puede entrar en la Fase 1.
+- Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
+
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
 | Opción | Qué hace |
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
-| **Incidencias** | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
+| **Atención de incidencias** (antes "Incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
 | **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se busca por la cédula del solicitante (decisión de Rosa, 2026-10-16). Nada más se modifica. **No cambia el estado.** El cambio queda en el historial |
-| **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Incidencias y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
+| **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Atención y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
 | **Reportes** | Excel y PDF (semana 6) |
 | **Administración** | Técnicos, categorías, días de espera, respaldos y usuarios. **Fase 2, solo con luz verde del ingeniero.** En la Fase 1 queda en gris |
@@ -154,7 +227,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Se quita **Salir**: la ventana ya tiene la ✕.
 - Queda abierto si se usa menú lateral (el que hizo Rosa) o botones grandes como el del inge.
 
-**Acciones en Incidencias:**
+**Acciones en Atención:**
 | Acción | Pide | Pasa a |
 |---|---|---|
 | Tomar | técnico | EN PROCESO |
@@ -238,21 +311,35 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - ¿Qué PC será el servidor? ¿Podemos usar uno de TICs siempre encendido?
 - ¿Menú lateral o botones grandes como su sistema?
 - ¿Le parece bien el semáforo de EN ESPERA?
+- **Personas externas:** contarle cómo se registrarán quienes no están en el escalafón (ver "Personas externas y actualización del escalafón"). Preguntar si puede haber **extranjeros con pasaporte**: para ellos no se valida el dígito verificador.
+- ¿Habrá un escalafón actualizado (2026)? ¿Quién lo entrega y cada cuánto?
+- **Número de ticket:** ya se ve desde el principio, como pidió. Si alguien empieza un ticket y lo cancela, ¿está bien que ese número se salte (como ahora), o prefiere que quede registrado como dado de baja (sin saltos)?
+- **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
+- [ ] **Migración 005** (antes 003, luego 004): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
-  - **Menú:** los nombres del ingeniero (Altas, Incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
+  - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
 - [x] Migración 001 del diseño acordado: `db/migraciones/001_tablas_iniciales.sql` + `usuario_app.sql`, con 11 pruebas. Aplicada en la PC de la oficina (2026-10-15).
-- [x] **PC de Rosa (su laptop):** `git pull`, tablas provisionales borradas y `001_tablas_iniciales.sql` aplicada (2026-10-16). `npm run test:db` 10 de 11.
-- [ ] **PC de Rosa:** correr `usuario_app.sql` (falta elegir la clave de `helpdesk_app`). Es lo que falla en la prueba número 11.
+- [x] **PC de Rosa (su laptop):** `git pull`, tablas provisionales borradas y `001_tablas_iniciales.sql` aplicada (2026-10-16).
+- [ ] **PC de Rosa:** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql` y `usuario_app.sql` (falta elegir la clave de `helpdesk_app`).
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
+- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 22).
+- [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
-- [ ] IPC de Incidencias, Bajas y Modificación sobre las tablas nuevas (semana 4), y que la app llame `archivar_vencidos()` al abrirse y cada pocos minutos.
+- [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
 - [x] Pantalla Modificación, solo visual (Rosa, 2026-10-16): lista con buscador por cédula y corrección del "Trabajo realizado". Rama `rosita-pantallas`.
-- [ ] Decidir en qué columna va el "Trabajo realizado" y si la migración 002 agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada del 2026-10-16.
+- [ ] IPC de Modificación (listar por cédula y guardar el trabajo realizado). IPC y pantalla de Bajas.
+- [ ] Decidir en qué columna va el "Trabajo realizado" y si una migración nueva agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada "Pantalla Modificación" del 2026-10-16.
+- [ ] **Números saltados** en Reportes o Consulta: lista de los números reservados y no usados (`ticket_reservas` con `usado = false`), con la PC y la hora. Sirve para auditoría ("¿por qué no existe el ticket 007?").
+- [ ] (Solo si hay cortes de luz frecuentes) **Opción C**: guardar en la base el ticket a medias, para que al volver a abrir pregunte "Tiene el ticket N.º 007 sin terminar: ¿continuar?".
+- [x] Técnicos: se agregan desde Atención escribiendo el nombre (migración 004). Ya no hace falta cargarlos antes. Hoy está "TÉCNICO DE PRUEBA" (`db/datos_prueba.sql`).
+- [ ] Antes del uso real: borrar los tickets de prueba (002 y 005 en la oficina) y reiniciar la numeración.
+- [ ] Reabrir un archivado **sin** equipo en TICs: hoy en Atención solo aparecen los archivados con equipo por devolver. Los demás se podrán reabrir desde Consulta.
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
 - [ ] Antes de generar cualquier `.exe` del proyecto real: arreglar `files` en `electron-builder.yml` y conectar con `helpdesk_app`.
 - [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
@@ -315,6 +402,168 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - Quedaron 6 estados, 6 categorías y 0 técnicos. El escalafón no se tocó (8.113).
 - `npm run test:db`: 10 de 11. La que falla necesita el usuario `helpdesk_app`, que crea `usuario_app.sql`. Falta elegir su clave en esta PC.
 - `npm test` 10 de 10 y `typecheck` sin errores.
+
+### 2026-10-16 - Qué pasa si se cierra el programa con un ticket a medias (PC de la oficina)
+| Cómo se cierra | Qué pasa |
+|---|---|
+| Con la ✕ → "Volver al ticket" | No se cierra; el ticket sigue en pantalla |
+| Con la ✕ → "Cerrar de todas formas" | Se cierra a propósito; el ticket no se crea y el número se salta |
+| Corte de luz, PC colgada o cierre desde el Administrador de tareas | No hay aviso; el número se salta |
+- En todos los casos la base queda bien: el ticket solo existe al presionar "Registrar". Los tickets ya registrados y las demás PCs no se ven afectados.
+- Se pierde solo lo escrito en ese ticket. Hay que registrarlo de nuevo, con otro número.
+- Queda constancia del número saltado en `ticket_reservas` (número, PC y hora), para explicarlo en una auditoría.
+- Ideas anotadas en Pendientes: lista de **números saltados** en Reportes o Consulta, y la **opción C** si hubiera cortes de luz frecuentes.
+
+### 2026-10-16 - Altas: el ticket a medias ya no se pierde (PC de la oficina)
+- **Problema que notó el usuario:** con un ticket generado y sin registrar, si se iba a otra opción del menú y volvía, el ticket desaparecía. El número reservado quedaba saltado sin poder retomarlo.
+- **Decisión (opción B):** conservar el ticket. Se descartaron bloquear la salida (A, molesto) y guardarlo en la base (C, más trabajo; se puede agregar si hace falta).
+- `App.tsx`: Altas queda siempre montada y solo se oculta cuando se está en otra opción. Al volver, el ticket sigue con su número, la persona y lo escrito.
+- **Punto rojo en "Altas"** del menú mientras haya un ticket generado sin registrar. `NuevoTicket` avisa con `alCambiarEnCurso(numero | null)` al generar, al registrar y al limpiar.
+- **Al cerrar la app** con un ticket a medias, el proceso principal pregunta: *"Tiene el ticket N.º 007 sin registrar. Si cierra ahora, ese número no se usará."* con las opciones "Volver al ticket" / "Cerrar de todas formas".
+  - La pantalla lo avisa por IPC `altas:en-curso` (`avisarTicketEnCurso`).
+- Sigue habiendo un caso en que el número queda saltado: se va la luz o se cierra a la fuerza. Queda constancia en `ticket_reservas`.
+
+### 2026-10-16 - Técnico: se busca escribiendo y se agrega si no existe (PC de la oficina)
+- **Pregunta del usuario:** ¿el técnico no debería escribirse a mano?
+- **Decisión:** ni lista cerrada ni texto libre, sino un campo con búsqueda:
+  - Se escribe el nombre y la lista se filtra.
+  - Si no existe, aparece **"+ Agregar "X" como técnico nuevo"** y queda guardado para la próxima vez.
+  - Así no hay nombres repetidos mal escritos, y los reportes por técnico salen bien. También queda listo para el login de la Fase 2.
+- Migración `db/migraciones/004_agregar_tecnico.sql`:
+  - Normaliza los nombres a MAYÚSCULAS y sin espacios de más.
+  - Índice único `tecnicos_nombre_unico`.
+  - `agregar_tecnico(nombres)` (SECURITY DEFINER): si el nombre ya existe devuelve el mismo id y lo reactiva. Rechaza nombres de menos de 3 letras.
+- `usuario_app.sql`: EXECUTE sobre `agregar_tecnico` para `helpdesk_app`.
+- Pruebas: `npm run test:db` 22 de 22. Las 4 nuevas comprueban:
+  - Mayúsculas y espacios ("juan pérez" → "JUAN PÉREZ", con tilde).
+  - El mismo nombre escrito distinto es el mismo técnico.
+  - Un técnico inactivo se reactiva.
+  - Un nombre corto se rechaza.
+- Aplicada en la oficina, junto con `usuario_app.sql`.
+- App:
+  - `components/SelectorTecnico.tsx` (Select con búsqueda).
+  - IPC `tecnicos:agregar`.
+  - Se usa en "Tomar" y en "Solucionar" de Atención.
+- Las personas externas pasan a ser la **migración 005**.
+
+### 2026-10-16 - Atención de incidencias (PC de la oficina)
+- Decisiones del usuario: **pestañas**, **un técnico de prueba** y **panel a la derecha**.
+- Pantalla `pages/admin/Atencion.tsx`:
+  - Pestañas con contador: Pendientes, En proceso, En espera y Equipos por devolver (archivados con el equipo en TICs; contador en rojo si hay).
+  - Tabla del más antiguo al más nuevo: N.º, fecha, solicitante, reparto, teléfono y problema. Según la pestaña se agregan técnico, motivo, semáforo ("Día X de 7": verde, amarillo cuando faltan 2 o menos, rojo al vencer) y fecha de archivado.
+  - Al abrir la pantalla y cada 2 minutos llama a `archivar_vencidos()`.
+  - Se actualiza sola con cada aviso de la base (`alCambiarTickets`).
+- Panel `components/PanelTicket.tsx` (Drawer):
+  - Detalle del ticket e historial completo (fecha, estado, nota, técnico, PC).
+  - Botones según el estado:
+    - PENDIENTE: Tomar · Solucionar (arreglo rápido).
+    - EN PROCESO: Solucionar · Poner en espera.
+    - EN ESPERA: Llegó el repuesto.
+    - ARCHIVADO: Equipo devuelto · Reabrir.
+  - Solucionar pide categoría (la elige el técnico), falla y solución, y el técnico si estaba PENDIENTE. Poner en espera pide qué falta y si el equipo se queda en TICs.
+  - "Dar de baja" no está aquí: va en Bajas (pendiente del ingeniero).
+- Proceso principal:
+  - `datos/atencion.ts` y `ipc/atencion.ts`: bandeja, historial, técnicos, archivar, tomar, solucionar, espera, retomar, reabrir y equipo devuelto.
+  - Cada acción hace `UPDATE … WHERE id AND estado_id = ANY(esperados)`. Si otra PC ya cambió el ticket, avisa en vez de pisarlo.
+  - Cada acción anota la PC en el historial (`helpdesk.pc`).
+- **Tiempo real en el proyecto real:** `src/main/avisos.ts` escucha `LISTEN tickets_cambios`, reenvía cada aviso a las ventanas y se reconecta cada 5 s. `db.ts` exporta `configDb`. Verificado en `pg_stat_activity`: 1 conexión escuchando.
+- `utils/formato.ts`: `numeroTicket`, `limpiarError` y `semaforo`, compartidos por Altas y Atención. Tipos nuevos en `shared/tipos.ts`: `ESTADOS`, `TicketAtencion`, `BandejaAtencion`, `Tecnico`, `EventoHistorial` y `DatosSolucion`.
+- `db/datos_prueba.sql`: técnico **"TÉCNICO DE PRUEBA"** (se puede repetir sin duplicar). Aplicado en la oficina.
+- Probado en la base, con las mismas consultas de la app y en una transacción deshecha: registrar → tomar → espera con equipo → archivar → equipo devuelto → reabrir → solucionar. El historial quedó completo.
+  - Ojo: esa prueba gastó el número 006; el contador no retrocede.
+- Estado de la base en la oficina: tickets de prueba **002 y 005** (PENDIENTE), registrados por el usuario desde Altas. Saltados: 001, 003, 004 (reservados) y 006 (prueba).
+  - Antes de usar el sistema de verdad: borrar los tickets de prueba y reiniciar la numeración, como postgres.
+- `typecheck` OK, lint 0 errores.
+
+### 2026-10-16 - La app abre maximizada (PC de la oficina)
+- `src/main/index.ts`: la ventana abre **maximizada**, como el sistema del ingeniero.
+- Tamaño normal 1280 × 800 al restaurar. **Mínimo 1024 × 700**, para que las tablas de Atención y Consulta no se desarmen.
+- Antes era 900 × 670 (tamaño de la plantilla), demasiado chico para tablas.
+- Verificado: al iniciar, la ventana queda maximizada.
+
+### 2026-10-16 - "Incidencias" pasa a "Atención de incidencias" (PC de la oficina)
+- **Decisión del usuario:** "Incidencias" no deja claro que ahí se **atienden** los tickets; habría que capacitar a cada técnico.
+- Primero se puso "Atención" en el menú y "Atención de incidencias" como título. El usuario prefirió el **nombre completo también en el menú**.
+- Menú y título: **"Atención de incidencias"**. Ruta `/atencion`.
+- El menú lateral pasó de 200 a **230 px** de ancho para que el nombre entre completo.
+- **Pasó a ser la 2.ª opción del menú**, justo después de Altas, siguiendo la vida del ticket: se registra y luego se atiende. Orden: Altas, Atención de incidencias, Modificación, Consulta, Bajas, Reportes.
+- En la bitácora se cambió en el resumen, el menú, las acciones y los pendientes. El Historial se deja como estaba.
+- Queda como pregunta para el ingeniero.
+
+### 2026-10-16 - Altas: sin la casilla "Revisé…" (PC de la oficina)
+- **Decisión del usuario:** en el paso 2 sobraba la casilla *"Revisé que los datos del solicitante y la descripción son correctos"*, porque los datos ya se confirmaron al generar.
+- "Registrar ticket" se activa en cuanto hay descripción.
+- Quedan dos confirmaciones:
+  1. Al **generar**: datos del solicitante y *"¿Está seguro de generar el ticket?"*.
+  2. Al **registrar**: resumen con el número y la descripción.
+
+### 2026-10-16 - Numeración reiniciada (PC de la oficina)
+- La prueba de Altas había reservado el número 1 sin registrarlo. Como no había ningún ticket, se borró esa reserva y se reinició la numeración: `ALTER TABLE tickets ALTER COLUMN id RESTART WITH 1`.
+- Se hizo como postgres, en una transacción que se cancela sola si existe algún ticket o una reserva usada.
+- El primer ticket real será el **001**.
+- **No volver a hacerlo cuando haya tickets reales:** los números saltados son parte del registro.
+
+### 2026-10-16 - Altas: sin marcha atrás después de generar (PC de la oficina)
+- **Decisión del usuario:** una vez generado el ticket ya no hay marcha atrás. Se quitaron **Volver** y **Cancelar** del paso 2.
+- La pregunta de seguridad pasó al paso 1. "Generar ticket" muestra el nombre del solicitante y *"¿Está seguro de generar el ticket?"* ("Sí, generar" / "Revisar los datos").
+- En el paso 1 sigue **Cancelar**, que solo limpia el formulario porque todavía no se generó nada.
+- Paso 2: solo "Registrar ticket", con la casilla "Revisé…" y la confirmación final.
+- Queda un caso: si alguien genera y luego cierra la app o se va a otra opción del menú sin registrar, el número queda reservado sin usar (saltado). Se ve en `ticket_reservas` (`usado = false`). Más adelante se puede avisar al salir de Altas con un ticket a medias.
+
+### 2026-10-16 - Altas en dos pasos y número de ticket desde el principio (PC de la oficina)
+- **Pedido del ingeniero:** el número del ticket se tiene que ver primero.
+- **Decisión (opción A):** al presionar "Generar ticket", la base **reserva** el número.
+  - Nunca se repite, aunque 2 PCs generen a la vez.
+  - Si se cancela, el número **se salta** y queda constancia.
+  - Se descartó crear el ticket al generar (opción B, sin saltos), porque exigía un estado "en registro" sin descripción. **Preguntar al ingeniero** si acepta los saltos; si no, se cambia solo la base.
+- Migración `db/migraciones/003_reservar_numero.sql`:
+  - Tabla `ticket_reservas` (número, fecha, PC, usado). Los números reservados que quedan sin usar son los tickets cancelados.
+  - `reservar_numero_ticket(pc)` usa la misma secuencia de los tickets.
+  - `registrar_ticket(numero, cedula, telefono, descripcion, pc)`: exige un número reservado y sin usar, y lo inserta con `OVERRIDING SYSTEM VALUE`. Las dos funciones son SECURITY DEFINER.
+- `usuario_app.sql`: `helpdesk_app` **ya no tiene INSERT** en `tickets`. Solo registra con `registrar_ticket()`, que exige un número reservado.
+- Pruebas: `npm run test:db` 18 de 18. Las 5 nuevas comprueban:
+  - Números distintos y seguidos desde 2 PCs.
+  - El ticket se registra con el número mostrado.
+  - No se puede usar un número 2 veces ni uno no reservado.
+  - Un ticket cancelado deja su número saltado.
+  - La app no puede insertar directo.
+- Aplicada en la PC de la oficina, junto con `usuario_app.sql`.
+- App:
+  - IPC `tickets:reservar` y `tickets:registrar(numero, cedula, telefono, descripcion)`.
+  - `NuevoTicket.tsx` en 2 pasos (`Steps` de Ant Design):
+    1. **Solicitante:** cédula, datos bloqueados y teléfono → "Generar ticket".
+    2. **Problema:** título grande "Ticket N.º 005" + PENDIENTE, resumen del solicitante, descripción, casilla "Revisé…" y Registrar / Volver / Cancelar.
+  - "Volver" conserva el número. "Cancelar" pide confirmación y avisa que el número se saltará.
+  - Sin datos del equipo por ahora (decisión del usuario).
+- Las personas externas pasan a ser la **migración 004**.
+
+### 2026-10-16 - Altas: botones arriba (PC de la oficina)
+- `NuevoTicket.tsx`:
+  - "Registrar ticket" y "Cancelar" pasaron a la cabecera de la tarjeta, junto al título, para que se vean siempre sin bajar.
+  - "Registrar" sigue desactivado hasta tener persona, teléfono válido, descripción y la casilla "Revisé…" marcada. La casilla quedó abajo, después de la descripción.
+- Es parte de `src/renderer` (área de Rosa): que haga `git pull` antes de seguir con Altas.
+
+### 2026-10-16 - Personas externas y actualización del escalafón (PC de la oficina)
+- Se acordó cómo registrar a quien no está en el escalafón y cómo actualizarlo con un Excel nuevo. Queda como **constante del proyecto** en la sección "Personas externas y actualización del escalafón".
+- Se descartaron agregarlos al escalafón sin marca (mezcla datos oficiales), una tabla aparte (complica los tickets y la actualización) y datos sueltos en cada ticket (se repiten y quedan distintos).
+- Sin programar todavía: queda como migración 004 y un script de actualización en la semana 7. Se agregaron 2 preguntas para la demo: pasaportes y escalafón 2026.
+
+### 2026-10-16 - Categoría al solucionar, no en Altas (PC de la oficina)
+- **Decisión del usuario:** quien registra no sabe si el problema es de Hardware o de Software. Eso lo sabe el técnico al revisar. La categoría **ya no se pide en Altas** y pasa a ser **obligatoria al solucionar**, junto con la falla encontrada y la solución. Los reportes de "qué falla más" usan la categoría real.
+- Migración `db/migraciones/002_categoria_al_solucionar.sql` (la 001 no se edita porque ya está aplicada):
+  - `categoria_id` acepta null al registrar.
+  - `solucion_completa` ahora exige también la categoría.
+- Las pruebas se renombraron a `db/migraciones/migraciones.test.ts`. Aplican **todas** las migraciones en orden. `npm run test:db`: 13 de 13.
+- Aplicada en la PC de la oficina.
+- App:
+  - `tickets:registrar(cedula, telefono, descripcion)`, sin categoría.
+  - Altas volvió a no tener la lista de categoría.
+  - Se mantiene `categorias:listar` para Incidencias.
+- Diagrama `db/modelo_base.drawio`:
+  - Actualizado a las migraciones 001 y 002.
+  - Se generó de nuevo porque el anterior (del 13 oct) mostraba 4 estados y tenía acentos dañados.
+  - Para verlo en VS Code: extensión "Draw.io Integration" (`hediet.vscode-drawio`), instalada en la PC de la oficina.
+- `npm test` 10 de 10, `typecheck` OK, lint 0 errores.
 
 ### 2026-10-15 - Sin guiones largos en el proyecto (PC de casa (Cris))
 - Se cambiaron todos los guiones largos y medios por el guion corto (-): título de la app, título de la ventana de la prueba 2, bitácora, cronograma e instrucciones de `pruebas/`.

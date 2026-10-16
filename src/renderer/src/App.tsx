@@ -1,5 +1,6 @@
+import { useCallback, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { ConfigProvider, Layout, Menu, Typography } from 'antd'
+import { Badge, ConfigProvider, Layout, Menu, Typography } from 'antd'
 import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import Modificacion from './pages/admin/Modificacion'
@@ -7,33 +8,56 @@ import Consulta from './pages/admin/Consulta'
 import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
 import Atencion from './pages/admin/Atencion'
+import { numeroTicket } from './utils/formato'
 
 const { Sider, Header, Content } = Layout
 
 // Opciones del menú lateral (una por cada pantalla de la Fase 1).
 // Solo texto: los iconos se dejan para el final.
+// En el orden de la vida del ticket: se registra y luego se atiende.
 const opciones = [
   { key: '/altas', label: 'Altas' },
+  { key: '/atencion', label: 'Atención de incidencias' },
   { key: '/modificacion', label: 'Modificación' },
   { key: '/consulta', label: 'Consulta' },
   { key: '/bajas', label: 'Bajas' },
-  { key: '/reportes', label: 'Reportes' },
-  { key: '/incidencias', label: 'Incidencias' }
+  { key: '/reportes', label: 'Reportes' }
 ]
 
 function Principal(): React.JSX.Element {
   const navegar = useNavigate()
   const { pathname } = useLocation()
+  // Número del ticket generado en Altas y todavía sin registrar
+  const [enCurso, setEnCurso] = useState<number | null>(null)
+
+  const alCambiarEnCurso = useCallback((numero: number | null) => {
+    setEnCurso(numero)
+    // El proceso principal pregunta antes de cerrar la app si queda un ticket a medias
+    window.api.avisarTicketEnCurso(numero)
+  }, [])
+
+  const items = opciones.map((o) =>
+    o.key === '/altas' && enCurso !== null
+      ? {
+          ...o,
+          label: (
+            <Badge dot offset={[6, 0]} title={`Ticket N.º ${numeroTicket(enCurso)} sin registrar`}>
+              <span style={{ color: 'inherit' }}>Altas</span>
+            </Badge>
+          )
+        }
+      : o
+  )
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider theme="dark" width={200}>
+      <Sider theme="dark" width={230}>
         <div className="marca">HelpDesk TI</div>
         <Menu
           theme="dark"
           mode="inline"
           selectedKeys={[pathname]}
-          items={opciones}
+          items={items}
           onClick={({ key }) => navegar(key)}
         />
       </Sider>
@@ -44,13 +68,17 @@ function Principal(): React.JSX.Element {
           </Typography.Title>
         </Header>
         <Content className="contenido">
+          {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
+          <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
+            <NuevoTicket alCambiarEnCurso={alCambiarEnCurso} />
+          </div>
           <Routes>
-            <Route path="/altas" element={<NuevoTicket />} />
+            <Route path="/altas" element={null} />
             <Route path="/modificacion" element={<Modificacion />} />
             <Route path="/consulta" element={<Consulta />} />
             <Route path="/bajas" element={<Bajas />} />
             <Route path="/reportes" element={<Reportes />} />
-            <Route path="/incidencias" element={<Atencion />} />
+            <Route path="/atencion" element={<Atencion />} />
             <Route path="*" element={<Navigate to="/altas" replace />} />
           </Routes>
         </Content>

@@ -1,0 +1,180 @@
+import type { PoolClient } from 'pg'
+import { pool } from '../db'
+import {
+  ESTADOS,
+  type BandejaAtencion,
+  type DatosSolucion,
+  type EventoHistorial,
+  type Tecnico,
+  type TicketAtencion
+} from '../../shared/tipos'
+
+const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
+
+// Tickets que el técnico tiene que atender: pendientes, en proceso, en espera
+// y archivados cuyo equipo sigue en TICs (equipos por devolver). Del más antiguo al más nuevo.
+export async function listarBandeja(): Promise<BandejaAtencion> {
+  const { rows } = await pool.query(
+    `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
+            g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
+            t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
+            t.en_espera_desde, t.equipo_recibido_en, t.archivado_en
+     FROM tickets t
+     JOIN estados e ON e.id = t.estado_id
+     JOIN personal p ON p.cedula = t.cedula
+     JOIN grados g ON g.id = p.grado_id
+     JOIN repartos r ON r.id = p.reparto_id
+     LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
+     WHERE t.estado_id IN (1, 2, 3)
+        OR (t.estado_id = 4 AND t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL)
+     ORDER BY t.creado_en, t.id`
+  )
+  const tickets: TicketAtencion[] = rows.map((f) => ({
+    id: f.id,
+    creadoEn: f.creado_en.toISOString(),
+    estadoId: f.estado_id,
+    estado: f.estado,
+    cedula: f.cedula,
+    solicitante: f.solicitante,
+    reparto: f.reparto,
+    telefono: f.telefono,
+    descripcion: f.descripcion,
+    tecnicoId: f.tecnico_id,
+    tecnico: f.tecnico,
+    motivoEspera: f.motivo_espera,
+    enEsperaDesde: iso(f.en_espera_desde),
+    equipoRecibidoEn: iso(f.equipo_recibido_en),
+    archivadoEn: iso(f.archivado_en)
+  }))
+  const { rows: config } = await pool.query<{ dias: number }>('SELECT dias_espera() AS dias')
+  return { tickets, diasEspera: config[0].dias }
+}
+
+export async function listarHistorial(ticketId: number): Promise<EventoHistorial[]> {
+  const { rows } = await pool.query(
+    `SELECT h.fecha, e.nombre AS estado, tc.nombres AS tecnico, h.nota, h.pc
+     FROM ticket_historial h
+     JOIN estados e ON e.id = h.estado_nuevo
+     LEFT JOIN tecnicos tc ON tc.id = h.tecnico_id
+     WHERE h.ticket_id = $1
+     ORDER BY h.fecha, h.id`,
+    [ticketId]
+  )
+  return rows.map((f) => ({
+    fecha: f.fecha.toISOString(),
+    estado: f.estado,
+    tecnico: f.tecnico,
+    nota: f.nota,
+    pc: f.pc
+  }))
+}
+
+export async function listarTecnicos(): Promise<Tecnico[]> {
+  const { rows } = await pool.query<Tecnico>(
+    'SELECT id, nombres FROM tecnicos WHERE activo ORDER BY nombres'
+  )
+  return rows
+}
+
+// Agrega un técnico (o devuelve el que ya existe con ese nombre) y devuelve su id (migración 004)
+export async function agregarTecnico(nombres: string): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>('SELECT agregar_tecnico($1) AS id', [nombres])
+  return rows[0].id
+}
+
+// Archiva los tickets en espera vencidos. Se puede llamar muchas veces sin daño.
+export async function archivarVencidos(pc: string): Promise<number> {
+  return enTransaccion(pc, async (cliente) => {
+    const { rows } = await cliente.query<{ total: number }>('SELECT archivar_vencidos() AS total')
+    return rows[0].total
+  })
+}
+
+// Abre una transacción que deja la PC anotada en el historial de los cambios
+async function enTransaccion<T>(
+  pc: string,
+  trabajo: (cliente: PoolClient) => Promise<T>
+): Promise<T> {
+  const cliente = await pool.connect()
+  try {
+    await cliente.query('BEGIN')
+    await cliente.query(`SELECT set_config('helpdesk.pc', $1, true)`, [pc])
+    const resultado = await trabajo(cliente)
+    await cliente.query('COMMIT')
+    return resultado
+  } catch (error) {
+    await cliente.query('ROLLBACK')
+    throw error
+  } finally {
+    cliente.release()
+  }
+}
+
+// Cambia un ticket solo si sigue en uno de los estados esperados. Si otra PC ya lo cambió, avisa.
+async function cambiar(
+  pc: string,
+  id: number,
+  estadosEsperados: number[],
+  asignaciones: string,
+  valores: unknown[] = []
+): Promise<void> {
+  await enTransaccion(pc, async (cliente) => {
+    const { rowCount } = await cliente.query(
+      `UPDATE tickets SET ${asignaciones} WHERE id = $1 AND estado_id = ANY($2)`,
+      [id, estadosEsperados, ...valores]
+    )
+    if (rowCount === 0) {
+      throw new Error('Otra PC ya cambió este ticket. Se actualizó la lista: revíselo de nuevo.')
+    }
+  })
+}
+
+// PENDIENTE → EN PROCESO
+export function tomar(pc: string, id: number, tecnicoId: number): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.PENDIENTE], 'estado_id = 2, tecnico_id = $3', [tecnicoId])
+}
+
+// PENDIENTE o EN PROCESO → SOLUCIONADO, con categoría, falla y solución (migración 002)
+export function solucionar(pc: string, id: number, datos: DatosSolucion): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO],
+    `estado_id = 5, tecnico_id = coalesce($3, tecnico_id), categoria_id = $4,
+     falla_encontrada = $5, solucion = $6`,
+    [datos.tecnicoId, datos.categoriaId, datos.falla, datos.solucion]
+  )
+}
+
+// EN PROCESO → EN ESPERA (falta repuesto). Si el equipo se queda en TICs, la base anota la fecha.
+export function ponerEnEspera(
+  pc: string,
+  id: number,
+  motivo: string,
+  equipoEnTics: boolean
+): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.EN_PROCESO],
+    `estado_id = 3, motivo_espera = $3,
+     equipo_recibido_en = CASE WHEN $4::boolean THEN coalesce(equipo_recibido_en, now())
+                               ELSE equipo_recibido_en END`,
+    [motivo, equipoEnTics]
+  )
+}
+
+// EN ESPERA → EN PROCESO (llegó el repuesto antes del plazo)
+export function retomar(pc: string, id: number): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.EN_ESPERA], 'estado_id = 2')
+}
+
+// ARCHIVADO → EN PROCESO (llegó el repuesto después del plazo; mismo número)
+export function reabrir(pc: string, id: number): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.ARCHIVADO], 'estado_id = 2')
+}
+
+// Equipo devuelto a la persona: quita el aviso; el ticket sigue ARCHIVADO
+export function equipoDevuelto(pc: string, id: number): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.ARCHIVADO], 'equipo_devuelto_en = now()')
+}

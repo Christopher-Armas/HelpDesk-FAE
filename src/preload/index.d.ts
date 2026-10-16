@@ -1,5 +1,13 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import type { Categoria, Persona, TicketRegistrado } from '../shared/tipos'
+import type {
+  BandejaAtencion,
+  Categoria,
+  DatosSolucion,
+  EventoHistorial,
+  Persona,
+  Tecnico,
+  TicketRegistrado
+} from '../shared/tipos'
 
 declare global {
   interface Window {
@@ -7,12 +15,28 @@ declare global {
     api: {
       buscarPersona: (cedula: string) => Promise<Persona | null>
       listarCategorias: () => Promise<Categoria[]>
+      reservarNumeroTicket: () => Promise<number>
       registrarTicket: (
+        numero: number,
         cedula: string,
         telefono: string,
-        categoriaId: number,
         descripcion: string
       ) => Promise<TicketRegistrado>
+
+      // Atención de incidencias
+      bandejaAtencion: () => Promise<BandejaAtencion>
+      historialTicket: (id: number) => Promise<EventoHistorial[]>
+      listarTecnicos: () => Promise<Tecnico[]>
+      agregarTecnico: (nombres: string) => Promise<number>
+      archivarVencidos: () => Promise<number>
+      tomarTicket: (id: number, tecnicoId: number) => Promise<void>
+      solucionarTicket: (id: number, datos: DatosSolucion) => Promise<void>
+      ponerEnEspera: (id: number, motivo: string, equipoEnTics: boolean) => Promise<void>
+      retomarTicket: (id: number) => Promise<void>
+      reabrirTicket: (id: number) => Promise<void>
+      equipoDevuelto: (id: number) => Promise<void>
+      avisarTicketEnCurso: (numero: number | null) => void
+      alCambiarTickets: (funcion: () => void) => () => void
     }
   }
 }
