@@ -23,7 +23,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `src/shared/telefono.ts`: `telefonoValido()`, con pruebas en `telefono.test.ts`.
   - `components/CampoCedula.tsx`: campo de cédula estilo banco.
   - `routes/RutaProtegida.tsx`.
-- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** y **Atención de incidencias** (antes "Incidencias").
+- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Atención de incidencias** (antes "Incidencias"), **Modificación**, **Consulta**, **Bajas** y **Reportes**, en el orden de la vida del ticket.
 - **Pantallas:**
   - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
   - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
@@ -374,6 +374,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Primero se puso "Atención" en el menú y "Atención de incidencias" como título. El usuario prefirió el **nombre completo también en el menú**.
 - Menú y título: **"Atención de incidencias"**. Ruta `/atencion`.
 - El menú lateral pasó de 200 a **230 px** de ancho para que el nombre entre completo.
+- **Pasó a ser la 2.ª opción del menú**, justo después de Altas, siguiendo la vida del ticket: se registra y luego se atiende. Orden: Altas, Atención de incidencias, Modificación, Consulta, Bajas, Reportes.
 - En la bitácora se cambió en el resumen, el menú, las acciones y los pendientes. El Historial se deja como estaba.
 - Queda como pregunta para el ingeniero.
 

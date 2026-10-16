@@ -13,12 +13,13 @@ const { Sider, Header, Content } = Layout
 // Opciones del menú lateral (una por cada pantalla de la Fase 1).
 // Solo texto: los iconos se dejan para el final.
 const opciones = [
+  // En el orden de la vida del ticket: se registra y luego se atiende
   { key: '/altas', label: 'Altas' },
+  { key: '/atencion', label: 'Atención de incidencias' },
   { key: '/modificacion', label: 'Modificación' },
   { key: '/consulta', label: 'Consulta' },
   { key: '/bajas', label: 'Bajas' },
-  { key: '/reportes', label: 'Reportes' },
-  { key: '/atencion', label: 'Atención de incidencias' }
+  { key: '/reportes', label: 'Reportes' }
 ]
 
 function Principal(): React.JSX.Element {
