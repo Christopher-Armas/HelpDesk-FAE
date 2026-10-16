@@ -333,7 +333,11 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
-- [ ] IPC de Atención, Bajas y Modificación sobre las tablas nuevas (semana 4), y que la app llame `archivar_vencidos()` al abrirse y cada pocos minutos.
+- [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
+- [ ] IPC y pantallas de Bajas y Modificación.
+- [ ] Cargar los técnicos reales de TICs. Hoy solo está "TÉCNICO DE PRUEBA" (`db/datos_prueba.sql`).
+- [ ] Antes del uso real: borrar los tickets de prueba (002 y 005 en la oficina) y reiniciar la numeración.
+- [ ] Reabrir un archivado **sin** equipo en TICs: hoy en Atención solo aparecen los archivados con equipo por devolver. Los demás se podrán reabrir desde Consulta.
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
 - [ ] Antes de generar cualquier `.exe` del proyecto real: arreglar `files` en `electron-builder.yml` y conectar con `helpdesk_app`.
 - [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
@@ -368,6 +372,35 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - Atención de incidencias (PC de la oficina)
+- Decisiones del usuario: **pestañas**, **un técnico de prueba** y **panel a la derecha**.
+- Pantalla `pages/admin/Atencion.tsx`:
+  - Pestañas con contador: Pendientes, En proceso, En espera y Equipos por devolver (archivados con el equipo en TICs; contador en rojo si hay).
+  - Tabla del más antiguo al más nuevo: N.º, fecha, solicitante, reparto, teléfono y problema. Según la pestaña se agregan técnico, motivo, semáforo ("Día X de 7": verde, amarillo cuando faltan 2 o menos, rojo al vencer) y fecha de archivado.
+  - Al abrir la pantalla y cada 2 minutos llama a `archivar_vencidos()`.
+  - Se actualiza sola con cada aviso de la base (`alCambiarTickets`).
+- Panel `components/PanelTicket.tsx` (Drawer):
+  - Detalle del ticket e historial completo (fecha, estado, nota, técnico, PC).
+  - Botones según el estado:
+    - PENDIENTE: Tomar · Solucionar (arreglo rápido).
+    - EN PROCESO: Solucionar · Poner en espera.
+    - EN ESPERA: Llegó el repuesto.
+    - ARCHIVADO: Equipo devuelto · Reabrir.
+  - Solucionar pide categoría (la elige el técnico), falla y solución, y el técnico si estaba PENDIENTE. Poner en espera pide qué falta y si el equipo se queda en TICs.
+  - "Dar de baja" no está aquí: va en Bajas (pendiente del ingeniero).
+- Proceso principal:
+  - `datos/atencion.ts` y `ipc/atencion.ts`: bandeja, historial, técnicos, archivar, tomar, solucionar, espera, retomar, reabrir y equipo devuelto.
+  - Cada acción hace `UPDATE … WHERE id AND estado_id = ANY(esperados)`. Si otra PC ya cambió el ticket, avisa en vez de pisarlo.
+  - Cada acción anota la PC en el historial (`helpdesk.pc`).
+- **Tiempo real en el proyecto real:** `src/main/avisos.ts` escucha `LISTEN tickets_cambios`, reenvía cada aviso a las ventanas y se reconecta cada 5 s. `db.ts` exporta `configDb`. Verificado en `pg_stat_activity`: 1 conexión escuchando.
+- `utils/formato.ts`: `numeroTicket`, `limpiarError` y `semaforo`, compartidos por Altas y Atención. Tipos nuevos en `shared/tipos.ts`: `ESTADOS`, `TicketAtencion`, `BandejaAtencion`, `Tecnico`, `EventoHistorial` y `DatosSolucion`.
+- `db/datos_prueba.sql`: técnico **"TÉCNICO DE PRUEBA"** (se puede repetir sin duplicar). Aplicado en la oficina.
+- Probado en la base, con las mismas consultas de la app y en una transacción deshecha: registrar → tomar → espera con equipo → archivar → equipo devuelto → reabrir → solucionar. El historial quedó completo.
+  - Ojo: esa prueba gastó el número 006; el contador no retrocede.
+- Estado de la base en la oficina: tickets de prueba **002 y 005** (PENDIENTE), registrados por el usuario desde Altas. Saltados: 001, 003, 004 (reservados) y 006 (prueba).
+  - Antes de usar el sistema de verdad: borrar los tickets de prueba y reiniciar la numeración, como postgres.
+- `typecheck` OK, lint 0 errores.
 
 ### 2026-10-16 - La app abre maximizada (PC de la oficina)
 - `src/main/index.ts`: la ventana abre **maximizada**, como el sistema del ingeniero.

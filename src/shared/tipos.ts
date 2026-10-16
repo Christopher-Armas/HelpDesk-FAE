@@ -21,3 +21,59 @@ export interface TicketRegistrado {
   id: number
   creadoEn: string
 }
+
+// Estados del ticket (tabla estados, migración 001)
+export const ESTADOS = {
+  PENDIENTE: 1,
+  EN_PROCESO: 2,
+  EN_ESPERA: 3,
+  ARCHIVADO: 4,
+  SOLUCIONADO: 5,
+  ANULADO: 6
+} as const
+
+export interface Tecnico {
+  id: number
+  nombres: string
+}
+
+// Ticket como lo ve el técnico en Atención de incidencias
+export interface TicketAtencion {
+  id: number
+  creadoEn: string
+  estadoId: number
+  estado: string
+  cedula: string
+  solicitante: string
+  reparto: string
+  telefono: string
+  descripcion: string
+  tecnicoId: number | null
+  tecnico: string | null
+  motivoEspera: string | null
+  enEsperaDesde: string | null
+  equipoRecibidoEn: string | null
+  archivadoEn: string | null
+}
+
+// Lo que necesita la bandeja: los tickets abiertos y los días de espera configurados
+export interface BandejaAtencion {
+  tickets: TicketAtencion[]
+  diasEspera: number
+}
+
+export interface EventoHistorial {
+  fecha: string
+  estado: string
+  tecnico: string | null
+  nota: string | null
+  pc: string | null
+}
+
+// Datos para solucionar: el técnico es obligatorio si el ticket todavía estaba PENDIENTE
+export interface DatosSolucion {
+  tecnicoId: number | null
+  categoriaId: number
+  falla: string
+  solucion: string
+}

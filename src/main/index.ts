@@ -4,6 +4,8 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcTickets } from './ipc/tickets'
+import { registrarIpcAtencion } from './ipc/atencion'
+import { escucharAvisos } from './avisos'
 
 function createWindow(): void {
   // Create the browser window.
@@ -58,6 +60,10 @@ app.whenReady().then(() => {
   // Funciones que las pantallas llaman por IPC
   registrarIpcPersonal()
   registrarIpcTickets()
+  registrarIpcAtencion()
+
+  // Avisos en tiempo real: la lista de Atención se actualiza sola
+  escucharAvisos()
 
   createWindow()
 

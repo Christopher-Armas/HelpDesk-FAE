@@ -16,16 +16,7 @@ import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import { telefonoValido } from '../../../../shared/telefono'
 import type { Persona, TicketRegistrado } from '../../../../shared/tipos'
-
-// Número del ticket con al menos 3 cifras: 1 → 001
-const numeroTicket = (id: number): string => String(id).padStart(3, '0')
-
-// Electron antepone "Error invoking remote method '...': Error:" al mensaje
-const limpiarError = (err: unknown): string =>
-  (err instanceof Error ? err.message : String(err)).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    ''
-  )
+import { limpiarError, numeroTicket } from '../../utils/formato'
 
 // Altas en dos pasos:
 // 1. Solicitante: cédula, datos bloqueados del escalafón y teléfono. "Generar ticket" pregunta si está

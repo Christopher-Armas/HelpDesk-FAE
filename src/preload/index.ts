@@ -1,6 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { Categoria, Persona, TicketRegistrado } from '../shared/tipos'
+import type {
+  BandejaAtencion,
+  Categoria,
+  DatosSolucion,
+  EventoHistorial,
+  Persona,
+  Tecnico,
+  TicketRegistrado
+} from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
@@ -14,7 +22,30 @@ const api = {
     telefono: string,
     descripcion: string
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion)
+    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion),
+
+  // Atención de incidencias
+  bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),
+  historialTicket: (id: number): Promise<EventoHistorial[]> =>
+    ipcRenderer.invoke('atencion:historial', id),
+  listarTecnicos: (): Promise<Tecnico[]> => ipcRenderer.invoke('tecnicos:listar'),
+  archivarVencidos: (): Promise<number> => ipcRenderer.invoke('atencion:archivar'),
+  tomarTicket: (id: number, tecnicoId: number): Promise<void> =>
+    ipcRenderer.invoke('atencion:tomar', id, tecnicoId),
+  solucionarTicket: (id: number, datos: DatosSolucion): Promise<void> =>
+    ipcRenderer.invoke('atencion:solucionar', id, datos),
+  ponerEnEspera: (id: number, motivo: string, equipoEnTics: boolean): Promise<void> =>
+    ipcRenderer.invoke('atencion:espera', id, motivo, equipoEnTics),
+  retomarTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:retomar', id),
+  reabrirTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:reabrir', id),
+  equipoDevuelto: (id: number): Promise<void> => ipcRenderer.invoke('atencion:devuelto', id),
+
+  // Avisa cuando cualquier PC registra o cambia un ticket. Devuelve la función para dejar de escuchar.
+  alCambiarTickets: (funcion: () => void): (() => void) => {
+    const oyente = (): void => funcion()
+    ipcRenderer.on('tickets:cambio', oyente)
+    return () => ipcRenderer.removeListener('tickets:cambio', oyente)
+  }
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

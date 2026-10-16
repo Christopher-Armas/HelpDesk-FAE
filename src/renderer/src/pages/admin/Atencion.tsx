@@ -1,14 +1,160 @@
-import { Typography } from 'antd'
+import { useCallback, useEffect, useState } from 'react'
+import { Alert, Badge, Space, Table, Tabs, Tag, Typography } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import dayjs from 'dayjs'
+import PanelTicket from '../../components/PanelTicket'
+import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../shared/tipos'
+import { limpiarError, numeroTicket, semaforo } from '../../utils/formato'
 
-// Semana 4: el técnico atiende los tickets (tomar, en espera, solucionar con categoría, reabrir,
-// equipo devuelto). En el menú y en el título: "Atención de incidencias".
+// Cada cuánto se revisan los tickets en espera vencidos, además de al abrir la pantalla
+const REVISAR_VENCIDOS_MS = 2 * 60 * 1000
+
+const pestanas = [
+  { key: 'pendientes', titulo: 'Pendientes', estado: ESTADOS.PENDIENTE },
+  { key: 'proceso', titulo: 'En proceso', estado: ESTADOS.EN_PROCESO },
+  { key: 'espera', titulo: 'En espera', estado: ESTADOS.EN_ESPERA },
+  { key: 'devolver', titulo: 'Equipos por devolver', estado: ESTADOS.ARCHIVADO }
+] as const
+
+// Atención de incidencias: la bandeja del técnico, con una pestaña por estado.
+// La lista se actualiza sola cuando cualquier PC registra o cambia un ticket.
 function Atencion(): React.JSX.Element {
+  const [bandeja, setBandeja] = useState<BandejaAtencion | null>(null)
+  const [error, setError] = useState('')
+  const [pestana, setPestana] = useState<string>('pendientes')
+  const [seleccionado, setSeleccionado] = useState<number | null>(null)
+
+  const cargar = useCallback(async (): Promise<void> => {
+    try {
+      setBandeja(await window.api.bandejaAtencion())
+      setError('')
+    } catch (err) {
+      setError(`No se pudo cargar la lista: ${limpiarError(err)}`)
+    }
+  }, [])
+
+  // Al abrir: archiva los vencidos y carga. Después, cada 2 minutos y con cada aviso de cambio.
+  useEffect(() => {
+    const revisar = (): void => {
+      window.api
+        .archivarVencidos()
+        .catch(() => 0)
+        .then(cargar)
+    }
+    revisar()
+    const intervalo = setInterval(revisar, REVISAR_VENCIDOS_MS)
+    const dejarDeEscuchar = window.api.alCambiarTickets(() => {
+      cargar()
+    })
+    return () => {
+      clearInterval(intervalo)
+      dejarDeEscuchar()
+    }
+  }, [cargar])
+
+  const tickets = bandeja?.tickets ?? []
+  const diasEspera = bandeja?.diasEspera ?? 7
+  const ticketAbierto = tickets.find((t) => t.id === seleccionado) ?? null
+
+  const columnasBase: ColumnsType<TicketAtencion> = [
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 70,
+      render: (id: number) => <b>{numeroTicket(id)}</b>
+    },
+    {
+      title: 'Fecha',
+      dataIndex: 'creadoEn',
+      width: 120,
+      render: (f: string) => dayjs(f).format('DD/MM HH:mm')
+    },
+    { title: 'Solicitante', dataIndex: 'solicitante' },
+    { title: 'Reparto', dataIndex: 'reparto', width: 120 },
+    { title: 'Teléfono', dataIndex: 'telefono', width: 110 },
+    { title: 'Problema', dataIndex: 'descripcion', ellipsis: true }
+  ]
+  const columnaTecnico = { title: 'Técnico', dataIndex: 'tecnico', width: 160 }
+
+  const columnasPorPestana: Record<string, ColumnsType<TicketAtencion>> = {
+    pendientes: columnasBase,
+    proceso: [...columnasBase, columnaTecnico],
+    espera: [
+      ...columnasBase,
+      columnaTecnico,
+      { title: 'Motivo', dataIndex: 'motivoEspera', ellipsis: true },
+      {
+        title: 'Espera',
+        width: 120,
+        render: (_: unknown, t: TicketAtencion) => {
+          const { dias, color } = semaforo(t, diasEspera)
+          return (
+            <Tag color={color}>
+              Día {dias} de {diasEspera}
+            </Tag>
+          )
+        }
+      }
+    ],
+    devolver: [
+      ...columnasBase,
+      columnaTecnico,
+      {
+        title: 'Archivado',
+        dataIndex: 'archivadoEn',
+        width: 120,
+        render: (f: string | null) => (f ? dayjs(f).format('DD/MM/YYYY') : '')
+      }
+    ]
+  }
+
   return (
     <>
       <Typography.Title level={3}>Atención de incidencias</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        Aquí el técnico verá los tickets pendientes y registrará la solución.
-      </Typography.Paragraph>
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+
+      <Tabs
+        activeKey={pestana}
+        onChange={setPestana}
+        items={pestanas.map((p) => {
+          const lista = tickets.filter((t) => t.estadoId === p.estado)
+          return {
+            key: p.key,
+            label: (
+              <Space>
+                {p.titulo}
+                <Badge
+                  count={lista.length}
+                  showZero
+                  color={p.key === 'devolver' && lista.length > 0 ? 'red' : '#8c8c8c'}
+                />
+              </Space>
+            ),
+            children: (
+              <Table
+                rowKey="id"
+                size="middle"
+                loading={bandeja === null && !error}
+                dataSource={lista}
+                columns={columnasPorPestana[p.key]}
+                pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                locale={{ emptyText: 'No hay tickets aquí.' }}
+                onRow={(t) => ({
+                  onClick: () => setSeleccionado(t.id),
+                  style: { cursor: 'pointer' }
+                })}
+              />
+            )
+          }
+        })}
+      />
+
+      <PanelTicket
+        ticket={ticketAbierto}
+        diasEspera={diasEspera}
+        alCerrar={() => setSeleccionado(null)}
+        alCambiar={cargar}
+      />
     </>
   )
 }
