@@ -7,9 +7,12 @@ import { registrarIpcTickets } from './ipc/tickets'
 
 function createWindow(): void {
   // Create the browser window.
+  // Abre maximizada; si se achica, no baja de 1024 x 700 para que las tablas no se desarmen
   const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+    width: 1280,
+    height: 800,
+    minWidth: 1024,
+    minHeight: 700,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -20,6 +23,7 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
+    mainWindow.maximize()
     mainWindow.show()
   })
 

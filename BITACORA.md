@@ -369,6 +369,12 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-16 - La app abre maximizada (PC de la oficina)
+- `src/main/index.ts`: la ventana abre **maximizada**, como el sistema del ingeniero.
+- Tamaño normal 1280 × 800 al restaurar. **Mínimo 1024 × 700**, para que las tablas de Atención y Consulta no se desarmen.
+- Antes era 900 × 670 (tamaño de la plantilla), demasiado chico para tablas.
+- Verificado: al iniciar, la ventana queda maximizada.
+
 ### 2026-10-16 - "Incidencias" pasa a "Atención de incidencias" (PC de la oficina)
 - **Decisión del usuario:** "Incidencias" no deja claro que ahí se **atienden** los tickets; habría que capacitar a cada técnico.
 - Primero se puso "Atención" en el menú y "Atención de incidencias" como título. El usuario prefirió el **nombre completo también en el menú**.
