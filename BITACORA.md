@@ -32,7 +32,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   |---|---|---|---|
   | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`, proyecto en `D:\HelpDesk_TI\HelpDesk_TI`. PostgreSQL 18 | Prototipo 1 (`HelpDesk_Prueba`) y esquema `prueba`. Migración 001 aplicada (2026-10-15) |
   | **PC de la oficina** | Christopher | Oficina, `192.168.0.246` | `pruebas/HelpDesk_Prueba2` y esquema `prueba2`. Migración 001 aplicada |
-  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. PostgreSQL 17 | Pantallas (`src/renderer`). Falta pasar a la migración 001 (ver Pendientes) |
+  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. PostgreSQL 17 | Pantallas (`src/renderer`). Migración 001 aplicada (2026-10-16); falta `usuario_app.sql` |
   - Al empezar en cualquiera: `git pull`. Al terminar: commit y `git push`. Así ninguna se queda atrás.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
 - **Instrucciones del asistente:** están dentro de `pruebas/`, con cómo prepararlas en cada PC. Son temporales: se retiran al depurar `pruebas/`.
@@ -244,10 +244,8 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - **Menú:** los nombres del ingeniero (Altas, Incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
 - [x] Migración 001 del diseño acordado: `db/migraciones/001_tablas_iniciales.sql` + `usuario_app.sql`, con 11 pruebas. Aplicada en la PC de la oficina (2026-10-15).
-- [ ] **PC de Rosa (su laptop):** la próxima vez que abra el proyecto:
-  0. `git pull` primero, para bajar la unión de su rama y la migración 001 hechas en la PC de la oficina.
-  1. Sus tablas provisionales ya están aplicadas: borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
-  2. Correr `db/migraciones/001_tablas_iniciales.sql` y `usuario_app.sql`.
+- [x] **PC de Rosa (su laptop):** `git pull`, tablas provisionales borradas y `001_tablas_iniciales.sql` aplicada (2026-10-16). `npm run test:db` 10 de 11.
+- [ ] **PC de Rosa:** correr `usuario_app.sql` (falta elegir la clave de `helpdesk_app`). Es lo que falla en la prueba número 11.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
@@ -287,6 +285,15 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - PC de Rosa al día con la migración 001 (PC de Rosa)
+- `git pull`: el código quedó al día con `main` (hasta "Guion corto en todo el proyecto"). Se trabaja en la rama nueva `rosita-pantallas`.
+- Base:
+  - Respaldo de las tablas provisionales en `C:\HelpDesk-FAE\respaldos\` (fuera del repo; tenía 1 ticket de prueba).
+  - `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` y luego `db/migraciones/001_tablas_iniciales.sql`.
+  - Quedaron 6 estados, 6 categorías y 0 técnicos. El escalafón no se tocó (8.113).
+- `npm run test:db`: 10 de 11. La que falla necesita el usuario `helpdesk_app`, que crea `usuario_app.sql`. Falta elegir su clave en esta PC.
+- `npm test` 10 de 10 y `typecheck` sin errores.
 
 ### 2026-10-15 - Sin guiones largos en el proyecto (PC de casa (Cris))
 - Se cambiaron todos los guiones largos y medios por el guion corto (-): título de la app, título de la ventana de la prueba 2, bitácora, cronograma e instrucciones de `pruebas/`.
