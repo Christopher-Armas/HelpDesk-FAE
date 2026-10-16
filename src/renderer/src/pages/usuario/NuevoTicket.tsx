@@ -93,7 +93,23 @@ function NuevoTicket(): React.JSX.Element {
   }
 
   return (
-    <Card title="Nuevo ticket" style={{ maxWidth: 640, margin: '0 auto' }}>
+    <Card
+      title="Nuevo ticket"
+      style={{ maxWidth: 640, margin: '0 auto' }}
+      // Botones arriba, siempre visibles sin bajar por el formulario
+      extra={
+        <Space>
+          <Button
+            type="primary"
+            disabled={!persona || !revisado || !telefonoCorrecto || !descripcion.trim()}
+            onClick={confirmar}
+          >
+            Registrar ticket
+          </Button>
+          <Button onClick={limpiar}>Cancelar</Button>
+        </Space>
+      }
+    >
       {contextoModal}
       <Form layout="vertical">
         <Form.Item label="Cédula del solicitante" required>
@@ -155,17 +171,6 @@ function NuevoTicket(): React.JSX.Element {
                 Revisé que los datos del solicitante y la descripción son correctos
               </Checkbox>
             </Form.Item>
-
-            <Space>
-              <Button
-                type="primary"
-                disabled={!revisado || !telefonoCorrecto || !descripcion.trim()}
-                onClick={confirmar}
-              >
-                Registrar ticket
-              </Button>
-              <Button onClick={limpiar}>Cancelar</Button>
-            </Space>
           </>
         )}
       </Form>

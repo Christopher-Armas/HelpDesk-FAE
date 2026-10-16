@@ -335,6 +335,12 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-16 - Altas: botones arriba (PC de la oficina)
+- `NuevoTicket.tsx`:
+  - "Registrar ticket" y "Cancelar" pasaron a la cabecera de la tarjeta, junto al título, para que se vean siempre sin bajar.
+  - "Registrar" sigue desactivado hasta tener persona, teléfono válido, descripción y la casilla "Revisé…" marcada. La casilla quedó abajo, después de la descripción.
+- Es parte de `src/renderer` (área de Rosa): que haga `git pull` antes de seguir con Altas.
+
 ### 2026-10-16 - Personas externas y actualización del escalafón (PC de la oficina)
 - Se acordó cómo registrar a quien no está en el escalafón y cómo actualizarlo con un Excel nuevo. Queda como **constante del proyecto** en la sección "Personas externas y actualización del escalafón".
 - Se descartaron agregarlos al escalafón sin marca (mezcla datos oficiales), una tabla aparte (complica los tickets y la actualización) y datos sueltos en cada ticket (se repiten y quedan distintos).
