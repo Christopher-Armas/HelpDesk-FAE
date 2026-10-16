@@ -18,7 +18,7 @@ const opciones = [
   { key: '/consulta', label: 'Consulta' },
   { key: '/bajas', label: 'Bajas' },
   { key: '/reportes', label: 'Reportes' },
-  { key: '/atencion', label: 'Atención' }
+  { key: '/atencion', label: 'Atención de incidencias' }
 ]
 
 function Principal(): React.JSX.Element {
@@ -27,7 +27,7 @@ function Principal(): React.JSX.Element {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider theme="dark" width={200}>
+      <Sider theme="dark" width={230}>
         <div className="marca">HelpDesk TI</div>
         <Menu
           theme="dark"

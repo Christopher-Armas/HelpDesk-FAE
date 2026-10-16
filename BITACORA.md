@@ -23,10 +23,10 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `src/shared/telefono.ts`: `telefonoValido()`, con pruebas en `telefono.test.ts`.
   - `components/CampoCedula.tsx`: campo de cédula estilo banco.
   - `routes/RutaProtegida.tsx`.
-- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** y **Atención** (antes "Incidencias").
+- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** y **Atención de incidencias** (antes "Incidencias").
 - **Pantallas:**
   - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
-  - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Atención (`Atencion.tsx`, título "Atención de incidencias"), Login, TablaTickets, Graficos, InformeImprimible.
+  - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
   |---|---|---|---|
@@ -217,7 +217,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 | Opción | Qué hace |
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
-| **Atención** (antes "Incidencias"; título de la pantalla: "Atención de incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
+| **Atención de incidencias** (antes "Incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
 | **Modificación** | **Corregir datos mal escritos** de un ticket (descripción, categoría, teléfono, equipo). **No cambia el estado.** El cambio queda en el historial |
 | **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Atención y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
@@ -314,13 +314,13 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - **Personas externas:** contarle cómo se registrarán quienes no están en el escalafón (ver "Personas externas y actualización del escalafón"). Preguntar si puede haber **extranjeros con pasaporte**: para ellos no se valida el dígito verificador.
 - ¿Habrá un escalafón actualizado (2026)? ¿Quién lo entrega y cada cuánto?
 - **Número de ticket:** ya se ve desde el principio, como pidió. Si alguien empieza un ticket y lo cancela, ¿está bien que ese número se salte (como ahora), o prefiere que quede registrado como dado de baja (sin saltos)?
-- **"Incidencias" pasó a "Atención"** en el menú, con el título "Atención de incidencias" en la pantalla, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
+- **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
 - [ ] **Migración 004** (antes 003): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
-  - **Menú:** los nombres del ingeniero (Altas, Atención, Modificación, Bajas, Consulta, Reportes) + Administración.
+  - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
 - [x] Migración 001 del diseño acordado: `db/migraciones/001_tablas_iniciales.sql` + `usuario_app.sql`, con 11 pruebas. Aplicada en la PC de la oficina (2026-10-15).
 - [ ] **PC de Rosa (su laptop):** la próxima vez que abra el proyecto:
@@ -369,10 +369,11 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
-### 2026-10-16 - "Incidencias" pasa a "Atención" (PC de la oficina)
+### 2026-10-16 - "Incidencias" pasa a "Atención de incidencias" (PC de la oficina)
 - **Decisión del usuario:** "Incidencias" no deja claro que ahí se **atienden** los tickets; habría que capacitar a cada técnico.
-- Menú: **"Atención"** (corto y con el mismo estilo que Altas, Bajas y Consulta). Ruta `/atencion`.
-- Título de la pantalla: **"Atención de incidencias"**. El nombre largo no entra bien en el menú lateral, pero en el título sí explica qué se hace.
+- Primero se puso "Atención" en el menú y "Atención de incidencias" como título. El usuario prefirió el **nombre completo también en el menú**.
+- Menú y título: **"Atención de incidencias"**. Ruta `/atencion`.
+- El menú lateral pasó de 200 a **230 px** de ancho para que el nombre entre completo.
 - En la bitácora se cambió en el resumen, el menú, las acciones y los pendientes. El Historial se deja como estaba.
 - Queda como pregunta para el ingeniero.
 

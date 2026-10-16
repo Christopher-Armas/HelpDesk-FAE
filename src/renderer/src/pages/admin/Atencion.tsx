@@ -1,7 +1,7 @@
 import { Typography } from 'antd'
 
 // Semana 4: el técnico atiende los tickets (tomar, en espera, solucionar con categoría, reabrir,
-// equipo devuelto). En el menú se llama "Atención"; aquí el título completo.
+// equipo devuelto). En el menú y en el título: "Atención de incidencias".
 function Atencion(): React.JSX.Element {
   return (
     <>
