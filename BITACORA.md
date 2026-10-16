@@ -145,7 +145,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
 | **Incidencias** | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
-| **Modificación** | **Corregir datos mal escritos** de un ticket (descripción, categoría, teléfono, equipo). **No cambia el estado.** El cambio queda en el historial |
+| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se busca por la cédula del solicitante (decisión de Rosa, 2026-10-16). Nada más se modifica. **No cambia el estado.** El cambio queda en el historial |
 | **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Incidencias y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
 | **Reportes** | Excel y PDF (semana 6) |
@@ -251,6 +251,8 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
 - [ ] IPC de Incidencias, Bajas y Modificación sobre las tablas nuevas (semana 4), y que la app llame `archivar_vencidos()` al abrirse y cada pocos minutos.
+- [x] Pantalla Modificación, solo visual (Rosa, 2026-10-16): lista con buscador por cédula y corrección del "Trabajo realizado". Rama `rosita-pantallas`.
+- [ ] Decidir en qué columna va el "Trabajo realizado" y si la migración 002 agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada del 2026-10-16.
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
 - [ ] Antes de generar cualquier `.exe` del proyecto real: arreglar `files` en `electron-builder.yml` y conectar con `helpdesk_app`.
 - [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
@@ -287,13 +289,23 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ## Historial
 
 ### 2026-10-16 - Pantalla Modificación, solo visual (PC de Rosa)
-- `pages/admin/Modificacion.tsx`, con un ticket de ejemplo inventado y sin conexión a la base:
-  - Búsqueda por número de ticket.
-  - Datos que no se corrigen, en solo lectura: número, estado, fecha, grado, solicitante y reparto.
-  - Datos que se pueden corregir, según la tabla `tickets`: teléfono, categoría, descripción y equipo (tipo, marca y modelo, serie o código de inventario).
-  - Aviso: el estado no se cambia aquí (se usa Incidencias o Bajas) y cada corrección queda en el historial.
-  - Botones Guardar cambios y Cancelar, todavía sin acción.
-- Falta el IPC (semana 4): buscar un ticket por número y guardar la corrección.
+- Rosa trajo la **hoja física "Orden de trabajo N.º ___ Año 2026"** de TIC DIRACE (Dirección de la Administración Central FAE). La pantalla sigue sus bloques:
+  1. **Identificación del usuario solicitante:** dirección/dpto./teléfono, usuario, fecha, hora (automática), requerimiento o reporte de falla y firma del usuario.
+  2. **Mantenimiento TIC DIRACE:** técnico designado, fecha de inicio y fecha de culminación, **trabajo realizado** y observaciones/recomendaciones.
+  3. **Validación del trabajo terminado:** firmas del técnico, del supervisor y del jefe del Dpto. TIC.
+- **Decisión de Rosa: en Modificación solo se corrige el "Trabajo realizado".** No se modifican el teléfono, la descripción, la categoría, el equipo ni las observaciones. Esto reemplaza la definición anterior de la tabla "Opciones del menú".
+- `pages/admin/Modificacion.tsx`, con 4 órdenes de ejemplo inventadas y sin conexión a la base:
+  - **Paso 1:** lista de órdenes de trabajo (N.º, fecha, cédula, usuario, estado con color) con buscador **por cédula** y botón "Ver todos".
+  - **Paso 2:** "Modificar" abre la "Orden de trabajo N.º ... - Año 2026":
+    - Solo lectura: los bloques de identificación y de mantenimiento TIC.
+    - Editable: "Trabajo realizado".
+    - Botones Guardar cambios y Cancelar (todavía sin acción) y "Volver a la lista".
+  - Sin avisos en pantalla. Que los datos son de ejemplo queda en un comentario del código.
+- **Para Christopher (base y IPC):**
+  - La tabla `tickets` tiene `falla_encontrada` y `solucion`. Hay que decidir en qué columna se guarda el "Trabajo realizado" (¿en `solucion`, o en una columna nueva `trabajo_realizado`?).
+  - La hoja tiene datos que la base todavía no tiene: observaciones/recomendaciones (en la hoja, no en Modificación), fecha de inicio y de culminación (¿se sacan de `ticket_historial`?), y supervisor y jefe del Dpto. TIC que validan. Revisar si van en una migración 002.
+  - Las firmas no van en la pantalla: se firman en la hoja impresa (el informe imprimible).
+  - IPC (semana 4): listar las órdenes (filtradas por cédula) y guardar la corrección del trabajo realizado.
 
 ### 2026-10-16 - PC de Rosa al día con la migración 001 (PC de Rosa)
 - `git pull`: el código quedó al día con `main` (hasta "Guion corto en todo el proyecto"). Se trabaja en la rama nueva `rosita-pantallas`.
