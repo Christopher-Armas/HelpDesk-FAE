@@ -338,7 +338,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ### 2026-10-16 - Altas: sin marcha atrás después de generar (PC de la oficina)
 - **Decisión del usuario:** una vez generado el ticket ya no hay marcha atrás. Se quitaron **Volver** y **Cancelar** del paso 2.
-- La pregunta de seguridad pasó al paso 1. "Generar ticket" muestra *"¿Generar el ticket?"* con el nombre del solicitante y *"Después ya no se podrá cancelar ni cambiar al solicitante"* ("Sí, generar" / "Revisar los datos").
+- La pregunta de seguridad pasó al paso 1. "Generar ticket" muestra el nombre del solicitante y *"¿Está seguro de generar el ticket?"* ("Sí, generar" / "Revisar los datos").
 - En el paso 1 sigue **Cancelar**, que solo limpia el formulario porque todavía no se generó nada.
 - Paso 2: solo "Registrar ticket", con la casilla "Revisé…" y la confirmación final.
 - Queda un caso: si alguien genera y luego cierra la app o se va a otra opción del menú sin registrar, el número queda reservado sin usar (saltado). Se ve en `ticket_reservas` (`usado = false`). Más adelante se puede avisar al salir de Altas con un ticket a medias.

@@ -71,7 +71,7 @@ function NuevoTicket(): React.JSX.Element {
     if (!persona) return
     setError('')
     modal.confirm({
-      title: '¿Generar el ticket?',
+      title: 'Generar ticket',
       content: (
         <>
           <p>
@@ -81,7 +81,9 @@ function NuevoTicket(): React.JSX.Element {
             </b>
             .
           </p>
-          <p>Después ya no se podrá cancelar ni cambiar al solicitante.</p>
+          <p>
+            <b>¿Está seguro de generar el ticket?</b>
+          </p>
         </>
       ),
       okText: 'Sí, generar',
