@@ -83,7 +83,11 @@ describe('migraciones', () => {
     const { versiones } = await uno<{ versiones: string[] }>(
       'SELECT array_agg(version ORDER BY version) AS versiones FROM migraciones'
     )
-    expect(versiones).toEqual(['001_tablas_iniciales', '002_categoria_al_solucionar'])
+    expect(versiones).toEqual([
+      '001_tablas_iniciales',
+      '002_categoria_al_solucionar',
+      '003_reservar_numero'
+    ])
   })
 
   it('el ticket nace PENDIENTE aunque la app mande otro estado, y queda en el historial', async () => {
@@ -258,5 +262,79 @@ describe('migraciones', () => {
     // Lo que sí puede: actualizar un ticket (y la base escribe el historial por él)
     await db.query(`UPDATE tickets SET descripcion = 'Corregida' WHERE id = $1`, [id])
     await db.query('ROLLBACK TO SAVEPOINT rol')
+  })
+
+  describe('003: número reservado desde el principio', () => {
+    const reservar = async (pc = 'PC-1'): Promise<number> =>
+      (await uno<{ n: number }>('SELECT reservar_numero_ticket($1) AS n', [pc])).n
+
+    const registrar = (numero: number): Promise<{ numero: number; creado: Date }> =>
+      uno(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1')`,
+        [numero, cedulaConTelefono]
+      )
+
+    it('dos PCs que generan a la vez reciben números distintos y seguidos', async () => {
+      const a = await reservar('PC-1')
+      const b = await reservar('PC-2')
+      expect(b).toBe(a + 1)
+    })
+
+    it('el ticket se registra con el número que se mostró', async () => {
+      const numero = await reservar()
+      const fila = await registrar(numero)
+      expect(fila.numero).toBe(numero)
+      expect(await estado(numero)).toBe(1)
+      const reserva = await uno<{ usado: boolean }>(
+        'SELECT usado FROM ticket_reservas WHERE numero = $1',
+        [numero]
+      )
+      expect(reserva.usado).toBe(true)
+    })
+
+    it('un número no se puede usar dos veces, ni uno que no se reservó', async () => {
+      const numero = await reservar()
+      await registrar(numero)
+      await debeFallar(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Otra', 'PC-1')`,
+        [numero, cedulaConTelefono],
+        /no está reservado o ya se usó/
+      )
+      await debeFallar(
+        `SELECT * FROM registrar_ticket(999999, $1, '0991234567', 'Otra', 'PC-1')`,
+        [cedulaConTelefono],
+        /no está reservado o ya se usó/
+      )
+    })
+
+    it('si se cancela, el número se salta y queda constancia', async () => {
+      const cancelado = await reservar()
+      const siguiente = await reservar()
+      await registrar(siguiente)
+      const saltado = await uno<{ usado: boolean; ticket: number | null }>(
+        `SELECT r.usado, t.id AS ticket FROM ticket_reservas r
+         LEFT JOIN tickets t ON t.id = r.numero WHERE r.numero = $1`,
+        [cancelado]
+      )
+      expect(saltado).toEqual({ usado: false, ticket: null })
+    })
+
+    it('la app registra solo con un número reservado: no puede insertar directo', async () => {
+      await db.query(`GRANT SELECT, UPDATE ON tickets TO helpdesk_app`)
+      await db.query(`REVOKE INSERT ON tickets FROM helpdesk_app`)
+      await db.query(`GRANT SELECT ON ticket_reservas TO helpdesk_app`)
+      await db.query('SAVEPOINT rol')
+      await db.query('SET LOCAL ROLE helpdesk_app')
+      await debeFallar(
+        `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro)
+         VALUES ($1, '0991234567', 'x', 'PC')`,
+        [cedulaConTelefono],
+        /permiso denegado|permission denied/
+      )
+      const numero = await reservar()
+      const fila = await registrar(numero)
+      expect(fila.numero).toBe(numero)
+      await db.query('ROLLBACK TO SAVEPOINT rol')
+    })
   })
 })

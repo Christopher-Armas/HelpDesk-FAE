@@ -7,12 +7,14 @@ const api = {
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
   listarCategorias: (): Promise<Categoria[]> => ipcRenderer.invoke('categorias:listar'),
+  reservarNumeroTicket: (): Promise<number> => ipcRenderer.invoke('tickets:reservar'),
   registrarTicket: (
+    numero: number,
     cedula: string,
     telefono: string,
     descripcion: string
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', cedula, telefono, descripcion)
+    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

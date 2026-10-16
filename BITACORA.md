@@ -10,7 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql` + `usuario_app.sql`. Pruebas: `npm run test:db`.
+  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` + `usuario_app.sql`. Pruebas: `npm run test:db`.
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -178,7 +178,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 003** + botón en Altas. Puede entrar en la Fase 1.
+- Registrar externos: **migración 004** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
@@ -283,7 +283,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - ¿Habrá un escalafón actualizado (2026)? ¿Quién lo entrega y cada cuánto?
 
 ### Pendientes
-- [ ] **Migración 003:** `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 004** (antes 003): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -292,9 +292,9 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] **PC de Rosa (su laptop):** la próxima vez que abra el proyecto:
   0. `git pull` primero, para bajar la unión de su rama y la migración 001 hechas en la PC de la oficina.
   1. Sus tablas provisionales ya están aplicadas: borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
-  2. Correr `db/migraciones/001_tablas_iniciales.sql`, `002_categoria_al_solucionar.sql` y `usuario_app.sql`.
+  2. Correr `db/migraciones/001_tablas_iniciales.sql`, `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `usuario_app.sql`.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
-- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql` y luego `npm run test:db` (deben pasar 13).
+- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `usuario_app.sql`; luego `npm run test:db` (deben pasar 18).
 - [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
@@ -344,7 +344,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ### 2026-10-16 - Personas externas y actualización del escalafón (PC de la oficina)
 - Se acordó cómo registrar a quien no está en el escalafón y cómo actualizarlo con un Excel nuevo. Queda como **constante del proyecto** en la sección "Personas externas y actualización del escalafón".
 - Se descartaron agregarlos al escalafón sin marca (mezcla datos oficiales), una tabla aparte (complica los tickets y la actualización) y datos sueltos en cada ticket (se repiten y quedan distintos).
-- Sin programar todavía: queda como migración 003 y un script de actualización en la semana 7. Se agregaron 2 preguntas para la demo: pasaportes y escalafón 2026.
+- Sin programar todavía: queda como migración 004 y un script de actualización en la semana 7. Se agregaron 2 preguntas para la demo: pasaportes y escalafón 2026.
 
 ### 2026-10-16 - Categoría al solucionar, no en Altas (PC de la oficina)
 - **Decisión del usuario:** quien registra no sabe si el problema es de Hardware o de Software. Eso lo sabe el técnico al revisar. La categoría **ya no se pide en Altas** y pasa a ser **obligatoria al solucionar**, junto con la falla encontrada y la solución. Los reportes de "qué falla más" usan la categoría real.

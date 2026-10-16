@@ -7,7 +7,9 @@ declare global {
     api: {
       buscarPersona: (cedula: string) => Promise<Persona | null>
       listarCategorias: () => Promise<Categoria[]>
+      reservarNumeroTicket: () => Promise<number>
       registrarTicket: (
+        numero: number,
         cedula: string,
         telefono: string,
         descripcion: string
