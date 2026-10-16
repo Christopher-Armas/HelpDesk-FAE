@@ -324,7 +324,8 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
 - [x] Migración 001 del diseño acordado: `db/migraciones/001_tablas_iniciales.sql` + `usuario_app.sql`, con 11 pruebas. Aplicada en la PC de la oficina (2026-10-15).
 - [x] **PC de Rosa (su laptop):** `git pull`, tablas provisionales borradas y `001_tablas_iniciales.sql` aplicada (2026-10-16).
-- [ ] **PC de Rosa:** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql` y `usuario_app.sql` (falta elegir la clave de `helpdesk_app`).
+- [x] **PC de Rosa:** `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `004_agregar_tecnico.sql` aplicadas (2026-10-16).
+- [ ] **PC de Rosa:** correr `usuario_app.sql` (falta elegir la clave de `helpdesk_app`). Sin ese usuario, `npm run test:db` da 12 de 22: la primera prueba que lo necesita aborta la transacción y arrastra a las demás.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
 - [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 22).
 - [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
@@ -374,6 +375,13 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - Rama `rosita-pantallas` al día con `main` (PC de Rosa)
+- `git merge origin/main` en `rosita-pantallas`: llegaron Atención de incidencias, los cambios de Altas y las migraciones 002 a 004.
+  - El código se unió sin conflictos. El menú quedó: Altas, Atención de incidencias, Modificación, Consulta, Bajas y Reportes.
+  - Conflictos solo en la bitácora. Se conservó lo de los dos; en "Opciones del menú" queda la definición nueva de Modificación (solo el trabajo realizado) con el nombre "Atención de incidencias".
+- Base de la PC de Rosa: aplicadas `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `004_agregar_tecnico.sql`. No había tickets; el escalafón sigue igual (8.113).
+- Verificado: `typecheck` OK, `npm test` 10 de 10, lint 0 errores. `npm run test:db` 12 de 22: las 10 que fallan necesitan `helpdesk_app` (ver Pendientes).
 
 ### 2026-10-16 - Pantalla Modificación, solo visual (PC de Rosa)
 - Rosa trajo la **hoja física "Orden de trabajo N.º ___ Año 2026"** de TIC DIRACE (Dirección de la Administración Central FAE). La pantalla sigue sus bloques:
