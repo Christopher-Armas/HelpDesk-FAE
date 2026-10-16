@@ -18,7 +18,7 @@ const opciones = [
   { key: '/consulta', label: 'Consulta' },
   { key: '/bajas', label: 'Bajas' },
   { key: '/reportes', label: 'Reportes' },
-  { key: '/incidencias', label: 'Incidencias' }
+  { key: '/atencion', label: 'Atención' }
 ]
 
 function Principal(): React.JSX.Element {
@@ -50,7 +50,7 @@ function Principal(): React.JSX.Element {
             <Route path="/consulta" element={<Consulta />} />
             <Route path="/bajas" element={<Bajas />} />
             <Route path="/reportes" element={<Reportes />} />
-            <Route path="/incidencias" element={<Atencion />} />
+            <Route path="/atencion" element={<Atencion />} />
             <Route path="*" element={<Navigate to="/altas" replace />} />
           </Routes>
         </Content>

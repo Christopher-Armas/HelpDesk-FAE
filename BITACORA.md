@@ -19,14 +19,14 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `src/main/sesion.ts`: sesión con rol `usuario`/`admin`.
   - `src/shared/cedula.ts`: validación de cédula con el motivo del error. La usan la pantalla y el proceso principal. `utils/cedula.ts` solo la reexporta.
   - `src/main/datos/personal.ts` + `src/main/ipc/personal.ts`: IPC `personal:buscar` que trae nombres, grado, reparto y teléfono (null si falta o es inválido).
-  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `categorias:listar` (para Incidencias) y `tickets:registrar` (cédula, teléfono, descripción). El teléfono del escalafón lo completa la base.
+  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `categorias:listar` (para Atención) y `tickets:registrar` (cédula, teléfono, descripción). El teléfono del escalafón lo completa la base.
   - `src/shared/telefono.ts`: `telefonoValido()`, con pruebas en `telefono.test.ts`.
   - `components/CampoCedula.tsx`: campo de cédula estilo banco.
   - `routes/RutaProtegida.tsx`.
-- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
+- **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** y **Atención** (antes "Incidencias").
 - **Pantallas:**
   - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
-  - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
+  - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Atención (`Atencion.tsx`, título "Atención de incidencias"), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
   |---|---|---|---|
@@ -217,9 +217,9 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 | Opción | Qué hace |
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
-| **Incidencias** | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
+| **Atención** (antes "Incidencias"; título de la pantalla: "Atención de incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
 | **Modificación** | **Corregir datos mal escritos** de un ticket (descripción, categoría, teléfono, equipo). **No cambia el estado.** El cambio queda en el historial |
-| **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Incidencias y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
+| **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Atención y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
 | **Reportes** | Excel y PDF (semana 6) |
 | **Administración** | Técnicos, categorías, días de espera, respaldos y usuarios. **Fase 2, solo con luz verde del ingeniero.** En la Fase 1 queda en gris |
@@ -227,7 +227,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Se quita **Salir**: la ventana ya tiene la ✕.
 - Queda abierto si se usa menú lateral (el que hizo Rosa) o botones grandes como el del inge.
 
-**Acciones en Incidencias:**
+**Acciones en Atención:**
 | Acción | Pide | Pasa a |
 |---|---|---|
 | Tomar | técnico | EN PROCESO |
@@ -314,12 +314,13 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - **Personas externas:** contarle cómo se registrarán quienes no están en el escalafón (ver "Personas externas y actualización del escalafón"). Preguntar si puede haber **extranjeros con pasaporte**: para ellos no se valida el dígito verificador.
 - ¿Habrá un escalafón actualizado (2026)? ¿Quién lo entrega y cada cuánto?
 - **Número de ticket:** ya se ve desde el principio, como pidió. Si alguien empieza un ticket y lo cancela, ¿está bien que ese número se salte (como ahora), o prefiere que quede registrado como dado de baja (sin saltos)?
+- **"Incidencias" pasó a "Atención"** en el menú, con el título "Atención de incidencias" en la pantalla, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
 - [ ] **Migración 004** (antes 003): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
-  - **Menú:** los nombres del ingeniero (Altas, Incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
+  - **Menú:** los nombres del ingeniero (Altas, Atención, Modificación, Bajas, Consulta, Reportes) + Administración.
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
 - [x] Migración 001 del diseño acordado: `db/migraciones/001_tablas_iniciales.sql` + `usuario_app.sql`, con 11 pruebas. Aplicada en la PC de la oficina (2026-10-15).
 - [ ] **PC de Rosa (su laptop):** la próxima vez que abra el proyecto:
@@ -332,7 +333,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
-- [ ] IPC de Incidencias, Bajas y Modificación sobre las tablas nuevas (semana 4), y que la app llame `archivar_vencidos()` al abrirse y cada pocos minutos.
+- [ ] IPC de Atención, Bajas y Modificación sobre las tablas nuevas (semana 4), y que la app llame `archivar_vencidos()` al abrirse y cada pocos minutos.
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
 - [ ] Antes de generar cualquier `.exe` del proyecto real: arreglar `files` en `electron-builder.yml` y conectar con `helpdesk_app`.
 - [x] Campo de cédula con dígito verificador y búsqueda en el escalafón: **probado por el usuario en pantalla, funciona** (2026-10-15).
@@ -367,6 +368,13 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - "Incidencias" pasa a "Atención" (PC de la oficina)
+- **Decisión del usuario:** "Incidencias" no deja claro que ahí se **atienden** los tickets; habría que capacitar a cada técnico.
+- Menú: **"Atención"** (corto y con el mismo estilo que Altas, Bajas y Consulta). Ruta `/atencion`.
+- Título de la pantalla: **"Atención de incidencias"**. El nombre largo no entra bien en el menú lateral, pero en el título sí explica qué se hace.
+- En la bitácora se cambió en el resumen, el menú, las acciones y los pendientes. El Historial se deja como estaba.
+- Queda como pregunta para el ingeniero.
 
 ### 2026-10-16 - Altas: sin la casilla "Revisé…" (PC de la oficina)
 - **Decisión del usuario:** en el paso 2 sobraba la casilla *"Revisé que los datos del solicitante y la descripción son correctos"*, porque los datos ya se confirmaron al generar.
