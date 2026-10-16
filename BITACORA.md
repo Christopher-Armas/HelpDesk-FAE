@@ -335,6 +335,33 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-16 - Altas en dos pasos y número de ticket desde el principio (PC de la oficina)
+- **Pedido del ingeniero:** el número del ticket se tiene que ver primero.
+- **Decisión (opción A):** al presionar "Generar ticket", la base **reserva** el número.
+  - Nunca se repite, aunque 2 PCs generen a la vez.
+  - Si se cancela, el número **se salta** y queda constancia.
+  - Se descartó crear el ticket al generar (opción B, sin saltos), porque exigía un estado "en registro" sin descripción. **Preguntar al ingeniero** si acepta los saltos; si no, se cambia solo la base.
+- Migración `db/migraciones/003_reservar_numero.sql`:
+  - Tabla `ticket_reservas` (número, fecha, PC, usado). Los números reservados que quedan sin usar son los tickets cancelados.
+  - `reservar_numero_ticket(pc)` usa la misma secuencia de los tickets.
+  - `registrar_ticket(numero, cedula, telefono, descripcion, pc)`: exige un número reservado y sin usar, y lo inserta con `OVERRIDING SYSTEM VALUE`. Las dos funciones son SECURITY DEFINER.
+- `usuario_app.sql`: `helpdesk_app` **ya no tiene INSERT** en `tickets`. Solo registra con `registrar_ticket()`, que exige un número reservado.
+- Pruebas: `npm run test:db` 18 de 18. Las 5 nuevas comprueban:
+  - Números distintos y seguidos desde 2 PCs.
+  - El ticket se registra con el número mostrado.
+  - No se puede usar un número 2 veces ni uno no reservado.
+  - Un ticket cancelado deja su número saltado.
+  - La app no puede insertar directo.
+- Aplicada en la PC de la oficina, junto con `usuario_app.sql`.
+- App:
+  - IPC `tickets:reservar` y `tickets:registrar(numero, cedula, telefono, descripcion)`.
+  - `NuevoTicket.tsx` en 2 pasos (`Steps` de Ant Design):
+    1. **Solicitante:** cédula, datos bloqueados y teléfono → "Generar ticket".
+    2. **Problema:** título grande "Ticket N.º 005" + PENDIENTE, resumen del solicitante, descripción, casilla "Revisé…" y Registrar / Volver / Cancelar.
+  - "Volver" conserva el número. "Cancelar" pide confirmación y avisa que el número se saltará.
+  - Sin datos del equipo por ahora (decisión del usuario).
+- Las personas externas pasan a ser la **migración 004**.
+
 ### 2026-10-16 - Altas: botones arriba (PC de la oficina)
 - `NuevoTicket.tsx`:
   - "Registrar ticket" y "Cancelar" pasaron a la cabecera de la tarjeta, junto al título, para que se vean siempre sin bajar.
