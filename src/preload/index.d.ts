@@ -35,6 +35,7 @@ declare global {
       retomarTicket: (id: number) => Promise<void>
       reabrirTicket: (id: number) => Promise<void>
       equipoDevuelto: (id: number) => Promise<void>
+      avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
     }
   }

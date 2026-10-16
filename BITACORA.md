@@ -373,6 +373,15 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-16 - Altas: el ticket a medias ya no se pierde (PC de la oficina)
+- **Problema que notó el usuario:** con un ticket generado y sin registrar, si se iba a otra opción del menú y volvía, el ticket desaparecía. El número reservado quedaba saltado sin poder retomarlo.
+- **Decisión (opción B):** conservar el ticket. Se descartaron bloquear la salida (A, molesto) y guardarlo en la base (C, más trabajo; se puede agregar si hace falta).
+- `App.tsx`: Altas queda siempre montada y solo se oculta cuando se está en otra opción. Al volver, el ticket sigue con su número, la persona y lo escrito.
+- **Punto rojo en "Altas"** del menú mientras haya un ticket generado sin registrar. `NuevoTicket` avisa con `alCambiarEnCurso(numero | null)` al generar, al registrar y al limpiar.
+- **Al cerrar la app** con un ticket a medias, el proceso principal pregunta: *"Tiene el ticket N.º 007 sin registrar. Si cierra ahora, ese número no se usará."* con las opciones "Volver al ticket" / "Cerrar de todas formas".
+  - La pantalla lo avisa por IPC `altas:en-curso` (`avisarTicketEnCurso`).
+- Sigue habiendo un caso en que el número queda saltado: se va la luz o se cierra a la fuerza. Queda constancia en `ticket_reservas`.
+
 ### 2026-10-16 - Técnico: se busca escribiendo y se agrega si no existe (PC de la oficina)
 - **Pregunta del usuario:** ¿el técnico no debería escribirse a mano?
 - **Decisión:** ni lista cerrada ni texto libre, sino un campo con búsqueda:

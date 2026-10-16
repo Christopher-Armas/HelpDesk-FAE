@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -6,6 +6,12 @@ import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcTickets } from './ipc/tickets'
 import { registrarIpcAtencion } from './ipc/atencion'
 import { escucharAvisos } from './avisos'
+
+// Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla)
+let ticketEnCurso: number | null = null
+ipcMain.on('altas:en-curso', (_evento, numero: unknown) => {
+  ticketEnCurso = typeof numero === 'number' ? numero : null
+})
 
 function createWindow(): void {
   // Create the browser window.
@@ -27,6 +33,22 @@ function createWindow(): void {
   mainWindow.on('ready-to-show', () => {
     mainWindow.maximize()
     mainWindow.show()
+  })
+
+  // Si queda un ticket generado sin registrar, pregunta antes de cerrar
+  mainWindow.on('close', (evento) => {
+    if (ticketEnCurso === null) return
+    const numero = String(ticketEnCurso).padStart(3, '0')
+    const respuesta = dialog.showMessageBoxSync(mainWindow, {
+      type: 'warning',
+      title: 'Ticket sin registrar',
+      message: `Tiene el ticket N.º ${numero} sin registrar.`,
+      detail: 'Si cierra ahora, ese número no se usará.',
+      buttons: ['Volver al ticket', 'Cerrar de todas formas'],
+      defaultId: 0,
+      cancelId: 0
+    })
+    if (respuesta === 0) evento.preventDefault()
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {

@@ -42,6 +42,9 @@ const api = {
   reabrirTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:reabrir', id),
   equipoDevuelto: (id: number): Promise<void> => ipcRenderer.invoke('atencion:devuelto', id),
 
+  // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
+  avisarTicketEnCurso: (numero: number | null): void => ipcRenderer.send('altas:en-curso', numero),
+
   // Avisa cuando cualquier PC registra o cambia un ticket. Devuelve la función para dejar de escuchar.
   alCambiarTickets: (funcion: () => void): (() => void) => {
     const oyente = (): void => funcion()

@@ -23,7 +23,13 @@ import { limpiarError, numeroTicket } from '../../utils/formato'
 //    seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
 // 2. Problema: se ve el número desde el principio, se describe el problema y se registra
 //    con una confirmación final. No hay Volver ni Cancelar: el ticket ya está generado.
-function NuevoTicket(): React.JSX.Element {
+// La pantalla no se cierra al cambiar de opción del menú (App.tsx): el ticket a medias se conserva.
+interface Props {
+  // Avisa el número del ticket generado y sin registrar (null cuando no hay ninguno a medias)
+  alCambiarEnCurso: (numero: number | null) => void
+}
+
+function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
   const [paso, setPaso] = useState(0)
   const [persona, setPersona] = useState<Persona | null>(null)
@@ -52,6 +58,7 @@ function NuevoTicket(): React.JSX.Element {
     setDescripcion('')
     setRegistrado(null)
     setFormulario((n) => n + 1)
+    alCambiarEnCurso(null)
   }
 
   // Paso 1 → 2: primero pregunta, porque al generar ya no hay marcha atrás
@@ -79,8 +86,10 @@ function NuevoTicket(): React.JSX.Element {
       onOk: async () => {
         setGenerando(true)
         try {
-          setNumero(await window.api.reservarNumeroTicket())
+          const reservado = await window.api.reservarNumeroTicket()
+          setNumero(reservado)
           setPaso(1)
+          alCambiarEnCurso(reservado)
         } catch (err) {
           setError(`No se pudo generar el número del ticket: ${limpiarError(err)}`)
         } finally {
@@ -118,6 +127,7 @@ function NuevoTicket(): React.JSX.Element {
           setRegistrado(
             await window.api.registrarTicket(numero, persona.cedula, telefono, descripcion)
           )
+          alCambiarEnCurso(null)
         } catch (err) {
           setError(`No se pudo registrar el ticket: ${limpiarError(err)}`)
         }
