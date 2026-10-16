@@ -54,6 +54,38 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    - `npm run dist` genera el `.exe` portable.
    - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
 
+### ⚠️ Para la próxima vez en la PC de casa (Cris) (actualizado 2026-10-16) - hacer primero
+1. **`git pull`** (ya normal: la casa quedó al día el 15 con `reset --hard`). Trae todo lo del 16:
+   - Altas en 2 pasos con número reservado.
+   - Migraciones 002 y 003.
+   - Diagrama actualizado.
+   - Personas externas (decisión).
+2. `npm install`. No hay librerías nuevas, pero conviene correrlo.
+3. **Base de casa**, como postgres y en este orden (la 001 ya está aplicada):
+   ```
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/002_categoria_al_solucionar.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/003_reservar_numero.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
+   ```
+   `helpdesk_app` ya existe en casa, así que conserva su clave. La `clave='x'` no se usa.
+4. Comprobar:
+   - `npm test`: 10 de 10.
+   - `npm run test:db`: **18 de 18**.
+   - `npm run typecheck`.
+5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
+   - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
+6. Para ver el diagrama `db/modelo_base.drawio` en VS Code: instalar la extensión "Draw.io Integration" (`code --install-extension hediet.vscode-drawio`).
+7. Al terminar: actualizar la bitácora, commit y `git push`.
+
+**Lo que se hizo el 16 en la oficina** (detalle en el Historial):
+- Diagrama de la base actualizado.
+- Categoría al solucionar (002).
+- Personas externas y actualización del escalafón (decisión fija; será la 004).
+- Altas en 2 pasos con número reservado (003).
+- Confirmar antes de generar y sin marcha atrás.
+- Sin la casilla "Revisé…".
+- Numeración reiniciada.
+
 ### Puesta al día de la PC de casa (Cris) (hecha el 2026-10-15; queda como referencia)
 1. **No usar `git pull`**: el historial se reescribió el 13 y el 15 de octubre. En la carpeta del proyecto:
    ```
