@@ -281,6 +281,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - ¿Le parece bien el semáforo de EN ESPERA?
 - **Personas externas:** contarle cómo se registrarán quienes no están en el escalafón (ver "Personas externas y actualización del escalafón"). Preguntar si puede haber **extranjeros con pasaporte**: para ellos no se valida el dígito verificador.
 - ¿Habrá un escalafón actualizado (2026)? ¿Quién lo entrega y cada cuánto?
+- **Número de ticket:** ya se ve desde el principio, como pidió. Si alguien empieza un ticket y lo cancela, ¿está bien que ese número se salte (como ahora), o prefiere que quede registrado como dado de baja (sin saltos)?
 
 ### Pendientes
 - [ ] **Migración 004** (antes 003): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
