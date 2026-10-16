@@ -86,7 +86,8 @@ describe('migraciones', () => {
     expect(versiones).toEqual([
       '001_tablas_iniciales',
       '002_categoria_al_solucionar',
-      '003_reservar_numero'
+      '003_reservar_numero',
+      '004_agregar_tecnico'
     ])
   })
 
@@ -335,6 +336,36 @@ describe('migraciones', () => {
       const fila = await registrar(numero)
       expect(fila.numero).toBe(numero)
       await db.query('ROLLBACK TO SAVEPOINT rol')
+    })
+  })
+
+  describe('004: agregar técnico sin duplicar', () => {
+    const agregar = async (nombres: string): Promise<number> =>
+      (await uno<{ id: number }>('SELECT agregar_tecnico($1) AS id', [nombres])).id
+
+    it('guarda en mayúsculas y sin espacios de más', async () => {
+      const id = await agregar('  juan   pérez  ')
+      const fila = await uno<{ nombres: string }>('SELECT nombres FROM tecnicos WHERE id = $1', [id])
+      expect(fila.nombres).toBe('JUAN PÉREZ')
+    })
+
+    it('el mismo nombre escrito distinto es el mismo técnico', async () => {
+      const a = await agregar('Ana Torres')
+      const b = await agregar('ANA   TORRES')
+      expect(b).toBe(a)
+    })
+
+    it('un técnico inactivo vuelve a activarse en vez de duplicarse', async () => {
+      const id = await agregar('Luis Mora')
+      await db.query('UPDATE tecnicos SET activo = false WHERE id = $1', [id])
+      expect(await agregar('luis mora')).toBe(id)
+      const fila = await uno<{ activo: boolean }>('SELECT activo FROM tecnicos WHERE id = $1', [id])
+      expect(fila.activo).toBe(true)
+    })
+
+    it('no acepta un nombre vacío o muy corto', async () => {
+      await debeFallar('SELECT agregar_tecnico($1)', ['  '], /al menos 3 letras/)
+      await debeFallar('SELECT agregar_tecnico($1)', ['ab'], /al menos 3 letras/)
     })
   })
 })

@@ -210,7 +210,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 004** + botón en Altas. Puede entrar en la Fase 1.
+- Registrar externos: **migración 005** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
@@ -317,7 +317,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
-- [ ] **Migración 004** (antes 003): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 005** (antes 003, luego 004): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -326,16 +326,16 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] **PC de Rosa (su laptop):** la próxima vez que abra el proyecto:
   0. `git pull` primero, para bajar la unión de su rama y la migración 001 hechas en la PC de la oficina.
   1. Sus tablas provisionales ya están aplicadas: borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
-  2. Correr `db/migraciones/001_tablas_iniciales.sql`, `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `usuario_app.sql`.
+  2. Correr `db/migraciones/001_tablas_iniciales.sql`, `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql` y `usuario_app.sql`.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
-- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `usuario_app.sql`; luego `npm run test:db` (deben pasar 18).
+- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 22).
 - [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
 - [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
 - [ ] IPC y pantallas de Bajas y Modificación.
-- [ ] Cargar los técnicos reales de TICs. Hoy solo está "TÉCNICO DE PRUEBA" (`db/datos_prueba.sql`).
+- [x] Técnicos: se agregan desde Atención escribiendo el nombre (migración 004). Ya no hace falta cargarlos antes. Hoy está "TÉCNICO DE PRUEBA" (`db/datos_prueba.sql`).
 - [ ] Antes del uso real: borrar los tickets de prueba (002 y 005 en la oficina) y reiniciar la numeración.
 - [ ] Reabrir un archivado **sin** equipo en TICs: hoy en Atención solo aparecen los archivados con equipo por devolver. Los demás se podrán reabrir desde Consulta.
 - [ ] Semana 7: los dos instaladores (servidor con PostgreSQL por dentro + cliente) y los 3 candados (sección "Plan de instalación").
@@ -372,6 +372,29 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - Técnico: se busca escribiendo y se agrega si no existe (PC de la oficina)
+- **Pregunta del usuario:** ¿el técnico no debería escribirse a mano?
+- **Decisión:** ni lista cerrada ni texto libre, sino un campo con búsqueda:
+  - Se escribe el nombre y la lista se filtra.
+  - Si no existe, aparece **"+ Agregar "X" como técnico nuevo"** y queda guardado para la próxima vez.
+  - Así no hay nombres repetidos mal escritos, y los reportes por técnico salen bien. También queda listo para el login de la Fase 2.
+- Migración `db/migraciones/004_agregar_tecnico.sql`:
+  - Normaliza los nombres a MAYÚSCULAS y sin espacios de más.
+  - Índice único `tecnicos_nombre_unico`.
+  - `agregar_tecnico(nombres)` (SECURITY DEFINER): si el nombre ya existe devuelve el mismo id y lo reactiva. Rechaza nombres de menos de 3 letras.
+- `usuario_app.sql`: EXECUTE sobre `agregar_tecnico` para `helpdesk_app`.
+- Pruebas: `npm run test:db` 22 de 22. Las 4 nuevas comprueban:
+  - Mayúsculas y espacios ("juan pérez" → "JUAN PÉREZ", con tilde).
+  - El mismo nombre escrito distinto es el mismo técnico.
+  - Un técnico inactivo se reactiva.
+  - Un nombre corto se rechaza.
+- Aplicada en la oficina, junto con `usuario_app.sql`.
+- App:
+  - `components/SelectorTecnico.tsx` (Select con búsqueda).
+  - IPC `tecnicos:agregar`.
+  - Se usa en "Tomar" y en "Solucionar" de Atención.
+- Las personas externas pasan a ser la **migración 005**.
 
 ### 2026-10-16 - Atención de incidencias (PC de la oficina)
 - Decisiones del usuario: **pestañas**, **un técnico de prueba** y **panel a la derecha**.

@@ -27,6 +27,7 @@ declare global {
       bandejaAtencion: () => Promise<BandejaAtencion>
       historialTicket: (id: number) => Promise<EventoHistorial[]>
       listarTecnicos: () => Promise<Tecnico[]>
+      agregarTecnico: (nombres: string) => Promise<number>
       archivarVencidos: () => Promise<number>
       tomarTicket: (id: number, tecnicoId: number) => Promise<void>
       solucionarTicket: (id: number, datos: DatosSolucion) => Promise<void>

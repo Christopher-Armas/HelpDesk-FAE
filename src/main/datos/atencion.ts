@@ -76,6 +76,12 @@ export async function listarTecnicos(): Promise<Tecnico[]> {
   return rows
 }
 
+// Agrega un técnico (o devuelve el que ya existe con ese nombre) y devuelve su id (migración 004)
+export async function agregarTecnico(nombres: string): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>('SELECT agregar_tecnico($1) AS id', [nombres])
+  return rows[0].id
+}
+
 // Archiva los tickets en espera vencidos. Se puede llamar muchas veces sin daño.
 export async function archivarVencidos(pc: string): Promise<number> {
   return enTransaccion(pc, async (cliente) => {

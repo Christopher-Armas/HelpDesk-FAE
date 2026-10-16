@@ -31,6 +31,7 @@ REVOKE INSERT ON tickets FROM helpdesk_app;
 GRANT SELECT ON ticket_historial, ticket_reservas TO helpdesk_app;
 
 GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
-  reservar_numero_ticket(TEXT), registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT) TO helpdesk_app;
+  reservar_numero_ticket(TEXT), registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT),
+  agregar_tecnico(TEXT) TO helpdesk_app;
 
 COMMIT;

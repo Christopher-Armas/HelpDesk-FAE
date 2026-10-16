@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { hostname } from 'os'
 import {
+  agregarTecnico,
   archivarVencidos,
   equipoDevuelto,
   listarBandeja,
@@ -33,6 +34,9 @@ export function registrarIpcAtencion(): void {
     listarHistorial(entero(id, 'el ticket'))
   )
   ipcMain.handle('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
+  ipcMain.handle('tecnicos:agregar', (_e, nombres: unknown): Promise<number> =>
+    agregarTecnico(texto(nombres, 'el nombre del técnico'))
+  )
   ipcMain.handle('atencion:archivar', (): Promise<number> => archivarVencidos(hostname()))
 
   ipcMain.handle('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>

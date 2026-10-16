@@ -29,6 +29,8 @@ const api = {
   historialTicket: (id: number): Promise<EventoHistorial[]> =>
     ipcRenderer.invoke('atencion:historial', id),
   listarTecnicos: (): Promise<Tecnico[]> => ipcRenderer.invoke('tecnicos:listar'),
+  agregarTecnico: (nombres: string): Promise<number> =>
+    ipcRenderer.invoke('tecnicos:agregar', nombres),
   archivarVencidos: (): Promise<number> => ipcRenderer.invoke('atencion:archivar'),
   tomarTicket: (id: number, tecnicoId: number): Promise<void> =>
     ipcRenderer.invoke('atencion:tomar', id, tecnicoId),

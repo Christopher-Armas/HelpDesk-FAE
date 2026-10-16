@@ -20,10 +20,10 @@ import {
   ESTADOS,
   type Categoria,
   type EventoHistorial,
-  type Tecnico,
   type TicketAtencion
 } from '../../../shared/tipos'
 import { limpiarError, numeroTicket, semaforo } from '../utils/formato'
+import SelectorTecnico from './SelectorTecnico'
 
 type Accion = 'tomar' | 'solucionar' | 'espera'
 
@@ -53,7 +53,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
   const [historial, setHistorial] = useState<{ id: number; eventos: EventoHistorial[] } | null>(
     null
   )
-  const [tecnicos, setTecnicos] = useState<Tecnico[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [accion, setAccion] = useState<Accion | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -65,12 +64,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
   const [motivo, setMotivo] = useState('')
   const [equipoEnTics, setEquipoEnTics] = useState(false)
 
-  // Listas fijas: técnicos y categorías
+  // Lista fija de categorías (los técnicos los carga SelectorTecnico)
   useEffect(() => {
-    window.api
-      .listarTecnicos()
-      .then(setTecnicos)
-      .catch(() => setTecnicos([]))
     window.api
       .listarCategorias()
       .then(setCategorias)
@@ -285,11 +280,10 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
       >
         <Form layout="vertical">
           <Form.Item label="Técnico que lo atiende" required>
-            <Select
+            <SelectorTecnico
               value={tecnicoId}
               onChange={setTecnicoId}
-              placeholder="Elija el técnico"
-              options={tecnicos.map((t) => ({ value: t.id, label: t.nombres }))}
+              alError={(m) => aviso.error(limpiarError(m))}
             />
           </Form.Item>
         </Form>
@@ -322,11 +316,10 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
         <Form layout="vertical">
           {pendiente && (
             <Form.Item label="Técnico" required>
-              <Select
+              <SelectorTecnico
                 value={tecnicoId}
                 onChange={setTecnicoId}
-                placeholder="Elija el técnico"
-                options={tecnicos.map((t) => ({ value: t.id, label: t.nombres }))}
+                alError={(m) => aviso.error(limpiarError(m))}
               />
             </Form.Item>
           )}
