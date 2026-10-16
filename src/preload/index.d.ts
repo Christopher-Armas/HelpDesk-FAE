@@ -10,7 +10,6 @@ declare global {
       registrarTicket: (
         cedula: string,
         telefono: string,
-        categoriaId: number,
         descripcion: string
       ) => Promise<TicketRegistrado>
     }

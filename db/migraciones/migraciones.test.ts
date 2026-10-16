@@ -1,16 +1,22 @@
-// Prueba la migración 001 en un esquema temporal, dentro de una transacción que al final se deshace:
-// no queda nada en la base real. Necesita config.json (usuario postgres) y el escalafón cargado.
-import { readFileSync } from 'fs'
+// Prueba todas las migraciones (001, 002...) en un esquema temporal, dentro de una transacción que
+// al final se deshace: no queda nada en la base real. Necesita config.json (usuario postgres) y el
+// escalafón cargado.
+import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from 'pg'
 
 const raiz = join(__dirname, '..', '..')
 const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8')).db
-const migracion = readFileSync(join(__dirname, '001_tablas_iniciales.sql'), 'utf-8')
-  // La transacción la maneja la prueba
-  .replace(/^BEGIN;$/m, '')
-  .replace(/^COMMIT;$/m, '')
+const migraciones = readdirSync(__dirname)
+  .filter((archivo) => /^\d{3}_.*\.sql$/.test(archivo))
+  .sort()
+  .map((archivo) =>
+    readFileSync(join(__dirname, archivo), 'utf-8')
+      // La transacción la maneja la prueba
+      .replace(/^BEGIN;$/m, '')
+      .replace(/^COMMIT;$/m, '')
+  )
 
 const db = new Client(config)
 
@@ -38,8 +44,8 @@ let tecnico: number
 
 async function nuevoTicket(cedula = cedulaConTelefono): Promise<number> {
   const fila = await uno<{ id: number }>(
-    `INSERT INTO tickets (cedula, telefono, categoria_id, descripcion, pc_registro)
-     VALUES ($1, '0991234567', 1, 'No enciende', 'PC-PRUEBA') RETURNING id`,
+    `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro)
+     VALUES ($1, '0991234567', 'No enciende', 'PC-PRUEBA') RETURNING id`,
     [cedula]
   )
   return fila.id
@@ -51,9 +57,9 @@ const estado = async (id: number): Promise<number> =>
 beforeAll(async () => {
   await db.connect()
   await db.query('BEGIN')
-  await db.query('CREATE SCHEMA verif_001')
-  await db.query('SET LOCAL search_path TO verif_001, public')
-  await db.query(migracion)
+  await db.query('CREATE SCHEMA verif_migraciones')
+  await db.query('SET LOCAL search_path TO verif_migraciones, public')
+  for (const migracion of migraciones) await db.query(migracion)
   cedulaSinTelefono = (
     await uno<{ cedula: string }>('SELECT cedula FROM personal WHERE telefono IS NULL LIMIT 1')
   ).cedula
@@ -72,11 +78,18 @@ afterAll(async () => {
   await db.end()
 })
 
-describe('migración 001', () => {
+describe('migraciones', () => {
+  it('aplica todas las migraciones en orden', async () => {
+    const { versiones } = await uno<{ versiones: string[] }>(
+      'SELECT array_agg(version ORDER BY version) AS versiones FROM migraciones'
+    )
+    expect(versiones).toEqual(['001_tablas_iniciales', '002_categoria_al_solucionar'])
+  })
+
   it('el ticket nace PENDIENTE aunque la app mande otro estado, y queda en el historial', async () => {
     const { id } = await uno<{ id: number }>(
-      `INSERT INTO tickets (cedula, telefono, categoria_id, descripcion, pc_registro, estado_id)
-       VALUES ($1, '0991234567', 1, 'Prueba', 'PC-PRUEBA', 5) RETURNING id`,
+      `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro, estado_id)
+       VALUES ($1, '0991234567', 'Prueba', 'PC-PRUEBA', 5) RETURNING id`,
       [cedulaConTelefono]
     )
     expect(await estado(id)).toBe(1)
@@ -85,6 +98,15 @@ describe('migración 001', () => {
       [id]
     )
     expect(historial).toEqual({ nota: 'Alta del ticket', pc: 'PC-PRUEBA' })
+  })
+
+  it('en Altas la categoría no se pide (002)', async () => {
+    const id = await nuevoTicket()
+    const fila = await uno<{ categoria_id: number | null }>(
+      'SELECT categoria_id FROM tickets WHERE id = $1',
+      [id]
+    )
+    expect(fila.categoria_id).toBeNull()
   })
 
   it('rechaza teléfono inválido, descripción vacía y categoría inexistente', async () => {
@@ -120,12 +142,19 @@ describe('migración 001', () => {
     await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
     await debeFallar('UPDATE tickets SET estado_id = 3 WHERE id = $1', [id], /espera_con_motivo/)
     await debeFallar(
-      `UPDATE tickets SET estado_id = 5, solucion = 'Cambio de cable' WHERE id = $1`,
+      `UPDATE tickets SET estado_id = 5, solucion = 'Cambio de cable', categoria_id = 1 WHERE id = $1`,
+      [id],
+      /solucion_completa/
+    )
+    // 002: la categoría la elige el técnico al solucionar y es obligatoria ahí
+    await debeFallar(
+      `UPDATE tickets SET estado_id = 5, falla_encontrada = 'Cable dañado', solucion = 'Cambio de cable'
+       WHERE id = $1`,
       [id],
       /solucion_completa/
     )
     await db.query(
-      `UPDATE tickets SET estado_id = 5, falla_encontrada = 'Cable dañado', solucion = 'Cambio de cable'
+      `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'Cable dañado', solucion = 'Cambio de cable'
        WHERE id = $1`,
       [id]
     )
@@ -203,18 +232,18 @@ describe('migración 001', () => {
 
   it('una corrección de datos queda en el historial con el antes y el después', async () => {
     const id = await nuevoTicket()
-    await db.query('UPDATE tickets SET categoria_id = 4 WHERE id = $1', [id])
-    const fila = await uno<{ nota: string; cambios: Record<string, { antes: number; despues: number }> }>(
+    await db.query(`UPDATE tickets SET descripcion = 'No enciende la pantalla' WHERE id = $1`, [id])
+    const fila = await uno<{ nota: string; cambios: Record<string, { antes: string; despues: string }> }>(
       `SELECT nota, cambios FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`,
       [id]
     )
     expect(fila.nota).toBe('Corrección de datos')
-    expect(fila.cambios.categoria_id).toEqual({ antes: 1, despues: 4 })
+    expect(fila.cambios.descripcion).toEqual({ antes: 'No enciende', despues: 'No enciende la pantalla' })
   })
 
   it('el usuario de la app no puede borrar, ni escribir el historial, ni ver datos de más', async () => {
     const id = await nuevoTicket()
-    await db.query(`GRANT USAGE ON SCHEMA verif_001 TO helpdesk_app`)
+    await db.query(`GRANT USAGE ON SCHEMA verif_migraciones TO helpdesk_app`)
     await db.query(`GRANT SELECT, INSERT, UPDATE ON tickets TO helpdesk_app`)
     await db.query(`GRANT SELECT ON ticket_historial, estados, transiciones, configuracion, categorias, tecnicos TO helpdesk_app`)
     await db.query('SAVEPOINT rol')

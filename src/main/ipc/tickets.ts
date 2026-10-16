@@ -15,21 +15,18 @@ export function registrarIpcTickets(): void {
       _evento,
       cedula: unknown,
       telefono: unknown,
-      categoriaId: unknown,
       descripcion: unknown
     ): Promise<TicketRegistrado> => {
       const textoCedula = String(cedula ?? '').trim()
       const textoTelefono = String(telefono ?? '').trim()
-      const categoria = Number(categoriaId)
       const texto = String(descripcion ?? '').trim()
 
       const resultado = revisarCedula(textoCedula)
       if (!resultado.valida) throw new Error(resultado.motivo)
       if (!telefonoValido(textoTelefono)) throw new Error('El teléfono no es válido.')
-      if (!Number.isInteger(categoria) || categoria <= 0) throw new Error('Elija una categoría.')
       if (!texto) throw new Error('La descripción no puede estar vacía.')
 
-      return guardarTicket(textoCedula, textoTelefono, categoria, texto, hostname())
+      return guardarTicket(textoCedula, textoTelefono, texto, hostname())
     }
   )
 }

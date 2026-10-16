@@ -10,10 +10,9 @@ const api = {
   registrarTicket: (
     cedula: string,
     telefono: string,
-    categoriaId: number,
     descripcion: string
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', cedula, telefono, categoriaId, descripcion)
+    ipcRenderer.invoke('tickets:registrar', cedula, telefono, descripcion)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

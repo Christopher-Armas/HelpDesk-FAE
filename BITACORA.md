@@ -10,7 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono) + `usuario_app.sql`. Pruebas: `npm run test:db`.
+  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql` + `usuario_app.sql`. Pruebas: `npm run test:db`.
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -19,13 +19,13 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `src/main/sesion.ts`: sesión con rol `usuario`/`admin`.
   - `src/shared/cedula.ts`: validación de cédula con el motivo del error. La usan la pantalla y el proceso principal. `utils/cedula.ts` solo la reexporta.
   - `src/main/datos/personal.ts` + `src/main/ipc/personal.ts`: IPC `personal:buscar` que trae nombres, grado, reparto y teléfono (null si falta o es inválido).
-  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `categorias:listar` y `tickets:registrar` (cédula, teléfono, categoría, descripción). El teléfono del escalafón lo completa la base.
+  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `categorias:listar` (para Incidencias) y `tickets:registrar` (cédula, teléfono, descripción). El teléfono del escalafón lo completa la base.
   - `src/shared/telefono.ts`: `telefonoValido()`, con pruebas en `telefono.test.ts`.
   - `components/CampoCedula.tsx`: campo de cédula estilo banco.
   - `routes/RutaProtegida.tsx`.
 - **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
 - **Pantallas:**
-  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), categoría, descripción sin límite y doble confirmación. Ya guarda el ticket.
+  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
   - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
@@ -247,8 +247,10 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] **PC de Rosa (su laptop):** la próxima vez que abra el proyecto:
   0. `git pull` primero, para bajar la unión de su rama y la migración 001 hechas en la PC de la oficina.
   1. Sus tablas provisionales ya están aplicadas: borrarlas: `DROP TABLE tickets, tecnicos, estados, migraciones CASCADE;` (como postgres; tiene tickets de prueba).
-  2. Correr `db/migraciones/001_tablas_iniciales.sql` y `usuario_app.sql`.
+  2. Correr `db/migraciones/001_tablas_iniciales.sql`, `002_categoria_al_solucionar.sql` y `usuario_app.sql`.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
+- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql` y luego `npm run test:db` (deben pasar 13).
+- [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
@@ -287,6 +289,23 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - Categoría al solucionar, no en Altas (PC de la oficina)
+- **Decisión del usuario:** quien registra no sabe si el problema es de Hardware o de Software. Eso lo sabe el técnico al revisar. La categoría **ya no se pide en Altas** y pasa a ser **obligatoria al solucionar**, junto con la falla encontrada y la solución. Los reportes de "qué falla más" usan la categoría real.
+- Migración `db/migraciones/002_categoria_al_solucionar.sql` (la 001 no se edita porque ya está aplicada):
+  - `categoria_id` acepta null al registrar.
+  - `solucion_completa` ahora exige también la categoría.
+- Las pruebas se renombraron a `db/migraciones/migraciones.test.ts`. Aplican **todas** las migraciones en orden. `npm run test:db`: 13 de 13.
+- Aplicada en la PC de la oficina.
+- App:
+  - `tickets:registrar(cedula, telefono, descripcion)`, sin categoría.
+  - Altas volvió a no tener la lista de categoría.
+  - Se mantiene `categorias:listar` para Incidencias.
+- Diagrama `db/modelo_base.drawio`:
+  - Actualizado a las migraciones 001 y 002.
+  - Se generó de nuevo porque el anterior (del 13 oct) mostraba 4 estados y tenía acentos dañados.
+  - Para verlo en VS Code: extensión "Draw.io Integration" (`hediet.vscode-drawio`), instalada en la PC de la oficina.
+- `npm test` 10 de 10, `typecheck` OK, lint 0 errores.
 
 ### 2026-10-15 - Sin guiones largos en el proyecto (PC de casa (Cris))
 - Se cambiaron todos los guiones largos y medios por el guion corto (-): título de la app, título de la ventana de la prueba 2, bitácora, cronograma e instrucciones de `pruebas/`.
