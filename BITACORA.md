@@ -286,6 +286,15 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-16 - Pantalla Modificación, solo visual (PC de Rosa)
+- `pages/admin/Modificacion.tsx`, con un ticket de ejemplo inventado y sin conexión a la base:
+  - Búsqueda por número de ticket.
+  - Datos que no se corrigen, en solo lectura: número, estado, fecha, grado, solicitante y reparto.
+  - Datos que se pueden corregir, según la tabla `tickets`: teléfono, categoría, descripción y equipo (tipo, marca y modelo, serie o código de inventario).
+  - Aviso: el estado no se cambia aquí (se usa Incidencias o Bajas) y cada corrección queda en el historial.
+  - Botones Guardar cambios y Cancelar, todavía sin acción.
+- Falta el IPC (semana 4): buscar un ticket por número y guardar la corrección.
+
 ### 2026-10-16 - PC de Rosa al día con la migración 001 (PC de Rosa)
 - `git pull`: el código quedó al día con `main` (hasta "Guion corto en todo el proyecto"). Se trabaja en la rama nueva `rosita-pantallas`.
 - Base:
