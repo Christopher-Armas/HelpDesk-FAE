@@ -335,6 +335,8 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
 - [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
 - [ ] IPC y pantallas de Bajas y Modificación.
+- [ ] **Números saltados** en Reportes o Consulta: lista de los números reservados y no usados (`ticket_reservas` con `usado = false`), con la PC y la hora. Sirve para auditoría ("¿por qué no existe el ticket 007?").
+- [ ] (Solo si hay cortes de luz frecuentes) **Opción C**: guardar en la base el ticket a medias, para que al volver a abrir pregunte "Tiene el ticket N.º 007 sin terminar: ¿continuar?".
 - [x] Técnicos: se agregan desde Atención escribiendo el nombre (migración 004). Ya no hace falta cargarlos antes. Hoy está "TÉCNICO DE PRUEBA" (`db/datos_prueba.sql`).
 - [ ] Antes del uso real: borrar los tickets de prueba (002 y 005 en la oficina) y reiniciar la numeración.
 - [ ] Reabrir un archivado **sin** equipo en TICs: hoy en Atención solo aparecen los archivados con equipo por devolver. Los demás se podrán reabrir desde Consulta.
@@ -372,6 +374,17 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - Qué pasa si se cierra el programa con un ticket a medias (PC de la oficina)
+| Cómo se cierra | Qué pasa |
+|---|---|
+| Con la ✕ → "Volver al ticket" | No se cierra; el ticket sigue en pantalla |
+| Con la ✕ → "Cerrar de todas formas" | Se cierra a propósito; el ticket no se crea y el número se salta |
+| Corte de luz, PC colgada o cierre desde el Administrador de tareas | No hay aviso; el número se salta |
+- En todos los casos la base queda bien: el ticket solo existe al presionar "Registrar". Los tickets ya registrados y las demás PCs no se ven afectados.
+- Se pierde solo lo escrito en ese ticket. Hay que registrarlo de nuevo, con otro número.
+- Queda constancia del número saltado en `ticket_reservas` (número, PC y hora), para explicarlo en una auditoría.
+- Ideas anotadas en Pendientes: lista de **números saltados** en Reportes o Consulta, y la **opción C** si hubiera cortes de luz frecuentes.
 
 ### 2026-10-16 - Altas: el ticket a medias ya no se pierde (PC de la oficina)
 - **Problema que notó el usuario:** con un ticket generado y sin registrar, si se iba a otra opción del menú y volvía, el ticket desaparecía. El número reservado quedaba saltado sin poder retomarlo.
