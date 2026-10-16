@@ -10,7 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones `db/001_tickets.sql` (`migraciones`, `estados`, `tecnicos`, `tickets`) y `db/002_telefono_ticket.sql` (teléfono obligatorio en el ticket). Aplicadas en la PC de la compañera.
+  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono) + `usuario_app.sql`. Pruebas: `npm run test:db`.
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -19,13 +19,13 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `src/main/sesion.ts`: sesión con rol `usuario`/`admin`.
   - `src/shared/cedula.ts`: validación de cédula con el motivo del error. La usan la pantalla y el proceso principal. `utils/cedula.ts` solo la reexporta.
   - `src/main/datos/personal.ts` + `src/main/ipc/personal.ts`: IPC `personal:buscar` que trae nombres, grado, reparto y teléfono (null si falta o es inválido).
-  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `tickets:registrar` (cédula, teléfono, descripción). Si el escalafón no tenía un teléfono válido, lo completa.
+  - `src/main/datos/tickets.ts` + `src/main/ipc/tickets.ts`: IPC `categorias:listar` y `tickets:registrar` (cédula, teléfono, categoría, descripción). El teléfono del escalafón lo completa la base.
   - `src/shared/telefono.ts`: `telefonoValido()`, con pruebas en `telefono.test.ts`.
   - `components/CampoCedula.tsx`: campo de cédula estilo banco.
   - `routes/RutaProtegida.tsx`.
 - **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Modificación**, **Consulta**, **Bajas**, **Reportes** e **Incidencias**.
 - **Pantallas:**
-  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación. Ya guarda el ticket.
+  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), categoría, descripción sin límite y doble confirmación. Ya guarda el ticket.
   - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
