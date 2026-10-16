@@ -29,9 +29,10 @@ const limpiarError = (err: unknown): string =>
   )
 
 // Altas en dos pasos:
-// 1. Solicitante: cédula, datos bloqueados del escalafón y teléfono → "Generar ticket" reserva el número.
+// 1. Solicitante: cédula, datos bloqueados del escalafón y teléfono. "Generar ticket" pregunta si está
+//    seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
 // 2. Problema: se ve el número desde el principio, se describe el problema y se registra
-//    con doble confirmación. Si se cancela, el número reservado se salta (migración 003).
+//    con doble confirmación. No hay Volver ni Cancelar: el ticket ya está generado.
 function NuevoTicket(): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
   const [paso, setPaso] = useState(0)
@@ -65,34 +66,37 @@ function NuevoTicket(): React.JSX.Element {
     setFormulario((n) => n + 1)
   }
 
-  // Paso 1 → 2: reserva el número (si ya tenía uno, por haber vuelto atrás, lo conserva)
-  async function generar(): Promise<void> {
+  // Paso 1 → 2: primero pregunta, porque al generar ya no hay marcha atrás
+  function generar(): void {
+    if (!persona) return
     setError('')
-    if (numero === null) {
-      setGenerando(true)
-      try {
-        setNumero(await window.api.reservarNumeroTicket())
-      } catch (err) {
-        setError(`No se pudo generar el número del ticket: ${limpiarError(err)}`)
-        return
-      } finally {
-        setGenerando(false)
-      }
-    }
-    setPaso(1)
-  }
-
-  function cancelar(): void {
-    if (numero === null) {
-      limpiar()
-      return
-    }
     modal.confirm({
-      title: `¿Cancelar el ticket N.º ${numeroTicket(numero)}?`,
-      content: 'El número reservado no se usará y quedará como saltado.',
-      okText: 'Sí, cancelar',
-      cancelText: 'Seguir con el ticket',
-      onOk: limpiar
+      title: '¿Generar el ticket?',
+      content: (
+        <>
+          <p>
+            Se asignará el número del ticket para{' '}
+            <b>
+              {persona.grado} {persona.nombres}
+            </b>
+            .
+          </p>
+          <p>Después ya no se podrá cancelar ni cambiar al solicitante.</p>
+        </>
+      ),
+      okText: 'Sí, generar',
+      cancelText: 'Revisar los datos',
+      onOk: async () => {
+        setGenerando(true)
+        try {
+          setNumero(await window.api.reservarNumeroTicket())
+          setPaso(1)
+        } catch (err) {
+          setError(`No se pudo generar el número del ticket: ${limpiarError(err)}`)
+        } finally {
+          setGenerando(false)
+        }
+      }
     })
   }
 
@@ -159,72 +163,74 @@ function NuevoTicket(): React.JSX.Element {
     <>
       {contextoModal}
 
-      {/* Paso 1: se oculta (no se desmonta) para conservar la cédula si se vuelve atrás */}
-      <Card
-        title="Nuevo ticket"
-        style={{ maxWidth: 640, margin: '0 auto', display: paso === 0 ? undefined : 'none' }}
-        extra={
-          <Space>
-            <Button
-              type="primary"
-              disabled={!persona || !telefonoCorrecto}
-              loading={generando}
-              onClick={generar}
-            >
-              {numero === null ? 'Generar ticket' : `Seguir con el N.º ${numeroTicket(numero)}`}
-            </Button>
-            <Button onClick={cancelar}>Cancelar</Button>
-          </Space>
-        }
-      >
-        {pasos}
-        <Form layout="vertical">
-          <Form.Item label="Cédula del solicitante" required>
-            <CampoCedula key={formulario} onPersona={alCambiarPersona} />
-          </Form.Item>
-          {/* Datos del escalafón: se llenan solos y no se pueden editar */}
-          <Form.Item label="Nombres">
-            <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
-          </Form.Item>
-          <Form.Item label="Grado">
-            <Input value={persona?.grado ?? ''} readOnly disabled={!persona} />
-          </Form.Item>
-          <Form.Item label="Reparto">
-            <Input value={persona?.reparto ?? ''} readOnly disabled={!persona} />
-          </Form.Item>
-
-          {/* Teléfono: bloqueado si el escalafón lo tiene; si no, es obligatorio escribirlo */}
-          {persona &&
-            (persona.telefono ? (
-              <Form.Item label="Teléfono">
-                <Input value={persona.telefono} readOnly disabled />
-              </Form.Item>
-            ) : (
-              <Form.Item
-                label="Teléfono de contacto"
-                required
-                validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
-                help={
-                  telefono && !telefonoCorrecto
-                    ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
-                    : 'No consta en el escalafón: es obligatorio registrarlo'
-                }
+      {/* Paso 1: aquí todavía se puede cancelar, porque no se ha generado nada */}
+      {paso === 0 && (
+        <Card
+          title="Nuevo ticket"
+          style={{ maxWidth: 640, margin: '0 auto' }}
+          extra={
+            <Space>
+              <Button
+                type="primary"
+                disabled={!persona || !telefonoCorrecto}
+                loading={generando}
+                onClick={generar}
               >
-                <Input
-                  value={telefono}
-                  onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
-                  maxLength={10}
-                  inputMode="numeric"
-                  placeholder="Ej.: 0991234567"
-                />
-              </Form.Item>
-            ))}
+                Generar ticket
+              </Button>
+              <Button onClick={limpiar}>Cancelar</Button>
+            </Space>
+          }
+        >
+          {pasos}
+          <Form layout="vertical">
+            <Form.Item label="Cédula del solicitante" required>
+              <CampoCedula key={formulario} onPersona={alCambiarPersona} />
+            </Form.Item>
+            {/* Datos del escalafón: se llenan solos y no se pueden editar */}
+            <Form.Item label="Nombres">
+              <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
+            </Form.Item>
+            <Form.Item label="Grado">
+              <Input value={persona?.grado ?? ''} readOnly disabled={!persona} />
+            </Form.Item>
+            <Form.Item label="Reparto">
+              <Input value={persona?.reparto ?? ''} readOnly disabled={!persona} />
+            </Form.Item>
 
-          {paso === 0 && error && <Alert type="error" showIcon title={error} />}
-        </Form>
-      </Card>
+            {/* Teléfono: bloqueado si el escalafón lo tiene; si no, es obligatorio escribirlo */}
+            {persona &&
+              (persona.telefono ? (
+                <Form.Item label="Teléfono">
+                  <Input value={persona.telefono} readOnly disabled />
+                </Form.Item>
+              ) : (
+                <Form.Item
+                  label="Teléfono de contacto"
+                  required
+                  validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
+                  help={
+                    telefono && !telefonoCorrecto
+                      ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
+                      : 'No consta en el escalafón: es obligatorio registrarlo'
+                  }
+                >
+                  <Input
+                    value={telefono}
+                    onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
+                    maxLength={10}
+                    inputMode="numeric"
+                    placeholder="Ej.: 0991234567"
+                  />
+                </Form.Item>
+              ))}
 
-      {/* Paso 2: el número del ticket se ve desde el principio */}
+            {error && <Alert type="error" showIcon title={error} />}
+          </Form>
+        </Card>
+      )}
+
+      {/* Paso 2: el número del ticket se ve desde el principio. Ya no hay marcha atrás. */}
       {paso === 1 && persona && numero !== null && (
         <Card
           title={
@@ -235,17 +241,9 @@ function NuevoTicket(): React.JSX.Element {
           }
           style={{ maxWidth: 640, margin: '0 auto' }}
           extra={
-            <Space>
-              <Button
-                type="primary"
-                disabled={!revisado || !descripcion.trim()}
-                onClick={confirmar}
-              >
-                Registrar ticket
-              </Button>
-              <Button onClick={() => setPaso(0)}>Volver</Button>
-              <Button onClick={cancelar}>Cancelar</Button>
-            </Space>
+            <Button type="primary" disabled={!revisado || !descripcion.trim()} onClick={confirmar}>
+              Registrar ticket
+            </Button>
           }
         >
           {pasos}
