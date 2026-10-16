@@ -382,6 +382,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
   - Conflictos solo en la bitácora. Se conservó lo de los dos; en "Opciones del menú" queda la definición nueva de Modificación (solo el trabajo realizado) con el nombre "Atención de incidencias".
 - Base de la PC de Rosa: aplicadas `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `004_agregar_tecnico.sql`. No había tickets; el escalafón sigue igual (8.113).
 - Verificado: `typecheck` OK, `npm test` 10 de 10, lint 0 errores. `npm run test:db` 12 de 22: las 10 que fallan necesitan `helpdesk_app` (ver Pendientes).
+- A pedido de Rosa, `rosita-pantallas` se unió **directo a `main`** (avance rápido, sin Pull Request). **Christopher: revisar al hacer `git pull`**, sobre todo `pages/admin/Modificacion.tsx` y la definición nueva de Modificación.
 
 ### 2026-10-16 - Pantalla Modificación, solo visual (PC de Rosa)
 - Rosa trajo la **hoja física "Orden de trabajo N.º ___ Año 2026"** de TIC DIRACE (Dirección de la Administración Central FAE). La pantalla sigue sus bloques:
