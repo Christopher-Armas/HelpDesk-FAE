@@ -140,6 +140,47 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Lo hace cumplir la base, con una función que solo llena teléfonos vacíos o inválidos. La app no puede sobrescribir un número bueno.
 - Cambia una decisión anterior: la app ahora **sí lee el teléfono** del escalafón, para mostrarlo ya lleno.
 
+**Categoría (acordado 2026-10-16):** no se pide en Altas. La elige el **técnico al solucionar** y ahí es obligatoria (migración 002).
+
+### Personas externas y actualización del escalafón (ACORDADO 2026-10-16, constante del proyecto)
+**Problema:** hay personas que piden soporte y no están en el escalafón. Por ejemplo, personal nuevo llegado después del Excel del 22-dic-2025, civiles, pasantes o personal de otro reparto. Hoy no se les puede registrar un ticket.
+
+**Decisión: una sola tabla `personal` con dos marcas nuevas** (no una tabla aparte, ni datos sueltos en el ticket):
+| Columna | Valores | Para qué |
+|---|---|---|
+| `origen` | `escalafon` / `externo` | Saber siempre quién vino del Excel oficial y quién se registró a mano |
+| `vigente` | sí / no | Quien ya no aparece en el escalafón nuevo **no se borra**, porque tiene tickets con historial. Se marca "no vigente" |
+
+- La **cédula sigue siendo la clave**. Así, si un externo aparece después en el escalafón, es la **misma fila**: solo cambia `origen` y sus tickets siguen enlazados solos.
+- Los tickets siguen apuntando solo a `personal`, así que las pantallas y los reportes no se complican. Los reportes pueden distinguir escalafón de externo.
+
+**Registrar un externo (Altas):**
+- Si la cédula es válida pero no consta, aparece el botón **"Registrar como externo"**.
+- Se escriben nombres, institución/área y teléfono. La cédula **se sigue validando** con el dígito verificador.
+- La próxima vez la persona se encuentra sola, como alguien del escalafón.
+- Fase 1: cualquiera desde Altas. Fase 2 (con login): solo el admin.
+
+**Si NO llega un escalafón nuevo:** el sistema sigue igual. El personal nuevo se registra como externo la primera vez. No depende del Excel.
+
+**Si SÍ llega un escalafón nuevo (2026, 2027…): se actualiza, nunca se reemplaza todo:**
+| Caso en el Excel nuevo | Qué pasa |
+|---|---|
+| Persona nueva | Se agrega (`origen = escalafon`) |
+| Cambió de grado o de reparto | Se actualiza; sus tickets viejos siguen siendo suyos |
+| Ya no aparece (retiro, baja, pase) | No se borra; `vigente = no` |
+| Era externo y ahora aparece | Pasa a `origen = escalafon` automáticamente, con sus mismos tickets |
+| Teléfono | Si el Excel trae uno válido, se actualiza. Si viene vacío, se conserva el que se juntó en los tickets |
+| Reparto o grado nuevo | Se agrega a `repartos` / `grados` |
+
+- Antes de aplicar se muestra un **resumen** (cuántos nuevos, cuántos cambiaron, cuántos ya no constan) para revisarlo.
+- Se valida el archivo: cédulas con módulo 10 y sin duplicados.
+- Todo va en una transacción: o se aplica completo o nada.
+- Cada carga queda registrada (fecha, archivo y conteos).
+
+**Cuándo:**
+- Registrar externos: **migración 003** + botón en Altas. Puede entrar en la Fase 1.
+- Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
+
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
 | Opción | Qué hace |
 |---|---|
@@ -238,8 +279,12 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - ¿Qué PC será el servidor? ¿Podemos usar uno de TICs siempre encendido?
 - ¿Menú lateral o botones grandes como su sistema?
 - ¿Le parece bien el semáforo de EN ESPERA?
+- **Personas externas:** contarle cómo se registrarán quienes no están en el escalafón (ver "Personas externas y actualización del escalafón"). Preguntar si puede haber **extranjeros con pasaporte**: para ellos no se valida el dígito verificador.
+- ¿Habrá un escalafón actualizado (2026)? ¿Quién lo entrega y cada cuánto?
 
 ### Pendientes
+- [ ] **Migración 003:** `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
   - **Base de datos:** el "Diseño acordado de tickets" (6 estados, categorías, transiciones, historial) **+ el teléfono obligatorio** de Rosa.
@@ -289,6 +334,11 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-16 - Personas externas y actualización del escalafón (PC de la oficina)
+- Se acordó cómo registrar a quien no está en el escalafón y cómo actualizarlo con un Excel nuevo. Queda como **constante del proyecto** en la sección "Personas externas y actualización del escalafón".
+- Se descartaron agregarlos al escalafón sin marca (mezcla datos oficiales), una tabla aparte (complica los tickets y la actualización) y datos sueltos en cada ticket (se repiten y quedan distintos).
+- Sin programar todavía: queda como migración 003 y un script de actualización en la semana 7. Se agregaron 2 preguntas para la demo: pasaportes y escalafón 2026.
 
 ### 2026-10-16 - Categoría al solucionar, no en Altas (PC de la oficina)
 - **Decisión del usuario:** quien registra no sabe si el problema es de Hardware o de Software. Eso lo sabe el técnico al revisar. La categoría **ya no se pide en Altas** y pasa a ser **obligatoria al solucionar**, junto con la falla encontrada y la solución. Los reportes de "qué falla más" usan la categoría real.
