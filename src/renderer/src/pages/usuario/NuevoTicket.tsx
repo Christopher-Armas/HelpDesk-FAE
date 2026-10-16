@@ -3,7 +3,6 @@ import {
   Alert,
   Button,
   Card,
-  Checkbox,
   Descriptions,
   Form,
   Input,
@@ -32,7 +31,7 @@ const limpiarError = (err: unknown): string =>
 // 1. Solicitante: cédula, datos bloqueados del escalafón y teléfono. "Generar ticket" pregunta si está
 //    seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
 // 2. Problema: se ve el número desde el principio, se describe el problema y se registra
-//    con doble confirmación. No hay Volver ni Cancelar: el ticket ya está generado.
+//    con una confirmación final. No hay Volver ni Cancelar: el ticket ya está generado.
 function NuevoTicket(): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
   const [paso, setPaso] = useState(0)
@@ -41,7 +40,6 @@ function NuevoTicket(): React.JSX.Element {
   const [numero, setNumero] = useState<number | null>(null)
   const [generando, setGenerando] = useState(false)
   const [descripcion, setDescripcion] = useState('')
-  const [revisado, setRevisado] = useState(false)
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
   // Cambiar la clave vuelve a montar CampoCedula vacío
@@ -51,7 +49,6 @@ function NuevoTicket(): React.JSX.Element {
   const alCambiarPersona = useCallback((p: Persona | null) => {
     setPersona(p)
     setTelefono(p?.telefono ?? '')
-    setRevisado(false)
     setError('')
   }, [])
 
@@ -243,7 +240,7 @@ function NuevoTicket(): React.JSX.Element {
           }
           style={{ maxWidth: 640, margin: '0 auto' }}
           extra={
-            <Button type="primary" disabled={!revisado || !descripcion.trim()} onClick={confirmar}>
+            <Button type="primary" disabled={!descripcion.trim()} onClick={confirmar}>
               Registrar ticket
             </Button>
           }
@@ -268,14 +265,7 @@ function NuevoTicket(): React.JSX.Element {
               />
             </Form.Item>
 
-            {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-
-            {/* Primera confirmación */}
-            <Form.Item style={{ marginBottom: 0 }}>
-              <Checkbox checked={revisado} onChange={(e) => setRevisado(e.target.checked)}>
-                Revisé que los datos del solicitante y la descripción son correctos
-              </Checkbox>
-            </Form.Item>
+            {error && <Alert type="error" showIcon title={error} />}
           </Form>
         </Card>
       )}

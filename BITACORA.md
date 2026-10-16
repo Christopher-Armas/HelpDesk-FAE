@@ -336,6 +336,13 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-16 - Altas: sin la casilla "Revisé…" (PC de la oficina)
+- **Decisión del usuario:** en el paso 2 sobraba la casilla *"Revisé que los datos del solicitante y la descripción son correctos"*, porque los datos ya se confirmaron al generar.
+- "Registrar ticket" se activa en cuanto hay descripción.
+- Quedan dos confirmaciones:
+  1. Al **generar**: datos del solicitante y *"¿Está seguro de generar el ticket?"*.
+  2. Al **registrar**: resumen con el número y la descripción.
+
 ### 2026-10-16 - Numeración reiniciada (PC de la oficina)
 - La prueba de Altas había reservado el número 1 sin registrarlo. Como no había ningún ticket, se borró esa reserva y se reinició la numeración: `ALTER TABLE tickets ALTER COLUMN id RESTART WITH 1`.
 - Se hizo como postgres, en una transacción que se cancela sola si existe algún ticket o una reserva usada.
