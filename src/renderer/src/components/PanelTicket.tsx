@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
   Button,
+  Card,
   Checkbox,
   Descriptions,
   Divider,
-  Drawer,
   Empty,
   Form,
   Input,
@@ -12,9 +12,11 @@ import {
   Select,
   Space,
   Tag,
-  Typography,
-  message
+  Typography
 } from 'antd'
+import type { MessageInstance } from 'antd/es/message/interface'
+import { ArrowLeftOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import {
   ESTADOS,
   type Categoria,
@@ -33,17 +35,20 @@ import SelectorTecnico from './SelectorTecnico'
 type Accion = 'tomar' | 'solucionar' | 'espera'
 
 interface Props {
-  ticket: TicketAtencion | null
+  ticket: TicketAtencion
   diasEspera: number
+  // "Volver a la lista"
   alCerrar: () => void
   // Vuelve a cargar la bandeja después de cada acción
   alCambiar: () => Promise<void>
+  // Mensajes de éxito o error (vienen de la pantalla, para que se vean aunque se vuelva a la lista)
+  aviso: MessageInstance
 }
 
-// Panel a la derecha con el detalle del ticket, los botones según su estado y su historial
-function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.JSX.Element {
+// Orden de trabajo del ticket, con el mismo estilo que Modificación (pantalla de Rosa):
+// reemplaza a la lista, con "Volver a la lista", los bloques de la hoja, las acciones y el historial.
+function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
-  const [aviso, contextoAviso] = message.useMessage()
   const [historial, setHistorial] = useState<{ id: number; eventos: EventoHistorial[] } | null>(
     null
   )
@@ -68,7 +73,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
 
   // Historial del ticket abierto; se vuelve a pedir cada vez que el ticket cambia
   useEffect(() => {
-    if (!ticket) return
     let vigente = true
     window.api
       .historialTicket(ticket.id)
@@ -80,7 +84,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
   }, [ticket])
 
   function abrir(nueva: Accion): void {
-    setTecnicoId(ticket?.tecnicoId ?? undefined)
+    setTecnicoId(ticket.tecnicoId ?? undefined)
     setCategoriaId(undefined)
     setFalla('')
     setSolucion('')
@@ -118,18 +122,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
     })
   }
 
-  if (!ticket)
-    return (
-      <>
-        {contextoModal}
-        {contextoAviso}
-      </>
-    )
-
   const n = numeroTicket(ticket.id)
   const pendiente = ticket.estadoId === ESTADOS.PENDIENTE
   const espera = ticket.estadoId === ESTADOS.EN_ESPERA ? semaforo(ticket, diasEspera) : null
   const eventos = historial?.id === ticket.id ? historial.eventos : []
+  // Fecha de inicio: cuando el técnico lo tomó por primera vez (sale del historial)
+  const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
 
   // Botones según el estado (los pasos permitidos de la migración 001)
   const botones: Record<number, React.JSX.Element> = {
@@ -198,33 +196,58 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
   return (
     <>
       {contextoModal}
-      {contextoAviso}
-      <Drawer
-        open
-        size="large"
-        onClose={alCerrar}
-        title={
-          <Space>
-            <span>Ticket N.º {n}</span>
-            <Tag color={colorEstado(ticket.estado)}>{ticket.estado}</Tag>
-          </Space>
+      <Card
+        title={`Orden de trabajo N.º ${n} - Año ${dayjs(ticket.creadoEn).year()}`}
+        extra={
+          <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
+            Volver a la lista
+          </Button>
         }
-        extra={<Space>{botones[ticket.estadoId]}</Space>}
+        style={{ maxWidth: 760, margin: '0 auto' }}
       >
-        <Descriptions size="small" bordered column={1}>
-          <Descriptions.Item label="Solicitante">{ticket.solicitante}</Descriptions.Item>
+        <Descriptions
+          title="Identificación del usuario solicitante"
+          bordered
+          size="small"
+          column={{ xs: 1, sm: 2 }}
+          extra={<Tag color={colorEstado(ticket.estado)}>{ticket.estado}</Tag>}
+        >
+          <Descriptions.Item label="Usuario" span={2}>
+            {ticket.solicitante}
+          </Descriptions.Item>
           <Descriptions.Item label="Reparto">{ticket.reparto}</Descriptions.Item>
           <Descriptions.Item label="Teléfono">{ticket.telefono}</Descriptions.Item>
-          <Descriptions.Item label="Registrado">{fecha(ticket.creadoEn)}</Descriptions.Item>
-          <Descriptions.Item label="Problema">{ticket.descripcion}</Descriptions.Item>
-          {ticket.tecnico && (
-            <Descriptions.Item label="Técnico">{ticket.tecnico}</Descriptions.Item>
-          )}
+          <Descriptions.Item label="Fecha">
+            {dayjs(ticket.creadoEn).format('DD/MM/YYYY')}
+          </Descriptions.Item>
+          <Descriptions.Item label="Hora">
+            {dayjs(ticket.creadoEn).format('HH:mm')}
+          </Descriptions.Item>
+          <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
+            {ticket.descripcion}
+          </Descriptions.Item>
+        </Descriptions>
+
+        <Descriptions
+          title="Mantenimiento TIC DIRACE"
+          bordered
+          size="small"
+          column={{ xs: 1, sm: 2 }}
+          style={{ marginTop: 24 }}
+        >
+          <Descriptions.Item label="Técnico designado" span={2}>
+            {ticket.tecnico ?? '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label="Fecha de inicio" span={2}>
+            {inicio ? fecha(inicio) : '-'}
+          </Descriptions.Item>
           {ticket.motivoEspera && ticket.estadoId === ESTADOS.EN_ESPERA && (
-            <Descriptions.Item label="En espera por">{ticket.motivoEspera}</Descriptions.Item>
+            <Descriptions.Item label="En espera por" span={2}>
+              {ticket.motivoEspera}
+            </Descriptions.Item>
           )}
           {espera && (
-            <Descriptions.Item label="Plazo">
+            <Descriptions.Item label="Plazo" span={2}>
               <Tag color={espera.color}>
                 Día {espera.dias} de {diasEspera}
               </Tag>
@@ -232,14 +255,19 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
             </Descriptions.Item>
           )}
           {ticket.equipoRecibidoEn && (
-            <Descriptions.Item label="Equipo en TICs desde">
+            <Descriptions.Item label="Equipo en TICs desde" span={2}>
               {fecha(ticket.equipoRecibidoEn)}
             </Descriptions.Item>
           )}
           {ticket.archivadoEn && (
-            <Descriptions.Item label="Archivado">{fecha(ticket.archivadoEn)}</Descriptions.Item>
+            <Descriptions.Item label="Archivado" span={2}>
+              {fecha(ticket.archivadoEn)}
+            </Descriptions.Item>
           )}
         </Descriptions>
+
+        <Divider titlePlacement="start">Acciones</Divider>
+        <Space wrap>{botones[ticket.estadoId]}</Space>
 
         <Divider titlePlacement="start">Historial</Divider>
         {eventos.length === 0 ? (
@@ -248,14 +276,14 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
           eventos.map((e, i) => (
             <div key={i} style={{ marginBottom: 12 }}>
               <Typography.Text type="secondary">{fecha(e.fecha)}</Typography.Text>{' '}
-              <Tag>{e.estado}</Tag>
+              <Tag color={colorEstado(e.estado)}>{e.estado}</Tag>
               {e.nota}
               {e.tecnico && <Typography.Text type="secondary"> · {e.tecnico}</Typography.Text>}
               {e.pc && <Typography.Text type="secondary"> · {e.pc}</Typography.Text>}
             </div>
           ))
         )}
-      </Drawer>
+      </Card>
 
       {/* Tomar: elegir el técnico */}
       <Modal

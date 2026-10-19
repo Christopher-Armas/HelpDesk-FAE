@@ -1,22 +1,10 @@
 import { useState } from 'react'
-import {
-  Button,
-  Descriptions,
-  Divider,
-  Drawer,
-  Form,
-  Input,
-  Space,
-  Table,
-  Tag,
-  Typography
-} from 'antd'
-import { colorEstado } from '../../utils/formato'
+import { Button, Card, Descriptions, Divider, Form, Input, Space, Table, Tag } from 'antd'
+import { ArrowLeftOutlined, SearchOutlined } from '@ant-design/icons'
 
 // Solo la pantalla, con órdenes de trabajo de ejemplo (datos inventados).
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // Se corrige solo el trabajo realizado por el técnico.
-// Mismo estilo que Atención de incidencias: título, lista y la orden se abre en un panel a la derecha.
 // Pendiente (semana 4): traer los tickets de la base y guardar la corrección por IPC.
 
 interface TicketEjemplo {
@@ -98,6 +86,16 @@ const EJEMPLOS: TicketEjemplo[] = [
   }
 ]
 
+// Color de la etiqueta de cada estado
+const COLOR_ESTADO: Record<string, string> = {
+  PENDIENTE: 'gold',
+  'EN PROCESO': 'blue',
+  'EN ESPERA': 'orange',
+  ARCHIVADO: 'default',
+  SOLUCIONADO: 'green',
+  ANULADO: 'red'
+}
+
 // Lo que aún no tiene dato se muestra con un guion
 const oGuion = (texto: string): string => texto || '-'
 
@@ -114,11 +112,81 @@ function Modificacion(): React.JSX.Element {
     setFiltro('')
   }
 
-  return (
-    <>
-      <Typography.Title level={3}>Modificación de órdenes de trabajo</Typography.Title>
+  // Paso 2: la orden de trabajo elegida, con lo del técnico para corregir
+  if (seleccionado) {
+    return (
+      <Card
+        title={`Orden de trabajo N.º ${seleccionado.numero} - Año 2026`}
+        extra={
+          <Button icon={<ArrowLeftOutlined />} onClick={() => setSeleccionado(null)}>
+            Volver a la lista
+          </Button>
+        }
+        style={{ maxWidth: 760, margin: '0 auto' }}
+      >
+        {/* key: al elegir otra orden, el formulario se llena de nuevo */}
+        <Form layout="vertical" key={seleccionado.numero}>
+          <Descriptions
+            title="Identificación del usuario solicitante"
+            bordered
+            size="small"
+            column={{ xs: 1, sm: 2 }}
+            extra={<Tag color={COLOR_ESTADO[seleccionado.estado]}>{seleccionado.estado}</Tag>}
+          >
+            <Descriptions.Item label="Usuario" span={2}>
+              {seleccionado.usuario}
+            </Descriptions.Item>
+            <Descriptions.Item label="Dirección / Dpto.">
+              {seleccionado.direccion}
+            </Descriptions.Item>
+            <Descriptions.Item label="Teléfono">{seleccionado.telefono}</Descriptions.Item>
+            <Descriptions.Item label="Fecha">{seleccionado.fecha}</Descriptions.Item>
+            <Descriptions.Item label="Hora">{seleccionado.hora}</Descriptions.Item>
+            <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
+              {seleccionado.requerimiento}
+            </Descriptions.Item>
+          </Descriptions>
 
-      {/* Buscador por cédula */}
+          <Descriptions
+            title="Mantenimiento TIC DIRACE"
+            bordered
+            size="small"
+            column={{ xs: 1, sm: 2 }}
+            style={{ marginTop: 24 }}
+          >
+            <Descriptions.Item label="Técnico designado" span={2}>
+              {oGuion(seleccionado.tecnico)}
+            </Descriptions.Item>
+            <Descriptions.Item label="Fecha de inicio">
+              {oGuion(seleccionado.fechaInicio)}
+            </Descriptions.Item>
+            <Descriptions.Item label="Fecha de culminación">
+              {oGuion(seleccionado.fechaCulminacion)}
+            </Descriptions.Item>
+          </Descriptions>
+
+          <Divider titlePlacement="start">Lo que se puede corregir</Divider>
+
+          <Form.Item label="Trabajo realizado" required>
+            <Input.TextArea
+              defaultValue={seleccionado.trabajoRealizado}
+              autoSize={{ minRows: 3 }}
+              placeholder="Ej.: se cambió el tóner y se imprimió una página de prueba"
+            />
+          </Form.Item>
+
+          <Space>
+            <Button type="primary">Guardar cambios</Button>
+            <Button onClick={() => setSeleccionado(null)}>Cancelar</Button>
+          </Space>
+        </Form>
+      </Card>
+    )
+  }
+
+  // Paso 1: lista de órdenes de trabajo con el buscador por cédula
+  return (
+    <Card title="Modificación de órdenes de trabajo">
       <Space wrap style={{ marginBottom: 16 }}>
         <Space.Compact>
           <Input
@@ -130,7 +198,7 @@ function Modificacion(): React.JSX.Element {
             inputMode="numeric"
             style={{ width: 220 }}
           />
-          <Button type="primary" onClick={() => setFiltro(cedula)}>
+          <Button type="primary" icon={<SearchOutlined />} onClick={() => setFiltro(cedula)}>
             Buscar
           </Button>
         </Space.Compact>
@@ -139,96 +207,33 @@ function Modificacion(): React.JSX.Element {
 
       <Table<TicketEjemplo>
         rowKey="numero"
-        size="middle"
         dataSource={tickets}
-        pagination={{ pageSize: 15, hideOnSinglePage: true }}
+        pagination={false}
+        size="middle"
+        scroll={{ x: 'max-content' }}
         locale={{ emptyText: 'No hay órdenes de trabajo con esa cédula.' }}
-        onRow={(t) => ({ onClick: () => setSeleccionado(t), style: { cursor: 'pointer' } })}
         columns={[
-          { title: 'N.º', dataIndex: 'numero', width: 70, render: (n: string) => <b>{n}</b> },
-          {
-            title: 'Fecha',
-            width: 160,
-            render: (_, t) => `${t.fecha} ${t.hora}`
-          },
-          { title: 'Cédula', dataIndex: 'cedula', width: 120 },
+          { title: 'N.º', dataIndex: 'numero' },
+          { title: 'Fecha', dataIndex: 'fecha' },
+          { title: 'Cédula', dataIndex: 'cedula' },
           { title: 'Usuario', dataIndex: 'usuario' },
-          { title: 'Problema', dataIndex: 'requerimiento', ellipsis: true },
           {
             title: 'Estado',
             dataIndex: 'estado',
-            width: 130,
-            render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
+            render: (estado: string) => <Tag color={COLOR_ESTADO[estado]}>{estado}</Tag>
+          },
+          {
+            title: '',
+            key: 'accion',
+            render: (_, ticket) => (
+              <Button type="link" onClick={() => setSeleccionado(ticket)}>
+                Modificar
+              </Button>
+            )
           }
         ]}
       />
-
-      {/* La orden de trabajo se abre en un panel a la derecha, como en Atención */}
-      {seleccionado && (
-        <Drawer
-          open
-          size="large"
-          onClose={() => setSeleccionado(null)}
-          title={
-            <Space>
-              <span>Orden de trabajo N.º {seleccionado.numero} - Año 2026</span>
-              <Tag color={colorEstado(seleccionado.estado)}>{seleccionado.estado}</Tag>
-            </Space>
-          }
-          extra={<Button type="primary">Guardar cambios</Button>}
-        >
-          {/* key: al elegir otra orden, el formulario se llena de nuevo */}
-          <Form layout="vertical" key={seleccionado.numero}>
-            <Descriptions
-              title="Identificación del usuario solicitante"
-              bordered
-              size="small"
-              column={1}
-            >
-              <Descriptions.Item label="Usuario">{seleccionado.usuario}</Descriptions.Item>
-              <Descriptions.Item label="Dirección / Dpto.">
-                {seleccionado.direccion}
-              </Descriptions.Item>
-              <Descriptions.Item label="Teléfono">{seleccionado.telefono}</Descriptions.Item>
-              <Descriptions.Item label="Fecha y hora">
-                {seleccionado.fecha} {seleccionado.hora}
-              </Descriptions.Item>
-              <Descriptions.Item label="Requerimiento / Reporte de falla">
-                {seleccionado.requerimiento}
-              </Descriptions.Item>
-            </Descriptions>
-
-            <Descriptions
-              title="Mantenimiento TIC DIRACE"
-              bordered
-              size="small"
-              column={1}
-              style={{ marginTop: 24 }}
-            >
-              <Descriptions.Item label="Técnico designado">
-                {oGuion(seleccionado.tecnico)}
-              </Descriptions.Item>
-              <Descriptions.Item label="Fecha de inicio">
-                {oGuion(seleccionado.fechaInicio)}
-              </Descriptions.Item>
-              <Descriptions.Item label="Fecha de culminación">
-                {oGuion(seleccionado.fechaCulminacion)}
-              </Descriptions.Item>
-            </Descriptions>
-
-            <Divider titlePlacement="start">Lo que se puede corregir</Divider>
-
-            <Form.Item label="Trabajo realizado" required>
-              <Input.TextArea
-                defaultValue={seleccionado.trabajoRealizado}
-                autoSize={{ minRows: 3 }}
-                placeholder="Ej.: se cambió el tóner y se imprimió una página de prueba"
-              />
-            </Form.Item>
-          </Form>
-        </Drawer>
-      )}
-    </>
+    </Card>
   )
 }
 

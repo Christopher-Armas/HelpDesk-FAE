@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Badge, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import PanelTicket from '../../components/PanelTicket'
 import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../shared/tipos'
@@ -16,8 +16,12 @@ const pestanas = [
 ] as const
 
 // Atención de incidencias: la bandeja del técnico, con una pestaña por estado.
+// Mismo estilo que Modificación (pantalla de Rosa): lista en una tarjeta con "Atender" en cada fila,
+// y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 // La lista se actualiza sola cuando cualquier PC registra o cambia un ticket.
 function Atencion(): React.JSX.Element {
+  // Los mensajes viven aquí para que se vean aunque la orden se cierre (por ejemplo, al solucionar)
+  const [aviso, contextoAviso] = message.useMessage()
   const [bandeja, setBandeja] = useState<BandejaAtencion | null>(null)
   const [error, setError] = useState('')
   const [pestana, setPestana] = useState<string>('pendientes')
@@ -107,9 +111,36 @@ function Atencion(): React.JSX.Element {
     ]
   }
 
+  // Última columna de todas las pestañas, como "Modificar" en la pantalla de Rosa
+  const columnaAtender = {
+    title: '',
+    key: 'accion',
+    render: (_: unknown, t: TicketAtencion) => (
+      <Button type="link" onClick={() => setSeleccionado(t.id)}>
+        Atender
+      </Button>
+    )
+  }
+
+  // Orden de trabajo abierta: reemplaza a la lista
+  if (ticketAbierto) {
+    return (
+      <>
+        {contextoAviso}
+        <PanelTicket
+          ticket={ticketAbierto}
+          diasEspera={diasEspera}
+          alCerrar={() => setSeleccionado(null)}
+          alCambiar={cargar}
+          aviso={aviso}
+        />
+      </>
+    )
+  }
+
   return (
-    <>
-      <Typography.Title level={3}>Atención de incidencias</Typography.Title>
+    <Card title="Atención de incidencias">
+      {contextoAviso}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
       <Tabs
@@ -135,26 +166,16 @@ function Atencion(): React.JSX.Element {
                 size="middle"
                 loading={bandeja === null && !error}
                 dataSource={lista}
-                columns={columnasPorPestana[p.key]}
+                columns={[...columnasPorPestana[p.key], columnaAtender]}
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                scroll={{ x: 'max-content' }}
                 locale={{ emptyText: 'No hay tickets aquí.' }}
-                onRow={(t) => ({
-                  onClick: () => setSeleccionado(t.id),
-                  style: { cursor: 'pointer' }
-                })}
               />
             )
           }
         })}
       />
-
-      <PanelTicket
-        ticket={ticketAbierto}
-        diasEspera={diasEspera}
-        alCerrar={() => setSeleccionado(null)}
-        alCambiar={cargar}
-      />
-    </>
+    </Card>
   )
 }
 
