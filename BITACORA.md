@@ -54,23 +54,51 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
    - `npm run dist` genera el `.exe` portable.
    - Para otra PC de la red: en `pg_hba.conf`, `host HelpDesk helpdesk_app <red>/24 scram-sha-256`, más la regla de firewall para el 5432.
 
-### ⚠️ Para la próxima vez en la PC de casa (Cris) (actualizado 2026-10-16) - hacer primero
-1. **`git pull`** (ya normal: la casa quedó al día el 15 con `reset --hard`). Trae todo lo del 16:
+### ⚠️ Laptop de Rosa (actualizado 2026-10-19) - hacer primero
+El 19-oct se reescribió el historial para corregir los autores. **La primera vez no usar `git pull`.**
+1. Corregir el nombre y el correo de git (antes salía como la cuenta `alekeyarmadito-svg`):
+   ```
+   git config --global user.name "RositaQuito"
+   git config --global user.email "169621552+RositaQuito@users.noreply.github.com"
+   ```
+2. `git status`: si hay cambios sin subir, guardarlos aparte primero (`git stash` o copiarlos).
+3. Actualizar:
+   ```
+   git checkout main
+   git fetch --prune
+   git reset --hard origin/main
+   ```
+   Las ramas `rosita` y `rosita-pantallas` se borraron de GitHub (ya estaban unidas a `main`). Si quedaron en la laptop, se pueden borrar con `git branch -D rosita rosita-pantallas`.
+4. Desde ahora, trabajar en una **rama nueva que salga de `main`** y no unirla a `main` sin que Christopher la revise.
+5. Base: falta correr `usuario_app.sql` (elegir la clave de `helpdesk_app`). Sin eso, `npm run test:db` no pasa completo.
+
+### ⚠️ Para la próxima vez en la PC de casa (Cris) (actualizado 2026-10-19) - hacer primero
+1. **No usar `git pull` esta vez**, porque el 19-oct se reescribió el historial para corregir los autores:
+   ```
+   git config --global user.email "255790777+Christopher-Armas@users.noreply.github.com"
+   git status
+   git fetch --prune
+   git reset --hard origin/main
+   ```
+   Usar `reset --hard` solo si `git status` no muestra cambios sin subir. Trae todo lo del 16 y el 19:
    - Altas en 2 pasos con número reservado.
-   - Migraciones 002 y 003.
-   - Diagrama actualizado.
-   - Personas externas (decisión).
+   - Atención de incidencias.
+   - Técnico con búsqueda.
+   - Modificación de Rosa.
+   - Migraciones 002, 003 y 004.
 2. `npm install`. No hay librerías nuevas, pero conviene correrlo.
 3. **Base de casa**, como postgres y en este orden (la 001 ya está aplicada):
    ```
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/002_categoria_al_solucionar.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/003_reservar_numero.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/004_agregar_tecnico.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
    ```
    `helpdesk_app` ya existe en casa, así que conserva su clave. La `clave='x'` no se usa.
 4. Comprobar:
    - `npm test`: 10 de 10.
-   - `npm run test:db`: **18 de 18**.
+   - `npm run test:db`: **22 de 22**.
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -375,6 +403,26 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-19 - Autores de los commits corregidos: solo Christopher-Armas y RositaQuito (PC de la oficina)
+- **Problema:** en GitHub aparecían otras cuentas. GitHub atribuye cada commit por el **correo**, no por el nombre:
+  - 8 commits de Rosa con `alekeyarmadito@gmail.com`, el correo configurado en su laptop → cuenta `alekeyarmadito-svg`.
+  - 39 de Christopher con `christopherarmas4@gmail.com` → cuenta `ChristxpherArmas` (con x), no `Christopher-Armas`.
+  - 10 de Christopher (casa) con `christxpherarmas@github.com` → ninguna cuenta.
+- **Arreglo:**
+  - Se reescribió `main` con `git filter-branch --env-filter`: los commits de Rosa quedaron con su correo privado de GitHub y todos los demás con el de Christopher-Armas.
+  - Resultado: 49 de **Christopher-Armas** y 8 de **RositaQuito**, verificado con la API de GitHub.
+  - `git push --force-with-lease` y se borraron de GitHub las ramas `rosita` y `rosita-pantallas`, que ya estaban unidas y tenían los correos viejos.
+- La lista "Contributors" de la página del repo todavía muestra los nombres viejos: es un caché de GitHub y se actualiza solo (horas o un día).
+- PC de la oficina: `git config --global user.email "255790777+Christopher-Armas@users.noreply.github.com"`.
+- Falta en la **laptop de Rosa** y en la **PC de casa**: ver las secciones "⚠️" al principio.
+- Reglas nuevas en `pruebas/CLAUDE.md`:
+  - Sección "Actualizar cada PC": cómo reconocer cada PC y el correo correcto de cada uno.
+  - En la laptop de Rosa se le pide actualizar antes de cualquier otra cosa.
+  - Confirmar el correo antes de cada commit.
+  - Mensajes de commit sin símbolos.
+- Queda en el historial el cuerpo del commit `518e1fd` con la línea "CLAUDE.md: instrucciones…". Solo se ve al abrir ese commit. Se dejó así.
+- `main` también trae la pantalla Modificación de Rosa (16-oct), revisada: compila, lint 0 errores, 10 y 22 pruebas OK.
 
 ### 2026-10-16 - Rama `rosita-pantallas` al día con `main` (PC de Rosa)
 - `git merge origin/main` en `rosita-pantallas`: llegaron Atención de incidencias, los cambios de Altas y las migraciones 002 a 004.
