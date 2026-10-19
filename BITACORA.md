@@ -85,20 +85,21 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    - Atención de incidencias.
    - Técnico con búsqueda.
    - Modificación de Rosa.
-   - Migraciones 002, 003 y 004.
+   - Migraciones 002, 003, 004 y 005.
 2. `npm install`. No hay librerías nuevas, pero conviene correrlo.
 3. **Base de casa**, como postgres y en este orden (la 001 ya está aplicada):
    ```
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/002_categoria_al_solucionar.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/003_reservar_numero.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/004_agregar_tecnico.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/005_plazo_desde_recepcion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
    ```
    `helpdesk_app` ya existe en casa, así que conserva su clave. La `clave='x'` no se usa.
 4. Comprobar:
    - `npm test`: 10 de 10.
-   - `npm run test:db`: **22 de 22**.
+   - `npm run test:db`: **25 de 25**.
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -150,25 +151,29 @@ Se cerró en una sesión de preguntas por rondas. Antes de programarlo se sigue 
 - **Listas (categorías, técnicos):** se editan directo en la base. Las pantallas de administración son de la Fase 2.
 - **Las reglas las hace cumplir la base** (trigger + tabla `transiciones`), no las pantallas. **Todas las fechas las pone la base** (`now()`), nunca la PC.
 
-**Estados y flujo** (el flujo real de la oficina con equipos y repuestos):
+**Estados y flujo** (el flujo real de la oficina con equipos y repuestos; plazo actualizado el 2026-10-19, migración 005):
 ```
-PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
-   │             │  ▲
-   │             ▼  │ (llega el repuesto)
-   │          EN ESPERA ──(7 días, automático)──► ARCHIVADO ──(reabrir)──► EN PROCESO
-   ├──► SOLUCIONADO directo (arreglo rápido)
-   └──► ANULADO (desde PENDIENTE o EN PROCESO, con motivo; final)
+Se registra (PENDIENTE)
+   │
+   ▼  Tomar: el técnico recibe el equipo en TICs  ── empieza el plazo de 7 días
+EN PROCESO ──(falta repuesto)──► EN ESPERA        (sigue contando: también está en proceso)
+   │          ◄──(llega el repuesto)──┘
+   ├── Solucionar antes de los 7 días ──► SOLUCIONADO (final)
+   └── a los 7 días sin solución (automático) ──► ARCHIVADO + "Devolver equipo" ──(reabrir)──► EN PROCESO
+PENDIENTE ──► SOLUCIONADO directo (arreglo rápido)
+PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 ```
 | Paso | Exige |
 |---|---|
-| → EN PROCESO | técnico |
-| → EN ESPERA | motivo (qué falta, por ejemplo el repuesto) |
-| → SOLUCIONADO | técnico, falla encontrada y solución |
+| → EN PROCESO | técnico. Casilla "El equipo queda en TICs" (empieza el plazo) |
+| Recibir equipo | si lo traen después de tomar: botón "Recibir equipo" en EN PROCESO o EN ESPERA (empieza el plazo) |
+| → EN ESPERA | motivo (qué falta, por ejemplo el repuesto). No reinicia ni detiene el plazo |
+| → SOLUCIONADO | técnico, categoría, falla encontrada y solución |
 | → ANULADO | motivo. Es solo para tickets equivocados o duplicados, **no** por tiempo |
-| EN ESPERA → ARCHIVADO | automático al vencer el plazo |
-| ARCHIVADO → EN PROCESO | reabrir cuando llega el repuesto (aunque pasen 1-3 meses), con el **mismo número** |
+| EN PROCESO o EN ESPERA → ARCHIVADO | automático a los 7 días desde que se recibió el equipo, si no se solucionó |
+| ARCHIVADO → EN PROCESO | reabrir cuando llega el repuesto (aunque pasen 1-3 meses), con el **mismo número**; el equipo se vuelve a recibir y el plazo empieza de nuevo |
 
-- **Plazo de espera:** 7 días calendario desde que entra a EN ESPERA. Configurable en la tabla `configuracion` (`dias_espera`).
+- **Plazo:** 7 días calendario **desde que TICs recibe el equipo** (`equipo_recibido_en`), en EN PROCESO y en EN ESPERA. Configurable en la tabla `configuracion` (`dias_espera`). **Sin equipo en TICs no hay plazo** (por ejemplo, una clave de correo atendida en el sitio). Antes de la 005 contaba desde que entraba a EN ESPERA.
 - **Archivado automático:** una función de la base que no hace daño si se llama varias veces. Cada app conectada la llama al abrirse y cada pocos minutos. Si todas las PCs estaban apagadas, se archiva apenas alguien abra la app, con la fecha real del vencimiento.
 - **Equipos por devolver:** si el equipo **se recibió físicamente en TICs** y el ticket se archiva, sale un aviso. El aviso no se va hasta que el técnico marca **"Equipo devuelto"**, que guarda la fecha y no cambia el estado.
 - **ARCHIVADO puede quedarse así para siempre** si el repuesto nunca llega. No hace falta anularlo.
@@ -369,7 +374,9 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - [x] **PC de Rosa:** `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `004_agregar_tecnico.sql` aplicadas (2026-10-16).
 - [ ] **PC de Rosa:** correr `usuario_app.sql` (falta elegir la clave de `helpdesk_app`). Sin ese usuario, `npm run test:db` da 12 de 22: la primera prueba que lo necesita aborta la transacción y arrastra a las demás.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
-- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 22).
+- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql`, `005_plazo_desde_recepcion.sql` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 25).
+- [ ] **PC de Rosa:** correr también `005_plazo_desde_recepcion.sql` (ya tiene de la 001 a la 004).
+- [x] Migración 005 (plazo desde que se recibe el equipo) aplicada en la PC de la oficina (2026-10-19).
 - [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
   - Ojo en casa: `helpdesk_app` tiene `search_path = prueba` (lo puso el prototipo 1). Antes del cambio: `ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;` (deja de funcionar el prototipo 1).
@@ -417,6 +424,32 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-19 - El plazo de 7 días corre desde que TICs recibe el equipo (PC de la oficina)
+- **Idea del usuario:** cuando TICs recibe el equipo y empieza a trabajarlo, hay 7 días para solucionarlo. Mientras está EN ESPERA por un repuesto, también está en proceso. Si a los 7 días no hay solución, pasa a la entrega del equipo (archivado y "Devolver equipo").
+- **Decisiones (las 2 recomendadas):**
+  1. El plazo **solo corre si el equipo está físicamente en TICs**. Sin equipo (por ejemplo, una clave de correo) no hay plazo.
+  2. Al **Tomar** hay una casilla "El equipo queda en TICs". Si lo traen después, el botón **"Recibir equipo"** (en EN PROCESO o EN ESPERA).
+- Migración `db/migraciones/005_plazo_desde_recepcion.sql`:
+  - Transición nueva **EN PROCESO → ARCHIVADO**.
+  - `tickets_antes`: el archivado exige equipo en TICs y que se cumpla el plazo desde `equipo_recibido_en`; `archivado_en` = recepción + plazo.
+  - `archivar_vencidos()`: archiva EN PROCESO y EN ESPERA con el equipo en TICs y el plazo vencido.
+  - EN ESPERA ya no tiene plazo propio: no reinicia ni detiene el reloj.
+  - Al reabrir, el equipo se vuelve a recibir y el plazo empieza de nuevo.
+- Pruebas: `npm run test:db` 25 de 25. Las 3 nuevas comprueban:
+  - Se archiva desde EN PROCESO.
+  - Sin equipo no se archiva.
+  - La espera no reinicia el reloj.
+- Aplicada en la PC de la oficina. Ticket de prueba 007 (EN ESPERA, equipo recibido el 19/10 09:25): su plazo cuenta desde esa hora.
+- App:
+  - `tomar(…, equipoEnTics)` e IPC `atencion:recibir`.
+  - "Poner en espera" ya no pregunta por el equipo.
+  - `semaforo()` cuenta desde `equipoRecibidoEn`, en EN PROCESO y EN ESPERA (null si no hay equipo).
+  - Atención:
+    - "Todos" muestra el plazo junto al estado.
+    - Columna **Plazo** en En proceso y En espera ("Sin equipo" si no hay).
+    - En la orden: "Plazo del equipo en TICs" y el botón "Recibir equipo".
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
 
 ### 2026-10-19 - Atención: la tabla ya no se descuadra (PC de la oficina)
 - **Problema que notó el usuario:** con la pestaña "Todos" la tabla se salía del recuadro. El N.º se cortaba a la izquierda, el Técnico a la derecha y aparecía una barra horizontal. Era por `scroll={{ x: 'max-content' }}`, que no deja achicar las columnas.

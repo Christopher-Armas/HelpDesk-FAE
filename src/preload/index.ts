@@ -32,12 +32,13 @@ const api = {
   agregarTecnico: (nombres: string): Promise<number> =>
     ipcRenderer.invoke('tecnicos:agregar', nombres),
   archivarVencidos: (): Promise<number> => ipcRenderer.invoke('atencion:archivar'),
-  tomarTicket: (id: number, tecnicoId: number): Promise<void> =>
-    ipcRenderer.invoke('atencion:tomar', id, tecnicoId),
+  tomarTicket: (id: number, tecnicoId: number, equipoEnTics: boolean): Promise<void> =>
+    ipcRenderer.invoke('atencion:tomar', id, tecnicoId, equipoEnTics),
+  recibirEquipo: (id: number): Promise<void> => ipcRenderer.invoke('atencion:recibir', id),
   solucionarTicket: (id: number, datos: DatosSolucion): Promise<void> =>
     ipcRenderer.invoke('atencion:solucionar', id, datos),
-  ponerEnEspera: (id: number, motivo: string, equipoEnTics: boolean): Promise<void> =>
-    ipcRenderer.invoke('atencion:espera', id, motivo, equipoEnTics),
+  ponerEnEspera: (id: number, motivo: string): Promise<void> =>
+    ipcRenderer.invoke('atencion:espera', id, motivo),
   retomarTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:retomar', id),
   reabrirTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:reabrir', id),
   equipoDevuelto: (id: number): Promise<void> => ipcRenderer.invoke('atencion:devuelto', id),

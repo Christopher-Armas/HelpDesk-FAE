@@ -89,13 +89,13 @@ function Atencion(): React.JSX.Element {
     title: 'Estado',
     width: 140,
     render: (_: unknown, t: TicketAtencion) => {
-      const espera = t.estadoId === ESTADOS.EN_ESPERA ? semaforo(t, diasEspera) : null
+      const plazo = semaforo(t, diasEspera)
       return (
         <Space size={4} wrap>
           <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
-          {espera && (
-            <Tag color={espera.color}>
-              Día {espera.dias} de {diasEspera}
+          {plazo && (
+            <Tag color={plazo.color}>
+              Día {plazo.dias} de {diasEspera}
             </Tag>
           )}
           {t.estadoId === ESTADOS.ARCHIVADO && <Tag color="red">Devolver equipo</Tag>}
@@ -104,26 +104,31 @@ function Atencion(): React.JSX.Element {
     }
   }
 
+  // Plazo del equipo en TICs (desde que se recibió). Sin equipo en TICs no hay plazo.
+  const columnaPlazo = {
+    title: 'Plazo',
+    width: 130,
+    render: (_: unknown, t: TicketAtencion) => {
+      const plazo = semaforo(t, diasEspera)
+      return plazo ? (
+        <Tag color={plazo.color}>
+          Día {plazo.dias} de {diasEspera}
+        </Tag>
+      ) : (
+        <span style={{ color: '#999' }}>Sin equipo</span>
+      )
+    }
+  }
+
   const columnasPorPestana: Record<string, ColumnsType<TicketAtencion>> = {
     todos: [...columnasBase, columnaEstado, columnaTecnico],
     pendientes: columnasBase,
-    proceso: [...columnasBase, columnaTecnico],
+    proceso: [...columnasBase, columnaTecnico, columnaPlazo],
     espera: [
       ...columnasBase,
       columnaTecnico,
       { title: 'Motivo', dataIndex: 'motivoEspera', ellipsis: true },
-      {
-        title: 'Espera',
-        width: 120,
-        render: (_: unknown, t: TicketAtencion) => {
-          const { dias, color } = semaforo(t, diasEspera)
-          return (
-            <Tag color={color}>
-              Día {dias} de {diasEspera}
-            </Tag>
-          )
-        }
-      }
+      columnaPlazo
     ],
     devolver: [
       ...columnasBase,

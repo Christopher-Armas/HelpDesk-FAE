@@ -129,9 +129,31 @@ async function cambiar(
   })
 }
 
-// PENDIENTE → EN PROCESO
-export function tomar(pc: string, id: number, tecnicoId: number): Promise<void> {
-  return cambiar(pc, id, [ESTADOS.PENDIENTE], 'estado_id = 2, tecnico_id = $3', [tecnicoId])
+// PENDIENTE → EN PROCESO. Si el equipo queda en TICs, empieza el plazo de 7 días (migración 005).
+export function tomar(
+  pc: string,
+  id: number,
+  tecnicoId: number,
+  equipoEnTics: boolean
+): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.PENDIENTE],
+    `estado_id = 2, tecnico_id = $3,
+     equipo_recibido_en = CASE WHEN $4::boolean THEN now() ELSE equipo_recibido_en END`,
+    [tecnicoId, equipoEnTics]
+  )
+}
+
+// El equipo llegó a TICs después de tomar el ticket: desde aquí corre el plazo de 7 días
+export function recibirEquipo(pc: string, id: number): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA],
+    'equipo_recibido_en = coalesce(equipo_recibido_en, now())'
+  )
 }
 
 // PENDIENTE o EN PROCESO → SOLUCIONADO, con categoría, falla y solución (migración 002)
@@ -146,22 +168,9 @@ export function solucionar(pc: string, id: number, datos: DatosSolucion): Promis
   )
 }
 
-// EN PROCESO → EN ESPERA (falta repuesto). Si el equipo se queda en TICs, la base anota la fecha.
-export function ponerEnEspera(
-  pc: string,
-  id: number,
-  motivo: string,
-  equipoEnTics: boolean
-): Promise<void> {
-  return cambiar(
-    pc,
-    id,
-    [ESTADOS.EN_PROCESO],
-    `estado_id = 3, motivo_espera = $3,
-     equipo_recibido_en = CASE WHEN $4::boolean THEN coalesce(equipo_recibido_en, now())
-                               ELSE equipo_recibido_en END`,
-    [motivo, equipoEnTics]
-  )
+// EN PROCESO → EN ESPERA (falta repuesto). Sigue en proceso: el plazo no se reinicia ni se detiene.
+export function ponerEnEspera(pc: string, id: number, motivo: string): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.EN_PROCESO], 'estado_id = 3, motivo_espera = $3', [motivo])
 }
 
 // EN ESPERA → EN PROCESO (llegó el repuesto antes del plazo)

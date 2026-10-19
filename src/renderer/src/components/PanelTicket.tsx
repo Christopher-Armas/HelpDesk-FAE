@@ -124,7 +124,23 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
 
   const n = numeroTicket(ticket.id)
   const pendiente = ticket.estadoId === ESTADOS.PENDIENTE
-  const espera = ticket.estadoId === ESTADOS.EN_ESPERA ? semaforo(ticket, diasEspera) : null
+  // Plazo del equipo en TICs (migración 005): corre desde que se recibió, en proceso o en espera
+  const plazo = semaforo(ticket, diasEspera)
+  const sinEquipo = !ticket.equipoRecibidoEn
+  const botonRecibir = sinEquipo && (
+    <Button
+      onClick={() =>
+        confirmar(
+          `¿Se recibió el equipo del ticket N.º ${n} en TICs?`,
+          `Desde ahora corre el plazo de ${diasEspera} días para solucionarlo. Si no se soluciona, el ticket se archiva solo y el equipo se devuelve.`,
+          () => window.api.recibirEquipo(ticket.id),
+          'Equipo recibido en TICs'
+        )
+      }
+    >
+      Recibir equipo
+    </Button>
+  )
   const eventos = historial?.id === ticket.id ? historial.eventos : []
   // Fecha de inicio: cuando el técnico lo tomó por primera vez (sale del historial)
   const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
@@ -145,22 +161,26 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           Solucionar
         </Button>
         <Button onClick={() => abrir('espera')}>Poner en espera</Button>
+        {botonRecibir}
       </>
     ),
     [ESTADOS.EN_ESPERA]: (
-      <Button
-        type="primary"
-        onClick={() =>
-          confirmar(
-            `¿Llegó el repuesto del ticket N.º ${n}?`,
-            'El ticket vuelve a EN PROCESO con el mismo técnico.',
-            () => window.api.retomarTicket(ticket.id),
-            `Ticket N.º ${n} en proceso otra vez`
-          )
-        }
-      >
-        Llegó el repuesto
-      </Button>
+      <>
+        <Button
+          type="primary"
+          onClick={() =>
+            confirmar(
+              `¿Llegó el repuesto del ticket N.º ${n}?`,
+              'El ticket vuelve a EN PROCESO con el mismo técnico. El plazo sigue contando desde que se recibió el equipo.',
+              () => window.api.retomarTicket(ticket.id),
+              `Ticket N.º ${n} en proceso otra vez`
+            )
+          }
+        >
+          Llegó el repuesto
+        </Button>
+        {botonRecibir}
+      </>
     ),
     [ESTADOS.ARCHIVADO]: (
       <>
@@ -246,12 +266,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               {ticket.motivoEspera}
             </Descriptions.Item>
           )}
-          {espera && (
-            <Descriptions.Item label="Plazo" span={2}>
-              <Tag color={espera.color}>
-                Día {espera.dias} de {diasEspera}
+          {plazo && (
+            <Descriptions.Item label="Plazo del equipo en TICs" span={2}>
+              <Tag color={plazo.color}>
+                Día {plazo.dias} de {diasEspera}
               </Tag>
-              se archiva solo al cumplir {diasEspera} días
+              si no se soluciona, se archiva solo y el equipo se devuelve
             </Descriptions.Item>
           )}
           {ticket.equipoRecibidoEn && (
@@ -295,7 +315,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         onCancel={() => setAccion(null)}
         onOk={() =>
           ejecutar(
-            () => window.api.tomarTicket(ticket.id, tecnicoId as number),
+            () => window.api.tomarTicket(ticket.id, tecnicoId as number, equipoEnTics),
             `Ticket N.º ${n} en proceso`
           )
         }
@@ -308,6 +328,16 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               alError={(m) => aviso.error(limpiarError(m))}
             />
           </Form.Item>
+          <Form.Item style={{ marginBottom: 8 }}>
+            <Checkbox checked={equipoEnTics} onChange={(e) => setEquipoEnTics(e.target.checked)}>
+              El equipo queda en TICs
+            </Checkbox>
+          </Form.Item>
+          <Typography.Text type="secondary">
+            {equipoEnTics
+              ? `Desde ahora corre el plazo de ${diasEspera} días para solucionarlo. Si no, el ticket se archiva solo y el equipo se devuelve.`
+              : 'Sin equipo en TICs no hay plazo. Si lo traen después, use "Recibir equipo".'}
+          </Typography.Text>
         </Form>
       </Modal>
 
@@ -372,7 +402,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         </Form>
       </Modal>
 
-      {/* Poner en espera: motivo y si el equipo se queda en TICs */}
+      {/* Poner en espera: qué falta. Sigue en proceso: el plazo no se reinicia ni se detiene */}
       <Modal
         open={accion === 'espera'}
         title={`Poner en espera el ticket N.º ${n}`}
@@ -381,10 +411,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         okButtonProps={{ disabled: !motivo.trim(), loading: enviando }}
         onCancel={() => setAccion(null)}
         onOk={() =>
-          ejecutar(
-            () => window.api.ponerEnEspera(ticket.id, motivo, equipoEnTics),
-            `Ticket N.º ${n} en espera`
-          )
+          ejecutar(() => window.api.ponerEnEspera(ticket.id, motivo), `Ticket N.º ${n} en espera`)
         }
       >
         <Form layout="vertical">
@@ -396,14 +423,10 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               placeholder="Ej.: falta disco duro de 500 GB"
             />
           </Form.Item>
-          <Form.Item>
-            <Checkbox checked={equipoEnTics} onChange={(e) => setEquipoEnTics(e.target.checked)}>
-              El equipo se queda en TICs
-            </Checkbox>
-          </Form.Item>
           <Typography.Text type="secondary">
-            Si a los {diasEspera} días no llega lo que falta, el ticket se archiva solo
-            {equipoEnTics ? ' y aparece en "Equipos por devolver"' : ''}.
+            {ticket.equipoRecibidoEn
+              ? `El ticket sigue en proceso: el plazo de ${diasEspera} días sigue contando desde que se recibió el equipo. Si no se soluciona a tiempo, se archiva solo y aparece en "Equipos por devolver".`
+              : 'Sin equipo en TICs no hay plazo.'}
           </Typography.Text>
         </Form>
       </Modal>

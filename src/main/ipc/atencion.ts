@@ -9,6 +9,7 @@ import {
   listarTecnicos,
   ponerEnEspera,
   reabrir,
+  recibirEquipo,
   retomar,
   solucionar,
   tomar
@@ -39,8 +40,16 @@ export function registrarIpcAtencion(): void {
   )
   ipcMain.handle('atencion:archivar', (): Promise<number> => archivarVencidos(hostname()))
 
-  ipcMain.handle('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
-    tomar(hostname(), entero(id, 'el ticket'), entero(tecnicoId, 'el técnico'))
+  ipcMain.handle('atencion:tomar', (_e, id: unknown, tecnicoId: unknown, equipoEnTics: unknown) =>
+    tomar(
+      hostname(),
+      entero(id, 'el ticket'),
+      entero(tecnicoId, 'el técnico'),
+      equipoEnTics === true
+    )
+  )
+  ipcMain.handle('atencion:recibir', (_e, id: unknown) =>
+    recibirEquipo(hostname(), entero(id, 'el ticket'))
   )
   ipcMain.handle('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) =>
     solucionar(hostname(), entero(id, 'el ticket'), {
@@ -50,13 +59,8 @@ export function registrarIpcAtencion(): void {
       solucion: texto(datos?.solucion, 'la solución')
     })
   )
-  ipcMain.handle('atencion:espera', (_e, id: unknown, motivo: unknown, equipoEnTics: unknown) =>
-    ponerEnEspera(
-      hostname(),
-      entero(id, 'el ticket'),
-      texto(motivo, 'el motivo'),
-      equipoEnTics === true
-    )
+  ipcMain.handle('atencion:espera', (_e, id: unknown, motivo: unknown) =>
+    ponerEnEspera(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo'))
   )
   ipcMain.handle('atencion:retomar', (_e, id: unknown) =>
     retomar(hostname(), entero(id, 'el ticket'))

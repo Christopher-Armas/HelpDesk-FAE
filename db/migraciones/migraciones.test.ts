@@ -87,7 +87,8 @@ describe('migraciones', () => {
       '001_tablas_iniciales',
       '002_categoria_al_solucionar',
       '003_reservar_numero',
-      '004_agregar_tecnico'
+      '004_agregar_tecnico',
+      '005_plazo_desde_recepcion'
     ])
   })
 
@@ -191,7 +192,11 @@ describe('migraciones', () => {
     await db.query(`UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta disco duro' WHERE id = $1`, [id])
 
     // Antes del plazo no se puede archivar
-    await debeFallar('UPDATE tickets SET estado_id = 4 WHERE id = $1', [id], /todavía no cumple 7 días/)
+    await debeFallar(
+      'UPDATE tickets SET estado_id = 4 WHERE id = $1',
+      [id],
+      /todavía no cumple 7 días en TICs/
+    )
     expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 0 })
 
     // Con plazo 0 vence de inmediato; se puede llamar varias veces sin daño
@@ -201,7 +206,7 @@ describe('migraciones', () => {
     expect(await estado(id)).toBe(4)
 
     const fechas = await uno<{ igual: boolean }>(
-      `SELECT t.archivado_en = t.en_espera_desde AND h.fecha = t.archivado_en AS igual
+      `SELECT t.archivado_en = t.equipo_recibido_en AND h.fecha = t.archivado_en AS igual
        FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id AND h.estado_nuevo = 4
        WHERE t.id = $1`,
       [id]
@@ -224,6 +229,53 @@ describe('migraciones', () => {
     )
     expect(reabierto).toEqual({ estado_id: 2, recibido: null, devuelto: null })
     await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
+  })
+
+  describe('005: el plazo corre desde que TICs recibe el equipo', () => {
+    it('se archiva desde EN PROCESO si el equipo cumplió el plazo sin solución', async () => {
+      const id = await nuevoTicket()
+      await db.query(
+        'UPDATE tickets SET estado_id = 2, tecnico_id = $2, equipo_recibido_en = now() WHERE id = $1',
+        [id, tecnico]
+      )
+      await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
+      expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 1 })
+      expect(await estado(id)).toBe(4)
+      await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
+    })
+
+    it('sin equipo en TICs no hay plazo: no se archiva', async () => {
+      const id = await nuevoTicket()
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
+      await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
+      expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 0 })
+      expect(await estado(id)).toBe(2)
+      await debeFallar(
+        'UPDATE tickets SET estado_id = 4 WHERE id = $1',
+        [id],
+        /Solo se archiva un ticket con el equipo en TICs/
+      )
+      await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
+    })
+
+    it('la espera por repuesto no reinicia ni detiene el reloj', async () => {
+      const id = await nuevoTicket()
+      await db.query(
+        'UPDATE tickets SET estado_id = 2, tecnico_id = $2, equipo_recibido_en = now() WHERE id = $1',
+        [id, tecnico]
+      )
+      const antes = await uno<{ r: string }>(
+        'SELECT equipo_recibido_en::text AS r FROM tickets WHERE id = $1',
+        [id]
+      )
+      await db.query(`UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta repuesto' WHERE id = $1`, [id])
+      await db.query('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id])
+      const despues = await uno<{ r: string }>(
+        'SELECT equipo_recibido_en::text AS r FROM tickets WHERE id = $1',
+        [id]
+      )
+      expect(despues.r).toBe(antes.r)
+    })
   })
 
   it('no deja marcar devuelto un equipo que no se recibió', async () => {

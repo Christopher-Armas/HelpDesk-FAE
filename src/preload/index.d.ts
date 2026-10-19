@@ -29,9 +29,10 @@ declare global {
       listarTecnicos: () => Promise<Tecnico[]>
       agregarTecnico: (nombres: string) => Promise<number>
       archivarVencidos: () => Promise<number>
-      tomarTicket: (id: number, tecnicoId: number) => Promise<void>
+      tomarTicket: (id: number, tecnicoId: number, equipoEnTics: boolean) => Promise<void>
+      recibirEquipo: (id: number) => Promise<void>
       solucionarTicket: (id: number, datos: DatosSolucion) => Promise<void>
-      ponerEnEspera: (id: number, motivo: string, equipoEnTics: boolean) => Promise<void>
+      ponerEnEspera: (id: number, motivo: string) => Promise<void>
       retomarTicket: (id: number) => Promise<void>
       reabrirTicket: (id: number) => Promise<void>
       equipoDevuelto: (id: number) => Promise<void>
