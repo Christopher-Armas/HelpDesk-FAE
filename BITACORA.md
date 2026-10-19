@@ -241,6 +241,19 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 - Registrar externos: **migración 005** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
+### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
+Todas las pantallas se ven igual. Al hacer una nueva, copiar el estilo de **Atención de incidencias**.
+| Qué | Cómo |
+|---|---|
+| **Pantallas con lista** (Atención, Modificación, Consulta, Bajas, Reportes) | `Typography.Title level={3}` arriba, **sin `Card`**: la app ya pone el recuadro blanco (`.contenido`) |
+| **Formularios por pasos** (Altas) | `Card` centrada (`maxWidth: 640`), con los botones en la cabecera de la tarjeta |
+| **Tablas** | `size="middle"`, del más antiguo al más nuevo, N.º en negrita con 3 cifras (`numeroTicket`), 15 por página, clic en la fila para abrir |
+| **Ver o editar un ticket** | **Panel a la derecha** (`Drawer size="large"`): título "… N.º 001" + etiqueta de estado, botones en la cabecera del panel. La lista queda visible detrás |
+| **Colores de estado** | Solo con `colorEstado()` de `utils/formato.ts`: PENDIENTE dorado, EN PROCESO azul, EN ESPERA naranja, ARCHIVADO gris, SOLUCIONADO verde, ANULADO rojo |
+| **Fechas** | `fechaHora()` de `utils/formato.ts`: `DD/MM/YYYY HH:mm` |
+| **Botones** | Solo texto, sin iconos (los iconos se dejan para el final, como el menú) |
+| **Errores** | `limpiarError()`, en un `Alert` o un mensaje |
+
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
 | Opción | Qué hace |
 |---|---|
@@ -403,6 +416,17 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-19 - Estilos unificados entre Modificación y Atención (PC de la oficina)
+- **Pedido del usuario:** la pantalla de Rosa tenía un estilo distinto al de Atención de incidencias.
+- Se fijó la **"Guía de estilo de las pantallas"** (sección de arriba) como constante del proyecto.
+- `utils/formato.ts`: `colorEstado()` y `fechaHora()`, compartidos. Se usan los **colores de Rosa**, porque separan mejor PENDIENTE (dorado) de EN PROCESO (azul).
+- `Modificacion.tsx` (de Rosa) con el estilo de Atención. **Se conservó todo su contenido**: datos de ejemplo, bloques de la hoja "Orden de trabajo" y "solo se corrige el Trabajo realizado".
+  - Título sin `Card`. Buscador por cédula con botones solo de texto (sin iconos de lupa ni de flecha).
+  - Tabla con clic en la fila, columnas Fecha y Problema, y estado con color.
+  - La orden de trabajo se abre en el **panel a la derecha** (antes reemplazaba la pantalla con "Volver a la lista"). "Guardar cambios" está en la cabecera del panel.
+- `PanelTicket.tsx` y `Atencion.tsx`: usan `colorEstado()` y `fechaHora()` (antes PENDIENTE salía azul y las fechas sin año).
+- `typecheck` OK, lint 0 errores. **Rosa: hacer `git pull` antes de seguir con Modificación.**
 
 ### 2026-10-19 - Autores de los commits corregidos: solo Christopher-Armas y RositaQuito (PC de la oficina)
 - **Problema:** en GitHub aparecían otras cuentas. GitHub atribuye cada commit por el **correo**, no por el nombre:

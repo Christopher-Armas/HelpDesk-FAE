@@ -15,14 +15,19 @@ import {
   Typography,
   message
 } from 'antd'
-import dayjs from 'dayjs'
 import {
   ESTADOS,
   type Categoria,
   type EventoHistorial,
   type TicketAtencion
 } from '../../../shared/tipos'
-import { limpiarError, numeroTicket, semaforo } from '../utils/formato'
+import {
+  colorEstado,
+  fechaHora as fecha,
+  limpiarError,
+  numeroTicket,
+  semaforo
+} from '../utils/formato'
 import SelectorTecnico from './SelectorTecnico'
 
 type Accion = 'tomar' | 'solucionar' | 'espera'
@@ -34,17 +39,6 @@ interface Props {
   // Vuelve a cargar la bandeja después de cada acción
   alCambiar: () => Promise<void>
 }
-
-const colorEstado: Record<number, string> = {
-  [ESTADOS.PENDIENTE]: 'blue',
-  [ESTADOS.EN_PROCESO]: 'processing',
-  [ESTADOS.EN_ESPERA]: 'gold',
-  [ESTADOS.ARCHIVADO]: 'default',
-  [ESTADOS.SOLUCIONADO]: 'green',
-  [ESTADOS.ANULADO]: 'red'
-}
-
-const fecha = (f: string): string => dayjs(f).format('DD/MM/YYYY HH:mm')
 
 // Panel a la derecha con el detalle del ticket, los botones según su estado y su historial
 function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.JSX.Element {
@@ -212,7 +206,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar }: Props): React.
         title={
           <Space>
             <span>Ticket N.º {n}</span>
-            <Tag color={colorEstado[ticket.estadoId]}>{ticket.estado}</Tag>
+            <Tag color={colorEstado(ticket.estado)}>{ticket.estado}</Tag>
           </Space>
         }
         extra={<Space>{botones[ticket.estadoId]}</Space>}

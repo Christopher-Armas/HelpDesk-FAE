@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Badge, Space, Table, Tabs, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import dayjs from 'dayjs'
 import PanelTicket from '../../components/PanelTicket'
 import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../shared/tipos'
-import { limpiarError, numeroTicket, semaforo } from '../../utils/formato'
+import { fechaHora, limpiarError, numeroTicket, semaforo } from '../../utils/formato'
 
 // Cada cuánto se revisan los tickets en espera vencidos, además de al abrir la pantalla
 const REVISAR_VENCIDOS_MS = 2 * 60 * 1000
@@ -66,8 +65,8 @@ function Atencion(): React.JSX.Element {
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 120,
-      render: (f: string) => dayjs(f).format('DD/MM HH:mm')
+      width: 160,
+      render: (f: string) => fechaHora(f)
     },
     { title: 'Solicitante', dataIndex: 'solicitante' },
     { title: 'Reparto', dataIndex: 'reparto', width: 120 },
@@ -102,8 +101,8 @@ function Atencion(): React.JSX.Element {
       {
         title: 'Archivado',
         dataIndex: 'archivadoEn',
-        width: 120,
-        render: (f: string | null) => (f ? dayjs(f).format('DD/MM/YYYY') : '')
+        width: 160,
+        render: (f: string | null) => (f ? fechaHora(f) : '')
       }
     ]
   }

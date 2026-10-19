@@ -11,6 +11,21 @@ export function semaforo(
   return { dias, color: faltan > 2 ? 'green' : faltan > 0 ? 'gold' : 'red' }
 }
 
+// Color de la etiqueta de cada estado. Es el mismo en todas las pantallas.
+const COLOR_ESTADO: Record<string, string> = {
+  PENDIENTE: 'gold',
+  'EN PROCESO': 'blue',
+  'EN ESPERA': 'orange',
+  ARCHIVADO: 'default',
+  SOLUCIONADO: 'green',
+  ANULADO: 'red'
+}
+
+export const colorEstado = (estado: string): string => COLOR_ESTADO[estado] ?? 'default'
+
+// Formato de fechas en todas las pantallas
+export const fechaHora = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY HH:mm')
+
 // Número del ticket con al menos 3 cifras: 1 → 001
 export const numeroTicket = (id: number): string => String(id).padStart(3, '0')
 
