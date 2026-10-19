@@ -62,34 +62,36 @@ function Atencion(): React.JSX.Element {
   const diasEspera = bandeja?.diasEspera ?? 7
   const ticketAbierto = tickets.find((t) => t.id === seleccionado) ?? null
 
+  // La tabla siempre cabe en el ancho de la pantalla: los textos largos se cortan con "…"
+  // y al pasar el mouse se ve el texto completo.
   const columnasBase: ColumnsType<TicketAtencion> = [
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 70,
+      width: 60,
       render: (id: number) => <b>{numeroTicket(id)}</b>
     },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 160,
+      width: 140,
       render: (f: string) => fechaHora(f)
     },
-    { title: 'Solicitante', dataIndex: 'solicitante' },
-    { title: 'Reparto', dataIndex: 'reparto', width: 120 },
-    { title: 'Teléfono', dataIndex: 'telefono', width: 110 },
+    { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
+    { title: 'Reparto', dataIndex: 'reparto', width: 100, ellipsis: true },
+    { title: 'Teléfono', dataIndex: 'telefono', width: 105 },
     { title: 'Problema', dataIndex: 'descripcion', ellipsis: true }
   ]
-  const columnaTecnico = { title: 'Técnico', dataIndex: 'tecnico', width: 160 }
+  const columnaTecnico = { title: 'Técnico', dataIndex: 'tecnico', width: 140, ellipsis: true }
 
   // Estado con su color; en espera, también el semáforo, y en archivados, el equipo por devolver
   const columnaEstado = {
     title: 'Estado',
-    width: 230,
+    width: 140,
     render: (_: unknown, t: TicketAtencion) => {
       const espera = t.estadoId === ESTADOS.EN_ESPERA ? semaforo(t, diasEspera) : null
       return (
-        <Space size={4}>
+        <Space size={4} wrap>
           <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
           {espera && (
             <Tag color={espera.color}>
@@ -129,7 +131,7 @@ function Atencion(): React.JSX.Element {
       {
         title: 'Archivado',
         dataIndex: 'archivadoEn',
-        width: 160,
+        width: 140,
         render: (f: string | null) => (f ? fechaHora(f) : '')
       }
     ]
@@ -139,6 +141,7 @@ function Atencion(): React.JSX.Element {
   const columnaAtender = {
     title: '',
     key: 'accion',
+    width: 90,
     render: (_: unknown, t: TicketAtencion) => (
       <Button type="link" onClick={() => setSeleccionado(t.id)}>
         Atender
@@ -192,7 +195,9 @@ function Atencion(): React.JSX.Element {
                 dataSource={lista}
                 columns={[...columnasPorPestana[p.key], columnaAtender]}
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
-                scroll={{ x: 'max-content' }}
+                tableLayout="fixed"
+                // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
+                scroll={{ x: 1000 }}
                 locale={{ emptyText: 'No hay tickets aquí.' }}
               />
             )

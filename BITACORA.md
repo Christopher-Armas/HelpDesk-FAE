@@ -247,7 +247,7 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 |---|---|
 | **Pantallas con lista** (Modificación, Atención, Consulta, Bajas, Reportes) | Todo dentro de una `Card` con el título de la pantalla (`<Card title="…">`) |
 | **Formularios por pasos** (Altas) | `Card` centrada (`maxWidth: 640`), con los botones en la cabecera de la tarjeta |
-| **Tablas** | `size="middle"`, `scroll={{ x: 'max-content' }}`, N.º con 3 cifras. Última columna con un **botón enlace** que abre el ticket ("Modificar", "Atender"…) |
+| **Tablas** | `size="middle"`, N.º con 3 cifras. Última columna con un **botón enlace** que abre el ticket ("Modificar", "Atender"…). **Que quepan en el ancho:** `tableLayout="fixed"`, anchos fijos en las columnas cortas y `ellipsis: true` en los textos largos (al pasar el mouse se ve completo). `scroll={{ x: 1000 }}` solo como respaldo si la ventana es angosta. **No usar `scroll={{ x: 'max-content' }}` con muchas columnas**: se sale del recuadro |
 | **Ver o editar un ticket** | **Reemplaza a la lista**: `Card` centrada (`maxWidth: 760`) con el título "Orden de trabajo N.º 001 - Año 2026" y el botón **"← Volver a la lista"** (`ArrowLeftOutlined`) arriba a la derecha |
 | **Datos del ticket** | `Descriptions` con los bloques de la hoja "Orden de trabajo": "Identificación del usuario solicitante" (con la etiqueta del estado a la derecha) y "Mantenimiento TIC DIRACE". `bordered`, `size="small"`, `column={{ xs: 1, sm: 2 }}`. Lo que falta, con un guion (-) |
 | **Partes de la orden** | `Divider titlePlacement="start"` ("Lo que se puede corregir", "Acciones", "Historial"), con los botones debajo |
@@ -417,6 +417,16 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 ---
 
 ## Historial
+
+### 2026-10-19 - Atención: la tabla ya no se descuadra (PC de la oficina)
+- **Problema que notó el usuario:** con la pestaña "Todos" la tabla se salía del recuadro. El N.º se cortaba a la izquierda, el Técnico a la derecha y aparecía una barra horizontal. Era por `scroll={{ x: 'max-content' }}`, que no deja achicar las columnas.
+- Arreglo en `Atencion.tsx`:
+  - `tableLayout="fixed"` y anchos fijos: N.º 60, Fecha 140, Reparto 100, Teléfono 105, Estado 140, Técnico 140, Atender 90.
+  - Solicitante, Reparto, Problema, Motivo y Técnico con `ellipsis` ("…"; al pasar el mouse se ve completo).
+  - Las etiquetas de Estado bajan de línea si no caben.
+  - `scroll={{ x: 1000 }}` solo como respaldo: con la ventana maximizada cabe entera, sin barra.
+- El usuario lo revisó en pantalla: ya se ve bien.
+- Se agregó la regla a la "Guía de estilo" (fila Tablas).
 
 ### 2026-10-19 - Atención: pestaña "Todos" (PC de la oficina)
 - **Pedido del usuario:** una pestaña para ver de un vistazo en qué estado están todos los tickets, además de revisarlos por estado.
