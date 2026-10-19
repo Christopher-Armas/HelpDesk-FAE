@@ -418,6 +418,15 @@ PENDIENTE ──► EN PROCESO ──► SOLUCIONADO  (final)
 
 ## Historial
 
+### 2026-10-19 - Atención: pestaña "Todos" (PC de la oficina)
+- **Pedido del usuario:** una pestaña para ver de un vistazo en qué estado están todos los tickets, además de revisarlos por estado.
+- Nueva pestaña **"Todos"**, la primera y la que se abre al entrar. Muestra todos los tickets **abiertos** con la columna **Estado** con su color:
+  - En los que están EN ESPERA, también el semáforo ("Día X de 7").
+  - En los archivados con equipo en TICs, la etiqueta roja "Devolver equipo".
+  - Además, la columna Técnico.
+- Los tickets **cerrados** (solucionados o dados de baja) no aparecen en Atención: se verán en **Consulta**.
+- Las pestañas por estado siguen igual: Pendientes, En proceso, En espera y Equipos por devolver.
+
 ### 2026-10-19 - Atención de incidencias con el estilo de la pantalla de Rosa (PC de la oficina)
 - **Pedido del usuario:** unificar los estilos tomando como base **la pantalla de Rosa** (Modificación).
 - Primero se había hecho al revés (Modificación con el estilo de Atención, commit `89a9511`). Se corrigió: **`Modificacion.tsx` quedó exactamente como la hizo Rosa**.

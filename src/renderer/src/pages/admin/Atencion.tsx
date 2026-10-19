@@ -3,17 +3,20 @@ import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'an
 import type { ColumnsType } from 'antd/es/table'
 import PanelTicket from '../../components/PanelTicket'
 import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../shared/tipos'
-import { fechaHora, limpiarError, numeroTicket, semaforo } from '../../utils/formato'
+import { colorEstado, fechaHora, limpiarError, numeroTicket, semaforo } from '../../utils/formato'
 
 // Cada cuánto se revisan los tickets en espera vencidos, además de al abrir la pantalla
 const REVISAR_VENCIDOS_MS = 2 * 60 * 1000
 
-const pestanas = [
+// "Todos": todos los tickets abiertos con su estado. Los cerrados (solucionados o dados de baja)
+// no están aquí: se ven en Consulta.
+const pestanas: { key: string; titulo: string; estado: number | null }[] = [
+  { key: 'todos', titulo: 'Todos', estado: null },
   { key: 'pendientes', titulo: 'Pendientes', estado: ESTADOS.PENDIENTE },
   { key: 'proceso', titulo: 'En proceso', estado: ESTADOS.EN_PROCESO },
   { key: 'espera', titulo: 'En espera', estado: ESTADOS.EN_ESPERA },
   { key: 'devolver', titulo: 'Equipos por devolver', estado: ESTADOS.ARCHIVADO }
-] as const
+]
 
 // Atención de incidencias: la bandeja del técnico, con una pestaña por estado.
 // Mismo estilo que Modificación (pantalla de Rosa): lista en una tarjeta con "Atender" en cada fila,
@@ -24,7 +27,7 @@ function Atencion(): React.JSX.Element {
   const [aviso, contextoAviso] = message.useMessage()
   const [bandeja, setBandeja] = useState<BandejaAtencion | null>(null)
   const [error, setError] = useState('')
-  const [pestana, setPestana] = useState<string>('pendientes')
+  const [pestana, setPestana] = useState<string>('todos')
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
 
   const cargar = useCallback(async (): Promise<void> => {
@@ -79,7 +82,28 @@ function Atencion(): React.JSX.Element {
   ]
   const columnaTecnico = { title: 'Técnico', dataIndex: 'tecnico', width: 160 }
 
+  // Estado con su color; en espera, también el semáforo, y en archivados, el equipo por devolver
+  const columnaEstado = {
+    title: 'Estado',
+    width: 230,
+    render: (_: unknown, t: TicketAtencion) => {
+      const espera = t.estadoId === ESTADOS.EN_ESPERA ? semaforo(t, diasEspera) : null
+      return (
+        <Space size={4}>
+          <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
+          {espera && (
+            <Tag color={espera.color}>
+              Día {espera.dias} de {diasEspera}
+            </Tag>
+          )}
+          {t.estadoId === ESTADOS.ARCHIVADO && <Tag color="red">Devolver equipo</Tag>}
+        </Space>
+      )
+    }
+  }
+
   const columnasPorPestana: Record<string, ColumnsType<TicketAtencion>> = {
+    todos: [...columnasBase, columnaEstado, columnaTecnico],
     pendientes: columnasBase,
     proceso: [...columnasBase, columnaTecnico],
     espera: [
@@ -147,7 +171,7 @@ function Atencion(): React.JSX.Element {
         activeKey={pestana}
         onChange={setPestana}
         items={pestanas.map((p) => {
-          const lista = tickets.filter((t) => t.estadoId === p.estado)
+          const lista = p.estado === null ? tickets : tickets.filter((t) => t.estadoId === p.estado)
           return {
             key: p.key,
             label: (
