@@ -32,7 +32,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   |---|---|---|---|
   | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`, proyecto en `D:\HelpDesk_TI\HelpDesk_TI`. PostgreSQL 18 | Prototipo 1 (`HelpDesk_Prueba`) y esquema `prueba`. Migración 001 aplicada (2026-10-15) |
   | **PC de la oficina** | Christopher | Oficina, `192.168.0.246` | `pruebas/HelpDesk_Prueba2` y esquema `prueba2`. Migración 001 aplicada |
-  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\HelpDesk-FAE\HelpDesk-FAE-main`. PostgreSQL 17 | Pantallas (`src/renderer`). Migración 001 aplicada (2026-10-16); falta `usuario_app.sql` |
+  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\Users\Rosita\HelpDesk-FAE` (desde el 2026-10-22; antes `C:\HelpDesk-FAE\HelpDesk-FAE-main`). PostgreSQL 17 | Pantallas (`src/renderer`). Migración 001 aplicada (2026-10-16); falta `usuario_app.sql` |
   - Al empezar en cualquiera: `git pull`. Al terminar: commit y `git push`. Así ninguna se queda atrás.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
 - **Instrucciones del asistente:** están dentro de `pruebas/`, con cómo prepararlas en cada PC. Son temporales: se retiran al depurar `pruebas/`.
@@ -265,7 +265,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
 | **Atención de incidencias** (antes "Incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
-| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se busca por la cédula del solicitante (decisión de Rosa, 2026-10-16). Nada más se modifica. **No cambia el estado.** El cambio queda en el historial |
+| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se abre directo **escribiendo su número** (decisión de Rosa, 2026-10-22; antes se buscaba por cédula, que ahora es de Consulta). Nada más se modifica. **No cambia el estado.** El cambio queda en el historial |
 | **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Atención y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
 | **Reportes** | Excel y PDF (semana 6) |
@@ -383,7 +383,8 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
 - [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
 - [x] Pantalla Modificación, solo visual (Rosa, 2026-10-16): lista con buscador por cédula y corrección del "Trabajo realizado". Rama `rosita-pantallas`.
-- [ ] IPC de Modificación (listar por cédula y guardar el trabajo realizado). IPC y pantalla de Bajas.
+- [x] Modificación por número de orden en vez de cédula (Rosa, 2026-10-22). Rama `rosita-modificacion`, falta que Christopher la revise y la una a `main`.
+- [ ] IPC de Modificación (traer una orden por su número y guardar el trabajo realizado). IPC y pantalla de Bajas.
 - [ ] Decidir en qué columna va el "Trabajo realizado" y si una migración nueva agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada "Pantalla Modificación" del 2026-10-16.
 - [ ] **Números saltados** en Reportes o Consulta: lista de los números reservados y no usados (`ticket_reservas` con `usado = false`), con la PC y la hora. Sirve para auditoría ("¿por qué no existe el ticket 007?").
 - [ ] (Solo si hay cortes de luz frecuentes) **Opción C**: guardar en la base el ticket a medias, para que al volver a abrir pregunte "Tiene el ticket N.º 007 sin terminar: ¿continuar?".
@@ -424,6 +425,19 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 ---
 
 ## Historial
+
+### 2026-10-22 - Modificación va directo al ticket por su número (PC de Rosa)
+- **Laptop de Rosa en una carpeta nueva:** `C:\Users\Rosita\HelpDesk-FAE`, clonada ya con el historial corregido del 19-oct (no hizo falta `reset --hard`). La carpeta vieja `C:\HelpDesk-FAE\HelpDesk-FAE-main` no tenía cambios sin subir.
+  - Se copió `config.json` de la carpeta vieja, se creó el `CLAUDE.md` local (oculto en `.git/info/exclude`) y se corrió `npm install`.
+  - Git: `user.name` y `user.email` estaban vacíos; se pusieron los de RositaQuito (tabla de `pruebas/CLAUDE.md`).
+- **Decisión de Rosa:** en **Modificación** ya no se busca por cédula. Se escribe **el número de la orden** y se abre directo ese ticket. Buscar por cédula queda para **Consulta**.
+- `pages/admin/Modificacion.tsx` (sigue con los 4 ejemplos, sin base):
+  - Paso 1: solo el campo "N.º de orden de trabajo" + Buscar (también con Enter). Se quitó la tabla. `4` o `004` abren la orden 004.
+  - Si no existe, aviso "No existe la orden de trabajo N.º 009."
+  - En la orden, el botón de arriba pasa a "Buscar otra orden" (ya no hay lista). Cancelar hace lo mismo.
+- Idea para Consulta: un enlace "Modificar" en cada fila que abra esa orden en Modificación.
+- `typecheck` OK, lint 0 errores. Rama `rosita-modificacion`: **Christopher la revisa antes de unirla a `main`**.
+- Para Christopher (IPC): buscar una orden por su número (en vez de listar por cédula) y guardar el trabajo realizado.
 
 ### 2026-10-19 - El plazo de 7 días corre desde que TICs recibe el equipo (PC de la oficina)
 - **Idea del usuario:** cuando TICs recibe el equipo y empieza a trabajarlo, hay 7 días para solucionarlo. Mientras está EN ESPERA por un repuesto, también está en proceso. Si a los 7 días no hay solución, pasa a la entrega del equipo (archivado y "Devolver equipo").

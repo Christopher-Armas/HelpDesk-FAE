@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Button, Card, Descriptions, Divider, Form, Input, Space, Table, Tag } from 'antd'
+import { Alert, Button, Card, Descriptions, Divider, Form, Input, Space, Tag } from 'antd'
 import { ArrowLeftOutlined, SearchOutlined } from '@ant-design/icons'
 
 // Solo la pantalla, con órdenes de trabajo de ejemplo (datos inventados).
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // Se corrige solo el trabajo realizado por el técnico.
+// Se va directo a la orden con su número (buscar por cédula es de Consulta).
 // Pendiente (semana 4): traer los tickets de la base y guardar la corrección por IPC.
 
 interface TicketEjemplo {
@@ -100,26 +101,33 @@ const COLOR_ESTADO: Record<string, string> = {
 const oGuion = (texto: string): string => texto || '-'
 
 function Modificacion(): React.JSX.Element {
-  const [cedula, setCedula] = useState('')
-  // Cédula con la que se filtró la lista ('' = todos)
-  const [filtro, setFiltro] = useState('')
+  const [numero, setNumero] = useState('')
+  // Número buscado que no existe ('' = sin aviso)
+  const [noEncontrado, setNoEncontrado] = useState('')
   const [seleccionado, setSeleccionado] = useState<TicketEjemplo | null>(null)
 
-  const tickets = filtro ? EJEMPLOS.filter((t) => t.cedula === filtro) : EJEMPLOS
-
-  function verTodos(): void {
-    setCedula('')
-    setFiltro('')
+  function buscar(): void {
+    if (!numero) return
+    // Se compara con 3 cifras: "7" es la orden 007
+    const buscado = numero.padStart(3, '0')
+    const ticket = EJEMPLOS.find((t) => t.numero === buscado)
+    setSeleccionado(ticket ?? null)
+    setNoEncontrado(ticket ? '' : buscado)
   }
 
-  // Paso 2: la orden de trabajo elegida, con lo del técnico para corregir
+  function volver(): void {
+    setSeleccionado(null)
+    setNumero('')
+  }
+
+  // Paso 2: la orden de trabajo buscada, con lo del técnico para corregir
   if (seleccionado) {
     return (
       <Card
         title={`Orden de trabajo N.º ${seleccionado.numero} - Año 2026`}
         extra={
-          <Button icon={<ArrowLeftOutlined />} onClick={() => setSeleccionado(null)}>
-            Volver a la lista
+          <Button icon={<ArrowLeftOutlined />} onClick={volver}>
+            Buscar otra orden
           </Button>
         }
         style={{ maxWidth: 760, margin: '0 auto' }}
@@ -177,62 +185,42 @@ function Modificacion(): React.JSX.Element {
 
           <Space>
             <Button type="primary">Guardar cambios</Button>
-            <Button onClick={() => setSeleccionado(null)}>Cancelar</Button>
+            <Button onClick={volver}>Cancelar</Button>
           </Space>
         </Form>
       </Card>
     )
   }
 
-  // Paso 1: lista de órdenes de trabajo con el buscador por cédula
+  // Paso 1: escribir el número de la orden que se quiere modificar
   return (
     <Card title="Modificación de órdenes de trabajo">
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Space.Compact>
-          <Input
-            value={cedula}
-            onChange={(e) => setCedula(e.target.value.replace(/\D/g, ''))}
-            onPressEnter={() => setFiltro(cedula)}
-            placeholder="Cédula del solicitante"
-            maxLength={10}
-            inputMode="numeric"
-            style={{ width: 220 }}
-          />
-          <Button type="primary" icon={<SearchOutlined />} onClick={() => setFiltro(cedula)}>
-            Buscar
-          </Button>
-        </Space.Compact>
-        {filtro && <Button onClick={verTodos}>Ver todos</Button>}
-      </Space>
+      <Space.Compact>
+        <Input
+          value={numero}
+          onChange={(e) => {
+            setNumero(e.target.value.replace(/\D/g, ''))
+            setNoEncontrado('')
+          }}
+          onPressEnter={buscar}
+          placeholder="N.º de orden de trabajo"
+          inputMode="numeric"
+          autoFocus
+          style={{ width: 220 }}
+        />
+        <Button type="primary" icon={<SearchOutlined />} onClick={buscar}>
+          Buscar
+        </Button>
+      </Space.Compact>
 
-      <Table<TicketEjemplo>
-        rowKey="numero"
-        dataSource={tickets}
-        pagination={false}
-        size="middle"
-        scroll={{ x: 'max-content' }}
-        locale={{ emptyText: 'No hay órdenes de trabajo con esa cédula.' }}
-        columns={[
-          { title: 'N.º', dataIndex: 'numero' },
-          { title: 'Fecha', dataIndex: 'fecha' },
-          { title: 'Cédula', dataIndex: 'cedula' },
-          { title: 'Usuario', dataIndex: 'usuario' },
-          {
-            title: 'Estado',
-            dataIndex: 'estado',
-            render: (estado: string) => <Tag color={COLOR_ESTADO[estado]}>{estado}</Tag>
-          },
-          {
-            title: '',
-            key: 'accion',
-            render: (_, ticket) => (
-              <Button type="link" onClick={() => setSeleccionado(ticket)}>
-                Modificar
-              </Button>
-            )
-          }
-        ]}
-      />
+      {noEncontrado && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginTop: 16, maxWidth: 460 }}
+          message={`No existe la orden de trabajo N.º ${noEncontrado}.`}
+        />
+      )}
     </Card>
   )
 }
