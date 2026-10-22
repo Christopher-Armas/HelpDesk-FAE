@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import {
   Alert,
+  Checkbox,
   Button,
   Card,
   Descriptions,
@@ -37,6 +38,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [numero, setNumero] = useState<number | null>(null)
   const [generando, setGenerando] = useState(false)
   const [descripcion, setDescripcion] = useState('')
+  // La persona deja el equipo en TICs: empieza el plazo de 7 días (migración 006)
+  const [equipoEnTics, setEquipoEnTics] = useState(false)
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
   // Cambiar la clave vuelve a montar CampoCedula vacío
@@ -56,6 +59,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setPaso(0)
     setNumero(null)
     setDescripcion('')
+    setEquipoEnTics(false)
     setRegistrado(null)
     setFormulario((n) => n + 1)
     alCambiarEnCurso(null)
@@ -118,6 +122,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           <p>
             <b>Descripción:</b> {descripcion.trim()}
           </p>
+          <p>
+            <b>Equipo en TICs:</b> {equipoEnTics ? 'Sí (empieza el plazo de 7 días)' : 'No'}
+          </p>
         </>
       ),
       okText: 'Sí, registrar',
@@ -125,7 +132,13 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       onOk: async () => {
         try {
           setRegistrado(
-            await window.api.registrarTicket(numero, persona.cedula, telefono, descripcion)
+            await window.api.registrarTicket(
+              numero,
+              persona.cedula,
+              telefono,
+              descripcion,
+              equipoEnTics
+            )
           )
           alCambiarEnCurso(null)
         } catch (err) {
@@ -264,6 +277,19 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 autoFocus
                 placeholder="Ej.: la impresora no imprime desde esta mañana"
               />
+            </Form.Item>
+
+            {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}
+            <Form.Item
+              extra={
+                equipoEnTics
+                  ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
+                  : undefined
+              }
+            >
+              <Checkbox checked={equipoEnTics} onChange={(e) => setEquipoEnTics(e.target.checked)}>
+                La persona deja el equipo en TICs
+              </Checkbox>
             </Form.Item>
 
             {error && <Alert type="error" showIcon title={error} />}

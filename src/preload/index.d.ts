@@ -1,5 +1,6 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type {
+  AvisoCampana,
   BandejaAtencion,
   Categoria,
   DatosSolucion,
@@ -20,7 +21,8 @@ declare global {
         numero: number,
         cedula: string,
         telefono: string,
-        descripcion: string
+        descripcion: string,
+        equipoEnTics: boolean
       ) => Promise<TicketRegistrado>
 
       // Atención de incidencias
@@ -29,15 +31,15 @@ declare global {
       listarTecnicos: () => Promise<Tecnico[]>
       agregarTecnico: (nombres: string) => Promise<number>
       archivarVencidos: () => Promise<number>
-      tomarTicket: (id: number, tecnicoId: number, equipoEnTics: boolean) => Promise<void>
+      tomarTicket: (id: number, tecnicoId: number) => Promise<void>
       recibirEquipo: (id: number) => Promise<void>
       solucionarTicket: (id: number, datos: DatosSolucion) => Promise<void>
       ponerEnEspera: (id: number, motivo: string) => Promise<void>
       retomarTicket: (id: number) => Promise<void>
       reabrirTicket: (id: number) => Promise<void>
-      equipoDevuelto: (id: number) => Promise<void>
+      equipoDevuelto: (id: number, motivo: string) => Promise<void>
       avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
-    }
+      listarAvisos: () => Promise<AvisoCampana[]>    }
   }
 }

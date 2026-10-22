@@ -1,0 +1,46 @@
+// Carga (o actualiza) en la base las imágenes que usa la app. Requiere la migración 007.
+// Usa config.json (usuario postgres). Ejecutar desde la carpeta del proyecto:
+//   node db/imagenes/cargar_imagenes.mjs
+// La base revisa cada imagen (tipo real, sin código) y guarda su huella SHA-256.
+import { readFileSync } from 'fs'
+import { join, dirname } from 'path'
+import { fileURLToPath } from 'url'
+import pg from 'pg'
+
+const carpeta = dirname(fileURLToPath(import.meta.url))
+const raiz = join(carpeta, '..', '..')
+const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8')).db
+
+// Imágenes de la app. Para cambiar una, se reemplaza el archivo y se vuelve a ejecutar el script.
+const imagenes = [
+  {
+    clave: 'sello_fae',
+    archivo: 'sello_fae.svg',
+    tipo: 'image/svg+xml',
+    descripcion: 'Sello de la Fuerza Aérea Ecuatoriana: logo del menú lateral'
+  },
+  {
+    clave: 'icono_app',
+    archivo: 'icono_app.png',
+    tipo: 'image/png',
+    descripcion: 'Icono de la ventana y la barra de tareas (sello de la FAE en 256 x 256)'
+  }
+]
+
+const db = new pg.Client(config)
+await db.connect()
+try {
+  for (const imagen of imagenes) {
+    const datos = readFileSync(join(carpeta, imagen.archivo))
+    const { rows } = await db.query(
+      `INSERT INTO imagenes (clave, descripcion, tipo, datos) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (clave) DO UPDATE
+         SET descripcion = EXCLUDED.descripcion, tipo = EXCLUDED.tipo, datos = EXCLUDED.datos
+       RETURNING tamano, sha256`,
+      [imagen.clave, imagen.descripcion, imagen.tipo, datos]
+    )
+    console.log(`${imagen.clave}: ${rows[0].tamano} bytes, SHA-256 ${rows[0].sha256}`)
+  }
+} finally {
+  await db.end()
+}

@@ -1,4 +1,4 @@
-appId: com.electron.app
+appId: ec.fae.helpdesk
 productName: helpdesk-ti
 directories:
   buildResources: build

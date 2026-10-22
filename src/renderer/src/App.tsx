@@ -8,6 +8,7 @@ import Consulta from './pages/admin/Consulta'
 import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
 import Atencion from './pages/admin/Atencion'
+import CampanaAvisos from './components/CampanaAvisos'
 import { numeroTicket } from './utils/formato'
 
 const { Sider, Header, Content } = Layout
@@ -26,7 +27,15 @@ const opciones = [
 
 function Principal(): React.JSX.Element {
   const navegar = useNavigate()
-  const { pathname } = useLocation()
+  const ubicacion = useLocation()
+  const { pathname } = ubicacion
+  // Ticket pedido desde la campana de avisos
+  const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
+  // Clic en un aviso de la campana: ir a Atención con ese ticket abierto
+  const abrirTicket = (id: number): void => {
+    navegar('/atencion', { state: { ticket: id } })
+  }
+
   // Número del ticket generado en Altas y todavía sin registrar
   const [enCurso, setEnCurso] = useState<number | null>(null)
 
@@ -62,10 +71,11 @@ function Principal(): React.JSX.Element {
         />
       </Sider>
       <Layout>
-        <Header className="cabecera">
+        <Header className="cabecera" style={{ justifyContent: 'space-between' }}>
           <Typography.Title level={4} style={{ margin: 0 }}>
             Mesa de ayuda - FAE
           </Typography.Title>
+          <CampanaAvisos alAbrir={abrirTicket} />
         </Header>
         <Content className="contenido">
           {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
@@ -78,7 +88,11 @@ function Principal(): React.JSX.Element {
             <Route path="/consulta" element={<Consulta />} />
             <Route path="/bajas" element={<Bajas />} />
             <Route path="/reportes" element={<Reportes />} />
-            <Route path="/atencion" element={<Atencion />} />
+            {/* key: cada clic en un aviso de la campana vuelve a abrir Atención con su ticket */}
+            <Route
+              path="/atencion"
+              element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
+            />
             <Route path="*" element={<Navigate to="/altas" replace />} />
           </Routes>
         </Content>

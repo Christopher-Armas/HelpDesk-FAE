@@ -69,7 +69,9 @@ beforeAll(async () => {
     )
   ).cedula
   tecnico = (
-    await uno<{ id: number }>(`INSERT INTO tecnicos (nombres) VALUES ('TÉCNICO DE PRUEBA') RETURNING id`)
+    await uno<{ id: number }>(
+      `INSERT INTO tecnicos (nombres) VALUES ('TÉCNICO DE PRUEBA') RETURNING id`
+    )
   ).id
 })
 
@@ -88,7 +90,10 @@ describe('migraciones', () => {
       '002_categoria_al_solucionar',
       '003_reservar_numero',
       '004_agregar_tecnico',
-      '005_plazo_desde_recepcion'
+      '005_plazo_desde_recepcion',
+      '006_plazo_desde_altas_y_avisos',
+      '007_imagenes',
+      '008_motivo_devolucion'
     ])
   })
 
@@ -119,14 +124,19 @@ describe('migraciones', () => {
     const insertar = `INSERT INTO tickets (cedula, telefono, categoria_id, descripcion, pc_registro)
                       VALUES ($1, $2, $3, $4, 'PC')`
     await debeFallar(insertar, [cedulaConTelefono, '12345', 1, 'x'], /tickets_telefono_check/)
-    await debeFallar(insertar, [cedulaConTelefono, '0991234567', 1, '  '], /tickets_descripcion_check/)
+    await debeFallar(
+      insertar,
+      [cedulaConTelefono, '0991234567', 1, '  '],
+      /tickets_descripcion_check/
+    )
     await debeFallar(insertar, [cedulaConTelefono, '0991234567', 999, 'x'], /categoria_id/)
   })
 
   it('guarda el teléfono en el escalafón solo si no tenía uno válido', async () => {
-    const antes = await uno<{ telefono: string }>('SELECT telefono FROM personal WHERE cedula = $1', [
-      cedulaConTelefono
-    ])
+    const antes = await uno<{ telefono: string }>(
+      'SELECT telefono FROM personal WHERE cedula = $1',
+      [cedulaConTelefono]
+    )
     await nuevoTicket(cedulaSinTelefono)
     await nuevoTicket(cedulaConTelefono)
     const sinTelefono = await uno<{ telefono: string }>(
@@ -143,7 +153,11 @@ describe('migraciones', () => {
 
   it('solo permite los pasos acordados y exige sus datos', async () => {
     const id = await nuevoTicket()
-    await debeFallar('UPDATE tickets SET estado_id = 3 WHERE id = $1', [id], /No se puede pasar de PENDIENTE a EN ESPERA/)
+    await debeFallar(
+      'UPDATE tickets SET estado_id = 3 WHERE id = $1',
+      [id],
+      /No se puede pasar de PENDIENTE a EN ESPERA/
+    )
     await debeFallar('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id], /tecnico_obligatorio/)
     await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
     await debeFallar('UPDATE tickets SET estado_id = 3 WHERE id = $1', [id], /espera_con_motivo/)
@@ -169,9 +183,20 @@ describe('migraciones', () => {
 
   it('un ticket SOLUCIONADO o ANULADO ya no cambia', async () => {
     const id = await nuevoTicket()
-    await db.query(`UPDATE tickets SET estado_id = 6, motivo_anulacion = 'Duplicado' WHERE id = $1`, [id])
-    await debeFallar(`UPDATE tickets SET descripcion = 'otra' WHERE id = $1`, [id], /ya está cerrado \(ANULADO\)/)
-    await debeFallar('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico], /No se puede pasar/)
+    await db.query(
+      `UPDATE tickets SET estado_id = 6, motivo_anulacion = 'Duplicado' WHERE id = $1`,
+      [id]
+    )
+    await debeFallar(
+      `UPDATE tickets SET descripcion = 'otra' WHERE id = $1`,
+      [id],
+      /ya está cerrado \(ANULADO\)/
+    )
+    await debeFallar(
+      'UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1',
+      [id, tecnico],
+      /No se puede pasar/
+    )
   })
 
   it('dar de baja exige motivo', async () => {
@@ -181,15 +206,29 @@ describe('migraciones', () => {
 
   it('no deja cambiar la cédula ni la PC de registro', async () => {
     const id = await nuevoTicket()
-    await debeFallar('UPDATE tickets SET cedula = $2 WHERE id = $1', [id, cedulaSinTelefono], /No se puede cambiar/)
-    await debeFallar(`UPDATE tickets SET pc_registro = 'OTRA' WHERE id = $1`, [id], /No se puede cambiar/)
+    await debeFallar(
+      'UPDATE tickets SET cedula = $2 WHERE id = $1',
+      [id, cedulaSinTelefono],
+      /No se puede cambiar/
+    )
+    await debeFallar(
+      `UPDATE tickets SET pc_registro = 'OTRA' WHERE id = $1`,
+      [id],
+      /No se puede cambiar/
+    )
   })
 
   it('espera → archivado al vencer el plazo → equipo devuelto → reabrir', async () => {
     const id = await nuevoTicket()
-    await db.query(`UPDATE tickets SET equipo_tipo = 'Laptop', equipo_recibido_en = now() WHERE id = $1`, [id])
+    await db.query(
+      `UPDATE tickets SET equipo_tipo = 'Laptop', equipo_recibido_en = now() WHERE id = $1`,
+      [id]
+    )
     await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
-    await db.query(`UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta disco duro' WHERE id = $1`, [id])
+    await db.query(
+      `UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta disco duro' WHERE id = $1`,
+      [id]
+    )
 
     // Antes del plazo no se puede archivar
     await debeFallar(
@@ -213,16 +252,32 @@ describe('migraciones', () => {
     )
     expect(fechas.igual).toBe(true)
 
-    await db.query('UPDATE tickets SET equipo_devuelto_en = now() WHERE id = $1', [id])
+    // 008: sin motivo no se puede marcar devuelto; con motivo, queda en el historial
+    for (const motivo of [null, '   ']) {
+      await debeFallar(
+        'UPDATE tickets SET equipo_devuelto_en = now(), motivo_devolucion = $2 WHERE id = $1',
+        [id, motivo],
+        /motivo_devolucion_obligatorio/
+      )
+    }
+    await db.query(
+      `UPDATE tickets SET equipo_devuelto_en = now(), motivo_devolucion = 'No tiene solución'
+       WHERE id = $1`,
+      [id]
+    )
     const devuelto = await uno<{ nota: string }>(
       `SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`,
       [id]
     )
-    expect(devuelto.nota).toBe('Equipo devuelto')
+    expect(devuelto.nota).toBe('Equipo devuelto: No tiene solución')
 
     // Llegó el repuesto: se reabre con el mismo número y el equipo se vuelve a recibir
     await db.query('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id])
-    const reabierto = await uno<{ estado_id: number; recibido: string | null; devuelto: string | null }>(
+    const reabierto = await uno<{
+      estado_id: number
+      recibido: string | null
+      devuelto: string | null
+    }>(
       `SELECT estado_id, equipo_recibido_en AS recibido, equipo_devuelto_en AS devuelto
        FROM tickets WHERE id = $1`,
       [id]
@@ -246,7 +301,10 @@ describe('migraciones', () => {
 
     it('sin equipo en TICs no hay plazo: no se archiva', async () => {
       const id = await nuevoTicket()
-      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
       await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
       expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 0 })
       expect(await estado(id)).toBe(2)
@@ -268,13 +326,95 @@ describe('migraciones', () => {
         'SELECT equipo_recibido_en::text AS r FROM tickets WHERE id = $1',
         [id]
       )
-      await db.query(`UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta repuesto' WHERE id = $1`, [id])
+      await db.query(
+        `UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta repuesto' WHERE id = $1`,
+        [id]
+      )
       await db.query('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id])
       const despues = await uno<{ r: string }>(
         'SELECT equipo_recibido_en::text AS r FROM tickets WHERE id = $1',
         [id]
       )
       expect(despues.r).toBe(antes.r)
+    })
+  })
+
+  describe('007: imágenes en la base', () => {
+    const guardar = 'INSERT INTO imagenes (clave, descripcion, tipo, datos) VALUES ($1, $2, $3, $4)'
+
+    it('guarda el sello y el icono reales con su huella SHA-256', async () => {
+      const sello = readFileSync(join(raiz, 'db', 'imagenes', 'sello_fae.svg'))
+      const icono = readFileSync(join(raiz, 'db', 'imagenes', 'icono_app.png'))
+      await db.query(guardar, ['sello_prueba', 'Sello', 'image/svg+xml', sello])
+      await db.query(guardar, ['icono_prueba', 'Icono', 'image/png', icono])
+      const fila = await uno<{ tamano: number; sha256: string }>(
+        `SELECT tamano, sha256 FROM imagenes WHERE clave = 'icono_prueba'`
+      )
+      expect(fila.tamano).toBe(icono.length)
+      expect(fila.sha256).toMatch(/^[0-9a-f]{64}$/)
+    })
+
+    it('rechaza un archivo que dice ser PNG y no lo es', async () => {
+      await debeFallar(
+        guardar,
+        ['falso', 'Falso', 'image/png', Buffer.from('no soy un png')],
+        /no es un PNG válido/
+      )
+    })
+
+    it('rechaza un SVG con código', async () => {
+      for (const svg of [
+        '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://x.com/a.png"/></svg>'
+      ]) {
+        await debeFallar(
+          guardar,
+          ['malo', 'Malo', 'image/svg+xml', Buffer.from(svg)],
+          /trae código/
+        )
+      }
+    })
+  })
+
+  describe('006: el equipo se recibe en Altas', () => {
+    it('al registrar con el equipo en TICs empieza el plazo y queda en el historial', async () => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true)`,
+        [n, cedulaConTelefono]
+      )
+      const fila = await uno<{ recibido: boolean; nota: string }>(
+        `SELECT t.equipo_recibido_en IS NOT NULL AS recibido, h.nota
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id WHERE t.id = $1`,
+        [n]
+      )
+      expect(fila).toEqual({ recibido: true, nota: 'Alta del ticket con el equipo en TICs' })
+    })
+
+    it('si nadie lo tomó y se cumple el plazo, se archiva igual (sin técnico)', async () => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1', true)`,
+        [n, cedulaConTelefono]
+      )
+      await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
+      await uno('SELECT archivar_vencidos()')
+      expect(await estado(n)).toBe(4)
+      await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
+    })
+
+    it('registrar sin indicar el equipo sigue funcionando (sin plazo)', async () => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave de correo', 'PC-1')`,
+        [n, cedulaConTelefono]
+      )
+      const fila = await uno<{ recibido: boolean }>(
+        'SELECT equipo_recibido_en IS NOT NULL AS recibido FROM tickets WHERE id = $1',
+        [n]
+      )
+      expect(fila.recibido).toBe(false)
     })
   })
 
@@ -290,22 +430,33 @@ describe('migraciones', () => {
   it('una corrección de datos queda en el historial con el antes y el después', async () => {
     const id = await nuevoTicket()
     await db.query(`UPDATE tickets SET descripcion = 'No enciende la pantalla' WHERE id = $1`, [id])
-    const fila = await uno<{ nota: string; cambios: Record<string, { antes: string; despues: string }> }>(
-      `SELECT nota, cambios FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`,
-      [id]
-    )
+    const fila = await uno<{
+      nota: string
+      cambios: Record<string, { antes: string; despues: string }>
+    }>(`SELECT nota, cambios FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`, [
+      id
+    ])
     expect(fila.nota).toBe('Corrección de datos')
-    expect(fila.cambios.descripcion).toEqual({ antes: 'No enciende', despues: 'No enciende la pantalla' })
+    expect(fila.cambios.descripcion).toEqual({
+      antes: 'No enciende',
+      despues: 'No enciende la pantalla'
+    })
   })
 
   it('el usuario de la app no puede borrar, ni escribir el historial, ni ver datos de más', async () => {
     const id = await nuevoTicket()
     await db.query(`GRANT USAGE ON SCHEMA verif_migraciones TO helpdesk_app`)
     await db.query(`GRANT SELECT, INSERT, UPDATE ON tickets TO helpdesk_app`)
-    await db.query(`GRANT SELECT ON ticket_historial, estados, transiciones, configuracion, categorias, tecnicos TO helpdesk_app`)
+    await db.query(
+      `GRANT SELECT ON ticket_historial, estados, transiciones, configuracion, categorias, tecnicos TO helpdesk_app`
+    )
     await db.query('SAVEPOINT rol')
     await db.query('SET LOCAL ROLE helpdesk_app')
-    await debeFallar('DELETE FROM tickets WHERE id = $1', [id], /permiso denegado|permission denied/)
+    await debeFallar(
+      'DELETE FROM tickets WHERE id = $1',
+      [id],
+      /permiso denegado|permission denied/
+    )
     await debeFallar(
       `INSERT INTO ticket_historial (ticket_id, estado_nuevo) VALUES ($1, 5)`,
       [id],
@@ -322,10 +473,10 @@ describe('migraciones', () => {
       (await uno<{ n: number }>('SELECT reservar_numero_ticket($1) AS n', [pc])).n
 
     const registrar = (numero: number): Promise<{ numero: number; creado: Date }> =>
-      uno(
-        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1')`,
-        [numero, cedulaConTelefono]
-      )
+      uno(`SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1')`, [
+        numero,
+        cedulaConTelefono
+      ])
 
     it('dos PCs que generan a la vez reciben números distintos y seguidos', async () => {
       const a = await reservar('PC-1')
@@ -397,7 +548,9 @@ describe('migraciones', () => {
 
     it('guarda en mayúsculas y sin espacios de más', async () => {
       const id = await agregar('  juan   pérez  ')
-      const fila = await uno<{ nombres: string }>('SELECT nombres FROM tecnicos WHERE id = $1', [id])
+      const fila = await uno<{ nombres: string }>('SELECT nombres FROM tecnicos WHERE id = $1', [
+        id
+      ])
       expect(fila.nombres).toBe('JUAN PÉREZ')
     })
 

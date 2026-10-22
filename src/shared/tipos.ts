@@ -70,6 +70,16 @@ export interface EventoHistorial {
   pc: string | null
 }
 
+// Aviso de la campana del HelpDesk: por ahora, solo equipos que hay que devolver.
+// Se quita solo al marcar "Equipo devuelto".
+export interface AvisoCampana {
+  ticketId: number
+  solicitante: string
+  descripcion: string
+  // Cuándo se archivó (se cumplió el plazo)
+  fecha: string
+}
+
 // Datos para solucionar: el técnico es obligatorio si el ticket todavía estaba PENDIENTE
 export interface DatosSolucion {
   tecnicoId: number | null

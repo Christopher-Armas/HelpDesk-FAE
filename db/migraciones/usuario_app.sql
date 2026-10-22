@@ -30,8 +30,11 @@ REVOKE INSERT ON tickets FROM helpdesk_app;
 -- Historial y reservas: solo lectura (los escribe la base)
 GRANT SELECT ON ticket_historial, ticket_reservas TO helpdesk_app;
 
+-- Imágenes de la app (007): solo lectura. Se cargan como postgres con db/imagenes/cargar_imagenes.mjs
+GRANT SELECT ON imagenes TO helpdesk_app;
+
 GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
-  reservar_numero_ticket(TEXT), registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT),
+  reservar_numero_ticket(TEXT), registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN),
   agregar_tecnico(TEXT) TO helpdesk_app;
 
 COMMIT;

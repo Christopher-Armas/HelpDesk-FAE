@@ -1,14 +1,17 @@
 import dayjs from 'dayjs'
 import { ESTADOS, type TicketAtencion } from '../../../shared/tipos'
 
-// Plazo del equipo en TICs (migración 005): cuenta desde que se recibió el equipo, en EN PROCESO
-// y en EN ESPERA. Verde, amarillo y rojo al acercarse al plazo. null si no hay equipo en TICs.
+// Plazo del equipo en TICs (migraciones 005 y 006): cuenta desde que se recibió el equipo, en
+// PENDIENTE, EN PROCESO y EN ESPERA. Verde, amarillo y rojo al acercarse al plazo.
+// null si no hay equipo en TICs.
 export function semaforo(
   ticket: TicketAtencion,
   diasEspera: number
 ): { dias: number; color: 'green' | 'gold' | 'red' } | null {
-  const enProceso = ticket.estadoId === ESTADOS.EN_PROCESO || ticket.estadoId === ESTADOS.EN_ESPERA
-  if (!enProceso || !ticket.equipoRecibidoEn) return null
+  const abierto = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]).includes(
+    ticket.estadoId
+  )
+  if (!abierto || !ticket.equipoRecibidoEn) return null
   const dias = dayjs().diff(dayjs(ticket.equipoRecibidoEn), 'day')
   const faltan = diasEspera - dias
   return { dias, color: faltan > 2 ? 'green' : faltan > 0 ? 'gold' : 'red' }

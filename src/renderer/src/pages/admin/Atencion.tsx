@@ -5,8 +5,8 @@ import PanelTicket from '../../components/PanelTicket'
 import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket, semaforo } from '../../utils/formato'
 
-// Cada cuánto se revisan los tickets en espera vencidos, además de al abrir la pantalla
-const REVISAR_VENCIDOS_MS = 2 * 60 * 1000
+// Cada cuánto se recarga la lista, además de con cada aviso de cambio
+const RECARGAR_MS = 2 * 60 * 1000
 
 // "Todos": todos los tickets abiertos con su estado. Los cerrados (solucionados o dados de baja)
 // no están aquí: se ven en Consulta.
@@ -22,13 +22,18 @@ const pestanas: { key: string; titulo: string; estado: number | null }[] = [
 // Mismo estilo que Modificación (pantalla de Rosa): lista en una tarjeta con "Atender" en cada fila,
 // y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 // La lista se actualiza sola cuando cualquier PC registra o cambia un ticket.
-function Atencion(): React.JSX.Element {
+interface Props {
+  // Ticket que se abre directo (al hacer clic en un aviso de la campana)
+  ticketInicial?: number
+}
+
+function Atencion({ ticketInicial }: Props): React.JSX.Element {
   // Los mensajes viven aquí para que se vean aunque la orden se cierre (por ejemplo, al solucionar)
   const [aviso, contextoAviso] = message.useMessage()
   const [bandeja, setBandeja] = useState<BandejaAtencion | null>(null)
   const [error, setError] = useState('')
   const [pestana, setPestana] = useState<string>('todos')
-  const [seleccionado, setSeleccionado] = useState<number | null>(null)
+  const [seleccionado, setSeleccionado] = useState<number | null>(ticketInicial ?? null)
 
   const cargar = useCallback(async (): Promise<void> => {
     try {
@@ -39,16 +44,12 @@ function Atencion(): React.JSX.Element {
     }
   }, [])
 
-  // Al abrir: archiva los vencidos y carga. Después, cada 2 minutos y con cada aviso de cambio.
+  // Al abrir carga la lista. Después, con cada aviso de cambio y cada 2 minutos (para que los días
+  // del plazo se actualicen). El archivado de los vencidos lo hace el proceso principal (automatico.ts).
   useEffect(() => {
-    const revisar = (): void => {
-      window.api
-        .archivarVencidos()
-        .catch(() => 0)
-        .then(cargar)
-    }
-    revisar()
-    const intervalo = setInterval(revisar, REVISAR_VENCIDOS_MS)
+    // La primera carga va en una promesa: React no quiere cambios de estado directos en el efecto
+    Promise.resolve().then(cargar)
+    const intervalo = setInterval(cargar, RECARGAR_MS)
     const dejarDeEscuchar = window.api.alCambiarTickets(() => {
       cargar()
     })
@@ -122,7 +123,7 @@ function Atencion(): React.JSX.Element {
 
   const columnasPorPestana: Record<string, ColumnsType<TicketAtencion>> = {
     todos: [...columnasBase, columnaEstado, columnaTecnico],
-    pendientes: columnasBase,
+    pendientes: [...columnasBase, columnaPlazo],
     proceso: [...columnasBase, columnaTecnico, columnaPlazo],
     espera: [
       ...columnasBase,

@@ -1,11 +1,13 @@
-import { app, shell, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, dialog, ipcMain, nativeImage } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcTickets } from './ipc/tickets'
 import { registrarIpcAtencion } from './ipc/atencion'
+import { obtenerImagen } from './datos/imagenes'
 import { escucharAvisos } from './avisos'
+import { iniciarTareasAutomaticas } from './automatico'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla)
 let ticketEnCurso: number | null = null
@@ -23,7 +25,9 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    // Sello de la FAE. Este es el de respaldo (viene dentro de la app); al abrir se cambia por el
+    // de la base, que es el que se mantiene (migración 007)
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
@@ -34,6 +38,14 @@ function createWindow(): void {
     mainWindow.maximize()
     mainWindow.show()
   })
+
+  // Icono de la ventana y la barra de tareas desde la base. Si no se puede leer, queda el de respaldo.
+  obtenerImagen('icono_app')
+    .then((imagen) => {
+      const icono = imagen && nativeImage.createFromBuffer(imagen.datos)
+      if (icono && !icono.isEmpty() && !mainWindow.isDestroyed()) mainWindow.setIcon(icono)
+    })
+    .catch(() => {})
 
   // Si queda un ticket generado sin registrar, pregunta antes de cerrar
   mainWindow.on('close', (evento) => {
@@ -69,8 +81,8 @@ function createWindow(): void {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
-  // Set app user model id for windows
-  electronApp.setAppUserModelId('com.electron')
+  // Identificador de la app en Windows (el mismo appId de electron-builder.yml)
+  electronApp.setAppUserModelId('ec.fae.helpdesk')
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
@@ -84,10 +96,13 @@ app.whenReady().then(() => {
   registrarIpcTickets()
   registrarIpcAtencion()
 
-  // Avisos en tiempo real: la lista de Atención se actualiza sola
+  createWindow()
+
+  // Avisos en tiempo real: Atención y la campana se actualizan solas
   escucharAvisos()
 
-  createWindow()
+  // El sistema archiva solo los tickets vencidos (al abrir y cada 2 minutos)
+  iniciarTareasAutomaticas()
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the

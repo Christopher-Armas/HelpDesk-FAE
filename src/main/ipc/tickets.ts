@@ -19,7 +19,8 @@ export function registrarIpcTickets(): void {
       numero: unknown,
       cedula: unknown,
       telefono: unknown,
-      descripcion: unknown
+      descripcion: unknown,
+      equipoEnTics: unknown
     ): Promise<TicketRegistrado> => {
       const numeroTicket = Number(numero)
       const textoCedula = String(cedula ?? '').trim()
@@ -34,7 +35,14 @@ export function registrarIpcTickets(): void {
       if (!telefonoValido(textoTelefono)) throw new Error('El teléfono no es válido.')
       if (!texto) throw new Error('La descripción no puede estar vacía.')
 
-      return guardarTicket(numeroTicket, textoCedula, textoTelefono, texto, hostname())
+      return guardarTicket(
+        numeroTicket,
+        textoCedula,
+        textoTelefono,
+        texto,
+        hostname(),
+        equipoEnTics === true
+      )
     }
   )
 }

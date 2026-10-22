@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type {
+  AvisoCampana,
   BandejaAtencion,
   Categoria,
   DatosSolucion,
@@ -20,9 +21,10 @@ const api = {
     numero: number,
     cedula: string,
     telefono: string,
-    descripcion: string
+    descripcion: string,
+    equipoEnTics: boolean
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion),
+    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipoEnTics),
 
   // Atención de incidencias
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),
@@ -32,8 +34,8 @@ const api = {
   agregarTecnico: (nombres: string): Promise<number> =>
     ipcRenderer.invoke('tecnicos:agregar', nombres),
   archivarVencidos: (): Promise<number> => ipcRenderer.invoke('atencion:archivar'),
-  tomarTicket: (id: number, tecnicoId: number, equipoEnTics: boolean): Promise<void> =>
-    ipcRenderer.invoke('atencion:tomar', id, tecnicoId, equipoEnTics),
+  tomarTicket: (id: number, tecnicoId: number): Promise<void> =>
+    ipcRenderer.invoke('atencion:tomar', id, tecnicoId),
   recibirEquipo: (id: number): Promise<void> => ipcRenderer.invoke('atencion:recibir', id),
   solucionarTicket: (id: number, datos: DatosSolucion): Promise<void> =>
     ipcRenderer.invoke('atencion:solucionar', id, datos),
@@ -41,7 +43,8 @@ const api = {
     ipcRenderer.invoke('atencion:espera', id, motivo),
   retomarTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:retomar', id),
   reabrirTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:reabrir', id),
-  equipoDevuelto: (id: number): Promise<void> => ipcRenderer.invoke('atencion:devuelto', id),
+  equipoDevuelto: (id: number, motivo: string): Promise<void> =>
+    ipcRenderer.invoke('atencion:devuelto', id, motivo),
 
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
   avisarTicketEnCurso: (numero: number | null): void => ipcRenderer.send('altas:en-curso', numero),
@@ -51,7 +54,10 @@ const api = {
     const oyente = (): void => funcion()
     ipcRenderer.on('tickets:cambio', oyente)
     return () => ipcRenderer.removeListener('tickets:cambio', oyente)
-  }
+  },
+
+  // Avisos de la campana del HelpDesk
+  listarAvisos: (): Promise<AvisoCampana[]> => ipcRenderer.invoke('avisos:listar')
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

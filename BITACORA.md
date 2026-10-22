@@ -85,7 +85,8 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    - Atención de incidencias.
    - Técnico con búsqueda.
    - Modificación de Rosa.
-   - Migraciones 002, 003, 004 y 005.
+   - Migraciones 002 a 006.
+   - Campana de avisos dentro del HelpDesk.
 2. `npm install`. No hay librerías nuevas, pero conviene correrlo.
 3. **Base de casa**, como postgres y en este orden (la 001 ya está aplicada):
    ```
@@ -93,13 +94,18 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/003_reservar_numero.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/004_agregar_tecnico.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/005_plazo_desde_recepcion.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/006_plazo_desde_altas_y_avisos.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/007_imagenes.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/008_motivo_devolucion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
+   node db/imagenes/cargar_imagenes.mjs
    ```
    `helpdesk_app` ya existe en casa, así que conserva su clave. La `clave='x'` no se usa.
+   El último comando carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo y el menú sale sin sello.
 4. Comprobar:
    - `npm test`: 10 de 10.
-   - `npm run test:db`: **25 de 25**.
+   - `npm run test:db`: **31 de 31**.
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -109,7 +115,7 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
 **Lo que se hizo el 16 en la oficina** (detalle en el Historial):
 - Diagrama de la base actualizado.
 - Categoría al solucionar (002).
-- Personas externas y actualización del escalafón (decisión fija; será la 004).
+- Personas externas y actualización del escalafón (decisión fija; será la migración 008).
 - Altas en 2 pasos con número reservado (003).
 - Confirmar antes de generar y sin marcha atrás.
 - Sin la casilla "Revisé…".
@@ -265,8 +271,8 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
 | **Atención de incidencias** (antes "Incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
-| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se busca por la cédula del solicitante (decisión de Rosa, 2026-10-16). Nada más se modifica. **No cambia el estado.** El cambio queda en el historial |
-| **Bajas** | Los tickets **dados de baja**: botón "Dar de baja" (= anular con motivo, sin borrar; queda ANULADO) + lista de los dados de baja con número, fecha, persona, motivo y quién lo hizo. "Anular" sale de Atención y pasa aquí. ⏳ Confirmar con el ingeniero si solo son los anulados (recomendado) o también los archivados por tiempo |
+| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se busca por la cédula del solicitante (decisión de Rosa, 2026-10-16). Nada más se modifica. El cambio queda en el historial. **Pedido del ingeniero (2026-10-19): en Modificación también se debe poder reactivar un ticket.** ⏳ Falta definir con Rosa desde qué estados (¿archivado, solucionado?) |
+| **Bajas** | **Pedido del ingeniero (2026-10-19):** en Bajas se imprimen **solo los equipos que se dañaron**, es decir, los que **nunca tendrán solución** y por eso se dan de baja. ⏳ Falta diseñarla: cómo se marca un equipo "sin solución" (por ejemplo, desde el motivo de devolución, migración 008) y qué datos lleva la hoja impresa |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
 | **Reportes** | Excel y PDF (semana 6) |
 | **Administración** | Técnicos, categorías, días de espera, respaldos y usuarios. **Fase 2, solo con luz verde del ingeniero.** En la Fase 1 queda en gris |
@@ -354,7 +360,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Configuración incluida + búsqueda automática, como en la prueba 2.
 
 **Preguntar al ingeniero en la demo:**
-- **Bajas:** van los tickets dados de baja. ¿Son solo los anulados (por error o duplicado), o también los archivados por tiempo? Se recomienda solo los anulados, porque los archivados se pueden reabrir.
+- ~~**Bajas:** ¿solo anulados o también archivados?~~ Respondido el 2026-10-19: en Bajas van los equipos dañados que nunca tendrán solución (ver la tabla de pantallas).
 - ¿Qué PC será el servidor? ¿Podemos usar uno de TICs siempre encendido?
 - ¿Menú lateral o botones grandes como su sistema?
 - ¿Le parece bien el semáforo de EN ESPERA?
@@ -364,7 +370,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
-- [ ] **Migración 005** (antes 003, luego 004): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 009** (antes 003, 004, 005, 007 y 008; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -374,8 +380,9 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [x] **PC de Rosa:** `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `004_agregar_tecnico.sql` aplicadas (2026-10-16).
 - [ ] **PC de Rosa:** correr `usuario_app.sql` (falta elegir la clave de `helpdesk_app`). Sin ese usuario, `npm run test:db` da 12 de 22: la primera prueba que lo necesita aborta la transacción y arrastra a las demás.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
-- [ ] **PC de casa (Cris):** correr `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql`, `004_agregar_tecnico.sql`, `005_plazo_desde_recepcion.sql` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 25).
-- [ ] **PC de Rosa:** correr también `005_plazo_desde_recepcion.sql` (ya tiene de la 001 a la 004).
+- [ ] **PC de casa (Cris):** correr las migraciones `002` a `006` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 28).
+- [ ] **PC de Rosa:** correr también `005_plazo_desde_recepcion.sql`, `006_plazo_desde_altas_y_avisos.sql` y `007_imagenes.sql` (ya tiene de la 001 a la 004), luego `usuario_app.sql` y `node db/imagenes/cargar_imagenes.mjs`.
+- [x] Migración 006 (equipo en Altas, archivado de pendientes y avisos) aplicada en la PC de la oficina (2026-10-19).
 - [x] Migración 005 (plazo desde que se recibe el equipo) aplicada en la PC de la oficina (2026-10-19).
 - [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
 - [ ] Cambiar la conexión de la app de `postgres` a `helpdesk_app`.
@@ -424,6 +431,76 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 ---
 
 ## Historial
+
+### 2026-10-19 - Pedidos del ingeniero y motivo de devolución (PC de la oficina)
+- **El ingeniero pidió:**
+  1. **Modificación:** que se pueda **reactivar** un ticket. Pendiente, pantalla de Rosa.
+  2. **Bajas:** imprimir **solo los equipos dañados que nunca tendrán solución** y por eso se dan de baja. Pendiente de diseñar.
+  3. **Al devolver el equipo** (después del archivado), **anotar el motivo**. **Hecho.**
+- Migración `db/migraciones/008_motivo_devolucion.sql`: columna `tickets.motivo_devolucion`, restricción `motivo_devolucion_obligatorio` (no se marca devuelto sin motivo) y la nota del historial queda "Equipo devuelto: <motivo>". Los 2 equipos de prueba ya devueltos quedaron con "Sin motivo: devuelto antes de la migración 008". Aplicada en la oficina.
+- App: "Equipo devuelto" abre una ventana con "¿Por qué se devuelve el equipo?" (obligatorio).
+- Pruebas: 31 de 31 (la prueba de la 005 ahora también comprueba que sin motivo falla).
+- Las personas externas pasan a ser la **migración 009**.
+
+### 2026-10-19 - Sello de la FAE como logo, guardado en la base (PC de la oficina)
+- **Pedido del usuario:** usar el sello de la FAE (`Seal_of_the_Ecuadorian_Air_Force.svg`, de Descargas) como logo de la app, y que las imágenes que se usen estén **en la base, en binario**. No cifradas, pero seguras.
+- Migración `db/migraciones/007_imagenes.sql`: tabla `imagenes` (`clave`, `descripcion`, `tipo`, `datos BYTEA`, `tamano` y `sha256` calculados solos, `actualizado_en`).
+  - **Seguridad:**
+    - Trigger `imagenes_validar`: un PNG debe empezar con la firma real de PNG; un SVG debe ser texto con `<svg` y **no puede traer** `<script>`, `<foreignObject>`, `javascript:`, eventos (`onload=`…) ni enlaces externos.
+    - Máximo 2 MB por imagen.
+    - Huella **SHA-256** guardada; la app la vuelve a calcular al leer y, si no coincide, no usa la imagen.
+    - `helpdesk_app` solo puede **leer** (`usuario_app.sql`). Se cargan como postgres.
+    - La app solo pide las claves de una lista (`sello_fae`, `icono_app`).
+  - Imágenes cargadas: `sello_fae` (el SVG original, 302 585 bytes) e `icono_app` (PNG 256 x 256 sacado del SVG).
+- `db/imagenes/`: los archivos originales y `cargar_imagenes.mjs`, que los sube o actualiza (`node db/imagenes/cargar_imagenes.mjs`). Para cambiar una imagen: reemplazar el archivo y volver a correr el script.
+- App:
+  - **Por ahora el sello solo se usa como icono de Windows** (decisión del usuario). Se probó también encima de "HelpDesk TI" en el menú lateral, pero estaba de más y se quitó.
+  - Icono de la ventana y la barra de tareas: el de la base (`src/main/datos/imagenes.ts`). Si la base no responde, usa el de respaldo `resources/icon.png` (el mismo sello).
+  - `sello_fae` (el SVG original) queda guardado en la base para cuando se necesite.
+  - Instalador: `build/icon.ico` y `build/icon.png` con el sello (el `.exe` necesita su icono en archivo, no puede leerlo de la base).
+  - Los PNG e ICO se generaron desde el SVG con el mismo Electron del proyecto (dibujado en un canvas, centrado en un cuadrado transparente).
+- Aplicada en la PC de la oficina con `usuario_app.sql` y las imágenes cargadas.
+- Pruebas: `npm run test:db` **31 de 31**. Las 3 nuevas comprueban que se guardan el sello y el icono reales con su huella, que se rechaza un archivo falso que dice ser PNG y que se rechaza un SVG con código.
+- Las personas externas pasan a ser la **migración 008**.
+
+### 2026-10-19 - Equipo recibido en Altas, todo automático y campana de avisos (PC de la oficina)
+- **Idea del usuario:** aunque un arreglo sea rápido, puede haber otros equipos antes en la fila. El sistema debe hacer casi todo solo para que el técnico haga lo mínimo, y avisar cuando pasen los 7 días.
+- **Decisiones (las 3 recomendadas):**
+  1. **El equipo se recibe en Altas.** Quien registra marca "La persona deja el equipo en TICs" y el plazo empieza ahí. Se quitó la casilla al Tomar. "Recibir equipo" queda para cuando lo traen después (también en PENDIENTE).
+  2. **Si nadie lo tomó** y se cumple el plazo, también se archiva para devolver el equipo.
+  3. **Avisos.** Primero se hicieron como notificaciones de Windows, pero no se veían: en modo desarrollo Windows las descartaba. El usuario aclaró que **no deben ser de Windows, sino dentro del HelpDesk: una campana** que, al hacerle clic, muestre los avisos. Se quitaron las de Windows.
+- **Campana de avisos** (`components/CampanaAvisos.tsx`), arriba a la derecha:
+  - **Por ahora avisa solo una cosa: los equipos que hay que devolver** (se cumplió el plazo y se archivó). Decisión del usuario.
+    - Primero también avisaba "quedan X días" y "sin tomar"; se quitaron.
+  - Sin avisos: **campana gris** y sin número. Con avisos: **campana amarilla** (rellena) y **el número en rojo**.
+  - Cada aviso se quita solo al marcar "Equipo devuelto": no hay que marcar nada como leído.
+  - Clic en un aviso ("Devolver equipo · Ticket N.º 007 · hay que devolver el equipo a …"): abre ese ticket en Atención.
+  - Se actualiza con cada cambio en los tickets (en tiempo real) y cada 2 minutos.
+  - Datos: `listarAvisos()` en `datos/atencion.ts` (archivados con el equipo en TICs y sin devolver). IPC `avisos:listar`. Tipo `AvisoCampana` en `shared/tipos.ts`.
+  - Para verla con avisos, se hizo vencer el plazo de los tickets de prueba **007 y 009**: `dias_espera` a 0, `archivar_vencidos()` y de nuevo a 7, todo en una transacción. Quedaron ARCHIVADOS con el equipo por devolver.
+- Migración `db/migraciones/006_plazo_desde_altas_y_avisos.sql`:
+  - Transición PENDIENTE → ARCHIVADO.
+  - `tecnico_obligatorio` ya no aplica a ARCHIVADO (un pendiente se archiva sin técnico).
+  - `registrar_ticket(…, p_equipo_en_tics)`.
+  - `archivar_vencidos()` también archiva PENDIENTE.
+  - `tickets_despues`:
+    - Nota "Alta del ticket con el equipo en TICs" y nota "Equipo recibido en TICs".
+    - El aviso `pg_notify` ahora lleva `estado_anterior`. Se pensó para las notificaciones de Windows; queda disponible.
+- `usuario_app.sql`: permiso sobre `registrar_ticket` con la firma nueva (6 parámetros).
+- Pruebas: `npm run test:db` 28 de 28. Las 3 nuevas comprueban:
+  - Registrar con equipo empieza el plazo y queda en el historial.
+  - Un pendiente sin técnico se archiva al vencer.
+  - Registrar sin indicar el equipo sigue funcionando.
+- Aplicada en la PC de la oficina, junto con `usuario_app.sql`.
+- App:
+  - `src/main/automatico.ts` (nuevo): **el archivado de los vencidos pasó al proceso principal** (al abrir la app y cada 2 minutos), así ya no depende de que la pantalla Atención esté abierta.
+  - Identificador de Windows de la app `ec.fae.helpdesk`, el mismo `appId` en `electron-builder.yml` (antes `com.electron.app`).
+  - Clic en un aviso: `App.tsx` navega a Atención con `ticketInicial`.
+  - Altas: casilla "La persona deja el equipo en TICs" en el paso 2, también incluida en la confirmación.
+  - Atención: columna Plazo también en Pendientes. Se recarga cada 2 minutos para que los días se actualicen.
+  - Atención: "Tomar" solo pide el técnico.
+- Pruebas en vivo: se registraron desde la base los tickets **009** y **010** como si fueran de "OTRA-PC-PRUEBA" ("PRUEBA DE NOTIFICACION…"). Son de prueba y aparecen en la campana como "Sin tomar".
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
 
 ### 2026-10-19 - El plazo de 7 días corre desde que TICs recibe el equipo (PC de la oficina)
 - **Idea del usuario:** cuando TICs recibe el equipo y empieza a trabajarlo, hay 7 días para solucionarlo. Mientras está EN ESPERA por un repuesto, también está en proceso. Si a los 7 días no hay solución, pasa a la entrega del equipo (archivado y "Devolver equipo").

@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 import { pool } from '../db'
 import {
   ESTADOS,
+  type AvisoCampana,
   type BandejaAtencion,
   type DatosSolucion,
   type EventoHistorial,
@@ -76,6 +77,28 @@ export async function listarTecnicos(): Promise<Tecnico[]> {
   return rows
 }
 
+// ---------- Avisos de la campana ----------
+
+// Por ahora la campana avisa solo una cosa: los equipos que hay que devolver (archivados con el
+// equipo en TICs porque se cumplió el plazo). El aviso se quita solo al marcar "Equipo devuelto".
+// Del más antiguo al más nuevo.
+export async function listarAvisos(): Promise<AvisoCampana[]> {
+  const { rows } = await pool.query(
+    `SELECT t.id, g.nombre || ' ' || p.nombres AS solicitante, t.descripcion, t.archivado_en
+     FROM tickets t
+     JOIN personal p ON p.cedula = t.cedula
+     JOIN grados g ON g.id = p.grado_id
+     WHERE t.estado_id = 4 AND t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL
+     ORDER BY t.archivado_en`
+  )
+  return rows.map((f) => ({
+    ticketId: f.id,
+    solicitante: f.solicitante,
+    descripcion: f.descripcion,
+    fecha: f.archivado_en.toISOString()
+  }))
+}
+
 // Agrega un técnico (o devuelve el que ya existe con ese nombre) y devuelve su id (migración 004)
 export async function agregarTecnico(nombres: string): Promise<number> {
   const { rows } = await pool.query<{ id: number }>('SELECT agregar_tecnico($1) AS id', [nombres])
@@ -129,29 +152,17 @@ async function cambiar(
   })
 }
 
-// PENDIENTE → EN PROCESO. Si el equipo queda en TICs, empieza el plazo de 7 días (migración 005).
-export function tomar(
-  pc: string,
-  id: number,
-  tecnicoId: number,
-  equipoEnTics: boolean
-): Promise<void> {
-  return cambiar(
-    pc,
-    id,
-    [ESTADOS.PENDIENTE],
-    `estado_id = 2, tecnico_id = $3,
-     equipo_recibido_en = CASE WHEN $4::boolean THEN now() ELSE equipo_recibido_en END`,
-    [tecnicoId, equipoEnTics]
-  )
+// PENDIENTE → EN PROCESO. El equipo ya se marcó en Altas (migración 006): el técnico solo elige quién.
+export function tomar(pc: string, id: number, tecnicoId: number): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.PENDIENTE], 'estado_id = 2, tecnico_id = $3', [tecnicoId])
 }
 
-// El equipo llegó a TICs después de tomar el ticket: desde aquí corre el plazo de 7 días
+// El equipo llegó a TICs después de registrar el ticket: desde aquí corre el plazo de 7 días
 export function recibirEquipo(pc: string, id: number): Promise<void> {
   return cambiar(
     pc,
     id,
-    [ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA],
+    [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA],
     'equipo_recibido_en = coalesce(equipo_recibido_en, now())'
   )
 }
@@ -183,7 +194,13 @@ export function reabrir(pc: string, id: number): Promise<void> {
   return cambiar(pc, id, [ESTADOS.ARCHIVADO], 'estado_id = 2')
 }
 
-// Equipo devuelto a la persona: quita el aviso; el ticket sigue ARCHIVADO
-export function equipoDevuelto(pc: string, id: number): Promise<void> {
-  return cambiar(pc, id, [ESTADOS.ARCHIVADO], 'equipo_devuelto_en = now()')
+// Equipo devuelto a la persona, con el motivo (migración 008): quita el aviso; sigue ARCHIVADO
+export function equipoDevuelto(pc: string, id: number, motivo: string): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.ARCHIVADO],
+    'equipo_devuelto_en = now(), motivo_devolucion = $3',
+    [motivo]
+  )
 }

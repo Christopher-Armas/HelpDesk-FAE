@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   Button,
   Card,
-  Checkbox,
   Descriptions,
   Divider,
   Empty,
@@ -32,7 +31,7 @@ import {
 } from '../utils/formato'
 import SelectorTecnico from './SelectorTecnico'
 
-type Accion = 'tomar' | 'solucionar' | 'espera'
+type Accion = 'tomar' | 'solucionar' | 'espera' | 'devolver'
 
 interface Props {
   ticket: TicketAtencion
@@ -61,7 +60,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   const [falla, setFalla] = useState('')
   const [solucion, setSolucion] = useState('')
   const [motivo, setMotivo] = useState('')
-  const [equipoEnTics, setEquipoEnTics] = useState(false)
 
   // Lista fija de categorías (los técnicos los carga SelectorTecnico)
   useEffect(() => {
@@ -89,7 +87,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
     setFalla('')
     setSolucion('')
     setMotivo('')
-    setEquipoEnTics(false)
     setAccion(nueva)
   }
 
@@ -153,6 +150,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           Tomar
         </Button>
         <Button onClick={() => abrir('solucionar')}>Solucionar (arreglo rápido)</Button>
+        {botonRecibir}
       </>
     ),
     [ESTADOS.EN_PROCESO]: (
@@ -184,17 +182,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
     ),
     [ESTADOS.ARCHIVADO]: (
       <>
-        <Button
-          type="primary"
-          onClick={() =>
-            confirmar(
-              `¿Se devolvió el equipo del ticket N.º ${n}?`,
-              'Se quita el aviso. El ticket sigue ARCHIVADO y se puede reabrir si llega el repuesto.',
-              () => window.api.equipoDevuelto(ticket.id),
-              'Equipo devuelto'
-            )
-          }
-        >
+        <Button type="primary" onClick={() => abrir('devolver')}>
           Equipo devuelto
         </Button>
         <Button
@@ -315,11 +303,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         onCancel={() => setAccion(null)}
         onOk={() =>
           ejecutar(
-            () => window.api.tomarTicket(ticket.id, tecnicoId as number, equipoEnTics),
+            () => window.api.tomarTicket(ticket.id, tecnicoId as number),
             `Ticket N.º ${n} en proceso`
           )
         }
       >
+        {/* El equipo ya se marcó en Altas: aquí el técnico solo elige quién lo atiende */}
         <Form layout="vertical">
           <Form.Item label="Técnico que lo atiende" required>
             <SelectorTecnico
@@ -328,16 +317,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               alError={(m) => aviso.error(limpiarError(m))}
             />
           </Form.Item>
-          <Form.Item style={{ marginBottom: 8 }}>
-            <Checkbox checked={equipoEnTics} onChange={(e) => setEquipoEnTics(e.target.checked)}>
-              El equipo queda en TICs
-            </Checkbox>
-          </Form.Item>
-          <Typography.Text type="secondary">
-            {equipoEnTics
-              ? `Desde ahora corre el plazo de ${diasEspera} días para solucionarlo. Si no, el ticket se archiva solo y el equipo se devuelve.`
-              : 'Sin equipo en TICs no hay plazo. Si lo traen después, use "Recibir equipo".'}
-          </Typography.Text>
         </Form>
       </Modal>
 
@@ -427,6 +406,32 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
             {ticket.equipoRecibidoEn
               ? `El ticket sigue en proceso: el plazo de ${diasEspera} días sigue contando desde que se recibió el equipo. Si no se soluciona a tiempo, se archiva solo y aparece en "Equipos por devolver".`
               : 'Sin equipo en TICs no hay plazo.'}
+          </Typography.Text>
+        </Form>
+      </Modal>
+
+      {/* Equipo devuelto: el motivo es obligatorio (migración 008) y queda en el historial */}
+      <Modal
+        open={accion === 'devolver'}
+        title={`Devolver el equipo del ticket N.º ${n}`}
+        okText="Equipo devuelto"
+        cancelText="Volver"
+        okButtonProps={{ disabled: !motivo.trim(), loading: enviando }}
+        onCancel={() => setAccion(null)}
+        onOk={() => ejecutar(() => window.api.equipoDevuelto(ticket.id, motivo), 'Equipo devuelto')}
+      >
+        <Form layout="vertical">
+          <Form.Item label="¿Por qué se devuelve el equipo?" required>
+            <Input.TextArea
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              autoSize={{ minRows: 2 }}
+              placeholder="Ej.: no tiene solución, la placa madre está dañada"
+            />
+          </Form.Item>
+          <Typography.Text type="secondary">
+            Se quita el aviso de la campana. El ticket sigue ARCHIVADO y se puede reabrir si llega
+            el repuesto.
           </Typography.Text>
         </Form>
       </Modal>
