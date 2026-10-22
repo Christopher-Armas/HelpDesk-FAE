@@ -383,7 +383,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [ ] Altas: falta la parte visual de los datos del equipo opcional (tipo, marca/modelo, serie) y "equipo recibido en TICs". La base ya los tiene (tarea de Rosa).
 - [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
 - [x] Pantalla Modificación, solo visual (Rosa, 2026-10-16): lista con buscador por cédula y corrección del "Trabajo realizado". Rama `rosita-pantallas`.
-- [x] Modificación por número de orden en vez de cédula (Rosa, 2026-10-22). Rama `rosita-modificacion`, falta que Christopher la revise y la una a `main`.
+- [x] Modificación por número de orden en vez de cédula (Rosa, 2026-10-22). Rama `rosita-modificacion`, unida directo a `main` a pedido de Rosa; falta que Christopher la revise.
 - [ ] IPC de Modificación (traer una orden por su número y guardar el trabajo realizado). IPC y pantalla de Bajas.
 - [ ] Decidir en qué columna va el "Trabajo realizado" y si una migración nueva agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada "Pantalla Modificación" del 2026-10-16.
 - [ ] **Números saltados** en Reportes o Consulta: lista de los números reservados y no usados (`ticket_reservas` con `usado = false`), con la PC y la hora. Sirve para auditoría ("¿por qué no existe el ticket 007?").
@@ -436,7 +436,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
   - Si no existe, aviso "No existe la orden de trabajo N.º 009."
   - En la orden, el botón de arriba pasa a "Buscar otra orden" (ya no hay lista). Cancelar hace lo mismo.
 - Idea para Consulta: un enlace "Modificar" en cada fila que abra esa orden en Modificación.
-- `typecheck` OK, lint 0 errores. Rama `rosita-modificacion`: **Christopher la revisa antes de unirla a `main`**.
+- `typecheck` OK, lint 0 errores. Rama `rosita-modificacion`. A pedido de Rosa se unió **directo a `main`** (avance rápido, sin Pull Request). **Christopher: revisar al hacer `git pull`**, sobre todo `pages/admin/Modificacion.tsx`.
 - Para Christopher (IPC): buscar una orden por su número (en vez de listar por cédula) y guardar el trabajo realizado.
 
 ### 2026-10-19 - El plazo de 7 días corre desde que TICs recibe el equipo (PC de la oficina)
