@@ -335,6 +335,19 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
   - Los `.DBF` en carpeta compartida se pueden dañar si se corta la red. PostgreSQL usa transacciones.
   - Su respaldo es con `pkzip` a diskette (A:). El nuestro será `pg_dump` automático.
   - En su sistema cualquiera con acceso a la carpeta puede borrar datos. Nuestro usuario de la app no puede borrar.
+- **Índices: FoxPro y PostgreSQL** (explicado el 2026-10-23, para la demo). Un índice es como el índice de un libro: lleva directo a la fila sin revisar toda la tabla.
+
+  | | Sistema del ingeniero (FoxPro) | HelpDesk (PostgreSQL) |
+  |---|---|---|
+  | Dónde están | Archivos aparte (`.CDX`, `.IDX`) junto a cada `.DBF`, en la carpeta compartida | Dentro del servidor; nadie los ve ni los toca |
+  | Quién los mantiene | Cada PC al guardar. Si una PC se cuelga o se corta la red a mitad, el índice se daña | El servidor, dentro de cada transacción. Si se corta la luz, la operación se deshace completa |
+  | Reindexar | A mano cuando se dañan, sacando a todos del sistema | No hace falta; se mantienen solos con todos trabajando |
+  | Varias PCs | Cada PC lee los archivos por la red: lento y con choques | Las PCs solo preguntan; el servidor busca y responde |
+  | Si alguien borra un archivo | Cualquiera con acceso a la carpeta puede dañar un `.DBF` o `.CDX` | Las PCs no tienen acceso a los archivos de la base |
+  | Respaldo | `pkzip` a diskette | `pg_dump` automático diario, con la base en uso |
+
+  - Índices que tiene HelpDesk hoy (24 en total): `personal` por cédula (Altas la encuentra al instante); `tickets` por número, cédula, estado, fecha de registro y categoría (Modificación, Consulta, Atención y Reportes); `ticket_historial` por ticket; y por nombre en `grados`, `repartos`, `tecnicos` y `categorias`, que además impiden nombres repetidos.
+  - La búsqueda del escalafón **por nombre** no tiene índice. Con 8.113 personas igual es instantánea. Si algún día se busca por nombre desde la app y se pone lenta, se agrega uno.
 - La advertencia "Editor desconocido" también nos saldrá a nosotros (el `.exe` no está firmado). Se quitaría más adelante con un certificado de firma de código.
 
 ### Plan de instalación (acordado 2026-10-15, semana 7)
@@ -499,7 +512,8 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - App:
   - `PanelTicket.tsx`: sin "Recibir equipo". "Reabrir" abre una ventana que explica que el plazo empieza de nuevo y, si el ticket no tiene técnico, pide elegir uno.
   - La orden de trabajo muestra **Modelo del equipo** y **Dejó el equipo** (de Altas), o "No se dejó el equipo en TICs (sin plazo)".
-  - También muestra la **Cédula** del solicitante, debajo del nombre (pedido de Christopher).
+  - También muestra la **Cédula** del solicitante, debajo del nombre (pedido de Christopher). La cédula sale además en la lista de Atención (columna nueva) y en Altas: en el resumen del paso 2 y en la confirmación final.
+  - Lista de Atención: la columna **Fecha** muestra solo la fecha en que se registró el ticket, sin la hora (`soloFecha` en `utils/formato.ts`). La hora sigue en la orden de trabajo.
   - Se quitaron `recibirEquipo` (datos, IPC `atencion:recibir` y preload). `reabrirTicket(id, tecnicoId)`.
 - Pruebas: `npm run test:db` **41 de 41**. Nuevas: reabrir con el equipo en TICs empieza el plazo, archivado sin técnico pide técnico, y reabrir un devuelto exige los datos del equipo. La prueba de la 005 ahora acepta que `archivar_vencidos()` archive también tickets de pruebas anteriores (es lo correcto: tienen el equipo en TICs).
 - `typecheck` OK, lint 0 errores, `npm test` 10 de 10.

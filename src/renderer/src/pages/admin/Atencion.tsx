@@ -3,7 +3,14 @@ import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'an
 import type { ColumnsType } from 'antd/es/table'
 import PanelTicket from '../../components/PanelTicket'
 import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../shared/tipos'
-import { colorEstado, fechaHora, limpiarError, numeroTicket, semaforo } from '../../utils/formato'
+import {
+  colorEstado,
+  fechaHora,
+  limpiarError,
+  numeroTicket,
+  semaforo,
+  soloFecha
+} from '../../utils/formato'
 
 // Cada cuánto se recarga la lista, además de con cada aviso de cambio
 const RECARGAR_MS = 2 * 60 * 1000
@@ -73,12 +80,14 @@ function Atencion({ ticketInicial }: Props): React.JSX.Element {
       render: (id: number) => <b>{numeroTicket(id)}</b>
     },
     {
+      // Fecha en que se registró el ticket en Altas (sin la hora)
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 140,
-      render: (f: string) => fechaHora(f)
+      width: 100,
+      render: (f: string) => soloFecha(f)
     },
     { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
+    { title: 'Cédula', dataIndex: 'cedula', width: 110 },
     { title: 'Reparto', dataIndex: 'reparto', width: 100, ellipsis: true },
     { title: 'Teléfono', dataIndex: 'telefono', width: 105 },
     { title: 'Problema', dataIndex: 'descripcion', ellipsis: true }
@@ -203,7 +212,7 @@ function Atencion({ ticketInicial }: Props): React.JSX.Element {
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
                 tableLayout="fixed"
                 // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
-                scroll={{ x: 1000 }}
+                scroll={{ x: 1100 }}
                 locale={{ emptyText: 'No hay tickets aquí.' }}
               />
             )
