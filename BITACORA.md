@@ -10,7 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` a `009_actualizar_personal.sql` + `usuario_app.sql`. Pruebas: `npm run test:db` (36, todo dentro de una transacción que se deshace: no deja nada en la base).
+  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` a `010_quien_deja_equipo.sql` + `usuario_app.sql`. En la oficina están aplicadas de la 001 a la 008 y la 010 (la 009 no). Pruebas: `npm run test:db` (39, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -80,13 +80,16 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    git fetch --prune
    git reset --hard origin/main
    ```
-   Usar `reset --hard` solo si `git status` no muestra cambios sin subir. Trae todo lo del 16 y el 19:
+   Usar `reset --hard` solo si `git status` no muestra cambios sin subir. Trae todo lo del 16 al 23 de octubre:
    - Altas en 2 pasos con número reservado.
    - Atención de incidencias.
    - Técnico con búsqueda.
-   - Modificación de Rosa.
-   - Migraciones 002 a 006.
+   - Modificación de Rosa (por número de orden).
+   - Migraciones 002 a 010.
    - Campana de avisos dentro del HelpDesk.
+   - Sello de la FAE como icono de Windows.
+   - Motivo al devolver el equipo.
+   - Altas: corregir grado, reparto y teléfono (de Rosa, necesita la 009) y quién deja el equipo y el modelo (010).
 2. `npm install`. No hay librerías nuevas, pero conviene correrlo.
 3. **Base de casa**, como postgres y en este orden (la 001 ya está aplicada):
    ```
@@ -97,15 +100,18 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/006_plazo_desde_altas_y_avisos.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/007_imagenes.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/008_motivo_devolucion.sql
-   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/010_quien_deja_equipo.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT SELECT ON imagenes TO helpdesk_app"
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON FUNCTION registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT) TO helpdesk_app"
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
    node db/imagenes/cargar_imagenes.mjs
    ```
-   `helpdesk_app` ya existe en casa, así que conserva su clave. La `clave='x'` no se usa.
-   El último comando carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo y el menú sale sin sello.
+   - **La 009 (de Rosa) NO se aplica** todavía: igual que en la oficina, falta decidirla. Por eso tampoco se corre `usuario_app.sql` (ya nombra la función de la 009 y fallaría); los 2 `GRANT` de arriba dan los permisos que faltan.
+   - Cuando se decida la 009: aplicarla y luego `usuario_app.sql` con `-v clave='x'` (en casa `helpdesk_app` ya existe y conserva su clave).
+   - `cargar_imagenes.mjs` carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo.
 4. Comprobar:
    - `npm test`: 10 de 10.
-   - `npm run test:db`: **31 de 31**.
+   - `npm run test:db`: **39 de 39** (aplica todas las migraciones, también la 009, en un esquema temporal que se deshace: no toca la base).
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -370,7 +376,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
-- [ ] **Migración 009 escrita y probada, SIN aplicar** en ninguna PC (2026-10-22, pedido del usuario: por ahora no guardar en la base). Al aplicarla: `009_actualizar_personal.sql` y luego `usuario_app.sql`, como postgres, en las 3 PCs.
+- [ ] **Migración 009 escrita y probada, SIN aplicar** en ninguna PC (2026-10-22, pedido de Rosa: por ahora no guardar en la base; Christopher tampoco la aplicó el 23-oct). Mientras tanto, "Actualizar datos" de Altas da error. Al aplicarla: `009_actualizar_personal.sql` y luego `usuario_app.sql`, como postgres, en las 3 PCs.
 - [ ] **Migración 011** (antes 003, 004, 005, 007, 008, 009 y 010; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
@@ -382,7 +388,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [ ] **PC de Rosa:** correr `usuario_app.sql` (falta elegir la clave de `helpdesk_app`). Sin ese usuario, `npm run test:db` da 12 de 22: la primera prueba que lo necesita aborta la transacción y arrastra a las demás.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
 - [ ] **PC de casa (Cris):** correr las migraciones `002` a `006` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 28).
-- [ ] **PC de Rosa:** correr también `005_plazo_desde_recepcion.sql`, `006_plazo_desde_altas_y_avisos.sql` y `007_imagenes.sql` (ya tiene de la 001 a la 004), luego `usuario_app.sql` y `node db/imagenes/cargar_imagenes.mjs`.
+- [ ] **PC de Rosa:** `git pull` y correr también de la `005` a la `008` y la `010` (ya tiene de la 001 a la 004; la 009 todavía no). Luego los 2 `GRANT` a mano de "Para la próxima vez en la PC de casa" (o `usuario_app.sql` si ya aplicó la 009) y `node db/imagenes/cargar_imagenes.mjs`. Sin la 010, Altas no registra.
 - [x] Migración 006 (equipo en Altas, archivado de pendientes y avisos) aplicada en la PC de la oficina (2026-10-19).
 - [x] Migración 005 (plazo desde que se recibe el equipo) aplicada en la PC de la oficina (2026-10-19).
 - [x] Migración 002 (categoría al solucionar) aplicada en la PC de la oficina (2026-10-16).
@@ -451,6 +457,10 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **Aplicada en la oficina SOLO la 010** (la 009 de Rosa sigue sin aplicar, por decisión de Christopher). La base queda con 001 a 008 y 010.
   - `usuario_app.sql` no se corrió, porque ya nombra `actualizar_personal()` de la 009 y fallaría. El permiso de `helpdesk_app` sobre el `registrar_ticket()` nuevo se dio a mano con un `GRANT EXECUTE`.
   - En casa y en la laptop de Rosa: aplicar la 010 igual. Si no tienen la 009, dar el mismo `GRANT` a mano en vez de correr `usuario_app.sql`.
+- **Subido a GitHub** (`main` al día con `origin/main`):
+  - `e8fc0d3` y `fa3c07f` (los del 22-oct, que estaban sin push).
+  - `d308c54` "Altas corrige grado reparto y telefono y pide quien deja el equipo y su modelo con las migraciones 009 y 010": a nombre de Christopher con **Rosa como coautora** (línea `Co-authored-by` con su correo noreply). Decisión de Christopher, porque los archivos tenían mezclado el trabajo de los dos. En GitHub sale "Christopher-Armas and RositaQuito".
+- Se actualizaron los pasos de "Para la próxima vez en la PC de casa" y el pendiente de la PC de Rosa: migraciones hasta la 010 sin la 009, y 2 `GRANT` a mano en vez de `usuario_app.sql`.
 - Las personas externas pasan a ser la **migración 011**.
 
 ### 2026-10-22 - Altas deja corregir grado, reparto y teléfono (PC de la oficina)
