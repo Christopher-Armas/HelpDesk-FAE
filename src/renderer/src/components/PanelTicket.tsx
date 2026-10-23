@@ -31,7 +31,7 @@ import {
 } from '../utils/formato'
 import SelectorTecnico from './SelectorTecnico'
 
-type Accion = 'tomar' | 'solucionar' | 'espera' | 'devolver'
+type Accion = 'tomar' | 'solucionar' | 'espera' | 'devolver' | 'reabrir'
 
 interface Props {
   ticket: TicketAtencion
@@ -126,22 +126,11 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   const n = numeroTicket(ticket.id)
   const pendiente = ticket.estadoId === ESTADOS.PENDIENTE
   // Plazo del equipo en TICs (migración 005): corre desde que se recibió, en proceso o en espera
+  // El equipo se recibe solo en Altas (migraciones 010 y 011): aquí no hay "Recibir equipo"
   const plazo = semaforo(ticket, diasEspera)
+  // Con el equipo en TICs, al solucionar se pide quién se lo lleva (migración 013)
   const sinEquipo = !ticket.equipoRecibidoEn
-  const botonRecibir = sinEquipo && (
-    <Button
-      onClick={() =>
-        confirmar(
-          `¿Se recibió el equipo del ticket N.º ${n} en TICs?`,
-          `Desde ahora corre el plazo de ${diasEspera} días para solucionarlo. Si no se soluciona, el ticket se archiva solo y el equipo se devuelve.`,
-          () => window.api.recibirEquipo(ticket.id),
-          'Equipo recibido en TICs'
-        )
-      }
-    >
-      Recibir equipo
-    </Button>
-  )
+  const sinTecnico = ticket.tecnicoId === null
   const eventos = historial?.id === ticket.id ? historial.eventos : []
   // Fecha de inicio: cuando el técnico lo tomó por primera vez (sale del historial)
   const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
@@ -154,7 +143,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           Tomar
         </Button>
         <Button onClick={() => abrir('solucionar')}>Solucionar (arreglo rápido)</Button>
-        {botonRecibir}
       </>
     ),
     [ESTADOS.EN_PROCESO]: (
@@ -163,7 +151,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           Solucionar
         </Button>
         <Button onClick={() => abrir('espera')}>Poner en espera</Button>
-        {botonRecibir}
       </>
     ),
     [ESTADOS.EN_ESPERA]: (
@@ -181,7 +168,6 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         >
           Llegó el repuesto
         </Button>
-        {botonRecibir}
       </>
     ),
     [ESTADOS.ARCHIVADO]: (
@@ -189,18 +175,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         <Button type="primary" onClick={() => abrir('devolver')}>
           Equipo devuelto
         </Button>
-        <Button
-          onClick={() =>
-            confirmar(
-              `¿Reabrir el ticket N.º ${n}?`,
-              'Llegó el repuesto: el ticket vuelve a EN PROCESO con el mismo número. Llame a la persona para que traiga el equipo.',
-              () => window.api.reabrirTicket(ticket.id),
-              `Ticket N.º ${n} reabierto`
-            )
-          }
-        >
-          Reabrir
-        </Button>
+        <Button onClick={() => abrir('reabrir')}>Reabrir</Button>
       </>
     )
   }
@@ -226,6 +201,9 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         >
           <Descriptions.Item label="Usuario" span={2}>
             {ticket.solicitante}
+          </Descriptions.Item>
+          <Descriptions.Item label="Cédula" span={2}>
+            {ticket.cedula}
           </Descriptions.Item>
           <Descriptions.Item label="Reparto">{ticket.reparto}</Descriptions.Item>
           <Descriptions.Item label="Teléfono">{ticket.telefono}</Descriptions.Item>
@@ -266,9 +244,25 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               si no se soluciona, se archiva solo y el equipo se devuelve
             </Descriptions.Item>
           )}
-          {ticket.equipoRecibidoEn && (
-            <Descriptions.Item label="Equipo en TICs desde" span={2}>
-              {fecha(ticket.equipoRecibidoEn)}
+          {ticket.equipoRecibidoEn ? (
+            <>
+              <Descriptions.Item label="Equipo en TICs desde" span={2}>
+                {fecha(ticket.equipoRecibidoEn)}
+              </Descriptions.Item>
+              {ticket.equipoModelo && (
+                <Descriptions.Item label="Modelo del equipo" span={2}>
+                  {ticket.equipoModelo}
+                </Descriptions.Item>
+              )}
+              {ticket.equipoEntregadoPor && (
+                <Descriptions.Item label="Dejó el equipo" span={2}>
+                  {ticket.equipoEntregadoPor}
+                </Descriptions.Item>
+              )}
+            </>
+          ) : (
+            <Descriptions.Item label="Equipo" span={2}>
+              No se dejó el equipo en TICs (sin plazo)
             </Descriptions.Item>
           )}
           {ticket.archivadoEn && (
@@ -428,6 +422,43 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
             {ticket.equipoRecibidoEn
               ? `El ticket sigue en proceso: el plazo de ${diasEspera} días sigue contando desde que se recibió el equipo. Si no se soluciona a tiempo, se archiva solo y aparece en "Equipos por devolver".`
               : 'Sin equipo en TICs no hay plazo.'}
+          </Typography.Text>
+        </Form>
+      </Modal>
+
+      {/* Reabrir: el equipo sigue en TICs y el plazo empieza de nuevo (migración 011).
+          Si se archivó sin que nadie lo tomara, hay que elegir el técnico */}
+      <Modal
+        open={accion === 'reabrir'}
+        title={`Reabrir el ticket N.º ${n}`}
+        okText="Reabrir"
+        cancelText="Volver"
+        okButtonProps={{ disabled: sinTecnico && !tecnicoId, loading: enviando }}
+        onCancel={() => setAccion(null)}
+        onOk={() =>
+          ejecutar(
+            () => window.api.reabrirTicket(ticket.id, sinTecnico ? (tecnicoId as number) : null),
+            `Ticket N.º ${n} reabierto`
+          )
+        }
+      >
+        <Form layout="vertical">
+          {sinTecnico ? (
+            <Form.Item label="Técnico que lo atiende" required>
+              <SelectorTecnico
+                value={tecnicoId}
+                onChange={setTecnicoId}
+                alError={(m) => aviso.error(limpiarError(m))}
+              />
+            </Form.Item>
+          ) : (
+            <p>
+              Lo sigue atendiendo <b>{ticket.tecnico}</b>.
+            </p>
+          )}
+          <Typography.Text type="secondary">
+            Llegó el repuesto: el ticket vuelve a EN PROCESO con el mismo número. El equipo sigue en
+            TICs, así que el plazo de {diasEspera} días empieza de nuevo desde ahora.
           </Typography.Text>
         </Form>
       </Modal>

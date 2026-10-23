@@ -5,7 +5,7 @@
 -- SOLUCIONADO sigue siendo final: después ya no se cambia nada.
 -- Se usa la misma columna equipo_devuelto_en de la devolución de los archivados (001 y 008).
 -- Los tickets solucionados antes de esta migración no cambian.
--- Requiere 001 a 008 (no depende de la 009, la 010 ni la 011). Ejecutar una sola vez, como postgres:
+-- Requiere 001 a 008, 010 y 011 (no depende de la 009 ni de la 012). Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/013_entrega_equipo_solucionado.sql
 
 BEGIN;
@@ -26,12 +26,15 @@ ALTER TABLE tickets ADD CONSTRAINT retirado_por_obligatorio
   CHECK (equipo_devuelto_en IS NULL OR estado_id <> 5
          OR nullif(btrim(equipo_retirado_por), '') IS NOT NULL);
 
--- Igual que en la 005, con: al solucionar con el equipo en TICs se exige quién se lo lleva, y se
+-- Igual que en la 011, con: al solucionar con el equipo en TICs se exige quién se lo lleva, y se
 -- guarda en mayúsculas con la fecha de entrega
 CREATE OR REPLACE FUNCTION tickets_antes() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
 AS $$
+DECLARE
+  -- Reabrir: el plazo empieza de nuevo desde ahora
+  v_recibir_de_nuevo BOOLEAN := false;
 BEGIN
   IF TG_OP = 'INSERT' THEN
     -- Todo ticket nace PENDIENTE, con fecha del servidor
@@ -82,13 +85,23 @@ BEGIN
       END IF;
       NEW.archivado_en := OLD.equipo_recibido_en + make_interval(days => dias_espera());
     ELSIF NEW.estado_id = 2 AND OLD.estado_id IN (3, 4) THEN
-      -- Se retoma: si fue un reabrir, el equipo se vuelve a recibir (y el plazo empieza de nuevo)
       NEW.en_espera_desde := NULL;
       IF OLD.estado_id = 4 THEN
+        -- Reabrir
         NEW.archivado_en := NULL;
-        NEW.equipo_recibido_en := NULL;
-        NEW.equipo_devuelto_en := NULL;
-        NEW.equipo_retirado_por := NULL;
+        IF OLD.equipo_devuelto_en IS NOT NULL THEN
+          -- Ya se devolvió: la persona lo trae de nuevo
+          IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
+             OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
+            RAISE EXCEPTION 'El equipo ya se devolvió: para reabrir, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
+          END IF;
+          NEW.equipo_entregado_por := upper(btrim(NEW.equipo_entregado_por));
+          NEW.equipo_marca_modelo := btrim(NEW.equipo_marca_modelo);
+          NEW.equipo_devuelto_en := NULL;
+          NEW.motivo_devolucion := NULL;
+        END IF;
+        -- En los dos casos el equipo está en TICs y el plazo empieza de nuevo
+        v_recibir_de_nuevo := true;
       END IF;
     END IF;
   ELSE
@@ -101,7 +114,9 @@ BEGIN
   END IF;
 
   -- Las fechas del equipo las pone la base, nunca la PC
-  IF OLD.equipo_recibido_en IS NULL AND NEW.equipo_recibido_en IS NOT NULL THEN
+  IF v_recibir_de_nuevo THEN
+    NEW.equipo_recibido_en := now();
+  ELSIF OLD.equipo_recibido_en IS NULL AND NEW.equipo_recibido_en IS NOT NULL THEN
     NEW.equipo_recibido_en := now();
   ELSIF OLD.equipo_recibido_en IS NOT NULL AND NEW.equipo_recibido_en IS NOT NULL THEN
     NEW.equipo_recibido_en := OLD.equipo_recibido_en;
@@ -111,6 +126,7 @@ BEGIN
   ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
     NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
   END IF;
+  -- Quién se lleva el equipo: en mayúsculas y sin espacios de más
   NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
 
   NEW.actualizado_en := now();
@@ -118,7 +134,7 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 008: al solucionar con entrega, la nota del historial es
+-- Igual que en la 011: al solucionar con entrega, la nota del historial es
 -- "<solución> · Equipo entregado a <quién>"
 CREATE OR REPLACE FUNCTION tickets_despues() RETURNS trigger
 LANGUAGE plpgsql
@@ -145,7 +161,12 @@ BEGIN
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
   ELSIF NEW.estado_id <> OLD.estado_id THEN
     v_nota := CASE NEW.estado_id
-      WHEN 2 THEN CASE WHEN OLD.estado_id = 4 THEN 'Reabierto' ELSE 'Tomado por el técnico' END
+      WHEN 2 THEN CASE
+        WHEN OLD.estado_id <> 4 THEN 'Tomado por el técnico'
+        WHEN OLD.equipo_devuelto_en IS NULL
+          THEN 'Reabierto: el equipo seguía en TICs, el plazo empieza de nuevo'
+        ELSE 'Reabierto: ' || NEW.equipo_entregado_por || ' trajo de nuevo el equipo, el plazo empieza de nuevo'
+      END
       WHEN 3 THEN NEW.motivo_espera
       WHEN 4 THEN 'Archivado automáticamente: se cumplió el plazo con el equipo en TICs'
       WHEN 5 THEN NEW.solucion

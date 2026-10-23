@@ -49,13 +49,14 @@ const api = {
   archivarVencidos: (): Promise<number> => ipcRenderer.invoke('atencion:archivar'),
   tomarTicket: (id: number, tecnicoId: number): Promise<void> =>
     ipcRenderer.invoke('atencion:tomar', id, tecnicoId),
-  recibirEquipo: (id: number): Promise<void> => ipcRenderer.invoke('atencion:recibir', id),
   solucionarTicket: (id: number, datos: DatosSolucion): Promise<void> =>
     ipcRenderer.invoke('atencion:solucionar', id, datos),
   ponerEnEspera: (id: number, motivo: string): Promise<void> =>
     ipcRenderer.invoke('atencion:espera', id, motivo),
   retomarTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:retomar', id),
-  reabrirTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:reabrir', id),
+  // tecnicoId solo si el ticket se archivó sin técnico; si no, null
+  reabrirTicket: (id: number, tecnicoId: number | null): Promise<void> =>
+    ipcRenderer.invoke('atencion:reabrir', id, tecnicoId),
   equipoDevuelto: (id: number, motivo: string): Promise<void> =>
     ipcRenderer.invoke('atencion:devuelto', id, motivo),
 
@@ -74,7 +75,15 @@ const api = {
   },
 
   // Avisos de la campana del HelpDesk
-  listarAvisos: (): Promise<AvisoCampana[]> => ipcRenderer.invoke('avisos:listar')
+  listarAvisos: (): Promise<AvisoCampana[]> => ipcRenderer.invoke('avisos:listar'),
+
+  // Conexión con el servidor: si responde ahora, y aviso cuando se cae o vuelve
+  estadoConexion: (): Promise<boolean> => ipcRenderer.invoke('conexion:estado'),
+  alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
+    const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
+    ipcRenderer.on('conexion:cambio', oyente)
+    return () => ipcRenderer.removeListener('conexion:cambio', oyente)
+  }
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

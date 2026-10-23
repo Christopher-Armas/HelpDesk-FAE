@@ -69,6 +69,9 @@ export interface TicketAtencion {
   enEsperaDesde: string | null
   equipoRecibidoEn: string | null
   archivadoEn: string | null
+  // Quién dejó el equipo y el modelo (Altas, migración 010)
+  equipoEntregadoPor: string | null
+  equipoModelo: string | null
 }
 
 // Lo que necesita la bandeja: los tickets abiertos y los días de espera configurados

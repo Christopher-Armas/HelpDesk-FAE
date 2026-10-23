@@ -10,7 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` a `009_actualizar_personal.sql` + `usuario_app.sql`. Pruebas: `npm run test:db` (36, todo dentro de una transacción que se deshace: no deja nada en la base).
+  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` a `010_quien_deja_equipo.sql` + `usuario_app.sql`. En la oficina están aplicadas de la 001 a la 008 y la 010 (la 009 no). Pruebas: `npm run test:db` (39, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -33,7 +33,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   |---|---|---|---|
   | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`, proyecto en `D:\HelpDesk_TI\HelpDesk_TI`. PostgreSQL 18 | Prototipo 1 (`HelpDesk_Prueba`) y esquema `prueba`. Migración 001 aplicada (2026-10-15) |
   | **PC de la oficina** | Christopher | Oficina, `192.168.0.246` | `pruebas/HelpDesk_Prueba2` y esquema `prueba2`. Migración 001 aplicada |
-  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\Users\Rosita\HelpDesk-FAE` (desde el 2026-10-22; antes `C:\HelpDesk-FAE\HelpDesk-FAE-main`). PostgreSQL 17 | Pantallas (`src/renderer`). Migraciones 001 a 008, 010, 011 y 012 aplicadas (2026-10-23), sin la 009; falta `usuario_app.sql` |
+  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\Users\Rosita\HelpDesk-FAE` (desde el 2026-10-22; antes `C:\HelpDesk-FAE\HelpDesk-FAE-main`). PostgreSQL 17 | Pantallas (`src/renderer`). Migraciones 001 a 008 y 010 a 013 aplicadas (2026-10-23), sin la 009; falta `usuario_app.sql` |
   - Al empezar en cualquiera: `git pull`. Al terminar: commit y `git push`. Así ninguna se queda atrás.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
 - **Instrucciones del asistente:** están dentro de `pruebas/`, con cómo prepararlas en cada PC. Son temporales: se retiran al depurar `pruebas/`.
@@ -81,13 +81,16 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    git fetch --prune
    git reset --hard origin/main
    ```
-   Usar `reset --hard` solo si `git status` no muestra cambios sin subir. Trae todo lo del 16 y el 19:
+   Usar `reset --hard` solo si `git status` no muestra cambios sin subir. Trae todo lo del 16 al 23 de octubre:
    - Altas en 2 pasos con número reservado.
    - Atención de incidencias.
    - Técnico con búsqueda.
-   - Modificación de Rosa.
-   - Migraciones 002 a 006.
+   - Modificación de Rosa (por número de orden).
+   - Migraciones 002 a 010.
    - Campana de avisos dentro del HelpDesk.
+   - Sello de la FAE como icono de Windows.
+   - Motivo al devolver el equipo.
+   - Altas: corregir grado, reparto y teléfono (de Rosa, necesita la 009) y quién deja el equipo y el modelo (010).
 2. `npm install`. No hay librerías nuevas, pero conviene correrlo.
 3. **Base de casa**, como postgres y en este orden (la 001 ya está aplicada):
    ```
@@ -98,15 +101,19 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/006_plazo_desde_altas_y_avisos.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/007_imagenes.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/008_motivo_devolucion.sql
-   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/010_quien_deja_equipo.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/011_reabrir_con_equipo.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT SELECT ON imagenes TO helpdesk_app"
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON FUNCTION registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT) TO helpdesk_app"
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
    node db/imagenes/cargar_imagenes.mjs
    ```
-   `helpdesk_app` ya existe en casa, así que conserva su clave. La `clave='x'` no se usa.
-   El último comando carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo y el menú sale sin sello.
+   - **La 009 (de Rosa) NO se aplica** todavía: igual que en la oficina, falta decidirla. Por eso tampoco se corre `usuario_app.sql` (ya nombra la función de la 009 y fallaría); los 2 `GRANT` de arriba dan los permisos que faltan.
+   - Cuando se decida la 009: aplicarla y luego `usuario_app.sql` con `-v clave='x'` (en casa `helpdesk_app` ya existe y conserva su clave).
+   - `cargar_imagenes.mjs` carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo.
 4. Comprobar:
    - `npm test`: 10 de 10.
-   - `npm run test:db`: **31 de 31**.
+   - `npm run test:db`: **41 de 41** (aplica todas las migraciones, también la 009, en un esquema temporal que se deshace: no toca la base).
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -152,7 +159,7 @@ Se cerró en una sesión de preguntas por rondas. Antes de programarlo se sigue 
 - **Numeración:** un consecutivo único para siempre (identity), mostrado como 001. Si piden el año, se muestra "2026-045" sin cambiar la tabla.
 - **Borrado:** nunca se borra; se anula. `helpdesk_app` no tiene DELETE ni ve teléfonos.
 - **Sin conexión:** la app avisa y no deja registrar. No hay modo offline en la Fase 1.
-- **Problema:** descripción y **categoría** obligatorias, en una tabla editable. Desde la migración 011 (2026-10-23) las categorías son **Red, Soporte y Mantenimiento** (antes Hardware, Software, Red/Internet, Impresora, Correo, Otro).
+- **Problema:** descripción y **categoría** obligatorias, en una tabla editable. Desde la migración 012 (2026-10-23) las categorías son **Red, Soporte y Mantenimiento** (antes Hardware, Software, Red/Internet, Impresora, Correo, Otro).
 - **Sin login en la Fase 1:** el técnico se elige de la tabla `tecnicos` (con cédula opcional enlazada al escalafón). Se guarda el nombre de la PC donde se registró.
 - **Sin prioridad** por ahora. Si la piden, va en la migración 002.
 - **Listas (categorías, técnicos):** se editan directo en la base. Las pantallas de administración son de la Fase 2.
@@ -250,7 +257,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 013** + botón en Altas. Puede entrar en la Fase 1.
+- Registrar externos: **migración 014** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
 ### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
@@ -329,6 +336,19 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
   - Los `.DBF` en carpeta compartida se pueden dañar si se corta la red. PostgreSQL usa transacciones.
   - Su respaldo es con `pkzip` a diskette (A:). El nuestro será `pg_dump` automático.
   - En su sistema cualquiera con acceso a la carpeta puede borrar datos. Nuestro usuario de la app no puede borrar.
+- **Índices: FoxPro y PostgreSQL** (explicado el 2026-10-23, para la demo). Un índice es como el índice de un libro: lleva directo a la fila sin revisar toda la tabla.
+
+  | | Sistema del ingeniero (FoxPro) | HelpDesk (PostgreSQL) |
+  |---|---|---|
+  | Dónde están | Archivos aparte (`.CDX`, `.IDX`) junto a cada `.DBF`, en la carpeta compartida | Dentro del servidor; nadie los ve ni los toca |
+  | Quién los mantiene | Cada PC al guardar. Si una PC se cuelga o se corta la red a mitad, el índice se daña | El servidor, dentro de cada transacción. Si se corta la luz, la operación se deshace completa |
+  | Reindexar | A mano cuando se dañan, sacando a todos del sistema | No hace falta; se mantienen solos con todos trabajando |
+  | Varias PCs | Cada PC lee los archivos por la red: lento y con choques | Las PCs solo preguntan; el servidor busca y responde |
+  | Si alguien borra un archivo | Cualquiera con acceso a la carpeta puede dañar un `.DBF` o `.CDX` | Las PCs no tienen acceso a los archivos de la base |
+  | Respaldo | `pkzip` a diskette | `pg_dump` automático diario, con la base en uso |
+
+  - Índices que tiene HelpDesk hoy (24 en total): `personal` por cédula (Altas la encuentra al instante); `tickets` por número, cédula, estado, fecha de registro y categoría (Modificación, Consulta, Atención y Reportes); `ticket_historial` por ticket; y por nombre en `grados`, `repartos`, `tecnicos` y `categorias`, que además impiden nombres repetidos.
+  - La búsqueda del escalafón **por nombre** no tiene índice. Con 8.113 personas igual es instantánea. Si algún día se busca por nombre desde la app y se pone lenta, se agrega uno.
 - La advertencia "Editor desconocido" también nos saldrá a nosotros (el `.exe` no está firmado). Se quitaría más adelante con un certificado de firma de código.
 
 ### Plan de instalación (acordado 2026-10-15, semana 7)
@@ -371,11 +391,11 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
-- [ ] **Migración 009 escrita y probada, SIN aplicar** en ninguna PC (2026-10-22, pedido del usuario: por ahora no guardar en la base). Al aplicarla: `009_actualizar_personal.sql` y luego `usuario_app.sql`, como postgres, en las 3 PCs.
-- [ ] **Migración 011 (categorías Red, Soporte y Mantenimiento)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
+- [ ] **Migración 009 escrita y probada, SIN aplicar** en ninguna PC (2026-10-22, pedido de Rosa: por ahora no guardar en la base; Christopher tampoco la aplicó el 23-oct). Mientras tanto, "Actualizar datos" de Altas da error. Al aplicarla: `009_actualizar_personal.sql` y luego `usuario_app.sql`, como postgres, en las 3 PCs.
+- [ ] **Migración 012 (categorías Red, Soporte y Mantenimiento)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
 - [ ] **Decidir con Rosa:** si al solucionar "no hubo solución", ¿se espera el archivado de los 7 días y "Equipo devuelto" en Atención (como hoy), o en Solucionar se elige "No tiene solución" y se devuelve el equipo en ese momento? Relacionado con Bajas (equipos que nunca tendrán solución).
-- [ ] **Migración 012 (al solucionar se entrega el equipo)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
-- [ ] **Migración 013** (antes 003, 004, 005, 007, 008, 009, 010, 011 y 012; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 013 (al solucionar se entrega el equipo)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
+- [ ] **Migración 014** (antes 003, 004, 005, 007, 008, 009, 010, 011, 012 y 013; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -435,26 +455,82 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [x] Repo subido a GitHub (privado): `Christopher-Armas/HelpDesk-FAE`.
 - [ ] Invitar al ingeniero (si quiere) en Settings → Collaborators. La compañera ya está.
 
+### Fallos humanos y de entorno (lista de control, 2026-10-23, constante del proyecto)
+Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y que no debe romper el sistema. ✅ cubierto · ⏳ pendiente. Revisar esta lista antes de instalar.
+
+**1. Teclado, mouse y ventana**
+- ✅ Abrir el código (Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, F12): bloqueado en el instalado (`bloqueos.ts`).
+- ✅ Menú de Electron con Alt: quitado en el instalado.
+- ✅ Recargar con F5 o Ctrl+R (perdería el ticket a medias), cerrar con Ctrl+W, Ctrl+U, Ctrl+P, Ctrl+F: bloqueados en el instalado.
+- ✅ Zoom (Ctrl +/-, Ctrl+rueda, pellizco): bloqueado en el instalado.
+- ✅ Arrastrar un archivo a la ventana: no pasa nada.
+- ✅ Ventana demasiado chica: mínimo 1024 x 700.
+- ✅ Abrir la app dos veces: se trae al frente la que ya estaba.
+- ✅ Doble clic en Registrar o Solucionar: confirmación y botón "cargando".
+
+**2. Datos mal escritos**
+- ✅ Cédula equivocada (dígito verificador), teléfono incompleto, campos vacíos o con solo espacios (pantalla, proceso principal y base).
+- ⏳ Persona que no está en el escalafón: migración 012.
+- ⏳ Escalafón desactualizado: migración 009 de Rosa, sin aplicar.
+
+**3. Varias PCs a la vez**
+- ✅ Dos PCs cambian el mismo ticket: "Otra PC ya cambió este ticket".
+- ✅ Número repetido: lo reserva la base.
+- ✅ PC con la hora mal: las fechas las pone el servidor.
+- ⏳ PCs con versiones distintas de la app: que la app revise la versión al abrir.
+- ⏳ Dos PCs instaladas como servidor: ver "Plan de instalación".
+
+**4. Red, base y energía**
+- ✅ Servidor apagado o red caída: franja roja "Sin conexión con el servidor", reconexión sola y aviso al volver (`conexion.ts`, `AvisoConexion.tsx`). La app ya no se cierra de golpe por ese error.
+- ✅ Corte corto de red: los avisos en tiempo real reconectan cada 5 segundos.
+- ✅ Respaldo automático diario de la base (`db/respaldos/`).
+- ⏳ Copiar los respaldos fuera de la PC servidor (USB u otra PC): si se daña ese disco, se pierden la base y los respaldos.
+- ⏳ Corte de luz con un ticket a medias: el número queda saltado ("Opción C").
+- ✅ Cerrar la app con un ticket a medias: pregunta antes.
+- ⏳ PC con poca memoria (la de la oficina tiene 3,8 GB): revisar el consumo en el instalado.
+
+**5. Seguridad y permisos**
+- ✅ Borrar tickets: la app no tiene permiso.
+- ⏳ La app se conecta con `postgres`: cambiar a `helpdesk_app`.
+- ⏳ Editan o borran `config.json`: lo resuelve el instalador.
+- ✅ Imagen con código: la base la rechaza (007).
+- ✅ "Editor desconocido" al instalar: anotado; falta un certificado.
+
+**6. Fallos internos**
+- ✅ La pantalla queda en blanco: se vuelve a abrir sola.
+- ⏳ Registro de errores en un archivo, para saber qué pasó.
+
 ---
 
 ## Historial
 
+### 2026-10-23 - Rama `rosita-consulta` unida con lo de Christopher y subida a GitHub (PC de Rosa)
+- Al subir, `main` tenía 4 commits nuevos de Christopher, entre ellos **su migración 011** (`011_reabrir_con_equipo.sql`), que también redefine `tickets_antes` y `tickets_despues`.
+- Para no pisarla, las de Rosa cambiaron de número: categorías **011 → 012** y entrega al solucionar **012 → 013**. La 013 se rehízo **encima de las funciones de su 011** (solo agrega lo de la entrega). Los externos pasan a la **014**.
+- Se unió `origin/main` en la rama. Choques resueltos:
+  - `datos/atencion.ts`: se respetó que Christopher quitó `recibirEquipo()`.
+  - `PanelTicket.tsx`: él quitó la variable `sinEquipo`; se volvió a declarar para la ventana Solucionar.
+  - `migraciones.test.ts` y la bitácora: se dejaron las dos partes.
+- Base de la laptop: se renombraron en `migraciones` las versiones 011 y 012 de Rosa a 012 y 013, se aplicó la 011 de Christopher y se recargaron las funciones de la 013. Quedan 001 a 008 y 010 a 013.
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10, `npx vitest run db` sin las 3 que necesitan `helpdesk_app`: **42 de 42**.
+- Se subió **solo la rama `rosita-consulta`** (no `main`). **Christopher: revisarla y unirla.**
+
 ### 2026-10-23 - Al solucionar se entrega el equipo y se anota quién se lo lleva (PC de Rosa)
 - **Pedido de Rosa:** cuando se soluciona un ticket con el equipo en TICs, en ese momento se entrega el equipo y se anota **quién se lo lleva**. Antes, al solucionar no se registraba nada del equipo (solo se "devolvía" el de los archivados).
 - Se pensó primero una pestaña "Equipos por entregar" en Atención para entregarlo otro día; **Rosa prefirió que vaya en Solucionar**. Así SOLUCIONADO sigue siendo final del todo.
-- Migración `db/migraciones/012_entrega_equipo_solucionado.sql`:
+- Migración `db/migraciones/013_entrega_equipo_solucionado.sql` (era la 012; pasó a 013 porque Christopher usó la 011, y sus funciones se rehicieron encima de las de su 011, para no perder el Reabrir nuevo):
   - Columna nueva `tickets.equipo_retirado_por`. La fecha de entrega va en `equipo_devuelto_en` (la misma de la devolución de la 008), y la pone la base.
   - `devolucion_de_equipo_recibido` ahora acepta ARCHIVADO o SOLUCIONADO. El motivo (008) sigue obligatorio solo en ARCHIVADO; en SOLUCIONADO, la restricción nueva `retirado_por_obligatorio`.
   - `tickets_antes`: al pasar a SOLUCIONADO con el equipo en TICs exige quién se lo lleva ("Anote quién se lleva el equipo.") y lo guarda en mayúsculas. Sin equipo se soluciona igual que antes.
   - `tickets_despues`: la nota del historial queda "<solución> · Equipo entregado a <quién>".
-  - Los tickets solucionados antes de la 012 no cambian. No depende de la 009, la 010 ni la 011.
+  - Los tickets solucionados antes de la 013 no cambian. Requiere la 011; no depende de la 009 ni de la 012.
 - App:
   - `DatosSolucion.retiradoPor`, `solucionar()` lo guarda y el IPC lo limpia.
   - Atención, ventana **Solucionar**: si el equipo está en TICs, campo obligatorio **"¿Quién se lleva el equipo?"**, que empieza con el grado y nombre del solicitante (si lo retira otra persona, se cambia). El mensaje queda "Ticket N.º 005 solucionado y equipo entregado".
   - Consulta: etiqueta **"Entregado"** (verde) y, en la orden, "Entregado" con la fecha y "Se lo llevó". Los archivados siguen con "Devuelto" y su motivo. `TicketConsulta.equipoRetiradoPor`.
 - Pruebas nuevas en `migraciones.test.ts` (3): exige quién se lo lleva y lo anota en mayúsculas y en el historial; sin equipo se soluciona sin entrega; después de solucionar ya no se cambia. `npx vitest run db` sin las 3 que necesitan `helpdesk_app` (no existe en la laptop): **40 de 40**.
-- **Aplicada en la laptop de Rosa.** Falta en la oficina y en casa. Las personas externas pasan a ser la **migración 013**.
-- **Christopher: revisar** la 012 y los cambios en `datos/atencion.ts`, `ipc/atencion.ts` y `PanelTicket.tsx`.
+- **Aplicada en la laptop de Rosa.** Falta en la oficina y en casa. Las personas externas pasan a ser la **migración 014**.
+- **Christopher: revisar** la 013 y los cambios en `datos/atencion.ts`, `ipc/atencion.ts` y `PanelTicket.tsx`.
 
 ### 2026-10-23 - Modificación sin el título "Lo que se puede corregir" (PC de Rosa)
 - **Pedido de Rosa:** en `pages/admin/Modificacion.tsx` se quitó el separador "Lo que se puede corregir". El campo "Trabajo realizado" queda debajo de "Mantenimiento TIC DIRACE", con un espacio arriba. `Divider` ya no se usa en esa pantalla.
@@ -462,11 +538,11 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 
 ### 2026-10-23 - Categorías: Red, Soporte y Mantenimiento (PC de Rosa)
 - **Decisión de Rosa:** las categorías del problema son solo 3: **Red**, **Soporte** y **Mantenimiento**.
-- Migración `db/migraciones/011_categorias_red_soporte_mantenimiento.sql`: desactiva las 6 de la 001 (no se borran, por si hay tickets que ya las usan, como los de prueba de la oficina) y agrega las 3 nuevas. Al solucionar en Atención solo salen las activas (`listarCategorias()` ya filtraba por `activa`).
+- Migración `db/migraciones/012_categorias_red_soporte_mantenimiento.sql` (era la 011; pasó a 012 porque Christopher usó la 011): desactiva las 6 de la 001 (no se borran, por si hay tickets que ya las usan, como los de prueba de la oficina) y agrega las 3 nuevas. Al solucionar en Atención solo salen las activas (`listarCategorias()` ya filtraba por `activa`).
 - No depende de la 009 ni de la 010.
-- Prueba nueva en `migraciones.test.ts`: solo las 3 quedan activas y las viejas siguen existiendo. `npx vitest run db -t "011|aplica todas"`: 2 de 2.
+- Prueba nueva en `migraciones.test.ts`: solo las 3 quedan activas y las viejas siguen existiendo. `npx vitest run db -t "012|aplica todas"`: 2 de 2.
 - **Aplicada en la laptop de Rosa** (ids 7, 8 y 9). Falta en la oficina y en casa.
-- Las personas externas pasan a ser la **migración 012** (luego 013, ver la entrada de la 012).
+- Las personas externas pasan a ser la **migración 014**.
 - **Christopher: revisarla** (es de `db/`).
 
 ### 2026-10-23 - Consulta por cédula, solo para consultar (PC de Rosa)
@@ -481,7 +557,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
   - Arriba, **centrado**, el mismo `CampoCedula` de Altas. Sin cédula no se muestra nada más (Rosa pidió quitar el aviso "Escriba la cédula…"). Al encontrar a la persona muestra su grado, nombres, reparto y cuántos tickets tiene.
   - Filtros de fecha de registro (día completo) y estado, con "Quitar filtros". Se aplican en la pantalla, al instante, sobre los tickets de la persona.
   - Tabla: N.º, Fecha, Problema, Estado, **Equipo**, Categoría, Técnico y el enlace **"Ver"**.
-  - **Equipo** (pedido de Rosa): si el equipo que dejaron se devolvió o no, con `estadoEquipo()` de `utils/formato.ts`. "Entregado" (verde, solucionado, migración 012), "Devuelto" (verde, archivado), "Por devolver" (rojo, archivado y sin entregar) o "En TICs" (azul, ticket abierto). Guion si no dejaron equipo. La misma etiqueta va a la derecha del bloque "Equipo" en la orden. La devolución se sigue haciendo solo en Atención ("Equipo devuelto").
+  - **Equipo** (pedido de Rosa): si el equipo que dejaron se devolvió o no, con `estadoEquipo()` de `utils/formato.ts`. "Entregado" (verde, solucionado, migración 013), "Devuelto" (verde, archivado), "Por devolver" (rojo, archivado y sin entregar) o "En TICs" (azul, ticket abierto). Guion si no dejaron equipo. La misma etiqueta va a la derecha del bloque "Equipo" en la orden. La devolución se sigue haciendo solo en Atención ("Equipo devuelto").
   - Se actualiza sola cuando otra PC cambia un ticket. Al volver de la orden sigue la misma cédula con sus filtros (la lista solo se oculta).
 - `components/OrdenConsulta.tsx`: la orden en **solo lectura**, que reemplaza a la lista con "Volver a la lista". Bloques "Identificación del usuario solicitante", "Equipo" (si lo hay: modelo, quién lo dejó, recepción, devolución y motivo) y "Mantenimiento TIC DIRACE" (técnico, fechas de inicio y culminación sacadas del historial, categoría, falla, solución, espera, archivado, anulación). **Sin el historial** (pedido de Rosa): solo se lee para sacar las fechas de inicio y culminación.
 - `typecheck` OK, lint 0 errores. Rama `rosita-consulta`.
@@ -492,6 +568,46 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - `node db/imagenes/cargar_imagenes.mjs`: `sello_fae` e `icono_app` cargados.
 - `helpdesk_app` sigue sin existir en esta PC, así que no se corrió `usuario_app.sql` ni hizo falta el `GRANT` a mano. La app se conecta como `postgres` (`config.json`).
 - `typecheck` OK, lint 0 errores (solo avisos de fin de línea de Windows).
+### 2026-10-23 - Atención sin "Recibir equipo" y Reabrir coherente (PC de la oficina)
+- **Pedido de Christopher:** Atención debe reflejar la lógica de Altas. Si el equipo ya se recibe al generar el ticket, Atención no debe volver a pedir "Recibir equipo".
+- **Decisión (la recomendada):** el equipo se recibe **solo en Altas**. Se quitó "Recibir equipo" de Atención. Si la persona trae el equipo después de un ticket registrado sin equipo, se registra un ticket nuevo en Altas.
+- **Errores de lógica encontrados y corregidos:**
+  1. Al **reabrir** un archivado cuyo equipo **seguía en TICs**, la base borraba la fecha de recepción: el ticket quedaba sin plazo para siempre, y como ya no hay "Recibir equipo", no había forma de arreglarlo.
+  2. Un ticket archivado estando **PENDIENTE** no tiene técnico, y la base exige técnico en EN PROCESO: **Reabrir fallaba**.
+- Migración `db/migraciones/011_reabrir_con_equipo.sql` (`tickets_antes` y `tickets_despues` nuevos):
+  - Reabrir con el equipo todavía en TICs: el plazo empieza de nuevo desde ahora, sin pedir nada. Historial: "Reabierto: el equipo seguía en TICs, el plazo empieza de nuevo".
+  - Reabrir con el equipo ya devuelto: la persona tiene que traerlo de nuevo; exige quién lo trae y el modelo (como Altas), borra la devolución y su motivo y empieza el plazo. Historial: "Reabierto: X trajo de nuevo el equipo…". Atención no muestra los ya devueltos, así que este caso servirá para "reactivar" en Modificación (pedido del ingeniero).
+  - No depende de la 009. **Aplicada en la oficina.**
+- App:
+  - `PanelTicket.tsx`: sin "Recibir equipo". "Reabrir" abre una ventana que explica que el plazo empieza de nuevo y, si el ticket no tiene técnico, pide elegir uno.
+  - La orden de trabajo muestra **Modelo del equipo** y **Dejó el equipo** (de Altas), o "No se dejó el equipo en TICs (sin plazo)".
+  - También muestra la **Cédula** del solicitante, debajo del nombre (pedido de Christopher). La cédula sale además en la lista de Atención (columna nueva) y en Altas: en el resumen del paso 2 y en la confirmación final.
+  - Lista de Atención: la columna **Fecha** muestra solo la fecha en que se registró el ticket, sin la hora (`soloFecha` en `utils/formato.ts`). La hora sigue en la orden de trabajo.
+  - Se quitaron `recibirEquipo` (datos, IPC `atencion:recibir` y preload). `reabrirTicket(id, tecnicoId)`.
+- Pruebas: `npm run test:db` **41 de 41**. Nuevas: reabrir con el equipo en TICs empieza el plazo, archivado sin técnico pide técnico, y reabrir un devuelto exige los datos del equipo. La prueba de la 005 ahora acepta que `archivar_vencidos()` archive también tickets de pruebas anteriores (es lo correcto: tienen el equipo en TICs).
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
+- Las personas externas pasan a ser la **migración 012**.
+
+### 2026-10-23 - Bloqueos contra errores humanos, una sola ventana, aviso sin conexión y respaldo diario (PC de la oficina)
+- **Pedido de Christopher:** que el usuario no pueda abrir el código con Ctrl+Shift+I ni otras teclas, que no aparezca el menú, y evitar errores humanos que hagan fallar el programa. Se armó la lista "Fallos humanos y de entorno" (arriba) y se hicieron las 3 recomendadas.
+- **Bloqueos** (`src/main/bloqueos.ts`), **solo en el programa instalado**. Con `npm run dev` todo queda libre para programar.
+  - Sin herramientas de desarrollador (`devTools: false`), sin menú (`Menu.setApplicationMenu(null)`).
+  - Teclas bloqueadas: F12, Ctrl+Shift+I/J/C, F5, Ctrl+R, Ctrl+W, zoom (Ctrl +, -, 0 y rueda), Ctrl+U, Ctrl+P, Ctrl+F.
+  - En todas las versiones: arrastrar un archivo no cambia la pantalla, y si la pantalla falla por dentro se vuelve a abrir sola.
+  - Para probar el bloqueo sin instalar: `$env:HELPDESK_BLOQUEO = '1'; npm run dev` (en PowerShell).
+- **Una sola ventana por PC** (`index.ts`, `requestSingleInstanceLock`): si se abre otra vez, la segunda se cierra y la que estaba se trae al frente. Probado: la segunda copia se cerró sola.
+- **Aviso sin conexión:**
+  - `conexion.ts` revisa el servidor cada 10 segundos (`SELECT 1`). Si no responde, la pantalla muestra una franja roja "Sin conexión con el servidor: revise el cable de red o que la PC servidor esté encendida". Al volver, avisa "Se restableció la conexión" y actualiza las listas y la campana.
+  - `db.ts`: espera máxima de 5 segundos al conectar y `pool.on('error')`, para que una caída del servidor no cierre la app.
+  - Falta probarlo apagando el servicio de PostgreSQL (necesita permisos de administrador) o desde una laptop cliente desconectando la red.
+- **Respaldo diario** (`db/respaldos/`):
+  - `respaldo.ps1`: `pg_dump` comprimido a `D:\Respaldos_HelpDesk\HelpDesk_AAAA-MM-DD_HHMM.backup`, anota en `respaldos.log` y borra los de más de 30 días. Lee la conexión de `config.json`. Sin tildes, porque el PowerShell de Windows las lee mal.
+  - `programar_respaldo.ps1`: crea la tarea de Windows **"HelpDesk - Respaldo diario"**, todos los días a las **13:30**; si la PC está apagada a esa hora, corre al encenderse.
+  - En la oficina: primer respaldo hecho (0,39 MB, con todas las tablas, incluidos el escalafón y los tickets) y la tarea programada.
+  - Restaurar: `pg_restore -U postgres -d HelpDesk --clean --if-exists "D:\Respaldos_HelpDesk\HelpDesk_....backup"`.
+  - Los respaldos tienen datos personales: están fuera del proyecto y `*.backup` está en `.gitignore`.
+  - ⏳ Copiarlos de vez en cuando a una USB u otra PC.
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
 
 ### 2026-10-23 - Altas pide quién deja el equipo y el modelo (PC de la oficina)
 - **Aclaración:** el 22-oct trabajó **Rosa** en la PC de la oficina (Christopher no vino). Lo de "corregir grado, reparto y teléfono" y la migración 009 son de ella; Christopher los está revisando.
@@ -510,6 +626,10 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **Aplicada en la oficina SOLO la 010** (la 009 de Rosa sigue sin aplicar, por decisión de Christopher). La base queda con 001 a 008 y 010.
   - `usuario_app.sql` no se corrió, porque ya nombra `actualizar_personal()` de la 009 y fallaría. El permiso de `helpdesk_app` sobre el `registrar_ticket()` nuevo se dio a mano con un `GRANT EXECUTE`.
   - En casa y en la laptop de Rosa: aplicar la 010 igual. Si no tienen la 009, dar el mismo `GRANT` a mano en vez de correr `usuario_app.sql`.
+- **Subido a GitHub** (`main` al día con `origin/main`):
+  - `e8fc0d3` y `fa3c07f` (los del 22-oct, que estaban sin push).
+  - `d308c54` "Altas corrige grado reparto y telefono y pide quien deja el equipo y su modelo con las migraciones 009 y 010": a nombre de Christopher con **Rosa como coautora** (línea `Co-authored-by` con su correo noreply). Decisión de Christopher, porque los archivos tenían mezclado el trabajo de los dos. En GitHub sale "Christopher-Armas and RositaQuito".
+- Se actualizaron los pasos de "Para la próxima vez en la PC de casa" y el pendiente de la PC de Rosa: migraciones hasta la 010 sin la 009, y 2 `GRANT` a mano en vez de `usuario_app.sql`.
 - Las personas externas pasan a ser la **migración 011**.
 
 ### 2026-10-22 - Altas deja corregir grado, reparto y teléfono (PC de la oficina)

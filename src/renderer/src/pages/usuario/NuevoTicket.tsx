@@ -209,6 +209,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <b>Solicitante:</b> {grado} {persona.nombres}
           </p>
           <p>
+            <b>Cédula:</b> {persona.cedula}
+          </p>
+          <p>
             <b>Reparto:</b> {reparto}
           </p>
           <p>
@@ -410,6 +413,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <Descriptions.Item label="Solicitante">
               {grado} {persona.nombres}
             </Descriptions.Item>
+            <Descriptions.Item label="Cédula">{persona.cedula}</Descriptions.Item>
             <Descriptions.Item label="Reparto">{reparto}</Descriptions.Item>
             <Descriptions.Item label="Teléfono">{telefono}</Descriptions.Item>
           </Descriptions>
