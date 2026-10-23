@@ -10,6 +10,7 @@ import type {
   ItemEscalafon,
   Persona,
   Tecnico,
+  TicketConsulta,
   TicketRegistrado
 } from '../shared/tipos'
 
@@ -57,6 +58,10 @@ const api = {
   reabrirTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:reabrir', id),
   equipoDevuelto: (id: number, motivo: string): Promise<void> =>
     ipcRenderer.invoke('atencion:devuelto', id, motivo),
+
+  // Consulta (solo lectura): todos los tickets de una persona
+  ticketsDePersona: (cedula: string): Promise<TicketConsulta[]> =>
+    ipcRenderer.invoke('consulta:persona', cedula),
 
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
   avisarTicketEnCurso: (numero: number | null): void => ipcRenderer.send('altas:en-curso', numero),

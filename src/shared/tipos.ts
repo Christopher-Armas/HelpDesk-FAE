@@ -18,7 +18,7 @@ export interface ItemEscalafon {
   nombre: string
 }
 
-// Categoría del problema (Hardware, Software...)
+// Categoría del problema: Red, Soporte o Mantenimiento (migración 011)
 export interface Categoria {
   id: number
   nombre: string
@@ -95,10 +95,26 @@ export interface AvisoCampana {
   fecha: string
 }
 
+// Ticket como se ve en Consulta (solo lectura): todo lo que tiene la orden de trabajo
+export interface TicketConsulta extends TicketAtencion {
+  categoria: string | null
+  fallaEncontrada: string | null
+  solucion: string | null
+  motivoAnulacion: string | null
+  equipoModelo: string | null
+  equipoEntregadoPor: string | null
+  equipoDevueltoEn: string | null
+  motivoDevolucion: string | null
+  // Quién se llevó el equipo al solucionar (migración 012)
+  equipoRetiradoPor: string | null
+}
+
 // Datos para solucionar: el técnico es obligatorio si el ticket todavía estaba PENDIENTE
 export interface DatosSolucion {
   tecnicoId: number | null
   categoriaId: number
   falla: string
   solucion: string
+  // Quién se lleva el equipo, si está en TICs (migración 012). null si no hay equipo.
+  retiradoPor: string | null
 }

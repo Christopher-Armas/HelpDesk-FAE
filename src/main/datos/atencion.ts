@@ -167,15 +167,16 @@ export function recibirEquipo(pc: string, id: number): Promise<void> {
   )
 }
 
-// PENDIENTE o EN PROCESO → SOLUCIONADO, con categoría, falla y solución (migración 002)
+// PENDIENTE o EN PROCESO → SOLUCIONADO, con categoría, falla y solución (migración 002).
+// Si el equipo está en TICs, se entrega en ese momento: la base exige quién se lo lleva (012).
 export function solucionar(pc: string, id: number, datos: DatosSolucion): Promise<void> {
   return cambiar(
     pc,
     id,
     [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO],
     `estado_id = 5, tecnico_id = coalesce($3, tecnico_id), categoria_id = $4,
-     falla_encontrada = $5, solucion = $6`,
-    [datos.tecnicoId, datos.categoriaId, datos.falla, datos.solucion]
+     falla_encontrada = $5, solucion = $6, equipo_retirado_por = $7`,
+    [datos.tecnicoId, datos.categoriaId, datos.falla, datos.solucion, datos.retiradoPor]
   )
 }
 
