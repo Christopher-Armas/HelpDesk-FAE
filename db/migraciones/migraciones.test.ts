@@ -96,8 +96,21 @@ describe('migraciones', () => {
       '008_motivo_devolucion',
       '009_actualizar_personal',
       '010_quien_deja_equipo',
-      '011_reabrir_con_equipo'
+      '011_reabrir_con_equipo',
+      '012_categorias_red_soporte_mantenimiento',
+      '013_entrega_equipo_solucionado'
     ])
+  })
+
+  it('012: solo Red, Soporte y Mantenimiento están activas; las viejas siguen para los tickets antiguos', async () => {
+    const { activas } = await uno<{ activas: string[] }>(
+      'SELECT array_agg(nombre ORDER BY id) AS activas FROM categorias WHERE activa'
+    )
+    expect(activas).toEqual(['Red', 'Soporte', 'Mantenimiento'])
+    const { total } = await uno<{ total: number }>(
+      `SELECT count(*)::int AS total FROM categorias WHERE NOT activa AND nombre = 'Hardware'`
+    )
+    expect(total).toBe(1)
   })
 
   it('el ticket nace PENDIENTE aunque la app mande otro estado, y queda en el historial', async () => {
@@ -535,6 +548,62 @@ describe('migraciones', () => {
       [id],
       /devolucion_de_equipo_recibido/
     )
+  })
+
+  describe('013: al solucionar se entrega el equipo', () => {
+    const enProceso = async (conEquipo = true): Promise<number> => {
+      const id = await nuevoTicket()
+      if (conEquipo) {
+        await db.query('UPDATE tickets SET equipo_recibido_en = now() WHERE id = $1', [id])
+      }
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      return id
+    }
+    const solucionar = `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'Cable dañado',
+       solucion = 'Cambio de cable', equipo_retirado_por = $2 WHERE id = $1`
+
+    it('con el equipo en TICs exige quién se lo lleva, lo guarda en mayúsculas y queda en el historial', async () => {
+      const id = await enProceso()
+      for (const nombre of [null, '   ']) {
+        await debeFallar(solucionar, [id, nombre], /Anote quién se lleva el equipo/)
+      }
+      await db.query(solucionar, [id, '  sgos. pérez juan '])
+      const fila = await uno<{ estado_id: number; entregado: boolean; retirado: string }>(
+        `SELECT estado_id, equipo_devuelto_en IS NOT NULL AS entregado,
+                equipo_retirado_por AS retirado
+         FROM tickets WHERE id = $1`,
+        [id]
+      )
+      expect(fila).toEqual({ estado_id: 5, entregado: true, retirado: 'SGOS. PÉREZ JUAN' })
+      const nota = await uno<{ nota: string }>(
+        'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
+        [id]
+      )
+      expect(nota.nota).toBe('Cambio de cable · Equipo entregado a SGOS. PÉREZ JUAN')
+    })
+
+    it('sin equipo en TICs se soluciona sin entrega', async () => {
+      const id = await enProceso(false)
+      await db.query(solucionar, [id, null])
+      const fila = await uno<{ estado_id: number; entregado: boolean }>(
+        'SELECT estado_id, equipo_devuelto_en IS NOT NULL AS entregado FROM tickets WHERE id = $1',
+        [id]
+      )
+      expect(fila).toEqual({ estado_id: 5, entregado: false })
+    })
+
+    it('después de solucionar ya no se cambia la entrega', async () => {
+      const id = await enProceso()
+      await db.query(solucionar, [id, 'JUAN'])
+      await debeFallar(
+        `UPDATE tickets SET equipo_retirado_por = 'OTRA PERSONA' WHERE id = $1`,
+        [id],
+        /ya está cerrado \(SOLUCIONADO\)/
+      )
+    })
   })
 
   it('una corrección de datos queda en el historial con el antes y el después', async () => {

@@ -59,6 +59,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   const [falla, setFalla] = useState('')
   const [solucion, setSolucion] = useState('')
   const [motivo, setMotivo] = useState('')
+  // Quién se lleva el equipo al solucionar (migración 013)
+  const [retiradoPor, setRetiradoPor] = useState('')
 
   // Lista fija de categorías (los técnicos los carga SelectorTecnico)
   useEffect(() => {
@@ -86,6 +88,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
     setFalla('')
     setSolucion('')
     setMotivo('')
+    // Casi siempre se lo lleva el mismo solicitante; si viene otra persona, se cambia
+    setRetiradoPor(ticket.solicitante)
     setAccion(nueva)
   }
 
@@ -123,6 +127,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   // Plazo del equipo en TICs (migración 005): corre desde que se recibió, en proceso o en espera
   // El equipo se recibe solo en Altas (migraciones 010 y 011): aquí no hay "Recibir equipo"
   const plazo = semaforo(ticket, diasEspera)
+  // Con el equipo en TICs, al solucionar se pide quién se lo lleva (migración 013)
+  const sinEquipo = !ticket.equipoRecibidoEn
   const sinTecnico = ticket.tecnicoId === null
   const eventos = historial?.id === ticket.id ? historial.eventos : []
   // Fecha de inicio: cuando el técnico lo tomó por primera vez (sale del historial)
@@ -305,7 +311,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         okText="Solucionar"
         cancelText="Volver"
         okButtonProps={{
-          disabled: !tecnicoId || !categoriaId || !falla.trim() || !solucion.trim(),
+          disabled:
+            !tecnicoId ||
+            !categoriaId ||
+            !falla.trim() ||
+            !solucion.trim() ||
+            (!sinEquipo && !retiradoPor.trim()),
           loading: enviando
         }}
         onCancel={() => setAccion(null)}
@@ -316,9 +327,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
                 tecnicoId: pendiente ? (tecnicoId as number) : null,
                 categoriaId: categoriaId as number,
                 falla,
-                solucion
+                solucion,
+                retiradoPor: sinEquipo ? null : retiradoPor
               }),
-            `Ticket N.º ${n} solucionado`
+            sinEquipo
+              ? `Ticket N.º ${n} solucionado`
+              : `Ticket N.º ${n} solucionado y equipo entregado`
           )
         }
       >
@@ -356,6 +370,16 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               placeholder="Ej.: se cambió el cable de poder"
             />
           </Form.Item>
+          {/* Con el equipo en TICs, al solucionar se entrega: se anota quién se lo lleva */}
+          {!sinEquipo && (
+            <Form.Item
+              label="¿Quién se lleva el equipo?"
+              required
+              extra="Si lo retira otra persona, escriba su grado y nombre."
+            >
+              <Input value={retiradoPor} onChange={(e) => setRetiradoPor(e.target.value)} />
+            </Form.Item>
+          )}
         </Form>
       </Modal>
 

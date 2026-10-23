@@ -9,6 +9,7 @@ import type {
   ItemEscalafon,
   Persona,
   Tecnico,
+  TicketConsulta,
   TicketRegistrado
 } from '../shared/tipos'
 
@@ -47,6 +48,9 @@ declare global {
       retomarTicket: (id: number) => Promise<void>
       reabrirTicket: (id: number, tecnicoId: number | null) => Promise<void>
       equipoDevuelto: (id: number, motivo: string) => Promise<void>
+      // Consulta (solo lectura): todos los tickets de una persona
+      ticketsDePersona: (cedula: string) => Promise<TicketConsulta[]>
+
       avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
       listarAvisos: () => Promise<AvisoCampana[]>

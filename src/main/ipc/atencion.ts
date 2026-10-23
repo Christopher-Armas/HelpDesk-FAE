@@ -56,7 +56,9 @@ export function registrarIpcAtencion(): void {
       tecnicoId: datos?.tecnicoId == null ? null : entero(datos.tecnicoId, 'el técnico'),
       categoriaId: entero(datos?.categoriaId, 'la categoría'),
       falla: texto(datos?.falla, 'la falla encontrada'),
-      solucion: texto(datos?.solucion, 'la solución')
+      solucion: texto(datos?.solucion, 'la solución'),
+      // Si el equipo está en TICs, la base exige quién se lo lleva
+      retiradoPor: String(datos?.retiradoPor ?? '').trim() || null
     })
   )
   ipcMain.handle('atencion:espera', (_e, id: unknown, motivo: unknown) =>

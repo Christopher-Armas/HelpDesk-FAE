@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Descriptions, Divider, Form, Input, Space, Tag } from 'antd'
+import { Alert, Button, Card, Descriptions, Form, Input, Space, Tag } from 'antd'
 import { ArrowLeftOutlined, SearchOutlined } from '@ant-design/icons'
 
 // Solo la pantalla, con órdenes de trabajo de ejemplo (datos inventados).
@@ -173,9 +173,7 @@ function Modificacion(): React.JSX.Element {
             </Descriptions.Item>
           </Descriptions>
 
-          <Divider titlePlacement="start">Lo que se puede corregir</Divider>
-
-          <Form.Item label="Trabajo realizado" required>
+          <Form.Item label="Trabajo realizado" required style={{ marginTop: 24 }}>
             <Input.TextArea
               defaultValue={seleccionado.trabajoRealizado}
               autoSize={{ minRows: 3 }}
