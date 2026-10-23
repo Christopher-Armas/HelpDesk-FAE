@@ -29,9 +29,8 @@ body {
   align-items: center;
 }
 
+/* Sin recuadro blanco propio: cada pantalla ya es una Card sobre el fondo gris.
+   Antes había dos marcos (este recuadro y la Card) y se perdía mucho espacio. */
 .contenido {
-  margin: 24px;
-  padding: 24px;
-  background: #fff;
-  border-radius: 8px;
+  margin: 16px;
 }

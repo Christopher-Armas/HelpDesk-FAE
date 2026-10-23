@@ -13,7 +13,7 @@ import {
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
 // Tickets que el técnico tiene que atender: pendientes, en proceso, en espera
-// y archivados cuyo equipo sigue en TICs (equipos por devolver). Del más antiguo al más nuevo.
+// y archivados cuyo equipo sigue en TICs (equipos por devolver). Del más nuevo al más antiguo.
 export async function listarBandeja(): Promise<BandejaAtencion> {
   const { rows } = await pool.query(
     `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
@@ -29,7 +29,7 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
      LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
      WHERE t.estado_id IN (1, 2, 3)
         OR (t.estado_id = 4 AND t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL)
-     ORDER BY t.creado_en, t.id`
+     ORDER BY t.creado_en DESC, t.id DESC`
   )
   const tickets: TicketAtencion[] = rows.map((f) => ({
     id: f.id,
@@ -84,7 +84,7 @@ export async function listarTecnicos(): Promise<Tecnico[]> {
 
 // Por ahora la campana avisa solo una cosa: los equipos que hay que devolver (archivados con el
 // equipo en TICs porque se cumplió el plazo). El aviso se quita solo al marcar "Equipo devuelto".
-// Del más antiguo al más nuevo.
+// Del más nuevo al más antiguo.
 export async function listarAvisos(): Promise<AvisoCampana[]> {
   const { rows } = await pool.query(
     `SELECT t.id, g.nombre || ' ' || p.nombres AS solicitante, t.descripcion, t.archivado_en
@@ -92,7 +92,7 @@ export async function listarAvisos(): Promise<AvisoCampana[]> {
      JOIN personal p ON p.cedula = t.cedula
      JOIN grados g ON g.id = p.grado_id
      WHERE t.estado_id = 4 AND t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL
-     ORDER BY t.archivado_en`
+     ORDER BY t.archivado_en DESC, t.id DESC`
   )
   return rows.map((f) => ({
     ticketId: f.id,

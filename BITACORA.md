@@ -263,6 +263,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 **La base es el estilo de Rosa** (`pages/admin/Modificacion.tsx`). Todas las pantallas se ven igual: al hacer una nueva, copiar ese estilo.
 | Qué | Cómo |
 |---|---|
+| **Marco de la pantalla** | **Un solo marco:** la `Card` va directo sobre el fondo gris. `.contenido` (en `main.css`) solo deja 16 px de margen, sin recuadro blanco propio (2026-10-23: antes había dos marcos, uno dentro del otro, y se perdía mucho espacio). No agregar otro recuadro alrededor de la `Card` |
 | **Pantallas con lista** (Modificación, Atención, Consulta, Bajas, Reportes) | Todo dentro de una `Card` con el título de la pantalla (`<Card title="…">`) |
 | **Formularios por pasos** (Altas) | `Card` centrada (`maxWidth: 640`), con los botones en la cabecera de la tarjeta |
 | **Tablas** | `size="middle"`, N.º con 3 cifras. Última columna con un **botón enlace** que abre el ticket ("Modificar", "Atender"…). **Que quepan en el ancho:** `tableLayout="fixed"`, anchos fijos en las columnas cortas y `ellipsis: true` en los textos largos (al pasar el mouse se ve completo). `scroll={{ x: 1000 }}` solo como respaldo si la ventana es angosta. **No usar `scroll={{ x: 'max-content' }}` con muchas columnas**: se sale del recuadro |
@@ -499,6 +500,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-23 - Un solo marco en las pantallas (PC de la oficina)
+- **Pedido de Christopher:** había demasiados "marcos" uno dentro de otro (fondo gris, recuadro blanco, `Card` con borde y tabla) y se perdía mucho espacio.
+- `main.css`: `.contenido` ya no tiene fondo blanco, relleno ni bordes redondeados; solo 16 px de margen (antes 24 px de margen más 24 px de relleno). La `Card` de cada pantalla queda directo sobre el fondo gris. Se ganan unos 80 px a lo ancho y a lo alto, en todas las pantallas a la vez (también las de Rosa, sin tocar sus archivos).
+- Anotado en la "Guía de estilo": un solo marco por pantalla.
+- La tabla de Atención sigue necesitando unos 1.100 px; en pantallas angostas aparece la barra horizontal (respaldo de la guía de estilo).
+
+### 2026-10-23 - Tickets de prueba borrados y numeración reiniciada (PC de la oficina)
+- **Pedido de Christopher:** borrar todos los tickets de prueba.
+- Antes, respaldo: `D:\Respaldos_HelpDesk\HelpDesk_2026-10-23_1129.backup` (por si hiciera falta recuperarlos).
+- Como postgres, en una sola transacción: se borraron 12 tickets (002, 005, 007 a 012 y 014 a 017), 25 movimientos del historial y 16 reservas de número, y se reinició la numeración (`ALTER TABLE tickets ALTER COLUMN id RESTART WITH 1`).
+- Segundos después se registró desde la app el ticket **001** ("gg", con equipo "gg", EN PROCESO). Parece otra prueba: si es así, hay que borrarlo igual antes del uso real.
+- Siguen pendientes antes del uso real: borrar los tickets de prueba que se hagan desde ahora y el técnico "TÉCNICO DE PRUEBA".
+
 ### 2026-10-23 - Atención sin "Recibir equipo" y Reabrir coherente (PC de la oficina)
 - **Pedido de Christopher:** Atención debe reflejar la lógica de Altas. Si el equipo ya se recibe al generar el ticket, Atención no debe volver a pedir "Recibir equipo".
 - **Decisión (la recomendada):** el equipo se recibe **solo en Altas**. Se quitó "Recibir equipo" de Atención. Si la persona trae el equipo después de un ticket registrado sin equipo, se registra un ticket nuevo en Altas.
@@ -514,6 +528,8 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - La orden de trabajo muestra **Modelo del equipo** y **Dejó el equipo** (de Altas), o "No se dejó el equipo en TICs (sin plazo)".
   - También muestra la **Cédula** del solicitante, debajo del nombre (pedido de Christopher). La cédula sale además en la lista de Atención (columna nueva) y en Altas: en el resumen del paso 2 y en la confirmación final.
   - Lista de Atención: la columna **Fecha** muestra solo la fecha en que se registró el ticket, sin la hora (`soloFecha` en `utils/formato.ts`). La hora sigue en la orden de trabajo.
+  - **El historial ya no se muestra en la orden de trabajo de Atención** (a Christopher le parece innecesario ahí). La base lo sigue guardando (no se puede borrar), la "Fecha de inicio" sale de él y se mostrará en **Consulta**.
+  - **Listas del más nuevo al más antiguo, siempre:** la lista de Atención (todas las pestañas) y la campana de avisos (`ORDER BY … DESC` en `datos/atencion.ts`).
   - Se quitaron `recibirEquipo` (datos, IPC `atencion:recibir` y preload). `reabrirTicket(id, tecnicoId)`.
 - Pruebas: `npm run test:db` **41 de 41**. Nuevas: reabrir con el equipo en TICs empieza el plazo, archivado sin técnico pide técnico, y reabrir un devuelto exige los datos del equipo. La prueba de la 005 ahora acepta que `archivar_vencidos()` archive también tickets de pruebas anteriores (es lo correcto: tienen el equipo en TICs).
 - `typecheck` OK, lint 0 errores, `npm test` 10 de 10.

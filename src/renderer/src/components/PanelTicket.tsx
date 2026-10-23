@@ -4,7 +4,6 @@ import {
   Card,
   Descriptions,
   Divider,
-  Empty,
   Form,
   Input,
   Modal,
@@ -268,21 +267,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
 
         <Divider titlePlacement="start">Acciones</Divider>
         <Space wrap>{botones[ticket.estadoId]}</Space>
-
-        <Divider titlePlacement="start">Historial</Divider>
-        {eventos.length === 0 ? (
-          <Empty description="Sin movimientos" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-        ) : (
-          eventos.map((e, i) => (
-            <div key={i} style={{ marginBottom: 12 }}>
-              <Typography.Text type="secondary">{fecha(e.fecha)}</Typography.Text>{' '}
-              <Tag color={colorEstado(e.estado)}>{e.estado}</Tag>
-              {e.nota}
-              {e.tecnico && <Typography.Text type="secondary"> · {e.tecnico}</Typography.Text>}
-              {e.pc && <Typography.Text type="secondary"> · {e.pc}</Typography.Text>}
-            </div>
-          ))
-        )}
+        {/* El historial no se muestra en Atención (decisión de Christopher, 2026-10-23): la base lo
+            sigue guardando y de él sale la "Fecha de inicio". Se verá en Consulta. */}
       </Card>
 
       {/* Tomar: elegir el técnico */}
