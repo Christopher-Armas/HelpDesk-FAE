@@ -4,16 +4,31 @@
 export interface Persona {
   cedula: string
   nombres: string
+  gradoId: number
   grado: string
+  repartoId: number
   reparto: string
   // null si el escalafón no lo tiene o es inválido: el registro lo pide
   telefono: string | null
+}
+
+// Grado o reparto, para elegirlos en Altas si cambiaron (migración 009)
+export interface ItemEscalafon {
+  id: number
+  nombre: string
 }
 
 // Categoría del problema (Hardware, Software...)
 export interface Categoria {
   id: number
   nombre: string
+}
+
+// Equipo que la persona deja en TICs al registrar el ticket (migración 010)
+export interface DatosEquipo {
+  // Quién deja el equipo: el solicitante u otra persona
+  entregadoPor: string
+  modelo: string
 }
 
 // Lo que devuelve la base al guardar un ticket

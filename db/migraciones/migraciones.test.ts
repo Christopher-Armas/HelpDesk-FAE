@@ -93,7 +93,9 @@ describe('migraciones', () => {
       '005_plazo_desde_recepcion',
       '006_plazo_desde_altas_y_avisos',
       '007_imagenes',
-      '008_motivo_devolucion'
+      '008_motivo_devolucion',
+      '009_actualizar_personal',
+      '010_quien_deja_equipo'
     ])
   })
 
@@ -381,7 +383,8 @@ describe('migraciones', () => {
     it('al registrar con el equipo en TICs empieza el plazo y queda en el historial', async () => {
       const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
       await db.query(
-        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true)`,
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
+                                        'El solicitante', 'HP ProDesk 400 G6')`,
         [n, cedulaConTelefono]
       )
       const fila = await uno<{ recibido: boolean; nota: string }>(
@@ -395,7 +398,8 @@ describe('migraciones', () => {
     it('si nadie lo tomó y se cumple el plazo, se archiva igual (sin técnico)', async () => {
       const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
       await db.query(
-        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1', true)`,
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1', true,
+                                        'El solicitante', 'Epson L3250')`,
         [n, cedulaConTelefono]
       )
       await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
@@ -415,6 +419,46 @@ describe('migraciones', () => {
         [n]
       )
       expect(fila.recibido).toBe(false)
+    })
+  })
+
+  describe('010: quién deja el equipo y el modelo', () => {
+    it('con el equipo en TICs guarda quién lo deja (en mayúsculas) y el modelo', async () => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
+                                        '  sgos pérez juan ', ' Lenovo ThinkCentre M70 ')`,
+        [n, cedulaConTelefono]
+      )
+      const fila = await uno<{ equipo_entregado_por: string; equipo_marca_modelo: string }>(
+        'SELECT equipo_entregado_por, equipo_marca_modelo FROM tickets WHERE id = $1',
+        [n]
+      )
+      expect(fila).toEqual({
+        equipo_entregado_por: 'SGOS PÉREZ JUAN',
+        equipo_marca_modelo: 'Lenovo ThinkCentre M70'
+      })
+    })
+
+    it('con el equipo en TICs no deja registrar sin quién lo deja o sin el modelo', async () => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      const sql = `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'X', 'PC-1', true, $3, $4)`
+      await debeFallar(sql, [n, cedulaConTelefono, ' ', 'HP'], /quién deja el equipo/)
+      await debeFallar(sql, [n, cedulaConTelefono, 'JUAN', null], /modelo del equipo/)
+    })
+
+    it('sin el equipo en TICs no guarda esos datos aunque lleguen', async () => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave', 'PC-1', false, 'JUAN', 'HP')`,
+        [n, cedulaConTelefono]
+      )
+      const fila = await uno<{ vacio: boolean }>(
+        `SELECT equipo_entregado_por IS NULL AND equipo_marca_modelo IS NULL AS vacio
+         FROM tickets WHERE id = $1`,
+        [n]
+      )
+      expect(fila.vacio).toBe(true)
     })
   })
 
@@ -571,6 +615,117 @@ describe('migraciones', () => {
     it('no acepta un nombre vacío o muy corto', async () => {
       await debeFallar('SELECT agregar_tecnico($1)', ['  '], /al menos 3 letras/)
       await debeFallar('SELECT agregar_tecnico($1)', ['ab'], /al menos 3 letras/)
+    })
+  })
+
+  describe('009: corregir grado, reparto y teléfono desde Altas', () => {
+    const actual = (
+      cedula: string
+    ): Promise<{ grado_id: number; reparto_id: number; telefono: string }> =>
+      uno('SELECT grado_id, reparto_id, telefono FROM personal WHERE cedula = $1', [cedula])
+
+    const otroReparto = async (repartoId: number): Promise<number> =>
+      (await uno<{ id: number }>('SELECT id FROM repartos WHERE id <> $1 LIMIT 1', [repartoId])).id
+
+    it('si cambió de reparto, se actualiza el escalafón y queda en el historial con el ticket', async () => {
+      const antes = await actual(cedulaConTelefono)
+      const nuevo = await otroReparto(antes.reparto_id)
+      const id = await nuevoTicket()
+      const { n } = await uno<{ n: number }>(
+        `SELECT actualizar_personal($1, $2, $3, $4, 'PC-1', $5) AS n`,
+        [cedulaConTelefono, antes.grado_id, nuevo, antes.telefono, id]
+      )
+      expect(n).toBe(1)
+      expect((await actual(cedulaConTelefono)).reparto_id).toBe(nuevo)
+      const fila = await uno<{
+        dato: string
+        nombres_bien: boolean
+        ticket_id: number
+        pc: string
+      }>(
+        `SELECT h.dato, h.antes = a.nombre AND h.despues = d.nombre AS nombres_bien, h.ticket_id, h.pc
+         FROM personal_historial h, repartos a, repartos d
+         WHERE h.cedula = $1 AND a.id = $2 AND d.id = $3
+         ORDER BY h.id DESC LIMIT 1`,
+        [cedulaConTelefono, antes.reparto_id, nuevo]
+      )
+      expect(fila).toEqual({ dato: 'reparto', nombres_bien: true, ticket_id: id, pc: 'PC-1' })
+    })
+
+    it('si no cambió nada, no escribe nada', async () => {
+      const antes = await actual(cedulaConTelefono)
+      const { total } = await uno<{ total: number }>(
+        'SELECT count(*)::int AS total FROM personal_historial'
+      )
+      const { n } = await uno<{ n: number }>(
+        `SELECT actualizar_personal($1, $2, $3, $4, 'PC-1') AS n`,
+        [cedulaConTelefono, antes.grado_id, antes.reparto_id, antes.telefono]
+      )
+      expect(n).toBe(0)
+      expect(
+        await uno<{ total: number }>('SELECT count(*)::int AS total FROM personal_historial')
+      ).toEqual({ total })
+    })
+
+    it('cambia grado y teléfono a la vez y anota cada uno', async () => {
+      const antes = await actual(cedulaConTelefono)
+      const grado = (
+        await uno<{ id: number }>('SELECT id FROM grados WHERE id <> $1 LIMIT 1', [antes.grado_id])
+      ).id
+      const { n } = await uno<{ n: number }>(
+        `SELECT actualizar_personal($1, $2, $3, '0987654321', 'PC-1') AS n`,
+        [cedulaConTelefono, grado, antes.reparto_id]
+      )
+      expect(n).toBe(2)
+      expect(await actual(cedulaConTelefono)).toEqual({
+        grado_id: grado,
+        reparto_id: antes.reparto_id,
+        telefono: '0987654321'
+      })
+    })
+
+    it('rechaza un teléfono inválido, un reparto o grado que no existe y una cédula que no consta', async () => {
+      const antes = await actual(cedulaConTelefono)
+      const llamar = `SELECT actualizar_personal($1, $2, $3, $4, 'PC-1')`
+      await debeFallar(
+        llamar,
+        [cedulaConTelefono, antes.grado_id, antes.reparto_id, '12345'],
+        /no es válido/
+      )
+      await debeFallar(
+        llamar,
+        [cedulaConTelefono, antes.grado_id, 999999, antes.telefono],
+        /reparto elegido no existe/
+      )
+      await debeFallar(
+        llamar,
+        [cedulaConTelefono, 999999, antes.reparto_id, antes.telefono],
+        /grado elegido no existe/
+      )
+      await debeFallar(
+        llamar,
+        ['0000000000', antes.grado_id, antes.reparto_id, antes.telefono],
+        /no consta en el escalafón/
+      )
+    })
+
+    it('el usuario de la app no puede cambiar el escalafón directo, solo con la función', async () => {
+      const antes = await actual(cedulaConTelefono)
+      const nuevo = await otroReparto(antes.reparto_id)
+      await db.query(`GRANT USAGE ON SCHEMA verif_migraciones TO helpdesk_app`)
+      await db.query('SAVEPOINT rol')
+      await db.query('SET LOCAL ROLE helpdesk_app')
+      await debeFallar(
+        'UPDATE personal SET reparto_id = $2 WHERE cedula = $1',
+        [cedulaConTelefono, nuevo],
+        /permiso denegado|permission denied/
+      )
+      const { n } = await uno<{ n: number }>(
+        `SELECT actualizar_personal($1, $2, $3, $4, 'PC-1') AS n`,
+        [cedulaConTelefono, antes.grado_id, nuevo, antes.telefono]
+      )
+      expect(n).toBe(1)
+      await db.query('ROLLBACK TO SAVEPOINT rol')
     })
   })
 })

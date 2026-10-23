@@ -10,7 +10,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` + `usuario_app.sql`. Pruebas: `npm run test:db`.
+  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` a `009_actualizar_personal.sql` + `usuario_app.sql`. Pruebas: `npm run test:db` (36, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -25,7 +25,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - `routes/RutaProtegida.tsx`.
 - **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Atención de incidencias** (antes "Incidencias"), **Modificación**, **Consulta**, **Bajas** y **Reportes**, en el orden de la vida del ticket.
 - **Pantallas:**
-  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos bloqueados del escalafón, teléfono (obligatorio si falta), descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
+  - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos del escalafón bloqueados; con "Modificar datos" se corrigen grado, reparto y teléfono y "Actualizar datos" los guarda en el escalafón (migración 009); teléfono obligatorio si falta, descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
   - Vacías (solo título): Modificación, Consulta, Bajas, Reportes, Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
@@ -249,7 +249,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 005** + botón en Altas. Puede entrar en la Fase 1.
+- Registrar externos: **migración 011** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
 ### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
@@ -370,7 +370,8 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
-- [ ] **Migración 009** (antes 003, 004, 005, 007 y 008; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 009 escrita y probada, SIN aplicar** en ninguna PC (2026-10-22, pedido del usuario: por ahora no guardar en la base). Al aplicarla: `009_actualizar_personal.sql` y luego `usuario_app.sql`, como postgres, en las 3 PCs.
+- [ ] **Migración 011** (antes 003, 004, 005, 007, 008, 009 y 010; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -432,6 +433,42 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 ---
 
 ## Historial
+
+### 2026-10-23 - Altas pide quién deja el equipo y el modelo (PC de la oficina)
+- **Aclaración:** el 22-oct trabajó **Rosa** en la PC de la oficina (Christopher no vino). Lo de "corregir grado, reparto y teléfono" y la migración 009 son de ella; Christopher los está revisando.
+- **Pedido de Christopher:** al marcar "La persona deja el equipo en TICs", que se despliegue **ahí mismo** (sin ventana emergente) un recuadro que pregunte **quién deja el equipo** y el **modelo del equipo**.
+- Pantalla (`NuevoTicket.tsx`, paso 2):
+  - El recuadro aparece debajo de la casilla. "¿Quién deja el equipo?" empieza con el grado y nombre del solicitante (casi siempre es él); si lo trae otra persona, se cambia. "Modelo del equipo", por ejemplo "HP ProDesk 400 G6".
+  - Los dos son obligatorios: sin ellos, "Registrar ticket" queda desactivado. Salen también en la confirmación final.
+- Migración `db/migraciones/010_quien_deja_equipo.sql`:
+  - Columna nueva `tickets.equipo_entregado_por`. El modelo va en `equipo_marca_modelo`, que ya existía desde la 001.
+  - `registrar_ticket()` con 2 parámetros más (8 en total). Si la persona deja el equipo, exige los dos datos; quién lo deja se guarda en mayúsculas. Sin equipo, no guarda esos datos.
+  - **No depende de la 009** (se puede aplicar sin ella).
+  - `usuario_app.sql`: permiso sobre la firma nueva.
+- App: `registrarTicket(…, equipo)`, donde `equipo` es `{ entregadoPor, modelo }` o `null`. Tipo `DatosEquipo` en `shared/tipos.ts`. El proceso principal vuelve a validar los dos datos.
+- Pruebas: `npm run test:db` **39 de 39** (3 nuevas de la 010; las de la 006 ahora mandan quién deja el equipo y el modelo).
+- ⚠️ **Mientras la 010 no esté aplicada, Altas no puede registrar ningún ticket** (la app llama a la función nueva). Hay que aplicarla antes de usar Altas.
+- **Aplicada en la oficina SOLO la 010** (la 009 de Rosa sigue sin aplicar, por decisión de Christopher). La base queda con 001 a 008 y 010.
+  - `usuario_app.sql` no se corrió, porque ya nombra `actualizar_personal()` de la 009 y fallaría. El permiso de `helpdesk_app` sobre el `registrar_ticket()` nuevo se dio a mano con un `GRANT EXECUTE`.
+  - En casa y en la laptop de Rosa: aplicar la 010 igual. Si no tienen la 009, dar el mismo `GRANT` a mano en vez de correr `usuario_app.sql`.
+- Las personas externas pasan a ser la **migración 011**.
+
+### 2026-10-22 - Altas deja corregir grado, reparto y teléfono (PC de la oficina)
+- **Puesta al día:** el trabajo del 19-oct (migraciones 006, 007 y 008, campana y sello) estaba sin commit. Se hizo el commit y se unió con lo de Rosa (Modificación por número). El conflicto de la bitácora se resolvió dejando las dos cosas: Modificación por número + reactivar (pedido del ingeniero), y Bajas según el pedido del ingeniero.
+- **Pedido del usuario:** si la persona cambió de reparto (o ascendió, o cambió de número), en Altas se corrige y se actualiza en la base. Los nombres y la cédula no se tocan. Abajo de los datos van los botones **"Modificar datos"** y **"Actualizar datos"** (el usuario lo pidió así: guardar es un paso aparte, no al registrar el ticket).
+- **Pidió no guardar nada en la base por ahora:** la 009 está escrita y probada, pero **no se aplicó** (la base de la oficina sigue en la 008). Las pruebas corren en un esquema temporal dentro de una transacción que se deshace.
+- Migración `db/migraciones/009_actualizar_personal.sql`:
+  - Tabla `personal_historial`: fecha, cédula, dato (`grado`, `reparto` o `telefono`), antes y después (con los nombres, no los id), PC y ticket.
+  - Función `actualizar_personal(cedula, grado, reparto, telefono, pc, ticket)`: valida que existan el grado y el reparto y que el teléfono sea válido, anota cada dato que cambió y actualiza `personal`. Devuelve cuántos cambiaron (0 si nada). `helpdesk_app` sigue sin poder hacer `UPDATE personal` directo: solo con la función.
+  - `usuario_app.sql`: lectura de `personal_historial` y permiso para la función.
+- App:
+  - IPC `grados:listar` y `repartos:listar`. `Persona` trae `gradoId` y `repartoId`.
+  - IPC `personal:actualizar` → `actualizarPersona()` en `datos/personal.ts`, que llama a `actualizar_personal()` sin ticket.
+  - Altas: los datos salen bloqueados. **"Modificar datos"** desbloquea grado y reparto (listas con búsqueda) y el teléfono. **"Actualizar datos"** muestra los cambios (antes → después), pide confirmar y los guarda; **"Cancelar"** deja todo como estaba. Mientras se edita, "Generar ticket" queda desactivado.
+  - Si el escalafón no tiene teléfono, se sigue pudiendo escribir sin Modificar (lo completa la base al registrar, como antes). Se quitó el texto de ayuda "Si cambió de número…".
+  - Registrar el ticket ya no toca el escalafón. Mientras la 009 no esté aplicada, **"Actualizar datos" da error** (falta la función); lo demás funciona igual.
+- Pruebas: `npm run test:db` **36 de 36** (5 nuevas: cambio de reparto con historial, sin cambios no escribe nada, grado y teléfono a la vez, datos inválidos, y que la app no puede cambiar `personal` directo). `npm test` 10 de 10, `typecheck` OK, lint 0 errores.
+- Las personas externas pasan a ser la **migración 010**.
 
 ### 2026-10-22 - Modificación va directo al ticket por su número (PC de Rosa)
 - **Laptop de Rosa en una carpeta nueva:** `C:\Users\Rosita\HelpDesk-FAE`, clonada ya con el historial corregido del 19-oct (no hizo falta `reset --hard`). La carpeta vieja `C:\HelpDesk-FAE\HelpDesk-FAE-main` no tenía cambios sin subir.

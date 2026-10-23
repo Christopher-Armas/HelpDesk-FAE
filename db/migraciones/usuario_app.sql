@@ -33,8 +33,13 @@ GRANT SELECT ON ticket_historial, ticket_reservas TO helpdesk_app;
 -- Imágenes de la app (007): solo lectura. Se cargan como postgres con db/imagenes/cargar_imagenes.mjs
 GRANT SELECT ON imagenes TO helpdesk_app;
 
+-- Cambios de grado, reparto y teléfono hechos en Altas (009): solo lectura. Los escribe
+-- actualizar_personal(), la única forma de cambiar el escalafón desde la app.
+GRANT SELECT ON personal_historial TO helpdesk_app;
+
 GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
-  reservar_numero_ticket(TEXT), registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN),
-  agregar_tecnico(TEXT) TO helpdesk_app;
+  reservar_numero_ticket(TEXT),
+  registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT),
+  agregar_tecnico(TEXT), actualizar_personal(TEXT, INT, INT, TEXT, TEXT, INT) TO helpdesk_app;
 
 COMMIT;

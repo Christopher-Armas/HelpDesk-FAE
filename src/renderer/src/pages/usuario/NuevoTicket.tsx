@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Alert,
   Checkbox,
@@ -7,21 +7,26 @@ import {
   Descriptions,
   Form,
   Input,
+  message,
   Modal,
   Result,
+  Select,
   Space,
   Steps,
   Tag
 } from 'antd'
+import { EditOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import { telefonoValido } from '../../../../shared/telefono'
-import type { Persona, TicketRegistrado } from '../../../../shared/tipos'
+import type { ItemEscalafon, Persona, TicketRegistrado } from '../../../../shared/tipos'
 import { limpiarError, numeroTicket } from '../../utils/formato'
 
 // Altas en dos pasos:
-// 1. Solicitante: cédula, datos bloqueados del escalafón y teléfono. "Generar ticket" pregunta si está
-//    seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
+// 1. Solicitante: cédula y datos bloqueados del escalafón. Con "Modificar datos" se pueden corregir
+//    el grado, el reparto y el teléfono (si ascendió o cambió de reparto) y "Actualizar datos" los
+//    guarda en el escalafón (migración 009). Los nombres no se cambian. "Generar ticket" pregunta si
+//    está seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
 // 2. Problema: se ve el número desde el principio, se describe el problema y se registra
 //    con una confirmación final. No hay Volver ni Cancelar: el ticket ya está generado.
 // La pantalla no se cierra al cambiar de opción del menú (App.tsx): el ticket a medias se conserva.
@@ -32,14 +37,25 @@ interface Props {
 
 function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
+  const [mensaje, contextoMensaje] = message.useMessage()
   const [paso, setPaso] = useState(0)
   const [persona, setPersona] = useState<Persona | null>(null)
   const [telefono, setTelefono] = useState('')
+  // Grado y reparto: empiezan con los del escalafón y se corrigen con "Modificar datos"
+  const [gradoId, setGradoId] = useState<number | null>(null)
+  const [repartoId, setRepartoId] = useState<number | null>(null)
+  const [editando, setEditando] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [grados, setGrados] = useState<ItemEscalafon[]>([])
+  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
   const [numero, setNumero] = useState<number | null>(null)
   const [generando, setGenerando] = useState(false)
   const [descripcion, setDescripcion] = useState('')
   // La persona deja el equipo en TICs: empieza el plazo de 7 días (migración 006)
   const [equipoEnTics, setEquipoEnTics] = useState(false)
+  // Si deja el equipo: quién lo deja (empieza con el solicitante) y el modelo (migración 010)
+  const [entregadoPor, setEntregadoPor] = useState('')
+  const [modelo, setModelo] = useState('')
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
   // Cambiar la clave vuelve a montar CampoCedula vacío
@@ -49,10 +65,87 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const alCambiarPersona = useCallback((p: Persona | null) => {
     setPersona(p)
     setTelefono(p?.telefono ?? '')
+    setGradoId(p?.gradoId ?? null)
+    setRepartoId(p?.repartoId ?? null)
+    setEditando(false)
     setError('')
   }, [])
 
+  useEffect(() => {
+    Promise.all([window.api.listarGrados(), window.api.listarRepartos()])
+      .then(([g, r]) => {
+        setGrados(g)
+        setRepartos(r)
+      })
+      .catch((err) => setError(`No se pudieron cargar los grados y repartos: ${limpiarError(err)}`))
+  }, [])
+
   const telefonoCorrecto = telefonoValido(telefono)
+  const datosEquipoCompletos = !!entregadoPor.trim() && !!modelo.trim()
+
+  const nombreDe = (lista: ItemEscalafon[], id: number | null, otro: string): string =>
+    lista.find((i) => i.id === id)?.nombre ?? otro
+  const grado = persona ? nombreDe(grados, gradoId, persona.grado) : ''
+  const reparto = persona ? nombreDe(repartos, repartoId, persona.reparto) : ''
+
+  // Lo que cambiará en el escalafón al presionar "Actualizar datos"
+  const cambios: { dato: string; antes: string; despues: string }[] = []
+  if (persona) {
+    if (gradoId !== persona.gradoId)
+      cambios.push({ dato: 'Grado', antes: persona.grado, despues: grado })
+    if (repartoId !== persona.repartoId)
+      cambios.push({ dato: 'Reparto', antes: persona.reparto, despues: reparto })
+    if (telefono !== (persona.telefono ?? ''))
+      cambios.push({ dato: 'Teléfono', antes: persona.telefono ?? '-', despues: telefono })
+  }
+
+  // Deja todo como estaba en el escalafón
+  function cancelarEdicion(): void {
+    alCambiarPersona(persona)
+  }
+
+  function actualizarDatos(): void {
+    if (!persona || gradoId === null || repartoId === null) return
+    if (cambios.length === 0) {
+      setEditando(false)
+      return
+    }
+    modal.confirm({
+      title: '¿Actualizar los datos en el escalafón?',
+      width: 520,
+      content: (
+        <>
+          <p>
+            <b>{persona.nombres}</b>
+          </p>
+          <ul style={{ paddingLeft: 20 }}>
+            {cambios.map((c) => (
+              <li key={c.dato}>
+                <b>{c.dato}:</b> {c.antes} → {c.despues}
+              </li>
+            ))}
+          </ul>
+        </>
+      ),
+      okText: 'Sí, actualizar',
+      cancelText: 'Revisar',
+      onOk: async () => {
+        setGuardando(true)
+        try {
+          await window.api.actualizarPersona(persona.cedula, gradoId, repartoId, telefono)
+          // Desde ahora estos son los datos del escalafón
+          setPersona({ ...persona, gradoId, grado, repartoId, reparto, telefono })
+          setEditando(false)
+          setError('')
+          mensaje.success('Datos actualizados en el escalafón')
+        } catch (err) {
+          setError(`No se pudieron actualizar los datos: ${limpiarError(err)}`)
+        } finally {
+          setGuardando(false)
+        }
+      }
+    })
+  }
 
   function limpiar(): void {
     alCambiarPersona(null)
@@ -60,6 +153,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setNumero(null)
     setDescripcion('')
     setEquipoEnTics(false)
+    setEntregadoPor('')
+    setModelo('')
     setRegistrado(null)
     setFormulario((n) => n + 1)
     alCambiarEnCurso(null)
@@ -76,7 +171,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           <p>
             Se asignará el número del ticket para{' '}
             <b>
-              {persona.grado} {persona.nombres}
+              {grado} {persona.nombres}
             </b>
             .
           </p>
@@ -111,10 +206,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       content: (
         <>
           <p>
-            <b>Solicitante:</b> {persona.grado} {persona.nombres}
+            <b>Solicitante:</b> {grado} {persona.nombres}
           </p>
           <p>
-            <b>Reparto:</b> {persona.reparto}
+            <b>Reparto:</b> {reparto}
           </p>
           <p>
             <b>Teléfono:</b> {telefono}
@@ -125,6 +220,16 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           <p>
             <b>Equipo en TICs:</b> {equipoEnTics ? 'Sí (empieza el plazo de 7 días)' : 'No'}
           </p>
+          {equipoEnTics && (
+            <>
+              <p>
+                <b>Deja el equipo:</b> {entregadoPor.trim().toUpperCase()}
+              </p>
+              <p>
+                <b>Modelo del equipo:</b> {modelo.trim()}
+              </p>
+            </>
+          )}
         </>
       ),
       okText: 'Sí, registrar',
@@ -137,7 +242,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               persona.cedula,
               telefono,
               descripcion,
-              equipoEnTics
+              equipoEnTics ? { entregadoPor, modelo } : null
             )
           )
           alCambiarEnCurso(null)
@@ -175,6 +280,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   return (
     <>
       {contextoModal}
+      {contextoMensaje}
 
       {/* Paso 1: aquí todavía se puede cancelar, porque no se ha generado nada */}
       {paso === 0 && (
@@ -185,7 +291,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <Space>
               <Button
                 type="primary"
-                disabled={!persona || !telefonoCorrecto}
+                disabled={!persona || !telefonoCorrecto || editando}
                 loading={generando}
                 onClick={generar}
               >
@@ -200,43 +306,79 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <Form.Item label="Cédula del solicitante" required>
               <CampoCedula key={formulario} onPersona={alCambiarPersona} />
             </Form.Item>
-            {/* Datos del escalafón: se llenan solos y no se pueden editar */}
+            {/* Datos del escalafón: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
+                el grado, el reparto y el teléfono; los nombres no se cambian */}
             <Form.Item label="Nombres">
               <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
             </Form.Item>
             <Form.Item label="Grado">
-              <Input value={persona?.grado ?? ''} readOnly disabled={!persona} />
+              <Select
+                value={gradoId}
+                onChange={setGradoId}
+                options={grados.map((g) => ({ value: g.id, label: g.nombre }))}
+                showSearch
+                optionFilterProp="label"
+                disabled={!editando}
+              />
             </Form.Item>
             <Form.Item label="Reparto">
-              <Input value={persona?.reparto ?? ''} readOnly disabled={!persona} />
+              <Select
+                value={repartoId}
+                onChange={setRepartoId}
+                options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                showSearch
+                optionFilterProp="label"
+                disabled={!editando}
+              />
             </Form.Item>
 
-            {/* Teléfono: bloqueado si el escalafón lo tiene; si no, es obligatorio escribirlo */}
-            {persona &&
-              (persona.telefono ? (
-                <Form.Item label="Teléfono">
-                  <Input value={persona.telefono} readOnly disabled />
-                </Form.Item>
-              ) : (
-                <Form.Item
-                  label="Teléfono de contacto"
-                  required
-                  validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
-                  help={
-                    telefono && !telefonoCorrecto
-                      ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
+            {/* Teléfono: obligatorio si el escalafón no lo tiene; si lo tiene, se cambia con Modificar */}
+            {persona && (
+              <Form.Item
+                label={persona.telefono ? 'Teléfono' : 'Teléfono de contacto'}
+                required
+                validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
+                help={
+                  telefono && !telefonoCorrecto
+                    ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
+                    : persona.telefono
+                      ? undefined
                       : 'No consta en el escalafón: es obligatorio registrarlo'
-                  }
-                >
-                  <Input
-                    value={telefono}
-                    onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
-                    maxLength={10}
-                    inputMode="numeric"
-                    placeholder="Ej.: 0991234567"
-                  />
-                </Form.Item>
-              ))}
+                }
+              >
+                <Input
+                  value={telefono}
+                  onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
+                  maxLength={10}
+                  inputMode="numeric"
+                  placeholder="Ej.: 0991234567"
+                  disabled={!!persona.telefono && !editando}
+                />
+              </Form.Item>
+            )}
+
+            {persona && (
+              <Form.Item>
+                {editando ? (
+                  <Space>
+                    <Button
+                      type="primary"
+                      icon={<SaveOutlined />}
+                      loading={guardando}
+                      disabled={!telefonoCorrecto}
+                      onClick={actualizarDatos}
+                    >
+                      Actualizar datos
+                    </Button>
+                    <Button onClick={cancelarEdicion}>Cancelar</Button>
+                  </Space>
+                ) : (
+                  <Button icon={<EditOutlined />} onClick={() => setEditando(true)}>
+                    Modificar datos
+                  </Button>
+                )}
+              </Form.Item>
+            )}
 
             {error && <Alert type="error" showIcon title={error} />}
           </Form>
@@ -254,7 +396,11 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           }
           style={{ maxWidth: 640, margin: '0 auto' }}
           extra={
-            <Button type="primary" disabled={!descripcion.trim()} onClick={confirmar}>
+            <Button
+              type="primary"
+              disabled={!descripcion.trim() || (equipoEnTics && !datosEquipoCompletos)}
+              onClick={confirmar}
+            >
               Registrar ticket
             </Button>
           }
@@ -262,9 +408,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           {pasos}
           <Descriptions size="small" bordered column={1} style={{ marginBottom: 24 }}>
             <Descriptions.Item label="Solicitante">
-              {persona.grado} {persona.nombres}
+              {grado} {persona.nombres}
             </Descriptions.Item>
-            <Descriptions.Item label="Reparto">{persona.reparto}</Descriptions.Item>
+            <Descriptions.Item label="Reparto">{reparto}</Descriptions.Item>
             <Descriptions.Item label="Teléfono">{telefono}</Descriptions.Item>
           </Descriptions>
 
@@ -287,10 +433,53 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   : undefined
               }
             >
-              <Checkbox checked={equipoEnTics} onChange={(e) => setEquipoEnTics(e.target.checked)}>
+              <Checkbox
+                checked={equipoEnTics}
+                onChange={(e) => {
+                  setEquipoEnTics(e.target.checked)
+                  // Casi siempre lo deja el mismo solicitante: se propone su nombre
+                  if (e.target.checked && !entregadoPor.trim()) {
+                    setEntregadoPor(`${grado} ${persona.nombres}`)
+                  }
+                }}
+              >
                 La persona deja el equipo en TICs
               </Checkbox>
             </Form.Item>
+
+            {/* Datos del equipo: se despliegan aquí mismo al marcar la casilla, sin ventana aparte */}
+            {equipoEnTics && (
+              <div
+                style={{
+                  border: '1px solid #f0f0f0',
+                  borderRadius: 8,
+                  padding: '16px 16px 0',
+                  marginBottom: 24,
+                  background: '#fafafa'
+                }}
+              >
+                <Form.Item
+                  label="¿Quién deja el equipo?"
+                  required
+                  extra="Si lo trae otra persona, escriba su grado y nombre."
+                >
+                  <Input
+                    value={entregadoPor}
+                    onChange={(e) => setEntregadoPor(e.target.value)}
+                    maxLength={150}
+                    placeholder="Ej.: SGOS PÉREZ LÓPEZ JUAN CARLOS"
+                  />
+                </Form.Item>
+                <Form.Item label="Modelo del equipo" required>
+                  <Input
+                    value={modelo}
+                    onChange={(e) => setModelo(e.target.value)}
+                    maxLength={120}
+                    placeholder="Ej.: HP ProDesk 400 G6"
+                  />
+                </Form.Item>
+              </div>
+            )}
 
             {error && <Alert type="error" showIcon title={error} />}
           </Form>

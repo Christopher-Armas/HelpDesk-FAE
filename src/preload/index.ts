@@ -4,8 +4,10 @@ import type {
   AvisoCampana,
   BandejaAtencion,
   Categoria,
+  DatosEquipo,
   DatosSolucion,
   EventoHistorial,
+  ItemEscalafon,
   Persona,
   Tecnico,
   TicketRegistrado
@@ -15,6 +17,15 @@ import type {
 const api = {
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
+  listarGrados: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('grados:listar'),
+  listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
+  actualizarPersona: (
+    cedula: string,
+    gradoId: number,
+    repartoId: number,
+    telefono: string
+  ): Promise<number> =>
+    ipcRenderer.invoke('personal:actualizar', cedula, gradoId, repartoId, telefono),
   listarCategorias: (): Promise<Categoria[]> => ipcRenderer.invoke('categorias:listar'),
   reservarNumeroTicket: (): Promise<number> => ipcRenderer.invoke('tickets:reservar'),
   registrarTicket: (
@@ -22,9 +33,10 @@ const api = {
     cedula: string,
     telefono: string,
     descripcion: string,
-    equipoEnTics: boolean
+    // null si la persona no deja el equipo en TICs
+    equipo: DatosEquipo | null
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipoEnTics),
+    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipo),
 
   // Atención de incidencias
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),

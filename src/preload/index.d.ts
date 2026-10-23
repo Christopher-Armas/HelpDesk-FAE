@@ -3,8 +3,10 @@ import type {
   AvisoCampana,
   BandejaAtencion,
   Categoria,
+  DatosEquipo,
   DatosSolucion,
   EventoHistorial,
+  ItemEscalafon,
   Persona,
   Tecnico,
   TicketRegistrado
@@ -15,6 +17,14 @@ declare global {
     electron: ElectronAPI
     api: {
       buscarPersona: (cedula: string) => Promise<Persona | null>
+      listarGrados: () => Promise<ItemEscalafon[]>
+      listarRepartos: () => Promise<ItemEscalafon[]>
+      actualizarPersona: (
+        cedula: string,
+        gradoId: number,
+        repartoId: number,
+        telefono: string
+      ) => Promise<number>
       listarCategorias: () => Promise<Categoria[]>
       reservarNumeroTicket: () => Promise<number>
       registrarTicket: (
@@ -22,7 +32,7 @@ declare global {
         cedula: string,
         telefono: string,
         descripcion: string,
-        equipoEnTics: boolean
+        equipo: DatosEquipo | null
       ) => Promise<TicketRegistrado>
 
       // Atención de incidencias
@@ -40,6 +50,7 @@ declare global {
       equipoDevuelto: (id: number, motivo: string) => Promise<void>
       avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
-      listarAvisos: () => Promise<AvisoCampana[]>    }
+      listarAvisos: () => Promise<AvisoCampana[]>
+    }
   }
 }

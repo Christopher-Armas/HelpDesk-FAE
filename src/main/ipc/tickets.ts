@@ -3,7 +3,7 @@ import { hostname } from 'os'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, reservarNumero } from '../datos/tickets'
-import type { Categoria, TicketRegistrado } from '../../shared/tipos'
+import type { Categoria, DatosEquipo, TicketRegistrado } from '../../shared/tipos'
 
 export function registrarIpcTickets(): void {
   ipcMain.handle('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
@@ -20,12 +20,23 @@ export function registrarIpcTickets(): void {
       cedula: unknown,
       telefono: unknown,
       descripcion: unknown,
-      equipoEnTics: unknown
+      equipo: unknown
     ): Promise<TicketRegistrado> => {
       const numeroTicket = Number(numero)
       const textoCedula = String(cedula ?? '').trim()
       const textoTelefono = String(telefono ?? '').trim()
       const texto = String(descripcion ?? '').trim()
+      // Equipo en TICs: quién lo deja y el modelo son obligatorios
+      let datosEquipo: DatosEquipo | null = null
+      if (equipo) {
+        const e = equipo as Partial<DatosEquipo>
+        datosEquipo = {
+          entregadoPor: String(e.entregadoPor ?? '').trim(),
+          modelo: String(e.modelo ?? '').trim()
+        }
+        if (!datosEquipo.entregadoPor) throw new Error('Escriba quién deja el equipo.')
+        if (!datosEquipo.modelo) throw new Error('Escriba el modelo del equipo.')
+      }
 
       if (!Number.isInteger(numeroTicket) || numeroTicket <= 0) {
         throw new Error('Falta el número del ticket: presione "Generar ticket".')
@@ -35,14 +46,7 @@ export function registrarIpcTickets(): void {
       if (!telefonoValido(textoTelefono)) throw new Error('El teléfono no es válido.')
       if (!texto) throw new Error('La descripción no puede estar vacía.')
 
-      return guardarTicket(
-        numeroTicket,
-        textoCedula,
-        textoTelefono,
-        texto,
-        hostname(),
-        equipoEnTics === true
-      )
+      return guardarTicket(numeroTicket, textoCedula, textoTelefono, texto, hostname(), datosEquipo)
     }
   )
 }

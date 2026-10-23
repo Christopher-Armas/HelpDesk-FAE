@@ -1,5 +1,5 @@
 import { pool } from '../db'
-import type { Categoria, TicketRegistrado } from '../../shared/tipos'
+import type { Categoria, DatosEquipo, TicketRegistrado } from '../../shared/tipos'
 
 // Aparta el número del ticket al presionar "Generar ticket" (migración 003).
 // Nunca se repite, aunque varias PCs generen a la vez.
@@ -14,18 +14,28 @@ export async function reservarNumero(pc: string): Promise<number> {
 // Registra el ticket con el número reservado. La base pone el estado PENDIENTE y la fecha y hora,
 // escribe el historial y completa el teléfono del escalafón si no tenía uno válido.
 // La categoría no va aquí: la elige el técnico al solucionar (migración 002).
-// Si la persona deja el equipo en TICs, empieza el plazo de 7 días (migración 006).
+// Si la persona deja el equipo en TICs, empieza el plazo de 7 días (migración 006) y se anota
+// quién lo deja y el modelo (migración 010). equipo es null si no deja el equipo.
 export async function guardarTicket(
   numero: number,
   cedula: string,
   telefono: string,
   descripcion: string,
   pc: string,
-  equipoEnTics: boolean
+  equipo: DatosEquipo | null
 ): Promise<TicketRegistrado> {
   const { rows } = await pool.query<{ numero: number; creado: Date }>(
-    'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6)',
-    [numero, cedula, telefono, descripcion, pc, equipoEnTics]
+    'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8)',
+    [
+      numero,
+      cedula,
+      telefono,
+      descripcion,
+      pc,
+      equipo !== null,
+      equipo?.entregadoPor ?? null,
+      equipo?.modelo ?? null
+    ]
   )
   return { id: rows[0].numero, creadoEn: rows[0].creado.toISOString() }
 }
