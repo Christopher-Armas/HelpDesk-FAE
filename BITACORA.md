@@ -499,6 +499,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - App:
   - `PanelTicket.tsx`: sin "Recibir equipo". "Reabrir" abre una ventana que explica que el plazo empieza de nuevo y, si el ticket no tiene técnico, pide elegir uno.
   - La orden de trabajo muestra **Modelo del equipo** y **Dejó el equipo** (de Altas), o "No se dejó el equipo en TICs (sin plazo)".
+  - También muestra la **Cédula** del solicitante, debajo del nombre (pedido de Christopher).
   - Se quitaron `recibirEquipo` (datos, IPC `atencion:recibir` y preload). `reabrirTicket(id, tecnicoId)`.
 - Pruebas: `npm run test:db` **41 de 41**. Nuevas: reabrir con el equipo en TICs empieza el plazo, archivado sin técnico pide técnico, y reabrir un devuelto exige los datos del equipo. La prueba de la 005 ahora acepta que `archivar_vencidos()` archive también tickets de pruebas anteriores (es lo correcto: tienen el equipo en TICs).
 - `typecheck` OK, lint 0 errores, `npm test` 10 de 10.

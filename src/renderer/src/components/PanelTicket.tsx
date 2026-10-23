@@ -196,6 +196,9 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           <Descriptions.Item label="Usuario" span={2}>
             {ticket.solicitante}
           </Descriptions.Item>
+          <Descriptions.Item label="Cédula" span={2}>
+            {ticket.cedula}
+          </Descriptions.Item>
           <Descriptions.Item label="Reparto">{ticket.reparto}</Descriptions.Item>
           <Descriptions.Item label="Teléfono">{ticket.telefono}</Descriptions.Item>
           <Descriptions.Item label="Fecha">
