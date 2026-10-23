@@ -18,7 +18,7 @@ export interface ItemEscalafon {
   nombre: string
 }
 
-// Categoría del problema: Red, Soporte o Mantenimiento (migración 011)
+// Categoría del problema: Red, Soporte o Mantenimiento (migración 012)
 export interface Categoria {
   id: number
   nombre: string
@@ -105,7 +105,7 @@ export interface TicketConsulta extends TicketAtencion {
   equipoEntregadoPor: string | null
   equipoDevueltoEn: string | null
   motivoDevolucion: string | null
-  // Quién se llevó el equipo al solucionar (migración 012)
+  // Quién se llevó el equipo al solucionar (migración 013)
   equipoRetiradoPor: string | null
 }
 
@@ -115,6 +115,6 @@ export interface DatosSolucion {
   categoriaId: number
   falla: string
   solucion: string
-  // Quién se lleva el equipo, si está en TICs (migración 012). null si no hay equipo.
+  // Quién se lleva el equipo, si está en TICs (migración 013). null si no hay equipo.
   retiradoPor: string | null
 }

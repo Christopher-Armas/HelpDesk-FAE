@@ -17,8 +17,8 @@ export function semaforo(
   return { dias, color: faltan > 2 ? 'green' : faltan > 0 ? 'gold' : 'red' }
 }
 
-// Si el equipo que se dejó en TICs ya salió (Consulta): entregado al solucionar (012) o devuelto
-// sin solución (008). null si no se dejó equipo o si se cerró antes de la migración 012.
+// Si el equipo que se dejó en TICs ya salió (Consulta): entregado al solucionar (013) o devuelto
+// sin solución (008). null si no se dejó equipo o si se cerró antes de la migración 013.
 export function estadoEquipo(ticket: TicketConsulta): { texto: string; color: string } | null {
   if (!ticket.equipoRecibidoEn) return null
   if (ticket.equipoDevueltoEn) {

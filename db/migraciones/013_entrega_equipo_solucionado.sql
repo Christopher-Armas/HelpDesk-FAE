@@ -1,4 +1,4 @@
--- Migración 012: al solucionar se entrega el equipo (pedido de Rosa, 2026-10-23).
+-- Migración 013: al solucionar se entrega el equipo (pedido de Rosa, 2026-10-23).
 -- Si el equipo está en TICs, al solucionar el ticket se anota quién se lleva el equipo (puede ser
 -- el solicitante u otra persona) y la base pone la fecha de entrega. Es obligatorio: no se
 -- soluciona un ticket con el equipo en TICs sin decir quién se lo lleva.
@@ -6,7 +6,7 @@
 -- Se usa la misma columna equipo_devuelto_en de la devolución de los archivados (001 y 008).
 -- Los tickets solucionados antes de esta migración no cambian.
 -- Requiere 001 a 008 (no depende de la 009, la 010 ni la 011). Ejecutar una sola vez, como postgres:
---   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/012_entrega_equipo_solucionado.sql
+--   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/013_entrega_equipo_solucionado.sql
 
 BEGIN;
 
@@ -184,6 +184,6 @@ BEGIN
 END;
 $$;
 
-INSERT INTO migraciones (version) VALUES ('012_entrega_equipo_solucionado');
+INSERT INTO migraciones (version) VALUES ('013_entrega_equipo_solucionado');
 
 COMMIT;

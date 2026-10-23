@@ -96,12 +96,12 @@ describe('migraciones', () => {
       '008_motivo_devolucion',
       '009_actualizar_personal',
       '010_quien_deja_equipo',
-      '011_categorias_red_soporte_mantenimiento',
-      '012_entrega_equipo_solucionado'
+      '012_categorias_red_soporte_mantenimiento',
+      '013_entrega_equipo_solucionado'
     ])
   })
 
-  it('011: solo Red, Soporte y Mantenimiento están activas; las viejas siguen para los tickets antiguos', async () => {
+  it('012: solo Red, Soporte y Mantenimiento están activas; las viejas siguen para los tickets antiguos', async () => {
     const { activas } = await uno<{ activas: string[] }>(
       'SELECT array_agg(nombre ORDER BY id) AS activas FROM categorias WHERE activa'
     )
@@ -484,7 +484,7 @@ describe('migraciones', () => {
     )
   })
 
-  describe('012: al solucionar se entrega el equipo', () => {
+  describe('013: al solucionar se entrega el equipo', () => {
     const enProceso = async (conEquipo = true): Promise<number> => {
       const id = await nuevoTicket()
       if (conEquipo) {

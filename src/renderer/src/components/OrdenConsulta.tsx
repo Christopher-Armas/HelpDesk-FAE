@@ -95,7 +95,7 @@ function OrdenConsulta({ ticket, alCerrar }: Props): React.JSX.Element {
           <Descriptions.Item label="En TICs desde" span={2}>
             {ticket.equipoRecibidoEn ? fecha(ticket.equipoRecibidoEn) : '-'}
           </Descriptions.Item>
-          {/* Entregado al solucionar (012): quién se lo llevó */}
+          {/* Entregado al solucionar (013): quién se lo llevó */}
           {ticket.equipoDevueltoEn && ticket.equipoRetiradoPor && (
             <>
               <Descriptions.Item label="Entregado" span={2}>

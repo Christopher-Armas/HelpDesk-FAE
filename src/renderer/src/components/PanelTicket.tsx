@@ -60,7 +60,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   const [falla, setFalla] = useState('')
   const [solucion, setSolucion] = useState('')
   const [motivo, setMotivo] = useState('')
-  // Quién se lleva el equipo al solucionar (migración 012)
+  // Quién se lleva el equipo al solucionar (migración 013)
   const [retiradoPor, setRetiradoPor] = useState('')
 
   // Lista fija de categorías (los técnicos los carga SelectorTecnico)

@@ -168,7 +168,7 @@ export function recibirEquipo(pc: string, id: number): Promise<void> {
 }
 
 // PENDIENTE o EN PROCESO → SOLUCIONADO, con categoría, falla y solución (migración 002).
-// Si el equipo está en TICs, se entrega en ese momento: la base exige quién se lo lleva (012).
+// Si el equipo está en TICs, se entrega en ese momento: la base exige quién se lo lleva (013).
 export function solucionar(pc: string, id: number, datos: DatosSolucion): Promise<void> {
   return cambiar(
     pc,
