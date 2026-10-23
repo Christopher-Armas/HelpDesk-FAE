@@ -19,7 +19,8 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
     `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
             g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
             t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
-            t.en_espera_desde, t.equipo_recibido_en, t.archivado_en
+            t.en_espera_desde, t.equipo_recibido_en, t.archivado_en, t.equipo_entregado_por,
+            t.equipo_marca_modelo
      FROM tickets t
      JOIN estados e ON e.id = t.estado_id
      JOIN personal p ON p.cedula = t.cedula
@@ -45,7 +46,9 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
     motivoEspera: f.motivo_espera,
     enEsperaDesde: iso(f.en_espera_desde),
     equipoRecibidoEn: iso(f.equipo_recibido_en),
-    archivadoEn: iso(f.archivado_en)
+    archivadoEn: iso(f.archivado_en),
+    equipoEntregadoPor: f.equipo_entregado_por,
+    equipoModelo: f.equipo_marca_modelo
   }))
   const { rows: config } = await pool.query<{ dias: number }>('SELECT dias_espera() AS dias')
   return { tickets, diasEspera: config[0].dias }
@@ -157,16 +160,6 @@ export function tomar(pc: string, id: number, tecnicoId: number): Promise<void> 
   return cambiar(pc, id, [ESTADOS.PENDIENTE], 'estado_id = 2, tecnico_id = $3', [tecnicoId])
 }
 
-// El equipo llegó a TICs después de registrar el ticket: desde aquí corre el plazo de 7 días
-export function recibirEquipo(pc: string, id: number): Promise<void> {
-  return cambiar(
-    pc,
-    id,
-    [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA],
-    'equipo_recibido_en = coalesce(equipo_recibido_en, now())'
-  )
-}
-
 // PENDIENTE o EN PROCESO → SOLUCIONADO, con categoría, falla y solución (migración 002)
 export function solucionar(pc: string, id: number, datos: DatosSolucion): Promise<void> {
   return cambiar(
@@ -189,9 +182,17 @@ export function retomar(pc: string, id: number): Promise<void> {
   return cambiar(pc, id, [ESTADOS.EN_ESPERA], 'estado_id = 2')
 }
 
-// ARCHIVADO → EN PROCESO (llegó el repuesto después del plazo; mismo número)
-export function reabrir(pc: string, id: number): Promise<void> {
-  return cambiar(pc, id, [ESTADOS.ARCHIVADO], 'estado_id = 2')
+// ARCHIVADO → EN PROCESO (llegó el repuesto después del plazo; mismo número). En Atención el equipo
+// sigue en TICs: la base empieza el plazo de nuevo (migración 011). Si se archivó sin que nadie lo
+// tomara, no tiene técnico y hay que elegir uno (tecnicoId); si ya tenía, se mantiene.
+export function reabrir(pc: string, id: number, tecnicoId: number | null): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.ARCHIVADO],
+    'estado_id = 2, tecnico_id = coalesce($3, tecnico_id)',
+    [tecnicoId]
+  )
 }
 
 // Equipo devuelto a la persona, con el motivo (migración 008): quita el aviso; sigue ARCHIVADO

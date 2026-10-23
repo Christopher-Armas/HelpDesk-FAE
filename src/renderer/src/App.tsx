@@ -9,6 +9,7 @@ import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
 import Atencion from './pages/admin/Atencion'
 import CampanaAvisos from './components/CampanaAvisos'
+import AvisoConexion from './components/AvisoConexion'
 import { numeroTicket } from './utils/formato'
 
 const { Sider, Header, Content } = Layout
@@ -77,6 +78,7 @@ function Principal(): React.JSX.Element {
           </Typography.Title>
           <CampanaAvisos alAbrir={abrirTicket} />
         </Header>
+        <AvisoConexion />
         <Content className="contenido">
           {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
           <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>

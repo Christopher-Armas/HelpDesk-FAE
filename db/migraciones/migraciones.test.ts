@@ -95,7 +95,8 @@ describe('migraciones', () => {
       '007_imagenes',
       '008_motivo_devolucion',
       '009_actualizar_personal',
-      '010_quien_deja_equipo'
+      '010_quien_deja_equipo',
+      '011_reabrir_con_equipo'
     ])
   })
 
@@ -273,18 +274,41 @@ describe('migraciones', () => {
     )
     expect(devuelto.nota).toBe('Equipo devuelto: No tiene solución')
 
-    // Llegó el repuesto: se reabre con el mismo número y el equipo se vuelve a recibir
-    await db.query('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id])
-    const reabierto = await uno<{
-      estado_id: number
-      recibido: string | null
-      devuelto: string | null
-    }>(
-      `SELECT estado_id, equipo_recibido_en AS recibido, equipo_devuelto_en AS devuelto
-       FROM tickets WHERE id = $1`,
+    // 011: el equipo ya se devolvió, así que para reabrir la persona tiene que traerlo de nuevo
+    await debeFallar(
+      'UPDATE tickets SET estado_id = 2 WHERE id = $1',
+      [id],
+      /la persona debe traerlo de nuevo/
+    )
+    await db.query(
+      `UPDATE tickets SET estado_id = 2, equipo_entregado_por = ' sgos pérez juan ',
+                          equipo_marca_modelo = 'HP ProDesk 400 G6'
+       WHERE id = $1`,
       [id]
     )
-    expect(reabierto).toEqual({ estado_id: 2, recibido: null, devuelto: null })
+    const reabierto = await uno<{
+      estado_id: number
+      recibido_ahora: boolean
+      devuelto: string | null
+      motivo: string | null
+      entrego: string
+      nota: string
+    }>(
+      `SELECT t.estado_id, t.equipo_recibido_en = now() AS recibido_ahora,
+              t.equipo_devuelto_en AS devuelto, t.motivo_devolucion AS motivo,
+              t.equipo_entregado_por AS entrego, h.nota
+       FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+       WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+      [id]
+    )
+    expect(reabierto).toEqual({
+      estado_id: 2,
+      recibido_ahora: true,
+      devuelto: null,
+      motivo: null,
+      entrego: 'SGOS PÉREZ JUAN',
+      nota: 'Reabierto: SGOS PÉREZ JUAN trajo de nuevo el equipo, el plazo empieza de nuevo'
+    })
     await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
   })
 
@@ -296,7 +320,9 @@ describe('migraciones', () => {
         [id, tecnico]
       )
       await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
-      expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 1 })
+      // Puede archivar también otros tickets de pruebas anteriores que tienen el equipo en TICs
+      const { n } = await uno<{ n: number }>('SELECT archivar_vencidos() AS n')
+      expect(n).toBeGreaterThanOrEqual(1)
       expect(await estado(id)).toBe(4)
       await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
     })
@@ -419,6 +445,46 @@ describe('migraciones', () => {
         [n]
       )
       expect(fila.recibido).toBe(false)
+    })
+  })
+
+  describe('011: reabrir con el equipo todavía en TICs', () => {
+    // Ticket registrado con el equipo y archivado por plazo, sin que nadie lo tomara
+    async function archivadoSinTecnico(): Promise<number> {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
+                                        'El solicitante', 'HP ProDesk 400 G6')`,
+        [n, cedulaConTelefono]
+      )
+      await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
+      await uno('SELECT archivar_vencidos()')
+      await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
+      expect(await estado(n)).toBe(4)
+      return n
+    }
+
+    it('el plazo empieza de nuevo solo, sin pedir datos del equipo', async () => {
+      const n = await archivadoSinTecnico()
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        n,
+        tecnico
+      ])
+      const fila = await uno<{ recibido_ahora: boolean; nota: string }>(
+        `SELECT t.equipo_recibido_en = now() AS recibido_ahora, h.nota
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+         WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+        [n]
+      )
+      expect(fila).toEqual({
+        recibido_ahora: true,
+        nota: 'Reabierto: el equipo seguía en TICs, el plazo empieza de nuevo'
+      })
+    })
+
+    it('si se archivó sin técnico, para reabrir hay que elegir uno', async () => {
+      const n = await archivadoSinTecnico()
+      await debeFallar('UPDATE tickets SET estado_id = 2 WHERE id = $1', [n], /tecnico_obligatorio/)
     })
   })
 

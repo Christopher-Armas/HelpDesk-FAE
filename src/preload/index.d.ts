@@ -42,15 +42,16 @@ declare global {
       agregarTecnico: (nombres: string) => Promise<number>
       archivarVencidos: () => Promise<number>
       tomarTicket: (id: number, tecnicoId: number) => Promise<void>
-      recibirEquipo: (id: number) => Promise<void>
       solucionarTicket: (id: number, datos: DatosSolucion) => Promise<void>
       ponerEnEspera: (id: number, motivo: string) => Promise<void>
       retomarTicket: (id: number) => Promise<void>
-      reabrirTicket: (id: number) => Promise<void>
+      reabrirTicket: (id: number, tecnicoId: number | null) => Promise<void>
       equipoDevuelto: (id: number, motivo: string) => Promise<void>
       avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
       listarAvisos: () => Promise<AvisoCampana[]>
+      estadoConexion: () => Promise<boolean>
+      alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
     }
   }
 }

@@ -1,0 +1,33 @@
+import { BrowserWindow, ipcMain } from 'electron'
+import { pool } from './db'
+
+// Cada cuánto se revisa que el servidor responda
+const REVISAR_MS = 10 * 1000
+
+let conectado = true
+
+// Revisa la conexión con el servidor y avisa a la pantalla cuando se cae o vuelve.
+// La pantalla muestra "Sin conexión con el servidor" (AvisoConexion.tsx) en vez de errores técnicos.
+// Al volver, manda también 'tickets:cambio' para que las listas y la campana se actualicen solas.
+export function vigilarConexion(): void {
+  ipcMain.handle('conexion:estado', (): boolean => conectado)
+
+  const revisar = async (): Promise<void> => {
+    let ahora: boolean
+    try {
+      await pool.query('SELECT 1')
+      ahora = true
+    } catch {
+      ahora = false
+    }
+    if (ahora === conectado) return
+    conectado = ahora
+    for (const ventana of BrowserWindow.getAllWindows()) {
+      ventana.webContents.send('conexion:cambio', conectado)
+      if (conectado) ventana.webContents.send('tickets:cambio', null)
+    }
+  }
+
+  revisar()
+  setInterval(revisar, REVISAR_MS)
+}

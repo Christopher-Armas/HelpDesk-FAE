@@ -10,7 +10,6 @@ import {
   listarTecnicos,
   ponerEnEspera,
   reabrir,
-  recibirEquipo,
   retomar,
   solucionar,
   tomar
@@ -52,9 +51,6 @@ export function registrarIpcAtencion(): void {
   ipcMain.handle('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
     tomar(hostname(), entero(id, 'el ticket'), entero(tecnicoId, 'el técnico'))
   )
-  ipcMain.handle('atencion:recibir', (_e, id: unknown) =>
-    recibirEquipo(hostname(), entero(id, 'el ticket'))
-  )
   ipcMain.handle('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) =>
     solucionar(hostname(), entero(id, 'el ticket'), {
       tecnicoId: datos?.tecnicoId == null ? null : entero(datos.tecnicoId, 'el técnico'),
@@ -69,8 +65,12 @@ export function registrarIpcAtencion(): void {
   ipcMain.handle('atencion:retomar', (_e, id: unknown) =>
     retomar(hostname(), entero(id, 'el ticket'))
   )
-  ipcMain.handle('atencion:reabrir', (_e, id: unknown) =>
-    reabrir(hostname(), entero(id, 'el ticket'))
+  ipcMain.handle('atencion:reabrir', (_e, id: unknown, tecnicoId: unknown) =>
+    reabrir(
+      hostname(),
+      entero(id, 'el ticket'),
+      tecnicoId == null ? null : entero(tecnicoId, 'el técnico')
+    )
   )
   ipcMain.handle('atencion:devuelto', (_e, id: unknown, motivo: unknown) =>
     equipoDevuelto(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo de la devolución'))

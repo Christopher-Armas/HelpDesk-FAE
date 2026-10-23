@@ -8,6 +8,8 @@ import { registrarIpcAtencion } from './ipc/atencion'
 import { obtenerImagen } from './datos/imagenes'
 import { escucharAvisos } from './avisos'
 import { iniciarTareasAutomaticas } from './automatico'
+import { bloqueado, bloquearMenu, protegerVentana } from './bloqueos'
+import { vigilarConexion } from './conexion'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla)
 let ticketEnCurso: number | null = null
@@ -30,9 +32,14 @@ function createWindow(): void {
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: false,
+      // Instalado, sin herramientas de desarrollador (bloqueos.ts)
+      devTools: !bloqueado
     }
   })
+
+  // Bloquea teclas peligrosas, zoom, arrastrar archivos y reabre la pantalla si falla
+  protegerVentana(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.maximize()
@@ -80,7 +87,21 @@ function createWindow(): void {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
+// Una sola ventana de la app por PC: si ya está abierta y se vuelve a abrir (doble clic impaciente),
+// la segunda se cierra y se trae al frente la que ya estaba
+const unicaInstancia = app.requestSingleInstanceLock()
+if (!unicaInstancia) app.quit()
+app.on('second-instance', () => {
+  const ventana = BrowserWindow.getAllWindows()[0]
+  if (!ventana) return
+  if (ventana.isMinimized()) ventana.restore()
+  ventana.show()
+  ventana.focus()
+})
+
 app.whenReady().then(() => {
+  if (!unicaInstancia) return
+
   // Identificador de la app en Windows (el mismo appId de electron-builder.yml)
   electronApp.setAppUserModelId('ec.fae.helpdesk')
 
@@ -96,10 +117,16 @@ app.whenReady().then(() => {
   registrarIpcTickets()
   registrarIpcAtencion()
 
+  // Instalado, sin el menú de Electron (Alt ya no muestra Archivo, Editar, Ver…)
+  bloquearMenu()
+
   createWindow()
 
   // Avisos en tiempo real: Atención y la campana se actualizan solas
   escucharAvisos()
+
+  // Avisa en pantalla si el servidor no responde y cuando vuelve
+  vigilarConexion()
 
   // El sistema archiva solo los tickets vencidos (al abrir y cada 2 minutos)
   iniciarTareasAutomaticas()

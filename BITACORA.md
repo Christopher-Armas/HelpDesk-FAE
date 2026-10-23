@@ -101,6 +101,7 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/007_imagenes.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/008_motivo_devolucion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/010_quien_deja_equipo.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/011_reabrir_con_equipo.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT SELECT ON imagenes TO helpdesk_app"
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON FUNCTION registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT) TO helpdesk_app"
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
@@ -111,7 +112,7 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    - `cargar_imagenes.mjs` carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo.
 4. Comprobar:
    - `npm test`: 10 de 10.
-   - `npm run test:db`: **39 de 39** (aplica todas las migraciones, también la 009, en un esquema temporal que se deshace: no toca la base).
+   - `npm run test:db`: **41 de 41** (aplica todas las migraciones, también la 009, en un esquema temporal que se deshace: no toca la base).
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -255,7 +256,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 011** + botón en Altas. Puede entrar en la Fase 1.
+- Registrar externos: **migración 012** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
 ### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
@@ -377,7 +378,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 
 ### Pendientes
 - [ ] **Migración 009 escrita y probada, SIN aplicar** en ninguna PC (2026-10-22, pedido de Rosa: por ahora no guardar en la base; Christopher tampoco la aplicó el 23-oct). Mientras tanto, "Actualizar datos" de Altas da error. Al aplicarla: `009_actualizar_personal.sql` y luego `usuario_app.sql`, como postgres, en las 3 PCs.
-- [ ] **Migración 011** (antes 003, 004, 005, 007, 008, 009 y 010; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 012** (antes 003, 004, 005, 007, 008, 009, 010 y 011; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -436,9 +437,93 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [x] Repo subido a GitHub (privado): `Christopher-Armas/HelpDesk-FAE`.
 - [ ] Invitar al ingeniero (si quiere) en Settings → Collaborators. La compañera ya está.
 
+### Fallos humanos y de entorno (lista de control, 2026-10-23, constante del proyecto)
+Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y que no debe romper el sistema. ✅ cubierto · ⏳ pendiente. Revisar esta lista antes de instalar.
+
+**1. Teclado, mouse y ventana**
+- ✅ Abrir el código (Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, F12): bloqueado en el instalado (`bloqueos.ts`).
+- ✅ Menú de Electron con Alt: quitado en el instalado.
+- ✅ Recargar con F5 o Ctrl+R (perdería el ticket a medias), cerrar con Ctrl+W, Ctrl+U, Ctrl+P, Ctrl+F: bloqueados en el instalado.
+- ✅ Zoom (Ctrl +/-, Ctrl+rueda, pellizco): bloqueado en el instalado.
+- ✅ Arrastrar un archivo a la ventana: no pasa nada.
+- ✅ Ventana demasiado chica: mínimo 1024 x 700.
+- ✅ Abrir la app dos veces: se trae al frente la que ya estaba.
+- ✅ Doble clic en Registrar o Solucionar: confirmación y botón "cargando".
+
+**2. Datos mal escritos**
+- ✅ Cédula equivocada (dígito verificador), teléfono incompleto, campos vacíos o con solo espacios (pantalla, proceso principal y base).
+- ⏳ Persona que no está en el escalafón: migración 012.
+- ⏳ Escalafón desactualizado: migración 009 de Rosa, sin aplicar.
+
+**3. Varias PCs a la vez**
+- ✅ Dos PCs cambian el mismo ticket: "Otra PC ya cambió este ticket".
+- ✅ Número repetido: lo reserva la base.
+- ✅ PC con la hora mal: las fechas las pone el servidor.
+- ⏳ PCs con versiones distintas de la app: que la app revise la versión al abrir.
+- ⏳ Dos PCs instaladas como servidor: ver "Plan de instalación".
+
+**4. Red, base y energía**
+- ✅ Servidor apagado o red caída: franja roja "Sin conexión con el servidor", reconexión sola y aviso al volver (`conexion.ts`, `AvisoConexion.tsx`). La app ya no se cierra de golpe por ese error.
+- ✅ Corte corto de red: los avisos en tiempo real reconectan cada 5 segundos.
+- ✅ Respaldo automático diario de la base (`db/respaldos/`).
+- ⏳ Copiar los respaldos fuera de la PC servidor (USB u otra PC): si se daña ese disco, se pierden la base y los respaldos.
+- ⏳ Corte de luz con un ticket a medias: el número queda saltado ("Opción C").
+- ✅ Cerrar la app con un ticket a medias: pregunta antes.
+- ⏳ PC con poca memoria (la de la oficina tiene 3,8 GB): revisar el consumo en el instalado.
+
+**5. Seguridad y permisos**
+- ✅ Borrar tickets: la app no tiene permiso.
+- ⏳ La app se conecta con `postgres`: cambiar a `helpdesk_app`.
+- ⏳ Editan o borran `config.json`: lo resuelve el instalador.
+- ✅ Imagen con código: la base la rechaza (007).
+- ✅ "Editor desconocido" al instalar: anotado; falta un certificado.
+
+**6. Fallos internos**
+- ✅ La pantalla queda en blanco: se vuelve a abrir sola.
+- ⏳ Registro de errores en un archivo, para saber qué pasó.
+
 ---
 
 ## Historial
+
+### 2026-10-23 - Atención sin "Recibir equipo" y Reabrir coherente (PC de la oficina)
+- **Pedido de Christopher:** Atención debe reflejar la lógica de Altas. Si el equipo ya se recibe al generar el ticket, Atención no debe volver a pedir "Recibir equipo".
+- **Decisión (la recomendada):** el equipo se recibe **solo en Altas**. Se quitó "Recibir equipo" de Atención. Si la persona trae el equipo después de un ticket registrado sin equipo, se registra un ticket nuevo en Altas.
+- **Errores de lógica encontrados y corregidos:**
+  1. Al **reabrir** un archivado cuyo equipo **seguía en TICs**, la base borraba la fecha de recepción: el ticket quedaba sin plazo para siempre, y como ya no hay "Recibir equipo", no había forma de arreglarlo.
+  2. Un ticket archivado estando **PENDIENTE** no tiene técnico, y la base exige técnico en EN PROCESO: **Reabrir fallaba**.
+- Migración `db/migraciones/011_reabrir_con_equipo.sql` (`tickets_antes` y `tickets_despues` nuevos):
+  - Reabrir con el equipo todavía en TICs: el plazo empieza de nuevo desde ahora, sin pedir nada. Historial: "Reabierto: el equipo seguía en TICs, el plazo empieza de nuevo".
+  - Reabrir con el equipo ya devuelto: la persona tiene que traerlo de nuevo; exige quién lo trae y el modelo (como Altas), borra la devolución y su motivo y empieza el plazo. Historial: "Reabierto: X trajo de nuevo el equipo…". Atención no muestra los ya devueltos, así que este caso servirá para "reactivar" en Modificación (pedido del ingeniero).
+  - No depende de la 009. **Aplicada en la oficina.**
+- App:
+  - `PanelTicket.tsx`: sin "Recibir equipo". "Reabrir" abre una ventana que explica que el plazo empieza de nuevo y, si el ticket no tiene técnico, pide elegir uno.
+  - La orden de trabajo muestra **Modelo del equipo** y **Dejó el equipo** (de Altas), o "No se dejó el equipo en TICs (sin plazo)".
+  - Se quitaron `recibirEquipo` (datos, IPC `atencion:recibir` y preload). `reabrirTicket(id, tecnicoId)`.
+- Pruebas: `npm run test:db` **41 de 41**. Nuevas: reabrir con el equipo en TICs empieza el plazo, archivado sin técnico pide técnico, y reabrir un devuelto exige los datos del equipo. La prueba de la 005 ahora acepta que `archivar_vencidos()` archive también tickets de pruebas anteriores (es lo correcto: tienen el equipo en TICs).
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
+- Las personas externas pasan a ser la **migración 012**.
+
+### 2026-10-23 - Bloqueos contra errores humanos, una sola ventana, aviso sin conexión y respaldo diario (PC de la oficina)
+- **Pedido de Christopher:** que el usuario no pueda abrir el código con Ctrl+Shift+I ni otras teclas, que no aparezca el menú, y evitar errores humanos que hagan fallar el programa. Se armó la lista "Fallos humanos y de entorno" (arriba) y se hicieron las 3 recomendadas.
+- **Bloqueos** (`src/main/bloqueos.ts`), **solo en el programa instalado**. Con `npm run dev` todo queda libre para programar.
+  - Sin herramientas de desarrollador (`devTools: false`), sin menú (`Menu.setApplicationMenu(null)`).
+  - Teclas bloqueadas: F12, Ctrl+Shift+I/J/C, F5, Ctrl+R, Ctrl+W, zoom (Ctrl +, -, 0 y rueda), Ctrl+U, Ctrl+P, Ctrl+F.
+  - En todas las versiones: arrastrar un archivo no cambia la pantalla, y si la pantalla falla por dentro se vuelve a abrir sola.
+  - Para probar el bloqueo sin instalar: `$env:HELPDESK_BLOQUEO = '1'; npm run dev` (en PowerShell).
+- **Una sola ventana por PC** (`index.ts`, `requestSingleInstanceLock`): si se abre otra vez, la segunda se cierra y la que estaba se trae al frente. Probado: la segunda copia se cerró sola.
+- **Aviso sin conexión:**
+  - `conexion.ts` revisa el servidor cada 10 segundos (`SELECT 1`). Si no responde, la pantalla muestra una franja roja "Sin conexión con el servidor: revise el cable de red o que la PC servidor esté encendida". Al volver, avisa "Se restableció la conexión" y actualiza las listas y la campana.
+  - `db.ts`: espera máxima de 5 segundos al conectar y `pool.on('error')`, para que una caída del servidor no cierre la app.
+  - Falta probarlo apagando el servicio de PostgreSQL (necesita permisos de administrador) o desde una laptop cliente desconectando la red.
+- **Respaldo diario** (`db/respaldos/`):
+  - `respaldo.ps1`: `pg_dump` comprimido a `D:\Respaldos_HelpDesk\HelpDesk_AAAA-MM-DD_HHMM.backup`, anota en `respaldos.log` y borra los de más de 30 días. Lee la conexión de `config.json`. Sin tildes, porque el PowerShell de Windows las lee mal.
+  - `programar_respaldo.ps1`: crea la tarea de Windows **"HelpDesk - Respaldo diario"**, todos los días a las **13:30**; si la PC está apagada a esa hora, corre al encenderse.
+  - En la oficina: primer respaldo hecho (0,39 MB, con todas las tablas, incluidos el escalafón y los tickets) y la tarea programada.
+  - Restaurar: `pg_restore -U postgres -d HelpDesk --clean --if-exists "D:\Respaldos_HelpDesk\HelpDesk_....backup"`.
+  - Los respaldos tienen datos personales: están fuera del proyecto y `*.backup` está en `.gitignore`.
+  - ⏳ Copiarlos de vez en cuando a una USB u otra PC.
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
 
 ### 2026-10-23 - Altas pide quién deja el equipo y el modelo (PC de la oficina)
 - **Aclaración:** el 22-oct trabajó **Rosa** en la PC de la oficina (Christopher no vino). Lo de "corregir grado, reparto y teléfono" y la migración 009 son de ella; Christopher los está revisando.
