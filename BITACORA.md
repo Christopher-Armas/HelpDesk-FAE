@@ -505,6 +505,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-23 - Rama `rosita-consulta` revisada y unida a `main` (PC de la oficina)
+- Christopher pidió revisar lo que subió Rosa y dejarlo en `main`. Rama `rosita-consulta`, 3 commits sobre el último `main`: Consulta por cédula (solo lectura), categorías Red, Soporte y Mantenimiento (012) y entrega del equipo al solucionar (013).
+- **Revisión:**
+  - 012: desactiva las 6 categorías viejas sin borrarlas y agrega las 3 nuevas. Bien.
+  - 013: hecha encima de las funciones de la 011 (no pierde el Reabrir nuevo). Al solucionar con el equipo en TICs exige quién se lo lleva; SOLUCIONADO sigue siendo final. Bien.
+  - Código (`consulta.ts` solo con `SELECT`, IPC que valida la cédula, `PanelTicket` con "¿Quién se lleva el equipo?"): coherente con lo nuestro.
+- Unión: el código se unió solo (también con los cambios de esta mañana: historial quitado de Atención y listas del más nuevo al más antiguo). Solo chocó la bitácora: se dejaron las dos partes.
+- Verificado con todo unido: `typecheck` OK, lint 0 errores, `npm test` 10 de 10, `npm run test:db` **45 de 45**.
+- Commit de unión `be33f5b`, subido a `main`.
+- **Oficina:** respaldo `HelpDesk_2026-10-23_1150.backup` y aplicadas la **012** y la **013**. La base queda con 001 a 008 y 010 a 013 (la 009 no). Sin la 013, Solucionar y Consulta fallaban (usan `equipo_retirado_por`).
+- Personas externas: **migración 014**.
+- ⏳ Decisiones de Rosa que Christopher debe confirmar: solo 3 categorías (Red, Soporte, Mantenimiento) y Consulta solo para consultar (reactivar irá en Modificación).
+
 ### 2026-10-23 - Un solo marco en las pantallas (PC de la oficina)
 - **Pedido de Christopher:** había demasiados "marcos" uno dentro de otro (fondo gris, recuadro blanco, `Card` con borde y tabla) y se perdía mucho espacio.
 - `main.css`: `.contenido` ya no tiene fondo blanco, relleno ni bordes redondeados; solo 16 px de margen (antes 24 px de margen más 24 px de relleno). La `Card` de cada pantalla queda directo sobre el fondo gris. Se ganan unos 80 px a lo ancho y a lo alto, en todas las pantallas a la vez (también las de Rosa, sin tocar sus archivos).
