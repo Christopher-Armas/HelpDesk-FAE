@@ -516,7 +516,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Commit de unión `be33f5b`, subido a `main`.
 - **Oficina:** respaldo `HelpDesk_2026-10-23_1150.backup` y aplicadas la **012** y la **013**. La base queda con 001 a 008 y 010 a 013 (la 009 no). Sin la 013, Solucionar y Consulta fallaban (usan `equipo_retirado_por`).
 - Personas externas: **migración 014**.
-- ⏳ Decisiones de Rosa que Christopher debe confirmar: solo 3 categorías (Red, Soporte, Mantenimiento) y Consulta solo para consultar (reactivar irá en Modificación).
+- ✅ **Christopher confirmó las decisiones de Rosa:** solo 3 categorías (Red, Soporte, Mantenimiento) y Consulta solo para consultar (reactivar irá en Modificación).
 
 ### 2026-10-23 - Un solo marco en las pantallas (PC de la oficina)
 - **Pedido de Christopher:** había demasiados "marcos" uno dentro de otro (fondo gris, recuadro blanco, `Card` con borde y tabla) y se perdía mucho espacio.
