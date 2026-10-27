@@ -5,11 +5,17 @@ import type {
   BandejaAtencion,
   Categoria,
   DatosEquipo,
+  DatosPersona,
+  DirectoriaConSecciones,
+  NivelCatalogo,
   DatosReactivar,
   DatosSolucion,
   EventoHistorial,
   ItemEscalafon,
   Persona,
+  Seccion,
+  Sesion,
+  Subseccion,
   Tecnico,
   TicketConsulta,
   TicketRegistrado
@@ -17,17 +23,43 @@ import type {
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
+  // Ingreso a la app (migración 017)
+  obtenerSesion: (): Promise<Sesion | null> => ipcRenderer.invoke('sesion:obtener'),
+  entrarTecnico: (tecnicoId: number): Promise<Sesion> =>
+    ipcRenderer.invoke('sesion:tecnico', tecnicoId),
+  entrarAdministrador: (usuario: string, clave: string): Promise<Sesion> =>
+    ipcRenderer.invoke('sesion:admin', usuario, clave),
+  cerrarSesion: (): Promise<void> => ipcRenderer.invoke('sesion:cerrar'),
+  // Clave del administrador (migración 018): devuelven el código de recuperación nuevo
+  cambiarClave: (actual: string, nueva: string): Promise<string> =>
+    ipcRenderer.invoke('sesion:cambiar-clave', actual, nueva),
+  recuperarClave: (usuario: string, codigo: string, nueva: string): Promise<string> =>
+    ipcRenderer.invoke('sesion:recuperar', usuario, codigo, nueva),
+
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
   listarGrados: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('grados:listar'),
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
-  actualizarPersona: (
-    cedula: string,
-    gradoId: number,
-    repartoId: number,
-    telefono: string
-  ): Promise<number> =>
-    ipcRenderer.invoke('personal:actualizar', cedula, gradoId, repartoId, telefono),
+  actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
+    ipcRenderer.invoke('personal:actualizar', cedula, datos),
+  // Corregir directorías y secciones mal escritas, solo administrador (migración 019)
+  catalogoDirectorias: (): Promise<DirectoriaConSecciones[]> =>
+    ipcRenderer.invoke('catalogos:listar'),
+  renombrarCatalogo: (que: NivelCatalogo, id: number, nombre: string): Promise<void> =>
+    ipcRenderer.invoke('catalogos:renombrar', que, id, nombre),
+  unirCatalogo: (que: NivelCatalogo, origen: number, destino: number): Promise<number> =>
+    ipcRenderer.invoke('catalogos:unir', que, origen, destino),
+  // Directorías y secciones (migración 015)
+  listarDirectorias: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('directorias:listar'),
+  listarSecciones: (): Promise<Seccion[]> => ipcRenderer.invoke('secciones:listar'),
+  agregarDirectoria: (nombre: string): Promise<number> =>
+    ipcRenderer.invoke('directorias:agregar', nombre),
+  agregarSeccion: (directoriaId: number, nombre: string): Promise<number> =>
+    ipcRenderer.invoke('secciones:agregar', directoriaId, nombre),
+  // Subsecciones (migración 020)
+  listarSubsecciones: (): Promise<Subseccion[]> => ipcRenderer.invoke('subsecciones:listar'),
+  agregarSubseccion: (seccionId: number, nombre: string): Promise<number> =>
+    ipcRenderer.invoke('subsecciones:agregar', seccionId, nombre),
   listarCategorias: (): Promise<Categoria[]> => ipcRenderer.invoke('categorias:listar'),
   reservarNumeroTicket: (): Promise<number> => ipcRenderer.invoke('tickets:reservar'),
   registrarTicket: (

@@ -24,7 +24,7 @@ import {
   numeroTicket
 } from '../../utils/formato'
 
-// Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO → "EN PROCESO"
+// Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO se muestra "EN PROCESO"
 const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
   const nombre = clave.replace('_', ' ')
   return { value: id, label: <Tag color={colorEstado(nombre)}>{nombre}</Tag> }

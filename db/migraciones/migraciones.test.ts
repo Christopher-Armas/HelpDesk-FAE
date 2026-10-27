@@ -59,6 +59,17 @@ beforeAll(async () => {
   await db.query('BEGIN')
   await db.query('CREATE SCHEMA verif_migraciones')
   await db.query('SET LOCAL search_path TO verif_migraciones, public')
+  // Copia del escalafón con sus columnas originales (db/schema.sql): las migraciones que cambian
+  // personal (015) se prueban sobre la copia, aunque la base real ya las tenga aplicadas
+  await db.query(
+    `CREATE TABLE personal AS
+     SELECT cedula, nombres, sexo, telefono, reparto_id, grado_id FROM public.personal`
+  )
+  await db.query(
+    `ALTER TABLE personal ADD PRIMARY KEY (cedula),
+       ADD FOREIGN KEY (reparto_id) REFERENCES public.repartos (id),
+       ADD FOREIGN KEY (grado_id) REFERENCES public.grados (id)`
+  )
   for (const migracion of migraciones) await db.query(migracion)
   cedulaSinTelefono = (
     await uno<{ cedula: string }>('SELECT cedula FROM personal WHERE telefono IS NULL LIMIT 1')
@@ -99,7 +110,13 @@ describe('migraciones', () => {
       '011_reabrir_con_equipo',
       '012_categorias_red_soporte_mantenimiento',
       '013_entrega_equipo_solucionado',
-      '014_modificacion'
+      '014_modificacion',
+      '015_directoria_seccion',
+      '016_abreviado_maximo_10',
+      '017_administradores',
+      '018_clave_temporal_y_recuperacion',
+      '019_corregir_directorias',
+      '020_subseccion'
     ])
   })
 
@@ -998,6 +1015,349 @@ describe('migraciones', () => {
       )
       expect(n).toBe(1)
       await db.query('ROLLBACK TO SAVEPOINT rol')
+    })
+  })
+
+  describe('017: administradores con clave cifrada', () => {
+    const verificar = async (usuario: string, clave: string): Promise<{ id: number | null }> =>
+      uno('SELECT id FROM verificar_administrador($1, $2)', [usuario, clave])
+
+    it('guarda la clave cifrada (nunca como texto) y verifica usuario y clave', async () => {
+      await db.query(`SELECT guardar_administrador('Admin.Prueba', 'cap. pérez', 'clave-segura-1')`)
+      const { id } = await uno<{ id: number }>(
+        `SELECT id FROM administradores WHERE usuario = 'admin.prueba'`
+      )
+      const fila = await uno<{ usuario: string; nombre: string; cifrada: string }>(
+        'SELECT usuario, nombre, clave_cifrada AS cifrada FROM administradores WHERE id = $1',
+        [id]
+      )
+      expect(fila.usuario).toBe('admin.prueba')
+      expect(fila.nombre).toBe('CAP. PÉREZ')
+      expect(fila.cifrada).not.toContain('clave-segura-1')
+      expect(fila.cifrada).toMatch(/^\$2a\$10\$/)
+      expect(await verificar(' ADMIN.PRUEBA ', 'clave-segura-1')).toEqual({ id })
+      expect(await verificar('admin.prueba', 'otra-clave')).toEqual({ id: null })
+      await debeFallar(
+        'SELECT * FROM verificar_administrador($1, $2)',
+        ['nadie', 'x'],
+        /incorrectos/
+      )
+    })
+
+    it('exige una clave de al menos 8 caracteres', async () => {
+      await debeFallar(
+        `SELECT guardar_administrador('corto', 'X', '1234567')`,
+        [],
+        /al menos 8 caracteres/
+      )
+    })
+
+    it('a los 5 intentos fallidos bloquea 5 minutos, y cambiar la clave lo desbloquea', async () => {
+      await db.query(`SELECT guardar_administrador('bloqueo', 'X', 'clave-buena-1')`)
+      for (let i = 0; i < 5; i++) await verificar('bloqueo', 'mala')
+      await debeFallar(
+        'SELECT * FROM verificar_administrador($1, $2)',
+        ['bloqueo', 'clave-buena-1'],
+        /Demasiados intentos/
+      )
+      await db.query(`SELECT guardar_administrador('bloqueo', 'X', 'clave-nueva-1')`)
+      expect((await verificar('bloqueo', 'clave-nueva-1')).id).not.toBeNull()
+    })
+  })
+
+  describe('018: clave temporal GENERAL y recuperación con código', () => {
+    const verificarTodo = async (
+      usuario: string,
+      clave: string
+    ): Promise<{ id: number | null; clave_temporal: boolean | null }> =>
+      uno('SELECT id, clave_temporal FROM verificar_administrador($1, $2)', [usuario, clave])
+    const cambiar = async (actual: string, nueva: string): Promise<string | null> =>
+      (
+        await uno<{ codigo: string | null }>(`SELECT cambiar_clave('general', $1, $2) AS codigo`, [
+          actual,
+          nueva
+        ])
+      ).codigo
+    const recuperar = async (codigo: string, nueva: string): Promise<string | null> =>
+      (
+        await uno<{ codigo: string | null }>(
+          `SELECT recuperar_clave('general', $1, $2) AS codigo`,
+          [codigo, nueva]
+        )
+      ).codigo
+
+    it('GENERAL entra con la clave GENERAL y se avisa que es temporal', async () => {
+      const fila = await verificarTodo('GENERAL', 'GENERAL')
+      expect(fila.id).not.toBeNull()
+      expect(fila.clave_temporal).toBe(true)
+      expect((await verificarTodo('general', 'general')).id).toBeNull()
+    })
+
+    it('sin código todavía, recuperar dice que se cambia en la PC servidor', async () => {
+      await debeFallar(
+        `SELECT recuperar_clave('general', 'AAAA-BBBB-CCCC', 'clave-nueva-1')`,
+        [],
+        /todavía no tiene código/
+      )
+    })
+
+    it('cambiar la clave entrega un código, quita el aviso y exige la clave actual', async () => {
+      expect(await cambiar('equivocada', 'clave-nueva-1')).toBeNull()
+      await debeFallar(`SELECT cambiar_clave('general', 'GENERAL', 'corta')`, [], /al menos 8/)
+      const codigo = await cambiar('GENERAL', 'clave-nueva-1')
+      expect(codigo).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+      const fila = await verificarTodo('general', 'clave-nueva-1')
+      expect(fila.clave_temporal).toBe(false)
+      const guardado = await uno<{ cifrado: string }>(
+        `SELECT codigo_cifrado AS cifrado FROM administradores WHERE usuario = 'general'`
+      )
+      expect(guardado.cifrado).not.toContain((codigo as string).replace(/-/g, ''))
+    })
+
+    it('el código recupera la clave una sola vez y entrega uno nuevo', async () => {
+      // La prueba anterior ya cambió la clave a clave-nueva-1
+      const codigo = (await cambiar('clave-nueva-1', 'clave-nueva-2')) as string
+      expect(await recuperar('ZZZZ-ZZZZ-ZZZZ', 'otra-clave-1')).toBeNull()
+      // Se acepta escrito en minúsculas y sin guiones
+      const nuevo = await recuperar(codigo.toLowerCase().replace(/-/g, ''), 'otra-clave-1')
+      expect(nuevo).not.toBeNull()
+      expect(nuevo).not.toBe(codigo)
+      expect((await verificarTodo('general', 'otra-clave-1')).id).not.toBeNull()
+      expect(await recuperar(codigo, 'tercera-clave')).toBeNull()
+    })
+  })
+
+  describe('015: directoría y sección del personal', () => {
+    const agregarDir = async (nombre: string): Promise<number> =>
+      (await uno<{ id: number }>('SELECT agregar_directoria($1) AS id', [nombre])).id
+    const agregarSec = async (dir: number, nombre: string): Promise<number> =>
+      (await uno<{ id: number }>('SELECT agregar_seccion($1, $2) AS id', [dir, nombre])).id
+    const datos = async (): Promise<{ directoria_id: number | null; seccion_id: number | null }> =>
+      uno('SELECT directoria_id, seccion_id FROM personal WHERE cedula = $1', [cedulaConTelefono])
+    const actualizar = async (dir: number | null, sec: number | null): Promise<number> => {
+      const p = await uno<{ grado_id: number; reparto_id: number; telefono: string }>(
+        'SELECT grado_id, reparto_id, telefono FROM personal WHERE cedula = $1',
+        [cedulaConTelefono]
+      )
+      return (
+        await uno<{ n: number }>(
+          `SELECT actualizar_personal($1, $2, $3, $4, 'PC-1', NULL, $5, $6) AS n`,
+          [cedulaConTelefono, p.grado_id, p.reparto_id, p.telefono, dir, sec]
+        )
+      ).n
+    }
+
+    it('guarda los nombres en MAYÚSCULAS y no repite uno que ya existe', async () => {
+      const id = await agregarDir('  digtic  ')
+      expect(await agregarDir('DIGTIC')).toBe(id)
+      const fila = await uno<{ nombre: string }>('SELECT nombre FROM directorias WHERE id = $1', [
+        id
+      ])
+      expect(fila.nombre).toBe('DIGTIC')
+      const sec = await agregarSec(id, 'red  wifi')
+      const s = await uno<{ nombre: string }>('SELECT nombre FROM secciones WHERE id = $1', [sec])
+      expect(s.nombre).toBe('RED WIFI')
+    })
+
+    it('rechaza nombres con números o de una sola letra', async () => {
+      for (const malo of ['DIR 1', 'A', 'DIGTIC2', '']) {
+        await debeFallar('SELECT agregar_directoria($1)', [malo], /abreviada/)
+      }
+      const id = await agregarDir('DIRACE')
+      await debeFallar('SELECT agregar_seccion($1, $2)', [id, 'SECCION 3'], /abreviada/)
+      await debeFallar('SELECT agregar_seccion($1, $2)', [999999, 'SOPORTE'], /elija la directoría/)
+    })
+
+    it('016: máximo 10 caracteres, también si se intenta guardar directo', async () => {
+      expect(await agregarDir('ABCDEFGHIJ')).toBeGreaterThan(0)
+      await debeFallar('SELECT agregar_directoria($1)', ['ABCDEFGHIJK'], /máximo 10/)
+      const id = await agregarDir('DIGTIC')
+      await debeFallar('SELECT agregar_seccion($1, $2)', [id, 'SOPORTE TEC'], /máximo 10/)
+      await debeFallar(
+        `INSERT INTO directorias (nombre) VALUES ('MUY LARGUISIMA')`,
+        [],
+        /maximo_10/
+      )
+    })
+
+    it('Actualizar datos guarda la directoría y la sección y las anota en el historial', async () => {
+      const dir = await agregarDir('DIGTIC')
+      const sec = await agregarSec(dir, 'REDES')
+      expect(await actualizar(dir, sec)).toBe(2)
+      expect(await datos()).toEqual({ directoria_id: dir, seccion_id: sec })
+      const { cuantos } = await uno<{ cuantos: number }>(
+        `SELECT count(*)::int AS cuantos FROM personal_historial
+         WHERE cedula = $1 AND dato IN ('directoria', 'seccion') AND despues IN ('DIGTIC', 'REDES')`,
+        [cedulaConTelefono]
+      )
+      expect(cuantos).toBe(2)
+    })
+
+    it('la sección tiene que ser de la directoría elegida', async () => {
+      const dir = await agregarDir('DIGTIC')
+      const otra = await agregarDir('DIRACE')
+      const secOtra = await agregarSec(otra, 'BODEGA')
+      await debeFallar(
+        `SELECT actualizar_personal($1, g, r, t, 'PC-1', NULL, $2, $3)
+         FROM (SELECT grado_id g, reparto_id r, telefono t FROM personal WHERE cedula = $1) p`,
+        [cedulaConTelefono, dir, secOtra],
+        /no es de esa directoría/
+      )
+    })
+
+    it('sin directoría ni sección en la llamada se conservan; otra directoría sin sección la borra', async () => {
+      const dir = await agregarDir('DIGTIC')
+      const sec = await agregarSec(dir, 'REDES')
+      await actualizar(dir, sec)
+      expect(await actualizar(null, null)).toBe(0)
+      expect(await datos()).toEqual({ directoria_id: dir, seccion_id: sec })
+      const otra = await agregarDir('DIRACE')
+      expect(await actualizar(otra, null)).toBe(2)
+      expect(await datos()).toEqual({ directoria_id: otra, seccion_id: null })
+    })
+
+    it('019: renombrar corrige el nombre y no deja repetir uno que ya existe', async () => {
+      const mal = await agregarDir('VAMOS')
+      await agregarDir('DIRACE')
+      await db.query(`SELECT renombrar_directoria($1, 'vamas', 'ADMIN', 'PC-1')`, [mal])
+      const fila = await uno<{ nombre: string }>('SELECT nombre FROM directorias WHERE id = $1', [
+        mal
+      ])
+      expect(fila.nombre).toBe('VAMAS')
+      await debeFallar(
+        `SELECT renombrar_directoria($1, 'DIRACE', 'ADMIN', 'PC-1')`,
+        [mal],
+        /use "Unir"/
+      )
+    })
+
+    it('019: unir directorías pasa al personal y sus secciones a la correcta', async () => {
+      const bien = await agregarDir('BAMAS')
+      const mal = await agregarDir('VAMAS')
+      const secBien = await agregarSec(bien, 'REDES')
+      const secMal = await agregarSec(mal, 'REDES')
+      const otraMal = await agregarSec(mal, 'BODEGA')
+      await actualizar(mal, secMal)
+      const { n } = await uno<{ n: number }>(
+        `SELECT unir_directorias($1, $2, 'ADMIN', 'PC-1') AS n`,
+        [mal, bien]
+      )
+      expect(n).toBeGreaterThanOrEqual(1)
+      // La persona quedó en BAMAS / REDES (se juntó con la REDES que ya existía)
+      expect(await datos()).toEqual({ directoria_id: bien, seccion_id: secBien })
+      // VAMAS ya no existe; su sección BODEGA pasó a BAMAS
+      const quedan = await uno<{ vamas: number; bodega: number }>(
+        `SELECT (SELECT count(*)::int FROM directorias WHERE id = $1) AS vamas,
+                (SELECT count(*)::int FROM secciones WHERE directoria_id = $2 AND nombre = 'BODEGA') AS bodega`,
+        [mal, bien]
+      )
+      expect(quedan).toEqual({ vamas: 0, bodega: 1 })
+      expect(otraMal).toBeGreaterThan(0)
+      const registro = await uno<{ accion: string; antes: string; despues: string }>(
+        `SELECT accion, antes, despues FROM catalogo_historial ORDER BY id DESC LIMIT 1`
+      )
+      expect(registro).toEqual({ accion: 'unir', antes: 'VAMAS', despues: 'BAMAS' })
+    })
+
+    it('019: unir secciones solo dentro de la misma directoría', async () => {
+      const dir = await agregarDir('DIGTIC')
+      const bien = await agregarSec(dir, 'SOPORTE')
+      const mal = await agregarSec(dir, 'SOPORT')
+      await actualizar(dir, mal)
+      await db.query(`SELECT unir_secciones($1, $2, 'ADMIN', 'PC-1')`, [mal, bien])
+      expect(await datos()).toEqual({ directoria_id: dir, seccion_id: bien })
+      const otra = await agregarDir('DIRACE')
+      const deOtra = await agregarSec(otra, 'BODEGA')
+      await debeFallar(
+        `SELECT unir_secciones($1, $2, 'ADMIN', 'PC-1')`,
+        [deOtra, bien],
+        /misma directoría/
+      )
+    })
+
+    describe('020: subsección', () => {
+      const agregarSub = async (sec: number, nombre: string): Promise<number> =>
+        (await uno<{ id: number }>('SELECT agregar_subseccion($1, $2) AS id', [sec, nombre])).id
+      const subActual = async (): Promise<number | null> =>
+        (
+          await uno<{ s: number | null }>(
+            'SELECT subseccion_id AS s FROM personal WHERE cedula = $1',
+            [cedulaConTelefono]
+          )
+        ).s
+      const actualizarConSub = async (
+        dir: number,
+        sec: number,
+        sub: number | null
+      ): Promise<number> => {
+        const p = await uno<{ grado_id: number; reparto_id: number; telefono: string }>(
+          'SELECT grado_id, reparto_id, telefono FROM personal WHERE cedula = $1',
+          [cedulaConTelefono]
+        )
+        return (
+          await uno<{ n: number }>(
+            `SELECT actualizar_personal($1, $2, $3, $4, 'PC-1', NULL, $5, $6, $7) AS n`,
+            [cedulaConTelefono, p.grado_id, p.reparto_id, p.telefono, dir, sec, sub]
+          )
+        ).n
+      }
+
+      it('guarda la subsección de la persona, que tiene que ser de su sección', async () => {
+        const dir = await agregarDir('DIGTIC')
+        const sec = await agregarSec(dir, 'SOPORTE')
+        const otraSec = await agregarSec(dir, 'REDES')
+        const sub = await agregarSub(sec, ' mesa  ayuda ')
+        const deOtra = await agregarSub(otraSec, 'CABLEADO')
+        const fila = await uno<{ nombre: string }>(
+          'SELECT nombre FROM subsecciones WHERE id = $1',
+          [sub]
+        )
+        expect(fila.nombre).toBe('MESA AYUDA')
+        await actualizarConSub(dir, sec, sub)
+        expect(await subActual()).toBe(sub)
+        await debeFallar(
+          `SELECT actualizar_personal($1, g, r, t, 'PC-1', NULL, $2, $3, $4)
+           FROM (SELECT grado_id g, reparto_id r, telefono t FROM personal WHERE cedula = $1) p`,
+          [cedulaConTelefono, dir, sec, deOtra],
+          /no es de esa sección/
+        )
+        await debeFallar('SELECT agregar_subseccion($1, $2)', [sec, 'SUB 1'], /abreviada/)
+      })
+
+      it('al cambiar de sección sin subsección, la anterior se borra', async () => {
+        const dir = await agregarDir('DIGTIC')
+        const sec = await agregarSec(dir, 'SOPORTE')
+        const otraSec = await agregarSec(dir, 'REDES')
+        const sub = await agregarSub(sec, 'MESA')
+        await actualizarConSub(dir, sec, sub)
+        await actualizarConSub(dir, otraSec, null)
+        expect(await subActual()).toBeNull()
+      })
+
+      it('al unir secciones, las subsecciones pasan con el personal', async () => {
+        const dir = await agregarDir('DIRACE')
+        const bien = await agregarSec(dir, 'SOPORTE')
+        const mal = await agregarSec(dir, 'SOPORT')
+        const subMal = await agregarSub(mal, 'MESA')
+        await actualizarConSub(dir, mal, subMal)
+        await db.query(`SELECT unir_secciones($1, $2, 'ADMIN', 'PC-1')`, [mal, bien])
+        const fila = await uno<{ sec: number; sub_nombre: string; sub_sec: number }>(
+          `SELECT p.seccion_id AS sec, s.nombre AS sub_nombre, s.seccion_id AS sub_sec
+           FROM personal p JOIN subsecciones s ON s.id = p.subseccion_id WHERE p.cedula = $1`,
+          [cedulaConTelefono]
+        )
+        expect(fila).toEqual({ sec: bien, sub_nombre: 'MESA', sub_sec: bien })
+      })
+
+      it('unir subsecciones mal escritas de la misma sección', async () => {
+        const dir = await agregarDir('DIGTIC')
+        const sec = await agregarSec(dir, 'SOPORTE')
+        const bien = await agregarSub(sec, 'MESA')
+        const mal = await agregarSub(sec, 'MEZA')
+        await actualizarConSub(dir, sec, mal)
+        await db.query(`SELECT unir_subsecciones($1, $2, 'ADMIN', 'PC-1')`, [mal, bien])
+        expect(await subActual()).toBe(bien)
+      })
     })
   })
 })

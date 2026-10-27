@@ -1,0 +1,137 @@
+import { useState } from 'react'
+import { App, Button, Select, Space } from 'antd'
+import type { ItemEscalafon } from '../../../shared/tipos'
+import { parecidos } from '../../../shared/parecido'
+
+// Valor especial de la opción "+ Agregar …"
+const NUEVO = -1
+
+// Igual que en la base (migración 015): MAYÚSCULAS, un solo espacio entre palabras
+const normalizar = (texto: string): string => texto.trim().replace(/\s+/g, ' ').toUpperCase()
+// Abreviado: solo letras (con tildes y Ñ), sin números, de 2 a 10 caracteres (migración 016)
+const MAXIMO = 10
+// Ejemplo que se muestra en la lista vacía
+const EJEMPLO: Record<string, string> = {
+  directoría: 'DIGTIC',
+  sección: 'SOPORTE',
+  subsección: 'MESA AYUDA'
+}
+const valido = (texto: string): boolean =>
+  /^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$/.test(texto) && texto.length <= MAXIMO
+
+interface Props {
+  value: number | null
+  opciones: ItemEscalafon[]
+  onChange: (id: number) => void
+  // Agrega el nombre en la base y devuelve su id
+  onAgregar: (nombre: string) => Promise<number>
+  // "directoría" o "sección", para los textos
+  que: string
+  disabled?: boolean
+  alError: (mensaje: string) => void
+}
+
+// Directoría o sección: se escribe para buscar; si no existe, se agrega ahí mismo (abreviado, solo
+// MAYÚSCULAS, sin números y máximo 10 caracteres) y queda para la próxima vez. Si se parece a uno
+// que ya existe (VAMAS y BAMAS), pregunta "¿Quiso decir…?" antes de crearlo (shared/parecido.ts).
+function SelectorAbreviado({
+  value,
+  opciones,
+  onChange,
+  onAgregar,
+  que,
+  disabled,
+  alError
+}: Props): React.JSX.Element {
+  const { modal } = App.useApp()
+  const [busqueda, setBusqueda] = useState('')
+  const [agregando, setAgregando] = useState(false)
+
+  const nombreNuevo = normalizar(busqueda)
+  const yaExiste = opciones.some((o) => o.nombre === nombreNuevo)
+  const lista = [
+    ...opciones.map((o) => ({ value: o.id, label: o.nombre })),
+    ...(valido(nombreNuevo) && !yaExiste
+      ? [{ value: NUEVO, label: `+ Agregar "${nombreNuevo}" como ${que} nueva` }]
+      : [])
+  ]
+
+  async function agregar(nombre: string): Promise<void> {
+    setAgregando(true)
+    try {
+      const nuevoId = await onAgregar(nombre)
+      setBusqueda('')
+      onChange(nuevoId)
+    } catch (err) {
+      alError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setAgregando(false)
+    }
+  }
+
+  function elegir(id: number): void {
+    if (id !== NUEVO) {
+      onChange(id)
+      return
+    }
+    const nombre = nombreNuevo
+    // Si se parece a uno que ya existe (VAMAS y BAMAS), se pregunta antes de crearlo
+    const similares = parecidos(nombre, opciones)
+    if (similares.length === 0) {
+      agregar(nombre)
+      return
+    }
+    const ventana = modal.confirm({
+      title: `"${nombre}" se parece a ${similares.length === 1 ? 'una' : 'otras'} que ya existe${similares.length === 1 ? '' : 'n'}`,
+      content: (
+        <>
+          <p>¿Quiso decir alguna de estas? Elíjala para no crear la misma {que} dos veces:</p>
+          <Space wrap>
+            {similares.map((s) => (
+              <Button
+                key={s.id}
+                type="primary"
+                onClick={() => {
+                  ventana.destroy()
+                  setBusqueda('')
+                  onChange(s.id)
+                }}
+              >
+                Usar {s.nombre}
+              </Button>
+            ))}
+          </Space>
+        </>
+      ),
+      okText: `Crear ${nombre} de todas formas`,
+      okButtonProps: { danger: true },
+      cancelText: 'Volver',
+      onOk: () => agregar(nombre)
+    })
+  }
+
+  return (
+    <Select
+      showSearch
+      value={value ?? undefined}
+      searchValue={busqueda}
+      // No deja escribir más de 10 caracteres
+      onSearch={(texto) => setBusqueda(texto.slice(0, MAXIMO))}
+      onChange={elegir}
+      optionFilterProp="label"
+      loading={agregando}
+      disabled={disabled}
+      placeholder={
+        disabled ? '-' : `Escriba la ${que} abreviada (ej.: ${EJEMPLO[que] ?? 'DIGTIC'})`
+      }
+      notFoundContent={
+        busqueda && !valido(nombreNuevo)
+          ? 'Solo letras, sin números, de 2 a 10 caracteres'
+          : `Escriba la ${que} para agregarla`
+      }
+      options={lista}
+    />
+  )
+}
+
+export default SelectorAbreviado

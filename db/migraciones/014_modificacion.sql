@@ -13,7 +13,7 @@
 
 BEGIN;
 
--- SOLUCIONADO → EN PROCESO (reactivar)
+-- De SOLUCIONADO a EN PROCESO (reactivar)
 INSERT INTO transiciones (desde, hacia) VALUES (5, 2);
 
 -- Por qué se reactivó (el de la última vez; todas quedan en el historial)

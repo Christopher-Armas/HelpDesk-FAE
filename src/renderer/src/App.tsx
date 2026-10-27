@@ -1,6 +1,21 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { Badge, ConfigProvider, Layout, Menu, Typography } from 'antd'
+import {
+  Alert,
+  App as AntApp,
+  Badge,
+  Button,
+  ConfigProvider,
+  Layout,
+  Menu,
+  Space,
+  Typography
+} from 'antd'
+import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
+import type { Sesion } from '../../shared/tipos'
+import Login from './pages/Login'
+import RutaProtegida from './routes/RutaProtegida'
+import { ContextoSesion } from './utils/sesion'
 import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import Modificacion from './pages/admin/Modificacion'
@@ -8,32 +23,76 @@ import Consulta from './pages/admin/Consulta'
 import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
 import Atencion from './pages/admin/Atencion'
+import Escalafon from './pages/admin/Escalafon'
+import Catalogos from './pages/admin/Catalogos'
 import CampanaAvisos from './components/CampanaAvisos'
 import AvisoConexion from './components/AvisoConexion'
+import CambiarClave from './components/CambiarClave'
+import { mostrarCodigo } from './utils/codigoRecuperacion'
 import { numeroTicket } from './utils/formato'
 
 const { Sider, Header, Content } = Layout
 
-// Opciones del menú lateral (una por cada pantalla de la Fase 1).
+// Menú lateral en 3 secciones desplegables (decisión de Christopher, 2026-10-27).
 // Solo texto: los iconos se dejan para el final.
-// En el orden de la vida del ticket: se registra y luego se atiende.
-const opciones = [
-  { key: '/altas', label: 'Altas' },
-  { key: '/atencion', label: 'Atención de incidencias' },
-  { key: '/modificacion', label: 'Modificación' },
-  { key: '/consulta', label: 'Consulta' },
-  { key: '/bajas', label: 'Bajas' },
-  { key: '/reportes', label: 'Reportes' }
+// 1. Ingreso de tickets: el trabajo del día, en el orden de la vida del ticket.
+// 2. Consulta de incidencias: solo reportes personalizados.
+// 3. Actualizar la base: el escalafón cambia seguido porque el personal se mueve mucho.
+// El técnico ve solo "Ingreso de tickets"; el administrador, todo (migración 017).
+const secciones = [
+  {
+    key: 'ingreso',
+    label: 'Ingreso de tickets',
+    soloAdmin: false,
+    opciones: [
+      { key: '/altas', label: 'Altas' },
+      { key: '/atencion', label: 'Atención de incidencias' },
+      { key: '/modificacion', label: 'Modificación' },
+      { key: '/consulta', label: 'Consulta' },
+      { key: '/bajas', label: 'Bajas' }
+    ]
+  },
+  {
+    key: 'incidencias',
+    label: 'Consulta de incidencias',
+    soloAdmin: true,
+    opciones: [{ key: '/reportes', label: 'Reportes personalizados' }]
+  },
+  {
+    key: 'base',
+    label: 'Actualizar la base',
+    soloAdmin: true,
+    opciones: [
+      { key: '/escalafon', label: 'Actualizar escalafón' },
+      { key: '/catalogos', label: 'Directorías y secciones' }
+    ]
+  }
 ]
 
-function Principal(): React.JSX.Element {
+interface PropsPrincipal {
+  sesion: Sesion
+  alSalir: () => void
+  // Al cambiar la clave, la sesión deja de tener la clave temporal
+  alCambiarSesion: (sesion: Sesion) => void
+}
+
+function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.JSX.Element {
+  const { modal } = AntApp.useApp()
+  const [cambiandoClave, setCambiandoClave] = useState(false)
+  const esAdmin = sesion.rol === 'admin'
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const { pathname } = ubicacion
   // Ticket pedido desde la campana de avisos
   const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
-  // Clic en un aviso de la campana: ir a Atención con ese ticket abierto
+  // Secciones abiertas en el menú: al abrir la app, la de la pantalla actual. Cada una se abre y
+  // se cierra con un clic.
+  const [abiertas, setAbiertas] = useState<string[]>(() => [
+    secciones.find((s) => s.opciones.some((o) => o.key === pathname))?.key ?? 'ingreso'
+  ])
+  // Clic en un aviso de la campana: ir a Atención con ese ticket abierto, y abrir su sección
   const abrirTicket = (id: number): void => {
+    setAbiertas((a) => (a.includes('ingreso') ? a : [...a, 'ingreso']))
     navegar('/atencion', { state: { ticket: id } })
   }
 
@@ -46,18 +105,49 @@ function Principal(): React.JSX.Element {
     window.api.avisarTicketEnCurso(numero)
   }, [])
 
-  const items = opciones.map((o) =>
-    o.key === '/altas' && enCurso !== null
-      ? {
-          ...o,
-          label: (
-            <Badge dot offset={[6, 0]} title={`Ticket N.º ${numeroTicket(enCurso)} sin registrar`}>
-              <span style={{ color: 'inherit' }}>Altas</span>
-            </Badge>
-          )
-        }
-      : o
-  )
+  // Cerrar sesión: vuelve al ingreso. Si hay un ticket a medias en Altas, ese número se pierde.
+  function cerrarSesion(): void {
+    const salir = async (): Promise<void> => {
+      await window.api.cerrarSesion()
+      alCambiarEnCurso(null)
+      alSalir()
+    }
+    if (enCurso === null) {
+      salir()
+      return
+    }
+    modal.confirm({
+      title: 'Ticket sin registrar',
+      content: `Tiene el ticket N.º ${numeroTicket(enCurso)} sin registrar. Si cierra la sesión, ese número no se usará.`,
+      okText: 'Cerrar sesión de todas formas',
+      cancelText: 'Volver al ticket',
+      onOk: salir
+    })
+  }
+
+  // Cada sección es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
+  const items = secciones
+    .filter((s) => esAdmin || !s.soloAdmin)
+    .map((s) => ({
+      key: s.key,
+      label: s.label,
+      children: s.opciones.map((o) =>
+        o.key === '/altas' && enCurso !== null
+          ? {
+              ...o,
+              label: (
+                <Badge
+                  dot
+                  offset={[6, 0]}
+                  title={`Ticket N.º ${numeroTicket(enCurso)} sin registrar`}
+                >
+                  <span style={{ color: 'inherit' }}>Altas</span>
+                </Badge>
+              )
+            }
+          : o
+      )
+    }))
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -67,6 +157,8 @@ function Principal(): React.JSX.Element {
           theme="dark"
           mode="inline"
           selectedKeys={[pathname]}
+          openKeys={abiertas}
+          onOpenChange={setAbiertas}
           items={items}
           onClick={({ key }) => navegar(key)}
         />
@@ -76,9 +168,44 @@ function Principal(): React.JSX.Element {
           <Typography.Title level={4} style={{ margin: 0 }}>
             Mesa de ayuda - FAE
           </Typography.Title>
-          <CampanaAvisos alAbrir={abrirTicket} />
+          <Space size="middle">
+            <CampanaAvisos alAbrir={abrirTicket} />
+            <Typography.Text>
+              {esAdmin ? 'Administrador' : 'Técnico'}: <b>{sesion.nombre}</b>
+            </Typography.Text>
+            {esAdmin && (
+              <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
+                Cambiar clave
+              </Button>
+            )}
+            <Button icon={<LogoutOutlined />} onClick={cerrarSesion}>
+              Cerrar sesión
+            </Button>
+          </Space>
         </Header>
         <AvisoConexion />
+        {/* Clave temporal GENERAL (migración 018): se avisa hasta que se cambie */}
+        {sesion.claveTemporal && (
+          <Alert
+            type="warning"
+            showIcon
+            banner
+            title="Está usando la clave temporal del administrador. Cámbiela antes de usar el sistema de verdad."
+            action={
+              <Button size="small" onClick={() => setCambiandoClave(true)}>
+                Cambiar clave
+              </Button>
+            }
+          />
+        )}
+        <CambiarClave
+          abierta={cambiandoClave}
+          alCerrar={() => setCambiandoClave(false)}
+          alCambiar={(codigo) => {
+            alCambiarSesion({ ...sesion, claveTemporal: false })
+            mostrarCodigo(modal, codigo)
+          }}
+        />
         <Content className="contenido">
           {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
           <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
@@ -89,7 +216,31 @@ function Principal(): React.JSX.Element {
             <Route path="/modificacion" element={<Modificacion />} />
             <Route path="/consulta" element={<Consulta />} />
             <Route path="/bajas" element={<Bajas />} />
-            <Route path="/reportes" element={<Reportes />} />
+            {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
+            <Route
+              path="/reportes"
+              element={
+                <RutaProtegida permitido={esAdmin}>
+                  <Reportes />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/catalogos"
+              element={
+                <RutaProtegida permitido={esAdmin}>
+                  <Catalogos />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/escalafon"
+              element={
+                <RutaProtegida permitido={esAdmin}>
+                  <Escalafon />
+                </RutaProtegida>
+              }
+            />
             {/* key: cada clic en un aviso de la campana vuelve a abrir Atención con su ticket */}
             <Route
               path="/atencion"
@@ -104,11 +255,37 @@ function Principal(): React.JSX.Element {
 }
 
 function App(): React.JSX.Element {
+  // Quién entró. Sin sesión se muestra el ingreso (Login).
+  const [sesion, setSesion] = useState<Sesion | null>(null)
+  const [revisada, setRevisada] = useState(false)
+
+  // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesión sigue en el proceso
+  // principal: se recupera en vez de pedir el ingreso otra vez
+  useEffect(() => {
+    window.api
+      .obtenerSesion()
+      .then(setSesion)
+      .catch(() => setSesion(null))
+      .finally(() => setRevisada(true))
+  }, [])
+
   return (
     <ConfigProvider locale={esES}>
-      <HashRouter>
-        <Principal />
-      </HashRouter>
+      <AntApp>
+        {!revisada ? null : sesion ? (
+          <ContextoSesion.Provider value={sesion}>
+            <HashRouter>
+              <Principal
+                sesion={sesion}
+                alSalir={() => setSesion(null)}
+                alCambiarSesion={setSesion}
+              />
+            </HashRouter>
+          </ContextoSesion.Provider>
+        ) : (
+          <Login alEntrar={setSesion} />
+        )}
+      </AntApp>
     </ConfigProvider>
   )
 }

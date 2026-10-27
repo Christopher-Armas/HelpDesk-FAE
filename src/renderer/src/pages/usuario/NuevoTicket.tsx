@@ -15,17 +15,24 @@ import {
   Steps,
   Tag
 } from 'antd'
-import { EditOutlined, SaveOutlined } from '@ant-design/icons'
+import { EditOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import { telefonoValido } from '../../../../shared/telefono'
-import type { ItemEscalafon, Persona, TicketRegistrado } from '../../../../shared/tipos'
+import type {
+  ItemEscalafon,
+  Persona,
+  Seccion,
+  Subseccion,
+  TicketRegistrado
+} from '../../../../shared/tipos'
 import { limpiarError, numeroTicket } from '../../utils/formato'
+import SelectorAbreviado from '../../components/SelectorAbreviado'
 
 // Altas en dos pasos:
 // 1. Solicitante: cédula y datos bloqueados del escalafón. Con "Modificar datos" se pueden corregir
-//    el grado, el reparto y el teléfono (si ascendió o cambió de reparto) y "Actualizar datos" los
-//    guarda en el escalafón (migración 009). Los nombres no se cambian. "Generar ticket" pregunta si
+//    el grado, el reparto, la directoría, la sección y el teléfono (si ascendió o cambió de reparto)
+//    y "Actualizar datos" los guarda en el escalafón (migraciones 009 y 015). Los nombres no se cambian. "Generar ticket" pregunta si
 //    está seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
 // 2. Problema: se ve el número desde el principio, se describe el problema y se registra
 //    con una confirmación final. No hay Volver ni Cancelar: el ticket ya está generado.
@@ -44,10 +51,21 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Grado y reparto: empiezan con los del escalafón y se corrigen con "Modificar datos"
   const [gradoId, setGradoId] = useState<number | null>(null)
   const [repartoId, setRepartoId] = useState<number | null>(null)
+  // Directoría y sección (migración 015): también se corrigen con "Modificar datos"
+  const [directoriaId, setDirectoriaId] = useState<number | null>(null)
+  const [seccionId, setSeccionId] = useState<number | null>(null)
+  // Subsección (migración 020): de la sección elegida. Es opcional: el campo aparece solo si la
+  // persona ya tiene una o si se pulsa "Agregar subsección"
+  const [subseccionId, setSubseccionId] = useState<number | null>(null)
+  const [conSubseccion, setConSubseccion] = useState(false)
+  const verSubseccion = subseccionId !== null || conSubseccion
   const [editando, setEditando] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [grados, setGrados] = useState<ItemEscalafon[]>([])
   const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
+  const [directorias, setDirectorias] = useState<ItemEscalafon[]>([])
+  const [secciones, setSecciones] = useState<Seccion[]>([])
+  const [subsecciones, setSubsecciones] = useState<Subseccion[]>([])
   const [numero, setNumero] = useState<number | null>(null)
   const [generando, setGenerando] = useState(false)
   const [descripcion, setDescripcion] = useState('')
@@ -67,18 +85,48 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setTelefono(p?.telefono ?? '')
     setGradoId(p?.gradoId ?? null)
     setRepartoId(p?.repartoId ?? null)
+    setDirectoriaId(p?.directoriaId ?? null)
+    setSeccionId(p?.seccionId ?? null)
+    setSubseccionId(p?.subseccionId ?? null)
+    setConSubseccion(false)
     setEditando(false)
     setError('')
   }, [])
 
   useEffect(() => {
-    Promise.all([window.api.listarGrados(), window.api.listarRepartos()])
-      .then(([g, r]) => {
+    Promise.all([
+      window.api.listarGrados(),
+      window.api.listarRepartos(),
+      window.api.listarDirectorias(),
+      window.api.listarSecciones(),
+      window.api.listarSubsecciones()
+    ])
+      .then(([g, r, d, s, ss]) => {
         setGrados(g)
         setRepartos(r)
+        setDirectorias(d)
+        setSecciones(s)
+        setSubsecciones(ss)
       })
-      .catch((err) => setError(`No se pudieron cargar los grados y repartos: ${limpiarError(err)}`))
+      .catch((err) => setError(`No se pudieron cargar las listas: ${limpiarError(err)}`))
   }, [])
+
+  // Agregar una directoría o sección nueva desde la lista, y volver a traer las listas
+  async function agregarDirectoria(nombre: string): Promise<number> {
+    const id = await window.api.agregarDirectoria(nombre)
+    setDirectorias(await window.api.listarDirectorias())
+    return id
+  }
+  async function agregarSeccion(nombre: string): Promise<number> {
+    const id = await window.api.agregarSeccion(directoriaId as number, nombre)
+    setSecciones(await window.api.listarSecciones())
+    return id
+  }
+  async function agregarSubseccion(nombre: string): Promise<number> {
+    const id = await window.api.agregarSubseccion(seccionId as number, nombre)
+    setSubsecciones(await window.api.listarSubsecciones())
+    return id
+  }
 
   const telefonoCorrecto = telefonoValido(telefono)
   const datosEquipoCompletos = !!entregadoPor.trim() && !!modelo.trim()
@@ -87,16 +135,45 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     lista.find((i) => i.id === id)?.nombre ?? otro
   const grado = persona ? nombreDe(grados, gradoId, persona.grado) : ''
   const reparto = persona ? nombreDe(repartos, repartoId, persona.reparto) : ''
+  const directoria = persona ? nombreDe(directorias, directoriaId, persona.directoria ?? '') : ''
+  const seccion = persona ? nombreDe(secciones, seccionId, persona.seccion ?? '') : ''
+  const subseccion = persona ? nombreDe(subsecciones, subseccionId, persona.subseccion ?? '') : ''
+  // La lista de secciones muestra solo las de la directoría elegida, y la de subsecciones solo
+  // las de la sección elegida
+  const seccionesDeDirectoria = secciones.filter((s) => s.directoriaId === directoriaId)
+  const subseccionesDeSeccion = subsecciones.filter((s) => s.seccionId === seccionId)
 
-  // Lo que cambiará en el escalafón al presionar "Actualizar datos"
-  const cambios: { dato: string; antes: string; despues: string }[] = []
+  // Lo que cambiará en el escalafón al presionar "Actualizar datos", en palabras:
+  // "de MANTO a DIRACE"
+  const deA = (antes: string | null, despues: string): string =>
+    `de ${antes || 'ninguna'} a ${despues || 'ninguna'}`
+  const cambios: { dato: string; texto: string }[] = []
   if (persona) {
     if (gradoId !== persona.gradoId)
-      cambios.push({ dato: 'Grado', antes: persona.grado, despues: grado })
+      cambios.push({ dato: 'Grado', texto: deA(persona.grado, grado) })
     if (repartoId !== persona.repartoId)
-      cambios.push({ dato: 'Reparto', antes: persona.reparto, despues: reparto })
+      cambios.push({ dato: 'Reparto', texto: deA(persona.reparto, reparto) })
+    if (directoriaId !== persona.directoriaId)
+      cambios.push({ dato: 'Directoría', texto: deA(persona.directoria, directoria) })
+    if (seccionId !== persona.seccionId)
+      cambios.push({
+        dato: 'Sección',
+        // Mismo nombre en otra directoría (TICS de MANTO y TICS de DIRACE): se aclara
+        texto:
+          seccion && seccion === persona.seccion
+            ? `${seccion}, ahora de la directoría ${directoria}`
+            : deA(persona.seccion, seccion)
+      })
+    if (subseccionId !== persona.subseccionId)
+      cambios.push({
+        dato: 'Subsección',
+        texto:
+          subseccion && subseccion === persona.subseccion
+            ? `${subseccion}, ahora de la sección ${seccion}`
+            : deA(persona.subseccion, subseccion)
+      })
     if (telefono !== (persona.telefono ?? ''))
-      cambios.push({ dato: 'Teléfono', antes: persona.telefono ?? '-', despues: telefono })
+      cambios.push({ dato: 'Teléfono', texto: deA(persona.telefono, telefono) })
   }
 
   // Deja todo como estaba en el escalafón
@@ -121,7 +198,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           <ul style={{ paddingLeft: 20 }}>
             {cambios.map((c) => (
               <li key={c.dato}>
-                <b>{c.dato}:</b> {c.antes} → {c.despues}
+                <b>{c.dato}:</b> {c.texto}
               </li>
             ))}
           </ul>
@@ -132,9 +209,29 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       onOk: async () => {
         setGuardando(true)
         try {
-          await window.api.actualizarPersona(persona.cedula, gradoId, repartoId, telefono)
+          await window.api.actualizarPersona(persona.cedula, {
+            gradoId,
+            repartoId,
+            telefono,
+            directoriaId,
+            seccionId,
+            subseccionId
+          })
           // Desde ahora estos son los datos del escalafón
-          setPersona({ ...persona, gradoId, grado, repartoId, reparto, telefono })
+          setPersona({
+            ...persona,
+            gradoId,
+            grado,
+            repartoId,
+            reparto,
+            telefono,
+            directoriaId,
+            directoria: directoria || null,
+            seccionId,
+            seccion: seccion || null,
+            subseccionId,
+            subseccion: subseccion || null
+          })
           setEditando(false)
           setError('')
           mensaje.success('Datos actualizados en el escalafón')
@@ -160,7 +257,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     alCambiarEnCurso(null)
   }
 
-  // Paso 1 → 2: primero pregunta, porque al generar ya no hay marcha atrás
+  // Del paso 1 al 2: primero pregunta, porque al generar ya no hay marcha atrás
   function generar(): void {
     if (!persona) return
     setError('')
@@ -213,6 +310,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           </p>
           <p>
             <b>Reparto:</b> {reparto}
+          </p>
+          <p>
+            <b>Directoría y sección:</b> {directoria || '-'}, {seccion || '-'}
+            {subseccion && `, subsección ${subseccion}`}
           </p>
           <p>
             <b>Teléfono:</b> {telefono}
@@ -335,6 +436,91 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               />
             </Form.Item>
 
+            {/* Directoría, sección (015) y subsección (020): abreviadas, en MAYÚSCULAS y sin
+                números. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}
+            {persona && (
+              <Space.Compact block style={{ marginBottom: 24, gap: 16 }}>
+                <Form.Item label="Directoría" style={{ flex: 1, marginBottom: 0 }}>
+                  <SelectorAbreviado
+                    value={directoriaId}
+                    opciones={directorias}
+                    onChange={(id) => {
+                      if (id !== directoriaId) {
+                        setSeccionId(null)
+                        setSubseccionId(null)
+                      }
+                      setDirectoriaId(id)
+                    }}
+                    onAgregar={agregarDirectoria}
+                    que="directoría"
+                    disabled={!editando}
+                    alError={(m) => mensaje.error(limpiarError(m))}
+                  />
+                </Form.Item>
+                <Form.Item label="Sección" style={{ flex: 1, marginBottom: 0 }}>
+                  <SelectorAbreviado
+                    value={seccionId}
+                    opciones={seccionesDeDirectoria}
+                    onChange={(id) => {
+                      if (id !== seccionId) setSubseccionId(null)
+                      setSeccionId(id)
+                    }}
+                    onAgregar={agregarSeccion}
+                    que="sección"
+                    disabled={!editando || directoriaId === null}
+                    alError={(m) => mensaje.error(limpiarError(m))}
+                  />
+                </Form.Item>
+              </Space.Compact>
+            )}
+
+            {/* Subsección (020), opcional: solo se muestra si la persona ya tiene una o si se
+                pulsa "Agregar subsección" */}
+            {persona &&
+              (verSubseccion ? (
+                <Form.Item
+                  label="Subsección"
+                  extra={
+                    editando && persona.subseccionId === null ? (
+                      <Button
+                        type="link"
+                        size="small"
+                        style={{ padding: 0 }}
+                        onClick={() => {
+                          setSubseccionId(null)
+                          setConSubseccion(false)
+                        }}
+                      >
+                        Quitar subsección
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  <SelectorAbreviado
+                    value={subseccionId}
+                    opciones={subseccionesDeSeccion}
+                    onChange={setSubseccionId}
+                    onAgregar={agregarSubseccion}
+                    que="subsección"
+                    disabled={!editando || seccionId === null}
+                    alError={(m) => mensaje.error(limpiarError(m))}
+                  />
+                </Form.Item>
+              ) : (
+                editando &&
+                seccionId !== null && (
+                  <Form.Item>
+                    <Button
+                      type="dashed"
+                      icon={<PlusOutlined />}
+                      onClick={() => setConSubseccion(true)}
+                    >
+                      Agregar subsección
+                    </Button>
+                  </Form.Item>
+                )
+              ))}
+
             {/* Teléfono: obligatorio si el escalafón no lo tiene; si lo tiene, se cambia con Modificar */}
             {persona && (
               <Form.Item
@@ -415,6 +601,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             </Descriptions.Item>
             <Descriptions.Item label="Cédula">{persona.cedula}</Descriptions.Item>
             <Descriptions.Item label="Reparto">{reparto}</Descriptions.Item>
+            <Descriptions.Item label="Directoría">{directoria || '-'}</Descriptions.Item>
+            <Descriptions.Item label="Sección">{seccion || '-'}</Descriptions.Item>
+            {/* Opcional: solo si la tiene */}
+            {subseccion && <Descriptions.Item label="Subsección">{subseccion}</Descriptions.Item>}
             <Descriptions.Item label="Teléfono">{telefono}</Descriptions.Item>
           </Descriptions>
 

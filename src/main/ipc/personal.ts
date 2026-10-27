@@ -4,44 +4,89 @@ import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import {
   actualizarPersona,
+  agregarDirectoria,
+  agregarSeccion,
+  agregarSubseccion,
   buscarPersonaPorCedula,
+  listarDirectorias,
   listarGrados,
-  listarRepartos
+  listarRepartos,
+  listarSecciones,
+  listarSubsecciones
 } from '../datos/personal'
-import type { ItemEscalafon, Persona } from '../../shared/tipos'
+import type { DatosPersona, ItemEscalafon, Persona, Seccion, Subseccion } from '../../shared/tipos'
+
+// Los datos se vuelven a validar aquí: no se confía solo en la pantalla
+function entero(valor: unknown, que: string): number {
+  const n = Number(valor)
+  if (!Number.isInteger(n) || n <= 0) throw new Error(`Falta ${que}.`)
+  return n
+}
+
+const enteroOpcional = (valor: unknown, que: string): number | null =>
+  valor == null ? null : entero(valor, que)
+
+function texto(valor: unknown, que: string): string {
+  const t = String(valor ?? '').trim()
+  if (!t) throw new Error(`Escriba ${que}.`)
+  return t
+}
 
 export function registrarIpcPersonal(): void {
-  // La cédula se vuelve a validar aquí: no se confía solo en la pantalla
   ipcMain.handle('personal:buscar', async (_evento, cedula: unknown): Promise<Persona | null> => {
-    const texto = String(cedula ?? '').trim()
-    const resultado = revisarCedula(texto)
+    const textoCedula = String(cedula ?? '').trim()
+    const resultado = revisarCedula(textoCedula)
     if (!resultado.valida) throw new Error(resultado.motivo)
-    return buscarPersonaPorCedula(texto)
+    return buscarPersonaPorCedula(textoCedula)
   })
   ipcMain.handle('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
   ipcMain.handle('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 
+  // Directorías y secciones (migración 015)
+  ipcMain.handle('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
+  ipcMain.handle('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
+  ipcMain.handle('directorias:agregar', (_e, nombre: unknown): Promise<number> =>
+    agregarDirectoria(texto(nombre, 'la directoría'))
+  )
+  ipcMain.handle(
+    'secciones:agregar',
+    (_e, directoriaId: unknown, nombre: unknown): Promise<number> =>
+      agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
+  )
+  // Subsecciones (migración 020)
+  ipcMain.handle('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
+  ipcMain.handle(
+    'subsecciones:agregar',
+    (_e, seccionId: unknown, nombre: unknown): Promise<number> =>
+      agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
+  )
+
   ipcMain.handle(
     'personal:actualizar',
-    async (
-      _evento,
-      cedula: unknown,
-      gradoId: unknown,
-      repartoId: unknown,
-      telefono: unknown
-    ): Promise<number> => {
+    async (_evento, cedula: unknown, datos: DatosPersona): Promise<number> => {
       const textoCedula = String(cedula ?? '').trim()
-      const textoTelefono = String(telefono ?? '').trim()
-      const grado = Number(gradoId)
-      const reparto = Number(repartoId)
-
       const resultado = revisarCedula(textoCedula)
       if (!resultado.valida) throw new Error(resultado.motivo)
-      if (!Number.isInteger(grado) || grado <= 0) throw new Error('Falta el grado.')
-      if (!Number.isInteger(reparto) || reparto <= 0) throw new Error('Falta el reparto.')
-      if (!telefonoValido(textoTelefono)) throw new Error('El teléfono no es válido.')
+      const telefono = String(datos?.telefono ?? '').trim()
+      if (!telefonoValido(telefono)) throw new Error('El teléfono no es válido.')
+      const directoriaId = enteroOpcional(datos?.directoriaId, 'la directoría')
+      const seccionId = enteroOpcional(datos?.seccionId, 'la sección')
+      if (seccionId !== null && directoriaId === null) throw new Error('Falta la directoría.')
+      const subseccionId = enteroOpcional(datos?.subseccionId, 'la subsección')
+      if (subseccionId !== null && seccionId === null) throw new Error('Falta la sección.')
 
-      return actualizarPersona(textoCedula, grado, reparto, textoTelefono, hostname())
+      return actualizarPersona(
+        textoCedula,
+        {
+          gradoId: entero(datos?.gradoId, 'el grado'),
+          repartoId: entero(datos?.repartoId, 'el reparto'),
+          telefono,
+          directoriaId,
+          seccionId,
+          subseccionId
+        },
+        hostname()
+      )
     }
   )
 }

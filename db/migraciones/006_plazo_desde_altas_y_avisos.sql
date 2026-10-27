@@ -9,7 +9,7 @@
 
 BEGIN;
 
--- PENDIENTE → ARCHIVADO (automático, al vencer el plazo sin que nadie lo haya tomado)
+-- De PENDIENTE a ARCHIVADO (automático, al vencer el plazo sin que nadie lo haya tomado)
 INSERT INTO transiciones (desde, hacia) VALUES (1, 4);
 
 -- El técnico es obligatorio en proceso, en espera y solucionado; ya no en archivado

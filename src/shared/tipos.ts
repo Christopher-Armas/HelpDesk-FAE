@@ -1,5 +1,16 @@
 // Tipos que comparten el proceso principal, el preload y la pantalla
 
+// Quién entró a la app (migración 017). Técnico: ve "Ingreso de tickets". Administrador: todo.
+export interface Sesion {
+  rol: 'tecnico' | 'admin'
+  // Técnico: id en tecnicos. Administrador: id en administradores.
+  id: number
+  nombre: string
+  // Solo administrador: su usuario, y si todavía usa la clave temporal (migración 018)
+  usuario?: string
+  claveTemporal?: boolean
+}
+
 // Datos del escalafón que se muestran en el ticket
 export interface Persona {
   cedula: string
@@ -10,12 +21,56 @@ export interface Persona {
   reparto: string
   // null si el escalafón no lo tiene o es inválido: el registro lo pide
   telefono: string | null
+  // Directoría y sección (migración 015); null si todavía no se le asignaron
+  directoriaId: number | null
+  directoria: string | null
+  seccionId: number | null
+  seccion: string | null
+  // Subsección (migración 020); null si no tiene
+  subseccionId: number | null
+  subseccion: string | null
 }
 
 // Grado o reparto, para elegirlos en Altas si cambiaron (migración 009)
 export interface ItemEscalafon {
   id: number
   nombre: string
+}
+
+// Sección de una directoría (migración 015)
+export interface Seccion extends ItemEscalafon {
+  directoriaId: number
+}
+
+// Subsección de una sección (migración 020)
+export interface Subseccion extends ItemEscalafon {
+  seccionId: number
+}
+
+// Qué se corrige en "Directorías y secciones" (migraciones 019 y 020)
+export type NivelCatalogo = 'directoria' | 'seccion' | 'subseccion'
+
+// Directoría con sus secciones y cuántas personas tiene cada una (corrección, migración 019)
+export interface DirectoriaConSecciones {
+  id: number
+  nombre: string
+  personas: number
+  secciones: {
+    id: number
+    nombre: string
+    personas: number
+    subsecciones: { id: number; nombre: string; personas: number }[]
+  }[]
+}
+
+// Lo que se guarda con "Actualizar datos" en Altas (migraciones 009 y 015)
+export interface DatosPersona {
+  gradoId: number
+  repartoId: number
+  telefono: string
+  directoriaId: number | null
+  seccionId: number | null
+  subseccionId: number | null
 }
 
 // Categoría del problema: Red, Soporte o Mantenimiento (migración 012)

@@ -1,16 +1,22 @@
 import { pool } from '../db'
 import { telefonoValido } from '../../shared/telefono'
-import type { ItemEscalafon, Persona } from '../../shared/tipos'
+import type { DatosPersona, ItemEscalafon, Persona, Seccion, Subseccion } from '../../shared/tipos'
 
 // Busca a una persona del escalafón por su cédula. Devuelve null si no consta.
 // Un teléfono con formato inválido se devuelve como null, para que el registro lo pida.
 export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | null> {
   const { rows } = await pool.query<Persona>(
     `SELECT p.cedula, p.nombres, p.grado_id AS "gradoId", g.nombre AS grado,
-            p.reparto_id AS "repartoId", r.nombre AS reparto, p.telefono
+            p.reparto_id AS "repartoId", r.nombre AS reparto, p.telefono,
+            p.directoria_id AS "directoriaId", d.nombre AS directoria,
+            p.seccion_id AS "seccionId", s.nombre AS seccion,
+            p.subseccion_id AS "subseccionId", ss.nombre AS subseccion
      FROM personal p
      JOIN grados g ON g.id = p.grado_id
      JOIN repartos r ON r.id = p.reparto_id
+     LEFT JOIN directorias d ON d.id = p.directoria_id
+     LEFT JOIN secciones s ON s.id = p.seccion_id
+     LEFT JOIN subsecciones ss ON ss.id = p.subseccion_id
      WHERE p.cedula = $1`,
     [cedula]
   )
@@ -20,18 +26,26 @@ export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | 
   return persona
 }
 
-// "Actualizar datos" en Altas: cambia el grado, el reparto y el teléfono en el escalafón y la base
-// anota cada cambio en personal_historial (migración 009). Devuelve cuántos datos cambiaron.
+// "Actualizar datos" en Altas: cambia el grado, el reparto, el teléfono, la directoría y la sección
+// en el escalafón, y la base anota cada cambio en personal_historial (migraciones 009 y 015).
+// Devuelve cuántos datos cambiaron.
 export async function actualizarPersona(
   cedula: string,
-  gradoId: number,
-  repartoId: number,
-  telefono: string,
+  datos: DatosPersona,
   pc: string
 ): Promise<number> {
   const { rows } = await pool.query<{ n: number }>(
-    'SELECT actualizar_personal($1, $2, $3, $4, $5) AS n',
-    [cedula, gradoId, repartoId, telefono, pc]
+    'SELECT actualizar_personal($1, $2, $3, $4, $5, NULL, $6, $7, $8) AS n',
+    [
+      cedula,
+      datos.gradoId,
+      datos.repartoId,
+      datos.telefono,
+      pc,
+      datos.directoriaId,
+      datos.seccionId,
+      datos.subseccionId
+    ]
   )
   return rows[0].n
 }
@@ -47,4 +61,49 @@ export async function listarRepartos(): Promise<ItemEscalafon[]> {
     'SELECT id, nombre FROM repartos ORDER BY nombre'
   )
   return rows
+}
+
+// Directorías y secciones (migración 015). Se agregan desde Altas cuando hacen falta.
+export async function listarDirectorias(): Promise<ItemEscalafon[]> {
+  const { rows } = await pool.query<ItemEscalafon>(
+    'SELECT id, nombre FROM directorias ORDER BY nombre'
+  )
+  return rows
+}
+
+export async function listarSecciones(): Promise<Seccion[]> {
+  const { rows } = await pool.query<Seccion>(
+    'SELECT id, nombre, directoria_id AS "directoriaId" FROM secciones ORDER BY nombre'
+  )
+  return rows
+}
+
+// La base lo deja en MAYÚSCULAS, rechaza números y no repite uno que ya existe. Devuelve el id.
+export async function agregarDirectoria(nombre: string): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>('SELECT agregar_directoria($1) AS id', [nombre])
+  return rows[0].id
+}
+
+// Subsecciones (migración 020)
+export async function listarSubsecciones(): Promise<Subseccion[]> {
+  const { rows } = await pool.query<Subseccion>(
+    'SELECT id, nombre, seccion_id AS "seccionId" FROM subsecciones ORDER BY nombre'
+  )
+  return rows
+}
+
+export async function agregarSubseccion(seccionId: number, nombre: string): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>('SELECT agregar_subseccion($1, $2) AS id', [
+    seccionId,
+    nombre
+  ])
+  return rows[0].id
+}
+
+export async function agregarSeccion(directoriaId: number, nombre: string): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>('SELECT agregar_seccion($1, $2) AS id', [
+    directoriaId,
+    nombre
+  ])
+  return rows[0].id
 }

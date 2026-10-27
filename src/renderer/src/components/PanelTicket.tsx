@@ -29,6 +29,7 @@ import {
   semaforo
 } from '../utils/formato'
 import SelectorTecnico from './SelectorTecnico'
+import { useSesion } from '../utils/sesion'
 
 type Accion = 'tomar' | 'solucionar' | 'espera' | 'devolver' | 'reabrir'
 
@@ -47,6 +48,8 @@ interface Props {
 // reemplaza a la lista, con "Volver a la lista", los bloques de la hoja, las acciones y el historial.
 function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
+  // Quién entró a la app: si es un técnico, se propone al Tomar, Solucionar o Reabrir
+  const sesion = useSesion()
   const [historial, setHistorial] = useState<{ id: number; eventos: EventoHistorial[] } | null>(
     null
   )
@@ -83,7 +86,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   }, [ticket])
 
   function abrir(nueva: Accion): void {
-    setTecnicoId(ticket.tecnicoId ?? undefined)
+    // Si el ticket no tiene técnico, se propone el que entró a la app (se puede cambiar)
+    setTecnicoId(ticket.tecnicoId ?? (sesion?.rol === 'tecnico' ? sesion.id : undefined))
     setCategoriaId(undefined)
     setFalla('')
     setSolucion('')

@@ -1,14 +1,15 @@
-import { Typography } from 'antd'
+import { Card, Typography } from 'antd'
 
-// Semana 6: reporte en Excel (ExcelJS) y PDF imprimible
+// Reportes personalizados (sección "Consulta de incidencias"): se eligen filtros y se saca el
+// resultado en Excel (ExcelJS) o PDF. Se hace después de "Actualizar escalafón".
 function Reportes(): React.JSX.Element {
   return (
-    <>
-      <Typography.Title level={3}>Reportes</Typography.Title>
+    <Card title="Reportes personalizados">
       <Typography.Paragraph type="secondary">
-        Aquí se generarán los reportes en Excel y PDF.
+        Aquí se armarán los reportes con filtros (fechas, estado, categoría, reparto, directoría,
+        sección y técnico) y se sacarán en Excel o PDF.
       </Typography.Paragraph>
-    </>
+    </Card>
   )
 }
 

@@ -3,6 +3,8 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registrarIpcPersonal } from './ipc/personal'
+import { registrarIpcSesion } from './sesion'
+import { registrarIpcCatalogos } from './ipc/catalogos'
 import { registrarIpcTickets } from './ipc/tickets'
 import { registrarIpcAtencion } from './ipc/atencion'
 import { registrarIpcConsulta } from './ipc/consulta'
@@ -115,6 +117,8 @@ app.whenReady().then(() => {
   })
 
   // Funciones que las pantallas llaman por IPC
+  registrarIpcSesion()
+  registrarIpcCatalogos()
   registrarIpcPersonal()
   registrarIpcTickets()
   registrarIpcAtencion()

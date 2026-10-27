@@ -155,12 +155,12 @@ export async function cambiar(
   })
 }
 
-// PENDIENTE → EN PROCESO. El equipo ya se marcó en Altas (migración 006): el técnico solo elige quién.
+// De PENDIENTE a EN PROCESO. El equipo ya se marcó en Altas (migración 006): el técnico solo elige quién.
 export function tomar(pc: string, id: number, tecnicoId: number): Promise<void> {
   return cambiar(pc, id, [ESTADOS.PENDIENTE], 'estado_id = 2, tecnico_id = $3', [tecnicoId])
 }
 
-// PENDIENTE o EN PROCESO → SOLUCIONADO, con categoría, falla y solución (migración 002).
+// De PENDIENTE o EN PROCESO a SOLUCIONADO, con categoría, falla y solución (migración 002).
 // Si el equipo está en TICs, se entrega en ese momento: la base exige quién se lo lleva (013).
 export function solucionar(pc: string, id: number, datos: DatosSolucion): Promise<void> {
   return cambiar(
@@ -173,17 +173,17 @@ export function solucionar(pc: string, id: number, datos: DatosSolucion): Promis
   )
 }
 
-// EN PROCESO → EN ESPERA (falta repuesto). Sigue en proceso: el plazo no se reinicia ni se detiene.
+// De EN PROCESO a EN ESPERA (falta repuesto). Sigue en proceso: el plazo no se reinicia ni se detiene.
 export function ponerEnEspera(pc: string, id: number, motivo: string): Promise<void> {
   return cambiar(pc, id, [ESTADOS.EN_PROCESO], 'estado_id = 3, motivo_espera = $3', [motivo])
 }
 
-// EN ESPERA → EN PROCESO (llegó el repuesto antes del plazo)
+// De EN ESPERA a EN PROCESO (llegó el repuesto antes del plazo)
 export function retomar(pc: string, id: number): Promise<void> {
   return cambiar(pc, id, [ESTADOS.EN_ESPERA], 'estado_id = 2')
 }
 
-// ARCHIVADO → EN PROCESO (llegó el repuesto después del plazo; mismo número). En Atención el equipo
+// De ARCHIVADO a EN PROCESO (llegó el repuesto después del plazo; mismo número). En Atención el equipo
 // sigue en TICs: la base empieza el plazo de nuevo (migración 011). Si se archivó sin que nadie lo
 // tomara, no tiene técnico y hay que elegir uno (tecnicoId); si ya tenía, se mantiene.
 export function reabrir(pc: string, id: number, tecnicoId: number | null): Promise<void> {

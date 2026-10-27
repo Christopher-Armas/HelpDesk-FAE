@@ -101,22 +101,28 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/006_plazo_desde_altas_y_avisos.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/007_imagenes.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/008_motivo_devolucion.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/009_actualizar_personal.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/010_quien_deja_equipo.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/011_reabrir_con_equipo.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/012_categorias_red_soporte_mantenimiento.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/013_entrega_equipo_solucionado.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/014_modificacion.sql
-   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT SELECT ON imagenes TO helpdesk_app"
-   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON FUNCTION registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT) TO helpdesk_app"
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/015_directoria_seccion.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/016_abreviado_maximo_10.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/017_administradores.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/018_clave_temporal_y_recuperacion.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/019_corregir_directorias.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/020_subseccion.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
    node db/imagenes/cargar_imagenes.mjs
    ```
-   - **La 009 (de Rosa) NO se aplica** todavía: igual que en la oficina, falta decidirla. Por eso tampoco se corre `usuario_app.sql` (ya nombra la función de la 009 y fallaría); los 2 `GRANT` de arriba dan los permisos que faltan.
-   - Cuando se decida la 009: aplicarla y luego `usuario_app.sql` con `-v clave='x'` (en casa `helpdesk_app` ya existe y conserva su clave).
+   - Todas en orden, **también la 009** (se aplicó en la oficina el 2026-10-27, porque la 015 la necesita). Si alguna ya estaba aplicada, saltarla.
+   - `usuario_app.sql` ya se puede correr completo (antes fallaba sin la 009). En casa `helpdesk_app` ya existe y conserva su clave: la `clave='x'` no se usa.
    - `cargar_imagenes.mjs` carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo.
 4. Comprobar:
-   - `npm test`: 10 de 10.
-   - `npm run test:db`: **50 de 50** (aplica todas las migraciones, también la 009, en un esquema temporal que se deshace: no toca la base).
+   - `npm test`: 14 de 14.
+   - `npm run test:db`: **70 de 70** (aplica todas las migraciones en un esquema temporal, con una copia del escalafón, y al final se deshace: no toca la base).
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -260,7 +266,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 015** + botón en Altas. Puede entrar en la Fase 1.
+- Registrar externos: **migración 021** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
 ### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
@@ -277,8 +283,14 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 | **Colores de estado** | Los de Rosa, con `colorEstado()` de `utils/formato.ts`: PENDIENTE dorado, EN PROCESO azul, EN ESPERA naranja, ARCHIVADO gris, SOLUCIONADO verde, ANULADO rojo |
 | **Iconos** | Como Rosa: en "Buscar" (lupa) y "Volver a la lista" (flecha). El menú sigue solo con texto |
 | **Errores** | `limpiarError()`, en un `Alert` o un mensaje |
+| **Textos** | **Sin flechas** (→, ←) ni símbolos raros: con palabras. Un cambio se escribe "Directoría: de MANTO a DIRACE" (2026-10-27, Christopher: las flechas "se ven muy IA"). Vale también para los comentarios del código |
 
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
+**Desde el 2026-10-27 el menú va en 3 secciones desplegables** en el menú lateral:
+1. **Ingreso de tickets:** Altas, Atención de incidencias, Modificación, Consulta y Bajas.
+2. **Consulta de incidencias:** solo **Reportes personalizados**.
+3. **Actualizar la base:** **Actualizar escalafón** (el personal se mueve mucho).
+
 | Opción | Qué hace |
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
@@ -395,11 +407,11 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
 ### Pendientes
-- [ ] **Migración 009 escrita y probada, SIN aplicar** en ninguna PC (2026-10-22, pedido de Rosa: por ahora no guardar en la base; Christopher tampoco la aplicó el 23-oct). Mientras tanto, "Actualizar datos" de Altas da error. Al aplicarla: `009_actualizar_personal.sql` y luego `usuario_app.sql`, como postgres, en las 3 PCs.
+- [x] **Migración 009** aplicada en la oficina (2026-10-27), junto con la 015 que la necesita. "Actualizar datos" de Altas ya funciona. Falta en casa y en la laptop de Rosa (en orden, y luego `usuario_app.sql`).
 - [ ] **Migración 012 (categorías Red, Soporte y Mantenimiento)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
 - [ ] **Decidir con Rosa:** si al solucionar "no hubo solución", ¿se espera el archivado de los 7 días y "Equipo devuelto" en Atención (como hoy), o en Solucionar se elige "No tiene solución" y se devuelve el equipo en ese momento? Relacionado con Bajas (equipos que nunca tendrán solución).
 - [ ] **Migración 013 (al solucionar se entrega el equipo)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
-- [ ] **Migración 015** (antes 003 a 005 y 007 a 014; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 021** (antes 003 a 005 y 007 a 020; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -475,7 +487,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 **2. Datos mal escritos**
 - ✅ Cédula equivocada (dígito verificador), teléfono incompleto, campos vacíos o con solo espacios (pantalla, proceso principal y base).
-- ⏳ Persona que no está en el escalafón: migración 014.
+- ⏳ Persona que no está en el escalafón: migración 021.
+- ✅ Directoría o sección mal escrita (BAMAS / VAMAS): aviso "¿Quiso decir…?" al agregar, y el administrador renombra o une (019).
+- ⚠️ **Antes del uso real: cambiar la clave temporal GENERAL** del administrador (está escrita en la migración 018).
 - ⏳ Escalafón desactualizado: migración 009 de Rosa, sin aplicar.
 
 **3. Varias PCs a la vez**
@@ -508,6 +522,129 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-27 - Subsección del personal (PC de la oficina)
+- **Pedido de Christopher:** también puede haber **subsección**, dentro de la sección que se haya creado. Tercer nivel: directoría, sección y subsección.
+- Se hizo con las mismas reglas que la directoría y la sección (no se preguntó aparte): abreviada, solo MAYÚSCULAS, sin números, máximo 10, **opcional**, aviso "¿Quiso decir…?" al agregar, y el administrador la renombra o la une.
+- Migración `db/migraciones/020_subseccion.sql`:
+  - Tabla `subsecciones` (`seccion_id`). En `personal`: `subseccion_id`, con la restricción de que sea de su sección.
+  - `agregar_subseccion(sección, nombre)`. `actualizar_personal()` recibe al final la subsección (9 datos; las llamadas anteriores siguen igual). Si cambia la sección y no llega subsección, la anterior se borra.
+  - `mover_subsecciones()` (interna): al unir secciones o directorías, las subsecciones pasan con el personal (si ya hay una con el mismo nombre se juntan). `unir_secciones()` y `unir_directorias()` la usan.
+  - `renombrar_subseccion()` y `unir_subsecciones()` (solo dentro de la misma sección). `personal_historial` y `catalogo_historial` aceptan 'subseccion'.
+  - `usuario_app.sql`: lectura de `subsecciones` y de `personal.subseccion_id`, y las funciones nuevas.
+- App:
+  - Altas: **Subsección** opcional. Primero iba siempre como tercera lista; Christopher pidió que aparezca **solo con un botón "+ Agregar subsección"** (debajo de Directoría y Sección, con "Modificar datos" y una sección elegida). Si la persona ya tiene subsección, se muestra directo. Mientras no se guarde, "Quitar subsección" la esconde de nuevo. Muestra solo las de la sección elegida y se borra si cambia la sección o la directoría. En el resumen del paso 2 y en la confirmación final sale solo si tiene una. Sale en la confirmación de "Actualizar datos" ("Subsección: de X a Y", o "MESA, ahora de la sección REDES" si se llama igual), en el resumen del paso 2 y en la confirmación final.
+  - "Directorías y secciones": al abrir una sección se ven sus subsecciones, con Renombrar y Unir con…, y el aviso naranja de parecidas. Tipo `NivelCatalogo` ('directoria', 'seccion', 'subseccion').
+- **Oficina:** respaldo `HelpDesk_2026-10-27_1109.backup`; aplicadas la 020 y `usuario_app.sql`. Base: 001 a 020.
+- Pruebas: `npm run test:db` **70 de 70** (4 nuevas de la 020). `typecheck` OK, lint 0 errores, `npm test` 14 de 14.
+- Las personas externas pasan a ser la **migración 021**.
+
+### 2026-10-27 - Sin flechas en los textos (PC de la oficina)
+- **Pedido de Christopher:** no usar flechas como "MANTO → DIRACE"; se ven como hechas por IA.
+- Altas, confirmación de "Actualizar datos": ahora dice **"Directoría: de MANTO a DIRACE"**. Si la sección se llama igual en la otra directoría (TICS de MANTO y TICS de DIRACE), antes decía "TICS → TICS", que parecía que no cambiaba nada; ahora dice **"Sección: TICS, ahora de la directoría DIRACE"**.
+- También se cambiaron por palabras las flechas de los comentarios del código (`atencion.ts`, `formato.ts`, `Consulta.tsx`, `Catalogos.tsx`, `NuevoTicket.tsx` y los comentarios de las migraciones 006 y 014, sin cambiar nada de la base). Quedan 0.
+- Regla nueva en la "Guía de estilo": textos sin flechas.
+
+### 2026-10-27 - Directorías y secciones mal escritas: aviso y corrección (PC de la oficina)
+- **Pregunta de Christopher:** ¿qué pasa si alguien escribe mal una directoría o sección, por ejemplo BAMAS con B y VAMAS con V? Quedarían como dos distintas y el personal repartido entre las dos.
+- **Decisiones:** **avisar si se parece** a una que ya existe y que el **administrador corrija y una**. No se eligió que solo el administrador pueda agregar.
+- **Aviso al agregar** (`src/shared/parecido.ts`, con pruebas en `parecido.test.ts`):
+  - `sonido()`: compara cómo suena el nombre, sin tildes ni H y con las letras que se confunden unificadas (B/V, S/Z/C delante de E o I, Y/LL, G/J delante de E o I, C/K/Q, letras repetidas).
+  - `parecidos()`: avisa si suena igual o difiere en 1 letra (2 si el nombre tiene 7 o más).
+  - `SelectorAbreviado.tsx`: antes de crear una nueva, si se parece a una existente pregunta **"¿Quiso decir…?"** con un botón **"Usar BAMAS"** por cada parecida, o "Crear VAMAS de todas formas".
+  - `npm test` **14 de 14** (4 nuevas: VAMAS = BAMAS, DIJTIC ≈ DIGTIC, y que no avise por nombres distintos).
+- Migración `db/migraciones/019_corregir_directorias.sql`:
+  - `renombrar_directoria()` y `renombrar_seccion()`: corrigen el nombre (mismas reglas: abreviado, sin números, máximo 10). Si ya existe uno con ese nombre, piden usar "Unir".
+  - `unir_directorias(mal, bien)`: el personal pasa a la correcta; sus secciones también (si ya hay una con el mismo nombre se juntan) y la mal escrita se borra. `unir_secciones(mal, bien)`: solo dentro de la misma directoría.
+  - Tabla `catalogo_historial` (fecha, qué, acción, antes, después, cuántas personas, administrador, PC). El cambio de cada persona queda además en `personal_historial`.
+  - `usuario_app.sql`: permiso para las 4 funciones y para leer `catalogo_historial`. **La app solo las deja usar al administrador** (`exigirAdministrador()` en el proceso principal); la base no distingue roles todavía.
+- App: pantalla **"Directorías y secciones"** en "Actualizar la base" (`pages/admin/Catalogos.tsx`, solo administrador): tabla de directorías con sus personas, y al abrir cada una, sus secciones. Las que se parecen entre sí se marcan en naranja ("Se parece a BAMAS"). Botones **Renombrar** y **Unir con…** (propone la parecida y avisa cuántas personas pasan y que no se puede deshacer). IPC `catalogos:listar`, `catalogos:renombrar`, `catalogos:unir` (`ipc/catalogos.ts`).
+- **Oficina:** respaldo `HelpDesk_2026-10-27_1029.backup`; aplicadas la 019 y `usuario_app.sql`. Base: 001 a 019.
+- Pruebas: `npm run test:db` **66 de 66** (3 nuevas de la 019). `typecheck` OK, lint 0 errores.
+- Las personas externas pasan a ser la **migración 020**.
+
+### 2026-10-27 - Administrador GENERAL y recuperar la clave con código (PC de la oficina)
+- **Pedido de Christopher:** por ahora el administrador es **GENERAL / GENERAL**, y tiene que haber un **"recuperar contraseña"**.
+- **Decisiones (las recomendadas):**
+  - GENERAL es una **clave temporal**: se puede usar mientras se desarrolla, sin obligar a cambiarla, pero la app **avisa** (franja amarilla) hasta que se cambie. Tiene 7 letras; por eso se carga directo en la migración y no pasa por el mínimo de 8.
+  - Recuperar con **código de recuperación** (no hay correo en la red de la FAE): al cambiar la clave se muestra **una sola vez** un código tipo `K7M2-PQ9X-4TRB` para anotarlo en papel.
+- Migración `db/migraciones/018_clave_temporal_y_recuperacion.sql`:
+  - Columnas `administradores.clave_temporal` y `codigo_cifrado` (bcrypt, como la clave).
+  - Código de 12 caracteres al azar (`gen_random_bytes`), sin los que se confunden (0/O, 1/I/L). Al recuperar se acepta en minúsculas y sin guiones.
+  - `cambiar_clave(usuario, actual, nueva)` y `recuperar_clave(usuario, código, nueva)`: devuelven el código nuevo, o NULL si la clave o el código no son correctos (el intento fallido cuenta para el bloqueo de 5 intentos / 5 minutos). El código sirve **una sola vez**. La clave nueva debe tener 8 o más caracteres y ser distinta de la actual.
+  - `guardar_administrador()` (el script) ahora devuelve el código, y `verificar_administrador()` dice si la clave es temporal.
+  - Carga el administrador **general** con la clave temporal **GENERAL**, sin código (se crea al cambiar la clave). Si se pide recuperar sin código, dice que se cambia en la PC servidor con el script.
+  - Las funciones internas (`poner_clave`, `contar_intento_fallido`, `nuevo_codigo_recuperacion`) no las puede usar la app. `usuario_app.sql`: `cambiar_clave()` y `recuperar_clave()`.
+- `crear_admin.mjs`: al final muestra el código de recuperación.
+- App:
+  - `sesion.ts`: la sesión del administrador guarda su usuario y si usa la clave temporal. IPC `sesion:cambiar-clave` (solo administrador) y `sesion:recuperar`.
+  - `components/CambiarClave.tsx`: ventana con clave actual, nueva y repetida. `utils/codigoRecuperacion.tsx`: `mostrarCodigo()` muestra el código grande, con botón de copiar y el aviso de anotarlo.
+  - Ingreso, pestaña Administrador: enlace **"¿Olvidó su clave?"**, que abre "Recuperar clave del administrador" (usuario, código, clave nueva y repetida).
+  - Pantalla principal del administrador: botón **"Cambiar clave"** arriba, y la franja amarilla "Está usando la clave temporal…" con su botón mientras siga con GENERAL.
+- **Oficina:** respaldo `HelpDesk_2026-10-27_0945.backup`; aplicadas la 018 y `usuario_app.sql`. Comprobado: GENERAL/GENERAL entra y es temporal; la app puede verificar, cambiar y recuperar, pero no usar `poner_clave` directo. Base: 001 a 018.
+- Pruebas: `npm run test:db` **63 de 63** (4 nuevas de la 018). `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
+- ⚠️ **Antes del uso real: cambiar la clave GENERAL** (es de prueba y está escrita en la migración).
+- Las personas externas pasan a ser la **migración 019**.
+
+### 2026-10-27 - Ingreso a la app: técnicos sin clave y administrador con clave (PC de la oficina)
+- **Pedido de Christopher:** una pantalla de ingreso como la del sistema del ingeniero (pestañas "Usuario" y "Mantenimiento"): una para **técnicos, sin clave por ahora**, y otra para el **administrador, con clave**.
+- **Decisiones (las recomendadas):**
+  - El técnico ve solo **Ingreso de tickets**; el administrador ve **todo** (también Reportes y Actualizar escalafón).
+  - El técnico entra **eligiendo su nombre de la lista** de técnicos. Así la app sabe quién trabaja y lo propone solo al Tomar, Solucionar, Reabrir y Reactivar.
+  - El primer administrador se crea **con un script** en la PC servidor; la clave la escribe Christopher y no queda en ningún archivo.
+- Migración `db/migraciones/017_administradores.sql`:
+  - Extensión `pgcrypto`. Tabla `administradores` (usuario en minúsculas, nombre, `clave_cifrada` con bcrypt, activo, intentos fallidos, bloqueado hasta, último ingreso).
+  - `guardar_administrador(usuario, nombre, clave)`: crea o cambia la clave (mínimo 8 caracteres) y desbloquea. Solo postgres (`REVOKE ... FROM PUBLIC`).
+  - `verificar_administrador(usuario, clave)`: devuelve id y nombre si son correctos. El mensaje no dice si falló el usuario o la clave. **5 intentos fallidos bloquean ese usuario 5 minutos.**
+  - `usuario_app.sql`: `helpdesk_app` solo puede ejecutar `verificar_administrador()`; no puede leer la tabla ni crear administradores (comprobado en la oficina).
+- `db/admin/crear_admin.mjs`: pide usuario, nombre y clave (la clave no se ve al escribirla y se pide dos veces). **Uso:** `node db/admin/crear_admin.mjs`. Sirve también para cambiar la clave o desbloquear.
+- App:
+  - `src/main/sesion.ts`: la sesión vive en el proceso principal (la pantalla no la puede cambiar sola). IPC `sesion:obtener`, `sesion:tecnico`, `sesion:admin`, `sesion:cerrar`. `exigirAdministrador()` para proteger las funciones de Reportes y Escalafón cuando se hagan. Tipo `Sesion` en `shared/tipos.ts`.
+  - `pages/Login.tsx`: tarjeta "Ingreso - HelpDesk TI" con pestañas **Técnico** (lista de técnicos) y **Administrador** (usuario y clave), botones **Ingresar** y **Salir** (cierra la app).
+  - `App.tsx`: sin sesión se muestra el ingreso. El menú muestra solo las secciones del rol, y las rutas de administrador están protegidas con `RutaProtegida`. Arriba a la derecha: "Técnico: NOMBRE" o "Administrador: NOMBRE" y el botón **Cerrar sesión** (avisa si hay un ticket a medias en Altas). Contexto `useSesion()` (`utils/sesion.ts`).
+  - Atención y Modificación proponen al técnico que entró si el ticket no tiene técnico.
+- **Oficina:** respaldo `HelpDesk_2026-10-27_0930.backup`; aplicadas la 017 y `usuario_app.sql`. Base: 001 a 017.
+- Pruebas: `npm run test:db` **59 de 59** (3 nuevas: clave cifrada y verificación, clave mínima, bloqueo a los 5 intentos). `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
+- ⏳ **Falta crear el primer administrador** con el script (lo hace Christopher, con su clave).
+- Las personas externas pasan a ser la **migración 018**.
+
+### 2026-10-27 - Menú en 3 secciones (PC de la oficina)
+- **Pedido de Christopher:** organizar la app en 3 secciones:
+  1. **Ingreso de tickets:** todos los módulos que ya existen.
+  2. **Consulta de incidencias:** solo reportes personalizados.
+  3. **Actualizar la base:** actualizar el escalafón, porque el personal se mueve mucho.
+- **Decisiones:** primero se hicieron como grupos fijos, todos a la vista; Christopher pidió después que sean **desplegables**. Orden de trabajo: **menú, luego escalafón, luego reportes**.
+- `App.tsx`: el menú es una lista de secciones desplegables de Ant Design ("Ingreso de tickets", "Consulta de incidencias", "Actualizar la base"). Al abrir la app se abre la sección de la pantalla actual; cada una se abre y cierra con un clic, y la campana de avisos abre "Ingreso de tickets" al llevar a Atención. "Reportes" pasa a llamarse **"Reportes personalizados"** y va en la sección 2. Ruta nueva `/escalafon`.
+- Pantallas nuevas, por ahora solo con su título: `pages/admin/Escalafon.tsx` ("Actualizar escalafón"). `Reportes.tsx` pasó al estilo de la guía (`Card`).
+- **Escalafón:** se hará como **pantalla** (antes estaba planeado como script en la semana 7 y pantalla en la Fase 2), con las reglas ya acordadas en "Personas externas y actualización del escalafón": resumen antes de aplicar, nunca se borra a nadie (quien no consta queda "no vigente"), todo o nada, y cada carga registrada. El Excel nuevo **trae muchos más campos** que el del 22-dic-2025: falta revisarlo.
+- `typecheck` OK, lint 0 errores.
+
+### 2026-10-27 - Directoría y sección: máximo 10 caracteres (PC de la oficina)
+- **Pedido de Christopher:** que la directoría y la sección sean de máximo 10 caracteres, para que nadie escriba un texto larguísimo.
+- La 015 ya estaba aplicada, así que no se cambió: migración nueva `db/migraciones/016_abreviado_maximo_10.sql`. Agrega al dominio `nombre_abreviado` la restricción `maximo_10` (vale también si alguien intenta guardar directo) y rehace `agregar_directoria()` y `agregar_seccion()` con el mensaje "solo letras, sin números y máximo 10".
+- `SelectorAbreviado.tsx`: no deja escribir más de 10 caracteres y solo ofrece "+ Agregar" si el nombre es válido.
+- En la oficina solo existía la directoría BAMAS (5 letras), así que no hubo que acortar nada. **Aplicada en la oficina.** Base: 001 a 016.
+- **Pruebas:** la 015 hizo fallar `test:db` porque cambia `personal`, que está en el esquema principal y en la oficina ya tenía las columnas nuevas. Ahora la prueba crea **su propia copia del escalafón** (con las columnas originales) dentro del esquema temporal: no depende de qué migraciones tenga la base real y nunca toca el escalafón de verdad. Prueba nueva de la 016. `npm run test:db` **56 de 56**.
+- Las personas externas pasan a ser la **migración 017**.
+
+### 2026-10-27 - Directoría y sección del personal (PC de la oficina)
+- **Requerimiento:** además del grado y el reparto, el personal pertenece a una **directoría** y a una **sección**, **abreviadas, solo en MAYÚSCULAS y sin números**.
+  - Christopher dijo primero "dirección" y corrigió a "directoria"; no estaba seguro de cómo se escribe. Se usa **"Directoría"** (con tilde, como toda palabra en "-ía"); en la base, `directorias`, sin tilde. Si resulta ser otra palabra, el texto de la pantalla se cambia fácil.
+- **Decisiones (las recomendadas):** se corrigen en **Altas con "Modificar datos"**, como el grado y el reparto; **cada sección pertenece a una directoría**; las listas **empiezan vacías** y se agregan desde la app.
+- Migración `db/migraciones/015_directoria_seccion.sql` (requiere la 009):
+  - Dominio `nombre_abreviado`: solo letras en MAYÚSCULAS (con tildes y Ñ), palabras separadas por un espacio, mínimo 2 letras, máximo 30, sin números.
+  - Tablas `directorias` y `secciones` (`secciones.directoria_id`). En `personal`: `directoria_id` y `seccion_id`, con la restricción de que la sección sea de su directoría.
+  - `agregar_directoria(nombre)` y `agregar_seccion(directoria, nombre)`: pasan el nombre a MAYÚSCULAS, rechazan números y no repiten uno que ya existe.
+  - `actualizar_personal()` (009) recibe al final la directoría y la sección. Si llegan vacías se conservan (las llamadas anteriores siguen igual); si cambia la directoría sin sección, la sección anterior se borra. Cada cambio queda en `personal_historial` ('directoria', 'seccion').
+  - `usuario_app.sql`: `helpdesk_app` puede leer las dos tablas, las columnas nuevas de `personal`, y ejecutar las dos funciones y la `actualizar_personal()` nueva.
+- **Oficina:** respaldo `HelpDesk_2026-10-27_0858.backup`; aplicadas la **009** (por fin, la necesita la 015) y la **015**, y `usuario_app.sql` completo. Base: 001 a 015.
+- App:
+  - `datos/personal.ts` e `ipc/personal.ts`: la persona trae su directoría y sección; listas, agregar, y `actualizarPersona(cedula, datos)` con un objeto `DatosPersona`. Tipos `Seccion` y `DatosPersona`.
+  - `components/SelectorAbreviado.tsx`: lista con búsqueda; si el nombre no existe, ofrece "+ Agregar … como directoría/sección nueva" (solo si es válido: letras, sin números).
+  - Altas (`NuevoTicket.tsx`): Directoría y Sección debajo del reparto, bloqueadas hasta "Modificar datos". La sección muestra solo las de la directoría elegida y se borra al cambiar de directoría. Salen en la confirmación de "Actualizar datos", en el resumen del paso 2 y en la confirmación final.
+- Pruebas: `npm run test:db` **55 de 55** (5 nuevas de la 015). `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
+- Las personas externas pasan a ser la **migración 016**.
+- ⏳ Mostrar la directoría y la sección también en Atención, Consulta y Modificación, si hace falta.
 
 ### 2026-10-27 - Revisión al empezar y Modificación subida (PC de la oficina)
 - Al abrir: VS Code con los archivos de Modificación y la app con `npm run dev` (tardó por poca memoria: 0,4 GB libres).

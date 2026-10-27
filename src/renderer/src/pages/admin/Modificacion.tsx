@@ -18,6 +18,7 @@ import dayjs from 'dayjs'
 import { ESTADOS, type EventoHistorial, type TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import SelectorTecnico from '../../components/SelectorTecnico'
+import { useSesion } from '../../utils/sesion'
 
 // Diseño de Rosa (orden de la hoja "Orden de trabajo" de TIC DIRACE), conectado a la base (014):
 // - Se va directo a la orden con su número (buscar por cédula es de Consulta).
@@ -30,6 +31,7 @@ const oGuion = (texto: string | null): string => texto || '-'
 function Modificacion(): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
   const [aviso, contextoAviso] = message.useMessage()
+  const sesion = useSesion()
   const [numero, setNumero] = useState('')
   // Número buscado que no existe ('' = sin aviso)
   const [noEncontrado, setNoEncontrado] = useState('')
@@ -174,7 +176,8 @@ function Modificacion(): React.JSX.Element {
   function abrirReactivar(): void {
     if (!orden) return
     setMotivo('')
-    setTecnicoId(undefined)
+    // Si el ticket no tiene técnico, se propone el que entró a la app (se puede cambiar)
+    setTecnicoId(sesion?.rol === 'tecnico' ? sesion.id : undefined)
     // Casi siempre lo trae el mismo solicitante y es el mismo equipo
     setEntregadoPor(orden.solicitante)
     setModelo(orden.equipoModelo ?? '')

@@ -16,8 +16,13 @@ GRANT CONNECT ON DATABASE "HelpDesk" TO helpdesk_app;
 GRANT USAGE ON SCHEMA public TO helpdesk_app;
 
 -- Escalafón: solo lectura y sin columnas de más
-GRANT SELECT (cedula, nombres, telefono, grado_id, reparto_id) ON personal TO helpdesk_app;
+GRANT SELECT (cedula, nombres, telefono, grado_id, reparto_id, directoria_id, seccion_id,
+  subseccion_id) ON personal TO helpdesk_app;
 GRANT SELECT ON grados, repartos TO helpdesk_app;
+
+-- Directorías, secciones (015) y subsecciones (020): solo lectura. Se agregan con
+-- agregar_directoria(), agregar_seccion() y agregar_subseccion()
+GRANT SELECT ON directorias, secciones, subsecciones TO helpdesk_app;
 
 -- Catálogos: solo lectura (se editan como postgres; pantalla en la Fase 2)
 GRANT SELECT ON configuracion, estados, transiciones, categorias, tecnicos TO helpdesk_app;
@@ -40,6 +45,21 @@ GRANT SELECT ON personal_historial TO helpdesk_app;
 GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   reservar_numero_ticket(TEXT),
   registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT),
-  agregar_tecnico(TEXT), actualizar_personal(TEXT, INT, INT, TEXT, TEXT, INT) TO helpdesk_app;
+  agregar_tecnico(TEXT), actualizar_personal(TEXT, INT, INT, TEXT, TEXT, INT, INT, INT, INT),
+  agregar_directoria(TEXT), agregar_seccion(INT, TEXT), agregar_subseccion(INT, TEXT),
+  verificar_administrador(TEXT, TEXT), cambiar_clave(TEXT, TEXT, TEXT),
+  recuperar_clave(TEXT, TEXT, TEXT),
+  renombrar_directoria(INT, TEXT, TEXT, TEXT), renombrar_seccion(INT, TEXT, TEXT, TEXT),
+  unir_directorias(INT, INT, TEXT, TEXT), unir_secciones(INT, INT, TEXT, TEXT),
+  renombrar_subseccion(INT, TEXT, TEXT, TEXT), unir_subsecciones(INT, INT, TEXT, TEXT)
+  TO helpdesk_app;
+
+-- Correcciones de directorías y secciones (019): solo lectura. Las escriben las funciones de arriba,
+-- que la app solo deja usar al administrador.
+GRANT SELECT ON catalogo_historial TO helpdesk_app;
+
+-- Administradores (017): la app no puede leer la tabla (ni las claves cifradas) ni crear
+-- administradores; solo verifica usuario y clave con verificar_administrador()
+REVOKE ALL ON administradores FROM helpdesk_app;
 
 COMMIT;

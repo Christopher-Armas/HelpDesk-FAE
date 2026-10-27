@@ -49,7 +49,7 @@ export const colorEstado = (estado: string): string => COLOR_ESTADO[estado] ?? '
 export const fechaHora = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY HH:mm')
 export const soloFecha = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY')
 
-// Número del ticket con al menos 3 cifras: 1 → 001
+// Número del ticket con al menos 3 cifras: el 1 se muestra 001
 export const numeroTicket = (id: number): string => String(id).padStart(3, '0')
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
