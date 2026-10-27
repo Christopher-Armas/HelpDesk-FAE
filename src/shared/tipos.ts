@@ -112,6 +112,16 @@ export interface TicketConsulta extends TicketAtencion {
   equipoRetiradoPor: string | null
 }
 
+// Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificación (migración 014)
+export interface DatosReactivar {
+  motivo: string
+  // Solo si el ticket no tiene técnico; si no, null
+  tecnicoId: number | null
+  // Solo si el equipo ya salió de TICs y la persona lo trae de nuevo; si no, null
+  entregadoPor: string | null
+  modelo: string | null
+}
+
 // Datos para solucionar: el técnico es obligatorio si el ticket todavía estaba PENDIENTE
 export interface DatosSolucion {
   tecnicoId: number | null

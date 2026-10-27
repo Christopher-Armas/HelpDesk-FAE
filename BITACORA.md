@@ -103,6 +103,9 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/008_motivo_devolucion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/010_quien_deja_equipo.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/011_reabrir_con_equipo.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/012_categorias_red_soporte_mantenimiento.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/013_entrega_equipo_solucionado.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/014_modificacion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT SELECT ON imagenes TO helpdesk_app"
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON FUNCTION registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT) TO helpdesk_app"
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
@@ -113,7 +116,7 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    - `cargar_imagenes.mjs` carga el sello de la FAE en la base; sin él, la app usa el icono de respaldo.
 4. Comprobar:
    - `npm test`: 10 de 10.
-   - `npm run test:db`: **41 de 41** (aplica todas las migraciones, también la 009, en un esquema temporal que se deshace: no toca la base).
+   - `npm run test:db`: **50 de 50** (aplica todas las migraciones, también la 009, en un esquema temporal que se deshace: no toca la base).
    - `npm run typecheck`.
 5. Probar Altas con `npm run dev`: cédula → Generar ticket → número → descripción → Registrar.
    - Si es solo de prueba, reiniciar la numeración igual que en la oficina (ver "Numeración reiniciada" en el Historial), solo mientras no haya tickets reales.
@@ -257,7 +260,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 014** + botón en Altas. Puede entrar en la Fase 1.
+- Registrar externos: **migración 015** + botón en Altas. Puede entrar en la Fase 1.
 - Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
 
 ### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
@@ -396,7 +399,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [ ] **Migración 012 (categorías Red, Soporte y Mantenimiento)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
 - [ ] **Decidir con Rosa:** si al solucionar "no hubo solución", ¿se espera el archivado de los 7 días y "Equipo devuelto" en Atención (como hoy), o en Solucionar se elige "No tiene solución" y se devuelve el equipo en ese momento? Relacionado con Bajas (equipos que nunca tendrán solución).
 - [ ] **Migración 013 (al solucionar se entrega el equipo)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
-- [ ] **Migración 014** (antes 003, 004, 005, 007, 008, 009, 010, 011, 012 y 013; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 015** (antes 003 a 005 y 007 a 014; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -417,8 +420,9 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
 - [x] Pantalla Modificación, solo visual (Rosa, 2026-10-16): lista con buscador por cédula y corrección del "Trabajo realizado". Rama `rosita-pantallas`.
 - [x] Modificación por número de orden en vez de cédula (Rosa, 2026-10-22). Rama `rosita-modificacion`, unida directo a `main` a pedido de Rosa; falta que Christopher la revise.
-- [ ] IPC de Modificación (traer una orden por su número y guardar el trabajo realizado). IPC y pantalla de Bajas.
-- [ ] Decidir en qué columna va el "Trabajo realizado" y si una migración nueva agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada "Pantalla Modificación" del 2026-10-16.
+- [x] Modificación conectada a la base (2026-10-23, migración 014): trae la orden por su número, corrige el "Trabajo realizado" (= `solucion`) de los solucionados y reactiva archivados y solucionados.
+- [ ] IPC y pantalla de Bajas.
+- [ ] Si una migración nueva agrega lo que tiene la hoja "Orden de trabajo" y aún no está en la base (observaciones, supervisor, jefe del Dpto. TIC). Ver la entrada "Pantalla Modificación" del 2026-10-16.
 - [ ] **Números saltados** en Reportes o Consulta: lista de los números reservados y no usados (`ticket_reservas` con `usado = false`), con la PC y la hora. Sirve para auditoría ("¿por qué no existe el ticket 007?").
 - [ ] (Solo si hay cortes de luz frecuentes) **Opción C**: guardar en la base el ticket a medias, para que al volver a abrir pregunte "Tiene el ticket N.º 007 sin terminar: ¿continuar?".
 - [x] Técnicos: se agregan desde Atención escribiendo el nombre (migración 004). Ya no hace falta cargarlos antes. Hoy está "TÉCNICO DE PRUEBA" (`db/datos_prueba.sql`).
@@ -504,6 +508,26 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-23 - Modificación conectada a la base: corregir el trabajo realizado y reactivar (PC de la oficina)
+- **Decisiones de Christopher:**
+  - El **"Trabajo realizado"** es la `solucion` que escribe el técnico al solucionar. Se corrige **solo en los SOLUCIONADOS** (en los demás estados todavía no hay trabajo hecho).
+  - Se **reactivan** los **ARCHIVADOS** y los **SOLUCIONADOS** (el problema volvió a aparecer), con el mismo número y un motivo. Los ANULADOS no (fueron errores o duplicados).
+- Migración `db/migraciones/014_modificacion.sql` (encima de las funciones de la 013 de Rosa):
+  - Transición nueva SOLUCIONADO → EN PROCESO. Columna `tickets.motivo_reactivacion`.
+  - De un SOLUCIONADO se puede cambiar **solo** la `solucion` (no vacía); cualquier otro cambio sigue dando "El ticket ya está cerrado". Historial: "Trabajo realizado corregido", con el texto anterior y el nuevo en `cambios`.
+  - Reactivar un solucionado exige el motivo y borra categoría, falla y solución (quedan en el historial) para escribirlas al solucionar de nuevo. En los archivados el motivo es opcional para la base (Atención no lo pide; su Reabrir manda `motivo_reactivacion = NULL`).
+  - Equipo, igual que la 011: si seguía en TICs, el plazo empieza de nuevo solo; si ya salió (devuelto o entregado), hay que indicar quién lo trae y el modelo, y se borran la devolución, su motivo y quién se lo llevó.
+  - Historial: "Reactivado: <motivo> · <equipo>" o "Reabierto: <motivo> · <equipo>".
+  - **Aplicada en la oficina** (respaldo `HelpDesk_2026-10-23_1203.backup`). Base: 001 a 008 y 010 a 014.
+- App:
+  - `datos/consulta.ts`: la consulta de la orden completa se comparte; nueva `ordenPorNumero(id)`.
+  - `datos/modificacion.ts`: `corregirTrabajo()` y `reactivar()` (usan `cambiar()` de Atención, que avisa si otra PC ya cambió el ticket). Si el equipo ya salió, se mandan los datos nuevos aunque vengan vacíos, para que la base no dé por bueno el nombre anterior de Altas.
+  - `ipc/modificacion.ts`: `modificacion:orden`, `modificacion:corregir`, `modificacion:reactivar` (validan los datos). Tipo `DatosReactivar`.
+  - `pages/admin/Modificacion.tsx`: el diseño de Rosa con datos reales. Buscar por N.º, la orden con cédula, fechas de inicio y culminación (del historial). "Trabajo realizado" editable solo si está SOLUCIONADO, con confirmación antes y después; si no, un aviso de que se escribe al solucionar en Atención. Botón **"Reactivar orden"** en archivados y solucionados: motivo, técnico si no tiene, y quién trae el equipo y el modelo si ya había salido. Se actualiza sola si otra PC cambia la orden.
+- Pruebas: `npm run test:db` **50 de 50** (5 nuevas de la 014). Además, en la oficina se probó el SQL real de la app con el ticket 001, dentro de una transacción que se deshizo.
+- `typecheck` OK, lint 0 errores, `npm test` 10 de 10.
+- Las personas externas pasan a ser la **migración 015**.
 
 ### 2026-10-23 - Rama `rosita-consulta` revisada y unida a `main` (PC de la oficina)
 - Christopher pidió revisar lo que subió Rosa y dejarlo en `main`. Rama `rosita-consulta`, 3 commits sobre el último `main`: Consulta por cédula (solo lectura), categorías Red, Soporte y Mantenimiento (012) y entrega del equipo al solucionar (013).

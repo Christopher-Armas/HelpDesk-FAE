@@ -6,6 +6,7 @@ import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcTickets } from './ipc/tickets'
 import { registrarIpcAtencion } from './ipc/atencion'
 import { registrarIpcConsulta } from './ipc/consulta'
+import { registrarIpcModificacion } from './ipc/modificacion'
 import { obtenerImagen } from './datos/imagenes'
 import { escucharAvisos } from './avisos'
 import { iniciarTareasAutomaticas } from './automatico'
@@ -118,6 +119,7 @@ app.whenReady().then(() => {
   registrarIpcTickets()
   registrarIpcAtencion()
   registrarIpcConsulta()
+  registrarIpcModificacion()
 
   // Instalado, sin el menú de Electron (Alt ya no muestra Archivo, Editar, Ver…)
   bloquearMenu()

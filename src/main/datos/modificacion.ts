@@ -1,0 +1,27 @@
+import { ESTADOS, type DatosReactivar } from '../../shared/tipos'
+import { cambiar } from './atencion'
+
+// Corrige el "Trabajo realizado" (la solución) de un ticket SOLUCIONADO. Es lo único que se corrige
+// de un ticket cerrado; la base lo deja en el historial con el texto anterior y el nuevo (014).
+export function corregirTrabajo(pc: string, id: number, trabajo: string): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.SOLUCIONADO], 'solucion = $3', [trabajo])
+}
+
+// Reactiva un ARCHIVADO o un SOLUCIONADO: vuelve a EN PROCESO con el mismo número (014).
+// - Motivo: obligatorio en la pantalla; la base lo exige en los solucionados.
+// - Técnico: solo si el ticket no tenía (se archivó sin que nadie lo tomara).
+// - Si el equipo ya salió de TICs, quién lo trae y el modelo; la base empieza el plazo de nuevo.
+export function reactivar(pc: string, id: number, datos: DatosReactivar): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.ARCHIVADO, ESTADOS.SOLUCIONADO],
+    // Si el equipo ya salió (equipo_devuelto_en), se usan los datos nuevos aunque vengan vacíos:
+    // así la base exige quién lo trae y no da por bueno el nombre anterior de Altas.
+    // Si el equipo sigue en TICs o no hubo equipo, se conservan los de Altas.
+    `estado_id = 2, tecnico_id = coalesce($3, tecnico_id), motivo_reactivacion = $4,
+     equipo_entregado_por = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $5 ELSE equipo_entregado_por END,
+     equipo_marca_modelo = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $6 ELSE equipo_marca_modelo END`,
+    [datos.tecnicoId, datos.motivo, datos.entregadoPor, datos.modelo]
+  )
+}

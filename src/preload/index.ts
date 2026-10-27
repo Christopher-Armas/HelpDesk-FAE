@@ -5,6 +5,7 @@ import type {
   BandejaAtencion,
   Categoria,
   DatosEquipo,
+  DatosReactivar,
   DatosSolucion,
   EventoHistorial,
   ItemEscalafon,
@@ -63,6 +64,14 @@ const api = {
   // Consulta (solo lectura): todos los tickets de una persona
   ticketsDePersona: (cedula: string): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('consulta:persona', cedula),
+
+  // Modificación: traer una orden por su número, corregir el trabajo realizado y reactivar (014)
+  obtenerOrden: (id: number): Promise<TicketConsulta | null> =>
+    ipcRenderer.invoke('modificacion:orden', id),
+  corregirTrabajo: (id: number, trabajo: string): Promise<void> =>
+    ipcRenderer.invoke('modificacion:corregir', id, trabajo),
+  reactivarTicket: (id: number, datos: DatosReactivar): Promise<void> =>
+    ipcRenderer.invoke('modificacion:reactivar', id, datos),
 
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
   avisarTicketEnCurso: (numero: number | null): void => ipcRenderer.send('altas:en-curso', numero),

@@ -137,7 +137,7 @@ async function enTransaccion<T>(
 }
 
 // Cambia un ticket solo si sigue en uno de los estados esperados. Si otra PC ya lo cambió, avisa.
-async function cambiar(
+export async function cambiar(
   pc: string,
   id: number,
   estadosEsperados: number[],
@@ -191,7 +191,8 @@ export function reabrir(pc: string, id: number, tecnicoId: number | null): Promi
     pc,
     id,
     [ESTADOS.ARCHIVADO],
-    'estado_id = 2, tecnico_id = coalesce($3, tecnico_id)',
+    // Sin motivo: el de una reactivación anterior no debe repetirse en el historial (014)
+    'estado_id = 2, tecnico_id = coalesce($3, tecnico_id), motivo_reactivacion = NULL',
     [tecnicoId]
   )
 }

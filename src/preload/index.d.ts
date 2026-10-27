@@ -4,6 +4,7 @@ import type {
   BandejaAtencion,
   Categoria,
   DatosEquipo,
+  DatosReactivar,
   DatosSolucion,
   EventoHistorial,
   ItemEscalafon,
@@ -50,6 +51,10 @@ declare global {
       equipoDevuelto: (id: number, motivo: string) => Promise<void>
       // Consulta (solo lectura): todos los tickets de una persona
       ticketsDePersona: (cedula: string) => Promise<TicketConsulta[]>
+      // Modificación (014)
+      obtenerOrden: (id: number) => Promise<TicketConsulta | null>
+      corregirTrabajo: (id: number, trabajo: string) => Promise<void>
+      reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
 
       avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void

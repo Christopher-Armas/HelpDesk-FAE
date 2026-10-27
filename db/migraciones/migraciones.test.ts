@@ -98,7 +98,8 @@ describe('migraciones', () => {
       '010_quien_deja_equipo',
       '011_reabrir_con_equipo',
       '012_categorias_red_soporte_mantenimiento',
-      '013_entrega_equipo_solucionado'
+      '013_entrega_equipo_solucionado',
+      '014_modificacion'
     ])
   })
 
@@ -602,6 +603,142 @@ describe('migraciones', () => {
         `UPDATE tickets SET equipo_retirado_por = 'OTRA PERSONA' WHERE id = $1`,
         [id],
         /ya está cerrado \(SOLUCIONADO\)/
+      )
+    })
+  })
+
+  describe('014: Modificación corrige el trabajo realizado y reactiva', () => {
+    // Ticket solucionado, con o sin el equipo (con equipo, se lo llevó JUAN al solucionar)
+    const solucionado = async (conEquipo: boolean): Promise<number> => {
+      const id = await nuevoTicket()
+      if (conEquipo) {
+        await db.query('UPDATE tickets SET equipo_recibido_en = now() WHERE id = $1', [id])
+      }
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'Cable dañado',
+                            solucion = 'Cambio de cable', equipo_retirado_por = $2
+         WHERE id = $1`,
+        [id, conEquipo ? 'JUAN' : null]
+      )
+      return id
+    }
+    const ultimaNota = async (id: number): Promise<string> =>
+      (
+        await uno<{ nota: string }>(
+          'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
+          [id]
+        )
+      ).nota
+
+    it('corrige el trabajo realizado de un solucionado y queda el antes y el después', async () => {
+      const id = await solucionado(false)
+      await db.query(
+        `UPDATE tickets SET solucion = '  Se cambió el cable de poder  ' WHERE id = $1`,
+        [id]
+      )
+      const fila = await uno<{
+        estado_id: number
+        solucion: string
+        nota: string
+        cambios: Record<string, { antes: string; despues: string }>
+      }>(
+        `SELECT t.estado_id, t.solucion, h.nota, h.cambios
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+         WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+        [id]
+      )
+      expect(fila.estado_id).toBe(5)
+      expect(fila.solucion).toBe('Se cambió el cable de poder')
+      expect(fila.nota).toBe('Trabajo realizado corregido')
+      expect(fila.cambios.solucion).toEqual({
+        antes: 'Cambio de cable',
+        despues: 'Se cambió el cable de poder'
+      })
+    })
+
+    it('de un solucionado no se corrige nada más, ni el trabajo puede quedar vacío', async () => {
+      const id = await solucionado(false)
+      await debeFallar(
+        `UPDATE tickets SET solucion = '  ' WHERE id = $1`,
+        [id],
+        /no puede quedar vacío/
+      )
+      await debeFallar(
+        `UPDATE tickets SET falla_encontrada = 'Otra' WHERE id = $1`,
+        [id],
+        /ya está cerrado \(SOLUCIONADO\)/
+      )
+      await debeFallar(
+        `UPDATE tickets SET solucion = 'Otra', descripcion = 'Otra' WHERE id = $1`,
+        [id],
+        /ya está cerrado \(SOLUCIONADO\)/
+      )
+    })
+
+    it('reactivar un solucionado exige el motivo y borra la solución para escribirla de nuevo', async () => {
+      const id = await solucionado(false)
+      await debeFallar(
+        `UPDATE tickets SET estado_id = 2, motivo_reactivacion = ' ' WHERE id = $1`,
+        [id],
+        /por qué se reactiva/
+      )
+      await db.query(
+        `UPDATE tickets SET estado_id = 2, motivo_reactivacion = 'Volvió a fallar' WHERE id = $1`,
+        [id]
+      )
+      const fila = await uno<{ estado_id: number; vacio: boolean }>(
+        `SELECT estado_id,
+                categoria_id IS NULL AND falla_encontrada IS NULL AND solucion IS NULL AS vacio
+         FROM tickets WHERE id = $1`,
+        [id]
+      )
+      expect(fila).toEqual({ estado_id: 2, vacio: true })
+      expect(await ultimaNota(id)).toBe('Reactivado: Volvió a fallar')
+    })
+
+    it('reactivar un solucionado cuyo equipo ya se entregó exige quién lo trae y el modelo', async () => {
+      const id = await solucionado(true)
+      await debeFallar(
+        `UPDATE tickets SET estado_id = 2, motivo_reactivacion = 'Volvió a fallar' WHERE id = $1`,
+        [id],
+        /la persona debe traerlo de nuevo/
+      )
+      await db.query(
+        `UPDATE tickets SET estado_id = 2, motivo_reactivacion = 'Volvió a fallar',
+                            equipo_entregado_por = 'pedro', equipo_marca_modelo = 'HP 400'
+         WHERE id = $1`,
+        [id]
+      )
+      const fila = await uno<{
+        recibido_ahora: boolean
+        devuelto: string | null
+        retirado: string | null
+      }>(
+        `SELECT equipo_recibido_en = now() AS recibido_ahora, equipo_devuelto_en AS devuelto,
+                equipo_retirado_por AS retirado
+         FROM tickets WHERE id = $1`,
+        [id]
+      )
+      expect(fila).toEqual({ recibido_ahora: true, devuelto: null, retirado: null })
+      expect(await ultimaNota(id)).toBe(
+        'Reactivado: Volvió a fallar · PEDRO trajo de nuevo el equipo, el plazo empieza de nuevo'
+      )
+    })
+
+    it('un anulado no se reactiva', async () => {
+      const id = await nuevoTicket()
+      await db.query(
+        `UPDATE tickets SET estado_id = 6, motivo_anulacion = 'Duplicado' WHERE id = $1`,
+        [id]
+      )
+      await debeFallar(
+        `UPDATE tickets SET estado_id = 2, tecnico_id = $2, motivo_reactivacion = 'Error' WHERE id = $1`,
+        [id, tecnico],
+        /No se puede pasar de ANULADO a EN PROCESO/
       )
     })
   })

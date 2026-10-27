@@ -3,53 +3,66 @@ import type { TicketConsulta } from '../../shared/tipos'
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
+// Todo lo que tiene la orden de trabajo. Lo usan Consulta (por cédula) y Modificación (por número).
+const SELECT_ORDEN = `
+  SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
+         g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
+         t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
+         t.en_espera_desde, t.equipo_recibido_en, t.archivado_en,
+         c.nombre AS categoria, t.falla_encontrada, t.solucion, t.motivo_anulacion,
+         t.equipo_marca_modelo, t.equipo_entregado_por, t.equipo_devuelto_en,
+         t.motivo_devolucion, t.equipo_retirado_por
+  FROM tickets t
+  JOIN estados e ON e.id = t.estado_id
+  JOIN personal p ON p.cedula = t.cedula
+  JOIN grados g ON g.id = p.grado_id
+  JOIN repartos r ON r.id = p.reparto_id
+  LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
+  LEFT JOIN categorias c ON c.id = t.categoria_id`
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const aOrden = (f: any): TicketConsulta => ({
+  id: f.id,
+  creadoEn: f.creado_en.toISOString(),
+  estadoId: f.estado_id,
+  estado: f.estado,
+  cedula: f.cedula,
+  solicitante: f.solicitante,
+  reparto: f.reparto,
+  telefono: f.telefono,
+  descripcion: f.descripcion,
+  tecnicoId: f.tecnico_id,
+  tecnico: f.tecnico,
+  motivoEspera: f.motivo_espera,
+  enEsperaDesde: iso(f.en_espera_desde),
+  equipoRecibidoEn: iso(f.equipo_recibido_en),
+  archivadoEn: iso(f.archivado_en),
+  categoria: f.categoria,
+  fallaEncontrada: f.falla_encontrada,
+  solucion: f.solucion,
+  motivoAnulacion: f.motivo_anulacion,
+  equipoModelo: f.equipo_marca_modelo,
+  equipoEntregadoPor: f.equipo_entregado_por,
+  equipoDevueltoEn: iso(f.equipo_devuelto_en),
+  motivoDevolucion: f.motivo_devolucion,
+  equipoRetiradoPor: f.equipo_retirado_por
+})
+
 // Consulta: todos los tickets de una persona, de cualquier estado, también los cerrados.
 // Solo lee, nunca cambia nada. Del más nuevo al más antiguo.
 // Las fechas y el estado los filtra la pantalla (una persona tiene pocos tickets).
 export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(
-    `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
-            g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
-            t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
-            t.en_espera_desde, t.equipo_recibido_en, t.archivado_en,
-            c.nombre AS categoria, t.falla_encontrada, t.solucion, t.motivo_anulacion,
-            t.equipo_marca_modelo, t.equipo_entregado_por, t.equipo_devuelto_en,
-            t.motivo_devolucion, t.equipo_retirado_por
-     FROM tickets t
-     JOIN estados e ON e.id = t.estado_id
-     JOIN personal p ON p.cedula = t.cedula
-     JOIN grados g ON g.id = p.grado_id
-     JOIN repartos r ON r.id = p.reparto_id
-     LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
-     LEFT JOIN categorias c ON c.id = t.categoria_id
+    `${SELECT_ORDEN}
      WHERE t.cedula = $1
      ORDER BY t.creado_en DESC, t.id DESC`,
     [cedula]
   )
-  return rows.map((f) => ({
-    id: f.id,
-    creadoEn: f.creado_en.toISOString(),
-    estadoId: f.estado_id,
-    estado: f.estado,
-    cedula: f.cedula,
-    solicitante: f.solicitante,
-    reparto: f.reparto,
-    telefono: f.telefono,
-    descripcion: f.descripcion,
-    tecnicoId: f.tecnico_id,
-    tecnico: f.tecnico,
-    motivoEspera: f.motivo_espera,
-    enEsperaDesde: iso(f.en_espera_desde),
-    equipoRecibidoEn: iso(f.equipo_recibido_en),
-    archivadoEn: iso(f.archivado_en),
-    categoria: f.categoria,
-    fallaEncontrada: f.falla_encontrada,
-    solucion: f.solucion,
-    motivoAnulacion: f.motivo_anulacion,
-    equipoModelo: f.equipo_marca_modelo,
-    equipoEntregadoPor: f.equipo_entregado_por,
-    equipoDevueltoEn: iso(f.equipo_devuelto_en),
-    motivoDevolucion: f.motivo_devolucion,
-    equipoRetiradoPor: f.equipo_retirado_por
-  }))
+  return rows.map(aOrden)
+}
+
+// Modificación: una orden por su número. null si no existe.
+export async function ordenPorNumero(id: number): Promise<TicketConsulta | null> {
+  const { rows } = await pool.query(`${SELECT_ORDEN} WHERE t.id = $1`, [id])
+  return rows[0] ? aOrden(rows[0]) : null
 }
