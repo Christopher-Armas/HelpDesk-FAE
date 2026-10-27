@@ -509,6 +509,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-27 - Revisión al empezar y Modificación subida (PC de la oficina)
+- Al abrir: VS Code con los archivos de Modificación y la app con `npm run dev` (tardó por poca memoria: 0,4 GB libres).
+- Revisión de que todo esté al día:
+  - GitHub: sin commits nuevos; las ramas de Rosa (`rosita-consulta` y `rosita-modificacion`) ya están unidas a `main`.
+  - Base de la oficina: aplicadas de la 001 a la 014, **menos la 009** (sigue sin decidir).
+  - Respaldo automático: corrió solo hoy a las 08:11 al encender la PC (`HelpDesk_2026-10-27_0811.backup`, sin errores). El jueves 23 no hubo respaldo de las 13:30, seguramente porque la PC ya estaba apagada; por eso corrió al encenderla.
+- Christopher pidió subir Modificación sin probarla todavía en la app: commit `32478c9` "Modificacion conectada a la base corrige el trabajo realizado y reactiva ordenes con la migracion 014".
+- ⏳ Probar Modificación en la app (orden 1: corregir el trabajo realizado y reactivar).
+- ⏳ PC de casa y laptop de Rosa: `git pull` y aplicar las migraciones que falten hasta la 014 (pasos en "Para la próxima vez en la PC de casa").
+
 ### 2026-10-23 - Modificación conectada a la base: corregir el trabajo realizado y reactivar (PC de la oficina)
 - **Decisiones de Christopher:**
   - El **"Trabajo realizado"** es la `solucion` que escribe el técnico al solucionar. Se corrige **solo en los SOLUCIONADOS** (en los demás estados todavía no hay trabajo hecho).
