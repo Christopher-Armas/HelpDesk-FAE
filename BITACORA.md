@@ -523,6 +523,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-27 - Todo lo del día subido a GitHub (PC de la oficina)
+- Commit `ebfca0d` "Directoria seccion y subseccion del personal con aviso de nombres parecidos menu en tres secciones e ingreso de tecnicos y administrador con las migraciones 015 a 020".
+- Incluye: directoría, sección y subsección (015, 016, 020), corregir nombres mal escritos (019), menú en 3 secciones desplegables, ingreso de técnicos y administrador (017), clave temporal GENERAL y recuperación con código (018), bloqueos y textos sin flechas.
+- Antes de subir: `typecheck` OK, `npm test` 14 de 14, `npm run test:db` 70 de 70, sin menciones a Claude en el código, sin flechas y sin archivos con datos personales.
+- ⏳ **PC de casa y laptop de Rosa:** `git pull` y aplicar las migraciones que falten **en orden**, de la 009 a la 020, y luego `usuario_app.sql` (pasos en "Para la próxima vez en la PC de casa"). Sin la 015 Altas no encuentra a nadie, y sin la 017 y la 018 no se puede entrar a la app.
+
 ### 2026-10-27 - Subsección del personal (PC de la oficina)
 - **Pedido de Christopher:** también puede haber **subsección**, dentro de la sección que se haya creado. Tercer nivel: directoría, sección y subsección.
 - Se hizo con las mismas reglas que la directoría y la sección (no se preguntó aparte): abreviada, solo MAYÚSCULAS, sin números, máximo 10, **opcional**, aviso "¿Quiso decir…?" al agregar, y el administrador la renombra o la une.
