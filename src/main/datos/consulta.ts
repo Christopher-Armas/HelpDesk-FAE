@@ -1,32 +1,27 @@
+import type { QueryResultRow } from 'pg'
 import { pool } from '../db'
 import type { TicketConsulta } from '../../shared/tipos'
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
-// Consulta: todos los tickets de una persona, de cualquier estado, también los cerrados.
-// Solo lee, nunca cambia nada. Del más nuevo al más antiguo.
-// Las fechas y el estado los filtra la pantalla (una persona tiene pocos tickets).
-export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]> {
-  const { rows } = await pool.query(
-    `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
-            g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
-            t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
-            t.en_espera_desde, t.equipo_recibido_en, t.archivado_en,
-            c.nombre AS categoria, t.falla_encontrada, t.solucion, t.motivo_anulacion,
-            t.equipo_marca_modelo, t.equipo_entregado_por, t.equipo_devuelto_en,
-            t.motivo_devolucion, t.equipo_retirado_por
-     FROM tickets t
-     JOIN estados e ON e.id = t.estado_id
-     JOIN personal p ON p.cedula = t.cedula
-     JOIN grados g ON g.id = p.grado_id
-     JOIN repartos r ON r.id = p.reparto_id
-     LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
-     LEFT JOIN categorias c ON c.id = t.categoria_id
-     WHERE t.cedula = $1
-     ORDER BY t.creado_en DESC, t.id DESC`,
-    [cedula]
-  )
-  return rows.map((f) => ({
+// Todo lo que muestra Consulta de un ticket. Se completa con el WHERE de cada búsqueda.
+const SELECCION = `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
+         g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
+         t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
+         t.en_espera_desde, t.equipo_recibido_en, t.archivado_en,
+         c.nombre AS categoria, t.falla_encontrada, t.solucion, t.motivo_anulacion,
+         t.equipo_marca_modelo, t.equipo_entregado_por, t.equipo_devuelto_en,
+         t.motivo_devolucion, t.equipo_retirado_por
+  FROM tickets t
+  JOIN estados e ON e.id = t.estado_id
+  JOIN personal p ON p.cedula = t.cedula
+  JOIN grados g ON g.id = p.grado_id
+  JOIN repartos r ON r.id = p.reparto_id
+  LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
+  LEFT JOIN categorias c ON c.id = t.categoria_id`
+
+function aTicket(f: QueryResultRow): TicketConsulta {
+  return {
     id: f.id,
     creadoEn: f.creado_en.toISOString(),
     estadoId: f.estado_id,
@@ -51,5 +46,22 @@ export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]
     equipoDevueltoEn: iso(f.equipo_devuelto_en),
     motivoDevolucion: f.motivo_devolucion,
     equipoRetiradoPor: f.equipo_retirado_por
-  }))
+  }
+}
+
+// Consulta por cédula: todos los tickets de una persona, de cualquier estado, también los cerrados.
+// Solo lee, nunca cambia nada. Del más nuevo al más antiguo.
+// Las fechas y el estado los filtra la pantalla (una persona tiene pocos tickets).
+export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE t.cedula = $1 ORDER BY t.creado_en DESC, t.id DESC`,
+    [cedula]
+  )
+  return rows.map(aTicket)
+}
+
+// Consulta por N.º de ticket: ese ticket, de cualquier estado. null si no existe. Solo lee.
+export async function ticketPorNumero(numero: number): Promise<TicketConsulta | null> {
+  const { rows } = await pool.query(`${SELECCION} WHERE t.id = $1`, [numero])
+  return rows.length > 0 ? aTicket(rows[0]) : null
 }

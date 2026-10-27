@@ -26,8 +26,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Atención de incidencias** (antes "Incidencias"), **Modificación**, **Consulta**, **Bajas** y **Reportes**, en el orden de la vida del ticket.
 - **Pantallas:**
   - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos del escalafón bloqueados; con "Modificar datos" se corrigen grado, reparto y teléfono y "Actualizar datos" los guarda en el escalafón (migración 009); teléfono obligatorio si falta, descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
-  - Consulta (`Consulta.tsx` + `OrdenConsulta.tsx`): solo para consultar. Se busca por cédula y los tickets de esa persona se filtran por fechas y estado. Conectada a la base (`consulta:persona`).
-  - Vacías (solo título): Modificación, Bajas, Reportes, Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
+  - Consulta (`Consulta.tsx` + `OrdenConsulta.tsx`): solo para consultar. Se busca por cédula (los tickets de esa persona, filtrados por fechas y estado) o por N.º de ticket (abre esa orden). Conectada a la base (`consulta:persona`).
+  - Modificación (`Modificacion.tsx`): busca la orden real por N.º o por cédula y muestra el "Trabajo realizado"; todavía no guarda.
+  - Vacías (solo título): Bajas, Reportes, Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
   |---|---|---|---|
@@ -280,7 +281,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
 | **Atención de incidencias** (antes "Incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
-| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se abre directo **escribiendo su número** (decisión de Rosa, 2026-10-22; antes se buscaba por cédula, que ahora es de Consulta). Nada más se modifica. El cambio queda en el historial. **Pedido del ingeniero (2026-10-19): en Modificación también se debe poder reactivar un ticket.** ⏳ Falta definir con Rosa desde qué estados (¿archivado, solucionado?) |
+| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se busca **por su número o por cédula** (decisión de Rosa, 2026-10-23; el 22-oct era solo por número). Nada más se modifica. El cambio queda en el historial. **Pedido del ingeniero (2026-10-19): en Modificación también se debe poder reactivar un ticket.** ⏳ Falta definir con Rosa desde qué estados (¿archivado, solucionado?) |
 | **Bajas** | **Pedido del ingeniero (2026-10-19):** en Bajas se imprimen **solo los equipos que se dañaron**, es decir, los que **nunca tendrán solución** y por eso se dan de baja. ⏳ Falta diseñarla: cómo se marca un equipo "sin solución" (por ejemplo, desde el motivo de devolución, migración 008) y qué datos lleva la hoja impresa |
 | **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
 | **Reportes** | Excel y PDF (semana 6) |
@@ -417,7 +418,8 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [x] Atención de incidencias: pantalla, panel, acciones, archivado automático y tiempo real (2026-10-16).
 - [x] Pantalla Modificación, solo visual (Rosa, 2026-10-16): lista con buscador por cédula y corrección del "Trabajo realizado". Rama `rosita-pantallas`.
 - [x] Modificación por número de orden en vez de cédula (Rosa, 2026-10-22). Rama `rosita-modificacion`, unida directo a `main` a pedido de Rosa; falta que Christopher la revise.
-- [ ] IPC de Modificación (traer una orden por su número y guardar el trabajo realizado). IPC y pantalla de Bajas.
+- [x] Modificación trae la orden real por su número o por cédula (2026-10-23, con las funciones de Consulta).
+- [ ] IPC de Modificación para **guardar** el trabajo realizado (ojo: un SOLUCIONADO es final y la base no deja cambiarlo). IPC y pantalla de Bajas.
 - [ ] Decidir en qué columna va el "Trabajo realizado" y si una migración nueva agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada "Pantalla Modificación" del 2026-10-16.
 - [ ] **Números saltados** en Reportes o Consulta: lista de los números reservados y no usados (`ticket_reservas` con `usado = false`), con la PC y la hora. Sirve para auditoría ("¿por qué no existe el ticket 007?").
 - [ ] (Solo si hay cortes de luz frecuentes) **Opción C**: guardar en la base el ticket a medias, para que al volver a abrir pregunte "Tiene el ticket N.º 007 sin terminar: ¿continuar?".
@@ -504,6 +506,28 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-23 - Modificación busca tickets reales, por N.º o por cédula (PC de Rosa)
+- **Pedido de Rosa:** en Modificación también se busca **por N.º de ticket o por cédula**, como en Consulta. Cambia la decisión del 22-oct (allí se había quitado la cédula de Modificación).
+- `pages/admin/Modificacion.tsx`:
+  - **Ya no usa los 4 ejemplos inventados:** busca tickets reales con las mismas funciones de Consulta (`ticketPorNumero()` y `ticketsDePersona()`). Con ejemplos no se podía buscar por cédula, porque `CampoCedula` revisa el escalafón real.
+  - Arriba, centrado, el selector **"Por N.º de ticket" / "Por cédula"** (por número primero, como estaba).
+  - Por N.º: se va directo a la orden. Si no existe, "No existe la orden de trabajo N.º 009.".
+  - Por cédula: `CampoCedula` y la tabla de los tickets de esa persona (N.º, Fecha, Requerimiento, Estado, Técnico) con el enlace **"Modificar"**. Se actualiza sola si otra PC cambia un ticket.
+  - La orden es la misma de Rosa (los mismos bloques y "Buscar otra orden"), ahora con los datos reales: el reparto en "Dirección / Dpto." y las fechas de inicio y culminación sacadas del historial. "Trabajo realizado" empieza con la solución que anotó el técnico.
+  - Al volver de la orden, la búsqueda por cédula sigue con la misma persona (la búsqueda solo se oculta).
+- **Sigue pendiente guardar:** "Guardar cambios" todavía no guarda (tampoco antes). Falta el IPC y decidir con Christopher en qué columna va el "Trabajo realizado" y cómo se corrige un ticket SOLUCIONADO, que la base no deja cambiar (es final).
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-23 - Consulta también por N.º de ticket (PC de Rosa)
+- **Pedido de Rosa:** en Consulta se puede buscar **por cédula o por N.º de ticket**.
+- Rama nueva `rosita-consulta-numero`, desde `main` ya con la revisión de Christopher.
+- Pantalla `Consulta.tsx`: arriba, centrado, un selector **"Por cédula" / "Por N.º de ticket"**.
+  - Por cédula: igual que antes (los tickets de la persona, con filtros de fecha y estado).
+  - Por N.º de ticket: se escribe el número y Buscar (también con Enter). `7` o `007` abren la orden 007 en solo lectura (`OrdenConsulta`). Si no existe, aviso "No existe el ticket N.º 009.".
+  - Cada modo guarda lo que se escribió al cambiar al otro y al volver de la orden.
+- Base (de Christopher, **revisar**): `datos/consulta.ts` comparte el mismo `SELECT` (`SELECCION` + `aTicket()`) entre `ticketsDePersona()` y la nueva `ticketPorNumero()`. IPC `consulta:numero`, que valida que sea un entero positivo. `window.api.ticketPorNumero()`.
+- Probado en la base de la laptop: el ticket 1 se encuentra y el 999 no. `typecheck` OK, lint 0 errores.
 
 ### 2026-10-23 - Rama `rosita-consulta` revisada y unida a `main` (PC de la oficina)
 - Christopher pidió revisar lo que subió Rosa y dejarlo en `main`. Rama `rosita-consulta`, 3 commits sobre el último `main`: Consulta por cédula (solo lectura), categorías Red, Soporte y Mantenimiento (012) y entrega del equipo al solucionar (013).

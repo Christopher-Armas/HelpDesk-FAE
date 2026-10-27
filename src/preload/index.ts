@@ -63,6 +63,9 @@ const api = {
   // Consulta (solo lectura): todos los tickets de una persona
   ticketsDePersona: (cedula: string): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('consulta:persona', cedula),
+  // Consulta (solo lectura): un ticket por su número; null si no existe
+  ticketPorNumero: (numero: number): Promise<TicketConsulta | null> =>
+    ipcRenderer.invoke('consulta:numero', numero),
 
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
   avisarTicketEnCurso: (numero: number | null): void => ipcRenderer.send('altas:en-curso', numero),

@@ -50,6 +50,8 @@ declare global {
       equipoDevuelto: (id: number, motivo: string) => Promise<void>
       // Consulta (solo lectura): todos los tickets de una persona
       ticketsDePersona: (cedula: string) => Promise<TicketConsulta[]>
+      // Consulta (solo lectura): un ticket por su número; null si no existe
+      ticketPorNumero: (numero: number) => Promise<TicketConsulta | null>
 
       avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void

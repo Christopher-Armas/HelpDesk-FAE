@@ -6,12 +6,15 @@ import {
   DatePicker,
   Descriptions,
   Form,
+  Input,
+  Segmented,
   Select,
   Space,
   Table,
   Tag
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { SearchOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -30,12 +33,23 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
   return { value: id, label: <Tag color={colorEstado(nombre)}>{nombre}</Tag> }
 })
 
-// Consulta: se escribe la cédula y salen todos los tickets de esa persona, de cualquier estado
-// (también los solucionados y anulados). Se pueden filtrar por fecha de registro y por estado.
+type Modo = 'cedula' | 'numero'
+
+// Consulta: se busca de dos formas (de cualquier estado, también los solucionados y anulados):
+// - Por cédula: salen todos los tickets de esa persona, y se filtran por fecha y por estado.
+// - Por N.º de ticket: se abre directo esa orden de trabajo, como en Modificación.
 // Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket.
 // Mismo estilo que Modificación (pantalla de Rosa): lista en una tarjeta con "Ver" en cada fila,
 // y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 function Consulta(): React.JSX.Element {
+  const [modo, setModo] = useState<Modo>('cedula')
+  // Búsqueda por N.º de ticket
+  const [numero, setNumero] = useState('')
+  const [buscandoNumero, setBuscandoNumero] = useState(false)
+  const [porNumero, setPorNumero] = useState<TicketConsulta | null>(null)
+  // Número buscado que no existe ('' = sin aviso)
+  const [noEncontrado, setNoEncontrado] = useState('')
+
   const [persona, setPersona] = useState<Persona | null>(null)
   // Tickets de la persona, guardados junto a su cédula para no mezclar con una búsqueda vieja
   const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
@@ -87,7 +101,29 @@ function Consulta(): React.JSX.Element {
     if (hasta && fecha.isAfter(hasta.endOf('day'))) return false
     return estadoId === undefined || t.estadoId === estadoId
   })
-  const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? null
+  // La orden abierta: la elegida en la lista de la persona, o la buscada por número
+  const ticketAbierto = porNumero ?? todos.find((t) => t.id === seleccionado) ?? null
+
+  async function buscarNumero(): Promise<void> {
+    if (!numero) return
+    setBuscandoNumero(true)
+    try {
+      // "7" o "007" abren la orden 007
+      const ticket = await window.api.ticketPorNumero(Number(numero))
+      setPorNumero(ticket)
+      setNoEncontrado(ticket ? '' : numeroTicket(Number(numero)))
+      setError('')
+    } catch (err) {
+      setError(`No se pudo consultar: ${limpiarError(err)}`)
+    } finally {
+      setBuscandoNumero(false)
+    }
+  }
+
+  function cerrarOrden(): void {
+    setPorNumero(null)
+    setSeleccionado(null)
+  }
 
   // La tabla siempre cabe en el ancho de la pantalla: los textos largos se cortan con "…"
   // y al pasar el mouse se ve el texto completo.
@@ -150,83 +186,135 @@ function Consulta(): React.JSX.Element {
   return (
     <>
       {/* Orden de trabajo abierta: reemplaza a la lista */}
-      {ticketAbierto && (
-        <OrdenConsulta ticket={ticketAbierto} alCerrar={() => setSeleccionado(null)} />
-      )}
+      {ticketAbierto && <OrdenConsulta ticket={ticketAbierto} alCerrar={cerrarOrden} />}
 
-      {/* La lista solo se oculta: al volver sigue la misma cédula con sus filtros */}
+      {/* La búsqueda solo se oculta: al volver sigue lo que se escribió, con sus filtros */}
       <Card title="Consulta de tickets" style={{ display: ticketAbierto ? 'none' : undefined }}>
-        {/* La cédula va centrada */}
-        <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-          <Form.Item label="Cédula del solicitante">
-            <CampoCedula onPersona={alPersona} />
-          </Form.Item>
-        </Form>
+        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <Segmented<Modo>
+            value={modo}
+            onChange={setModo}
+            options={[
+              { value: 'cedula', label: 'Por cédula' },
+              { value: 'numero', label: 'Por N.º de ticket' }
+            ]}
+          />
+        </div>
 
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        {persona && (
-          <>
-            <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
-              <Descriptions.Item label="Usuario" span={2}>
-                {persona.grado} {persona.nombres}
-              </Descriptions.Item>
-              <Descriptions.Item label="Reparto">{persona.reparto}</Descriptions.Item>
-              <Descriptions.Item label="Tickets">{todos.length}</Descriptions.Item>
-            </Descriptions>
-
-            <Form layout="vertical" style={{ margin: '16px 0' }}>
-              <Space wrap align="end" size="middle">
-                <Form.Item label="Fecha de registro" style={{ marginBottom: 0 }}>
-                  <DatePicker.RangePicker
-                    value={fechas}
-                    onChange={(valor) => setFechas(valor)}
-                    format="DD/MM/YYYY"
-                    placeholder={['Desde', 'Hasta']}
-                    allowEmpty={[true, true]}
-                  />
-                </Form.Item>
-                <Form.Item label="Estado" style={{ marginBottom: 0 }}>
-                  <Select
-                    value={estadoId}
-                    onChange={setEstadoId}
-                    options={OPCIONES_ESTADO}
-                    placeholder="Todos"
-                    allowClear
-                    style={{ width: 160 }}
-                  />
-                </Form.Item>
-                <Button
-                  onClick={() => {
-                    setFechas(null)
-                    setEstadoId(undefined)
+        {/* Por N.º de ticket: se escribe el número y se abre directo esa orden */}
+        <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
+          <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+            <Form.Item label="N.º de ticket">
+              <Space.Compact style={{ width: '100%' }}>
+                <Input
+                  size="large"
+                  value={numero}
+                  onChange={(e) => {
+                    setNumero(e.target.value.replace(/\D/g, ''))
+                    setNoEncontrado('')
                   }}
-                  disabled={!fechas && estadoId === undefined}
+                  onPressEnter={buscarNumero}
+                  placeholder="Ej.: 7"
+                  inputMode="numeric"
+                  maxLength={6}
+                />
+                <Button
+                  size="large"
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  loading={buscandoNumero}
+                  disabled={!numero}
+                  onClick={buscarNumero}
                 >
-                  Quitar filtros
+                  Buscar
                 </Button>
-              </Space>
-            </Form>
-
-            <Table
-              rowKey="id"
-              size="middle"
-              loading={cargando}
-              dataSource={tickets}
-              columns={columnas}
-              pagination={{ pageSize: 15, hideOnSinglePage: true }}
-              tableLayout="fixed"
-              // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
-              scroll={{ x: 900 }}
-              locale={{
-                emptyText:
-                  todos.length === 0
-                    ? 'Esta persona no tiene tickets.'
-                    : 'No hay tickets con esos filtros.'
-              }}
+              </Space.Compact>
+            </Form.Item>
+          </Form>
+          {noEncontrado && (
+            <Alert
+              type="warning"
+              showIcon
+              title={`No existe el ticket N.º ${noEncontrado}.`}
+              style={{ maxWidth: 420, margin: '0 auto' }}
             />
-          </>
-        )}
+          )}
+        </div>
+
+        {/* Por cédula: los tickets de esa persona */}
+        <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
+          {/* La cédula va centrada */}
+          <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+            <Form.Item label="Cédula del solicitante">
+              <CampoCedula onPersona={alPersona} />
+            </Form.Item>
+          </Form>
+
+          {persona && (
+            <>
+              <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
+                <Descriptions.Item label="Usuario" span={2}>
+                  {persona.grado} {persona.nombres}
+                </Descriptions.Item>
+                <Descriptions.Item label="Reparto">{persona.reparto}</Descriptions.Item>
+                <Descriptions.Item label="Tickets">{todos.length}</Descriptions.Item>
+              </Descriptions>
+
+              <Form layout="vertical" style={{ margin: '16px 0' }}>
+                <Space wrap align="end" size="middle">
+                  <Form.Item label="Fecha de registro" style={{ marginBottom: 0 }}>
+                    <DatePicker.RangePicker
+                      value={fechas}
+                      onChange={(valor) => setFechas(valor)}
+                      format="DD/MM/YYYY"
+                      placeholder={['Desde', 'Hasta']}
+                      allowEmpty={[true, true]}
+                    />
+                  </Form.Item>
+                  <Form.Item label="Estado" style={{ marginBottom: 0 }}>
+                    <Select
+                      value={estadoId}
+                      onChange={setEstadoId}
+                      options={OPCIONES_ESTADO}
+                      placeholder="Todos"
+                      allowClear
+                      style={{ width: 160 }}
+                    />
+                  </Form.Item>
+                  <Button
+                    onClick={() => {
+                      setFechas(null)
+                      setEstadoId(undefined)
+                    }}
+                    disabled={!fechas && estadoId === undefined}
+                  >
+                    Quitar filtros
+                  </Button>
+                </Space>
+              </Form>
+
+              <Table
+                rowKey="id"
+                size="middle"
+                loading={cargando}
+                dataSource={tickets}
+                columns={columnas}
+                pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                tableLayout="fixed"
+                // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
+                scroll={{ x: 900 }}
+                locale={{
+                  emptyText:
+                    todos.length === 0
+                      ? 'Esta persona no tiene tickets.'
+                      : 'No hay tickets con esos filtros.'
+                }}
+              />
+            </>
+          )}
+        </div>
       </Card>
     </>
   )
