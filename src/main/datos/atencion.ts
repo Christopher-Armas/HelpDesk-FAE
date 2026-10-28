@@ -54,6 +54,32 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
   return { tickets, diasEspera: config[0].dias }
 }
 
+// Historial de varios tickets en una sola consulta (Reportes, para las órdenes de trabajo)
+export async function historialDeVarios(ids: number[]): Promise<Map<number, EventoHistorial[]>> {
+  const { rows } = await pool.query(
+    `SELECT h.ticket_id, h.fecha, e.nombre AS estado, tc.nombres AS tecnico, h.nota, h.pc
+     FROM ticket_historial h
+     JOIN estados e ON e.id = h.estado_nuevo
+     LEFT JOIN tecnicos tc ON tc.id = h.tecnico_id
+     WHERE h.ticket_id = ANY($1)
+     ORDER BY h.fecha, h.id`,
+    [ids]
+  )
+  const porTicket = new Map<number, EventoHistorial[]>()
+  for (const f of rows) {
+    const lista = porTicket.get(f.ticket_id) ?? []
+    lista.push({
+      fecha: f.fecha.toISOString(),
+      estado: f.estado,
+      tecnico: f.tecnico,
+      nota: f.nota,
+      pc: f.pc
+    })
+    porTicket.set(f.ticket_id, lista)
+  }
+  return porTicket
+}
+
 export async function listarHistorial(ticketId: number): Promise<EventoHistorial[]> {
   const { rows } = await pool.query(
     `SELECT h.fecha, e.nombre AS estado, tc.nombres AS tecnico, h.nota, h.pc
@@ -203,6 +229,18 @@ export function equipoDevuelto(pc: string, id: number, motivo: string): Promise<
     id,
     [ESTADOS.ARCHIVADO],
     'equipo_devuelto_en = now(), motivo_devolucion = $3',
+    [motivo]
+  )
+}
+
+// PENDIENTE o EN PROCESO → ANULADO (Bajas): ticket equivocado o duplicado. Nunca se borra de la base,
+// queda con su motivo; la base exige el motivo y no deja anular desde otro estado.
+export function anular(pc: string, id: number, motivo: string): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO],
+    'estado_id = 6, motivo_anulacion = $3',
     [motivo]
   )
 }

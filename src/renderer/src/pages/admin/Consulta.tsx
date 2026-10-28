@@ -3,29 +3,26 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   DatePicker,
   Descriptions,
   Form,
-  Input,
-  Segmented,
+  Modal,
   Select,
   Space,
   Table,
-  Tag
+  Tag,
+  Tooltip,
+  Typography,
+  message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { SearchOutlined } from '@ant-design/icons'
+import { PrinterOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
-import {
-  colorEstado,
-  estadoEquipo,
-  fechaHora,
-  limpiarError,
-  numeroTicket
-} from '../../utils/formato'
+import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 
 // Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO → "EN PROCESO"
 const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
@@ -33,23 +30,15 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
   return { value: id, label: <Tag color={colorEstado(nombre)}>{nombre}</Tag> }
 })
 
-type Modo = 'cedula' | 'numero'
-
-// Consulta: se busca de dos formas (de cualquier estado, también los solucionados y anulados):
-// - Por cédula: salen todos los tickets de esa persona, y se filtran por fecha y por estado.
-// - Por N.º de ticket: se abre directo esa orden de trabajo, como en Modificación.
-// Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket.
+// Consulta: se busca solo por cédula (pedido de Rosa, 2026-10-27; antes también por N.º de ticket).
+// Salen todos los tickets de esa persona, de cualquier estado (también los solucionados y anulados),
+// y se filtran por fecha y por estado.
+// Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket. Aquí se imprimen las órdenes de
+// trabajo (pedido de Rosa): la abierta con "Imprimir orden", o con el icono de arriba, que pregunta
+// cuáles de la lista (todas o las que se marquen).
 // Mismo estilo que Modificación (pantalla de Rosa): lista en una tarjeta con "Ver" en cada fila,
 // y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 function Consulta(): React.JSX.Element {
-  const [modo, setModo] = useState<Modo>('cedula')
-  // Búsqueda por N.º de ticket
-  const [numero, setNumero] = useState('')
-  const [buscandoNumero, setBuscandoNumero] = useState(false)
-  const [porNumero, setPorNumero] = useState<TicketConsulta | null>(null)
-  // Número buscado que no existe ('' = sin aviso)
-  const [noEncontrado, setNoEncontrado] = useState('')
-
   const [persona, setPersona] = useState<Persona | null>(null)
   // Tickets de la persona, guardados junto a su cédula para no mezclar con una búsqueda vieja
   const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
@@ -59,6 +48,11 @@ function Consulta(): React.JSX.Element {
   const [fechas, setFechas] = useState<[Dayjs | null, Dayjs | null] | null>(null)
   const [estadoId, setEstadoId] = useState<number | undefined>()
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
+  // Impresión de órdenes de trabajo: el icono de arriba abre una ventana para elegir cuáles
+  const [aviso, contextoAviso] = message.useMessage()
+  const [eligiendo, setEligiendo] = useState(false)
+  const [elegidos, setElegidos] = useState<number[]>([])
+  const [imprimiendo, setImprimiendo] = useState(false)
 
   // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => {
@@ -101,32 +95,50 @@ function Consulta(): React.JSX.Element {
     if (hasta && fecha.isAfter(hasta.endOf('day'))) return false
     return estadoId === undefined || t.estadoId === estadoId
   })
-  // La orden abierta: la elegida en la lista de la persona, o la buscada por número
-  const ticketAbierto = porNumero ?? todos.find((t) => t.id === seleccionado) ?? null
-
-  async function buscarNumero(): Promise<void> {
-    if (!numero) return
-    setBuscandoNumero(true)
-    try {
-      // "7" o "007" abren la orden 007
-      const ticket = await window.api.ticketPorNumero(Number(numero))
-      setPorNumero(ticket)
-      setNoEncontrado(ticket ? '' : numeroTicket(Number(numero)))
-      setError('')
-    } catch (err) {
-      setError(`No se pudo consultar: ${limpiarError(err)}`)
-    } finally {
-      setBuscandoNumero(false)
-    }
-  }
+  // La orden abierta: la elegida en la lista de la persona
+  const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? null
 
   function cerrarOrden(): void {
-    setPorNumero(null)
     setSeleccionado(null)
   }
 
-  // La tabla siempre cabe en el ancho de la pantalla: los textos largos se cortan con "…"
-  // y al pasar el mouse se ve el texto completo.
+  // Ventana "¿Qué órdenes desea imprimir?": empieza con todas las de la lista marcadas
+  function abrirElegir(): void {
+    setElegidos(tickets.map((t) => t.id))
+    setEligiendo(true)
+  }
+
+  // Guarda las órdenes en un PDF (una por hoja, con el formato de la hoja impresa) y ofrece abrirlo
+  // para verlas e imprimirlas
+  async function imprimir(ids: number[]): Promise<void> {
+    setImprimiendo(true)
+    try {
+      const ruta = await window.api.ordenesPdf(ids)
+      // null: se canceló la ventana de guardar
+      if (!ruta) return
+      // No se abre solo: el aviso da la opción "Abrir" para verlo e imprimirlo
+      aviso.success({
+        content: (
+          <>
+            {ids.length === 1
+              ? 'Orden de trabajo guardada.'
+              : `${ids.length} órdenes de trabajo guardadas.`}{' '}
+            <Button type="link" size="small" onClick={() => window.api.abrirArchivo(ruta)}>
+              Abrir
+            </Button>
+          </>
+        ),
+        duration: 10
+      })
+    } catch (err) {
+      aviso.error(`No se pudo imprimir: ${limpiarError(err)}`)
+    } finally {
+      setImprimiendo(false)
+    }
+  }
+
+  // La lista solo muestra N.º, fecha y estado (pedido de Rosa, igual que Modificación): el problema,
+  // el equipo, la categoría, el técnico y todo lo demás se ve al abrir la orden con "Ver"
   const columnas: ColumnsType<TicketConsulta> = [
     {
       title: 'N.º',
@@ -140,36 +152,10 @@ function Consulta(): React.JSX.Element {
       width: 140,
       render: (f: string) => fechaHora(f)
     },
-    { title: 'Problema', dataIndex: 'descripcion', ellipsis: true },
     {
       title: 'Estado',
       dataIndex: 'estado',
-      width: 130,
       render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
-    },
-    {
-      // ¿Se devolvió el equipo que dejaron en TICs?
-      title: 'Equipo',
-      key: 'equipo',
-      width: 120,
-      render: (_: unknown, t: TicketConsulta) => {
-        const equipo = estadoEquipo(t)
-        return equipo ? <Tag color={equipo.color}>{equipo.texto}</Tag> : '-'
-      }
-    },
-    {
-      title: 'Categoría',
-      dataIndex: 'categoria',
-      width: 120,
-      ellipsis: true,
-      render: (c: string | null) => c ?? '-'
-    },
-    {
-      title: 'Técnico',
-      dataIndex: 'tecnico',
-      width: 160,
-      ellipsis: true,
-      render: (t: string | null) => t ?? '-'
     },
     {
       title: '',
@@ -186,65 +172,92 @@ function Consulta(): React.JSX.Element {
   return (
     <>
       {/* Orden de trabajo abierta: reemplaza a la lista */}
-      {ticketAbierto && <OrdenConsulta ticket={ticketAbierto} alCerrar={cerrarOrden} />}
+      {contextoAviso}
+      {ticketAbierto && (
+        <OrdenConsulta
+          ticket={ticketAbierto}
+          alCerrar={cerrarOrden}
+          acciones={
+            <Button
+              type="primary"
+              icon={<PrinterOutlined />}
+              loading={imprimiendo}
+              onClick={() => imprimir([ticketAbierto.id])}
+            >
+              Imprimir orden
+            </Button>
+          }
+        />
+      )}
 
       {/* La búsqueda solo se oculta: al volver sigue lo que se escribió, con sus filtros */}
-      <Card title="Consulta de tickets" style={{ display: ticketAbierto ? 'none' : undefined }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <Segmented<Modo>
-            value={modo}
-            onChange={setModo}
-            options={[
-              { value: 'cedula', label: 'Por cédula' },
-              { value: 'numero', label: 'Por N.º de ticket' }
-            ]}
-          />
-        </div>
-
+      <Card
+        title="Consulta de tickets"
+        extra={
+          // Arriba a la derecha: pregunta qué órdenes de esta persona imprimir
+          <Tooltip title="Imprimir órdenes de trabajo">
+            <Button
+              type="primary"
+              shape="circle"
+              size="large"
+              icon={<PrinterOutlined />}
+              aria-label="Imprimir órdenes de trabajo"
+              loading={imprimiendo}
+              disabled={cargando || tickets.length === 0}
+              onClick={abrirElegir}
+            />
+          </Tooltip>
+        }
+        style={{ display: ticketAbierto ? 'none' : undefined }}
+      >
+        <Modal
+          title="¿Qué órdenes de trabajo desea imprimir?"
+          open={eligiendo}
+          okText={
+            elegidos.length === 1 ? 'Imprimir 1 orden' : `Imprimir ${elegidos.length} órdenes`
+          }
+          cancelText="Cancelar"
+          okButtonProps={{ icon: <PrinterOutlined />, disabled: elegidos.length === 0 }}
+          onOk={() => {
+            setEligiendo(false)
+            imprimir(elegidos)
+          }}
+          onCancel={() => setEligiendo(false)}
+        >
+          <Checkbox
+            checked={elegidos.length === tickets.length}
+            indeterminate={elegidos.length > 0 && elegidos.length < tickets.length}
+            onChange={(e) => setElegidos(e.target.checked ? tickets.map((t) => t.id) : [])}
+            style={{ marginBottom: 12, fontWeight: 'bold' }}
+          >
+            Todas ({tickets.length})
+          </Checkbox>
+          <Checkbox.Group
+            value={elegidos}
+            onChange={(valores) => setElegidos(valores as number[])}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              maxHeight: 360,
+              overflowY: 'auto'
+            }}
+          >
+            {tickets.map((t) => (
+              <Checkbox key={t.id} value={t.id}>
+                <b>N.º {numeroTicket(t.id)}</b> · {fechaHora(t.creadoEn)} ·{' '}
+                <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
+                <Typography.Text type="secondary" ellipsis style={{ maxWidth: 220 }}>
+                  {t.descripcion}
+                </Typography.Text>
+              </Checkbox>
+            ))}
+          </Checkbox.Group>
+        </Modal>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        {/* Por N.º de ticket: se escribe el número y se abre directo esa orden */}
-        <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
-          <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-            <Form.Item label="N.º de ticket">
-              <Space.Compact style={{ width: '100%' }}>
-                <Input
-                  size="large"
-                  value={numero}
-                  onChange={(e) => {
-                    setNumero(e.target.value.replace(/\D/g, ''))
-                    setNoEncontrado('')
-                  }}
-                  onPressEnter={buscarNumero}
-                  placeholder="Ej.: 7"
-                  inputMode="numeric"
-                  maxLength={6}
-                />
-                <Button
-                  size="large"
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  loading={buscandoNumero}
-                  disabled={!numero}
-                  onClick={buscarNumero}
-                >
-                  Buscar
-                </Button>
-              </Space.Compact>
-            </Form.Item>
-          </Form>
-          {noEncontrado && (
-            <Alert
-              type="warning"
-              showIcon
-              title={`No existe el ticket N.º ${noEncontrado}.`}
-              style={{ maxWidth: 420, margin: '0 auto' }}
-            />
-          )}
-        </div>
-
         {/* Por cédula: los tickets de esa persona */}
-        <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
+        <div>
           {/* La cédula va centrada */}
           <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
             <Form.Item label="Cédula del solicitante">
@@ -303,8 +316,8 @@ function Consulta(): React.JSX.Element {
                 columns={columnas}
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
                 tableLayout="fixed"
-                // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
-                scroll={{ x: 900 }}
+                // Solo tres columnas: la tabla va centrada y no tan ancha
+                style={{ maxWidth: 640, margin: '0 auto' }}
                 locale={{
                   emptyText:
                     todos.length === 0

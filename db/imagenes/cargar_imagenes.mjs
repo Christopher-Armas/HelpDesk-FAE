@@ -24,6 +24,19 @@ const imagenes = [
     archivo: 'icono_app.png',
     tipo: 'image/png',
     descripcion: 'Icono de la ventana y la barra de tareas (sello de la FAE en 256 x 256)'
+  },
+  {
+    clave: 'escudo_ecuador',
+    archivo: 'escudo_ecuador.png',
+    tipo: 'image/png',
+    descripcion:
+      'Escudo del Ecuador: encabezado de la orden de trabajo, a la izquierda (imagen de Rosa)'
+  },
+  {
+    clave: 'logo_fae',
+    archivo: 'logo_fae.png',
+    tipo: 'image/png',
+    descripcion: 'Logo de la FAE: encabezado de la orden de trabajo, a la derecha (imagen de Rosa)'
   }
 ]
 

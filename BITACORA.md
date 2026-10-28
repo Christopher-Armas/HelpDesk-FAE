@@ -26,9 +26,11 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Menú principal:** `App.tsx` tiene un menú lateral con `HashRouter`: **Altas**, **Atención de incidencias** (antes "Incidencias"), **Modificación**, **Consulta**, **Bajas** y **Reportes**, en el orden de la vida del ticket.
 - **Pantallas:**
   - Altas (`NuevoTicket.tsx`): `CampoCedula`, datos del escalafón bloqueados; con "Modificar datos" se corrigen grado, reparto y teléfono y "Actualizar datos" los guarda en el escalafón (migración 009); teléfono obligatorio si falta, descripción sin límite y doble confirmación (la categoría la pone el técnico al solucionar). Ya guarda el ticket.
-  - Consulta (`Consulta.tsx` + `OrdenConsulta.tsx`): solo para consultar. Se busca por cédula (los tickets de esa persona, filtrados por fechas y estado) o por N.º de ticket (abre esa orden). Conectada a la base (`consulta:persona`).
-  - Modificación (`Modificacion.tsx`): busca la orden real por N.º o por cédula y muestra el "Trabajo realizado"; todavía no guarda.
-  - Vacías (solo título): Bajas, Reportes, Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
+  - Consulta (`Consulta.tsx` + `OrdenConsulta.tsx`): solo para consultar. Se busca **solo por cédula** (los tickets de esa persona, filtrados por fechas y estado). Imprime las órdenes de trabajo. Conectada a la base (`consulta:persona`).
+  - Modificación (`Modificacion.tsx`): busca la orden real **solo por cédula**; se corrigen el técnico designado y el "Trabajo realizado"; todavía no guarda.
+  - Bajas (`Bajas.tsx`): los tickets eliminados. Se busca por N.º o por cédula y se da de baja con motivo (queda ANULADO); abajo, la lista de los dados de baja. Conectada a la base (`bajas:anular`, `bajas:listar`).
+  - Reportes (`Reportes.tsx`): tickets por rango de fechas (el mes actual al abrir), filtros de estado, categoría y técnico, resumen por estado y "Exportar a Excel" y "Exportar a PDF" con lo que se ve.
+  - Vacías (solo título): Atención de incidencias (`Atencion.tsx`), Login, TablaTickets, Graficos, InformeImprimible.
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
   |---|---|---|---|
@@ -281,10 +283,10 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 |---|---|
 | **Altas** | Registrar un ticket nuevo: cédula, teléfono, categoría, descripción y equipo opcional, con doble confirmación |
 | **Atención de incidencias** (antes "Incidencias") | El técnico **trabaja** el ticket: tomar, poner en espera, solucionar, reabrir y marcar equipo devuelto. Ve el semáforo de EN ESPERA y "Equipos por devolver" |
-| **Modificación** | **Corregir el "Trabajo realizado"** de una orden de trabajo, que se busca **por su número o por cédula** (decisión de Rosa, 2026-10-23; el 22-oct era solo por número). Nada más se modifica. El cambio queda en el historial. **Pedido del ingeniero (2026-10-19): en Modificación también se debe poder reactivar un ticket.** ⏳ Falta definir con Rosa desde qué estados (¿archivado, solucionado?) |
-| **Bajas** | **Pedido del ingeniero (2026-10-19):** en Bajas se imprimen **solo los equipos que se dañaron**, es decir, los que **nunca tendrán solución** y por eso se dan de baja. ⏳ Falta diseñarla: cómo se marca un equipo "sin solución" (por ejemplo, desde el motivo de devolución, migración 008) y qué datos lleva la hoja impresa |
-| **Consulta** | Buscar por número, cédula, fechas, estado o categoría |
-| **Reportes** | Excel y PDF (semana 6) |
+| **Modificación** | **Corregir el técnico designado y el "Trabajo realizado"** de una orden de trabajo (el técnico, decisión de Rosa, 2026-10-27), que se busca **solo por cédula** (decisión de Rosa, 2026-10-27; el 22-oct era solo por número y el 23-oct por número o cédula). Nada más se modifica. El cambio queda en el historial. **Pedido del ingeniero (2026-10-19): en Modificación también se debe poder reactivar un ticket.** ⏳ Falta definir con Rosa desde qué estados (¿archivado, solucionado?) |
+| **Bajas** | **Los tickets eliminados** (decisión de Rosa, 2026-10-27): se busca el ticket por N.º o por cédula y se da de baja con un motivo; queda ANULADO y nunca se borra de la base. Solo PENDIENTE o EN PROCESO. Abajo, la lista de todos los dados de baja con su motivo. El pedido del ingeniero (2026-10-19) de imprimir los equipos dañados sin solución ⏳ queda por hablar con él y Christopher: no se hizo |
+| **Consulta** | Buscar **solo por cédula** (con filtros de fecha y estado; decisión de Rosa, 2026-10-27), solo lectura. Aquí se **imprimen las órdenes de trabajo** con el formato de la hoja impresa: la abierta, las marcadas o todas las de la lista (pedido de Rosa, 2026-10-27) |
+| **Reportes** | Tickets registrados en un rango de fechas, filtrados por estado, categoría y técnico, con el total de cada estado. Lo que se ve se guarda en **Excel** (hoja Tickets y hoja Resumen) o en **PDF** (A4 horizontal, con el sello y "Página X de Y"). Las órdenes de trabajo **no** van aquí: se imprimen en Consulta. Hecho el 2026-10-27, antes de la semana 6 |
 | **Administración** | Técnicos, categorías, días de espera, respaldos y usuarios. **Fase 2, solo con luz verde del ingeniero.** En la Fase 1 queda en gris |
 
 - Se quita **Salir**: la ventana ya tiene la ✕.
@@ -383,7 +385,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Configuración incluida + búsqueda automática, como en la prueba 2.
 
 **Preguntar al ingeniero en la demo:**
-- ~~**Bajas:** ¿solo anulados o también archivados?~~ Respondido el 2026-10-19: en Bajas van los equipos dañados que nunca tendrán solución (ver la tabla de pantallas).
+- ~~**Bajas:** ¿solo anulados o también archivados?~~ Respondido el 2026-10-19: en Bajas van los equipos dañados que nunca tendrán solución (ver la tabla de pantallas). **Cambió el 2026-10-27:** Rosa decidió que en Bajas van los tickets eliminados (anulados).
 - ¿Qué PC será el servidor? ¿Podemos usar uno de TICs siempre encendido?
 - ¿Menú lateral o botones grandes como su sistema?
 - ¿Le parece bien el semáforo de EN ESPERA?
@@ -419,7 +421,12 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [x] Pantalla Modificación, solo visual (Rosa, 2026-10-16): lista con buscador por cédula y corrección del "Trabajo realizado". Rama `rosita-pantallas`.
 - [x] Modificación por número de orden en vez de cédula (Rosa, 2026-10-22). Rama `rosita-modificacion`, unida directo a `main` a pedido de Rosa; falta que Christopher la revise.
 - [x] Modificación trae la orden real por su número o por cédula (2026-10-23, con las funciones de Consulta).
-- [ ] IPC de Modificación para **guardar** el trabajo realizado (ojo: un SOLUCIONADO es final y la base no deja cambiarlo). IPC y pantalla de Bajas.
+- [ ] IPC de Modificación para **guardar** el trabajo realizado y el técnico (ojo: un SOLUCIONADO es final y la base no deja cambiarlo).
+- [x] Pantalla Bajas: dar de baja un ticket con motivo y lista de los dados de baja (Rosa, 2026-10-27). Rama `rosita-consulta-numero`.
+- [x] Pantalla Reportes con Excel y PDF (Rosa, 2026-10-27). Falta ver con Christopher e ingeniero si quieren otros reportes (por reparto, tiempos de atención, gráficos).
+- [x] Escudo del Ecuador y logo de la FAE en la orden de trabajo (imágenes de Rosa, 2026-10-27).
+- [ ] Cargar `escudo_ecuador` y `logo_fae` en cada PC con `node db/imagenes/cargar_imagenes.mjs` (laptop de Rosa, oficina y casa de Christopher).
+- [ ] Hablar con el ingeniero y Christopher sobre la hoja impresa de equipos dañados sin solución (su pedido del 2026-10-19).
 - [ ] Decidir en qué columna va el "Trabajo realizado" y si una migración nueva agrega lo que tiene la hoja "Orden de trabajo" (observaciones, fechas de inicio y culminación, supervisor, jefe del Dpto. TIC). Ver la entrada "Pantalla Modificación" del 2026-10-16.
 - [ ] **Números saltados** en Reportes o Consulta: lista de los números reservados y no usados (`ticket_reservas` con `usado = false`), con la PC y la hora. Sirve para auditoría ("¿por qué no existe el ticket 007?").
 - [ ] (Solo si hay cortes de luz frecuentes) **Opción C**: guardar en la base el ticket a medias, para que al volver a abrir pregunte "Tiene el ticket N.º 007 sin terminar: ¿continuar?".
@@ -506,6 +513,163 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-28 - Resumen del 27 y 28 de octubre y subida a la rama `rosita-bajas-reportes` (PC de Rosa)
+- Todo lo de estos dos días se subió a la rama nueva **`rosita-bajas-reportes`** (sale de `rosita-consulta-numero`), **no a `main`**. Falta que Christopher la revise.
+- **Lo que se hizo** (detalle en las entradas de abajo):
+  - **Bajas** (`Bajas.tsx`): los tickets eliminados. Se busca por N.º o cédula, se da de baja con motivo (queda ANULADO, nunca se borra) y abajo está la lista de los dados de baja. IPC `bajas:anular` y `bajas:listar`. Sin migración nueva.
+  - **Reportes** (`Reportes.tsx`): filtros de fechas (con atajos Este mes, Mes anterior, Este año, Año anterior y Todos), estado, categoría y técnico; resumen por estado; tabla con N.º, Fecha y Estado; Excel y PDF de la lista con todas las columnas.
+  - **Orden de trabajo impresa** con el formato de la hoja de TIC DIRACE (`main/ordenTrabajo.ts`), con el escudo del Ecuador y el logo de la FAE que dio Rosa (en la base: `escudo_ecuador` y `logo_fae`; respaldo dentro de la app en `resources/`). Se imprime en **Consulta**: "Imprimir orden" en la orden abierta, o el icono de impresora de arriba, que pregunta cuáles. Un PDF con una orden por hoja; el aviso da "Abrir".
+  - **Consulta y Modificación:** búsqueda **solo por cédula**; las listas solo con N.º, fecha y estado; todo lo demás se ve al abrir.
+  - **Modificación:** el técnico designado se puede cambiar (todavía no guarda).
+  - **Atención de incidencias:** la lista con N.º, fecha, solicitante, reparto y estado; al atender, el técnico llena todo en la hoja (técnico designado en su fila, categoría, falla, trabajo realizado, quién se lleva el equipo) sin ventanas para Tomar y Solucionar.
+- **Pendientes de esta tanda:**
+  - Probar en la app: dar de baja, guardar Excel y PDF, imprimir órdenes, tomar y solucionar desde la hoja.
+  - Cargar las imágenes en cada PC: `node db/imagenes/cargar_imagenes.mjs`.
+  - Preguntar a Rosa si el Excel y el PDF de Reportes también van solo con N.º, fecha y estado.
+  - **Unir con `main`:** Christopher subió 4 commits (Modificación conectada con la 014, migraciones 015 a 020, menú en tres secciones, ingreso de técnicos y administrador). Toca las mismas pantallas (sobre todo Modificación): hay que unir con cuidado.
+
+### 2026-10-28 - Reportes: la tabla solo con N.º, fecha y estado (PC de Rosa)
+- **Pedido de Rosa:** en Reportes la tabla muestra **N.º, Fecha y Estado** (primero pidió categoría y luego la cambió por estado).
+- `Reportes.tsx`: se quitaron Usuario, Reparto, Requerimiento, Categoría y Técnico de la tabla en pantalla. El estado va con su color. Tabla centrada, hasta 640 px. Siguen los filtros (fechas, estado, categoría, técnico), el resumen por estado y los botones.
+- **El Excel y el PDF no cambiaron:** siguen con todas las columnas (N.º, Fecha, Usuario, Reparto, Requerimiento, Categoría, Técnico, Estado). ⏳ Preguntar a Rosa si también los quiere solo con N.º, fecha y estado.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-28 - Atención: el técnico se escribe en "Técnico designado" (PC de Rosa)
+- **Pedido de Rosa:** el nombre del técnico se pone **ahí mismo**, en la fila "Técnico designado" del bloque "Mantenimiento TIC DIRACE" (mandó la captura).
+- `PanelTicket.tsx`: con el ticket PENDIENTE o EN PROCESO, esa fila tiene el `SelectorTecnico` (se elige o se escribe; si no existe, "+ Agregar"). Cerrado o archivado, solo se lee. Se quitó el campo repetido del bloque "Trabajo del técnico", que queda con Categoría, Falla, Trabajo realizado y quién se lleva el equipo.
+- `SelectorTecnico.tsx`: acepta `style` (aquí, ancho completo).
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+- **Ojo:** `origin/main` tiene 4 commits nuevos de Christopher (Modificación conectada con la 014, migraciones 015 a 020, menú en tres secciones, ingreso de técnicos y administrador). Esta rama todavía no los tiene y hay cambios sin commit en las mismas pantallas.
+
+### 2026-10-27 - Atención: el técnico llena todo en la hoja, sin ventanas (PC de Rosa)
+- **Pedido de Rosa:** al atender, quitar la ventana "Técnico que lo atiende"; entrar directo a la hoja de trabajo y llenar ahí el técnico y todo.
+- `PanelTicket.tsx`:
+  - Si el ticket está PENDIENTE o EN PROCESO, la hoja trae el bloque **"Trabajo del técnico"**: **Técnico designado** (solo si está PENDIENTE; `SelectorTecnico`), **Categoría**, **Falla encontrada**, **Trabajo realizado** (la solución) y **¿Quién se lleva el equipo?** (si el equipo está en TICs; empieza con el solicitante).
+  - **Se quitaron las ventanas de "Tomar" y "Solucionar".** "Tomar" usa el técnico de la hoja (se activa al elegirlo). "Solucionar" se activa cuando todo lo obligatorio está lleno y pregunta antes "¿Solucionar el ticket N.º 007? … Ya no se puede cambiar." (es final).
+  - Siguen en ventana, porque piden un motivo corto: "Poner en espera", "Equipo devuelto" y "Reabrir". Al abrirlas ya no se borra lo que se llenó en la hoja.
+  - "Solución aplicada" ahora se llama **"Trabajo realizado"**, como en la hoja impresa. En la base sigue siendo `solucion`.
+- `Atencion.tsx`: el panel se abre con `key` = N.º del ticket, para que la hoja empiece limpia al cambiar de ticket.
+- **Después, Rosa pidió que el técnico esté siempre habilitado:** el campo "Técnico designado" sale también EN PROCESO (empieza con el que lo tomó) y se puede escribir otro nombre. Al solucionar se envía siempre el técnico de la hoja; `solucionar()` ya hacía `tecnico_id = coalesce($3, tecnico_id)`, así que no cambió la base.
+- `typecheck` OK, lint 0 errores. **Falta probar** tomar y solucionar desde la hoja. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Atención: la lista solo con N.º, fecha, solicitante, reparto y estado (PC de Rosa)
+- **Pedido de Rosa:** en Atención de incidencias la lista muestra **N.º, Fecha, Solicitante, Reparto y Estado**; al poner "Atender" se ve el problema y todo lo demás.
+- `Atencion.tsx`: **las mismas columnas en todas las pestañas** (Todos, Pendientes, En proceso, En espera, Equipos por devolver). Se quitaron Cédula, Teléfono, Problema, Técnico, Motivo, Plazo y Archivado; todo eso lo muestra `PanelTicket` al atender.
+  - En "Estado" se mantienen el semáforo del plazo ("Día 3 de 7") y "Devolver equipo", que antes también salían ahí o en la columna Plazo: el técnico los necesita ver sin abrir el ticket.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Consulta: la lista solo con N.º, fecha y estado (PC de Rosa)
+- **Pedido de Rosa:** en Consulta, igual que en Modificación, la lista muestra **solo N.º, Fecha y Estado**; todo lo demás se ve al abrir la orden.
+- `Consulta.tsx`: se quitaron las columnas Problema, Equipo, Categoría y Técnico. Queda "Ver" para abrir la orden (`OrdenConsulta`), que muestra todo, incluida la etiqueta del equipo (Entregado, Devuelto, Por devolver, En TICs). Tabla centrada, hasta 640 px. La ventana de imprimir sigue mostrando el problema de cada ticket para elegir.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Modificación: el requerimiento no va en la lista (PC de Rosa)
+- **Pedido de Rosa:** en Modificación, el requerimiento **no se ve al buscar** el ticket, solo **al entrar** a la orden.
+- `Modificacion.tsx`: se quitó la columna "Requerimiento" de la lista de la persona. En la orden sigue "Requerimiento / Reporte de falla".
+- Luego Rosa pidió que la lista muestre **solo N.º, Fecha y Estado** (más el enlace "Modificar" para entrar): también se quitó "Técnico". Con tres columnas, la tabla va centrada y hasta 640 px de ancho. Se quitó `oGuion()`, que ya no se usaba.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Icono de imprimir arriba en Consulta, con "¿Qué órdenes desea imprimir?" (PC de Rosa)
+- **Pedido de Rosa:** el icono de imprimir va **arriba**, y al hacer clic **pregunta cuál imprimir**.
+- `Consulta.tsx`:
+  - Icono redondo de impresora en la cabecera de "Consulta de tickets", a la derecha (con la ayuda "Imprimir órdenes de trabajo"). Se activa cuando hay una persona con tickets en la lista.
+  - Abre la ventana **"¿Qué órdenes de trabajo desea imprimir?"**: "Todas (N)" y la lista de los tickets de la tabla (N.º, fecha, estado y problema), todos marcados al abrir. El botón dice "Imprimir 1 orden" o "Imprimir N órdenes".
+  - Se quitaron las casillas de la tabla y el botón "Imprimir todas las órdenes" de la fila de filtros. En la orden abierta sigue "Imprimir orden".
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Consulta y Modificación buscan solo por cédula (PC de Rosa)
+- **Decisión de Rosa:** en Consulta y en Modificación la búsqueda es **solo por cédula**. Se quitó el selector "Por cédula / Por N.º de ticket" y el campo del número.
+- `Consulta.tsx`: queda la cédula, los filtros de fecha y estado, la lista con casillas y la impresión de órdenes ("Imprimir orden" en la orden abierta con "Ver").
+- `Modificacion.tsx`: queda la cédula y la lista con "Modificar"; al volver de la orden sigue la misma persona.
+- **Bajas no cambió:** sigue por N.º o por cédula (Rosa no lo pidió). `ticketPorNumero()` y `consulta:numero` siguen porque los usa Bajas.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Logos siempre en la orden y "Abrir" en vez de abrir solo (PC de Rosa)
+- **Pedido de Rosa:** que la orden de trabajo lleve los escudos, y que al imprimir **no se abra sola** sino que dé la opción de abrirla.
+- `main/logos.ts` (nuevo) → `logosOrden()`: escudo y logo de la FAE de la base; si esa PC todavía no los cargó, usa los de **respaldo dentro de la app** (`resources/escudo_ecuador.png` y `resources/logo_fae.png`, iguales a los de `db/imagenes/`). Así la orden **siempre** sale con los dos. Lo usan el PDF y la pantalla (IPC `orden:logos`, `window.api.logosOrden()`).
+- `OrdenConsulta.tsx`: la orden en pantalla (Consulta y Bajas) tiene arriba el **mismo encabezado que la hoja**: escudo, "DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE", "DEPARTAMENTO TIC - SOPORTE DIRACE", "ORDEN DE TRABAJO Nº 007 AÑO 2026" y logo de la FAE. Los logos se piden una sola vez.
+- `Consulta.tsx`: al guardar las órdenes, aviso "Orden de trabajo guardada." con el enlace **"Abrir"** (10 segundos); ya no se abre sola.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Las órdenes de trabajo se imprimen en Consulta, con los logos de Rosa (PC de Rosa)
+- **Pedido de Rosa:** la impresión de la orden de trabajo **no va en Reportes sino en Consulta**: un botón para imprimir, o elegir los tickets a imprimir. Y usar **sus imágenes** del logo de la FAE y del escudo.
+- `Consulta.tsx`:
+  - Orden abierta (por N.º o con "Ver"): botón **"Imprimir orden"** junto a "Volver a la lista".
+  - Por cédula: casillas para **marcar tickets** y botón **"Imprimir todas las órdenes (N)"** (las de la tabla, con los filtros de fecha y estado) o **"Imprimir órdenes marcadas (N)"**.
+  - Sale un PDF con una orden por hoja; al guardarlo **se abre solo** para verlo e imprimirlo.
+- `OrdenConsulta.tsx`: acepta `acciones` (botones junto al de volver).
+- `Reportes.tsx`: **se quitó** todo lo de las órdenes (botón, casillas y columna "Orden"). Quedan los filtros, los atajos de fechas, el resumen, el Excel y el PDF de la lista. El IPC sigue llamándose `reportes:ordenes`.
+- **Logos de Rosa** (venían en JPG; se pasaron a PNG porque la base solo acepta PNG o SVG):
+  - `db/imagenes/escudo_ecuador.png` (407 x 491): reemplaza al de Wikimedia.
+  - `db/imagenes/logo_fae.png` (528 x 580): **clave nueva `logo_fae`**, solo para la orden. El sello del menú (`sello_fae`) y el icono no cambian. Si `logo_fae` no está en la base, la orden usa el icono.
+  - Probado fuera de la app: el encabezado queda con el escudo a la izquierda y el logo de la FAE a la derecha; 20 órdenes pesan 905 KB.
+- ⏳ **En cada PC:** `node db/imagenes/cargar_imagenes.mjs` para cargar `escudo_ecuador` y `logo_fae`.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Imprimir varias órdenes a la vez y escudo del Ecuador (PC de Rosa)
+- **Pedido de Rosa:** las órdenes se deben poder imprimir todas o las que se quiera (las de un mes, las de un año…), con el sello de la FAE bien puesto y el **escudo del Ecuador** al otro lado.
+- `Reportes.tsx`:
+  - El rango de fechas tiene atajos: **Este mes, Mes anterior, Este año, Año anterior y Todos**.
+  - Casillas para **marcar tickets**. Botón **"Imprimir todas las órdenes (N)"** (las de la tabla, con los filtros) o, si hay marcados, **"Imprimir órdenes marcadas (N)"**. Sale **un solo PDF, una orden por hoja**. El botón "Orden" de cada fila sigue para una sola.
+- `main/ordenTrabajo.ts` (nuevo): el HTML de la hoja, separado de la base para poder probarlo. `htmlOrdenes()` arma todas las órdenes, una por hoja (`break-after: page`).
+  - Logos del mismo tamaño (78 px, `object-fit: contain`): el sello ya no se deforma. Escudo a la izquierda, sello de la FAE a la derecha, como la hoja.
+- `main/reportes.ts` → `ordenesPdf()` (reemplaza a `ordenPdf()`); nombre propuesto "Orden de trabajo 007" u "Ordenes de trabajo 001 a 045".
+- Base: `ticketsPorNumeros()` (`consulta.ts`) y `historialDeVarios()` (`atencion.ts`): dos consultas para todas las órdenes, no dos por ticket. IPC `reportes:ordenes` (reemplaza a `reportes:orden`), con tope `MAX_ORDENES` = 1000 por PDF.
+- **Escudo del Ecuador:** `db/imagenes/escudo_ecuador.png` (300 x 360), hecho del SVG de Wikimedia Commons (dominio público, "Coat of arms of Ecuador"). Clave nueva `escudo_ecuador` en `CLAVES_IMAGEN` y en `cargar_imagenes.mjs`. No hace falta migración: la tabla `imagenes` acepta claves nuevas.
+- **Arreglos del mismo día (Rosa mandó los errores):**
+  - "ERR_INVALID_URL" al imprimir órdenes: la hoja iba en una dirección `data:`, que no admite más de 2 MB, y cada orden repetía el escudo y el sello. Ahora `guardarPdf()` escribe el HTML en un archivo temporal (se borra al terminar) y cada logo va **una sola vez** en el estilo (`.escudo`, `.sello`).
+  - Los logos de la orden van en **PNG**: escudo `escudo_ecuador` y sello `icono_app` (el mismo sello de la FAE en 256 x 256). Con los SVG cada hoja repetía el dibujo: 50 órdenes pesaban 11,6 MB; en PNG, 606 KB.
+  - Al terminar, el PDF de las órdenes **se abre solo** para verlas e imprimirlas.
+  - "Cannot find module 'exceljs'" no era de la app: era una ventana de una prueba de Claude que quedó abierta.
+  - ⏳ **En cada PC hay que cargarlo:** `node db/imagenes/cargar_imagenes.mjs`. Hasta entonces, el lugar del escudo sale en blanco.
+- Probado fuera de la app con datos inventados: 50 órdenes salen en un PDF de 50 hojas, con el encabezado, los bloques y las firmas igual que la hoja. `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Reporte de cada ticket con la hoja "Orden de trabajo" (PC de Rosa)
+- **Pedido de Rosa:** en Reportes también va el **reporte de cada ticket**, y debe salir igual que la hoja impresa "Orden de trabajo" de TIC DIRACE (Rosa mandó la foto de la hoja).
+- `Reportes.tsx`: cada fila tiene **"Orden"** (impresora). Pregunta dónde guardar ("Orden de trabajo 007.pdf") y da el enlace "Abrir" para imprimirla.
+- `main/reportes.ts` → `ordenPdf()` (A4 vertical), con el orden de la hoja:
+  - Encabezado: escudo a la izquierda, "DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE", "DEPARTAMENTO TIC - SOPORTE DIRACE", "ORDEN DE TRABAJO Nº 007 AÑO 2026" y el sello de la FAE a la derecha (de la base).
+  - "Identificación usuario solicitante": dirección/dpto./fono (reparto y teléfono), usuario, fecha, hora, requerimiento y el cuadro "Firma usuario" en blanco.
+  - "Mantenimiento TIC DIRACE": técnico designado, fechas de inicio y culminación (del historial), "Trabajo realizado" (la solución) y "Observaciones / recomendaciones" (motivo de baja, de espera o de devolución, si hay; si no, líneas en blanco).
+  - "Validación del trabajo terminado": técnico (con su nombre), supervisor y jefe Dpto. TIC, para firmar.
+  - La hoja dice "ADMINISTRACCIÓN"; en el PDF quedó "ADMINISTRACIÓN".
+  - El PDF de la lista y la orden comparten `guardarPdf()` (ventana oculta sin JavaScript).
+- IPC `reportes:orden` (busca el ticket y su historial en el proceso principal) y `window.api.ordenPdf()`.
+- ⏳ **Falta la imagen del escudo del Ecuador**: por ahora ese lugar sale en blanco. Cuando Rosa la consiga, se agrega (en la base, como el sello: migración nueva para la clave, o en `resources/`).
+- `typecheck` OK, lint 0 errores. **Falta probar** que la hoja se vea igual a la impresa. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Pantalla Reportes con Excel y PDF (PC de Rosa)
+- **Pedido de Rosa:** hacer Reportes. Como no había diseño, se hizo lo del cronograma (Excel con ExcelJS y PDF imprimible) con filtros; se ajusta cuando Rosa lo revise.
+- `pages/admin/Reportes.tsx`:
+  - Filtros: **fecha de registro** (rango; al abrir, el mes actual), **estado**, **categoría** y **técnico**. Categoría y técnico ofrecen los que tienen los tickets del rango, más "(sin asignar)". "Quitar filtros".
+  - Resumen: total y cuántos hay de cada estado, con sus colores.
+  - Tabla: N.º, Fecha, Usuario, Reparto, Requerimiento, Categoría, Técnico y Estado. Se actualiza sola si otra PC cambia un ticket.
+  - **"Exportar a Excel"** y **"Exportar a PDF"** guardan **lo que se ve** (con los filtros). Preguntan dónde guardar ("Reporte HelpDesk AAAA-MM-DD") y luego dan un enlace "Abrir".
+- Proceso principal (Christopher, **revisar**):
+  - `datos/consulta.ts` → `ticketsEntreFechas()` con el mismo `SELECCION` (solo lee).
+  - `main/reportes.ts`: el Excel tiene las hojas **Tickets** (título, filtros, total y fila de títulos fija) y **Resumen** (por estado). El PDF se arma en una ventana oculta sin JavaScript y se guarda con `printToPDF`: A4 horizontal, con el sello de la FAE de la base (si está) y "Página X de Y".
+  - IPC nuevo `ipc/reportes.ts`: `reportes:tickets`, `reportes:excel`, `reportes:pdf` y `reportes:abrir` (solo abre `.xlsx` o `.pdf`). Tipo `DatosReporte` en `shared/tipos.ts`.
+- `typecheck` OK, lint 0 errores. **Falta probar** guardar el Excel y el PDF en la app. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Pantalla Bajas: los tickets eliminados (PC de Rosa)
+- **Decisión de Rosa:** en Bajas van los **tickets eliminados**. Dar de baja = pasar a ANULADO con motivo; nunca se borra de la base. Cambia lo que se había anotado del pedido del ingeniero (imprimir equipos dañados sin solución), que queda por hablar con él y Christopher.
+- **Sin migración nueva:** la base ya tenía ANULADO, el motivo obligatorio (`baja_con_motivo`) y las transiciones PENDIENTE o EN PROCESO → ANULADO (001). El historial anota el motivo.
+- Base (Christopher, **revisar**): `datos/atencion.ts` → `anular()` (con `cambiar()`, avisa si otra PC ya lo cambió); `datos/consulta.ts` → `ticketsAnulados()` con el mismo `SELECCION`. IPC nuevo `ipc/bajas.ts` (`bajas:anular`, que valida el número y el motivo, y `bajas:listar`), registrado en `main/index.ts`. `window.api.anularTicket()` y `ticketsAnulados()`.
+- `pages/admin/Bajas.tsx`:
+  - Arriba, "Baja de tickets" con el selector **"Por N.º de ticket" / "Por cédula"**, igual que Modificación.
+  - El ticket se ve con `OrdenConsulta` (solo lectura) y debajo **"Motivo de la baja"** y **"Dar de baja"** (rojo), con confirmación "¿Dar de baja el ticket N.º 007? … No se puede deshacer.". Después se muestra ya como ANULADO.
+  - Si el ticket no está PENDIENTE o EN PROCESO, en vez del formulario sale por qué no se puede; si ya está ANULADO, "Este ticket ya está dado de baja.".
+  - Abajo, **"Tickets dados de baja"**: N.º, Fecha, Usuario, Requerimiento y Motivo, con "Ver". Se actualiza sola si otra PC cambia un ticket.
+- `OrdenConsulta.tsx`: acepta `textoVolver` (en Bajas, "Buscar otro ticket") y contenido debajo de la orden. Consulta no cambia.
+- `typecheck` OK, lint 0 errores. No se probó dar de baja en la base para no anular un ticket real. Rama `rosita-consulta-numero`.
+
+### 2026-10-27 - Modificación también corrige el técnico (PC de Rosa)
+- **Pedido de Rosa:** en Modificación se ingresa el **técnico designado**, además del "Trabajo realizado".
+- `Modificacion.tsx`: "Técnico designado" ya no es solo un dato, es un campo con el mismo `SelectorTecnico` de Atención (se busca escribiendo y, si no existe, se agrega). Empieza con el técnico que ya tiene el ticket. Va arriba del "Trabajo realizado".
+- `SelectorTecnico.tsx`: `value` y `onChange` ahora son opcionales para usarlo dentro de un `Form.Item`. Atención no cambia.
+- Sigue sin guardar: el IPC de Modificación debe guardar también el técnico.
+- `typecheck` OK, lint 0 errores. Rama `rosita-consulta-numero`.
 
 ### 2026-10-23 - Modificación busca tickets reales, por N.º o por cédula (PC de Rosa)
 - **Pedido de Rosa:** en Modificación también se busca **por N.º de ticket o por cédula**, como en Consulta. Cambia la decisión del 22-oct (allí se había quitado la cédula de Modificación).

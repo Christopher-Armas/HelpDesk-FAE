@@ -5,9 +5,11 @@ import type {
   BandejaAtencion,
   Categoria,
   DatosEquipo,
+  DatosReporte,
   DatosSolucion,
   EventoHistorial,
   ItemEscalafon,
+  LogosOrden,
   Persona,
   Tecnico,
   TicketConsulta,
@@ -66,6 +68,26 @@ const api = {
   // Consulta (solo lectura): un ticket por su número; null si no existe
   ticketPorNumero: (numero: number): Promise<TicketConsulta | null> =>
     ipcRenderer.invoke('consulta:numero', numero),
+
+  // Bajas: los tickets dados de baja y dar de baja uno (ANULADO, con motivo)
+  ticketsAnulados: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('bajas:listar'),
+  anularTicket: (id: number, motivo: string): Promise<void> =>
+    ipcRenderer.invoke('bajas:anular', id, motivo),
+
+  // Reportes: los tickets entre dos fechas (ISO) y guardarlos en Excel o PDF (null si se cancela)
+  ticketsReporte: (desde: string, hasta: string): Promise<TicketConsulta[]> =>
+    ipcRenderer.invoke('reportes:tickets', desde, hasta),
+  reporteExcel: (datos: DatosReporte): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:excel', datos),
+  reportePdf: (datos: DatosReporte): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:pdf', datos),
+  // Órdenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
+  // (null si se cancela)
+  ordenesPdf: (ids: number[]): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:ordenes', ids),
+  // Escudo y logo de la FAE para el encabezado de la orden en pantalla
+  logosOrden: (): Promise<LogosOrden> => ipcRenderer.invoke('orden:logos'),
+  abrirArchivo: (ruta: string): Promise<string> => ipcRenderer.invoke('reportes:abrir', ruta),
 
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
   avisarTicketEnCurso: (numero: number | null): void => ipcRenderer.send('altas:en-curso', numero),

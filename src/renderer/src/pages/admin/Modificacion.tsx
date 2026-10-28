@@ -1,59 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Card, Descriptions, Form, Input, Segmented, Space, Table, Tag } from 'antd'
+import { Alert, Button, Card, Descriptions, Form, Input, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { ArrowLeftOutlined, SearchOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
+import SelectorTecnico from '../../components/SelectorTecnico'
 import type { EventoHistorial, Persona, TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
-// Se corrige solo el trabajo realizado por el técnico.
-// La orden se busca de dos formas, con las mismas búsquedas de Consulta (tickets reales):
-// - Por N.º de ticket: se va directo a esa orden.
-// - Por cédula: salen los tickets de esa persona y se elige uno con "Modificar".
+// Se corrigen el técnico designado y el trabajo realizado.
+// La orden se busca solo por cédula (pedido de Rosa, 2026-10-27; antes también por N.º): salen los
+// tickets reales de esa persona y se elige uno con "Modificar".
 // Pendiente: guardar la corrección por IPC (todavía "Guardar cambios" no guarda).
 
-type Modo = 'numero' | 'cedula'
-
-// Lo que aún no tiene dato se muestra con un guion
-const oGuion = (texto: string | null | undefined): string => texto || '-'
-
 function Modificacion(): React.JSX.Element {
-  const [modo, setModo] = useState<Modo>('numero')
   const [error, setError] = useState('')
   const [seleccionado, setSeleccionado] = useState<TicketConsulta | null>(null)
   const [historial, setHistorial] = useState<{ id: number; eventos: EventoHistorial[] } | null>(
     null
   )
 
-  // Por N.º de ticket
-  const [numero, setNumero] = useState('')
-  const [buscando, setBuscando] = useState(false)
-  // Número buscado que no existe ('' = sin aviso)
-  const [noEncontrado, setNoEncontrado] = useState('')
-
-  // Por cédula
   const [persona, setPersona] = useState<Persona | null>(null)
   const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
     null
   )
-
-  async function buscar(): Promise<void> {
-    if (!numero) return
-    setBuscando(true)
-    try {
-      // "7" o "007" abren la orden 007
-      const ticket = await window.api.ticketPorNumero(Number(numero))
-      setSeleccionado(ticket)
-      setNoEncontrado(ticket ? '' : numeroTicket(Number(numero)))
-      setError('')
-    } catch (err) {
-      setError(`No se pudo buscar: ${limpiarError(err)}`)
-    } finally {
-      setBuscando(false)
-    }
-  }
 
   // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
@@ -98,10 +69,9 @@ function Modificacion(): React.JSX.Element {
     }
   }, [seleccionado])
 
-  // Vuelve a la búsqueda: por cédula sigue la misma lista; por número se escribe otro
+  // Vuelve a la búsqueda: sigue la misma persona con su lista
   function volver(): void {
     setSeleccionado(null)
-    if (modo === 'numero') setNumero('')
   }
 
   const columnas: ColumnsType<TicketConsulta> = [
@@ -117,19 +87,12 @@ function Modificacion(): React.JSX.Element {
       width: 140,
       render: (f: string) => fechaHora(f)
     },
-    { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
+    // La lista solo muestra N.º, fecha y estado (pedido de Rosa): el requerimiento, el técnico y lo
+    // demás se ven al entrar a la orden con "Modificar"
     {
       title: 'Estado',
       dataIndex: 'estado',
-      width: 130,
       render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
-    },
-    {
-      title: 'Técnico',
-      dataIndex: 'tecnico',
-      width: 160,
-      ellipsis: true,
-      render: (t: string | null) => oGuion(t)
     },
     {
       title: '',
@@ -192,9 +155,6 @@ function Modificacion(): React.JSX.Element {
             column={{ xs: 1, sm: 2 }}
             style={{ marginTop: 24 }}
           >
-            <Descriptions.Item label="Técnico designado" span={2}>
-              {oGuion(seleccionado.tecnico)}
-            </Descriptions.Item>
             <Descriptions.Item label="Fecha de inicio">
               {inicio ? fechaHora(inicio) : '-'}
             </Descriptions.Item>
@@ -203,7 +163,17 @@ function Modificacion(): React.JSX.Element {
             </Descriptions.Item>
           </Descriptions>
 
-          <Form.Item label="Trabajo realizado" required style={{ marginTop: 24 }}>
+          <Form.Item
+            label="Técnico designado"
+            name="tecnicoId"
+            initialValue={seleccionado.tecnicoId ?? undefined}
+            required
+            style={{ marginTop: 24 }}
+          >
+            <SelectorTecnico alError={setError} />
+          </Form.Item>
+
+          <Form.Item label="Trabajo realizado" required>
             <Input.TextArea
               defaultValue={seleccionado.solucion ?? ''}
               autoSize={{ minRows: 3 }}
@@ -220,7 +190,7 @@ function Modificacion(): React.JSX.Element {
     )
   }
 
-  // Paso 1: buscar la orden que se quiere modificar, por número o por cédula.
+  // Paso 1: buscar por cédula la orden que se quiere modificar.
   // Mientras se ve la orden, la búsqueda solo se oculta: al volver sigue la misma cédula.
   return (
     <>
@@ -229,62 +199,10 @@ function Modificacion(): React.JSX.Element {
         title="Modificación de órdenes de trabajo"
         style={{ display: seleccionado ? 'none' : undefined }}
       >
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <Segmented<Modo>
-            value={modo}
-            onChange={setModo}
-            options={[
-              { value: 'numero', label: 'Por N.º de ticket' },
-              { value: 'cedula', label: 'Por cédula' }
-            ]}
-          />
-        </div>
-
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        {/* Por N.º de ticket: se va directo a la orden */}
-        <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
-          <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-            <Form.Item label="N.º de orden de trabajo">
-              <Space.Compact style={{ width: '100%' }}>
-                <Input
-                  size="large"
-                  value={numero}
-                  onChange={(e) => {
-                    setNumero(e.target.value.replace(/\D/g, ''))
-                    setNoEncontrado('')
-                  }}
-                  onPressEnter={buscar}
-                  placeholder="Ej.: 7"
-                  inputMode="numeric"
-                  maxLength={6}
-                  autoFocus
-                />
-                <Button
-                  size="large"
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  loading={buscando}
-                  disabled={!numero}
-                  onClick={buscar}
-                >
-                  Buscar
-                </Button>
-              </Space.Compact>
-            </Form.Item>
-          </Form>
-          {noEncontrado && (
-            <Alert
-              type="warning"
-              showIcon
-              title={`No existe la orden de trabajo N.º ${noEncontrado}.`}
-              style={{ maxWidth: 420, margin: '0 auto' }}
-            />
-          )}
-        </div>
-
         {/* Por cédula: los tickets de esa persona, para elegir cuál modificar */}
-        <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
+        <div>
           <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
             <Form.Item label="Cédula del solicitante">
               <CampoCedula onPersona={alPersona} />
@@ -300,8 +218,8 @@ function Modificacion(): React.JSX.Element {
               columns={columnas}
               pagination={{ pageSize: 15, hideOnSinglePage: true }}
               tableLayout="fixed"
-              // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
-              scroll={{ x: 800 }}
+              // Solo tres columnas: la tabla va centrada y no tan ancha
+              style={{ maxWidth: 640, margin: '0 auto' }}
               locale={{ emptyText: 'Esta persona no tiene tickets.' }}
             />
           )}

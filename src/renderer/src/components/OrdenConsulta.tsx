@@ -1,26 +1,58 @@
 import { useEffect, useState } from 'react'
-import { Button, Card, Descriptions, Tag } from 'antd'
+import { Button, Card, Descriptions, Space, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import type { EventoHistorial, TicketConsulta } from '../../../shared/tipos'
+import type { EventoHistorial, LogosOrden, TicketConsulta } from '../../../shared/tipos'
 import { colorEstado, estadoEquipo, fechaHora as fecha, numeroTicket } from '../utils/formato'
 
 interface Props {
   ticket: TicketConsulta
   // "Volver a la lista"
   alCerrar: () => void
+  // Texto del botón para volver (en Consulta, "Volver a la lista")
+  textoVolver?: string
+  // Botones junto al de volver (en Consulta, "Imprimir orden")
+  acciones?: React.ReactNode
+  // Lo que va debajo de la orden (en Bajas, el motivo y "Dar de baja")
+  children?: React.ReactNode
 }
 
 // Lo que falta se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
 
+// Logos del encabezado: se piden una sola vez y se reutilizan en cada orden que se abre
+let pedidoLogos: Promise<LogosOrden> | null = null
+const cargarLogos = (): Promise<LogosOrden> => {
+  pedidoLogos ??= window.api.logosOrden().catch(() => {
+    pedidoLogos = null
+    return { escudo: '', fae: '' }
+  })
+  return pedidoLogos
+}
+const estiloLogo: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'contain' }
+
 // Orden de trabajo en Consulta: SOLO LECTURA. Mismo estilo que Atención y Modificación, pero sin
 // botones que cambien el ticket. Muestra todo lo que tiene la orden, sin el historial (pedido de
 // Rosa); el historial solo se lee para sacar las fechas de inicio y culminación.
-function OrdenConsulta({ ticket, alCerrar }: Props): React.JSX.Element {
+function OrdenConsulta({
+  ticket,
+  alCerrar,
+  textoVolver = 'Volver a la lista',
+  acciones,
+  children
+}: Props): React.JSX.Element {
   const [historial, setHistorial] = useState<{ id: number; eventos: EventoHistorial[] } | null>(
     null
   )
+  const [logos, setLogos] = useState<LogosOrden | null>(null)
+
+  useEffect(() => {
+    let vigente = true
+    cargarLogos().then((l) => vigente && setLogos(l))
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   useEffect(() => {
     let vigente = true
@@ -47,12 +79,43 @@ function OrdenConsulta({ ticket, alCerrar }: Props): React.JSX.Element {
     <Card
       title={`Orden de trabajo N.º ${numeroTicket(ticket.id)} - Año ${dayjs(ticket.creadoEn).year()}`}
       extra={
-        <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
-          Volver a la lista
-        </Button>
+        <Space>
+          {acciones}
+          <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
+            {textoVolver}
+          </Button>
+        </Space>
       }
       style={{ maxWidth: 760, margin: '0 auto' }}
     >
+      {/* Encabezado de la hoja impresa: escudo del Ecuador, títulos y logo de la FAE */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          padding: 8,
+          marginBottom: 24,
+          border: '2px solid currentColor',
+          textAlign: 'center',
+          fontWeight: 'bold'
+        }}
+      >
+        <div style={{ width: 72, height: 72, flexShrink: 0 }}>
+          {logos?.escudo && <img src={logos.escudo} alt="Escudo del Ecuador" style={estiloLogo} />}
+        </div>
+        <div style={{ flex: 1 }}>
+          <div>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</div>
+          <div>DEPARTAMENTO TIC - SOPORTE DIRACE</div>
+          <div>
+            ORDEN DE TRABAJO Nº {numeroTicket(ticket.id)} &nbsp; AÑO {dayjs(ticket.creadoEn).year()}
+          </div>
+        </div>
+        <div style={{ width: 72, height: 72, flexShrink: 0 }}>
+          {logos?.fae && <img src={logos.fae} alt="Logo de la FAE" style={estiloLogo} />}
+        </div>
+      </div>
+
       <Descriptions
         title="Identificación del usuario solicitante"
         bordered
@@ -161,6 +224,7 @@ function OrdenConsulta({ ticket, alCerrar }: Props): React.JSX.Element {
           </Descriptions.Item>
         )}
       </Descriptions>
+      {children}
     </Card>
   )
 }

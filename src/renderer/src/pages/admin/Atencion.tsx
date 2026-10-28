@@ -3,14 +3,7 @@ import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'an
 import type { ColumnsType } from 'antd/es/table'
 import PanelTicket from '../../components/PanelTicket'
 import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../shared/tipos'
-import {
-  colorEstado,
-  fechaHora,
-  limpiarError,
-  numeroTicket,
-  semaforo,
-  soloFecha
-} from '../../utils/formato'
+import { colorEstado, limpiarError, numeroTicket, semaforo, soloFecha } from '../../utils/formato'
 
 // Cada cuánto se recarga la lista, además de con cada aviso de cambio
 const RECARGAR_MS = 2 * 60 * 1000
@@ -70,9 +63,10 @@ function Atencion({ ticketInicial }: Props): React.JSX.Element {
   const diasEspera = bandeja?.diasEspera ?? 7
   const ticketAbierto = tickets.find((t) => t.id === seleccionado) ?? null
 
-  // La tabla siempre cabe en el ancho de la pantalla: los textos largos se cortan con "…"
-  // y al pasar el mouse se ve el texto completo.
-  const columnasBase: ColumnsType<TicketAtencion> = [
+  // La lista solo muestra N.º, fecha, solicitante, reparto y estado, igual en todas las pestañas
+  // (pedido de Rosa, como en Consulta y Modificación). El problema, la cédula, el teléfono, el técnico
+  // y todo lo demás se ve al abrir el ticket con "Atender".
+  const columnas: ColumnsType<TicketAtencion> = [
     {
       title: 'N.º',
       dataIndex: 'id',
@@ -87,70 +81,28 @@ function Atencion({ ticketInicial }: Props): React.JSX.Element {
       render: (f: string) => soloFecha(f)
     },
     { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
-    { title: 'Cédula', dataIndex: 'cedula', width: 110 },
-    { title: 'Reparto', dataIndex: 'reparto', width: 100, ellipsis: true },
-    { title: 'Teléfono', dataIndex: 'telefono', width: 105 },
-    { title: 'Problema', dataIndex: 'descripcion', ellipsis: true }
-  ]
-  const columnaTecnico = { title: 'Técnico', dataIndex: 'tecnico', width: 140, ellipsis: true }
-
-  // Estado con su color; en espera, también el semáforo, y en archivados, el equipo por devolver
-  const columnaEstado = {
-    title: 'Estado',
-    width: 140,
-    render: (_: unknown, t: TicketAtencion) => {
-      const plazo = semaforo(t, diasEspera)
-      return (
-        <Space size={4} wrap>
-          <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
-          {plazo && (
-            <Tag color={plazo.color}>
-              Día {plazo.dias} de {diasEspera}
-            </Tag>
-          )}
-          {t.estadoId === ESTADOS.ARCHIVADO && <Tag color="red">Devolver equipo</Tag>}
-        </Space>
-      )
-    }
-  }
-
-  // Plazo del equipo en TICs (desde que se recibió). Sin equipo en TICs no hay plazo.
-  const columnaPlazo = {
-    title: 'Plazo',
-    width: 130,
-    render: (_: unknown, t: TicketAtencion) => {
-      const plazo = semaforo(t, diasEspera)
-      return plazo ? (
-        <Tag color={plazo.color}>
-          Día {plazo.dias} de {diasEspera}
-        </Tag>
-      ) : (
-        <span style={{ color: '#999' }}>Sin equipo</span>
-      )
-    }
-  }
-
-  const columnasPorPestana: Record<string, ColumnsType<TicketAtencion>> = {
-    todos: [...columnasBase, columnaEstado, columnaTecnico],
-    pendientes: [...columnasBase, columnaPlazo],
-    proceso: [...columnasBase, columnaTecnico, columnaPlazo],
-    espera: [
-      ...columnasBase,
-      columnaTecnico,
-      { title: 'Motivo', dataIndex: 'motivoEspera', ellipsis: true },
-      columnaPlazo
-    ],
-    devolver: [
-      ...columnasBase,
-      columnaTecnico,
-      {
-        title: 'Archivado',
-        dataIndex: 'archivadoEn',
-        width: 140,
-        render: (f: string | null) => (f ? fechaHora(f) : '')
+    { title: 'Reparto', dataIndex: 'reparto', width: 200, ellipsis: true },
+    {
+      // Estado con su color; con el equipo en TICs, también el plazo (semáforo), y en archivados,
+      // el equipo por devolver
+      title: 'Estado',
+      width: 260,
+      render: (_: unknown, t: TicketAtencion) => {
+        const plazo = semaforo(t, diasEspera)
+        return (
+          <Space size={4} wrap>
+            <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
+            {plazo && (
+              <Tag color={plazo.color}>
+                Día {plazo.dias} de {diasEspera}
+              </Tag>
+            )}
+            {t.estadoId === ESTADOS.ARCHIVADO && <Tag color="red">Devolver equipo</Tag>}
+          </Space>
+        )
       }
-    ]
-  }
+    }
+  ]
 
   // Última columna de todas las pestañas, como "Modificar" en la pantalla de Rosa
   const columnaAtender = {
@@ -170,6 +122,8 @@ function Atencion({ ticketInicial }: Props): React.JSX.Element {
       <>
         {contextoAviso}
         <PanelTicket
+          // Al abrir otro ticket, la hoja empieza de nuevo (lo que se llenó era del anterior)
+          key={ticketAbierto.id}
           ticket={ticketAbierto}
           diasEspera={diasEspera}
           alCerrar={() => setSeleccionado(null)}
@@ -208,11 +162,11 @@ function Atencion({ ticketInicial }: Props): React.JSX.Element {
                 size="middle"
                 loading={bandeja === null && !error}
                 dataSource={lista}
-                columns={[...columnasPorPestana[p.key], columnaAtender]}
+                columns={[...columnas, columnaAtender]}
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
                 tableLayout="fixed"
                 // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
-                scroll={{ x: 1100 }}
+                scroll={{ x: 800 }}
                 locale={{ emptyText: 'No hay tickets aquí.' }}
               />
             )

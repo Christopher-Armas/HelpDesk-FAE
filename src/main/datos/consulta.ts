@@ -65,3 +65,27 @@ export async function ticketPorNumero(numero: number): Promise<TicketConsulta | 
   const { rows } = await pool.query(`${SELECCION} WHERE t.id = $1`, [numero])
   return rows.length > 0 ? aTicket(rows[0]) : null
 }
+
+// Reportes: los tickets registrados entre dos fechas (desde incluida, hasta sin incluir), de cualquier
+// estado, del más antiguo al más nuevo. Estado, categoría y técnico los filtra la pantalla. Solo lee.
+export async function ticketsEntreFechas(desde: Date, hasta: Date): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE t.creado_en >= $1 AND t.creado_en < $2 ORDER BY t.creado_en, t.id`,
+    [desde, hasta]
+  )
+  return rows.map(aTicket)
+}
+
+// Reportes: varios tickets por su número (para imprimir sus órdenes), en orden de número. Solo lee.
+export async function ticketsPorNumeros(numeros: number[]): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(`${SELECCION} WHERE t.id = ANY($1) ORDER BY t.id`, [numeros])
+  return rows.map(aTicket)
+}
+
+// Bajas: todos los tickets dados de baja (ANULADO), del más nuevo al más antiguo. Solo lee.
+export async function ticketsAnulados(): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE t.estado_id = 6 ORDER BY t.creado_en DESC, t.id DESC`
+  )
+  return rows.map(aTicket)
+}
