@@ -9,13 +9,15 @@ const NUEVO = -1
 const normalizar = (texto: string): string => texto.trim().replace(/\s+/g, ' ').toUpperCase()
 
 interface Props {
-  value: number | undefined
-  onChange: (tecnicoId: number) => void
+  value?: number
+  onChange?: (tecnicoId: number) => void
   alError: (mensaje: string) => void
+  // Por ejemplo, el ancho cuando no está dentro de un Form.Item
+  style?: React.CSSProperties
 }
 
 // Técnico: se escribe para buscar; si no existe, se agrega ahí mismo y queda para la próxima vez.
-function SelectorTecnico({ value, onChange, alError }: Props): React.JSX.Element {
+function SelectorTecnico({ value, onChange, alError, style }: Props): React.JSX.Element {
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([])
   const [busqueda, setBusqueda] = useState('')
   const [agregando, setAgregando] = useState(false)
@@ -38,7 +40,7 @@ function SelectorTecnico({ value, onChange, alError }: Props): React.JSX.Element
 
   async function elegir(id: number): Promise<void> {
     if (id !== NUEVO) {
-      onChange(id)
+      onChange?.(id)
       return
     }
     setAgregando(true)
@@ -46,7 +48,7 @@ function SelectorTecnico({ value, onChange, alError }: Props): React.JSX.Element
       const nuevoId = await window.api.agregarTecnico(nombreNuevo)
       setTecnicos(await window.api.listarTecnicos())
       setBusqueda('')
-      onChange(nuevoId)
+      onChange?.(nuevoId)
     } catch (err) {
       alError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -66,6 +68,7 @@ function SelectorTecnico({ value, onChange, alError }: Props): React.JSX.Element
       placeholder="Escriba el nombre del técnico"
       notFoundContent="Escriba al menos 3 letras para agregarlo"
       options={opciones}
+      style={style}
     />
   )
 }

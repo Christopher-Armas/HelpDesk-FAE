@@ -10,20 +10,29 @@ import {
   message,
   Modal,
   Space,
+  Table,
   Tag,
   Typography
 } from 'antd'
-import { ArrowLeftOutlined, SearchOutlined } from '@ant-design/icons'
+import type { ColumnsType } from 'antd/es/table'
+import { ArrowLeftOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { ESTADOS, type EventoHistorial, type TicketConsulta } from '../../../../shared/tipos'
-import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
+import CampoCedula from '../../components/CampoCedula'
 import SelectorTecnico from '../../components/SelectorTecnico'
+import {
+  ESTADOS,
+  type EventoHistorial,
+  type Persona,
+  type TicketConsulta
+} from '../../../../shared/tipos'
+import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 
-// Diseño de Rosa (orden de la hoja "Orden de trabajo" de TIC DIRACE), conectado a la base (014):
-// - Se va directo a la orden con su número (buscar por cédula es de Consulta).
-// - Se corrige solo el "Trabajo realizado" (la solución) de los tickets SOLUCIONADOS.
-// - Se reactivan los ARCHIVADOS y los SOLUCIONADOS, con el mismo número y un motivo.
+// Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
+// - La orden se busca por cédula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
+//   N.º, fecha y estado, y se elige uno con "Modificar".
+// - En la orden (Christopher, migración 014): se corrige el "Trabajo realizado" (la solución) de los
+//   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo número y un motivo.
 
 // Lo que aún no tiene dato se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
@@ -32,11 +41,15 @@ function Modificacion(): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
   const [aviso, contextoAviso] = message.useMessage()
   const sesion = useSesion()
-  const [numero, setNumero] = useState('')
-  // Número buscado que no existe ('' = sin aviso)
-  const [noEncontrado, setNoEncontrado] = useState('')
   const [error, setError] = useState('')
-  const [buscando, setBuscando] = useState(false)
+
+  // Búsqueda por cédula (Rosa)
+  const [persona, setPersona] = useState<Persona | null>(null)
+  const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
+    null
+  )
+
+  // Orden abierta, con su historial (solo para las fechas de inicio y culminación)
   const [orden, setOrden] = useState<TicketConsulta | null>(null)
   const [eventos, setEventos] = useState<EventoHistorial[]>([])
   const [trabajo, setTrabajo] = useState('')
@@ -49,34 +62,45 @@ function Modificacion(): React.JSX.Element {
   const [modelo, setModelo] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  // Trae la orden de la base (y su historial, solo para las fechas de inicio y culminación)
-  const cargar = useCallback(async (id: number): Promise<TicketConsulta | null> => {
+  // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
+  const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
+  const cedula = persona?.cedula ?? null
+
+  // Tickets de la persona. Se repite cuando cualquier PC registra o cambia un ticket.
+  useEffect(() => {
+    if (!cedula) return
+    let vigente = true
+    const cargarLista = (): void => {
+      window.api
+        .ticketsDePersona(cedula)
+        .then((tickets) => {
+          if (!vigente) return
+          setBusqueda({ cedula, tickets })
+          setError('')
+        })
+        .catch((err) => vigente && setError(`No se pudo buscar: ${limpiarError(err)}`))
+    }
+    cargarLista()
+    const dejarDeEscuchar = window.api.alCambiarTickets(cargarLista)
+    return () => {
+      vigente = false
+      dejarDeEscuchar()
+    }
+  }, [cedula])
+
+  const tickets = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
+  const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
+
+  // Trae la orden de la base (y su historial)
+  const cargar = useCallback(async (id: number): Promise<void> => {
     const encontrada = await window.api.obtenerOrden(id)
     setOrden(encontrada)
     setTrabajo(encontrada?.solucion ?? '')
     setEventos(encontrada ? await window.api.historialTicket(id) : [])
-    return encontrada
   }, [])
 
-  async function buscar(): Promise<void> {
-    if (!numero) return
-    setBuscando(true)
-    setError('')
-    try {
-      const encontrada = await cargar(Number(numero))
-      // Se muestra con 3 cifras: "7" es la orden 007
-      setNoEncontrado(encontrada ? '' : numero.padStart(3, '0'))
-    } catch (err) {
-      setError(`No se pudo buscar la orden: ${limpiarError(err)}`)
-    } finally {
-      setBuscando(false)
-    }
-  }
-
-  function volver(): void {
-    setOrden(null)
-    setNumero('')
-    setError('')
+  function abrirOrden(id: number): void {
+    cargar(id).catch((err) => setError(`No se pudo abrir la orden: ${limpiarError(err)}`))
   }
 
   // Si otra PC cambia la orden abierta, se vuelve a traer
@@ -88,290 +112,323 @@ function Modificacion(): React.JSX.Element {
     })
   }, [orden, cargar])
 
-  // Paso 1: escribir el número de la orden que se quiere modificar
-  if (!orden) {
-    return (
-      <Card title="Modificación de órdenes de trabajo">
-        <Space.Compact>
-          <Input
-            value={numero}
-            onChange={(e) => {
-              setNumero(e.target.value.replace(/\D/g, ''))
-              setNoEncontrado('')
-            }}
-            onPressEnter={buscar}
-            placeholder="N.º de orden de trabajo"
-            inputMode="numeric"
-            autoFocus
-            style={{ width: 220 }}
-          />
-          <Button type="primary" icon={<SearchOutlined />} loading={buscando} onClick={buscar}>
-            Buscar
-          </Button>
-        </Space.Compact>
+  // Vuelve a la búsqueda: sigue la misma persona con su lista
+  function volver(): void {
+    setOrden(null)
+  }
 
-        {noEncontrado && (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginTop: 16, maxWidth: 460 }}
-            title={`No existe la orden de trabajo N.º ${noEncontrado}.`}
-          />
-        )}
-        {error && <Alert type="error" showIcon style={{ marginTop: 16 }} title={error} />}
-      </Card>
+  const columnas: ColumnsType<TicketConsulta> = [
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 60,
+      render: (id: number) => <b>{numeroTicket(id)}</b>
+    },
+    {
+      title: 'Fecha',
+      dataIndex: 'creadoEn',
+      width: 140,
+      render: (f: string) => fechaHora(f)
+    },
+    // La lista solo muestra N.º, fecha y estado (pedido de Rosa): lo demás se ve al entrar a la
+    // orden con "Modificar"
+    {
+      title: 'Estado',
+      dataIndex: 'estado',
+      render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
+    },
+    {
+      title: '',
+      key: 'accion',
+      width: 90,
+      render: (_: unknown, t: TicketConsulta) => (
+        <Button type="link" onClick={() => abrirOrden(t.id)}>
+          Modificar
+        </Button>
+      )
+    }
+  ]
+
+  // La orden de trabajo abierta, con lo que se puede corregir y reactivar
+  function vistaOrden(o: TicketConsulta): React.JSX.Element {
+    const n = numeroTicket(o.id)
+    const solucionado = o.estadoId === ESTADOS.SOLUCIONADO
+    const sePuedeReactivar = solucionado || o.estadoId === ESTADOS.ARCHIVADO
+    // El equipo ya salió de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
+    const equipoAfuera = !!o.equipoRecibidoEn && !!o.equipoDevueltoEn
+    const sinTecnico = o.tecnicoId === null
+    const trabajoCambio = trabajo.trim() !== (o.solucion ?? '').trim()
+    // Inicio: la primera vez que el técnico lo tomó; culminación: la última vez que se cerró
+    const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
+    const culminacion =
+      solucionado || o.estadoId === ESTADOS.ANULADO
+        ? [...eventos].reverse().find((e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO')
+            ?.fecha
+        : undefined
+
+    function guardarTrabajo(): void {
+      modal.confirm({
+        title: `¿Corregir el trabajo realizado de la orden N.º ${n}?`,
+        width: 560,
+        content: (
+          <>
+            <p>
+              <b>Antes:</b> {o.solucion}
+            </p>
+            <p>
+              <b>Después:</b> {trabajo.trim()}
+            </p>
+            <Typography.Text type="secondary">
+              La corrección queda en el historial con el texto anterior y el nuevo.
+            </Typography.Text>
+          </>
+        ),
+        okText: 'Sí, guardar',
+        cancelText: 'Revisar',
+        onOk: async () => {
+          setGuardando(true)
+          try {
+            await window.api.corregirTrabajo(o.id, trabajo)
+            aviso.success('Trabajo realizado corregido')
+          } catch (err) {
+            aviso.error(limpiarError(err))
+          } finally {
+            setGuardando(false)
+            await cargar(o.id).catch(() => {})
+          }
+        }
+      })
+    }
+
+    function abrirReactivar(): void {
+      setMotivo('')
+      // Si el ticket no tiene técnico, se propone el que entró a la app (se puede cambiar)
+      setTecnicoId(sesion?.rol === 'tecnico' ? sesion.id : undefined)
+      // Casi siempre lo trae el mismo solicitante y es el mismo equipo
+      setEntregadoPor(o.solicitante)
+      setModelo(o.equipoModelo ?? '')
+      setReactivando(true)
+    }
+
+    async function reactivar(): Promise<void> {
+      setEnviando(true)
+      try {
+        await window.api.reactivarTicket(o.id, {
+          motivo,
+          tecnicoId: sinTecnico ? (tecnicoId ?? null) : null,
+          entregadoPor: equipoAfuera ? entregadoPor : null,
+          modelo: equipoAfuera ? modelo : null
+        })
+        aviso.success(`Orden N.º ${n} reactivada: ahora está EN PROCESO en Atención`)
+        setReactivando(false)
+      } catch (err) {
+        aviso.error(limpiarError(err))
+      } finally {
+        setEnviando(false)
+        await cargar(o.id).catch(() => {})
+      }
+    }
+
+    return (
+      <>
+        <Card
+          title={`Orden de trabajo N.º ${n} - Año ${dayjs(o.creadoEn).year()}`}
+          extra={
+            <Button icon={<ArrowLeftOutlined />} onClick={volver}>
+              Buscar otra orden
+            </Button>
+          }
+          style={{ maxWidth: 760, margin: '0 auto' }}
+        >
+          <Descriptions
+            title="Identificación del usuario solicitante"
+            bordered
+            size="small"
+            column={{ xs: 1, sm: 2 }}
+            extra={<Tag color={colorEstado(o.estado)}>{o.estado}</Tag>}
+          >
+            <Descriptions.Item label="Usuario" span={2}>
+              {o.solicitante}
+            </Descriptions.Item>
+            <Descriptions.Item label="Cédula" span={2}>
+              {o.cedula}
+            </Descriptions.Item>
+            <Descriptions.Item label="Dirección / Dpto.">{o.reparto}</Descriptions.Item>
+            <Descriptions.Item label="Teléfono">{o.telefono}</Descriptions.Item>
+            <Descriptions.Item label="Fecha">{dayjs(o.creadoEn).format('DD/MM/YYYY')}</Descriptions.Item>
+            <Descriptions.Item label="Hora">{dayjs(o.creadoEn).format('HH:mm')}</Descriptions.Item>
+            <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
+              {o.descripcion}
+            </Descriptions.Item>
+          </Descriptions>
+
+          <Descriptions
+            title="Mantenimiento TIC DIRACE"
+            bordered
+            size="small"
+            column={{ xs: 1, sm: 2 }}
+            style={{ marginTop: 24 }}
+          >
+            <Descriptions.Item label="Técnico designado" span={2}>
+              {oGuion(o.tecnico)}
+            </Descriptions.Item>
+            <Descriptions.Item label="Fecha de inicio">
+              {inicio ? fechaHora(inicio) : '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="Fecha de culminación">
+              {culminacion ? fechaHora(culminacion) : '-'}
+            </Descriptions.Item>
+          </Descriptions>
+
+          {/* Trabajo realizado: se corrige solo en los solucionados */}
+          {solucionado ? (
+            <>
+              <Form layout="vertical" style={{ marginTop: 24 }}>
+                <Form.Item label="Trabajo realizado" required>
+                  <Input.TextArea
+                    value={trabajo}
+                    onChange={(e) => setTrabajo(e.target.value)}
+                    autoSize={{ minRows: 3 }}
+                    placeholder="Ej.: se cambió el tóner y se imprimió una página de prueba"
+                  />
+                </Form.Item>
+              </Form>
+              <Space>
+                <Button
+                  type="primary"
+                  disabled={!trabajoCambio || !trabajo.trim()}
+                  loading={guardando}
+                  onClick={guardarTrabajo}
+                >
+                  Guardar cambios
+                </Button>
+                <Button disabled={!trabajoCambio} onClick={() => setTrabajo(o.solucion ?? '')}>
+                  Cancelar
+                </Button>
+              </Space>
+            </>
+          ) : (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginTop: 24 }}
+              title="El trabajo realizado se escribe al solucionar el ticket en Atención de incidencias. Aquí solo se corrige el de los tickets solucionados."
+            />
+          )}
+
+          {sePuedeReactivar && (
+            <>
+              <Divider titlePlacement="start">Reactivar</Divider>
+              <Typography.Paragraph type="secondary">
+                {solucionado
+                  ? 'Si el problema volvió a aparecer, el ticket vuelve a EN PROCESO con el mismo número.'
+                  : 'El ticket archivado vuelve a EN PROCESO con el mismo número.'}
+              </Typography.Paragraph>
+              <Button onClick={abrirReactivar}>Reactivar orden</Button>
+            </>
+          )}
+        </Card>
+
+        <Modal
+          open={reactivando}
+          title={`Reactivar la orden N.º ${n}`}
+          okText="Reactivar"
+          cancelText="Volver"
+          okButtonProps={{
+            disabled:
+              !motivo.trim() ||
+              (sinTecnico && !tecnicoId) ||
+              (equipoAfuera && (!entregadoPor.trim() || !modelo.trim())),
+            loading: enviando
+          }}
+          onCancel={() => setReactivando(false)}
+          onOk={reactivar}
+        >
+          <Form layout="vertical">
+            <Form.Item label="¿Por qué se reactiva?" required>
+              <Input.TextArea
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                autoSize={{ minRows: 2 }}
+                placeholder={
+                  solucionado ? 'Ej.: la impresora volvió a fallar' : 'Ej.: llegó el repuesto'
+                }
+              />
+            </Form.Item>
+            {sinTecnico && (
+              <Form.Item label="Técnico que lo atiende" required>
+                <SelectorTecnico
+                  value={tecnicoId}
+                  onChange={setTecnicoId}
+                  alError={(m) => aviso.error(limpiarError(m))}
+                />
+              </Form.Item>
+            )}
+            {/* El equipo ya salió de TICs: la persona lo trae de nuevo, como en Altas */}
+            {equipoAfuera && (
+              <>
+                <Form.Item
+                  label="¿Quién trae el equipo?"
+                  required
+                  extra="El equipo ya se había entregado. Si lo trae otra persona, escriba su grado y nombre."
+                >
+                  <Input
+                    value={entregadoPor}
+                    onChange={(e) => setEntregadoPor(e.target.value)}
+                    maxLength={150}
+                  />
+                </Form.Item>
+                <Form.Item label="Modelo del equipo" required>
+                  <Input value={modelo} onChange={(e) => setModelo(e.target.value)} maxLength={120} />
+                </Form.Item>
+              </>
+            )}
+            <Typography.Text type="secondary">
+              {o.equipoRecibidoEn
+                ? 'El equipo queda en TICs y el plazo de 7 días empieza de nuevo desde ahora.'
+                : 'No se dejó equipo en TICs: el ticket no tiene plazo.'}
+            </Typography.Text>
+          </Form>
+        </Modal>
+      </>
     )
   }
 
-  // Paso 2: la orden de trabajo buscada
-  const n = numeroTicket(orden.id)
-  const solucionado = orden.estadoId === ESTADOS.SOLUCIONADO
-  const sePuedeReactivar = solucionado || orden.estadoId === ESTADOS.ARCHIVADO
-  // El equipo ya salió de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
-  const equipoAfuera = !!orden.equipoRecibidoEn && !!orden.equipoDevueltoEn
-  const sinTecnico = orden.tecnicoId === null
-  const trabajoCambio = trabajo.trim() !== (orden.solucion ?? '').trim()
-  // Inicio: la primera vez que el técnico lo tomó; culminación: la última vez que se solucionó
-  const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
-  const culminacion = solucionado
-    ? [...eventos].reverse().find((e) => e.estado === 'SOLUCIONADO')?.fecha
-    : undefined
-
-  function guardarTrabajo(): void {
-    if (!orden) return
-    const id = orden.id
-    modal.confirm({
-      title: `¿Corregir el trabajo realizado de la orden N.º ${n}?`,
-      width: 560,
-      content: (
-        <>
-          <p>
-            <b>Antes:</b> {orden.solucion}
-          </p>
-          <p>
-            <b>Después:</b> {trabajo.trim()}
-          </p>
-          <Typography.Text type="secondary">
-            La corrección queda en el historial con el texto anterior y el nuevo.
-          </Typography.Text>
-        </>
-      ),
-      okText: 'Sí, guardar',
-      cancelText: 'Revisar',
-      onOk: async () => {
-        setGuardando(true)
-        try {
-          await window.api.corregirTrabajo(id, trabajo)
-          aviso.success('Trabajo realizado corregido')
-        } catch (err) {
-          aviso.error(limpiarError(err))
-        } finally {
-          setGuardando(false)
-          await cargar(id).catch(() => {})
-        }
-      }
-    })
-  }
-
-  function abrirReactivar(): void {
-    if (!orden) return
-    setMotivo('')
-    // Si el ticket no tiene técnico, se propone el que entró a la app (se puede cambiar)
-    setTecnicoId(sesion?.rol === 'tecnico' ? sesion.id : undefined)
-    // Casi siempre lo trae el mismo solicitante y es el mismo equipo
-    setEntregadoPor(orden.solicitante)
-    setModelo(orden.equipoModelo ?? '')
-    setReactivando(true)
-  }
-
-  async function reactivar(): Promise<void> {
-    if (!orden) return
-    const id = orden.id
-    setEnviando(true)
-    try {
-      await window.api.reactivarTicket(id, {
-        motivo,
-        tecnicoId: sinTecnico ? (tecnicoId ?? null) : null,
-        entregadoPor: equipoAfuera ? entregadoPor : null,
-        modelo: equipoAfuera ? modelo : null
-      })
-      aviso.success(`Orden N.º ${n} reactivada: ahora está EN PROCESO en Atención`)
-      setReactivando(false)
-    } catch (err) {
-      aviso.error(limpiarError(err))
-    } finally {
-      setEnviando(false)
-      await cargar(id).catch(() => {})
-    }
-  }
-
+  // Paso 1: buscar por cédula la orden que se quiere modificar.
+  // Mientras se ve la orden, la búsqueda solo se oculta: al volver sigue la misma cédula.
   return (
     <>
       {contextoModal}
       {contextoAviso}
+      {orden && vistaOrden(orden)}
       <Card
-        title={`Orden de trabajo N.º ${n} - Año ${dayjs(orden.creadoEn).year()}`}
-        extra={
-          <Button icon={<ArrowLeftOutlined />} onClick={volver}>
-            Buscar otra orden
-          </Button>
-        }
-        style={{ maxWidth: 760, margin: '0 auto' }}
+        title="Modificación de órdenes de trabajo"
+        style={{ display: orden ? 'none' : undefined }}
       >
-        <Descriptions
-          title="Identificación del usuario solicitante"
-          bordered
-          size="small"
-          column={{ xs: 1, sm: 2 }}
-          extra={<Tag color={colorEstado(orden.estado)}>{orden.estado}</Tag>}
-        >
-          <Descriptions.Item label="Usuario" span={2}>
-            {orden.solicitante}
-          </Descriptions.Item>
-          <Descriptions.Item label="Cédula" span={2}>
-            {orden.cedula}
-          </Descriptions.Item>
-          <Descriptions.Item label="Dirección / Dpto.">{orden.reparto}</Descriptions.Item>
-          <Descriptions.Item label="Teléfono">{orden.telefono}</Descriptions.Item>
-          <Descriptions.Item label="Fecha">
-            {dayjs(orden.creadoEn).format('DD/MM/YYYY')}
-          </Descriptions.Item>
-          <Descriptions.Item label="Hora">
-            {dayjs(orden.creadoEn).format('HH:mm')}
-          </Descriptions.Item>
-          <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
-            {orden.descripcion}
-          </Descriptions.Item>
-        </Descriptions>
+        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        <Descriptions
-          title="Mantenimiento TIC DIRACE"
-          bordered
-          size="small"
-          column={{ xs: 1, sm: 2 }}
-          style={{ marginTop: 24 }}
-        >
-          <Descriptions.Item label="Técnico designado" span={2}>
-            {oGuion(orden.tecnico)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Fecha de inicio">
-            {inicio ? fechaHora(inicio) : '-'}
-          </Descriptions.Item>
-          <Descriptions.Item label="Fecha de culminación">
-            {culminacion ? fechaHora(culminacion) : '-'}
-          </Descriptions.Item>
-        </Descriptions>
+        {/* Por cédula: los tickets de esa persona, para elegir cuál modificar */}
+        <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+          <Form.Item label="Cédula del solicitante">
+            <CampoCedula onPersona={alPersona} />
+          </Form.Item>
+        </Form>
 
-        {/* Trabajo realizado: se corrige solo en los solucionados */}
-        {solucionado ? (
-          <>
-            <Form layout="vertical" style={{ marginTop: 24 }}>
-              <Form.Item label="Trabajo realizado" required>
-                <Input.TextArea
-                  value={trabajo}
-                  onChange={(e) => setTrabajo(e.target.value)}
-                  autoSize={{ minRows: 3 }}
-                  placeholder="Ej.: se cambió el tóner y se imprimió una página de prueba"
-                />
-              </Form.Item>
-            </Form>
-            <Space>
-              <Button
-                type="primary"
-                disabled={!trabajoCambio || !trabajo.trim()}
-                loading={guardando}
-                onClick={guardarTrabajo}
-              >
-                Guardar cambios
-              </Button>
-              <Button disabled={!trabajoCambio} onClick={() => setTrabajo(orden.solucion ?? '')}>
-                Cancelar
-              </Button>
-            </Space>
-          </>
-        ) : (
-          <Alert
-            type="info"
-            showIcon
-            style={{ marginTop: 24 }}
-            title="El trabajo realizado se escribe al solucionar el ticket en Atención de incidencias. Aquí solo se corrige el de los tickets solucionados."
+        {persona && (
+          <Table
+            rowKey="id"
+            size="middle"
+            loading={cargando}
+            dataSource={tickets}
+            columns={columnas}
+            pagination={{ pageSize: 15, hideOnSinglePage: true }}
+            tableLayout="fixed"
+            // Solo tres columnas: la tabla va centrada y no tan ancha
+            style={{ maxWidth: 640, margin: '0 auto' }}
+            locale={{ emptyText: 'Esta persona no tiene tickets.' }}
           />
         )}
-
-        {sePuedeReactivar && (
-          <>
-            <Divider titlePlacement="start">Reactivar</Divider>
-            <Typography.Paragraph type="secondary">
-              {solucionado
-                ? 'Si el problema volvió a aparecer, el ticket vuelve a EN PROCESO con el mismo número.'
-                : 'El ticket archivado vuelve a EN PROCESO con el mismo número.'}
-            </Typography.Paragraph>
-            <Button onClick={abrirReactivar}>Reactivar orden</Button>
-          </>
-        )}
       </Card>
-
-      <Modal
-        open={reactivando}
-        title={`Reactivar la orden N.º ${n}`}
-        okText="Reactivar"
-        cancelText="Volver"
-        okButtonProps={{
-          disabled:
-            !motivo.trim() ||
-            (sinTecnico && !tecnicoId) ||
-            (equipoAfuera && (!entregadoPor.trim() || !modelo.trim())),
-          loading: enviando
-        }}
-        onCancel={() => setReactivando(false)}
-        onOk={reactivar}
-      >
-        <Form layout="vertical">
-          <Form.Item label="¿Por qué se reactiva?" required>
-            <Input.TextArea
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              autoSize={{ minRows: 2 }}
-              placeholder={
-                solucionado ? 'Ej.: la impresora volvió a fallar' : 'Ej.: llegó el repuesto'
-              }
-            />
-          </Form.Item>
-          {sinTecnico && (
-            <Form.Item label="Técnico que lo atiende" required>
-              <SelectorTecnico
-                value={tecnicoId}
-                onChange={setTecnicoId}
-                alError={(m) => aviso.error(limpiarError(m))}
-              />
-            </Form.Item>
-          )}
-          {/* El equipo ya salió de TICs: la persona lo trae de nuevo, como en Altas */}
-          {equipoAfuera && (
-            <>
-              <Form.Item
-                label="¿Quién trae el equipo?"
-                required
-                extra="El equipo ya se había entregado. Si lo trae otra persona, escriba su grado y nombre."
-              >
-                <Input
-                  value={entregadoPor}
-                  onChange={(e) => setEntregadoPor(e.target.value)}
-                  maxLength={150}
-                />
-              </Form.Item>
-              <Form.Item label="Modelo del equipo" required>
-                <Input value={modelo} onChange={(e) => setModelo(e.target.value)} maxLength={120} />
-              </Form.Item>
-            </>
-          )}
-          <Typography.Text type="secondary">
-            {orden.equipoRecibidoEn
-              ? 'El equipo queda en TICs y el plazo de 7 días empieza de nuevo desde ahora.'
-              : 'No se dejó equipo en TICs: el ticket no tiene plazo.'}
-          </Typography.Text>
-        </Form>
-      </Modal>
     </>
   )
 }

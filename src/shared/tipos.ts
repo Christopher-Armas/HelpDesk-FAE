@@ -186,3 +186,18 @@ export interface DatosSolucion {
   // Quién se lleva el equipo, si está en TICs (migración 013). null si no hay equipo.
   retiradoPor: string | null
 }
+
+// Reportes: los tickets que se ven en la tabla y una línea con los filtros usados, para el archivo
+export interface DatosReporte {
+  filtros: string
+  tickets: TicketConsulta[]
+}
+
+// Logos del encabezado de la orden de trabajo, como direcciones data: ('' si no hay)
+export interface LogosOrden {
+  escudo: string
+  fae: string
+}
+
+// Cuántas órdenes de trabajo se imprimen a la vez como máximo (un PDF de una hoja por ticket)
+export const MAX_ORDENES = 1000

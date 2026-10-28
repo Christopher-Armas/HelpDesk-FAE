@@ -7,7 +7,7 @@ export interface Imagen {
 }
 
 // Imágenes que la app puede pedir (migración 007). Otra clave no se busca.
-export const CLAVES_IMAGEN = ['sello_fae', 'icono_app'] as const
+export const CLAVES_IMAGEN = ['sello_fae', 'icono_app', 'escudo_ecuador', 'logo_fae'] as const
 export type ClaveImagen = (typeof CLAVES_IMAGEN)[number]
 
 // Lee una imagen de la base. Vuelve a calcular la huella SHA-256 y, si no coincide con la guardada,

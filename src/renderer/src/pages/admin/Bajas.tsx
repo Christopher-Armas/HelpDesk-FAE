@@ -1,13 +1,380 @@
-import { Typography } from 'antd'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Card,
+  Form,
+  Input,
+  Modal,
+  Segmented,
+  Space,
+  Table,
+  Tag,
+  message
+} from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import { DeleteOutlined, SearchOutlined } from '@ant-design/icons'
+import CampoCedula from '../../components/CampoCedula'
+import OrdenConsulta from '../../components/OrdenConsulta'
+import { ESTADOS } from '../../../../shared/tipos'
+import type { Persona, TicketConsulta } from '../../../../shared/tipos'
+import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 
-// Semana 4: anular un ticket con motivo (estado ANULADO; nunca se borra de la base)
+// Bajas: aquí van los tickets eliminados (pedido de Rosa, 2026-10-27).
+// Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
+// Solo se da de baja un ticket PENDIENTE o EN PROCESO (la base no deja desde otro estado).
+// El ticket se busca igual que en Modificación: por N.º o por cédula.
+// Abajo, la lista de todos los tickets dados de baja.
+
+type Modo = 'numero' | 'cedula'
+
+const sePuedeDarDeBaja = (t: TicketConsulta): boolean =>
+  t.estadoId === ESTADOS.PENDIENTE || t.estadoId === ESTADOS.EN_PROCESO
+
 function Bajas(): React.JSX.Element {
+  const [modal, contextoModal] = Modal.useModal()
+  const [aviso, contextoAviso] = message.useMessage()
+  const [modo, setModo] = useState<Modo>('numero')
+  const [error, setError] = useState('')
+  const [seleccionado, setSeleccionado] = useState<TicketConsulta | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  // Por N.º de ticket
+  const [numero, setNumero] = useState('')
+  const [buscando, setBuscando] = useState(false)
+  // Número buscado que no existe ('' = sin aviso)
+  const [noEncontrado, setNoEncontrado] = useState('')
+
+  // Por cédula
+  const [persona, setPersona] = useState<Persona | null>(null)
+  const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
+    null
+  )
+
+  // Tickets dados de baja (null = cargando)
+  const [anulados, setAnulados] = useState<TicketConsulta[] | null>(null)
+
+  async function buscar(): Promise<void> {
+    if (!numero) return
+    setBuscando(true)
+    try {
+      // "7" o "007" abren el ticket 007
+      const ticket = await window.api.ticketPorNumero(Number(numero))
+      abrir(ticket)
+      setNoEncontrado(ticket ? '' : numeroTicket(Number(numero)))
+      setError('')
+    } catch (err) {
+      setError(`No se pudo buscar: ${limpiarError(err)}`)
+    } finally {
+      setBuscando(false)
+    }
+  }
+
+  function abrir(ticket: TicketConsulta | null): void {
+    setSeleccionado(ticket)
+    setMotivo('')
+  }
+
+  // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
+  const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
+  const cedula = persona?.cedula ?? null
+
+  // Tickets de la persona. Se repite cuando cualquier PC registra o cambia un ticket.
+  useEffect(() => {
+    if (!cedula) return
+    let vigente = true
+    const cargar = (): void => {
+      window.api
+        .ticketsDePersona(cedula)
+        .then((tickets) => {
+          if (!vigente) return
+          setBusqueda({ cedula, tickets })
+          setError('')
+        })
+        .catch((err) => vigente && setError(`No se pudo buscar: ${limpiarError(err)}`))
+    }
+    cargar()
+    const dejarDeEscuchar = window.api.alCambiarTickets(cargar)
+    return () => {
+      vigente = false
+      dejarDeEscuchar()
+    }
+  }, [cedula])
+
+  const tickets = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
+  const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
+
+  // Lista de los dados de baja. Se repite cuando cualquier PC registra o cambia un ticket.
+  useEffect(() => {
+    let vigente = true
+    const cargar = (): void => {
+      window.api
+        .ticketsAnulados()
+        .then((lista) => vigente && setAnulados(lista))
+        .catch((err) => {
+          if (!vigente) return
+          setAnulados([])
+          setError(`No se pudo cargar la lista de bajas: ${limpiarError(err)}`)
+        })
+    }
+    cargar()
+    const dejarDeEscuchar = window.api.alCambiarTickets(cargar)
+    return () => {
+      vigente = false
+      dejarDeEscuchar()
+    }
+  }, [])
+
+  // Vuelve a la búsqueda: por cédula sigue la misma lista; por número se escribe otro
+  function volver(): void {
+    abrir(null)
+    if (modo === 'numero') setNumero('')
+  }
+
+  // Confirmación antes de dar de baja: no se puede deshacer
+  function confirmarBaja(ticket: TicketConsulta): void {
+    const texto = motivo.trim()
+    if (!texto) return
+    modal.confirm({
+      title: `¿Dar de baja el ticket N.º ${numeroTicket(ticket.id)}?`,
+      content: `Quedará como ANULADO con el motivo "${texto}". No se puede deshacer.`,
+      okText: 'Sí, dar de baja',
+      okButtonProps: { danger: true },
+      cancelText: 'No',
+      onOk: () => darDeBaja(ticket, texto)
+    })
+  }
+
+  async function darDeBaja(ticket: TicketConsulta, texto: string): Promise<void> {
+    setEnviando(true)
+    try {
+      await window.api.anularTicket(ticket.id, texto)
+      aviso.success(`El ticket N.º ${numeroTicket(ticket.id)} se dio de baja.`)
+      // Se vuelve a leer para mostrarlo ya como ANULADO
+      abrir(await window.api.ticketPorNumero(ticket.id))
+    } catch (err) {
+      aviso.error(limpiarError(err))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const columnas: ColumnsType<TicketConsulta> = [
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 60,
+      render: (id: number) => <b>{numeroTicket(id)}</b>
+    },
+    {
+      title: 'Fecha',
+      dataIndex: 'creadoEn',
+      width: 140,
+      render: (f: string) => fechaHora(f)
+    },
+    { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
+    {
+      title: 'Estado',
+      dataIndex: 'estado',
+      width: 130,
+      render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
+    },
+    {
+      title: '',
+      key: 'accion',
+      width: 110,
+      render: (_: unknown, t: TicketConsulta) => (
+        <Button type="link" onClick={() => abrir(t)}>
+          {sePuedeDarDeBaja(t) ? 'Dar de baja' : 'Ver'}
+        </Button>
+      )
+    }
+  ]
+
+  const columnasAnulados: ColumnsType<TicketConsulta> = [
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 60,
+      render: (id: number) => <b>{numeroTicket(id)}</b>
+    },
+    {
+      title: 'Fecha',
+      dataIndex: 'creadoEn',
+      width: 140,
+      render: (f: string) => fechaHora(f)
+    },
+    { title: 'Usuario', dataIndex: 'solicitante', width: 220, ellipsis: true },
+    { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
+    { title: 'Motivo de la baja', dataIndex: 'motivoAnulacion', ellipsis: true },
+    {
+      title: '',
+      key: 'accion',
+      width: 70,
+      render: (_: unknown, t: TicketConsulta) => (
+        <Button type="link" onClick={() => abrir(t)}>
+          Ver
+        </Button>
+      )
+    }
+  ]
+
+  // Debajo de la orden: el motivo y "Dar de baja", o por qué no se puede
+  function formularioBaja(ticket: TicketConsulta): React.JSX.Element {
+    if (ticket.estadoId === ESTADOS.ANULADO) {
+      return (
+        <Alert
+          type="info"
+          showIcon
+          title="Este ticket ya está dado de baja."
+          style={{ marginTop: 24 }}
+        />
+      )
+    }
+    if (!sePuedeDarDeBaja(ticket)) {
+      return (
+        <Alert
+          type="warning"
+          showIcon
+          title={`No se puede dar de baja: el ticket está ${ticket.estado}.`}
+          description="Solo se dan de baja los tickets PENDIENTE o EN PROCESO."
+          style={{ marginTop: 24 }}
+        />
+      )
+    }
+    return (
+      <Form layout="vertical" style={{ marginTop: 24 }}>
+        <Form.Item label="Motivo de la baja" required>
+          <Input.TextArea
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            autoSize={{ minRows: 3 }}
+            placeholder="Ej.: ticket duplicado del N.º 006"
+          />
+        </Form.Item>
+        <Space>
+          <Button
+            type="primary"
+            danger
+            icon={<DeleteOutlined />}
+            disabled={!motivo.trim()}
+            loading={enviando}
+            onClick={() => confirmarBaja(ticket)}
+          >
+            Dar de baja
+          </Button>
+          <Button onClick={volver}>Cancelar</Button>
+        </Space>
+      </Form>
+    )
+  }
+
+  // Mientras se ve un ticket, la búsqueda y la lista solo se ocultan: al volver sigue la misma cédula
   return (
     <>
-      <Typography.Title level={3}>Baja de tickets</Typography.Title>
-      <Typography.Paragraph type="secondary">
-        Aquí se anulará un ticket indicando el motivo. El ticket no se borra: queda como ANULADO.
-      </Typography.Paragraph>
+      {contextoModal}
+      {contextoAviso}
+      {seleccionado && (
+        <OrdenConsulta ticket={seleccionado} alCerrar={volver} textoVolver="Buscar otro ticket">
+          {formularioBaja(seleccionado)}
+        </OrdenConsulta>
+      )}
+
+      <div style={{ display: seleccionado ? 'none' : undefined }}>
+        <Card title="Baja de tickets">
+          <div style={{ textAlign: 'center', marginBottom: 24 }}>
+            <Segmented<Modo>
+              value={modo}
+              onChange={setModo}
+              options={[
+                { value: 'numero', label: 'Por N.º de ticket' },
+                { value: 'cedula', label: 'Por cédula' }
+              ]}
+            />
+          </div>
+
+          {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+
+          {/* Por N.º de ticket: se va directo al ticket */}
+          <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
+            <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+              <Form.Item label="N.º de ticket">
+                <Space.Compact style={{ width: '100%' }}>
+                  <Input
+                    size="large"
+                    value={numero}
+                    onChange={(e) => {
+                      setNumero(e.target.value.replace(/\D/g, ''))
+                      setNoEncontrado('')
+                    }}
+                    onPressEnter={buscar}
+                    placeholder="Ej.: 7"
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoFocus
+                  />
+                  <Button
+                    size="large"
+                    type="primary"
+                    icon={<SearchOutlined />}
+                    loading={buscando}
+                    disabled={!numero}
+                    onClick={buscar}
+                  >
+                    Buscar
+                  </Button>
+                </Space.Compact>
+              </Form.Item>
+            </Form>
+            {noEncontrado && (
+              <Alert
+                type="warning"
+                showIcon
+                title={`No existe el ticket N.º ${noEncontrado}.`}
+                style={{ maxWidth: 420, margin: '0 auto' }}
+              />
+            )}
+          </div>
+
+          {/* Por cédula: los tickets de esa persona, para elegir cuál dar de baja */}
+          <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
+            <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+              <Form.Item label="Cédula del solicitante">
+                <CampoCedula onPersona={alPersona} />
+              </Form.Item>
+            </Form>
+
+            {persona && (
+              <Table
+                rowKey="id"
+                size="middle"
+                loading={cargando}
+                dataSource={tickets}
+                columns={columnas}
+                pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                tableLayout="fixed"
+                scroll={{ x: 700 }}
+                locale={{ emptyText: 'Esta persona no tiene tickets.' }}
+              />
+            )}
+          </div>
+        </Card>
+
+        <Card title="Tickets dados de baja" style={{ marginTop: 24 }}>
+          <Table
+            rowKey="id"
+            size="middle"
+            loading={anulados === null}
+            dataSource={anulados ?? []}
+            columns={columnasAnulados}
+            pagination={{ pageSize: 15, hideOnSinglePage: true }}
+            tableLayout="fixed"
+            scroll={{ x: 900 }}
+            locale={{ emptyText: 'Todavía no hay tickets dados de baja.' }}
+          />
+        </Card>
+      </div>
     </>
   )
 }

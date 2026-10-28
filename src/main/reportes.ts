@@ -1,0 +1,201 @@
+import { BrowserWindow, dialog } from 'electron'
+import { randomUUID } from 'crypto'
+import { rm, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import ExcelJS from 'exceljs'
+import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
+import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
+import { logosOrden } from './logos'
+import type { DatosReporte, TicketConsulta } from '../shared/tipos'
+
+// Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
+// Cada uno pregunta dónde guardar; devuelve la ruta, o null si se canceló.
+
+const dos = (x: number): string => String(x).padStart(2, '0')
+const n = (id: number): string => String(id).padStart(3, '0')
+const fecha = (d: Date): string =>
+  `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`
+const oGuion = (texto: string | null): string => texto || '-'
+
+// Columnas comunes del Excel y del PDF
+const COLUMNAS: { titulo: string; ancho: number; valor: (t: TicketConsulta) => string }[] = [
+  { titulo: 'N.º', ancho: 7, valor: (t) => n(t.id) },
+  { titulo: 'Fecha', ancho: 17, valor: (t) => fecha(new Date(t.creadoEn)) },
+  { titulo: 'Usuario', ancho: 32, valor: (t) => t.solicitante },
+  { titulo: 'Reparto', ancho: 24, valor: (t) => t.reparto },
+  { titulo: 'Requerimiento', ancho: 45, valor: (t) => t.descripcion },
+  { titulo: 'Categoría', ancho: 15, valor: (t) => oGuion(t.categoria) },
+  { titulo: 'Técnico', ancho: 24, valor: (t) => oGuion(t.tecnico) },
+  { titulo: 'Estado', ancho: 14, valor: (t) => t.estado }
+]
+
+const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
+
+async function preguntarRuta(
+  ventana: BrowserWindow | null,
+  extension: string,
+  tipo: string,
+  // Nombre que se propone; si no, "Reporte HelpDesk AAAA-MM-DD"
+  nombre?: string
+): Promise<string | null> {
+  const hoy = new Date()
+  const opciones = {
+    title: 'Guardar reporte',
+    defaultPath: `${nombre ?? `Reporte HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`}.${extension}`,
+    filters: [{ name: tipo, extensions: [extension] }]
+  }
+  const { canceled, filePath } = ventana
+    ? await dialog.showSaveDialog(ventana, opciones)
+    : await dialog.showSaveDialog(opciones)
+  return canceled || !filePath ? null : filePath
+}
+
+// Cuántos tickets hay de cada estado, en el orden en que aparecen
+function porEstado(tickets: TicketConsulta[]): [string, number][] {
+  const cuenta = new Map<string, number>()
+  for (const t of tickets) cuenta.set(t.estado, (cuenta.get(t.estado) ?? 0) + 1)
+  return [...cuenta.entries()]
+}
+
+export async function reporteExcel(
+  ventana: BrowserWindow | null,
+  datos: DatosReporte
+): Promise<string | null> {
+  const ruta = await preguntarRuta(ventana, 'xlsx', 'Excel')
+  if (!ruta) return null
+
+  const libro = new ExcelJS.Workbook()
+  const hoja = libro.addWorksheet('Tickets')
+  hoja.addRow([TITULO]).font = { bold: true, size: 14 }
+  hoja.addRow([datos.filtros])
+  hoja.addRow([`Total: ${datos.tickets.length} tickets. Generado el ${fecha(new Date())}`])
+  hoja.addRow([])
+  const encabezado = hoja.addRow(COLUMNAS.map((c) => c.titulo))
+  encabezado.font = { bold: true }
+  encabezado.eachCell((celda) => {
+    celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E2F3' } }
+    celda.border = { bottom: { style: 'thin' } }
+  })
+  for (const t of datos.tickets) hoja.addRow(COLUMNAS.map((c) => c.valor(t)))
+  COLUMNAS.forEach((c, i) => {
+    hoja.getColumn(i + 1).width = c.ancho
+  })
+  // La fila de títulos queda fija al bajar
+  hoja.views = [{ state: 'frozen', ySplit: 5 }]
+
+  const resumen = libro.addWorksheet('Resumen')
+  resumen.addRow(['Estado', 'Tickets']).font = { bold: true }
+  for (const fila of porEstado(datos.tickets)) resumen.addRow(fila)
+  resumen.addRow(['Total', datos.tickets.length]).font = { bold: true }
+  resumen.getColumn(1).width = 18
+  resumen.getColumn(2).width = 10
+
+  await libro.xlsx.writeFile(ruta)
+  return ruta
+}
+
+async function htmlReporte(datos: DatosReporte): Promise<string> {
+  // Sello de la FAE desde la base; si no está, el reporte sale sin sello
+  const sello = await imagen('sello_fae')
+  const resumen = porEstado(datos.tickets)
+    .map(([estado, total]) => `<span>${escapar(estado)}: <b>${total}</b></span>`)
+    .join('')
+  const filas = datos.tickets
+    .map((t) => `<tr>${COLUMNAS.map((c) => `<td>${escapar(c.valor(t))}</td>`).join('')}</tr>`)
+    .join('')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    body { font-family: Arial, sans-serif; font-size: 10px; color: #000; margin: 0; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    header img { height: 56px; }
+    h1 { font-size: 15px; margin: 0 0 4px; }
+    p { margin: 2px 0; }
+    .resumen { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #999; padding: 3px 4px; text-align: left; vertical-align: top; }
+    th { background: #d9e2f3; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+  </style></head><body>
+    <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
+      <h1>${TITULO}</h1>
+      <p>${escapar(datos.filtros)}</p>
+      <p>Generado el ${fecha(new Date())}</p>
+    </div></header>
+    <div class="resumen"><span>Total: <b>${datos.tickets.length}</b></span>${resumen}</div>
+    <table><thead><tr>${COLUMNAS.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
+    <tbody>${filas || `<tr><td colspan="${COLUMNAS.length}">Sin tickets.</td></tr>`}</tbody></table>
+  </body></html>`
+}
+
+export async function reportePdf(
+  ventana: BrowserWindow | null,
+  datos: DatosReporte
+): Promise<string | null> {
+  const ruta = await preguntarRuta(ventana, 'pdf', 'PDF')
+  if (!ruta) return null
+  await guardarPdf(ruta, await htmlReporte(datos), {
+    landscape: true,
+    margins: { top: 0.4, bottom: 0.5, left: 0.4, right: 0.4 },
+    displayHeaderFooter: true,
+    headerTemplate: '<span></span>',
+    footerTemplate:
+      '<div style="font-size:8px;width:100%;text-align:center">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>'
+  })
+  return ruta
+}
+
+// Dibuja el HTML en una ventana oculta y lo guarda en PDF (A4). La ventana no ejecuta código ni
+// carga nada de afuera.
+async function guardarPdf(
+  ruta: string,
+  html: string,
+  opciones: Electron.PrintToPDFOptions
+): Promise<void> {
+  const oculta = new BrowserWindow({
+    show: false,
+    webPreferences: { sandbox: true, javascript: false }
+  })
+  // El HTML va en un archivo temporal: una dirección data: no admite más de 2 MB y con muchas
+  // órdenes se pasa (ERR_INVALID_URL). El archivo se borra al terminar.
+  const temporal = join(tmpdir(), `helpdesk-reporte-${randomUUID()}.html`)
+  try {
+    await writeFile(temporal, html, 'utf-8')
+    await oculta.loadFile(temporal)
+    const pdf = await oculta.webContents.printToPDF({
+      pageSize: 'A4',
+      printBackground: true,
+      ...opciones
+    })
+    await writeFile(ruta, pdf)
+  } finally {
+    oculta.destroy()
+    await rm(temporal, { force: true })
+  }
+}
+
+// Imagen de la base como dirección data:, o vacío si no está cargada (migración 007)
+async function imagen(clave: ClaveImagen): Promise<string> {
+  const img = await obtenerImagen(clave).catch(() => null)
+  return img ? `data:${img.tipo};base64,${img.datos.toString('base64')}` : ''
+}
+
+// Órdenes de trabajo de uno o varios tickets en un solo PDF, una por hoja, con el formato de la
+// hoja impresa (ordenTrabajo.ts). El escudo y el sello salen de la base; si falta uno, queda en blanco.
+export async function ordenesPdf(
+  ventana: BrowserWindow | null,
+  ordenes: Orden[]
+): Promise<string | null> {
+  const nombre =
+    ordenes.length === 1
+      ? `Orden de trabajo ${n(ordenes[0].ticket.id)}`
+      : `Ordenes de trabajo ${n(ordenes[0].ticket.id)} a ${n(ordenes[ordenes.length - 1].ticket.id)}`
+  const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombre)
+  if (!ruta) return null
+  // Escudo y logo de la FAE de Rosa, en PNG (con SVG cada hoja repetía el dibujo y el PDF pesaba unas
+  // 19 veces más). Si la base no los tiene, salen los de respaldo de la app (logos.ts).
+  const { escudo, fae } = await logosOrden()
+  const html = htmlOrdenes(ordenes, escudo, fae)
+  await guardarPdf(ruta, html, { margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } })
+  return ruta
+}

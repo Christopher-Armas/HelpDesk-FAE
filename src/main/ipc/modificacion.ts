@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { hostname } from 'os'
-import { ordenPorNumero } from '../datos/consulta'
+import { ticketPorNumero } from '../datos/consulta'
 import { corregirTrabajo, reactivar } from '../datos/modificacion'
 import type { DatosReactivar, TicketConsulta } from '../../shared/tipos'
 
@@ -21,7 +21,7 @@ const opcional = (valor: unknown): string | null => String(valor ?? '').trim() |
 
 export function registrarIpcModificacion(): void {
   ipcMain.handle('modificacion:orden', (_e, id: unknown): Promise<TicketConsulta | null> =>
-    ordenPorNumero(entero(id, 'el número'))
+    ticketPorNumero(entero(id, 'el número'))
   )
 
   ipcMain.handle('modificacion:corregir', (_e, id: unknown, trabajo: unknown) =>

@@ -31,7 +31,8 @@ import {
 import SelectorTecnico from './SelectorTecnico'
 import { useSesion } from '../utils/sesion'
 
-type Accion = 'tomar' | 'solucionar' | 'espera' | 'devolver' | 'reabrir'
+// Las que siguen en una ventana aparte; tomar y solucionar se hacen en la hoja
+type Accion = 'espera' | 'devolver' | 'reabrir'
 
 interface Props {
   ticket: TicketAtencion
@@ -48,22 +49,25 @@ interface Props {
 // reemplaza a la lista, con "Volver a la lista", los bloques de la hoja, las acciones y el historial.
 function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
-  // Quién entró a la app: si es un técnico, se propone al Tomar, Solucionar o Reabrir
-  const sesion = useSesion()
   const [historial, setHistorial] = useState<{ id: number; eventos: EventoHistorial[] } | null>(
     null
   )
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [accion, setAccion] = useState<Accion | null>(null)
   const [enviando, setEnviando] = useState(false)
-  // Datos de los formularios de las acciones
-  const [tecnicoId, setTecnicoId] = useState<number | undefined>()
+  // Lo que el técnico llena en la hoja. Empieza con lo que ya tiene el ticket; la pantalla abre el
+  // panel con key = N.º, así que al cambiar de ticket todo empieza de nuevo.
+  // Quién entró a la app: si es un técnico y el ticket no tiene técnico, se propone él (se puede cambiar)
+  const sesion = useSesion()
+  const tecnicoPropuesto = ticket.tecnicoId ?? (sesion?.rol === 'tecnico' ? sesion.id : undefined)
+  const [tecnicoId, setTecnicoId] = useState<number | undefined>(tecnicoPropuesto)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
   const [falla, setFalla] = useState('')
   const [solucion, setSolucion] = useState('')
+  // Quién se lleva el equipo al solucionar (migración 013): casi siempre el mismo solicitante
+  const [retiradoPor, setRetiradoPor] = useState(ticket.solicitante)
+  // Motivo de las ventanas que quedan: espera, devolución
   const [motivo, setMotivo] = useState('')
-  // Quién se lleva el equipo al solucionar (migración 013)
-  const [retiradoPor, setRetiradoPor] = useState('')
 
   // Lista fija de categorías (los técnicos los carga SelectorTecnico)
   useEffect(() => {
@@ -85,15 +89,11 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
     }
   }, [ticket])
 
+  // Ventanas que quedan (espera, devolver, reabrir): no borran lo que se llenó en la hoja
   function abrir(nueva: Accion): void {
-    // Si el ticket no tiene técnico, se propone el que entró a la app (se puede cambiar)
-    setTecnicoId(ticket.tecnicoId ?? (sesion?.rol === 'tecnico' ? sesion.id : undefined))
-    setCategoriaId(undefined)
-    setFalla('')
-    setSolucion('')
     setMotivo('')
-    // Casi siempre se lo lleva el mismo solicitante; si viene otra persona, se cambia
-    setRetiradoPor(ticket.solicitante)
+    // Reabrir un archivado sin técnico pide elegirlo
+    if (nueva === 'reabrir') setTecnicoId(tecnicoPropuesto)
     setAccion(nueva)
   }
 
@@ -138,19 +138,65 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   // Fecha de inicio: cuando el técnico lo tomó por primera vez (sale del historial)
   const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
 
+  // PENDIENTE o EN PROCESO: el técnico llena la hoja directamente (sin ventanas aparte)
+  const abierto = pendiente || ticket.estadoId === ESTADOS.EN_PROCESO
+  const faltaParaSolucionar =
+    !tecnicoId ||
+    !categoriaId ||
+    !falla.trim() ||
+    !solucion.trim() ||
+    (!sinEquipo && !retiradoPor.trim())
+
+  // Solucionar es final: se pregunta antes, con lo que se llenó en la hoja
+  function solucionar(): void {
+    confirmar(
+      `¿Solucionar el ticket N.º ${n}?`,
+      sinEquipo
+        ? 'El ticket queda SOLUCIONADO y ya no se puede cambiar.'
+        : `El ticket queda SOLUCIONADO y el equipo se entrega a ${retiradoPor.trim()}. Ya no se puede cambiar.`,
+      () =>
+        window.api.solucionarTicket(ticket.id, {
+          // El de la hoja: el elegido al tomar o el que se cambió después (la base lo acepta)
+          tecnicoId: tecnicoId as number,
+          categoriaId: categoriaId as number,
+          falla,
+          solucion,
+          retiradoPor: sinEquipo ? null : retiradoPor
+        }),
+      sinEquipo ? `Ticket N.º ${n} solucionado` : `Ticket N.º ${n} solucionado y equipo entregado`
+    )
+  }
+
   // Botones según el estado (los pasos permitidos de la migración 001)
   const botones: Record<number, React.JSX.Element> = {
     [ESTADOS.PENDIENTE]: (
       <>
-        <Button type="primary" onClick={() => abrir('tomar')}>
+        <Button
+          type="primary"
+          disabled={!tecnicoId}
+          loading={enviando}
+          onClick={() =>
+            ejecutar(
+              () => window.api.tomarTicket(ticket.id, tecnicoId as number),
+              `Ticket N.º ${n} en proceso`
+            )
+          }
+        >
           Tomar
         </Button>
-        <Button onClick={() => abrir('solucionar')}>Solucionar (arreglo rápido)</Button>
+        <Button disabled={faltaParaSolucionar} loading={enviando} onClick={solucionar}>
+          Solucionar (arreglo rápido)
+        </Button>
       </>
     ),
     [ESTADOS.EN_PROCESO]: (
       <>
-        <Button type="primary" onClick={() => abrir('solucionar')}>
+        <Button
+          type="primary"
+          disabled={faltaParaSolucionar}
+          loading={enviando}
+          onClick={solucionar}
+        >
           Solucionar
         </Button>
         <Button onClick={() => abrir('espera')}>Poner en espera</Button>
@@ -229,7 +275,19 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           style={{ marginTop: 24 }}
         >
           <Descriptions.Item label="Técnico designado" span={2}>
-            {ticket.tecnico ?? '-'}
+            {/* Se escribe ahí mismo (pedido de Rosa): se elige o se escribe el nombre; si no existe,
+                se agrega. PENDIENTE: con él se toma o se soluciona. EN PROCESO: si lo atiende otro,
+                se cambia y se guarda al solucionar. Cerrado o archivado: solo se lee. */}
+            {abierto ? (
+              <SelectorTecnico
+                value={tecnicoId}
+                onChange={setTecnicoId}
+                alError={(m) => aviso.error(limpiarError(m))}
+                style={{ width: '100%' }}
+              />
+            ) : (
+              (ticket.tecnico ?? '-')
+            )}
           </Descriptions.Item>
           <Descriptions.Item label="Fecha de inicio" span={2}>
             {inicio ? fecha(inicio) : '-'}
@@ -275,117 +333,54 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           )}
         </Descriptions>
 
+        {/* Lo que llena el técnico, directo en la hoja (pedido de Rosa): sin ventanas aparte */}
+        {abierto && (
+          <>
+            <Divider titlePlacement="start">Trabajo del técnico</Divider>
+            <Form layout="vertical">
+              <Form.Item label="Categoría" required>
+                <Select
+                  value={categoriaId}
+                  onChange={setCategoriaId}
+                  placeholder="¿De qué tipo fue el problema?"
+                  options={categorias.map((c) => ({ value: c.id, label: c.nombre }))}
+                />
+              </Form.Item>
+              <Form.Item label="Falla encontrada" required>
+                <Input.TextArea
+                  value={falla}
+                  onChange={(e) => setFalla(e.target.value)}
+                  autoSize={{ minRows: 2 }}
+                  placeholder="Ej.: cable de poder dañado"
+                />
+              </Form.Item>
+              <Form.Item label="Trabajo realizado" required>
+                <Input.TextArea
+                  value={solucion}
+                  onChange={(e) => setSolucion(e.target.value)}
+                  autoSize={{ minRows: 3 }}
+                  placeholder="Ej.: se cambió el cable de poder"
+                />
+              </Form.Item>
+              {/* Con el equipo en TICs, al solucionar se entrega: se anota quién se lo lleva */}
+              {!sinEquipo && (
+                <Form.Item
+                  label="¿Quién se lleva el equipo?"
+                  required
+                  extra="Si lo retira otra persona, escriba su grado y nombre."
+                >
+                  <Input value={retiradoPor} onChange={(e) => setRetiradoPor(e.target.value)} />
+                </Form.Item>
+              )}
+            </Form>
+          </>
+        )}
+
         <Divider titlePlacement="start">Acciones</Divider>
         <Space wrap>{botones[ticket.estadoId]}</Space>
         {/* El historial no se muestra en Atención (decisión de Christopher, 2026-10-23): la base lo
             sigue guardando y de él sale la "Fecha de inicio". Se verá en Consulta. */}
       </Card>
-
-      {/* Tomar: elegir el técnico */}
-      <Modal
-        open={accion === 'tomar'}
-        title={`Tomar el ticket N.º ${n}`}
-        okText="Tomar"
-        cancelText="Volver"
-        okButtonProps={{ disabled: !tecnicoId, loading: enviando }}
-        onCancel={() => setAccion(null)}
-        onOk={() =>
-          ejecutar(
-            () => window.api.tomarTicket(ticket.id, tecnicoId as number),
-            `Ticket N.º ${n} en proceso`
-          )
-        }
-      >
-        {/* El equipo ya se marcó en Altas: aquí el técnico solo elige quién lo atiende */}
-        <Form layout="vertical">
-          <Form.Item label="Técnico que lo atiende" required>
-            <SelectorTecnico
-              value={tecnicoId}
-              onChange={setTecnicoId}
-              alError={(m) => aviso.error(limpiarError(m))}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      {/* Solucionar: categoría (la elige el técnico), falla y solución */}
-      <Modal
-        open={accion === 'solucionar'}
-        title={`Solucionar el ticket N.º ${n}`}
-        okText="Solucionar"
-        cancelText="Volver"
-        okButtonProps={{
-          disabled:
-            !tecnicoId ||
-            !categoriaId ||
-            !falla.trim() ||
-            !solucion.trim() ||
-            (!sinEquipo && !retiradoPor.trim()),
-          loading: enviando
-        }}
-        onCancel={() => setAccion(null)}
-        onOk={() =>
-          ejecutar(
-            () =>
-              window.api.solucionarTicket(ticket.id, {
-                tecnicoId: pendiente ? (tecnicoId as number) : null,
-                categoriaId: categoriaId as number,
-                falla,
-                solucion,
-                retiradoPor: sinEquipo ? null : retiradoPor
-              }),
-            sinEquipo
-              ? `Ticket N.º ${n} solucionado`
-              : `Ticket N.º ${n} solucionado y equipo entregado`
-          )
-        }
-      >
-        <Form layout="vertical">
-          {pendiente && (
-            <Form.Item label="Técnico" required>
-              <SelectorTecnico
-                value={tecnicoId}
-                onChange={setTecnicoId}
-                alError={(m) => aviso.error(limpiarError(m))}
-              />
-            </Form.Item>
-          )}
-          <Form.Item label="Categoría" required>
-            <Select
-              value={categoriaId}
-              onChange={setCategoriaId}
-              placeholder="¿De qué tipo fue el problema?"
-              options={categorias.map((c) => ({ value: c.id, label: c.nombre }))}
-            />
-          </Form.Item>
-          <Form.Item label="Falla encontrada" required>
-            <Input.TextArea
-              value={falla}
-              onChange={(e) => setFalla(e.target.value)}
-              autoSize={{ minRows: 2 }}
-              placeholder="Ej.: cable de poder dañado"
-            />
-          </Form.Item>
-          <Form.Item label="Solución aplicada" required>
-            <Input.TextArea
-              value={solucion}
-              onChange={(e) => setSolucion(e.target.value)}
-              autoSize={{ minRows: 2 }}
-              placeholder="Ej.: se cambió el cable de poder"
-            />
-          </Form.Item>
-          {/* Con el equipo en TICs, al solucionar se entrega: se anota quién se lo lleva */}
-          {!sinEquipo && (
-            <Form.Item
-              label="¿Quién se lleva el equipo?"
-              required
-              extra="Si lo retira otra persona, escriba su grado y nombre."
-            >
-              <Input value={retiradoPor} onChange={(e) => setRetiradoPor(e.target.value)} />
-            </Form.Item>
-          )}
-        </Form>
-      </Modal>
 
       {/* Poner en espera: qué falta. Sigue en proceso: el plazo no se reinicia ni se detiene */}
       <Modal
