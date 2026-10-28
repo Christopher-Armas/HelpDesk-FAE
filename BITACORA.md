@@ -523,8 +523,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - **Consulta y Modificación:** búsqueda **solo por cédula**; las listas solo con N.º, fecha y estado; todo lo demás se ve al abrir.
   - **Modificación:** el técnico designado se puede cambiar (todavía no guarda).
   - **Atención de incidencias:** la lista con N.º, fecha, solicitante, reparto y estado; al atender, el técnico llena todo en la hoja (técnico designado en su fila, categoría, falla, trabajo realizado, quién se lleva el equipo) sin ventanas para Tomar y Solucionar.
+- **Base de la laptop de Rosa limpia de tickets de prueba** (pedido de Rosa, 2026-10-28): se borraron los **8 tickets** de prueba (N.º 001, 002, 006, 007, 008, 009, 010 y 011, todos registrados desde la PC `rosita`), sus **13** registros de `ticket_historial` y las **11** filas de `ticket_reservas`, en una sola transacción. La secuencia de `tickets.id` volvió a empezar: **el próximo ticket es el 001**. No se tocaron el escalafón, los técnicos, las categorías ni las imágenes. Solo en esta PC; la oficina y la casa de Christopher tienen su propia base.
 - **Pendientes de esta tanda:**
-  - Probar en la app: dar de baja, guardar Excel y PDF, imprimir órdenes, tomar y solucionar desde la hoja.
+  - Probar en la app: dar de baja, guardar Excel y PDF, imprimir órdenes, tomar y solucionar desde la hoja (con tickets nuevos, porque la base quedó sin tickets).
   - Cargar las imágenes en cada PC: `node db/imagenes/cargar_imagenes.mjs`.
   - Preguntar a Rosa si el Excel y el PDF de Reportes también van solo con N.º, fecha y estado.
   - **Unir con `main`:** Christopher subió 4 commits (Modificación conectada con la 014, migraciones 015 a 020, menú en tres secciones, ingreso de técnicos y administrador). Toca las mismas pantallas (sobre todo Modificación): hay que unir con cuidado.
