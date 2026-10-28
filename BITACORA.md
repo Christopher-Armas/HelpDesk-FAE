@@ -534,6 +534,23 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-28 - Rama `rosita-bajas-reportes` unida a `main` (PC de la oficina)
+- Christopher pidió revisar lo que subió Rosa y unirlo con lo suyo. La rama `rosita-bajas-reportes` (3 commits del 27 y 28 de octubre; incluye `rosita-consulta-numero`) partía del `main` del 23-oct, **sin** los 4 commits de Christopher (Modificación con la 014, migraciones 015 a 020, menú, ingreso). Rosa no agregó migraciones.
+- **Lo que trae Rosa:** Bajas (dar de baja con motivo, queda ANULADO), Reportes (filtros, resumen, Excel y PDF), orden de trabajo impresa con el escudo del Ecuador y el logo de la FAE (`main/ordenTrabajo.ts`, `main/reportes.ts`, `main/logos.ts`), Consulta y Modificación por cédula con listas de N.º, fecha y estado, y Atención donde el técnico llena todo en la hoja (sin ventanas para Tomar y Solucionar).
+- **Choques resueltos:**
+  - `consulta.ts`: los dos habíamos compartido la consulta de la orden. Queda la de Rosa (`SELECCION`, `aTicket`, `ticketPorNumero`, `ticketsEntreFechas`, `ticketsPorNumeros`, `ticketsAnulados`); `ordenPorNumero()` (mía) se reemplazó por su `ticketPorNumero()` en `ipc/modificacion.ts`.
+  - `index.ts`, `preload/index.ts`, `preload/index.d.ts`: se dejaron las dos partes (IPC de Modificación, catálogos y sesión, y los de Bajas y Reportes).
+  - **Reportes:** la pantalla de Rosa (la mía era solo el título), con el título "Reportes personalizados" del menú. En `ipc/reportes.ts` se agregó `exigirAdministrador()` a `reportes:tickets`, `reportes:excel` y `reportes:pdf` (son de la sección del administrador). Imprimir órdenes, los logos y abrir el archivo siguen libres porque los usa Consulta.
+  - **Modificación:** se juntaron las dos. La **búsqueda** es la de Rosa (cédula y lista con N.º, fecha y estado, "Modificar"); la **orden** es la mía conectada a la base (cédula, fechas, corregir el trabajo realizado de los solucionados con confirmación, y "Reactivar orden"). El técnico designado se muestra pero no se corrige: en la versión de Rosa se podía cambiar, pero todavía no guardaba, y la 014 no permite cambiar nada más que la solución de un solucionado.
+  - **PanelTicket (Atención):** la versión de Rosa, con lo mío de después: si entró un técnico y el ticket no tiene técnico, se propone él (también al reabrir).
+  - **Atención:** quedan las columnas de Rosa (N.º, Fecha sin hora, Solicitante, Reparto, Estado). **Se perdió la columna Cédula** que pidió Christopher el 23-oct: ⏳ preguntarle si la quiere de vuelta.
+  - Bitácora: se dejaron las dos partes.
+- Commit de unión `a6931e7`, subido a `main`.
+- **Oficina:** `node db/imagenes/cargar_imagenes.mjs` para cargar `escudo_ecuador` y `logo_fae` (las imágenes de Rosa para la orden impresa).
+- Verificado con todo unido: `typecheck` OK, lint 0 errores, `npm test` 14 de 14, `npm run test:db` 70 de 70.
+- ⏳ Probar en la app: Bajas, Reportes (con el administrador), imprimir órdenes desde Consulta, y Tomar y Solucionar desde la hoja.
+- ⏳ **Laptop de Rosa:** `git pull` y aplicar de la 012 a la 020 (si le faltan) y `usuario_app.sql`; sin la 017 y la 018 no podrá entrar a la app.
+
 ### 2026-10-27 - Todo lo del día subido a GitHub (PC de la oficina)
 - Commit `ebfca0d` "Directoria seccion y subseccion del personal con aviso de nombres parecidos menu en tres secciones e ingreso de tecnicos y administrador con las migraciones 015 a 020".
 - Incluye: directoría, sección y subsección (015, 016, 020), corregir nombres mal escritos (019), menú en 3 secciones desplegables, ingreso de técnicos y administrador (017), clave temporal GENERAL y recuperación con código (018), bloqueos y textos sin flechas.
