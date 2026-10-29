@@ -26,10 +26,12 @@ import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import Catalogos from './pages/admin/Catalogos'
 import CampanaAvisos from './components/CampanaAvisos'
+import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
 import CambiarClave from './components/CambiarClave'
 import { mostrarCodigo } from './utils/codigoRecuperacion'
-import { numeroTicket, soloFecha } from './utils/formato'
+import { numeroTicket } from './utils/formato'
+import selloFae from '../../../resources/icon.png'
 
 const { Sider, Header, Content } = Layout
 
@@ -100,6 +102,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const [enCurso, setEnCurso] = useState<number | null>(null)
 
   // Aviso al administrador cuando pasaron 6 meses sin actualizar el escalafón (migración 021).
+  // Va en la campana, no como franja: el escalafón nuevo puede salir antes o después de los 6 meses.
   // Se vuelve a revisar al entrar a otra pantalla, así desaparece después de actualizar.
   const [escalafon, setEscalafon] = useState<RecordatorioEscalafon | null>(null)
   useEffect(() => {
@@ -163,7 +166,10 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   return (
     <Layout className="armazon">
       <Sider theme="dark" width={230} className="menu-lateral">
-        <div className="marca">HelpDesk TI</div>
+        <div className="marca">
+          HelpDesk TI
+          <img src={selloFae} alt="Sello de la FAE" />
+        </div>
         <Menu
           theme="dark"
           mode="inline"
@@ -180,7 +186,11 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             Mesa de ayuda - FAE
           </Typography.Title>
           <Space size="middle">
-            <CampanaAvisos alAbrir={abrirTicket} />
+            <CampanaAvisos
+              alAbrir={abrirTicket}
+              escalafon={escalafon?.toca ? escalafon : null}
+              alAbrirEscalafon={() => navegar('/escalafon')}
+            />
             <Typography.Text>
               {esAdmin ? 'Administrador' : 'Técnico'}: <b>{sesion.nombre}</b>
             </Typography.Text>
@@ -205,23 +215,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             action={
               <Button size="small" onClick={() => setCambiandoClave(true)}>
                 Cambiar clave
-              </Button>
-            }
-          />
-        )}
-        {escalafon?.toca && pathname !== '/escalafon' && (
-          <Alert
-            type="warning"
-            showIcon
-            banner
-            title={
-              escalafon.ultima
-                ? `Ya toca actualizar el escalafón: la última actualización fue el ${soloFecha(escalafon.ultima)}.`
-                : 'Todavía no se ha cargado ningún escalafón.'
-            }
-            action={
-              <Button size="small" onClick={() => navegar('/escalafon')}>
-                Actualizar escalafón
               </Button>
             }
           />
@@ -301,20 +294,28 @@ function App(): React.JSX.Element {
 
   return (
     <ConfigProvider locale={esES}>
-      <AntApp>
-        {!revisada ? null : sesion ? (
-          <ContextoSesion.Provider value={sesion}>
-            <HashRouter>
-              <Principal
-                sesion={sesion}
-                alSalir={() => setSesion(null)}
-                alCambiarSesion={setSesion}
-              />
-            </HashRouter>
-          </ContextoSesion.Provider>
-        ) : (
-          <Login alEntrar={setSesion} />
-        )}
+      <AntApp className="ventana">
+        {/* Barra de título propia: se arrastra para mover la ventana (main/index.ts) */}
+        <div className="barra-titulo">
+          <img src={selloFae} alt="" />
+          <span>HelpDesk TI</span>
+          <BotonesVentana />
+        </div>
+        <div className="ventana-cuerpo">
+          {!revisada ? null : sesion ? (
+            <ContextoSesion.Provider value={sesion}>
+              <HashRouter>
+                <Principal
+                  sesion={sesion}
+                  alSalir={() => setSesion(null)}
+                  alCambiarSesion={setSesion}
+                />
+              </HashRouter>
+            </ContextoSesion.Provider>
+          ) : (
+            <Login alEntrar={setSesion} />
+          )}
+        </div>
       </AntApp>
     </ConfigProvider>
   )

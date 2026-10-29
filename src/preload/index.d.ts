@@ -92,6 +92,9 @@ declare global {
 
       avisarTicketEnCurso: (numero: number | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
+      botonVentana: (accion: 'minimizar' | 'maximizar' | 'cerrar') => void
+      ventanaMaximizada: () => Promise<boolean>
+      alCambiarVentana: (funcion: (maximizada: boolean) => void) => () => void
       listarAvisos: () => Promise<AvisoCampana[]>
       estadoConexion: () => Promise<boolean>
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void

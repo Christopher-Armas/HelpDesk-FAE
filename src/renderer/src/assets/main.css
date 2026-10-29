@@ -4,6 +4,26 @@
   box-sizing: border-box;
 }
 
+/* Las imágenes (sello, logos) no se pueden arrastrar ni seleccionar: parecían "sueltas" */
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* Como en un programa de escritorio, los textos de la pantalla (menú, pestañas, títulos, botones)
+   no se marcan al hacer clic o arrastrar. Sí se pueden seleccionar y copiar los datos: lo que se
+   escribe en los campos, las filas de las tablas y los datos de un ticket o una persona. */
+body {
+  user-select: none;
+}
+input,
+textarea,
+[contenteditable='true'],
+.ant-table-tbody,
+.ant-descriptions-item-content {
+  user-select: text;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
@@ -15,6 +35,13 @@ body {
   font-weight: 600;
   text-align: center;
   padding: 16px 0;
+}
+/* Sello de la FAE debajo del nombre, en el menú lateral */
+.marca img {
+  display: block;
+  width: 80px;
+  height: 80px;
+  margin: 12px auto 0;
 }
 .cabecera {
   background: #fff;
@@ -32,17 +59,87 @@ body {
    - el área de la pantalla (debajo de la barra de arriba y los avisos, que quedan siempre a la vista).
    overscroll-behavior: contain evita que, al llegar al final de una zona, la rueda siga en la otra. */
 .armazon {
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
 }
 .menu-lateral {
-  height: 100vh;
+  height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .zona-pantalla {
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
+}
+
+/* Ventana: arriba la barra de título (32 px, un azul más oscuro que el menú lateral) y debajo el resto.
+   A la derecha, los botones de minimizar, maximizar y cerrar (BotonesVentana.tsx). */
+.ventana {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.barra-titulo {
+  flex: none;
+  /* 32 px de barra y 1 px de línea debajo, para que no se vea pegada al menú lateral */
+  height: 33px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  background: #000c17;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 12px;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+.barra-titulo img {
+  width: 18px;
+  height: 18px;
+}
+
+/* Botones de la ventana en una cápsula de vidrio: sin borde, con un velo blanco muy tenue y los
+   símbolos en gris claro. Al pasar el mouse se ilumina en blanco translúcido; el de cerrar, en rojo. */
+.botones-ventana {
+  margin-left: auto;
+  margin-right: 6px;
+  display: flex;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  backdrop-filter: blur(12px);
+  -webkit-app-region: no-drag;
+}
+.botones-ventana button {
+  width: 34px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  border-radius: 6px;
+  transition:
+    color 0.08s,
+    background 0.08s;
+}
+.botones-ventana button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+.botones-ventana button.cerrar:hover {
+  background: rgba(232, 17, 35, 0.85);
+}
+.botones-ventana button:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 1px;
+}
+.ventana-cuerpo {
+  flex: 1;
+  min-height: 0;
 }
 .area-contenido {
   flex: 1;
@@ -55,4 +152,17 @@ body {
    Antes había dos marcos (este recuadro y la Card) y se perdía mucho espacio. */
 .contenido {
   margin: 16px;
+}
+
+/* Menú lateral: solo los títulos de las secciones (Ingreso de tickets, Administración...) llevan
+   el estilo de vidrio de los botones de la ventana. Las opciones de adentro (Altas, Consulta...)
+   quedan con el estilo normal, con la elegida en azul. */
+.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title {
+  transition: background 0.08s;
+}
+.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.menu-lateral .ant-menu-dark > .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  background: rgba(255, 255, 255, 0.08);
 }

@@ -146,6 +146,16 @@ const api = {
     return () => ipcRenderer.removeListener('tickets:cambio', oyente)
   },
 
+  // Botones de la barra de título: minimizar, maximizar o restaurar, y cerrar
+  botonVentana: (accion: 'minimizar' | 'maximizar' | 'cerrar'): void =>
+    ipcRenderer.send('ventana:boton', accion),
+  ventanaMaximizada: (): Promise<boolean> => ipcRenderer.invoke('ventana:maximizada'),
+  alCambiarVentana: (funcion: (maximizada: boolean) => void): (() => void) => {
+    const oyente = (_e: unknown, maximizada: boolean): void => funcion(maximizada)
+    ipcRenderer.on('ventana:cambio', oyente)
+    return () => ipcRenderer.removeListener('ventana:cambio', oyente)
+  },
+
   // Avisos de la campana del HelpDesk
   listarAvisos: (): Promise<AvisoCampana[]> => ipcRenderer.invoke('avisos:listar'),
 

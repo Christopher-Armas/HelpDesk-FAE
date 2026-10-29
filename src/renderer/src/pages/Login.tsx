@@ -77,7 +77,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   }
 
   const fondo: React.CSSProperties = {
-    minHeight: '100vh',
+    minHeight: '100%',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

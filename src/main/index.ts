@@ -18,13 +18,29 @@ import { escucharAvisos } from './avisos'
 import { iniciarTareasAutomaticas } from './automatico'
 import { bloqueado, bloquearMenu, protegerVentana } from './bloqueos'
 import { vigilarConexion } from './conexion'
-import { escuchar } from './ipcSeguro'
+import { escuchar, manejar } from './ipcSeguro'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla)
 let ticketEnCurso: number | null = null
 escuchar('altas:en-curso', (_evento, numero: unknown) => {
   ticketEnCurso = typeof numero === 'number' ? numero : null
 })
+
+// Botones propios de minimizar, maximizar y cerrar (BotonesVentana.tsx). Cerrar pasa por close(),
+// así sigue preguntando si queda un ticket sin registrar.
+escuchar('ventana:boton', (evento, accion: unknown) => {
+  const ventana = BrowserWindow.fromWebContents(evento.sender)
+  if (!ventana) return
+  if (accion === 'minimizar') ventana.minimize()
+  else if (accion === 'maximizar') {
+    if (ventana.isMaximized()) ventana.unmaximize()
+    else ventana.maximize()
+  } else if (accion === 'cerrar') ventana.close()
+})
+manejar(
+  'ventana:maximizada',
+  (evento) => BrowserWindow.fromWebContents(evento.sender)?.isMaximized() ?? false
+)
 
 function createWindow(): void {
   // Create the browser window.
@@ -36,6 +52,9 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     autoHideMenuBar: true,
+    // Sin la barra de título de Windows: la barra, con el sello, el nombre y los botones de
+    // minimizar, maximizar y cerrar, la dibuja la pantalla (.barra-titulo y BotonesVentana.tsx)
+    titleBarStyle: 'hidden',
     // Sello de la FAE. Este es el de respaldo (viene dentro de la app); al abrir se cambia por el
     // de la base, que es el que se mantiene (migración 007)
     icon,
@@ -53,6 +72,10 @@ function createWindow(): void {
 
   // Bloquea teclas peligrosas, zoom, arrastrar archivos y reabre la pantalla si falla
   protegerVentana(mainWindow)
+
+  // El botón de maximizar cambia de dibujo según la ventana esté maximizada o no
+  mainWindow.on('maximize', () => mainWindow.webContents.send('ventana:cambio', true))
+  mainWindow.on('unmaximize', () => mainWindow.webContents.send('ventana:cambio', false))
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.maximize()

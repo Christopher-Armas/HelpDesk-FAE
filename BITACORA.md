@@ -559,6 +559,8 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
   5. Aplicar la migración 023 y `usuario_app.sql`. **Para qué:** crea en la base de la oficina el registro de ingresos y el borrado automático de datos vencidos.
   6. Copiar `servidor-ca.crt` a cada PC cliente y agregar `"ssl": { "ca": "servidor-ca.crt" }` en su `config.json`. **Para qué:** es la "cédula" del servidor; cada PC comprueba que se conecta al servidor verdadero y no a uno falso. Sin este archivo, las PC no se conectan cuando el cifrado esté activo.
 - [ ] Pantalla para que el administrador vea el registro de ingresos (Fase 2, Administración).
+- [ ] **Propuesta de seguridad (2026-10-29), esperando respuesta:** cerrar la sesión del administrador tras 15 minutos sin uso, y que "Abrir reporte" (`reportes:abrir`) abra solo los archivos que la app acaba de guardar. Son cambios pequeños.
+- [ ] **Propuesta contra la copia del programa (2026-10-29), preguntar al ingeniero:** firma interna del instalador (certificado propio instalado en las PC de la oficina) y compilar a bytecode el proceso principal (`electron-vite`).
 - [-] ~~**Seguridad, prioridad baja:** firmar el instalador y revisar la app con Electronegativity.~~ No se hace: el ingeniero decidió normas de forma normal, no formal (2026-10-29).
 - [-] ~~**Preguntar al ingeniero** por el EGSI 3, el delegado de protección de datos y las normas de ciberdefensa.~~ Respondido (2026-10-29): es un módulo pequeño de uso interno de los técnicos; las normas solo como guía.
 - [ ] Preguntar al ingeniero: ¿el servidor del fondo está en el dominio?
@@ -690,6 +692,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-29 - Barra de la ventana, botones de vidrio, sello en el menú y aviso del escalafón en la campana (PC de casa (Cris))
+- **Barra de la ventana propia:** sin la barra gris de Windows (`titleBarStyle: 'hidden'` en `main/index.ts`). La pantalla dibuja una barra de 32 px en azul oscuro (`#000c17`) con el sello y "HelpDesk TI", y una línea fina debajo para que no se vea pegada al menú lateral (`.barra-titulo` en `main.css`). Se arrastra para mover la ventana y con doble clic se maximiza.
+- **Botones de minimizar, maximizar y cerrar con estilo de vidrio** (`components/BotonesVentana.tsx`): cápsula sin borde con un velo blanco muy tenue y símbolos finos en gris claro. Al pasar el mouse se iluminan en blanco translúcido; cerrar, en rojo. Van por IPC (`ventana:boton`, `ventana:maximizada`, aviso `ventana:cambio`) con la revisión de `ipcSeguro.ts`. Cerrar pasa por `close()`, así sigue preguntando si queda un ticket sin registrar. Sin los botones de Windows no sale el menú de acomodar ventanas de Windows 11; se usa Windows + flechas.
+- **Menú lateral:** el sello de la FAE debajo de "HelpDesk TI". Los títulos de las secciones llevan el mismo estilo de vidrio al pasar el mouse; las opciones de adentro quedan como antes, con la elegida en azul. Las animaciones de resalte duran 0,08 s.
+- **Aviso del escalafón en la campana:** ya no es una franja amarilla fija. Ahora es un aviso más de la campana ("Revisar si hay un escalafón nuevo"), solo para el administrador, porque el escalafón puede salir antes o después de los 6 meses. Al hacer clic lleva a "Actualizar escalafón" y se quita solo al aplicar uno nuevo (`CampanaAvisos.tsx`).
+- **Imágenes y textos fijos:** las imágenes no se pueden arrastrar y los textos de la pantalla (menú, pestañas, títulos, botones) no se marcan al hacer clic. Sí se pueden seleccionar los campos, las filas de las tablas y los datos de un ticket o una persona.
+- **Revisión de seguridad del código (sin cambios):** todo IPC pasa por `ipcSeguro.ts`, todas las consultas con parámetros, `sandbox`, CSP y clave cifrada. Quedan como propuesta, sin hacer: cerrar la sesión del administrador tras 15 minutos sin uso y que "Abrir reporte" abra solo archivos guardados por la app.
+- Verificación: `npm run typecheck` y `npm run lint` sin errores.
 
 ### 2026-10-29 - Normas de seguridad: de forma normal, no formal (PC de casa (Cris))
 - El ingeniero dijo que las normas se aplican de forma normal: es un módulo pequeño, lo usan los técnicos y no es un sistema del departamento de Desarrollo de Software.
