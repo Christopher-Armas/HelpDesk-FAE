@@ -693,6 +693,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-29 - Pantalla de ingreso nueva en azul y blanco (PC de casa (Cris))
+- `Login.tsx` y `main.css` (`.login-*`): el ingreso ocupa toda la ventana, en dos partes.
+  - **Izquierda:** un cielo nocturno azul hecho solo con CSS (sin imágenes): degradado, estrellas, tres esferas azules con halo y dos estelas de luz. Abajo, en grande, "MESA DE AYUDA" y "FAE" con degradado azul claro. Sin sello ni nombre (pedido de Christopher).
+  - **Derecha:** panel blanco con "INGRESO" en grande, los botones Técnico y Administrador (`Segmented`), campos con fondo gris e icono de persona y candado, botón "Ingresar" con degradado azul y, al pie, la nota de los técnicos y "Salir".
+- "¿Olvidó su clave?" usa el mismo marco. El ingreso funciona igual que antes: solo cambió cómo se ve.
+- Verificación: `npm run typecheck` y `npm run lint` sin errores, `npm test` 21 de 21.
+
 ### 2026-10-29 - Barra de la ventana, botones de vidrio, sello en el menú y aviso del escalafón en la campana (PC de casa (Cris))
 - **Barra de la ventana propia:** sin la barra gris de Windows (`titleBarStyle: 'hidden'` en `main/index.ts`). La pantalla dibuja una barra de 32 px en azul oscuro (`#000c17`) con el sello y "HelpDesk TI", y una línea fina debajo para que no se vea pegada al menú lateral (`.barra-titulo` en `main.css`). Se arrastra para mover la ventana y con doble clic se maximiza.
 - **Botones de minimizar, maximizar y cerrar con estilo de vidrio** (`components/BotonesVentana.tsx`): cápsula sin borde con un velo blanco muy tenue y símbolos finos en gris claro. Al pasar el mouse se iluminan en blanco translúcido; cerrar, en rojo. Van por IPC (`ventana:boton`, `ventana:maximizada`, aviso `ventana:cambio`) con la revisión de `ipcSeguro.ts`. Cerrar pasa por `close()`, así sigue preguntando si queda un ticket sin registrar. Sin los botones de Windows no sale el menú de acomodar ventanas de Windows 11; se usa Windows + flechas.
