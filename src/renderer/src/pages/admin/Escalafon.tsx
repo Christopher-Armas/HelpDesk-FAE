@@ -5,8 +5,11 @@ import {
   Button,
   Card,
   Checkbox,
+  Col,
   Descriptions,
+  Divider,
   Modal,
+  Row,
   Space,
   Statistic,
   Table,
@@ -42,37 +45,53 @@ const COLOR_ACCION: Record<AccionEscalafon, string> = {
   ELIMINADO: 'red'
 }
 
+// Tablas según la guía de estilo: que quepan en el ancho, con los textos largos cortados
+// (al pasar el mouse se ve completo) y desplazamiento solo si la ventana es muy angosta
 const columnasCambios: ColumnsType<CambioEscalafon> = [
   {
     title: 'Qué pasa',
     dataIndex: 'accion',
-    width: 130,
+    width: 140,
     render: (accion: AccionEscalafon) => <Tag color={COLOR_ACCION[accion]}>{accion}</Tag>,
     filters: Object.keys(COLOR_ACCION).map((a) => ({ text: a, value: a })),
     onFilter: (valor, fila) => fila.accion === valor
   },
   { title: 'Cédula', dataIndex: 'cedula', width: 120 },
-  { title: 'Nombres', dataIndex: 'nombres' },
-  { title: 'Detalle', dataIndex: 'detalle', render: (d: string | null) => d || '-' }
+  { title: 'Nombres', dataIndex: 'nombres', ellipsis: true },
+  { title: 'Detalle', dataIndex: 'detalle', ellipsis: true, render: (d: string | null) => d || '-' }
 ]
 
 const columnasErrores: ColumnsType<ErrorEscalafon> = [
   { title: 'Fila', dataIndex: 'fila', width: 80 },
   { title: 'Cédula', dataIndex: 'cedula', width: 130, render: (c: string) => c || '-' },
-  { title: 'Motivo', dataIndex: 'motivo' }
+  { title: 'Motivo', dataIndex: 'motivo', ellipsis: true }
 ]
 
-// Los números del resumen, en el mismo orden antes y después de aplicar
+// Los números del resumen, en el mismo orden antes y después de aplicar. Cada número en su casilla:
+// 6 por fila en pantalla ancha, 3 en una mediana y 2 en una angosta.
 function Resumen({ r }: { r: VistaPreviaEscalafon }): React.JSX.Element {
+  const datos: { titulo: string; valor: number; color?: string }[] = [
+    { titulo: 'Nuevos', valor: r.nuevos },
+    { titulo: 'Actualizados', valor: r.actualizados },
+    { titulo: 'Reactivados', valor: r.reactivados },
+    { titulo: 'Sin cambios', valor: r.sinCambios },
+    { titulo: 'Pasan a no vigentes', valor: r.noVigentes, color: '#d46b08' },
+    { titulo: 'Se eliminan', valor: r.eliminados, color: '#cf1322' }
+  ]
   return (
-    <Space size="large" wrap>
-      <Statistic title="Nuevos" value={r.nuevos} />
-      <Statistic title="Actualizados" value={r.actualizados} />
-      <Statistic title="Reactivados" value={r.reactivados} />
-      <Statistic title="Sin cambios" value={r.sinCambios} />
-      <Statistic title="Pasan a no vigentes" value={r.noVigentes} />
-      <Statistic title="Se eliminan" value={r.eliminados} />
-    </Space>
+    <Row gutter={[16, 16]}>
+      {datos.map((d) => (
+        <Col key={d.titulo} xs={12} md={8} xl={4}>
+          <Card size="small" style={{ height: '100%' }}>
+            <Statistic
+              title={d.titulo}
+              value={d.valor}
+              styles={d.color && d.valor > 0 ? { content: { color: d.color } } : undefined}
+            />
+          </Card>
+        </Col>
+      ))}
+    </Row>
   )
 }
 
@@ -190,7 +209,7 @@ function Escalafon(): React.JSX.Element {
 
   const columnasHistorial: ColumnsType<CargaEscalafon> = [
     { title: 'Fecha', dataIndex: 'aplicadaEn', width: 150, render: (f: string) => fechaHora(f) },
-    { title: 'Archivo', dataIndex: 'archivo' },
+    { title: 'Archivo', dataIndex: 'archivo', ellipsis: true },
     { title: 'Administrador', dataIndex: 'administrador', width: 130 },
     { title: 'Personas', dataIndex: 'filasValidas', width: 90 },
     { title: 'Nuevos', dataIndex: 'nuevos', width: 80 },
@@ -214,7 +233,27 @@ function Escalafon(): React.JSX.Element {
   const puedeAplicar = !!r && (!r.pocos || confirmoCompleto) && ocupado === null
 
   return (
-    <Card title="Actualizar escalafón">
+    <Card
+      title="Actualizar escalafón"
+      // Con un Excel en revisión, los botones van en la cabecera (guía de estilo), lejos del resumen
+      extra={
+        preparada && (
+          <Space wrap>
+            <Button
+              type="primary"
+              disabled={!puedeAplicar}
+              loading={ocupado === 'aplicando'}
+              onClick={aplicar}
+            >
+              Aplicar
+            </Button>
+            <Button disabled={ocupado !== null} onClick={descartar}>
+              Cancelar
+            </Button>
+          </Space>
+        )
+      }
+    >
       {aviso?.toca && (
         <Alert
           type="warning"
@@ -247,7 +286,12 @@ function Escalafon(): React.JSX.Element {
 
       {preparada && r && (
         <>
-          <Descriptions bordered size="small" column={1} style={{ marginBottom: 16 }}>
+          <Descriptions
+            bordered
+            size="small"
+            column={{ xs: 1, md: 2 }}
+            style={{ marginBottom: 24 }}
+          >
             <Descriptions.Item label="Archivo">{preparada.archivo}</Descriptions.Item>
             <Descriptions.Item label="Personas válidas en el Excel">
               {r.filasValidas}
@@ -276,7 +320,7 @@ function Escalafon(): React.JSX.Element {
             <Alert
               type="error"
               showIcon
-              style={{ marginTop: 16 }}
+              style={{ marginTop: 24 }}
               title={`El Excel trae ${r.filasValidas} personas y ahora hay ${r.vigentesActuales} vigentes. ¿Es el archivo completo?`}
               description={
                 <Checkbox
@@ -289,24 +333,12 @@ function Escalafon(): React.JSX.Element {
             />
           )}
 
-          <Space style={{ margin: '16px 0' }}>
-            <Button
-              type="primary"
-              disabled={!puedeAplicar}
-              loading={ocupado === 'aplicando'}
-              onClick={aplicar}
-            >
-              Aplicar
-            </Button>
-            <Button disabled={ocupado !== null} onClick={descartar}>
-              Cancelar
-            </Button>
-          </Space>
-
-          <Typography.Title level={5}>Quiénes cambian ({cambios.length})</Typography.Title>
+          <Divider titlePlacement="start">Quiénes cambian ({cambios.length})</Divider>
           <Table
             rowKey="cedula"
-            size="small"
+            size="middle"
+            tableLayout="fixed"
+            scroll={{ x: 700 }}
             columns={columnasCambios}
             dataSource={cambios}
             pagination={{ pageSize: 10, showSizeChanger: false }}
@@ -314,15 +346,17 @@ function Escalafon(): React.JSX.Element {
 
           {preparada.totalErrores > 0 && (
             <>
-              <Typography.Title level={5}>
+              <Divider titlePlacement="start">
                 Filas con error ({preparada.totalErrores}
                 {preparada.totalErrores > preparada.errores.length &&
                   `, se muestran las primeras ${preparada.errores.length}`}
                 )
-              </Typography.Title>
+              </Divider>
               <Table
                 rowKey="fila"
-                size="small"
+                size="middle"
+                tableLayout="fixed"
+                scroll={{ x: 500 }}
                 columns={columnasErrores}
                 dataSource={preparada.errores}
                 pagination={{ pageSize: 10, showSizeChanger: false }}
@@ -334,12 +368,14 @@ function Escalafon(): React.JSX.Element {
 
       {error && <Alert type="error" showIcon style={{ marginTop: 16 }} title={error} />}
 
-      <Typography.Title level={5} style={{ marginTop: 32 }}>
+      <Divider titlePlacement="start" style={{ marginTop: 32 }}>
         Actualizaciones anteriores
-      </Typography.Title>
+      </Divider>
       <Table
         rowKey="id"
-        size="small"
+        size="middle"
+        tableLayout="fixed"
+        scroll={{ x: 1000 }}
         columns={columnasHistorial}
         dataSource={cargas}
         pagination={false}
@@ -356,7 +392,9 @@ function Escalafon(): React.JSX.Element {
       >
         <Table
           rowKey="cedula"
-          size="small"
+          size="middle"
+          tableLayout="fixed"
+          scroll={{ x: 700 }}
           columns={columnasCambios}
           dataSource={detalle?.filas ?? []}
           pagination={{ pageSize: 10, showSizeChanger: false }}

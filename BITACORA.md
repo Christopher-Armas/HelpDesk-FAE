@@ -629,6 +629,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Rendimiento: sin `ANALYZE` de la tabla de paso, la revisión tardaba 6 s; con `ANALYZE`, 70 ms.
 - **Casa:** respaldo `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-migraciones-021-022_2026-10-28_2258.dump`. Aplicadas la 021, la 022 y `usuario_app.sql`. Base: 001 a 022.
 - Verificado: `typecheck` OK, lint 0 errores, `npm test` 21 de 21, `npm run test:db` 78 de 78.
+- Arreglo de diseño (Christopher vio que el botón Aplicar tapaba "Se eliminan" y que no se acomodaba al ancho): el resumen va en una grilla de casillas (6, 3 o 2 por fila según el ancho), Aplicar y Cancelar en la cabecera de la tarjeta y las tablas con el ancho fijo de la guía de estilo.
 
 ### 2026-10-28 - Diseño de Actualizar escalafón y código del equipo (PC de casa (Cris))
 - Se revisó lo que explicó el ingeniero en la oficina. Christopher aclaró:
