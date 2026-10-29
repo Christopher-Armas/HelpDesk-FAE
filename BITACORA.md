@@ -314,6 +314,57 @@ Christopher notó que la rueda del mouse sobre el menú movía la pantalla y que
   - [Prevent scroll chaining (Ahmad Shadeed)](https://ishadeed.com/article/prevent-scroll-chaining-overscroll-behavior/)
   - [W3C, novedades de WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/)
 
+### Seguridad: normas y criterios del proyecto (investigado 2026-10-28, constante del proyecto)
+Christopher pidió investigar qué normas de seguridad usan los proyectos de este tipo, para tener criterios claros. El HelpDesk es de una institución pública (FAE) y guarda datos personales del escalafón: cédulas, nombres y teléfonos.
+
+**Las normas, por capas:**
+| Capa | Norma | Para qué sirve aquí |
+|---|---|---|
+| **Obligatoria (sector público de Ecuador)** | **EGSI versión 3**: Esquema Gubernamental de Seguridad de la Información, Acuerdo Ministerial MINTEL-MINTEL-2024-0003, Registro Oficial 509 del 10-mar-2024. Está alineado con **ISO/IEC 27001:2022 y 27002:2022** | Es el marco que la institución tiene que cumplir. El HelpDesk es un sistema más dentro de ese marco |
+| **Obligatoria (datos personales)** | **LOPDP**: Ley Orgánica de Protección de Datos Personales, Registro Oficial Suplemento 459 del 26-may-2021; su reglamento, Decreto Ejecutivo 904, de noviembre de 2023. Rige también para el sector público | Las cédulas, nombres y teléfonos son datos personales: se usan solo para lo necesario, se protegen y no se guardan para siempre sin motivo |
+| **Interna** | Normas de la FAE o del Comando Conjunto (ciberdefensa), si existen | ⏳ Preguntar al ingeniero |
+| **Para revisar el programa** | **OWASP ASVS 5.0** (mayo de 2025), **nivel 2**, el de las aplicaciones con datos sensibles. **Lista de seguridad oficial de Electron**. **CIS Benchmark de PostgreSQL** | Listas concretas para revisar el código, la app de escritorio y la base |
+| **Calidad del servicio** (no es seguridad) | **ITIL 4** e **ISO/IEC 20000-1**: gestión de incidentes y mesa de servicio | Confirma criterios que ya usamos: categorías, estados, historial y no confundir incidente con requerimiento |
+
+**Controles de ISO/IEC 27002:2022 que tocan al HelpDesk, y cómo estamos:**
+| Control | Qué pide | Estado |
+|---|---|---|
+| 5.15 y 8.3 Control de acceso | Cada uno ve y hace solo lo que le toca | ✅ Técnico y administrador separados (017). Las funciones de administrador se revisan en el proceso principal (`exigirAdministrador`) |
+| 8.2 Privilegios | Nadie con más permisos de los necesarios | ⚠️ `helpdesk_app` ya existe (sin DELETE y sin leer las claves), pero **la app todavía se conecta como postgres** |
+| 5.17 y 8.5 Autenticación | Claves cifradas, bloqueo ante intentos, recuperación segura | ✅ Administrador con bcrypt, bloqueo a los 5 intentos y código de recuperación (017 y 018). ⚠️ La clave GENERAL es temporal. ⚠️ Los técnicos entran sin clave (login individual: Fase 2) |
+| 5.34 Privacidad de datos personales | Solo los datos necesarios, protegidos, con tiempo de conservación definido | ✅ El escalafón y los respaldos no van a git; la app no lee columnas de más de `personal`. ⚠️ Falta definir **cuánto tiempo** se guardan los no vigentes y el detalle de las cargas, que incluye nombres de personas eliminadas |
+| 8.13 Respaldos | Respaldos periódicos, protegidos y probados | ✅ `pg_dump` diario, se conservan 30 días. ⚠️ Sin cifrar, en el mismo servidor y sin prueba de restauración programada |
+| 8.15 Registros | Saber quién hizo qué y cuándo | ✅ `ticket_historial`, `personal_historial`, `catalogo_historial` y `cargas_escalafon`. ⚠️ Falta un registro de ingresos a la app (quién entró, cuándo, intentos fallidos) |
+| 8.20 y 8.24 Red y cifrado | Proteger los datos que viajan por la red | ✅ `pg_hba.conf` solo para la red de la oficina, con `scram-sha-256`. ⚠️ La conexión entre las PCs y el servidor va **sin TLS** |
+| 8.25 y 8.28 Desarrollo y código seguro | Validar todo lo que entra; consultas con parámetros | ✅ Validación en la pantalla, en el IPC y en la base (CHECK y triggers); todas las consultas con parámetros |
+| 8.9 y 8.32 Configuración y cambios | Cambios controlados y repetibles | ✅ Migraciones numeradas en git, pruebas automáticas (`npm run test:db`), respaldo antes de migrar |
+
+**Lista de seguridad de Electron, cómo estamos:**
+- ✅ `contextIsolation` y `nodeIntegration` con sus valores seguros, CSP en `index.html`, herramientas de desarrollador apagadas al instalar, navegación bloqueada (`will-navigate`), sin zoom ni arrastrar archivos.
+- ⚠️ `sandbox: false` en la ventana (`main/index.ts`): la lista pide activarlo.
+- ⚠️ `setWindowOpenHandler` abre cualquier enlace en el navegador: conviene negar todo o permitir solo direcciones conocidas.
+- ⚠️ Los `ipcMain.handle` no revisan **quién** envía el mensaje (punto 17 de la lista). Con una sola ventana local el riesgo es bajo, pero es fácil de agregar.
+- ⚠️ `config.json` guarda la clave de la base en texto plano junto a la app. Se puede cifrar con `safeStorage` de Electron (usa la protección de Windows) o al menos limitar los permisos del archivo.
+
+**Criterios fijos para todo lo que se programe desde ahora:**
+1. **Las reglas las cumple la base** (CHECK, triggers y funciones), no solo la pantalla. Ya es la regla del proyecto.
+2. **Mínimo privilegio:** la app con `helpdesk_app`; `postgres` solo en el servidor y solo desde la misma PC (`127.0.0.1`), como pide CIS.
+3. **Toda entrada se valida 3 veces:** pantalla, IPC y base. Las consultas siempre con parámetros (`$1`), nunca uniendo textos.
+4. **Datos personales:** solo los necesarios; nunca en git, en la bitácora ni en mensajes de error; con tiempo de conservación definido.
+5. **Todo cambio importante queda registrado:** quién, qué, cuándo y desde qué PC.
+6. **Nada de claves en el código ni en git.** `config.json` y los respaldos, fuera del repositorio.
+7. **Dependencias al día:** `npm audit` antes de cada entrega; Electron con soporte vigente.
+
+- **Fuentes:**
+  - [EGSI, gob.ec](https://www.gob.ec/regulaciones/esquema-gubernamental-seguridad-informacion)
+  - [EGSI versión 3 (DPL News)](https://dplnews.com/ecuador-avanzamos-en-la-implementacion-del-esquema-gubernamental-de-seguridad-de-la-informacion-egsi-version-3/)
+  - [LOPDP (SEPS)](https://seps.gob.ec/wp-content/uploads/Ley-Orgánica-de-Protección-de-Datos-Personales-2022.pdf)
+  - [OWASP ASVS](https://quality.arc42.org/standards/owasp-asvs)
+  - [Lista de seguridad de Electron (copia de la documentación oficial)](https://ayakael.net/mirrors/electron/raw/commit/2d59db7aafb08f98eb5cd34d36c701eaef98cb85/docs/tutorial/security.md)
+  - [CIS PostgreSQL 17, conexiones host (Tenable)](https://www.tenable.com/audits/items/CIS_PostgreSQL_17_v1.0.0_L1_Database.audit:99728a98b49bdf160d2d5067d14d4c4c)
+  - [ITIL e ISO/IEC 20000 (Advisera)](https://info.advisera.com/hubfs/20000Academy/20000Academy_FreeDownloads/White_paper_ITIL_ISOIEC_20000_Similarities_and_Differences_Process_Mapping_EN.pdf)
+  - Falta confirmar en el texto oficial: el plazo de implementación del EGSI 3 y los artículos de la LOPDP sobre medidas de seguridad.
+
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
 **Desde el 2026-10-27 el menú va en 3 secciones desplegables** en el menú lateral:
 1. **Ingreso de tickets:** Altas, Atención de incidencias, Modificación, Consulta y Bajas.
@@ -483,6 +534,25 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - **Servidor antiguo** (Windows 10 y 4 GB de RAM, según el ingeniero): alcanza para esta base. No hace falta ajustar PostgreSQL.
 
 ### Pendientes
+- [ ] **Seguridad, prioridad alta** (ver "Seguridad: normas y criterios"):
+  - Que la app se conecte con `helpdesk_app` y no con postgres.
+  - Activar `sandbox` en la ventana.
+  - Negar las ventanas y enlaces nuevos (`setWindowOpenHandler`).
+  - Revisar quién envía cada mensaje IPC.
+  - Proteger la clave de `config.json` (`safeStorage` o permisos del archivo).
+  - Cambiar la clave GENERAL antes del uso real.
+- [ ] **Seguridad, prioridad media:**
+  - TLS en la conexión con el servidor (`hostssl`).
+  - Respaldos cifrados, con una copia fuera del servidor y una prueba de restauración cada mes.
+  - Registro de ingresos a la app.
+  - postgres solo desde `127.0.0.1`.
+  - Tiempo de conservación de los no vigentes y del detalle de las cargas (LOPDP).
+  - `npm audit`.
+- [ ] **Seguridad, prioridad baja:** firmar el instalador y revisar la app con Electronegativity.
+- [ ] **Preguntar al ingeniero:**
+  - ¿La FAE ya aplica el EGSI 3? ¿Tiene oficial de seguridad de la información y delegado de protección de datos?
+  - ¿Hay normas internas de ciberdefensa que el sistema deba cumplir?
+  - ¿El servidor del fondo está en el dominio?
 - [x] **Actualizar escalafón** (migración 021) y **código del equipo** en Altas (migración 022), programados y probados con una copia del escalafón (2026-10-28).
 - [ ] Aplicar la 021, la 022 y `usuario_app.sql` en la **oficina** y en la **laptop de Rosa**, en orden (ver los comandos en "Puesta al día de la PC de casa").
 - [ ] Probar en la app: Actualizar escalafón (con el administrador) y el código del equipo en Altas.
@@ -611,6 +681,21 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-28 - Normas de seguridad investigadas (PC de casa (Cris))
+- Pedido de Christopher: investigar qué normas de seguridad usan los proyectos de este tipo, para tener criterios claros.
+- Normas que aplican:
+  - Obligatorias: EGSI 3, alineado con ISO 27001/27002:2022, y la LOPDP.
+  - Para revisar el programa: OWASP ASVS 5.0 nivel 2, la lista de seguridad de Electron y el CIS Benchmark de PostgreSQL.
+  - Para el servicio: ITIL 4 e ISO/IEC 20000-1.
+- Quedó la sección fija "Seguridad: normas y criterios del proyecto": qué controles tocan al HelpDesk, cómo estamos (✅ y ⚠️) y 7 criterios para todo lo nuevo.
+- Se revisó el código y se encontró:
+  - `sandbox: false`.
+  - `setWindowOpenHandler` abre cualquier enlace.
+  - El IPC no revisa quién envía cada mensaje.
+  - La clave en texto plano en `config.json`.
+  - La app conecta como postgres (ya estaba en Pendientes).
+  - Todo pasó a Pendientes por prioridad. No se cambió código.
 
 ### 2026-10-28 - Actualizar escalafón y código del equipo (PC de casa (Cris))
 - Christopher aprobó el diseño (sección "Actualizar escalafón y código del equipo", antes de Pendientes) y pidió probarlo con una copia del escalafón.
