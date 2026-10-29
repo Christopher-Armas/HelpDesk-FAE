@@ -17,7 +17,7 @@ GRANT USAGE ON SCHEMA public TO helpdesk_app;
 
 -- Escalafón: solo lectura y sin columnas de más
 GRANT SELECT (cedula, nombres, telefono, grado_id, reparto_id, directoria_id, seccion_id,
-  subseccion_id) ON personal TO helpdesk_app;
+  subseccion_id, origen, vigente, no_vigente_desde) ON personal TO helpdesk_app;
 GRANT SELECT ON grados, repartos TO helpdesk_app;
 
 -- Directorías, secciones (015) y subsecciones (020): solo lectura. Se agregan con
@@ -44,15 +44,22 @@ GRANT SELECT ON personal_historial TO helpdesk_app;
 
 GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   reservar_numero_ticket(TEXT),
-  registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT),
+  registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, TEXT),
   agregar_tecnico(TEXT), actualizar_personal(TEXT, INT, INT, TEXT, TEXT, INT, INT, INT, INT),
   agregar_directoria(TEXT), agregar_seccion(INT, TEXT), agregar_subseccion(INT, TEXT),
   verificar_administrador(TEXT, TEXT), cambiar_clave(TEXT, TEXT, TEXT),
   recuperar_clave(TEXT, TEXT, TEXT),
   renombrar_directoria(INT, TEXT, TEXT, TEXT), renombrar_seccion(INT, TEXT, TEXT, TEXT),
   unir_directorias(INT, INT, TEXT, TEXT), unir_secciones(INT, INT, TEXT, TEXT),
-  renombrar_subseccion(INT, TEXT, TEXT, TEXT), unir_subsecciones(INT, INT, TEXT, TEXT)
+  renombrar_subseccion(INT, TEXT, TEXT, TEXT), unir_subsecciones(INT, INT, TEXT, TEXT),
+  preparar_escalafon(TEXT, JSONB, INT, TEXT, TEXT), clasificar_escalafon(INT),
+  vista_previa_escalafon(INT), aplicar_escalafon(INT, BOOLEAN), descartar_escalafon(INT)
   TO helpdesk_app;
+
+-- Actualizar escalafón (021): las cargas y su detalle, solo lectura. La tabla de paso no la ve:
+-- se llena con preparar_escalafon(), que la app solo deja usar al administrador.
+GRANT SELECT ON cargas_escalafon, cargas_escalafon_detalle TO helpdesk_app;
+REVOKE ALL ON escalafon_nuevo FROM helpdesk_app;
 
 -- Correcciones de directorías y secciones (019): solo lectura. Las escriben las funciones de arriba,
 -- que la app solo deja usar al administrador.

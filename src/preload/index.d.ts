@@ -2,6 +2,9 @@ import { ElectronAPI } from '@electron-toolkit/preload'
 import type {
   AvisoCampana,
   BandejaAtencion,
+  CambioEscalafon,
+  CargaEscalafon,
+  CargaPreparada,
   Categoria,
   DatosEquipo,
   DatosPersona,
@@ -19,7 +22,9 @@ import type {
   Subseccion,
   Tecnico,
   TicketConsulta,
-  TicketRegistrado
+  TicketRegistrado,
+  RecordatorioEscalafon,
+  VistaPreviaEscalafon
 } from '../shared/tipos'
 
 declare global {
@@ -52,7 +57,8 @@ declare global {
         cedula: string,
         telefono: string,
         descripcion: string,
-        equipo: DatosEquipo | null
+        equipo: DatosEquipo | null,
+        codigo: string
       ) => Promise<TicketRegistrado>
 
       // Atención de incidencias
@@ -91,6 +97,14 @@ declare global {
       listarAvisos: () => Promise<AvisoCampana[]>
       estadoConexion: () => Promise<boolean>
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
+      // Actualizar escalafón (021)
+      elegirExcelEscalafon: () => Promise<CargaPreparada | null>
+      cambiosEscalafon: (carga: number) => Promise<CambioEscalafon[]>
+      aplicarEscalafon: (carga: number, confirmarPocos: boolean) => Promise<VistaPreviaEscalafon>
+      descartarEscalafon: (carga: number) => Promise<void>
+      cargasEscalafon: () => Promise<CargaEscalafon[]>
+      detalleCargaEscalafon: (carga: number) => Promise<CambioEscalafon[]>
+      recordatorioEscalafon: () => Promise<RecordatorioEscalafon>
     }
   }
 }

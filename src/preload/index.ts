@@ -3,6 +3,9 @@ import { electronAPI } from '@electron-toolkit/preload'
 import type {
   AvisoCampana,
   BandejaAtencion,
+  CambioEscalafon,
+  CargaEscalafon,
+  CargaPreparada,
   Categoria,
   DatosEquipo,
   DatosPersona,
@@ -20,7 +23,9 @@ import type {
   Subseccion,
   Tecnico,
   TicketConsulta,
-  TicketRegistrado
+  TicketRegistrado,
+  RecordatorioEscalafon,
+  VistaPreviaEscalafon
 } from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
@@ -70,9 +75,11 @@ const api = {
     telefono: string,
     descripcion: string,
     // null si la persona no deja el equipo en TICs
-    equipo: DatosEquipo | null
+    equipo: DatosEquipo | null,
+    // Código del sticker del equipo (migración 022); '' si no aplica
+    codigo: string
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipo),
+    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipo, codigo),
 
   // Atención de incidencias
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),
@@ -149,7 +156,23 @@ const api = {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)
     return () => ipcRenderer.removeListener('conexion:cambio', oyente)
-  }
+  },
+
+  // Actualizar escalafón (migración 021, solo administrador). elegirExcelEscalafon devuelve null si
+  // se cancela la ventana de elegir archivo.
+  elegirExcelEscalafon: (): Promise<CargaPreparada | null> =>
+    ipcRenderer.invoke('escalafon:elegir'),
+  cambiosEscalafon: (carga: number): Promise<CambioEscalafon[]> =>
+    ipcRenderer.invoke('escalafon:cambios', carga),
+  aplicarEscalafon: (carga: number, confirmarPocos: boolean): Promise<VistaPreviaEscalafon> =>
+    ipcRenderer.invoke('escalafon:aplicar', carga, confirmarPocos),
+  descartarEscalafon: (carga: number): Promise<void> =>
+    ipcRenderer.invoke('escalafon:descartar', carga),
+  cargasEscalafon: (): Promise<CargaEscalafon[]> => ipcRenderer.invoke('escalafon:cargas'),
+  detalleCargaEscalafon: (carga: number): Promise<CambioEscalafon[]> =>
+    ipcRenderer.invoke('escalafon:detalle', carga),
+  recordatorioEscalafon: (): Promise<RecordatorioEscalafon> =>
+    ipcRenderer.invoke('escalafon:recordatorio')
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

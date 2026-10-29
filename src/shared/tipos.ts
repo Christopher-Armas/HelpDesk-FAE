@@ -29,6 +29,9 @@ export interface Persona {
   // Subsección (migración 020); null si no tiene
   subseccionId: number | null
   subseccion: string | null
+  // false si ya no consta en el escalafón (migración 021): no puede generar tickets, pero sus
+  // tickets viejos se siguen consultando
+  vigente: boolean
 }
 
 // Grado o reparto, para elegirlos en Altas si cambiaron (migración 009)
@@ -127,6 +130,8 @@ export interface TicketAtencion {
   // Quién dejó el equipo y el modelo (Altas, migración 010)
   equipoEntregadoPor: string | null
   equipoModelo: string | null
+  // Código del sticker del equipo (migración 022); null si no se anotó
+  equipoCodigo: string | null
 }
 
 // Lo que necesita la bandeja: los tickets abiertos y los días de espera configurados
@@ -201,3 +206,72 @@ export interface LogosOrden {
 
 // Cuántas órdenes de trabajo se imprimen a la vez como máximo (un PDF de una hoja por ticket)
 export const MAX_ORDENES = 1000
+
+// Actualizar escalafón (migración 021)
+// Resumen de una carga antes de aplicarla (y lo que se hizo al aplicarla)
+export interface VistaPreviaEscalafon {
+  carga: number
+  filasValidas: number
+  vigentesActuales: number
+  // El Excel trae menos del 80 % del personal vigente: hay que confirmar que está completo
+  pocos: boolean
+  nuevos: number
+  actualizados: number
+  reactivados: number
+  sinCambios: number
+  noVigentes: number
+  eliminados: number
+  gradosNuevos: string[]
+  repartosNuevos: string[]
+}
+
+// Una fila del Excel que no se carga, con su número de fila y el motivo
+export interface ErrorEscalafon {
+  fila: number
+  cedula: string
+  motivo: string
+}
+
+// Lo que devuelve elegir el Excel (null si se cancela la ventana de elegir archivo)
+export interface CargaPreparada {
+  archivo: string
+  vistaPrevia: VistaPreviaEscalafon
+  // Las filas con error (hasta MAX_ERRORES_ESCALAFON) y cuántas hubo en total
+  errores: ErrorEscalafon[]
+  totalErrores: number
+}
+
+export const MAX_ERRORES_ESCALAFON = 500
+
+export type AccionEscalafon = 'NUEVO' | 'ACTUALIZADO' | 'REACTIVADO' | 'NO VIGENTE' | 'ELIMINADO'
+
+// Qué le pasa (o le pasó) a una persona con una carga
+export interface CambioEscalafon {
+  cedula: string
+  nombres: string
+  accion: AccionEscalafon
+  detalle: string | null
+}
+
+// Una carga aplicada, para el historial
+export interface CargaEscalafon {
+  id: number
+  archivo: string
+  administrador: string
+  aplicadaEn: string
+  filasValidas: number
+  filasConError: number
+  nuevos: number
+  actualizados: number
+  reactivados: number
+  noVigentes: number
+  eliminados: number
+}
+
+// Aviso al administrador cuando ya toca actualizar el escalafón
+export interface RecordatorioEscalafon {
+  // Fecha de la última carga aplicada (ISO), o null si nunca se cargó
+  ultima: string | null
+  meses: number
+  toca: boolean
+}

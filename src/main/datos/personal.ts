@@ -2,7 +2,8 @@ import { pool } from '../db'
 import { telefonoValido } from '../../shared/telefono'
 import type { DatosPersona, ItemEscalafon, Persona, Seccion, Subseccion } from '../../shared/tipos'
 
-// Busca a una persona del escalafón por su cédula. Devuelve null si no consta.
+// Busca a una persona del escalafón por su cédula. Devuelve null si no consta. También devuelve a
+// los que ya no están vigentes (vigente = false), para consultar sus tickets.
 // Un teléfono con formato inválido se devuelve como null, para que el registro lo pida.
 export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | null> {
   const { rows } = await pool.query<Persona>(
@@ -10,7 +11,7 @@ export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | 
             p.reparto_id AS "repartoId", r.nombre AS reparto, p.telefono,
             p.directoria_id AS "directoriaId", d.nombre AS directoria,
             p.seccion_id AS "seccionId", s.nombre AS seccion,
-            p.subseccion_id AS "subseccionId", ss.nombre AS subseccion
+            p.subseccion_id AS "subseccionId", ss.nombre AS subseccion, p.vigente
      FROM personal p
      JOIN grados g ON g.id = p.grado_id
      JOIN repartos r ON r.id = p.reparto_id

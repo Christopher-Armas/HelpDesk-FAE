@@ -116,7 +116,9 @@ describe('migraciones', () => {
       '017_administradores',
       '018_clave_temporal_y_recuperacion',
       '019_corregir_directorias',
-      '020_subseccion'
+      '020_subseccion',
+      '021_actualizar_escalafon',
+      '022_codigo_equipo'
     ])
   })
 
@@ -1358,6 +1360,286 @@ describe('migraciones', () => {
         await db.query(`SELECT unir_subsecciones($1, $2, 'ADMIN', 'PC-1')`, [mal, bien])
         expect(await subActual()).toBe(bien)
       })
+    })
+  })
+
+  describe('022: código del equipo', () => {
+    const registrar = async (codigo: string | null): Promise<number> => {
+      const { numero } = await uno<{ numero: number }>(
+        `SELECT reservar_numero_ticket('PC-1') AS numero`
+      )
+      await db.query(
+        `SELECT registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', false, NULL, NULL, $3)`,
+        [numero, cedulaConTelefono, codigo]
+      )
+      return numero
+    }
+    const codigo = async (id: number): Promise<string | null> =>
+      (
+        await uno<{ c: string | null }>('SELECT equipo_codigo AS c FROM tickets WHERE id = $1', [
+          id
+        ])
+      ).c
+
+    it('se guarda en MAYÚSCULAS y sin espacios de más; vacío queda sin código', async () => {
+      expect(await codigo(await registrar('  fae-cpu  0123 '))).toBe('FAE-CPU 0123')
+      expect(await codigo(await registrar('s/n'))).toBe('S/N')
+      expect(await codigo(await registrar('   '))).toBeNull()
+      expect(await codigo(await registrar(null))).toBeNull()
+    })
+
+    it('rechaza un código de más de 30 caracteres, y uno mal escrito guardado directo', async () => {
+      const { numero } = await uno<{ numero: number }>(
+        `SELECT reservar_numero_ticket('PC-1') AS numero`
+      )
+      await debeFallar(
+        `SELECT registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', false, NULL, NULL, $3)`,
+        [numero, cedulaConTelefono, 'X'.repeat(31)],
+        /más de 30 caracteres/
+      )
+      const id = await nuevoTicket()
+      await debeFallar(
+        `UPDATE tickets SET equipo_codigo = 'cpu-1' WHERE id = $1`,
+        [id],
+        /equipo_codigo_formato/
+      )
+    })
+  })
+
+  // Va al final: aplica cargas que eliminan y desactivan personas del escalafón de la prueba
+  describe('021: actualizar escalafón', () => {
+    interface Fila {
+      cedula: string
+      nombres: string
+      sexo: string
+      telefono: string | null
+      grado: string
+      reparto: string
+    }
+    interface Resumen {
+      carga: number
+      filasValidas: number
+      vigentesActuales: number
+      pocos: boolean
+      nuevos: number
+      actualizados: number
+      reactivados: number
+      sinCambios: number
+      noVigentes: number
+      eliminados: number
+      gradosNuevos: string[]
+      repartosNuevos: string[]
+    }
+
+    // El escalafón actual de la prueba, como si fuera el Excel
+    const excelActual = async (): Promise<Fila[]> => {
+      const { filas } = await uno<{ filas: Fila[] }>(
+        `SELECT jsonb_agg(jsonb_build_object('cedula', p.cedula, 'nombres', p.nombres,
+           'sexo', p.sexo, 'telefono', p.telefono, 'grado', g.nombre, 'reparto', r.nombre)) AS filas
+         FROM personal p JOIN grados g ON g.id = p.grado_id JOIN repartos r ON r.id = p.reparto_id
+         WHERE p.vigente`
+      )
+      return filas
+    }
+    const preparar = async (filas: Fila[]): Promise<number> =>
+      (
+        await uno<{ carga: number }>(
+          `SELECT preparar_escalafon('prueba.xlsx', $1, 0, 'ADMIN', 'PC-1') AS carga`,
+          [JSON.stringify(filas)]
+        )
+      ).carga
+    const vistaPrevia = async (carga: number): Promise<Resumen> =>
+      (await uno<{ r: Resumen }>('SELECT vista_previa_escalafon($1) AS r', [carga])).r
+    const aplicar = async (carga: number, confirmar = false): Promise<Resumen> =>
+      (await uno<{ r: Resumen }>('SELECT aplicar_escalafon($1, $2) AS r', [carga, confirmar])).r
+    const persona = async (
+      cedula: string
+    ): Promise<{ vigente: boolean; grado: string; telefono: string | null } | undefined> =>
+      uno(
+        `SELECT p.vigente, g.nombre AS grado, p.telefono FROM personal p
+         JOIN grados g ON g.id = p.grado_id WHERE p.cedula = $1`,
+        [cedula]
+      )
+
+    // Una cédula válida que no está en la base: provincia 17 y dígito verificador módulo 10
+    async function cedulaNueva(semilla: number): Promise<string> {
+      for (let n = semilla; ; n++) {
+        const nueve = '17' + String(n).padStart(7, '0')
+        let suma = 0
+        for (let i = 0; i < 9; i++) {
+          let v = Number(nueve[i]) * (i % 2 === 0 ? 2 : 1)
+          if (v > 9) v -= 9
+          suma += v
+        }
+        const cedula = nueve + ((10 - (suma % 10)) % 10)
+        const { existe } = await uno<{ existe: boolean }>(
+          'SELECT EXISTS (SELECT 1 FROM personal WHERE cedula = $1) AS existe',
+          [cedula]
+        )
+        if (!existe) return cedula
+      }
+    }
+
+    it('cedula_valida coincide con la validación de la app', async () => {
+      const valida = async (c: string): Promise<boolean> =>
+        (await uno<{ v: boolean }>('SELECT cedula_valida($1) AS v', [c])).v
+      expect(await valida(cedulaConTelefono)).toBe(true)
+      expect(await valida(await cedulaNueva(1234567))).toBe(true)
+      expect(await valida('1700000000')).toBe(false)
+      expect(await valida('3012345678')).toBe(false)
+      expect(await valida('17123')).toBe(false)
+    })
+
+    it('el mismo escalafón no cambia nada', async () => {
+      const filas = await excelActual()
+      const r = await vistaPrevia(await preparar(filas))
+      expect(r).toMatchObject({
+        filasValidas: filas.length,
+        sinCambios: filas.length,
+        nuevos: 0,
+        actualizados: 0,
+        reactivados: 0,
+        noVigentes: 0,
+        eliminados: 0,
+        pocos: false
+      })
+    })
+
+    it('rechaza cédulas inválidas o repetidas sin crear la carga', async () => {
+      const filas = await excelActual()
+      await debeFallar(
+        `SELECT preparar_escalafon('x.xlsx', $1, 0, 'ADMIN', 'PC-1')`,
+        [JSON.stringify([...filas.slice(0, 5), { ...filas[0], cedula: '1700000000' }])],
+        /fila inválida/
+      )
+      await debeFallar(
+        `SELECT preparar_escalafon('x.xlsx', $1, 0, 'ADMIN', 'PC-1')`,
+        [JSON.stringify([...filas.slice(0, 5), filas[0]])],
+        /repetidas/
+      )
+      await debeFallar(
+        `SELECT preparar_escalafon('x.xlsx', '[]', 0, 'ADMIN', 'PC-1')`,
+        [],
+        /no tiene personal/
+      )
+    })
+
+    it('aplica: nuevos, cambios, no vigentes con tickets y eliminados sin historia', async () => {
+      const filas = await excelActual()
+      // Con ticket: queda no vigente. Sin historia: se elimina.
+      const conTicket = cedulaSinTelefono
+      await nuevoTicket(conTicket)
+      const { cedula: sinHistoria } = await uno<{ cedula: string }>(
+        `SELECT p.cedula FROM personal p
+         WHERE NOT persona_con_historia(p.cedula) AND p.cedula NOT IN ($1, $2) LIMIT 1`,
+        [cedulaConTelefono, conTicket]
+      )
+      const nueva = await cedulaNueva(7654321)
+      const cambia = filas.find(
+        (f) => ![conTicket, sinHistoria, cedulaConTelefono].includes(f.cedula)
+      ) as Fila
+      const excel = filas
+        .filter((f) => f.cedula !== conTicket && f.cedula !== sinHistoria)
+        .map((f) =>
+          f.cedula === cambia.cedula ? { ...f, grado: 'GRADONUEVO', telefono: '0987654321' } : f
+        )
+      excel.push({
+        cedula: nueva,
+        nombres: 'PERSONA  NUEVA DE PRUEBA',
+        sexo: 'F',
+        telefono: 'SN',
+        grado: 'SLDO',
+        reparto: 'COMG'
+      })
+
+      const carga = await preparar(excel)
+      const previa = await vistaPrevia(carga)
+      expect(previa).toMatchObject({
+        nuevos: 1,
+        actualizados: 1,
+        noVigentes: 1,
+        eliminados: 1,
+        gradosNuevos: ['GRADONUEVO']
+      })
+      // Lo que se ve antes es lo que se hace
+      const hecho = await aplicar(carga)
+      expect(hecho).toEqual(previa)
+
+      expect(await persona(conTicket)).toMatchObject({ vigente: false })
+      expect(await persona(sinHistoria)).toBeUndefined()
+      expect(await persona(nueva)).toEqual({ vigente: true, grado: 'SLDO', telefono: null })
+      expect(await persona(cambia.cedula)).toMatchObject({
+        vigente: true,
+        grado: 'GRADONUEVO',
+        telefono: '0987654321'
+      })
+      const { nombres } = await uno<{ nombres: string }>(
+        'SELECT nombres FROM personal WHERE cedula = $1',
+        [nueva]
+      )
+      expect(nombres).toBe('PERSONA NUEVA DE PRUEBA')
+
+      // Queda registrado quién y qué; la tabla de paso se vacía
+      const { acciones } = await uno<{ acciones: string[] }>(
+        `SELECT array_agg(accion ORDER BY accion) AS acciones FROM cargas_escalafon_detalle
+         WHERE carga_id = $1`,
+        [carga]
+      )
+      expect(acciones).toEqual(['ACTUALIZADO', 'ELIMINADO', 'NO VIGENTE', 'NUEVO'])
+      const { paso, aplicada } = await uno<{ paso: number; aplicada: boolean }>(
+        `SELECT (SELECT count(*)::int FROM escalafon_nuevo WHERE carga_id = $1) AS paso,
+                (SELECT aplicada_en IS NOT NULL FROM cargas_escalafon WHERE id = $1) AS aplicada`,
+        [carga]
+      )
+      expect({ paso, aplicada }).toEqual({ paso: 0, aplicada: true })
+
+      // Una carga aplicada no se vuelve a aplicar
+      await debeFallar('SELECT aplicar_escalafon($1, false)', [carga], /ya se aplicó/)
+
+      // Quien no está vigente no puede generar tickets; sus tickets viejos siguen
+      await debeFallar(
+        `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro)
+         VALUES ($1, '0991234567', 'No enciende', 'PC-PRUEBA')`,
+        [conTicket],
+        /ya no consta en el escalafón/
+      )
+      const { tickets } = await uno<{ tickets: number }>(
+        'SELECT count(*)::int AS tickets FROM tickets WHERE cedula = $1',
+        [conTicket]
+      )
+      expect(tickets).toBeGreaterThan(0)
+
+      // Si vuelve a aparecer en un Excel nuevo, se reactiva
+      const otra = await preparar([
+        ...(await excelActual()),
+        filas.find((f) => f.cedula === conTicket) as Fila
+      ])
+      expect(await aplicar(otra)).toMatchObject({ reactivados: 1, noVigentes: 0, eliminados: 0 })
+      expect(await persona(conTicket)).toMatchObject({ vigente: true })
+    })
+
+    it('un Excel con mucho menos personal pide confirmación y no cambia nada', async () => {
+      const filas = await excelActual()
+      const carga = await preparar(filas.slice(0, 10))
+      expect(await vistaPrevia(carga)).toMatchObject({ pocos: true, filasValidas: 10 })
+      await debeFallar('SELECT aplicar_escalafon($1, false)', [carga], /Confirme que el archivo/)
+      const { vigentes } = await uno<{ vigentes: number }>(
+        'SELECT count(*)::int AS vigentes FROM personal WHERE vigente'
+      )
+      expect(vigentes).toBe(filas.length)
+      await db.query('SELECT descartar_escalafon($1)', [carga])
+      const { quedan } = await uno<{ quedan: number }>(
+        'SELECT count(*)::int AS quedan FROM cargas_escalafon WHERE id = $1',
+        [carga]
+      )
+      expect(quedan).toBe(0)
+    })
+
+    it('el aviso de los 6 meses cuenta desde la carga inicial del 22-dic-2025', async () => {
+      const { archivo } = await uno<{ archivo: string }>(
+        `SELECT archivo FROM cargas_escalafon WHERE administrador = 'inicial'`
+      )
+      expect(archivo).toMatch(/22-DIC-2025/)
     })
   })
 })

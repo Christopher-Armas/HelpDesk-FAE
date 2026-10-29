@@ -20,7 +20,8 @@ export function registrarIpcTickets(): void {
       cedula: unknown,
       telefono: unknown,
       descripcion: unknown,
-      equipo: unknown
+      equipo: unknown,
+      codigo: unknown
     ): Promise<TicketRegistrado> => {
       const numeroTicket = Number(numero)
       const textoCedula = String(cedula ?? '').trim()
@@ -45,8 +46,19 @@ export function registrarIpcTickets(): void {
       if (!resultado.valida) throw new Error(resultado.motivo)
       if (!telefonoValido(textoTelefono)) throw new Error('El teléfono no es válido.')
       if (!texto) throw new Error('La descripción no puede estar vacía.')
+      const textoCodigo = String(codigo ?? '').trim()
+      if (textoCodigo.length > 30)
+        throw new Error('El código del equipo tiene más de 30 caracteres.')
 
-      return guardarTicket(numeroTicket, textoCedula, textoTelefono, texto, hostname(), datosEquipo)
+      return guardarTicket(
+        numeroTicket,
+        textoCedula,
+        textoTelefono,
+        texto,
+        hostname(),
+        datosEquipo,
+        textoCodigo || null
+      )
     }
   )
 }

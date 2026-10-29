@@ -12,7 +12,7 @@ import {
   Typography
 } from 'antd'
 import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
-import type { Sesion } from '../../shared/tipos'
+import type { RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
@@ -29,7 +29,7 @@ import CampanaAvisos from './components/CampanaAvisos'
 import AvisoConexion from './components/AvisoConexion'
 import CambiarClave from './components/CambiarClave'
 import { mostrarCodigo } from './utils/codigoRecuperacion'
-import { numeroTicket } from './utils/formato'
+import { numeroTicket, soloFecha } from './utils/formato'
 
 const { Sider, Header, Content } = Layout
 
@@ -98,6 +98,17 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
 
   // Número del ticket generado en Altas y todavía sin registrar
   const [enCurso, setEnCurso] = useState<number | null>(null)
+
+  // Aviso al administrador cuando pasaron 6 meses sin actualizar el escalafón (migración 021).
+  // Se vuelve a revisar al entrar a otra pantalla, así desaparece después de actualizar.
+  const [escalafon, setEscalafon] = useState<RecordatorioEscalafon | null>(null)
+  useEffect(() => {
+    if (!esAdmin) return
+    window.api
+      .recordatorioEscalafon()
+      .then(setEscalafon)
+      .catch(() => setEscalafon(null))
+  }, [esAdmin, pathname])
 
   const alCambiarEnCurso = useCallback((numero: number | null) => {
     setEnCurso(numero)
@@ -194,6 +205,23 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             action={
               <Button size="small" onClick={() => setCambiandoClave(true)}>
                 Cambiar clave
+              </Button>
+            }
+          />
+        )}
+        {escalafon?.toca && pathname !== '/escalafon' && (
+          <Alert
+            type="warning"
+            showIcon
+            banner
+            title={
+              escalafon.ultima
+                ? `Ya toca actualizar el escalafón: la última actualización fue el ${soloFecha(escalafon.ultima)}.`
+                : 'Todavía no se ha cargado ningún escalafón.'
+            }
+            action={
+              <Button size="small" onClick={() => navegar('/escalafon')}>
+                Actualizar escalafón
               </Button>
             }
           />

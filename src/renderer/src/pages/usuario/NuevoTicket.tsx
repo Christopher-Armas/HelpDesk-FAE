@@ -74,6 +74,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Si deja el equipo: quién lo deja (empieza con el solicitante) y el modelo (migración 010)
   const [entregadoPor, setEntregadoPor] = useState('')
   const [modelo, setModelo] = useState('')
+  // Código del sticker del equipo (migración 022). Opcional: a veces el problema es de red o cableado.
+  const [codigoEquipo, setCodigoEquipo] = useState('')
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
   // Cambiar la clave vuelve a montar CampoCedula vacío
@@ -252,6 +254,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setEquipoEnTics(false)
     setEntregadoPor('')
     setModelo('')
+    setCodigoEquipo('')
     setRegistrado(null)
     setFormulario((n) => n + 1)
     alCambiarEnCurso(null)
@@ -322,6 +325,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <b>Descripción:</b> {descripcion.trim()}
           </p>
           <p>
+            <b>Código del equipo:</b> {codigoEquipo.trim().toUpperCase() || 'Sin código'}
+          </p>
+          <p>
             <b>Equipo en TICs:</b> {equipoEnTics ? 'Sí (empieza el plazo de 7 días)' : 'No'}
           </p>
           {equipoEnTics && (
@@ -346,7 +352,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               persona.cedula,
               telefono,
               descripcion,
-              equipoEnTics ? { entregadoPor, modelo } : null
+              equipoEnTics ? { entregadoPor, modelo } : null,
+              codigoEquipo
             )
           )
           alCambiarEnCurso(null)
@@ -408,7 +415,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           {pasos}
           <Form layout="vertical">
             <Form.Item label="Cédula del solicitante" required>
-              <CampoCedula key={formulario} onPersona={alCambiarPersona} />
+              <CampoCedula key={formulario} onPersona={alCambiarPersona} soloVigentes />
             </Form.Item>
             {/* Datos del escalafón: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
                 el grado, el reparto y el teléfono; los nombres no se cambian */}
@@ -616,6 +623,22 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 autoSize={{ minRows: 4 }}
                 autoFocus
                 placeholder="Ej.: la impresora no imprime desde esta mañana"
+              />
+            </Form.Item>
+
+            {/* El lector de código de barras escribe aquí como un teclado */}
+            <Form.Item
+              label="Código del equipo"
+              extra="El código del sticker pegado al CPU. Puede escanearlo. Déjelo vacío si el problema no es de un equipo (red, cableado) o escriba S/N si no tiene sticker."
+            >
+              <Input
+                value={codigoEquipo}
+                onChange={(e) => setCodigoEquipo(e.target.value.toUpperCase())}
+                maxLength={30}
+                allowClear
+                autoComplete="off"
+                placeholder="Ej.: FAE-CPU-0123"
+                style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
               />
             </Form.Item>
 

@@ -10,7 +10,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: `001_tablas_iniciales.sql` (diseño acordado: 6 estados, transiciones, categorías, historial, teléfono), `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` a `010_quien_deja_equipo.sql` + `usuario_app.sql`. En la oficina están aplicadas de la 001 a la 008 y la 010 (la 009 no). Pruebas: `npm run test:db` (39, todo dentro de una transacción que se deshace: no deja nada en la base).
+  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `022_codigo_equipo.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón" y la 022 el código del equipo (2026-10-28).
+    - Aplicadas: casa de la 001 a la 022; oficina de la 001 a la 020.
+    - Pruebas: `npm run test:db` (78, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -116,6 +118,8 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/018_clave_temporal_y_recuperacion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/019_corregir_directorias.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/020_subseccion.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/021_actualizar_escalafon.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/022_codigo_equipo.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
    node db/imagenes/cargar_imagenes.mjs
@@ -240,7 +244,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 | Columna | Valores | Para qué |
 |---|---|---|
 | `origen` | `escalafon` / `externo` | Saber siempre quién vino del Excel oficial y quién se registró a mano |
-| `vigente` | sí / no | Quien ya no aparece en el escalafón nuevo **no se borra**, porque tiene tickets con historial. Se marca "no vigente" |
+| `vigente` | sí / no | Quien ya no aparece en el escalafón nuevo y tiene tickets o historial **no se borra**: se marca "no vigente" y ya no puede generar tickets. Si no tiene nada, se elimina (cambio del 2026-10-28, pedido del ingeniero) |
 
 - La **cédula sigue siendo la clave**. Así, si un externo aparece después en el escalafón, es la **misma fila**: solo cambia `origen` y sus tickets siguen enlazados solos.
 - Los tickets siguen apuntando solo a `personal`, así que las pantallas y los reportes no se complican. Los reportes pueden distinguir escalafón de externo.
@@ -258,7 +262,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 |---|---|
 | Persona nueva | Se agrega (`origen = escalafon`) |
 | Cambió de grado o de reparto | Se actualiza; sus tickets viejos siguen siendo suyos |
-| Ya no aparece (retiro, baja, pase) | No se borra; `vigente = no` |
+| Ya no aparece (retiro, baja, pase) | Con tickets o historial: no se borra, `vigente = no`. Sin nada: se elimina (2026-10-28) |
 | Era externo y ahora aparece | Pasa a `origen = escalafon` automáticamente, con sus mismos tickets |
 | Teléfono | Si el Excel trae uno válido, se actualiza. Si viene vacío, se conserva el que se juntó en los tickets |
 | Reparto o grado nuevo | Se agrega a `repartos` / `grados` |
@@ -269,8 +273,8 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 021** + botón en Altas. Puede entrar en la Fase 1.
-- Actualizar el escalafón: primero un **script** (semana 7, con los instaladores). Después, una pantalla en **Administración** (Fase 2).
+- Registrar externos: **migración 023** + botón en Altas. Puede entrar en la Fase 1. Las columnas `origen` y `vigente` ya las creó la 021.
+- Actualizar el escalafón: **hecho el 2026-10-28** como pantalla (migración 021), en "Actualizar la base".
 
 ### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
 **La base es el estilo de Rosa** (`pages/admin/Modificacion.tsx`). Todas las pantallas se ven igual: al hacer una nueva, copiar ese estilo.
@@ -409,7 +413,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **Número de ticket:** ya se ve desde el principio, como pidió. Si alguien empieza un ticket y lo cancela, ¿está bien que ese número se salte (como ahora), o prefiere que quede registrado como dado de baja (sin saltos)?
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
-### Diseño propuesto: actualizar escalafón y código del equipo (2026-10-28, falta aprobar)
+### Actualizar escalafón y código del equipo (diseño aprobado y programado el 2026-10-28, migraciones 021 y 022)
 Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el módulo 2 y no se hace todavía.**
 
 **Lo que se entendió:**
@@ -457,13 +461,16 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - **Servidor antiguo** (Windows 10 y 4 GB de RAM, según el ingeniero): alcanza para esta base. No hace falta ajustar PostgreSQL.
 
 ### Pendientes
-- [ ] **Aprobar y programar** "Actualizar escalafón" (migración 021) y el código del equipo en Altas (migración 022). Ver "Diseño propuesto" arriba.
+- [x] **Actualizar escalafón** (migración 021) y **código del equipo** en Altas (migración 022), programados y probados con una copia del escalafón (2026-10-28).
+- [ ] Aplicar la 021, la 022 y `usuario_app.sql` en la **oficina** y en la **laptop de Rosa**, en orden (ver los comandos en "Puesta al día de la PC de casa").
+- [ ] Probar en la app: Actualizar escalafón (con el administrador) y el código del equipo en Altas.
+- [ ] Modificación: corregir el código del equipo de un ticket ya registrado (no se hizo: la 014 solo deja corregir el trabajo realizado).
 - [ ] Pedir al ingeniero un Excel del escalafón nuevo (o el formato que entregará Desarrollo de Software) para probar la carga.
 - [x] **Migración 009** aplicada en la oficina (2026-10-27), junto con la 015 que la necesita. "Actualizar datos" de Altas ya funciona. Falta en casa y en la laptop de Rosa (en orden, y luego `usuario_app.sql`).
 - [ ] **Migración 012 (categorías Red, Soporte y Mantenimiento)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
 - [ ] **Decidir con Rosa:** si al solucionar "no hubo solución", ¿se espera el archivado de los 7 días y "Equipo devuelto" en Atención (como hoy), o en Solucionar se elige "No tiene solución" y se devuelve el equipo en ese momento? Relacionado con Bajas (equipos que nunca tendrán solución).
 - [ ] **Migración 013 (al solucionar se entrega el equipo)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
-- [ ] **Migración 021** (antes 003 a 005 y 007 a 020; esos números se usaron en otras cosas): `personal.origen` (escalafon/externo) y `personal.vigente`, y registrar externos desde Altas. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 023**: registrar externos desde Altas. `personal.origen` y `personal.vigente` ya los creó la 021. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -582,6 +589,46 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-28 - Actualizar escalafón y código del equipo (PC de casa (Cris))
+- Christopher aprobó el diseño (sección "Actualizar escalafón y código del equipo", antes de Pendientes) y pidió probarlo con una copia del escalafón.
+- **Migración 021** (`021_actualizar_escalafon.sql`):
+  - `personal`: `origen` (escalafon/externo), `vigente` y `no_vigente_desde`.
+  - Tablas `cargas_escalafon` (cada carga, con conteos y administrador), `escalafon_nuevo` (tabla de paso) y `cargas_escalafon_detalle` (quién entró, cambió, se reactivó, quedó no vigente o se eliminó).
+  - La carga del 22-dic-2025 queda anotada como la inicial, para el aviso de los 6 meses.
+  - Funciones:
+    - `cedula_valida()`: igual que `shared/cedula.ts`.
+    - `persona_con_historia()`
+    - `preparar_escalafon()`, `clasificar_escalafon()` (la misma regla para la vista previa y para aplicar), `vista_previa_escalafon()`, `aplicar_escalafon()` (todo o nada, con candado) y `descartar_escalafon()`.
+  - Trigger `tickets_persona_vigente`: la base no deja registrar un ticket a quien no está vigente.
+  - `configuracion`: `meses_actualizar_escalafon` = 6 y `minimo_escalafon_pct` = 80.
+  - Cambio a la constante del 2026-10-16: quien ya no consta y **no tiene tickets ni historial se elimina** (pedido del ingeniero). Con historia sigue sin borrarse.
+- **Migración 022** (`022_codigo_equipo.sql`): `tickets.equipo_codigo` (opcional, en MAYÚSCULAS, con índice) y `registrar_ticket()` con el código al final.
+- `usuario_app.sql`: permisos de las funciones nuevas, lectura de las cargas, sin acceso a la tabla de paso.
+- App:
+  - `shared/escalafon.ts`: busca las columnas por su título (sirve si el Excel nuevo trae más columnas o en otro orden). Además limpia cada fila: el 0 de la cédula, teléfonos con O, guiones, varios números o basura, y nombres con espacios dobles. Separa las filas con error, con su número de fila. Tiene 7 pruebas.
+  - `main/escalafonExcel.ts`: lee el Excel por partes (8.113 filas en 0,5 s; leerlo entero tardaba más de 2 minutos).
+  - `datos/escalafon.ts` + `ipc/escalafon.ts`: todo exige administrador.
+  - Pantalla **Actualizar escalafón** (`Escalafon.tsx`):
+    - "Elegir el Excel…" muestra el resumen, quiénes cambian (con filtro) y las filas con error.
+    - Si el Excel trae menos del 80 % del personal vigente, pide confirmar que está completo.
+    - "Aplicar" y "Cancelar".
+    - Debajo, el historial de cargas con "Ver detalle".
+  - Aviso amarillo al administrador cuando pasaron más de 6 meses sin actualizar (`App.tsx`).
+  - `CampoCedula`: en Altas, una persona no vigente sale en rojo y no deja seguir. En Consulta, Modificación y Bajas se encuentra con el aviso "ya no consta en el escalafón vigente".
+  - Altas: campo **Código del equipo** (sirve con lector de código de barras), en la confirmación y en el ticket. Se ve en la orden de Consulta y en el panel de Atención.
+- **Prueba con el Excel oficial del 22-dic-2025** (sin cambios), en una transacción deshecha:
+  - Se leyeron las 8.113 filas, sin errores. Nombres, grados, repartos y sexo coinciden con la base.
+  - Hubo 40 diferencias de teléfono: son fijos guardados mal en la base, con un 0 de más (`0029999999` en vez de `022999999`). La app ya los trataba como inválidos. La actualización los corrige.
+- **Prueba con una copia modificada:**
+  - Cambios hechos a la copia: 3 quitadas (1 con ticket), un cambio de grado, 2 nuevas, 1 cédula falsa y 1 repetida.
+  - Resultado: 2 filas con error, NUEVO 2, ACTUALIZADO 41 (1 grado y 40 teléfonos), NO VIGENTE 1 y ELIMINADO 2.
+  - Al no vigente no se le pudo registrar un ticket.
+  - La vista previa fue igual a lo aplicado.
+  - Tiempos: leer 0,6 s, revisar 0,4 s, aplicar 0,3 s.
+- Rendimiento: sin `ANALYZE` de la tabla de paso, la revisión tardaba 6 s; con `ANALYZE`, 70 ms.
+- **Casa:** respaldo `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-migraciones-021-022_2026-10-28_2258.dump`. Aplicadas la 021, la 022 y `usuario_app.sql`. Base: 001 a 022.
+- Verificado: `typecheck` OK, lint 0 errores, `npm test` 21 de 21, `npm run test:db` 78 de 78.
 
 ### 2026-10-28 - Diseño de Actualizar escalafón y código del equipo (PC de casa (Cris))
 - Se revisó lo que explicó el ingeniero en la oficina. Christopher aclaró:

@@ -12,7 +12,7 @@ const SELECCION = `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.
          t.en_espera_desde, t.equipo_recibido_en, t.archivado_en,
          c.nombre AS categoria, t.falla_encontrada, t.solucion, t.motivo_anulacion,
          t.equipo_marca_modelo, t.equipo_entregado_por, t.equipo_devuelto_en,
-         t.motivo_devolucion, t.equipo_retirado_por
+         t.motivo_devolucion, t.equipo_retirado_por, t.equipo_codigo
   FROM tickets t
   JOIN estados e ON e.id = t.estado_id
   JOIN personal p ON p.cedula = t.cedula
@@ -46,7 +46,8 @@ function aTicket(f: QueryResultRow): TicketConsulta {
     equipoEntregadoPor: f.equipo_entregado_por,
     equipoDevueltoEn: iso(f.equipo_devuelto_en),
     motivoDevolucion: f.motivo_devolucion,
-    equipoRetiradoPor: f.equipo_retirado_por
+    equipoRetiradoPor: f.equipo_retirado_por,
+    equipoCodigo: f.equipo_codigo
   }
 }
 

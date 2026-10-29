@@ -15,11 +15,16 @@ type Estado =
   | { tipo: 'buscando' }
   | { tipo: 'encontrada' }
   | { tipo: 'no-consta' }
+  | { tipo: 'no-vigente' }
+  | { tipo: 'encontrada-no-vigente' }
   | { tipo: 'error'; motivo: string }
 
 interface Props {
   // Se llama con la persona encontrada, o con null si la cédula cambia o no consta
   onPersona: (persona: Persona | null) => void
+  // Altas: quien ya no está vigente en el escalafón (migración 021) no puede generar tickets, así que
+  // se avisa y no se devuelve la persona. En Consulta, Modificación y Bajas sí se devuelve.
+  soloVigentes?: boolean
 }
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
@@ -30,7 +35,7 @@ function limpiarError(err: unknown): string {
 
 // Campo de cédula estilo banco: solo números, valida el dígito verificador mientras se escribe
 // y, si la cédula es válida, busca a la persona en el escalafón.
-function CampoCedula({ onPersona }: Props): React.JSX.Element {
+function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Element {
   const [cedula, setCedula] = useState('')
   // Respuesta de la base, guardada junto a la cédula que se consultó
   const [busqueda, setBusqueda] = useState<{ cedula: string; estado: Estado } | null>(null)
@@ -46,7 +51,17 @@ function CampoCedula({ onPersona }: Props): React.JSX.Element {
       .buscarPersona(cedula)
       .then((persona) => {
         if (!vigente) return
-        setBusqueda({ cedula, estado: { tipo: persona ? 'encontrada' : 'no-consta' } })
+        if (persona && !persona.vigente && soloVigentes) {
+          setBusqueda({ cedula, estado: { tipo: 'no-vigente' } })
+          onPersona(null)
+          return
+        }
+        const tipo = !persona
+          ? 'no-consta'
+          : persona.vigente
+            ? 'encontrada'
+            : 'encontrada-no-vigente'
+        setBusqueda({ cedula, estado: { tipo } })
         onPersona(persona)
       })
       .catch((err) => {
@@ -55,7 +70,7 @@ function CampoCedula({ onPersona }: Props): React.JSX.Element {
     return () => {
       vigente = false
     }
-  }, [cedula, valida, onPersona])
+  }, [cedula, valida, onPersona, soloVigentes])
 
   const estado: Estado =
     revision === null
@@ -77,6 +92,8 @@ function CampoCedula({ onPersona }: Props): React.JSX.Element {
     buscando: <LoadingOutlined />,
     encontrada: <CheckCircleFilled style={{ color: '#389e0d' }} />,
     'no-consta': <ExclamationCircleFilled style={{ color: '#d48806' }} />,
+    'no-vigente': <CloseCircleFilled style={{ color: '#cf1322' }} />,
+    'encontrada-no-vigente': <ExclamationCircleFilled style={{ color: '#d48806' }} />,
     error: <CloseCircleFilled style={{ color: '#cf1322' }} />
   }[estado.tipo]
 
@@ -86,6 +103,14 @@ function CampoCedula({ onPersona }: Props): React.JSX.Element {
     buscando: { texto: 'Cédula válida. Buscando en el escalafón…', tipo: 'secondary' },
     encontrada: { texto: 'Cédula válida · consta en el escalafón', tipo: 'success' },
     'no-consta': { texto: 'Cédula válida, pero no consta en el escalafón.', tipo: 'warning' },
+    'no-vigente': {
+      texto: 'Esta persona ya no consta en el escalafón vigente y no puede generar tickets.',
+      tipo: 'danger'
+    },
+    'encontrada-no-vigente': {
+      texto: 'Cédula válida · ya no consta en el escalafón vigente (se ven sus tickets anteriores)',
+      tipo: 'warning'
+    },
     error: {
       texto: `No se pudo consultar la base de datos: ${estado.tipo === 'error' ? estado.motivo : ''}`,
       tipo: 'danger'
@@ -104,7 +129,11 @@ function CampoCedula({ onPersona }: Props): React.JSX.Element {
         autoFocus
         allowClear
         suffix={icono}
-        status={estado.tipo === 'invalida' || estado.tipo === 'error' ? 'error' : undefined}
+        status={
+          estado.tipo === 'invalida' || estado.tipo === 'error' || estado.tipo === 'no-vigente'
+            ? 'error'
+            : undefined
+        }
         style={{
           fontFamily: 'Consolas, "Courier New", monospace',
           fontSize: 24,

@@ -71,7 +71,7 @@ function OrdenConsulta({
   const culminacion = eventos.find(
     (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO'
   )?.fecha
-  const conEquipo = ticket.equipoRecibidoEn || ticket.equipoModelo
+  const conEquipo = ticket.equipoRecibidoEn || ticket.equipoModelo || ticket.equipoCodigo
   // Devuelto, por devolver o en TICs
   const equipo = estadoEquipo(ticket)
 
@@ -149,6 +149,9 @@ function OrdenConsulta({
           style={{ marginTop: 24 }}
           extra={equipo && <Tag color={equipo.color}>{equipo.texto}</Tag>}
         >
+          <Descriptions.Item label="Código del equipo" span={2}>
+            {oGuion(ticket.equipoCodigo)}
+          </Descriptions.Item>
           <Descriptions.Item label="Modelo" span={2}>
             {oGuion(ticket.equipoModelo)}
           </Descriptions.Item>

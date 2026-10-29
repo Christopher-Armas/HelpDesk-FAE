@@ -305,6 +305,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               si no se soluciona, se archiva solo y el equipo se devuelve
             </Descriptions.Item>
           )}
+          {/* Código del sticker (migración 022), aunque el equipo no se quede en TICs */}
+          {ticket.equipoCodigo && (
+            <Descriptions.Item label="Código del equipo" span={2}>
+              {ticket.equipoCodigo}
+            </Descriptions.Item>
+          )}
           {ticket.equipoRecibidoEn ? (
             <>
               <Descriptions.Item label="Equipo en TICs desde" span={2}>
