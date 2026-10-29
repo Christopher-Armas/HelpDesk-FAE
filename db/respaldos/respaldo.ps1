@@ -1,19 +1,27 @@
 # Respaldo de la base HelpDesk con pg_dump (formato comprimido de PostgreSQL).
 # Se corre en la PC servidor. Lo programa programar_respaldo.ps1 para que corra solo cada dia.
-# Guarda HelpDesk_AAAA-MM-DD_HHMM.backup en la carpeta de respaldos y borra los de mas de 30 dias.
+# - Guarda HelpDesk_AAAA-MM-DD_HHMM.backup.cifrado en la carpeta de respaldos: cifrado con la frase
+#   de respaldo (cifrado.ps1; la frase la guarda guardar_clave_respaldo.ps1). Si todavia no hay
+#   frase, guarda el .backup sin cifrar y lo anota como AVISO.
+# - Si hay una copia fuera del servidor (-CopiaEn, o "respaldo": { "copiaEn": "..." } en
+#   config.json), por ejemplo \\OTRA-PC\Respaldos o un disco externo, deja ahi una copia del archivo.
+# - Borra los de mas de 30 dias, en las dos carpetas.
 # Los respaldos tienen datos personales del escalafon: nunca van a git.
-# Para restaurar uno (como postgres, en una base vacia):
-#   pg_restore -U postgres -d HelpDesk --clean --if-exists "D:\Respaldos_HelpDesk\HelpDesk_....backup"
+# Para restaurar uno: restaurar.ps1. Para probar que se puede restaurar: probar_restauracion.ps1.
 # Uso manual:
 #   powershell -ExecutionPolicy Bypass -File db\respaldos\respaldo.ps1
+# Sin tildes: el PowerShell de Windows las lee mal.
 
 param(
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
   [string]$Carpeta = 'D:\Respaldos_HelpDesk',
+  [string]$CopiaEn = '',
+  [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave',
   [int]$Dias = 30
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'cifrado.ps1')
 New-Item -ItemType Directory -Force $Carpeta | Out-Null
 $registro = Join-Path $Carpeta 'respaldos.log'
 
@@ -23,11 +31,23 @@ function Anotar([string]$texto) {
   Write-Output $linea
 }
 
+# Borra los respaldos viejos de una carpeta (siempre deja al menos el de hoy)
+function Borrar-Viejos([string]$Donde) {
+  Get-ChildItem $Donde -Filter 'HelpDesk_*.backup*' |
+    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$Dias) } |
+    ForEach-Object {
+      Remove-Item $_.FullName -Force
+      Anotar "Borrado por viejo: $($_.FullName)"
+    }
+}
+
+$plano = $null
 try {
   # Seccion "admin" (postgres): la de "db" es de la app, con usuario limitado y clave cifrada
   $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
   $db = if ($todo.admin) { $todo.admin } else { $todo.db }
   if (-not $db.password) { throw 'Falta la seccion admin (usuario postgres con su clave) en config.json.' }
+  if (-not $CopiaEn -and $todo.respaldo -and $todo.respaldo.copiaEn) { $CopiaEn = $todo.respaldo.copiaEn }
 
   # pg_dump de la version de PostgreSQL mas nueva instalada
   $pgDump = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_dump.exe' |
@@ -35,24 +55,44 @@ try {
     Select-Object -First 1 -ExpandProperty FullName
   if (-not $pgDump) { throw 'No se encontro pg_dump.exe de PostgreSQL.' }
 
-  $archivo = Join-Path $Carpeta ('HelpDesk_{0}.backup' -f (Get-Date -Format 'yyyy-MM-dd_HHmm'))
+  $plano = Join-Path $Carpeta ('HelpDesk_{0}.backup' -f (Get-Date -Format 'yyyy-MM-dd_HHmm'))
   $env:PGPASSWORD = $db.password
-  & $pgDump -w -h $db.host -p $db.port -U $db.user -F c -f $archivo $db.database
+  & $pgDump -w -h $db.host -p $db.port -U $db.user -F c -f $plano $db.database
   if ($LASTEXITCODE -ne 0) { throw "pg_dump termino con el codigo $LASTEXITCODE." }
 
+  $frase = Read-FraseGuardada $ArchivoClave
+  if ($frase) {
+    $archivo = "$plano.cifrado"
+    Protect-Respaldo $plano $archivo $frase
+    Remove-Item $plano -Force
+    $plano = $null
+  } else {
+    $archivo = $plano
+    $plano = $null
+    Anotar 'AVISO  Sin frase de respaldo: este respaldo NO esta cifrado. Corra guardar_clave_respaldo.ps1.'
+  }
   $tamano = [math]::Round((Get-Item $archivo).Length / 1MB, 2)
   Anotar "OK  $archivo ($tamano MB)"
 
-  # Borra los respaldos viejos (siempre deja al menos el de hoy)
-  Get-ChildItem $Carpeta -Filter 'HelpDesk_*.backup' |
-    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$Dias) } |
-    ForEach-Object {
-      Remove-Item $_.FullName -Force
-      Anotar "Borrado por viejo: $($_.Name)"
+  if ($CopiaEn) {
+    try {
+      New-Item -ItemType Directory -Force $CopiaEn | Out-Null
+      Copy-Item $archivo $CopiaEn -Force
+      Anotar "Copia fuera del servidor: $CopiaEn"
+      Borrar-Viejos $CopiaEn
+    } catch {
+      Anotar "ERROR  No se pudo copiar a ${CopiaEn}: $($_.Exception.Message)"
     }
+  } else {
+    Anotar 'AVISO  Sin copia fuera del servidor (falta -CopiaEn o "respaldo.copiaEn" en config.json).'
+  }
+
+  Borrar-Viejos $Carpeta
 } catch {
   Anotar "ERROR  $($_.Exception.Message)"
   exit 1
 } finally {
   Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+  # Si algo fallo despues del pg_dump, no deja el respaldo sin cifrar tirado
+  if ($plano -and (Test-Path $plano)) { Remove-Item $plano -Force }
 }

@@ -120,7 +120,8 @@ describe('migraciones', () => {
       '019_corregir_directorias',
       '020_subseccion',
       '021_actualizar_escalafon',
-      '022_codigo_equipo'
+      '022_codigo_equipo',
+      '023_ingresos_y_conservacion'
     ])
   })
 
@@ -1361,6 +1362,78 @@ describe('migraciones', () => {
         await actualizarConSub(dir, sec, mal)
         await db.query(`SELECT unir_subsecciones($1, $2, 'ADMIN', 'PC-1')`, [mal, bien])
         expect(await subActual()).toBe(bien)
+      })
+    })
+  })
+
+  describe('023: registro de ingresos y conservación de datos', () => {
+    it('anota entradas, claves fallidas y salidas; un usuario vacío queda como (vacío)', async () => {
+      await db.query(`SELECT registrar_ingreso('admin', 'general', 'FALLIDO', 'PC-1')`)
+      await db.query(`SELECT registrar_ingreso('admin', '  ', 'FALLIDO', 'PC-1')`)
+      await db.query(`SELECT registrar_ingreso('tecnico', 'TÉCNICO DE PRUEBA', 'ENTRADA', 'PC-2')`)
+      const { filas } = await uno<{ filas: string[] }>(
+        `SELECT array_agg(rol || ' ' || usuario || ' ' || evento || ' ' || pc ORDER BY id) AS filas
+         FROM ingresos`
+      )
+      expect(filas).toEqual([
+        'admin general FALLIDO PC-1',
+        'admin (vacío) FALLIDO PC-1',
+        'tecnico TÉCNICO DE PRUEBA ENTRADA PC-2'
+      ])
+      await debeFallar(
+        `SELECT registrar_ingreso('jefe', 'x', 'ENTRADA', 'PC-1')`,
+        [],
+        /ingresos_rol_check/
+      )
+    })
+
+    it('borra solo lo vencido: ingresos viejos, detalle de cargas viejas y cargas sin aplicar', async () => {
+      await db.query(
+        `INSERT INTO ingresos (fecha, rol, usuario, evento) VALUES
+           (now() - interval '13 months', 'admin', 'viejo', 'ENTRADA'),
+           (now() - interval '11 months', 'admin', 'reciente', 'ENTRADA')`
+      )
+      const vieja = await uno<{ id: number }>(
+        `INSERT INTO cargas_escalafon (archivo, administrador, aplicada_en, filas_validas)
+         VALUES ('viejo.xlsx', 'admin', now() - interval '25 months', 1) RETURNING id`
+      )
+      const nueva = await uno<{ id: number }>(
+        `INSERT INTO cargas_escalafon (archivo, administrador, aplicada_en, filas_validas)
+         VALUES ('nuevo.xlsx', 'admin', now() - interval '1 month', 1) RETURNING id`
+      )
+      await db.query(
+        `INSERT INTO cargas_escalafon_detalle (carga_id, cedula, nombres, accion) VALUES
+           ($1, '1712345675', 'PERSONA VIEJA', 'ELIMINADO'),
+           ($2, '1712345675', 'PERSONA NUEVA', 'NUEVO')`,
+        [vieja.id, nueva.id]
+      )
+      const olvidada = await uno<{ id: number }>(
+        `INSERT INTO cargas_escalafon (archivo, administrador, preparada_en, filas_validas)
+         VALUES ('olvidado.xlsx', 'admin', now() - interval '2 days', 1) RETURNING id`
+      )
+
+      const r = await uno<{
+        ingresos_borrados: number
+        detalle_borrado: number
+        cargas_sin_aplicar: number
+      }>('SELECT * FROM depurar_datos_vencidos()')
+      expect(r).toEqual({ ingresos_borrados: 1, detalle_borrado: 1, cargas_sin_aplicar: 1 })
+
+      const quedan = await uno<{ ingresos: string[]; detalle: string[]; cargas: number }>(
+        `SELECT (SELECT array_agg(usuario ORDER BY usuario) FROM ingresos
+                 WHERE usuario IN ('viejo', 'reciente')) AS ingresos,
+                (SELECT array_agg(nombres) FROM cargas_escalafon_detalle
+                 WHERE carga_id IN ($1, $2)) AS detalle,
+                (SELECT count(*)::int FROM cargas_escalafon WHERE id IN ($1, $2, $3)) AS cargas`,
+        [vieja.id, nueva.id, olvidada.id]
+      )
+      // La carga vieja se queda (con sus conteos); solo pierde el detalle con datos personales
+      expect(quedan).toEqual({ ingresos: ['reciente'], detalle: ['PERSONA NUEVA'], cargas: 2 })
+      // Llamarla otra vez no borra nada más
+      expect(await uno('SELECT * FROM depurar_datos_vencidos()')).toEqual({
+        ingresos_borrados: 0,
+        detalle_borrado: 0,
+        cargas_sin_aplicar: 0
       })
     })
   })

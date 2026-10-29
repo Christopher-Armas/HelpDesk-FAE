@@ -4,7 +4,8 @@
     "port": 5432,
     "database": "HelpDesk",
     "user": "helpdesk_app",
-    "password": "clave_de_helpdesk_app"
+    "password": "clave_de_helpdesk_app",
+    "ssl": { "ca": "servidor-ca.crt" }
   },
   "admin": {
     "host": "127.0.0.1",
@@ -12,5 +13,8 @@
     "database": "HelpDesk",
     "user": "postgres",
     "password": "clave_de_postgres"
+  },
+  "respaldo": {
+    "copiaEn": "\\\\OTRA-PC\\Respaldos_HelpDesk"
   }
 }

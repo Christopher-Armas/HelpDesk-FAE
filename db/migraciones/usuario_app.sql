@@ -53,8 +53,12 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   unir_directorias(INT, INT, TEXT, TEXT), unir_secciones(INT, INT, TEXT, TEXT),
   renombrar_subseccion(INT, TEXT, TEXT, TEXT), unir_subsecciones(INT, INT, TEXT, TEXT),
   preparar_escalafon(TEXT, JSONB, INT, TEXT, TEXT), clasificar_escalafon(INT),
-  vista_previa_escalafon(INT), aplicar_escalafon(INT, BOOLEAN), descartar_escalafon(INT)
+  vista_previa_escalafon(INT), aplicar_escalafon(INT, BOOLEAN), descartar_escalafon(INT),
+  registrar_ingreso(TEXT, TEXT, TEXT, TEXT), depurar_datos_vencidos()
   TO helpdesk_app;
+
+-- Registro de ingresos (023): la app solo agrega con registrar_ingreso(); no lo lee ni lo borra.
+REVOKE ALL ON ingresos FROM helpdesk_app;
 
 -- Actualizar escalafón (021): las cargas y su detalle, solo lectura. La tabla de paso no la ve:
 -- se llena con preparar_escalafon(), que la app solo deja usar al administrador.

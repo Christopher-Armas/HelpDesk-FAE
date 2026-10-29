@@ -11,10 +11,12 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`. Desde el 2026-10-28 tiene 2 secciones:
   - **`db`:** la de la app, con el usuario limitado `helpdesk_app`. La app cifra la clave sola al abrir (`passwordCifrada`, con `safeStorage`). Copiada a otra PC u otro usuario de Windows no sirve: allí se vuelve a escribir en `password`.
   - **`admin`:** postgres, solo en la PC servidor y en las de desarrollo. La usan las pruebas de la base, los scripts de `db/` y el respaldo. La app nunca la usa.
+  - **`db.ssl`:** `{ "ca": "servidor-ca.crt" }`: conexión cifrada (TLS). Solo acepta al servidor con ese certificado. `servidor-ca.crt` lo crea `db/servidor/seguridad_servidor.ps1` y no va a git.
+  - **`respaldo.copiaEn`:** carpeta fuera del servidor donde va la copia de cada respaldo.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `022_codigo_equipo.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón" y la 022 el código del equipo (2026-10-28).
-    - Aplicadas: casa de la 001 a la 022; oficina de la 001 a la 020.
-    - Pruebas: `npm run test:db` (78, todo dentro de una transacción que se deshace: no deja nada en la base).
+  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `023_ingresos_y_conservacion.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28).
+    - Aplicadas: casa de la 001 a la 023; oficina de la 001 a la 020.
+    - Pruebas: `npm run test:db` (80, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -122,6 +124,7 @@ El 19-oct se reescribió el historial para corregir los autores. **La primera ve
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/020_subseccion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/021_actualizar_escalafon.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/022_codigo_equipo.sql
+   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/023_ingresos_y_conservacion.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='x' -f db/migraciones/usuario_app.sql
    psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/datos_prueba.sql
    node db/imagenes/cargar_imagenes.mjs
@@ -275,7 +278,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - Cada carga queda registrada (fecha, archivo y conteos).
 
 **Cuándo:**
-- Registrar externos: **migración 023** + botón en Altas. Puede entrar en la Fase 1. Las columnas `origen` y `vigente` ya las creó la 021.
+- Registrar externos: **migración 024** + botón en Altas. Puede entrar en la Fase 1. Las columnas `origen` y `vigente` ya las creó la 021.
 - Actualizar el escalafón: **hecho el 2026-10-28** como pantalla (migración 021), en "Actualizar la base".
 
 ### Guía de estilo de las pantallas (ACORDADO 2026-10-19, constante del proyecto)
@@ -334,10 +337,10 @@ Christopher pidió investigar qué normas de seguridad usan los proyectos de est
 | 5.15 y 8.3 Control de acceso | Cada uno ve y hace solo lo que le toca | ✅ Técnico y administrador separados (017). Las funciones de administrador se revisan en el proceso principal (`exigirAdministrador`) |
 | 8.2 Privilegios | Nadie con más permisos de los necesarios | ✅ La app se conecta con `helpdesk_app` (2026-10-28): sin DELETE, sin INSERT directo en tickets, sin cambiar el escalafón y sin leer las claves |
 | 5.17 y 8.5 Autenticación | Claves cifradas, bloqueo ante intentos, recuperación segura | ✅ Administrador con bcrypt, bloqueo a los 5 intentos y código de recuperación (017 y 018). ⚠️ La clave GENERAL es temporal. ⚠️ Los técnicos entran sin clave (login individual: Fase 2) |
-| 5.34 Privacidad de datos personales | Solo los datos necesarios, protegidos, con tiempo de conservación definido | ✅ El escalafón y los respaldos no van a git; la app no lee columnas de más de `personal`. ⚠️ Falta definir **cuánto tiempo** se guardan los no vigentes y el detalle de las cargas, que incluye nombres de personas eliminadas |
-| 8.13 Respaldos | Respaldos periódicos, protegidos y probados | ✅ `pg_dump` diario, se conservan 30 días. ⚠️ Sin cifrar, en el mismo servidor y sin prueba de restauración programada |
-| 8.15 Registros | Saber quién hizo qué y cuándo | ✅ `ticket_historial`, `personal_historial`, `catalogo_historial` y `cargas_escalafon`. ⚠️ Falta un registro de ingresos a la app (quién entró, cuándo, intentos fallidos) |
-| 8.20 y 8.24 Red y cifrado | Proteger los datos que viajan por la red | ✅ `pg_hba.conf` solo para la red de la oficina, con `scram-sha-256`. ⚠️ La conexión entre las PCs y el servidor va **sin TLS** |
+| 5.34 Privacidad de datos personales | Solo los datos necesarios, protegidos, con tiempo de conservación definido | ✅ El escalafón y los respaldos no van a git; la app no lee columnas de más de `personal`. ✅ Plazos de conservación en `configuracion` y depuración automática (migración 023). ⏳ Confirmar los plazos con el ingeniero o el delegado de protección de datos |
+| 8.13 Respaldos | Respaldos periódicos, protegidos y probados | ✅ `pg_dump` diario, **cifrado** (AES-256 con sello HMAC), **copia fuera del servidor** y **prueba de restauración** cada 4 semanas (2026-10-28). Se conservan 30 días |
+| 8.15 Registros | Saber quién hizo qué y cuándo | ✅ `ticket_historial`, `personal_historial`, `catalogo_historial`, `cargas_escalafon` e **`ingresos`** (entradas, claves fallidas y salidas, migración 023) |
+| 8.20 y 8.24 Red y cifrado | Proteger los datos que viajan por la red | ✅ `pg_hba.conf` solo para la red de la oficina, con `scram-sha-256`. ✅ **TLS** (1.2 como mínimo; en casa se conecta con 1.3) y `hostssl` en las conexiones de red (2026-10-28) |
 | 8.25 y 8.28 Desarrollo y código seguro | Validar todo lo que entra; consultas con parámetros | ✅ Validación en la pantalla, en el IPC y en la base (CHECK y triggers); todas las consultas con parámetros |
 | 8.9 y 8.32 Configuración y cambios | Cambios controlados y repetibles | ✅ Migraciones numeradas en git, pruebas automáticas (`npm run test:db`), respaldo antes de migrar |
 
@@ -540,13 +543,17 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - [x] **Seguridad, prioridad alta** (2026-10-28, PC de casa): la app se conecta con `helpdesk_app`, `sandbox` activado, sin `window.electron`, ventanas nuevas negadas, remitente IPC revisado y clave de `config.json` cifrada.
 - [ ] **Cambiar la clave GENERAL** antes del uso real: con el botón "Cambiar clave" de la app (la escribe Christopher; anotar el código de recuperación en papel).
 - [ ] **Oficina y laptop de Rosa**: pasar a `helpdesk_app` (pasos en el Historial del 2026-10-28, "Seguridad de prioridad alta").
-- [ ] **Seguridad, prioridad media:**
-  - TLS en la conexión con el servidor (`hostssl`).
-  - Respaldos cifrados, con una copia fuera del servidor y una prueba de restauración cada mes.
-  - Registro de ingresos a la app.
-  - postgres solo desde `127.0.0.1`.
-  - Tiempo de conservación de los no vigentes y del detalle de las cargas (LOPDP).
-  - `npm audit`.
+- [x] **Seguridad, prioridad media** (2026-10-28, PC de casa): TLS, respaldos cifrados con copia afuera y prueba de restauración, registro de ingresos, postgres solo local, plazos de conservación y `npm audit`.
+- [ ] **Subir Electron de la 39 a la 45**: `npm audit` marca 2 fallas altas en la 39. Una es de ventanas emergentes, que la app ya niega todas; la otra es de su instalador. Probar toda la app después de subirla.
+- [ ] **Confirmar con el ingeniero los plazos de conservación**: ingresos 12 meses, detalle del escalafón 24 meses y tickets sin borrar.
+- [ ] **En la PC servidor (oficina)**, como administrador:
+  1. `db/servidor/seguridad_servidor.ps1`.
+  2. `db/respaldos/guardar_clave_respaldo.ps1`: anotar la frase en papel.
+  3. Poner `respaldo.copiaEn` en `config.json`.
+  4. `db/respaldos/programar_respaldo.ps1`.
+  5. Aplicar la migración 023 y `usuario_app.sql`.
+  6. Copiar `servidor-ca.crt` a cada PC cliente y agregar `"ssl": { "ca": "servidor-ca.crt" }` en su `config.json`.
+- [ ] Pantalla para que el administrador vea el registro de ingresos (Fase 2, Administración).
 - [ ] **Seguridad, prioridad baja:** firmar el instalador y revisar la app con Electronegativity.
 - [ ] **Preguntar al ingeniero:**
   - ¿La FAE ya aplica el EGSI 3? ¿Tiene oficial de seguridad de la información y delegado de protección de datos?
@@ -561,7 +568,7 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - [ ] **Migración 012 (categorías Red, Soporte y Mantenimiento)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
 - [ ] **Decidir con Rosa:** si al solucionar "no hubo solución", ¿se espera el archivado de los 7 días y "Equipo devuelto" en Atención (como hoy), o en Solucionar se elige "No tiene solución" y se devuelve el equipo en ese momento? Relacionado con Bajas (equipos que nunca tendrán solución).
 - [ ] **Migración 013 (al solucionar se entrega el equipo)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
-- [ ] **Migración 023**: registrar externos desde Altas. `personal.origen` y `personal.vigente` ya los creó la 021. Ver "Personas externas y actualización del escalafón".
+- [ ] **Migración 024**: registrar externos desde Altas. `personal.origen` y `personal.vigente` ya los creó la 021. Ver "Personas externas y actualización del escalafón".
 - [ ] **Script para actualizar el escalafón** desde un Excel nuevo (semana 7), con resumen previo, validación y registro de cada carga.
 - [x] **Decidido (2026-10-15):**
   - **Menú:** los nombres del ingeniero (Altas, Atención de incidencias, Modificación, Bajas, Consulta, Reportes) + Administración.
@@ -680,6 +687,57 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-28 - Seguridad de prioridad media (PC de casa (Cris))
+- Christopher pidió hacer lo de prioridad media de "Seguridad: normas y criterios".
+- **Conexión cifrada (TLS)** (ISO 27002, controles 8.20 y 8.24):
+  - `db/servidor/seguridad_servidor.ps1`, para correr como administrador en la PC servidor:
+    - Crea una autoridad de certificados propia y el certificado del servidor (con el `openssl` de Git) en `C:\ProgramData\HelpDesk\tls`. Solo pueden leer SYSTEM, los administradores y el servicio de PostgreSQL.
+    - Activa `ssl` con TLS 1.2 como mínimo y `password_encryption` SCRAM, con `ALTER SYSTEM`, sin reiniciar.
+    - En `pg_hba.conf`, pasa las conexiones de red a `hostssl` y desactiva cualquier línea que deje entrar a postgres desde la red (CIS).
+    - Copia `servidor-ca.crt` junto a `config.json`.
+  - App (`configuracion.ts`, `datosTls()`): con `"ssl": { "ca": ... }` se conecta cifrada y solo acepta un servidor firmado por esa autoridad. No revisa la IP, porque la del servidor puede cambiar.
+  - Errores encontrados y corregidos al probar:
+    - `icacls /T` dejaba los certificados sin ningún permiso, y PostgreSQL decía "Input/output error". Ahora los permisos van en la carpeta y los archivos los heredan.
+    - `SHOW ssl` dice "on" aunque el certificado no cargue. Ahora el script prueba una conexión cifrada de verdad.
+  - Comprobado en casa: la app conecta como `helpdesk_app` con TLS 1.3. Con el certificado del HelpDesk conecta; con uno ajeno se rechaza.
+- **Respaldos** (ISO 27002, control 8.13):
+  - `cifrado.ps1`: AES-256 con clave de PBKDF2-SHA256 (200 000 vueltas, sal al azar) y sello HMAC-SHA256. Formato `HDRESP1`.
+  - `guardar_clave_respaldo.ps1`: la frase se escribe 2 veces y se guarda con DPAPI en `C:\ProgramData\HelpDesk\respaldo.clave`. **Hay que anotarla en papel**: sin ella, los respaldos no se abren en otra PC.
+  - `respaldo.ps1`:
+    - Guarda `HelpDesk_....backup.cifrado` y borra el archivo sin cifrar.
+    - Copia el respaldo a `respaldo.copiaEn` o a `-CopiaEn`.
+    - Borra lo de más de 30 días en las dos carpetas.
+    - Si todavía no hay frase, guarda sin cifrar y deja un AVISO en el registro.
+  - `restaurar.ps1`: restaura en una base nueva, nunca sobre `HelpDesk`. Si no hay frase guardada, la pide.
+  - `probar_restauracion.ps1`:
+    - Descifra el último respaldo y lo restaura en `HelpDesk_prueba_restauracion`.
+    - Lo compara con la base en uso: mismas migraciones y personal presente.
+    - Borra la base de prueba y anota PRUEBA OK o PRUEBA ERROR en `respaldos.log`.
+  - `programar_respaldo.ps1` agrega la tarea "HelpDesk - Prueba de restauración", cada 4 semanas.
+  - Probado en una carpeta temporal, no en el disco D: (de Windows antiguo):
+    - El respaldo se cifró (1,34 MB) y se copió a la "otra PC". La prueba de restauración dio OK con 8.113 personas.
+    - Con una frase equivocada o con 1 byte alterado, no se abre.
+    - El archivo cifrado no deja ver texto del escalafón.
+    - Los archivos de prueba se borraron.
+- **Migración 023** (`023_ingresos_y_conservacion.sql`):
+  - Tabla `ingresos` (fecha, rol, usuario, evento ENTRADA, FALLIDO o SALIDA, y PC) y `registrar_ingreso()`. La app solo agrega, no lee ni borra.
+  - `depurar_datos_vencidos()` (LOPDP):
+    - Ingresos de más de 12 meses.
+    - Detalle de las cargas del escalafón de más de 24 meses; quedan los conteos.
+    - Cargas preparadas y nunca aplicadas, de más de 1 día: son una copia completa del Excel.
+    - Los plazos están en `configuracion`. Los tickets no se borran.
+  - App:
+    - `sesion.ts`, `anotarIngreso()`: anota la entrada de técnico y administrador, la clave fallida y el cierre de sesión. Si no puede anotar, no impide entrar.
+    - `automatico.ts`: depura al abrir y cada 6 horas.
+  - 2 pruebas nuevas: `npm run test:db` 80 de 80.
+  - Casa: respaldo `HelpDesk-antes-de-migracion-023_2026-10-28_2337.dump`. Aplicadas la 023 y `usuario_app.sql`. Base: 001 a 023.
+- **postgres solo desde la misma PC:** en casa ya era así (`pg_hba.conf` solo tiene `127.0.0.1` y `::1`). El script lo revisa en cada servidor.
+- **`npm audit`:**
+  - Arreglados sin cambios grandes: `undici` y `fast-uri`, de las herramientas de compilación.
+  - Quedan Electron 39 (subir a la 45: pendiente, con pruebas) y `exceljs`/`uuid`. Este último **no se arregla**: la falla está en funciones de `uuid` que `exceljs` no usa, y el arreglo baja `exceljs` a una versión vieja que rompe los reportes.
+- Verificado: `typecheck` OK, lint 0 errores, `npm test` 21 de 21, `npm run test:db` 80 de 80. La app abre sin errores y conectada con TLS.
+- Las personas externas pasan a ser la **migración 024**.
 
 ### 2026-10-28 - Seguridad de prioridad alta (PC de casa (Cris))
 - Christopher pidió hacer ya lo de prioridad alta de "Seguridad: normas y criterios".

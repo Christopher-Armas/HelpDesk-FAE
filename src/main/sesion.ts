@@ -1,3 +1,4 @@
+import { hostname } from 'os'
 import { pool } from './db'
 import type { Sesion } from '../shared/tipos'
 import { manejar } from './ipcSeguro'
@@ -8,6 +9,18 @@ let sesionActual: Sesion | null = null
 
 export function obtenerSesion(): Sesion | null {
   return sesionActual
+}
+
+// Registro de ingresos (migración 023): quién entró, quién falló la clave y quién salió, y desde qué
+// PC. Si no se puede anotar (por ejemplo, sin conexión), no impide entrar ni salir.
+function anotarIngreso(
+  rol: Sesion['rol'],
+  usuario: string,
+  evento: 'ENTRADA' | 'FALLIDO' | 'SALIDA'
+): void {
+  pool
+    .query('SELECT registrar_ingreso($1, $2, $3, $4)', [rol, usuario, evento, hostname()])
+    .catch(() => {})
 }
 
 // Para las funciones de administrador (Reportes, Actualizar escalafón): si no entró un
@@ -29,6 +42,7 @@ export function registrarIpcSesion(): void {
     )
     if (!rows[0]) throw new Error('Ese técnico ya no está activo.')
     sesionActual = { rol: 'tecnico', id: rows[0].id, nombre: rows[0].nombres }
+    anotarIngreso('tecnico', rows[0].nombres, 'ENTRADA')
     return sesionActual
   })
 
@@ -42,7 +56,10 @@ export function registrarIpcSesion(): void {
       nombre: string | null
       clave_temporal: boolean | null
     }>('SELECT id, nombre, clave_temporal FROM verificar_administrador($1, $2)', [u, c])
-    if (!rows[0]?.id) throw new Error('Usuario o clave incorrectos.')
+    if (!rows[0]?.id) {
+      anotarIngreso('admin', u.toLowerCase(), 'FALLIDO')
+      throw new Error('Usuario o clave incorrectos.')
+    }
     sesionActual = {
       rol: 'admin',
       id: rows[0].id,
@@ -50,10 +67,14 @@ export function registrarIpcSesion(): void {
       usuario: u.toLowerCase(),
       claveTemporal: rows[0].clave_temporal === true
     }
+    anotarIngreso('admin', u.toLowerCase(), 'ENTRADA')
     return sesionActual
   })
 
   manejar('sesion:cerrar', (): void => {
+    if (sesionActual) {
+      anotarIngreso(sesionActual.rol, sesionActual.usuario ?? sesionActual.nombre, 'SALIDA')
+    }
     sesionActual = null
   })
 

@@ -11,3 +11,4 @@ config-incluida.json
 
 # Respaldos de la base (tienen datos personales)
 *.backup
+servidor-ca.crt

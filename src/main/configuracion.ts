@@ -1,6 +1,7 @@
 import { app, safeStorage } from 'electron'
 import { readFileSync, writeFileSync } from 'fs'
-import { join } from 'path'
+import { dirname, isAbsolute, join } from 'path'
+import type { ConnectionOptions } from 'tls'
 import type { PoolConfig } from 'pg'
 
 // config.json (no se sube a git):
@@ -10,9 +11,13 @@ import type { PoolConfig } from 'pg'
 // La clave de "db" se guarda cifrada en "passwordCifrada" con safeStorage de Electron (en Windows, la
 // protección de datos del usuario, DPAPI): copiada a otra PC u otro usuario no sirve. Si config.json
 // trae la clave en "password", la app la cifra sola al abrir y la borra del archivo.
+// Conexión cifrada (TLS): "db": { ..., "ssl": { "ca": "servidor-ca.crt" } }. El certificado lo crea
+// db/servidor/seguridad_servidor.ps1 en la PC servidor y se copia junto a config.json.
 
-interface ConexionGuardada extends PoolConfig {
+interface ConexionGuardada extends Omit<PoolConfig, 'ssl'> {
   passwordCifrada?: string
+  // Archivo del certificado de la autoridad del servidor (ruta relativa a config.json o absoluta)
+  ssl?: { ca: string }
 }
 interface ArchivoConfig {
   db: ConexionGuardada
@@ -25,14 +30,30 @@ function leer(): ArchivoConfig {
   return JSON.parse(readFileSync(ruta, 'utf-8')) as ArchivoConfig
 }
 
+// Cifrado de la conexión. Solo se acepta un servidor con un certificado firmado por la autoridad
+// propia del HelpDesk (la de "ca"), así nadie en la red puede hacerse pasar por el servidor. No se
+// revisa el nombre ni la IP del certificado porque la IP del servidor puede cambiar (la app la busca
+// sola en la red); basta con que lo haya firmado esa autoridad, que solo existe en el servidor.
+function datosTls(ssl: ConexionGuardada['ssl']): ConnectionOptions | undefined {
+  if (!ssl?.ca) return undefined
+  const archivoCa = isAbsolute(ssl.ca) ? ssl.ca : join(dirname(ruta), ssl.ca)
+  return {
+    ca: readFileSync(archivoCa, 'utf-8'),
+    rejectUnauthorized: true,
+    checkServerIdentity: () => undefined
+  }
+}
+
 // Datos para conectarse. La clave cifrada se descifra recién al conectar (pg acepta la clave como
 // función), cuando Electron ya está listo.
 export function datosConexion(): PoolConfig {
-  const { passwordCifrada, ...conexion } = leer().db
-  if (!passwordCifrada) return conexion
+  const { passwordCifrada, ssl, ...conexion } = leer().db
+  const tls = datosTls(ssl)
+  const base: PoolConfig = tls ? { ...conexion, ssl: tls } : conexion
+  if (!passwordCifrada) return base
   let clave: string | null = null
   return {
-    ...conexion,
+    ...base,
     password: (): string => {
       if (clave === null) {
         try {
