@@ -322,6 +322,11 @@ Christopher notó que la rueda del mouse sobre el menú movía la pantalla y que
 ### Seguridad: normas y criterios del proyecto (investigado 2026-10-28, constante del proyecto)
 Christopher pidió investigar qué normas de seguridad usan los proyectos de este tipo, para tener criterios claros. El HelpDesk es de una institución pública (FAE) y guarda datos personales del escalafón: cédulas, nombres y teléfonos.
 
+**Decisión del ingeniero (2026-10-29):** las normas se aplican de forma **normal, no formal**. Es un módulo pequeño de uso interno: lo usan los técnicos, no es un sistema del departamento de Desarrollo de Software. Por eso:
+- Las normas de abajo quedan como **guía de buenas prácticas**, no como una certificación ni un cumplimiento formal (no se arma documentación de EGSI ni de ISO 27001).
+- **Se queda lo ya programado** (usuario limitado, sandbox, TLS, respaldos cifrados, registros, plazos de conservación): ya está hecho y probado y no le da trabajo extra a nadie.
+- **No se agregan** controles nuevos de seguridad más allá de los 7 criterios de abajo.
+
 **Las normas, por capas:**
 | Capa | Norma | Para qué sirve aquí |
 |---|---|---|
@@ -554,11 +559,9 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
   5. Aplicar la migración 023 y `usuario_app.sql`. **Para qué:** crea en la base de la oficina el registro de ingresos y el borrado automático de datos vencidos.
   6. Copiar `servidor-ca.crt` a cada PC cliente y agregar `"ssl": { "ca": "servidor-ca.crt" }` en su `config.json`. **Para qué:** es la "cédula" del servidor; cada PC comprueba que se conecta al servidor verdadero y no a uno falso. Sin este archivo, las PC no se conectan cuando el cifrado esté activo.
 - [ ] Pantalla para que el administrador vea el registro de ingresos (Fase 2, Administración).
-- [ ] **Seguridad, prioridad baja:** firmar el instalador y revisar la app con Electronegativity.
-- [ ] **Preguntar al ingeniero:**
-  - ¿La FAE ya aplica el EGSI 3? ¿Tiene oficial de seguridad de la información y delegado de protección de datos?
-  - ¿Hay normas internas de ciberdefensa que el sistema deba cumplir?
-  - ¿El servidor del fondo está en el dominio?
+- [-] ~~**Seguridad, prioridad baja:** firmar el instalador y revisar la app con Electronegativity.~~ No se hace: el ingeniero decidió normas de forma normal, no formal (2026-10-29).
+- [-] ~~**Preguntar al ingeniero** por el EGSI 3, el delegado de protección de datos y las normas de ciberdefensa.~~ Respondido (2026-10-29): es un módulo pequeño de uso interno de los técnicos; las normas solo como guía.
+- [ ] Preguntar al ingeniero: ¿el servidor del fondo está en el dominio?
 - [x] **Actualizar escalafón** (migración 021) y **código del equipo** en Altas (migración 022), programados y probados con una copia del escalafón (2026-10-28).
 - [ ] Aplicar la 021, la 022 y `usuario_app.sql` en la **oficina** y en la **laptop de Rosa**, en orden (ver los comandos en "Puesta al día de la PC de casa").
 - [ ] Probar en la app: Actualizar escalafón (con el administrador) y el código del equipo en Altas.
@@ -687,6 +690,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-29 - Normas de seguridad: de forma normal, no formal (PC de casa (Cris))
+- El ingeniero dijo que las normas se aplican de forma normal: es un módulo pequeño, lo usan los técnicos y no es un sistema del departamento de Desarrollo de Software.
+- Se queda lo ya programado y probado. Se quitaron de "Pendientes" la seguridad de prioridad baja (firmar el instalador y Electronegativity) y las preguntas sobre EGSI, delegado de protección de datos y ciberdefensa.
+- Sin cambios en el código ni en la base.
 
 ### 2026-10-29 - Para qué sirve cada paso pendiente en el servidor de la oficina (PC de casa (Cris))
 - En "Pendientes" se explicó para qué sirve cada paso de la PC servidor (cifrado, frase de respaldo, copia afuera, respaldo programado, migración 023 y `servidor-ca.crt`) y por qué los plazos de conservación los confirma el ingeniero.
