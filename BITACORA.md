@@ -409,7 +409,56 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **Número de ticket:** ya se ve desde el principio, como pidió. Si alguien empieza un ticket y lo cancela, ¿está bien que ese número se salte (como ahora), o prefiere que quede registrado como dado de baja (sin saltos)?
 - **"Incidencias" pasó a "Atención de incidencias"** en el menú y en el título, para que el técnico entienda sin capacitación que ahí atiende los tickets. ¿Le parece bien? ("Incidencias" lo había puesto Rosa; no se sabe si lo pidió él.)
 
+### Diseño propuesto: actualizar escalafón y código del equipo (2026-10-28, falta aprobar)
+Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el módulo 2 y no se hace todavía.**
+
+**Lo que se entendió:**
+- El escalafón lo maneja el área de Desarrollo de Software. Nosotros (Soporte) **solo validamos** contra el Excel que nos entreguen: si alguien no consta, no puede pedir tickets. No controlamos quién está o no está en la Fuerza.
+- Se actualiza unas **2 veces al año** (salidas a los 25 a 35 años de servicio e ingresos de soldados nuevos).
+- Quien se fue del escalafón **no puede generar tickets**: su cédula ya no se acepta en Altas.
+- En Altas hace falta el **código del equipo**: el sticker con código de barras que tiene cada CPU a un lado. Es opcional, porque a veces traen un monitor o el problema es de red o cableado.
+
+**Actualizar escalafón** (menú del administrador; la pantalla `Escalafon.tsx` ya existe vacía). Es el patrón probado de **tabla de paso + baja lógica + registro de cada carga**:
+1. Se elige el Excel. La app lo lee y lo carga en una **tabla de paso** (la "auxiliar" del ingeniero), sin tocar `personal`.
+2. **Validación fila por fila:** la cédula con su dígito verificador y los datos obligatorios. Las filas malas no se cargan y salen en una lista.
+3. **Vista previa antes de aplicar:** "Nuevos: X. Siguen: Y. Pasan a pasivo (tienen tickets): Z. Se eliminan (sin tickets): W. Filas con error: E. ¿Aplicar?".
+4. **Al aplicar**, todo en una sola transacción (si algo falla, no cambia nada) y con candado (no se pueden correr 2 cargas a la vez):
+   - Está en la base y en el Excel: se actualizan nombres, grado y reparto. El teléfono solo cambia si el del Excel es válido; si no, se conserva el que se completó en los tickets.
+   - Está en el Excel y no en la base: se agrega.
+   - Está en la base y no en el Excel:
+     - Tiene tickets, es técnico o tiene historial: pasa a **pasivo** (no se borra, para no perder la historia de sus tickets).
+     - No tiene nada: se elimina.
+   - Un pasivo que vuelve a aparecer en un Excel nuevo se reactiva solo.
+5. **Freno contra errores:** si el Excel trae mucho menos personal que la base (por ejemplo, menos del 80 %), no se aplica sin una confirmación extra. Así no se vacía la base por cargar un archivo equivocado o incompleto.
+6. **Registro de cada carga** (fecha, archivo, administrador y los conteos) y el detalle de quién entró, quién pasó a pasivo y quién se eliminó. Sirve para el resumen que pidió el ingeniero.
+7. **Recordatorio:** si la última carga tiene más de 6 meses (valor en `configuracion`), al administrador le sale un aviso "Ya toca actualizar el escalafón".
+
+**En la base** (migración 021), las reglas las cumple la base, como siempre:
+- `personal`: columnas `activo` y `pasivo_desde`.
+- La base **no deja registrar un ticket** a una persona pasiva, aunque la pantalla falle. En Altas sale: "Esta persona ya no consta en el escalafón y no puede generar tickets".
+- Tablas `cargas_escalafon` y `cargas_escalafon_detalle`, y la función que aplica la carga.
+
+**Código del equipo** (migración 022):
+- `tickets.equipo_codigo`: opcional, se guarda en mayúsculas y sin espacios, con índice. Si no tiene sticker, se deja vacío o "S/N".
+- Un lector de código de barras escribe como un teclado, así que sirve el mismo campo: se apunta al sticker y se llena solo.
+- Más adelante, el módulo 2 tendrá su tabla de bienes con ese mismo código, y los tickets quedarán unidos al equipo sin cambiar nada.
+
+**Revisión para que funcione bien por años** (hecha el 2026-10-28 en la base de casa):
+- **Tamaño:** `personal` ocupa 1 MB con 8.113 personas. Aunque se registren miles de tickets por año, la base no llega a decenas de MB en 2 años. PostgreSQL maneja millones de filas: el tamaño no es el riesgo.
+- **Índices:** los de `tickets` (cédula, estado, fecha y categoría) y los de los historiales están bien para las búsquedas actuales. Con la 021 y la 022 se agregan los que hagan falta (pasivos y código del equipo).
+- **Los riesgos reales y su freno:**
+  | Riesgo | Freno |
+  |---|---|
+  | Cargar un Excel equivocado o incompleto | Vista previa y freno del 80 % |
+  | 2 administradores cargando a la vez | Candado en la base |
+  | Corte de luz a mitad de la carga | Una sola transacción |
+  | Disco lleno por respaldos | Ya se borran los de más de 30 días; revisar el espacio del servidor |
+  | Borrar a alguien con tickets | La base no lo permite (llave foránea) |
+- **Servidor antiguo** (Windows 10 y 4 GB de RAM, según el ingeniero): alcanza para esta base. No hace falta ajustar PostgreSQL.
+
 ### Pendientes
+- [ ] **Aprobar y programar** "Actualizar escalafón" (migración 021) y el código del equipo en Altas (migración 022). Ver "Diseño propuesto" arriba.
+- [ ] Pedir al ingeniero un Excel del escalafón nuevo (o el formato que entregará Desarrollo de Software) para probar la carga.
 - [x] **Migración 009** aplicada en la oficina (2026-10-27), junto con la 015 que la necesita. "Actualizar datos" de Altas ya funciona. Falta en casa y en la laptop de Rosa (en orden, y luego `usuario_app.sql`).
 - [ ] **Migración 012 (categorías Red, Soporte y Mantenimiento)**: aplicada en la laptop de Rosa (2026-10-23). Falta aplicarla en la oficina y en casa.
 - [ ] **Decidir con Rosa:** si al solucionar "no hubo solución", ¿se espera el archivado de los 7 días y "Equipo devuelto" en Atención (como hoy), o en Solucionar se elige "No tiene solución" y se devuelve el equipo en ese momento? Relacionado con Bajas (equipos que nunca tendrán solución).
@@ -533,6 +582,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-28 - Diseño de Actualizar escalafón y código del equipo (PC de casa (Cris))
+- Se revisó lo que explicó el ingeniero en la oficina. Christopher aclaró:
+  - Los pasivos no generan tickets.
+  - El escalafón lo maneja Desarrollo de Software.
+  - Control de bienes es el módulo 2, para después.
+  - En Altas falta el código (sticker) del equipo.
+  - El ticket a veces no es de un equipo (red o cableado).
+- Se escribió el "Diseño propuesto" (arriba, antes de Pendientes) con una revisión de la base pensada para 2 años de uso. No se cambió código: falta aprobarlo.
 
 ### 2026-10-28 - PC de casa reinstalada y puesta al día (PC de casa (Cris))
 - Windows nuevo en la PC de casa. El proyecto ya no está en `D:\HelpDesk_TI` (ese disco se formateó; su copia está en Google Drive, "Disco D octubre 2026"): ahora se clona de GitHub en `C:\Users\Administrator\Proyectos\HelpDesk-FAE`.
