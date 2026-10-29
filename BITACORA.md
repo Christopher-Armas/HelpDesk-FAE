@@ -534,6 +534,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-28 - PC de casa reinstalada y puesta al día (PC de casa)
+- Windows nuevo en la PC de casa. El proyecto ya no está en `D:\HelpDesk_TI` (ese disco se formateó; su copia está en Google Drive, "Disco D octubre 2026"): ahora se clona de GitHub en `C:\Users\Administrator\Proyectos\HelpDesk-FAE`.
+- PostgreSQL 18.6 nuevo. La base `HelpDesk` se recuperó del servidor anterior (18.4) con sus datos: 38 repartos, 24 grados, 8.113 personas, 0 tickets. Estaba solo en la 001.
+- Respaldo antes de migrar: `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-migraciones-002-020.dump` (tiene datos personales, no se comparte).
+- Aplicadas en orden la 002 a la 020, `usuario_app.sql` (`helpdesk_app` ya existía y conserva su clave), `datos_prueba.sql` y `cargar_imagenes.mjs`. Base: 001 a 020.
+- `config.json` creado (postgres, `127.0.0.1:5432`, base `HelpDesk`).
+- Node 26.13 LTS: npm 11.20 no corre los scripts de instalación por su cuenta (`allowScripts`) y el `install.js` de Electron 39 no extrae el binario con Node 26. Se extrajo a mano el zip de Electron 39.8.10 (checksum verificado) en `node_modules/electron/dist` y se escribió `path.txt`; esbuild se instaló corriendo su `install.js`.
+- Verificado: `typecheck` OK, `npm test` 14 de 14, `npm run test:db` 70 de 70.
+- ⏳ Probar en la app con `npm run dev`.
+
 ### 2026-10-28 - Rama `rosita-bajas-reportes` unida a `main` (PC de la oficina)
 - Christopher pidió revisar lo que subió Rosa y unirlo con lo suyo. La rama `rosita-bajas-reportes` (3 commits del 27 y 28 de octubre; incluye `rosita-consulta-numero`) partía del `main` del 23-oct, **sin** los 4 commits de Christopher (Modificación con la 014, migraciones 015 a 020, menú, ingreso). Rosa no agregó migraciones.
 - **Lo que trae Rosa:** Bajas (dar de baja con motivo, queda ANULADO), Reportes (filtros, resumen, Excel y PDF), orden de trabajo impresa con el escudo del Ecuador y el logo de la FAE (`main/ordenTrabajo.ts`, `main/reportes.ts`, `main/logos.ts`), Consulta y Modificación por cédula con listas de N.º, fecha y estado, y Atención donde el técnico llena todo en la hoja (sin ventanas para Tomar y Solucionar).
