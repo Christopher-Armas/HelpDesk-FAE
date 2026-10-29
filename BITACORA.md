@@ -292,6 +292,28 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 | **Errores** | `limpiarError()`, en un `Alert` o un mensaje |
 | **Textos** | **Sin flechas** (→, ←) ni símbolos raros: con palabras. Un cambio se escribe "Directoría: de MANTO a DIRACE" (2026-10-27, Christopher: las flechas "se ven muy IA"). Vale también para los comentarios del código |
 
+### Diseño que se adapta al ancho (ACORDADO 2026-10-28, constante del proyecto)
+Christopher notó que la rueda del mouse sobre el menú movía la pantalla y que, al bajar, el menú se perdía. Se investigaron las normas y se fijaron estas reglas. Valen para todas las pantallas.
+
+**Para qué anchos:** la ventana mínima es 1024 × 700 y la app no deja hacer zoom (`bloqueos.ts`). Se diseña y se prueba en **1024 × 700**, **1366 × 768** (la laptop de oficina más común) y **1920 × 1080**.
+
+| Regla | Cómo | De dónde viene |
+|---|---|---|
+| **Armazón de la app** | La ventana nunca se desplaza. El menú lateral baja por su cuenta si no cabe; la barra de arriba y los avisos quedan fijos; **solo el área de la pantalla tiene barra de desplazamiento**. La rueda mueve solo la zona donde está el mouse. Clases `.armazon`, `.menu-lateral`, `.zona-pantalla` y `.area-contenido` en `main.css` (`overscroll-behavior: contain`). No usar `position: sticky` ni mover la ventana con `window.scrollTo` | Patrón de "app shell" y especificación CSS Overscroll Behavior (W3C). Con solo `overscroll-behavior`, un menú corto igual pasa la rueda a la página: por eso la ventana no se desplaza |
+| **Puntos de quiebre** | Los de Ant Design: `xs` < 576, `sm` ≥ 576, `md` ≥ 768, `lg` ≥ 992, `xl` ≥ 1200, `xxl` ≥ 1600 px. Con la ventana mínima de 1024 se usan sobre todo `lg`, `xl` y `xxl` | Ant Design, Layout y Grid |
+| **Números o casillas en fila** | `Row` y `Col` con tamaños por ancho (ejemplo: `xs={12} md={8} xl={4}`: 2, 3 o 6 por fila). **Nunca** en el mismo `Space` que otros elementos que crecen: al angostarse se montan | Error de "Actualizar escalafón" (el botón Aplicar tapaba "Se eliminan") |
+| **Botones de acción** | En la cabecera de la `Card` (`extra`) o en su propia fila. Nunca en la misma línea que un resumen o una tabla | Guía de estilo del 2026-10-19 |
+| **Tablas** | `tableLayout="fixed"`, anchos fijos en las columnas cortas, `ellipsis` en los textos largos y `scroll={{ x: N }}` solo de respaldo | Guía de estilo del 2026-10-19 |
+| **Datos en dos columnas** | `Descriptions` con `column={{ xs: 1, md: 2 }}` | Guía de estilo del 2026-10-19 |
+| **Tamaño para hacer clic** | Botones, casillas y enlaces de al menos **24 × 24 px**, o con espacio suficiente alrededor. Los botones normales de Ant Design miden 32 px. `size="small"` (24 px) solo en botones dentro de tablas | WCAG 2.2, criterio 2.5.8 (nivel AA) |
+| **Foco del teclado visible** | No quitar el contorno de foco. Un campo enfocado no debe quedar tapado por la barra de arriba: con el armazón, la barra queda fuera del área que se desplaza | WCAG 2.2, criterios 2.4.7 y 2.4.11 |
+
+- **Fuentes:**
+  - [Ant Design, Layout](https://ant.design/components/layout/)
+  - [W3C, CSS Overscroll Behavior](https://www.w3.org/TR/css-overscroll-1)
+  - [Prevent scroll chaining (Ahmad Shadeed)](https://ishadeed.com/article/prevent-scroll-chaining-overscroll-behavior/)
+  - [W3C, novedades de WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/)
+
 ### Opciones del menú (nombres del ingeniero, actualizado 2026-10-15)
 **Desde el 2026-10-27 el menú va en 3 secciones desplegables** en el menú lateral:
 1. **Ingreso de tickets:** Altas, Atención de incidencias, Modificación, Consulta y Bajas.
@@ -630,7 +652,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Casa:** respaldo `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-migraciones-021-022_2026-10-28_2258.dump`. Aplicadas la 021, la 022 y `usuario_app.sql`. Base: 001 a 022.
 - Verificado: `typecheck` OK, lint 0 errores, `npm test` 21 de 21, `npm run test:db` 78 de 78.
 - Arreglo de diseño (Christopher vio que el botón Aplicar tapaba "Se eliminan" y que no se acomodaba al ancho): el resumen va en una grilla de casillas (6, 3 o 2 por fila según el ancho), Aplicar y Cancelar en la cabecera de la tarjeta y las tablas con el ancho fijo de la guía de estilo.
-- Menú lateral y barra de arriba **fijos al bajar** (Christopher notó que en pantallas largas había que subir para ver el menú). Clases `.menu-lateral` y `.cabecera` en `main.css`, con `position: sticky`; si el menú no cabe en la ventana, baja por su cuenta. Vale para todas las pantallas.
+- Menú lateral y barra de arriba **fijos al bajar** (Christopher notó que en pantallas largas había que subir para ver el menú).
+- Después, Christopher notó que la rueda sobre el menú también movía la pantalla. Se cambió a un **armazón de app**: la ventana no se desplaza, el menú y el área de la pantalla bajan cada uno por su cuenta, y la barra de arriba y los avisos quedan fijos.
+- Las normas investigadas quedaron como constante en "Diseño que se adapta al ancho": puntos de quiebre de Ant Design, casillas en `Row`/`Col`, botones fuera de los resúmenes y tamaños de WCAG 2.2.
 
 ### 2026-10-28 - Diseño de Actualizar escalafón y código del equipo (PC de casa (Cris))
 - Se revisó lo que explicó el ingeniero en la oficina. Christopher aclaró:

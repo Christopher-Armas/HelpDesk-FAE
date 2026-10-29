@@ -6,13 +6,7 @@
 
 body {
   margin: 0;
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 }
 
 .marca {
@@ -27,19 +21,34 @@ body {
   padding: 0 24px;
   display: flex;
   align-items: center;
-  /* Fija arriba al bajar: la campana, el usuario y "Cerrar sesión" siempre a la vista */
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  flex: none;
+  z-index: 1;
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
 }
 
-/* Menú lateral fijo al bajar en pantallas largas; si no cabe en la ventana, baja por su cuenta */
+/* Armazón de la app: la ventana nunca se desplaza. Cada zona baja por su cuenta, así la rueda del
+   mouse solo mueve la zona donde está el puntero:
+   - el menú lateral (si no cabe en la ventana),
+   - el área de la pantalla (debajo de la barra de arriba y los avisos, que quedan siempre a la vista).
+   overscroll-behavior: contain evita que, al llegar al final de una zona, la rueda siga en la otra. */
+.armazon {
+  height: 100vh;
+  overflow: hidden;
+}
 .menu-lateral {
-  position: sticky !important;
-  top: 0;
   height: 100vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.zona-pantalla {
+  height: 100vh;
+  overflow: hidden;
+}
+.area-contenido {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Sin recuadro blanco propio: cada pantalla ya es una Card sobre el fondo gris.

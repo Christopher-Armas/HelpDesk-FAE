@@ -161,7 +161,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     }))
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout className="armazon">
       <Sider theme="dark" width={230} className="menu-lateral">
         <div className="marca">HelpDesk TI</div>
         <Menu
@@ -174,7 +174,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
           onClick={({ key }) => navegar(key)}
         />
       </Sider>
-      <Layout>
+      <Layout className="zona-pantalla">
         <Header className="cabecera" style={{ justifyContent: 'space-between' }}>
           <Typography.Title level={4} style={{ margin: 0 }}>
             Mesa de ayuda - FAE
@@ -234,49 +234,51 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             mostrarCodigo(modal, codigo)
           }}
         />
-        <Content className="contenido">
-          {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
-          <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
-            <NuevoTicket alCambiarEnCurso={alCambiarEnCurso} />
-          </div>
-          <Routes>
-            <Route path="/altas" element={null} />
-            <Route path="/modificacion" element={<Modificacion />} />
-            <Route path="/consulta" element={<Consulta />} />
-            <Route path="/bajas" element={<Bajas />} />
-            {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
-            <Route
-              path="/reportes"
-              element={
-                <RutaProtegida permitido={esAdmin}>
-                  <Reportes />
-                </RutaProtegida>
-              }
-            />
-            <Route
-              path="/catalogos"
-              element={
-                <RutaProtegida permitido={esAdmin}>
-                  <Catalogos />
-                </RutaProtegida>
-              }
-            />
-            <Route
-              path="/escalafon"
-              element={
-                <RutaProtegida permitido={esAdmin}>
-                  <Escalafon />
-                </RutaProtegida>
-              }
-            />
-            {/* key: cada clic en un aviso de la campana vuelve a abrir Atención con su ticket */}
-            <Route
-              path="/atencion"
-              element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
-            />
-            <Route path="*" element={<Navigate to="/altas" replace />} />
-          </Routes>
-        </Content>
+        <div className="area-contenido">
+          <Content className="contenido">
+            {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
+            <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
+              <NuevoTicket alCambiarEnCurso={alCambiarEnCurso} />
+            </div>
+            <Routes>
+              <Route path="/altas" element={null} />
+              <Route path="/modificacion" element={<Modificacion />} />
+              <Route path="/consulta" element={<Consulta />} />
+              <Route path="/bajas" element={<Bajas />} />
+              {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
+              <Route
+                path="/reportes"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <Reportes />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/catalogos"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <Catalogos />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/escalafon"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <Escalafon />
+                  </RutaProtegida>
+                }
+              />
+              {/* key: cada clic en un aviso de la campana vuelve a abrir Atención con su ticket */}
+              <Route
+                path="/atencion"
+                element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
+              />
+              <Route path="*" element={<Navigate to="/altas" replace />} />
+            </Routes>
+          </Content>
+        </div>
       </Layout>
     </Layout>
   )
