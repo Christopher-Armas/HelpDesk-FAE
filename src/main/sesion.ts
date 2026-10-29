@@ -1,6 +1,6 @@
-import { ipcMain } from 'electron'
 import { pool } from './db'
 import type { Sesion } from '../shared/tipos'
+import { manejar } from './ipcSeguro'
 
 // Quién entró a la app (migración 017). Vive en el proceso principal: la pantalla no puede
 // cambiarla sola, solo pedir entrar o salir. Se pierde al cerrar la app.
@@ -17,10 +17,10 @@ export function exigirAdministrador(): void {
 }
 
 export function registrarIpcSesion(): void {
-  ipcMain.handle('sesion:obtener', (): Sesion | null => sesionActual)
+  manejar('sesion:obtener', (): Sesion | null => sesionActual)
 
   // Técnico: elige su nombre, sin clave por ahora. Se comprueba que exista y esté activo.
-  ipcMain.handle('sesion:tecnico', async (_e, tecnicoId: unknown): Promise<Sesion> => {
+  manejar('sesion:tecnico', async (_e, tecnicoId: unknown): Promise<Sesion> => {
     const id = Number(tecnicoId)
     if (!Number.isInteger(id) || id <= 0) throw new Error('Elija su nombre.')
     const { rows } = await pool.query<{ id: number; nombres: string }>(
@@ -33,7 +33,7 @@ export function registrarIpcSesion(): void {
   })
 
   // Administrador: usuario y clave, verificados en la base (la clave nunca sale de ahí)
-  ipcMain.handle('sesion:admin', async (_e, usuario: unknown, clave: unknown): Promise<Sesion> => {
+  manejar('sesion:admin', async (_e, usuario: unknown, clave: unknown): Promise<Sesion> => {
     const u = String(usuario ?? '').trim()
     const c = String(clave ?? '')
     if (!u || !c) throw new Error('Escriba el usuario y la clave.')
@@ -53,29 +53,26 @@ export function registrarIpcSesion(): void {
     return sesionActual
   })
 
-  ipcMain.handle('sesion:cerrar', (): void => {
+  manejar('sesion:cerrar', (): void => {
     sesionActual = null
   })
 
   // Cambiar la clave del administrador que entró (migración 018). Devuelve el código de
   // recuperación nuevo, que la pantalla muestra una sola vez.
-  ipcMain.handle(
-    'sesion:cambiar-clave',
-    async (_e, actual: unknown, nueva: unknown): Promise<string> => {
-      exigirAdministrador()
-      const { rows } = await pool.query<{ codigo: string | null }>(
-        'SELECT cambiar_clave($1, $2, $3) AS codigo',
-        [sesionActual?.usuario, String(actual ?? ''), String(nueva ?? '')]
-      )
-      if (!rows[0]?.codigo) throw new Error('La clave actual no es correcta.')
-      if (sesionActual) sesionActual = { ...sesionActual, claveTemporal: false }
-      return rows[0].codigo
-    }
-  )
+  manejar('sesion:cambiar-clave', async (_e, actual: unknown, nueva: unknown): Promise<string> => {
+    exigirAdministrador()
+    const { rows } = await pool.query<{ codigo: string | null }>(
+      'SELECT cambiar_clave($1, $2, $3) AS codigo',
+      [sesionActual?.usuario, String(actual ?? ''), String(nueva ?? '')]
+    )
+    if (!rows[0]?.codigo) throw new Error('La clave actual no es correcta.')
+    if (sesionActual) sesionActual = { ...sesionActual, claveTemporal: false }
+    return rows[0].codigo
+  })
 
   // "¿Olvidó su clave?": usuario + código de recuperación + clave nueva, sin haber entrado.
   // Devuelve el código nuevo (el usado ya no sirve).
-  ipcMain.handle(
+  manejar(
     'sesion:recuperar',
     async (_e, usuario: unknown, codigo: unknown, nueva: unknown): Promise<string> => {
       const u = String(usuario ?? '').trim()

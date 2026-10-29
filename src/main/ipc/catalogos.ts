@@ -1,8 +1,8 @@
-import { ipcMain } from 'electron'
 import { hostname } from 'os'
 import { listarDirectoriasConSecciones, renombrar, unir } from '../datos/catalogos'
 import { exigirAdministrador, obtenerSesion } from '../sesion'
 import type { DirectoriaConSecciones, NivelCatalogo } from '../../shared/tipos'
+import { manejar } from '../ipcSeguro'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -21,12 +21,12 @@ function tipo(valor: unknown): NivelCatalogo {
 
 // Corregir directorías y secciones mal escritas: solo el administrador (migración 019)
 export function registrarIpcCatalogos(): void {
-  ipcMain.handle('catalogos:listar', (): Promise<DirectoriaConSecciones[]> => {
+  manejar('catalogos:listar', (): Promise<DirectoriaConSecciones[]> => {
     exigirAdministrador()
     return listarDirectoriasConSecciones()
   })
 
-  ipcMain.handle(
+  manejar(
     'catalogos:renombrar',
     (_e, que: unknown, id: unknown, nombre: unknown): Promise<void> => {
       exigirAdministrador()
@@ -40,7 +40,7 @@ export function registrarIpcCatalogos(): void {
     }
   )
 
-  ipcMain.handle(
+  manejar(
     'catalogos:unir',
     (_e, que: unknown, origen: unknown, destino: unknown): Promise<number> => {
       exigirAdministrador()

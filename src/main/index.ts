@@ -1,7 +1,8 @@
-import { app, shell, BrowserWindow, dialog, ipcMain, nativeImage } from 'electron'
+import { app, BrowserWindow, dialog, nativeImage } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { protegerClave } from './configuracion'
 import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcSesion } from './sesion'
 import { registrarIpcCatalogos } from './ipc/catalogos'
@@ -17,10 +18,11 @@ import { escucharAvisos } from './avisos'
 import { iniciarTareasAutomaticas } from './automatico'
 import { bloqueado, bloquearMenu, protegerVentana } from './bloqueos'
 import { vigilarConexion } from './conexion'
+import { escuchar } from './ipcSeguro'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla)
 let ticketEnCurso: number | null = null
-ipcMain.on('altas:en-curso', (_evento, numero: unknown) => {
+escuchar('altas:en-curso', (_evento, numero: unknown) => {
   ticketEnCurso = typeof numero === 'number' ? numero : null
 })
 
@@ -37,9 +39,13 @@ function createWindow(): void {
     // Sello de la FAE. Este es el de respaldo (viene dentro de la app); al abrir se cambia por el
     // de la base, que es el que se mantiene (migración 007)
     icon,
+    // Seguridad (lista oficial de Electron): la pantalla corre aislada, sin acceso a Node ni a los
+    // archivos; solo puede pedir cosas por window.api (preload) y cada pedido se revisa (ipcSeguro.ts)
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
       // Instalado, sin herramientas de desarrollador (bloqueos.ts)
       devTools: !bloqueado
     }
@@ -77,10 +83,9 @@ function createWindow(): void {
     if (respuesta === 0) evento.preventDefault()
   })
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
-    return { action: 'deny' }
-  })
+  // La app no abre ventanas ni enlaces: cualquier intento se niega (antes, de la plantilla, abría
+  // cualquier dirección en el navegador). Los archivos de Reportes se abren con reportes:abrir.
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
@@ -108,6 +113,9 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   if (!unicaInstancia) return
+
+  // Si la clave de la base está en texto plano en config.json, se cifra (configuracion.ts)
+  protegerClave()
 
   // Identificador de la app en Windows (el mismo appId de electron-builder.yml)
   electronApp.setAppUserModelId('ec.fae.helpdesk')

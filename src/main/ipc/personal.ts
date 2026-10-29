@@ -1,4 +1,3 @@
-import { ipcMain } from 'electron'
 import { hostname } from 'os'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
@@ -15,6 +14,7 @@ import {
   listarSubsecciones
 } from '../datos/personal'
 import type { DatosPersona, ItemEscalafon, Persona, Seccion, Subseccion } from '../../shared/tipos'
+import { manejar } from '../ipcSeguro'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -33,35 +33,31 @@ function texto(valor: unknown, que: string): string {
 }
 
 export function registrarIpcPersonal(): void {
-  ipcMain.handle('personal:buscar', async (_evento, cedula: unknown): Promise<Persona | null> => {
+  manejar('personal:buscar', async (_evento, cedula: unknown): Promise<Persona | null> => {
     const textoCedula = String(cedula ?? '').trim()
     const resultado = revisarCedula(textoCedula)
     if (!resultado.valida) throw new Error(resultado.motivo)
     return buscarPersonaPorCedula(textoCedula)
   })
-  ipcMain.handle('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
-  ipcMain.handle('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
+  manejar('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
+  manejar('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 
   // Directorías y secciones (migración 015)
-  ipcMain.handle('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
-  ipcMain.handle('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
-  ipcMain.handle('directorias:agregar', (_e, nombre: unknown): Promise<number> =>
+  manejar('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
+  manejar('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
+  manejar('directorias:agregar', (_e, nombre: unknown): Promise<number> =>
     agregarDirectoria(texto(nombre, 'la directoría'))
   )
-  ipcMain.handle(
-    'secciones:agregar',
-    (_e, directoriaId: unknown, nombre: unknown): Promise<number> =>
-      agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
+  manejar('secciones:agregar', (_e, directoriaId: unknown, nombre: unknown): Promise<number> =>
+    agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
   )
   // Subsecciones (migración 020)
-  ipcMain.handle('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
-  ipcMain.handle(
-    'subsecciones:agregar',
-    (_e, seccionId: unknown, nombre: unknown): Promise<number> =>
-      agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
+  manejar('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
+  manejar('subsecciones:agregar', (_e, seccionId: unknown, nombre: unknown): Promise<number> =>
+    agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
   )
 
-  ipcMain.handle(
+  manejar(
     'personal:actualizar',
     async (_evento, cedula: unknown, datos: DatosPersona): Promise<number> => {
       const textoCedula = String(cedula ?? '').trim()

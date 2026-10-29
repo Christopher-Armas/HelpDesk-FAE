@@ -8,7 +8,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 ## Estado actual (resumen rápido)
 
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
-- **Base de datos:** `HelpDesk` en `127.0.0.1:5432`, usuario `postgres`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`.
+- **Base de datos:** `HelpDesk` en `127.0.0.1:5432`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`. Desde el 2026-10-28 tiene 2 secciones:
+  - **`db`:** la de la app, con el usuario limitado `helpdesk_app`. La app cifra la clave sola al abrir (`passwordCifrada`, con `safeStorage`). Copiada a otra PC u otro usuario de Windows no sirve: allí se vuelve a escribir en `password`.
+  - **`admin`:** postgres, solo en la PC servidor y en las de desarrollo. La usan las pruebas de la base, los scripts de `db/` y el respaldo. La app nunca la usa.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
   - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `022_codigo_equipo.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón" y la 022 el código del equipo (2026-10-28).
     - Aplicadas: casa de la 001 a la 022; oficina de la 001 a la 020.
@@ -330,7 +332,7 @@ Christopher pidió investigar qué normas de seguridad usan los proyectos de est
 | Control | Qué pide | Estado |
 |---|---|---|
 | 5.15 y 8.3 Control de acceso | Cada uno ve y hace solo lo que le toca | ✅ Técnico y administrador separados (017). Las funciones de administrador se revisan en el proceso principal (`exigirAdministrador`) |
-| 8.2 Privilegios | Nadie con más permisos de los necesarios | ⚠️ `helpdesk_app` ya existe (sin DELETE y sin leer las claves), pero **la app todavía se conecta como postgres** |
+| 8.2 Privilegios | Nadie con más permisos de los necesarios | ✅ La app se conecta con `helpdesk_app` (2026-10-28): sin DELETE, sin INSERT directo en tickets, sin cambiar el escalafón y sin leer las claves |
 | 5.17 y 8.5 Autenticación | Claves cifradas, bloqueo ante intentos, recuperación segura | ✅ Administrador con bcrypt, bloqueo a los 5 intentos y código de recuperación (017 y 018). ⚠️ La clave GENERAL es temporal. ⚠️ Los técnicos entran sin clave (login individual: Fase 2) |
 | 5.34 Privacidad de datos personales | Solo los datos necesarios, protegidos, con tiempo de conservación definido | ✅ El escalafón y los respaldos no van a git; la app no lee columnas de más de `personal`. ⚠️ Falta definir **cuánto tiempo** se guardan los no vigentes y el detalle de las cargas, que incluye nombres de personas eliminadas |
 | 8.13 Respaldos | Respaldos periódicos, protegidos y probados | ✅ `pg_dump` diario, se conservan 30 días. ⚠️ Sin cifrar, en el mismo servidor y sin prueba de restauración programada |
@@ -341,10 +343,11 @@ Christopher pidió investigar qué normas de seguridad usan los proyectos de est
 
 **Lista de seguridad de Electron, cómo estamos:**
 - ✅ `contextIsolation` y `nodeIntegration` con sus valores seguros, CSP en `index.html`, herramientas de desarrollador apagadas al instalar, navegación bloqueada (`will-navigate`), sin zoom ni arrastrar archivos.
-- ⚠️ `sandbox: false` en la ventana (`main/index.ts`): la lista pide activarlo.
-- ⚠️ `setWindowOpenHandler` abre cualquier enlace en el navegador: conviene negar todo o permitir solo direcciones conocidas.
-- ⚠️ Los `ipcMain.handle` no revisan **quién** envía el mensaje (punto 17 de la lista). Con una sola ventana local el riesgo es bajo, pero es fácil de agregar.
-- ⚠️ `config.json` guarda la clave de la base en texto plano junto a la app. Se puede cifrar con `safeStorage` de Electron (usa la protección de Windows) o al menos limitar los permisos del archivo.
+- ✅ `sandbox: true` en la ventana (2026-10-28).
+- ✅ Se quitó `window.electron`: era de la plantilla y dejaba enviar mensajes a cualquier canal.
+- ✅ `setWindowOpenHandler` niega toda ventana o enlace nuevo.
+- ✅ Cada mensaje IPC se revisa: solo se atiende a la pantalla del HelpDesk (`ipcSeguro.ts`).
+- ✅ La clave de `config.json` se guarda cifrada (`configuracion.ts`).
 
 **Criterios fijos para todo lo que se programe desde ahora:**
 1. **Las reglas las cumple la base** (CHECK, triggers y funciones), no solo la pantalla. Ya es la regla del proyecto.
@@ -534,13 +537,9 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - **Servidor antiguo** (Windows 10 y 4 GB de RAM, según el ingeniero): alcanza para esta base. No hace falta ajustar PostgreSQL.
 
 ### Pendientes
-- [ ] **Seguridad, prioridad alta** (ver "Seguridad: normas y criterios"):
-  - Que la app se conecte con `helpdesk_app` y no con postgres.
-  - Activar `sandbox` en la ventana.
-  - Negar las ventanas y enlaces nuevos (`setWindowOpenHandler`).
-  - Revisar quién envía cada mensaje IPC.
-  - Proteger la clave de `config.json` (`safeStorage` o permisos del archivo).
-  - Cambiar la clave GENERAL antes del uso real.
+- [x] **Seguridad, prioridad alta** (2026-10-28, PC de casa): la app se conecta con `helpdesk_app`, `sandbox` activado, sin `window.electron`, ventanas nuevas negadas, remitente IPC revisado y clave de `config.json` cifrada.
+- [ ] **Cambiar la clave GENERAL** antes del uso real: con el botón "Cambiar clave" de la app (la escribe Christopher; anotar el código de recuperación en papel).
+- [ ] **Oficina y laptop de Rosa**: pasar a `helpdesk_app` (pasos en el Historial del 2026-10-28, "Seguridad de prioridad alta").
 - [ ] **Seguridad, prioridad media:**
   - TLS en la conexión con el servidor (`hostssl`).
   - Respaldos cifrados, con una copia fuera del servidor y una prueba de restauración cada mes.
@@ -681,6 +680,38 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-28 - Seguridad de prioridad alta (PC de casa (Cris))
+- Christopher pidió hacer ya lo de prioridad alta de "Seguridad: normas y criterios".
+- **La app se conecta con `helpdesk_app`, no con postgres** (ISO 27002, control 8.2: mínimo privilegio):
+  - `config.json` con 2 secciones: `db` (la app) y `admin` (postgres, solo para scripts y pruebas). `config.example.json` actualizado.
+  - Pasaron a usar `admin`: `crear_admin.mjs`, `cargar_imagenes.mjs`, `respaldo.ps1` y `migraciones.test.ts`.
+  - En casa, `helpdesk_app` tenía `search_path = prueba` (del prototipo 1) y su clave se perdió con el disco D. Se le puso una clave nueva al azar (solo está en `config.json`) y se le quitó el `search_path`.
+  - Comprobado como `helpdesk_app`:
+    - Las 25 funciones de lectura de la app funcionan, y también preparar y descartar una carga del escalafón.
+    - Puede usar las funciones de la app y actualizar tickets.
+    - **No** puede borrar ni insertar tickets directo, cambiar `personal`, leer `administradores`, leer la tabla de paso ni crear administradores.
+- **Clave cifrada** (`src/main/configuracion.ts`):
+  - `protegerClave()`: al abrir, si `db.password` está en texto plano, la cifra con `safeStorage` (DPAPI de Windows), la guarda en `db.passwordCifrada` y la borra del archivo.
+  - `datosConexion()`: entrega a `pg` la clave como función, que se descifra recién al conectar.
+  - Si el archivo viene de otra PC, avisa que hay que volver a escribir la clave.
+- **`sandbox: true`**, con `contextIsolation: true` y `nodeIntegration: false` escritos a propósito (`main/index.ts`). La pantalla corre aislada, sin Node ni acceso a archivos. Comprobado: el proceso de la pantalla corre sin `--no-sandbox`.
+- **Se quitó `window.electron`** del preload. Venía de la plantilla, ninguna pantalla lo usaba y dejaba enviar mensajes a cualquier canal. Era también lo que impedía el sandbox (cargaba `@electron-toolkit/preload` desde `node_modules`). La pantalla solo ve `window.api`.
+- **Ventanas nuevas negadas:** `setWindowOpenHandler` devuelve `deny` siempre; antes abría cualquier dirección en el navegador.
+- **Remitente de cada mensaje revisado** (`src/main/ipcSeguro.ts`, punto 17 de la lista de Electron):
+  - `manejar()` y `escuchar()` reemplazan a `ipcMain.handle` y `ipcMain.on` en todos los archivos.
+  - Solo atienden a la pantalla del HelpDesk (el servidor de desarrollo o el `index.html` instalado), en su marco principal. Lo demás se rechaza.
+- **No se hizo:** cambiar la clave GENERAL. La escribe Christopher desde la app, con "Cambiar clave".
+- Verificado: `typecheck` OK, lint 0 errores, `npm test` 21 de 21, `npm run test:db` 78 de 78. La app abre, cifra la clave y se conecta como `helpdesk_app`.
+- **Pasos para la oficina y la laptop de Rosa:**
+  1. `git pull`.
+  2. Como postgres, ponerle clave a `helpdesk_app` (en la oficina ya tiene una) y revisar que no tenga `search_path` de una prueba:
+     ```
+     ALTER ROLE helpdesk_app PASSWORD '...';
+     ALTER ROLE helpdesk_app IN DATABASE "HelpDesk" RESET search_path;
+     ```
+  3. En `config.json`: copiar la sección actual `db` (postgres) como `admin`, y dejar en `db` el usuario `helpdesk_app` con su clave en `password`. Guiarse por `config.example.json`.
+  4. Abrir la app: la clave de `db` se cifra sola.
 
 ### 2026-10-28 - Normas de seguridad investigadas (PC de casa (Cris))
 - Pedido de Christopher: investigar qué normas de seguridad usan los proyectos de este tipo, para tener criterios claros.

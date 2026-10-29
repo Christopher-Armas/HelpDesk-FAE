@@ -1,5 +1,5 @@
 // Carga (o actualiza) en la base las imágenes que usa la app. Requiere la migración 007.
-// Usa config.json (usuario postgres). Ejecutar desde la carpeta del proyecto:
+// Usa la sección "admin" de config.json (usuario postgres). Ejecutar desde la carpeta del proyecto:
 //   node db/imagenes/cargar_imagenes.mjs
 // La base revisa cada imagen (tipo real, sin código) y guarda su huella SHA-256.
 import { readFileSync } from 'fs'
@@ -9,7 +9,13 @@ import pg from 'pg'
 
 const carpeta = dirname(fileURLToPath(import.meta.url))
 const raiz = join(carpeta, '..', '..')
-const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8')).db
+// Sección "admin" de config.json (postgres). La de "db" es de la app: usuario limitado y clave cifrada.
+const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
+const config = archivoConfig.admin ?? archivoConfig.db
+if (!config.password) {
+  console.error('Falta la sección "admin" (usuario postgres con su clave) en config.json.')
+  process.exit(1)
+}
 
 // Imágenes de la app. Para cambiar una, se reemplaza el archivo y se vuelve a ejecutar el script.
 const imagenes = [

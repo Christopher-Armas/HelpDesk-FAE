@@ -3,7 +3,14 @@
     "host": "127.0.0.1",
     "port": 5432,
     "database": "HelpDesk",
+    "user": "helpdesk_app",
+    "password": "clave_de_helpdesk_app"
+  },
+  "admin": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "database": "HelpDesk",
     "user": "postgres",
-    "password": "tu_contraseña"
+    "password": "clave_de_postgres"
   }
 }

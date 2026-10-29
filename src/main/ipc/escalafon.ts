@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog } from 'electron'
 import { hostname } from 'os'
 import {
   aplicarCarga,
@@ -19,6 +19,7 @@ import {
   type RecordatorioEscalafon,
   type VistaPreviaEscalafon
 } from '../../shared/tipos'
+import { manejar } from '../ipcSeguro'
 
 function numeroCarga(valor: unknown): number {
   const n = Number(valor)
@@ -29,7 +30,7 @@ function numeroCarga(valor: unknown): number {
 // Actualizar escalafón (migración 021): todo es solo para el administrador
 export function registrarIpcEscalafon(): void {
   // Elegir el Excel, leerlo y dejarlo listo para revisar. null si se cancela.
-  ipcMain.handle('escalafon:elegir', async (e): Promise<CargaPreparada | null> => {
+  manejar('escalafon:elegir', async (e): Promise<CargaPreparada | null> => {
     exigirAdministrador()
     const opciones: Electron.OpenDialogOptions = {
       title: 'Elegir el Excel del escalafón',
@@ -67,12 +68,12 @@ export function registrarIpcEscalafon(): void {
     }
   })
 
-  ipcMain.handle('escalafon:cambios', (_e, carga: unknown): Promise<CambioEscalafon[]> => {
+  manejar('escalafon:cambios', (_e, carga: unknown): Promise<CambioEscalafon[]> => {
     exigirAdministrador()
     return cambiosDeCarga(numeroCarga(carga))
   })
 
-  ipcMain.handle(
+  manejar(
     'escalafon:aplicar',
     (_e, carga: unknown, confirmarPocos: unknown): Promise<VistaPreviaEscalafon> => {
       exigirAdministrador()
@@ -80,22 +81,22 @@ export function registrarIpcEscalafon(): void {
     }
   )
 
-  ipcMain.handle('escalafon:descartar', (_e, carga: unknown): Promise<void> => {
+  manejar('escalafon:descartar', (_e, carga: unknown): Promise<void> => {
     exigirAdministrador()
     return descartarCarga(numeroCarga(carga))
   })
 
-  ipcMain.handle('escalafon:cargas', (): Promise<CargaEscalafon[]> => {
+  manejar('escalafon:cargas', (): Promise<CargaEscalafon[]> => {
     exigirAdministrador()
     return listarCargas()
   })
 
-  ipcMain.handle('escalafon:detalle', (_e, carga: unknown): Promise<CambioEscalafon[]> => {
+  manejar('escalafon:detalle', (_e, carga: unknown): Promise<CambioEscalafon[]> => {
     exigirAdministrador()
     return detalleDeCarga(numeroCarga(carga))
   })
 
-  ipcMain.handle('escalafon:recordatorio', (): Promise<RecordatorioEscalafon> => {
+  manejar('escalafon:recordatorio', (): Promise<RecordatorioEscalafon> => {
     exigirAdministrador()
     return recordatorio()
   })

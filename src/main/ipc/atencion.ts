@@ -1,4 +1,3 @@
-import { ipcMain } from 'electron'
 import { hostname } from 'os'
 import {
   agregarTecnico,
@@ -21,6 +20,7 @@ import type {
   EventoHistorial,
   Tecnico
 } from '../../shared/tipos'
+import { manejar } from '../ipcSeguro'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -36,22 +36,22 @@ function texto(valor: unknown, que: string): string {
 }
 
 export function registrarIpcAtencion(): void {
-  ipcMain.handle('atencion:bandeja', (): Promise<BandejaAtencion> => listarBandeja())
+  manejar('atencion:bandeja', (): Promise<BandejaAtencion> => listarBandeja())
   // Avisos de la campana: equipos por devolver
-  ipcMain.handle('avisos:listar', (): Promise<AvisoCampana[]> => listarAvisos())
-  ipcMain.handle('atencion:historial', (_e, id: unknown): Promise<EventoHistorial[]> =>
+  manejar('avisos:listar', (): Promise<AvisoCampana[]> => listarAvisos())
+  manejar('atencion:historial', (_e, id: unknown): Promise<EventoHistorial[]> =>
     listarHistorial(entero(id, 'el ticket'))
   )
-  ipcMain.handle('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
-  ipcMain.handle('tecnicos:agregar', (_e, nombres: unknown): Promise<number> =>
+  manejar('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
+  manejar('tecnicos:agregar', (_e, nombres: unknown): Promise<number> =>
     agregarTecnico(texto(nombres, 'el nombre del técnico'))
   )
-  ipcMain.handle('atencion:archivar', (): Promise<number> => archivarVencidos(hostname()))
+  manejar('atencion:archivar', (): Promise<number> => archivarVencidos(hostname()))
 
-  ipcMain.handle('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
+  manejar('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
     tomar(hostname(), entero(id, 'el ticket'), entero(tecnicoId, 'el técnico'))
   )
-  ipcMain.handle('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) =>
+  manejar('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) =>
     solucionar(hostname(), entero(id, 'el ticket'), {
       tecnicoId: datos?.tecnicoId == null ? null : entero(datos.tecnicoId, 'el técnico'),
       categoriaId: entero(datos?.categoriaId, 'la categoría'),
@@ -61,20 +61,18 @@ export function registrarIpcAtencion(): void {
       retiradoPor: String(datos?.retiradoPor ?? '').trim() || null
     })
   )
-  ipcMain.handle('atencion:espera', (_e, id: unknown, motivo: unknown) =>
+  manejar('atencion:espera', (_e, id: unknown, motivo: unknown) =>
     ponerEnEspera(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo'))
   )
-  ipcMain.handle('atencion:retomar', (_e, id: unknown) =>
-    retomar(hostname(), entero(id, 'el ticket'))
-  )
-  ipcMain.handle('atencion:reabrir', (_e, id: unknown, tecnicoId: unknown) =>
+  manejar('atencion:retomar', (_e, id: unknown) => retomar(hostname(), entero(id, 'el ticket')))
+  manejar('atencion:reabrir', (_e, id: unknown, tecnicoId: unknown) =>
     reabrir(
       hostname(),
       entero(id, 'el ticket'),
       tecnicoId == null ? null : entero(tecnicoId, 'el técnico')
     )
   )
-  ipcMain.handle('atencion:devuelto', (_e, id: unknown, motivo: unknown) =>
+  manejar('atencion:devuelto', (_e, id: unknown, motivo: unknown) =>
     equipoDevuelto(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo de la devolución'))
   )
 }

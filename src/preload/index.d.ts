@@ -1,4 +1,3 @@
-import { ElectronAPI } from '@electron-toolkit/preload'
 import type {
   AvisoCampana,
   BandejaAtencion,
@@ -29,7 +28,6 @@ import type {
 
 declare global {
   interface Window {
-    electron: ElectronAPI
     api: {
       obtenerSesion: () => Promise<Sesion | null>
       entrarTecnico: (tecnicoId: number) => Promise<Sesion>

@@ -1,18 +1,18 @@
-import { ipcMain } from 'electron'
 import { hostname } from 'os'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, reservarNumero } from '../datos/tickets'
 import type { Categoria, DatosEquipo, TicketRegistrado } from '../../shared/tipos'
+import { manejar } from '../ipcSeguro'
 
 export function registrarIpcTickets(): void {
-  ipcMain.handle('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
+  manejar('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
 
   // "Generar ticket": aparta el número para mostrarlo desde el principio
-  ipcMain.handle('tickets:reservar', (): Promise<number> => reservarNumero(hostname()))
+  manejar('tickets:reservar', (): Promise<number> => reservarNumero(hostname()))
 
   // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
-  ipcMain.handle(
+  manejar(
     'tickets:registrar',
     async (
       _evento,

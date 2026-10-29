@@ -13,7 +13,13 @@ import { createInterface } from 'readline'
 import pg from 'pg'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8')).db
+// Sección "admin" de config.json (postgres). La de "db" es de la app: usuario limitado y clave cifrada.
+const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
+const config = archivoConfig.admin ?? archivoConfig.db
+if (!config.password) {
+  console.error('Falta la sección "admin" (usuario postgres con su clave) en config.json.')
+  process.exit(1)
+}
 
 const leer = createInterface({ input: process.stdin, output: process.stdout })
 const preguntar = (texto) => new Promise((ok) => leer.question(texto, ok))

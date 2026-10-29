@@ -7,7 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from 'pg'
 
 const raiz = join(__dirname, '..', '..')
-const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8')).db
+// Sección "admin" de config.json (postgres): la prueba crea un esquema temporal
+const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
+const config = archivoConfig.admin ?? archivoConfig.db
 const migraciones = readdirSync(__dirname)
   .filter((archivo) => /^\d{3}_.*\.sql$/.test(archivo))
   .sort()

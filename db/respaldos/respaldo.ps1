@@ -24,7 +24,10 @@ function Anotar([string]$texto) {
 }
 
 try {
-  $db = (Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json).db
+  # Seccion "admin" (postgres): la de "db" es de la app, con usuario limitado y clave cifrada
+  $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
+  $db = if ($todo.admin) { $todo.admin } else { $todo.db }
+  if (-not $db.password) { throw 'Falta la seccion admin (usuario postgres con su clave) en config.json.' }
 
   # pg_dump de la version de PostgreSQL mas nueva instalada
   $pgDump = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_dump.exe' |

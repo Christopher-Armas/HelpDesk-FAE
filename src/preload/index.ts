@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
 import type {
   AvisoCampana,
   BandejaAtencion,
@@ -175,19 +174,8 @@ const api = {
     ipcRenderer.invoke('escalafon:recordatorio')
 }
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
-  }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
-}
+// La pantalla solo ve window.api: una función por cada cosa que puede pedir, con su canal fijo.
+// Antes también se exponía window.electron (de la plantilla), que deja enviar mensajes a cualquier
+// canal; no lo usaba ninguna pantalla y se quitó (seguridad, 2026-10-28). Con contextIsolation y
+// sandbox activados (main/index.ts), este archivo solo puede usar el módulo 'electron'.
+contextBridge.exposeInMainWorld('api', api)

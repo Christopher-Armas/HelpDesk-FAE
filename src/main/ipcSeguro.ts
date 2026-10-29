@@ -1,0 +1,42 @@
+import { ipcMain, type WebFrameMain } from 'electron'
+import { is } from '@electron-toolkit/utils'
+import { join } from 'path'
+import { pathToFileURL } from 'url'
+
+// Revisa quién envía cada mensaje a la base (lista de seguridad de Electron, punto 17: "validar el
+// remitente de todos los mensajes IPC"). Solo se atiende a la pantalla del HelpDesk, en su marco
+// principal; cualquier otra página o marco se rechaza aunque llegue a cargarse en la ventana.
+
+// Dirección de la pantalla del HelpDesk: el servidor de desarrollo o el index.html instalado
+function direccionPropia(): string {
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) return process.env['ELECTRON_RENDERER_URL']
+  return pathToFileURL(join(__dirname, '../renderer/index.html')).href
+}
+
+function esLaPantallaPropia(marco: WebFrameMain | null): boolean {
+  if (!marco || marco.parent) return false
+  const base = direccionPropia().replace(/\/$/, '')
+  const url = marco.url
+  // Las rutas de la app van después de # (HashRouter): /#/altas, index.html#/consulta...
+  return url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}#`)
+}
+
+type Manejador = Parameters<typeof ipcMain.handle>[1]
+type Oyente = Parameters<typeof ipcMain.on>[1]
+
+// Igual que ipcMain.handle, pero rechaza lo que no viene de la pantalla del HelpDesk
+export function manejar(canal: string, funcion: Manejador): void {
+  ipcMain.handle(canal, (evento, ...datos) => {
+    if (!esLaPantallaPropia(evento.senderFrame)) {
+      throw new Error('Pedido rechazado: no viene de la pantalla del HelpDesk.')
+    }
+    return funcion(evento, ...datos)
+  })
+}
+
+// Igual que ipcMain.on (mensajes sin respuesta), con la misma revisión
+export function escuchar(canal: string, funcion: Oyente): void {
+  ipcMain.on(canal, (evento, ...datos) => {
+    if (esLaPantallaPropia(evento.senderFrame)) funcion(evento, ...datos)
+  })
+}
