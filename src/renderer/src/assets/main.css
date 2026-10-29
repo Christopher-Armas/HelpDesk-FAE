@@ -27,6 +27,19 @@ body {
   padding: 0 24px;
   display: flex;
   align-items: center;
+  /* Fija arriba al bajar: la campana, el usuario y "Cerrar sesión" siempre a la vista */
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+}
+
+/* Menú lateral fijo al bajar en pantallas largas; si no cabe en la ventana, baja por su cuenta */
+.menu-lateral {
+  position: sticky !important;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
 }
 
 /* Sin recuadro blanco propio: cada pantalla ya es una Card sobre el fondo gris.

@@ -162,7 +162,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider theme="dark" width={230}>
+      <Sider theme="dark" width={230} className="menu-lateral">
         <div className="marca">HelpDesk TI</div>
         <Menu
           theme="dark"
