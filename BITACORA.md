@@ -545,14 +545,14 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - [ ] **Oficina y laptop de Rosa**: pasar a `helpdesk_app` (pasos en el Historial del 2026-10-28, "Seguridad de prioridad alta").
 - [x] **Seguridad, prioridad media** (2026-10-28, PC de casa): TLS, respaldos cifrados con copia afuera y prueba de restauración, registro de ingresos, postgres solo local, plazos de conservación y `npm audit`.
 - [ ] **Subir Electron de la 39 a la 45**: `npm audit` marca 2 fallas altas en la 39. Una es de ventanas emergentes, que la app ya niega todas; la otra es de su instalador. Probar toda la app después de subirla.
-- [ ] **Confirmar con el ingeniero los plazos de conservación**: ingresos 12 meses, detalle del escalafón 24 meses y tickets sin borrar.
-- [ ] **En la PC servidor (oficina)**, como administrador:
-  1. `db/servidor/seguridad_servidor.ps1`.
-  2. `db/respaldos/guardar_clave_respaldo.ps1`: anotar la frase en papel.
-  3. Poner `respaldo.copiaEn` en `config.json`.
-  4. `db/respaldos/programar_respaldo.ps1`.
-  5. Aplicar la migración 023 y `usuario_app.sql`.
-  6. Copiar `servidor-ca.crt` a cada PC cliente y agregar `"ssl": { "ca": "servidor-ca.crt" }` en su `config.json`.
+- [ ] **Confirmar con el ingeniero los plazos de conservación**: ingresos 12 meses, detalle del escalafón 24 meses y tickets sin borrar. **Por qué:** la LOPDP pide no guardar datos personales más de lo necesario, y el plazo lo decide la institución, no el programador. Se cambian en la tabla `configuracion`.
+- [ ] **En la PC servidor (oficina)**, como administrador. Mientras no se hagan, la oficina sigue sin cifrado y sin respaldos protegidos: en casa ya funciona, allá no.
+  1. `db/servidor/seguridad_servidor.ps1`. **Para qué:** que los datos (cédulas, tickets, claves) viajen cifrados por la red de la oficina. Sin esto, quien esté en la red con un programa espía los puede leer.
+  2. `db/respaldos/guardar_clave_respaldo.ps1`. **Para qué:** guardar la frase con que se cifran los respaldos, para que quien se lleve una copia no pueda leer el escalafón. **Anotar la frase en papel, bajo llave:** si el servidor se daña, sin la frase los respaldos no se pueden abrir en otra PC.
+  3. Poner `respaldo.copiaEn` en `config.json`. **Para qué:** hoy el respaldo queda en el mismo servidor; si ese disco se daña o entra un virus, se pierden la base y el respaldo juntos. La copia va a otra PC o a un disco externo.
+  4. `db/respaldos/programar_respaldo.ps1`. **Para qué:** el respaldo se hace solo cada día y cada 4 semanas se prueba que se puede recuperar. Un respaldo nunca probado puede estar dañado sin que nadie lo sepa.
+  5. Aplicar la migración 023 y `usuario_app.sql`. **Para qué:** crea en la base de la oficina el registro de ingresos y el borrado automático de datos vencidos.
+  6. Copiar `servidor-ca.crt` a cada PC cliente y agregar `"ssl": { "ca": "servidor-ca.crt" }` en su `config.json`. **Para qué:** es la "cédula" del servidor; cada PC comprueba que se conecta al servidor verdadero y no a uno falso. Sin este archivo, las PC no se conectan cuando el cifrado esté activo.
 - [ ] Pantalla para que el administrador vea el registro de ingresos (Fase 2, Administración).
 - [ ] **Seguridad, prioridad baja:** firmar el instalador y revisar la app con Electronegativity.
 - [ ] **Preguntar al ingeniero:**
@@ -687,6 +687,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-29 - Para qué sirve cada paso pendiente en el servidor de la oficina (PC de casa (Cris))
+- En "Pendientes" se explicó para qué sirve cada paso de la PC servidor (cifrado, frase de respaldo, copia afuera, respaldo programado, migración 023 y `servidor-ca.crt`) y por qué los plazos de conservación los confirma el ingeniero.
+- Sin cambios en el código ni en la base.
 
 ### 2026-10-28 - Seguridad de prioridad media (PC de casa (Cris))
 - Christopher pidió hacer lo de prioridad media de "Seguridad: normas y criterios".
