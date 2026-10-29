@@ -34,7 +34,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Tres PCs de trabajo.** Cada entrada del Historial dice en cuál se hizo:
   | Nombre | Quién | Dónde | Qué tiene |
   |---|---|---|---|
-  | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`, proyecto en `D:\HelpDesk_TI\HelpDesk_TI`. PostgreSQL 18 | Prototipo 1 (`HelpDesk_Prueba`) y esquema `prueba`. Migración 001 aplicada (2026-10-15) |
+  | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`. Windows nuevo desde el 2026-10-28: proyecto en `C:\Users\Administrator\Proyectos\HelpDesk-FAE` (antes `D:\HelpDesk_TI\HelpDesk_TI`). PostgreSQL 18.6 | Migraciones 001 a 020 aplicadas (2026-10-28). El prototipo 1 ya no está en esta PC |
   | **PC de la oficina** | Christopher | Oficina, `192.168.0.246` | `pruebas/HelpDesk_Prueba2` y esquema `prueba2`. Migración 001 aplicada |
   | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\Users\Rosita\HelpDesk-FAE` (desde el 2026-10-22; antes `C:\HelpDesk-FAE\HelpDesk-FAE-main`). PostgreSQL 17 | Pantallas (`src/renderer`). Migraciones 001 a 008 y 010 a 013 aplicadas (2026-10-23), sin la 009; falta `usuario_app.sql` |
   - Al empezar en cualquiera: `git pull`. Al terminar: commit y `git push`. Así ninguna se queda atrás.
@@ -424,7 +424,7 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - [x] **PC de Rosa:** `002_categoria_al_solucionar.sql`, `003_reservar_numero.sql` y `004_agregar_tecnico.sql` aplicadas (2026-10-16).
 - [ ] **PC de Rosa:** correr `usuario_app.sql` (falta elegir la clave de `helpdesk_app`). Sin ese usuario, `npm run test:db` da 12 de 22: la primera prueba que lo necesita aborta la transacción y arrastra a las demás.
 - [x] **PC de casa (Cris):** `001_tablas_iniciales.sql` y `usuario_app.sql` aplicadas; `npm run test:db` 11 de 11 (2026-10-15).
-- [ ] **PC de casa (Cris):** correr las migraciones `002` a `006` y `usuario_app.sql`. Luego `npm run test:db` (deben pasar 28).
+- [x] **PC de casa (Cris):** migraciones 002 a 020 y `usuario_app.sql` aplicadas; `npm run test:db` 70 de 70 (2026-10-28).
 - [x] **PC de Rosa:** `005`, `006`, `007`, `008` y `010` aplicadas e imágenes cargadas con `node db/imagenes/cargar_imagenes.mjs` (2026-10-23). La `009` no, igual que en la oficina.
 - [x] Migración 006 (equipo en Altas, archivado de pendientes y avisos) aplicada en la PC de la oficina (2026-10-19).
 - [x] Migración 005 (plazo desde que se recibe el equipo) aplicada en la PC de la oficina (2026-10-19).
@@ -534,7 +534,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
-### 2026-10-28 - PC de casa reinstalada y puesta al día (PC de casa)
+### 2026-10-28 - PC de casa reinstalada y puesta al día (PC de casa (Cris))
 - Windows nuevo en la PC de casa. El proyecto ya no está en `D:\HelpDesk_TI` (ese disco se formateó; su copia está en Google Drive, "Disco D octubre 2026"): ahora se clona de GitHub en `C:\Users\Administrator\Proyectos\HelpDesk-FAE`.
 - PostgreSQL 18.6 nuevo. La base `HelpDesk` se recuperó del servidor anterior (18.4) con sus datos: 38 repartos, 24 grados, 8.113 personas, 0 tickets. Estaba solo en la 001.
 - Respaldo antes de migrar: `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-migraciones-002-020.dump` (tiene datos personales, no se comparte).
@@ -542,6 +542,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - `config.json` creado (postgres, `127.0.0.1:5432`, base `HelpDesk`).
 - Node 26.13 LTS: npm 11.20 no corre los scripts de instalación por su cuenta (`allowScripts`) y el `install.js` de Electron 39 no extrae el binario con Node 26. Se extrajo a mano el zip de Electron 39.8.10 (checksum verificado) en `node_modules/electron/dist` y se escribió `path.txt`; esbuild se instaló corriendo su `install.js`.
 - Verificado: `typecheck` OK, `npm test` 14 de 14, `npm run test:db` 70 de 70.
+- Git en esta PC: el correo salía distinto al de la tabla de `pruebas/`; se corrigió. Archivo local de instrucciones creado de nuevo.
 - ⏳ Probar en la app con `npm run dev`.
 
 ### 2026-10-28 - Rama `rosita-bajas-reportes` unida a `main` (PC de la oficina)

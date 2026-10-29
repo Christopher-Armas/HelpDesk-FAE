@@ -9,7 +9,7 @@ Saber en qué PC se está:
 | PC | Cómo se reconoce |
 |---|---|
 | Laptop de Rosa | Proyecto en `C:\HelpDesk-FAE\...`, o `git config user.name` es `RositaQuito`, o el usuario es Rosa |
-| PC de casa de Christopher | Proyecto en `D:\HelpDesk_TI\HelpDesk_TI` |
+| PC de casa de Christopher | Proyecto en `C:\Users\Administrator\Proyectos\HelpDesk-FAE` (desde el 2026-10-28; antes `D:\HelpDesk_TI\HelpDesk_TI`) |
 | PC de la oficina de Christopher | Proyecto en `D:\HelpDesk_TI`, usuario de Windows `CETEL` |
 
 Correo de git correcto en cada PC (GitHub atribuye el commit por el correo):
