@@ -4,6 +4,7 @@ import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, reservarNumero } from '../datos/tickets'
 import type { Categoria, DatosEquipo, TicketRegistrado } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { personaEquipo } from './personaEquipo'
 
 export function registrarIpcTickets(): void {
   manejar('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
@@ -27,15 +28,16 @@ export function registrarIpcTickets(): void {
       const textoCedula = String(cedula ?? '').trim()
       const textoTelefono = String(telefono ?? '').trim()
       const texto = String(descripcion ?? '').trim()
-      // Equipo en TICs: quién lo deja y el modelo son obligatorios
+      // Equipo en TICs: quién lo deja (con su cédula, 025) y el modelo son obligatorios
       let datosEquipo: DatosEquipo | null = null
       if (equipo) {
         const e = equipo as Partial<DatosEquipo>
+        const deja = personaEquipo(e.entregadoPor, e.entregadoCedula, 'quién deja el equipo')
         datosEquipo = {
-          entregadoPor: String(e.entregadoPor ?? '').trim(),
+          entregadoPor: deja.nombre,
+          entregadoCedula: deja.cedula,
           modelo: String(e.modelo ?? '').trim()
         }
-        if (!datosEquipo.entregadoPor) throw new Error('Escriba quién deja el equipo.')
         if (!datosEquipo.modelo) throw new Error('Escriba el modelo del equipo.')
       }
 

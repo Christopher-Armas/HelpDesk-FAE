@@ -96,8 +96,10 @@ export interface Categoria {
 
 // Equipo que la persona deja en TICs al registrar el ticket (migración 010)
 export interface DatosEquipo {
-  // Quién deja el equipo: el solicitante u otra persona
+  // Quién deja el equipo: el solicitante u otra persona ("GRADO NOMBRES" si consta en el
+  // escalafón), con su cédula (migración 025)
   entregadoPor: string
+  entregadoCedula: string
   modelo: string
 }
 
@@ -144,6 +146,8 @@ export interface TicketAtencion {
   equipoModelo: string | null
   // Código del sticker del equipo (migración 022); null si no se anotó
   equipoCodigo: string | null
+  // Cédula de quien dejó el equipo (migración 025); null en los tickets anteriores
+  equipoEntregadoCedula: string | null
 }
 
 // Lo que necesita la bandeja: los tickets abiertos y los días de espera configurados
@@ -180,8 +184,9 @@ export interface TicketConsulta extends TicketAtencion {
   equipoEntregadoPor: string | null
   equipoDevueltoEn: string | null
   motivoDevolucion: string | null
-  // Quién se llevó el equipo al solucionar (migración 013)
+  // Quién se llevó el equipo al solucionar (migración 013) o al devolverlo, y su cédula (025)
   equipoRetiradoPor: string | null
+  equipoRetiradoCedula: string | null
 }
 
 // Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificación (migración 014)
@@ -191,6 +196,7 @@ export interface DatosReactivar {
   tecnicoId: number | null
   // Solo si el equipo ya salió de TICs y la persona lo trae de nuevo; si no, null
   entregadoPor: string | null
+  entregadoCedula: string | null
   modelo: string | null
 }
 
@@ -200,8 +206,17 @@ export interface DatosSolucion {
   categoriaId: number
   falla: string
   solucion: string
-  // Quién se lleva el equipo, si está en TICs (migración 013). null si no hay equipo.
+  // Quién se lleva el equipo, si está en TICs (migración 013), y su cédula (025). null si no hay
+  // equipo.
   retiradoPor: string | null
+  retiradoCedula: string | null
+}
+
+// "Equipo devuelto" de un archivado: el motivo y quién se lleva el equipo con su cédula (025)
+export interface DatosDevolucion {
+  motivo: string
+  retiradoPor: string
+  retiradoCedula: string
 }
 
 // Reportes: los tickets que se ven en la tabla y una línea con los filtros usados, para el archivo

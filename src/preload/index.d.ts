@@ -11,6 +11,7 @@ import type {
   NivelCatalogo,
   DatosReactivar,
   DatosReporte,
+  DatosDevolucion,
   DatosSolucion,
   EventoHistorial,
   ItemEscalafon,
@@ -38,6 +39,7 @@ declare global {
       recuperarClave: (usuario: string, codigo: string, nueva: string) => Promise<string>
       buscarPersona: (cedula: string) => Promise<Persona | null>
       buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
+      abrirWhatsApp: (telefono: string, texto: string) => Promise<void>
       listarGrados: () => Promise<ItemEscalafon[]>
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
@@ -72,7 +74,7 @@ declare global {
       ponerEnEspera: (id: number, motivo: string) => Promise<void>
       retomarTicket: (id: number) => Promise<void>
       reabrirTicket: (id: number, tecnicoId: number | null) => Promise<void>
-      equipoDevuelto: (id: number, motivo: string) => Promise<void>
+      equipoDevuelto: (id: number, datos: DatosDevolucion) => Promise<void>
       // Consulta (solo lectura): todos los tickets de una persona
       ticketsDePersona: (cedula: string) => Promise<TicketConsulta[]>
       // Modificación (014)

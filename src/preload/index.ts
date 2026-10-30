@@ -12,6 +12,7 @@ import type {
   NivelCatalogo,
   DatosReactivar,
   DatosReporte,
+  DatosDevolucion,
   DatosSolucion,
   EventoHistorial,
   ItemEscalafon,
@@ -47,6 +48,9 @@ const api = {
     ipcRenderer.invoke('personal:buscar', cedula),
   buscarPersonasPorNombre: (nombre: string): Promise<PersonaEncontrada[]> =>
     ipcRenderer.invoke('personal:buscarNombre', nombre),
+  // Abre WhatsApp con el mensaje ya escrito para la persona del ticket
+  abrirWhatsApp: (telefono: string, texto: string): Promise<void> =>
+    ipcRenderer.invoke('whatsapp:abrir', telefono, texto),
   listarGrados: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('grados:listar'),
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
@@ -101,8 +105,8 @@ const api = {
   // tecnicoId solo si el ticket se archivó sin técnico; si no, null
   reabrirTicket: (id: number, tecnicoId: number | null): Promise<void> =>
     ipcRenderer.invoke('atencion:reabrir', id, tecnicoId),
-  equipoDevuelto: (id: number, motivo: string): Promise<void> =>
-    ipcRenderer.invoke('atencion:devuelto', id, motivo),
+  equipoDevuelto: (id: number, datos: DatosDevolucion): Promise<void> =>
+    ipcRenderer.invoke('atencion:devuelto', id, datos),
 
   // Consulta (solo lectura): todos los tickets de una persona
   ticketsDePersona: (cedula: string): Promise<TicketConsulta[]> =>

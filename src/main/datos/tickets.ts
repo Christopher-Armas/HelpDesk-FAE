@@ -15,7 +15,8 @@ export async function reservarNumero(pc: string): Promise<number> {
 // escribe el historial y completa el teléfono del escalafón si no tenía uno válido.
 // La categoría no va aquí: la elige el técnico al solucionar (migración 002).
 // Si la persona deja el equipo en TICs, empieza el plazo de 7 días (migración 006) y se anota
-// quién lo deja y el modelo (migración 010). equipo es null si no deja el equipo.
+// quién lo deja y el modelo (migración 010), con la cédula de quien lo deja (025). equipo es null
+// si no deja el equipo.
 // codigo: el sticker del equipo (migración 022), opcional aunque no deje el equipo; la base lo deja en
 // MAYÚSCULAS.
 export async function guardarTicket(
@@ -28,7 +29,7 @@ export async function guardarTicket(
   codigo: string | null
 ): Promise<TicketRegistrado> {
   const { rows } = await pool.query<{ numero: number; creado: Date }>(
-    'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+    'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
     [
       numero,
       cedula,
@@ -38,7 +39,8 @@ export async function guardarTicket(
       equipo !== null,
       equipo?.entregadoPor ?? null,
       equipo?.modelo ?? null,
-      codigo
+      codigo,
+      equipo?.entregadoCedula ?? null
     ]
   )
   return { id: rows[0].numero, creadoEn: rows[0].creado.toISOString() }

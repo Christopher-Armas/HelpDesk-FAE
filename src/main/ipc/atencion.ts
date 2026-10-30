@@ -16,11 +16,13 @@ import {
 import type {
   AvisoCampana,
   BandejaAtencion,
+  DatosDevolucion,
   DatosSolucion,
   EventoHistorial,
   Tecnico
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { personaEquipo } from './personaEquipo'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -51,16 +53,21 @@ export function registrarIpcAtencion(): void {
   manejar('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
     tomar(hostname(), entero(id, 'el ticket'), entero(tecnicoId, 'el técnico'))
   )
-  manejar('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) =>
-    solucionar(hostname(), entero(id, 'el ticket'), {
+  manejar('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) => {
+    // Si el equipo está en TICs, quién se lo lleva y su cédula (la base exige el nombre, 013 y 025)
+    const retira =
+      datos?.retiradoPor == null
+        ? null
+        : personaEquipo(datos.retiradoPor, datos.retiradoCedula, 'quién se lleva el equipo')
+    return solucionar(hostname(), entero(id, 'el ticket'), {
       tecnicoId: datos?.tecnicoId == null ? null : entero(datos.tecnicoId, 'el técnico'),
       categoriaId: entero(datos?.categoriaId, 'la categoría'),
       falla: texto(datos?.falla, 'la falla encontrada'),
       solucion: texto(datos?.solucion, 'la solución'),
-      // Si el equipo está en TICs, la base exige quién se lo lleva
-      retiradoPor: String(datos?.retiradoPor ?? '').trim() || null
+      retiradoPor: retira?.nombre ?? null,
+      retiradoCedula: retira?.cedula ?? null
     })
-  )
+  })
   manejar('atencion:espera', (_e, id: unknown, motivo: unknown) =>
     ponerEnEspera(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo'))
   )
@@ -72,7 +79,16 @@ export function registrarIpcAtencion(): void {
       tecnicoId == null ? null : entero(tecnicoId, 'el técnico')
     )
   )
-  manejar('atencion:devuelto', (_e, id: unknown, motivo: unknown) =>
-    equipoDevuelto(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo de la devolución'))
-  )
+  manejar('atencion:devuelto', (_e, id: unknown, datos: DatosDevolucion) => {
+    const retira = personaEquipo(
+      datos?.retiradoPor,
+      datos?.retiradoCedula,
+      'quién se lleva el equipo'
+    )
+    return equipoDevuelto(hostname(), entero(id, 'el ticket'), {
+      motivo: texto(datos?.motivo, 'el motivo de la devolución'),
+      retiradoPor: retira.nombre,
+      retiradoCedula: retira.cedula
+    })
+  })
 }

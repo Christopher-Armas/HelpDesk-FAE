@@ -38,7 +38,11 @@ function limpiarError(err: unknown): string {
 // "¿No sabe la cédula? Buscar por nombre" (pedido del ingeniero, 2026-10-30): por ejemplo, quien
 // trae el equipo de otra persona y no sabe su cédula. Se abre aquí mismo, sin ventana: se escribe
 // nombre y apellido, se elige a la persona y su cédula pasa al campo de arriba.
-function BuscarPorNombre({ alElegir }: { alElegir: (cedula: string) => void }): React.JSX.Element {
+export function BuscarPorNombre({
+  alElegir
+}: {
+  alElegir: (cedula: string) => void
+}): React.JSX.Element {
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState('')
   const [cargando, setCargando] = useState(false)

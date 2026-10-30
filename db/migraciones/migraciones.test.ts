@@ -122,7 +122,8 @@ describe('migraciones', () => {
       '021_actualizar_escalafon',
       '022_codigo_equipo',
       '023_ingresos_y_conservacion',
-      '024_catalogo_directorias'
+      '024_catalogo_directorias',
+      '025_cedula_quien_deja_y_retira'
     ])
   })
 
@@ -1750,6 +1751,86 @@ describe('migraciones', () => {
          WHERE d.nombre = 'DIRACE' AND s.nombre = 'COMPRAS'`
       )
       expect(subsecciones).toEqual(['CONTRACT', 'PLANIF', 'PRECONTRAC', 'SEGUIM'])
+    })
+  })
+
+  describe('025: cédula de quien deja y de quien retira el equipo', () => {
+    // Cédulas inventadas: 1712345675 es válida (dígito verificador correcto) y 1712345670 no
+    const registrar = async (cedulaDeja: string | null): Promise<number> => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
+                                        'cbos. pérez juan', 'HP', NULL, $3)`,
+        [n, cedulaConTelefono, cedulaDeja]
+      )
+      return n
+    }
+    const cedulas = async (
+      id: number
+    ): Promise<{ deja: string | null; retira: string | null; retirado: string | null }> =>
+      uno(
+        `SELECT equipo_entregado_cedula AS deja, equipo_retirado_cedula AS retira,
+                equipo_retirado_por AS retirado
+         FROM tickets WHERE id = $1`,
+        [id]
+      )
+
+    it('guarda la cédula de quien deja el equipo y rechaza una cédula inválida', async () => {
+      const id = await registrar(' 1712345675 ')
+      expect((await cedulas(id)).deja).toBe('1712345675')
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await debeFallar(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'X', 'PC-1', true, 'JUAN', 'HP',
+                                        NULL, '1712345670')`,
+        [n, cedulaConTelefono],
+        /equipo_entregado_cedula_valida/
+      )
+    })
+
+    it('sin equipo en TICs no guarda cédula de quien deja', async () => {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave', 'PC-1', false, 'JUAN', 'HP',
+                                        NULL, '1712345675')`,
+        [n, cedulaConTelefono]
+      )
+      expect((await cedulas(n)).deja).toBeNull()
+    })
+
+    it('al solucionar guarda quién retira con su cédula; al reactivar se quitan los dos', async () => {
+      const id = await registrar(cedulaConTelefono)
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'Fuente',
+                            solucion = 'Cambio de fuente', equipo_retirado_por = 'sgos. lópez ana',
+                            equipo_retirado_cedula = '1712345675'
+         WHERE id = $1`,
+        [id]
+      )
+      expect(await cedulas(id)).toEqual({
+        deja: cedulaConTelefono,
+        retira: '1712345675',
+        retirado: 'SGOS. LÓPEZ ANA'
+      })
+      // La persona trae el equipo de nuevo: quien lo retiró y su cédula se quitan
+      await db.query(
+        `UPDATE tickets SET estado_id = 2, motivo_reactivacion = 'Volvió a fallar',
+                            equipo_entregado_por = 'otra persona', equipo_marca_modelo = 'HP'
+         WHERE id = $1`,
+        [id]
+      )
+      expect(await cedulas(id)).toEqual({ deja: null, retira: null, retirado: null })
+    })
+
+    it('no deja una cédula sin nombre', async () => {
+      const id = await nuevoTicket()
+      await db.query(`UPDATE tickets SET equipo_entregado_cedula = '1712345675' WHERE id = $1`, [
+        id
+      ])
+      expect((await cedulas(id)).deja).toBeNull()
     })
   })
 })

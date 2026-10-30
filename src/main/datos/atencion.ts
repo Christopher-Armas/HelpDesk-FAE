@@ -4,6 +4,7 @@ import {
   ESTADOS,
   type AvisoCampana,
   type BandejaAtencion,
+  type DatosDevolucion,
   type DatosSolucion,
   type EventoHistorial,
   type Tecnico,
@@ -20,7 +21,7 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
             g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
             t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
             t.en_espera_desde, t.equipo_recibido_en, t.archivado_en, t.equipo_entregado_por,
-            t.equipo_marca_modelo, t.equipo_codigo
+            t.equipo_marca_modelo, t.equipo_codigo, t.equipo_entregado_cedula
      FROM tickets t
      JOIN estados e ON e.id = t.estado_id
      JOIN personal p ON p.cedula = t.cedula
@@ -49,7 +50,8 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
     archivadoEn: iso(f.archivado_en),
     equipoEntregadoPor: f.equipo_entregado_por,
     equipoModelo: f.equipo_marca_modelo,
-    equipoCodigo: f.equipo_codigo
+    equipoCodigo: f.equipo_codigo,
+    equipoEntregadoCedula: f.equipo_entregado_cedula
   }))
   const { rows: config } = await pool.query<{ dias: number }>('SELECT dias_espera() AS dias')
   return { tickets, diasEspera: config[0].dias }
@@ -188,15 +190,23 @@ export function tomar(pc: string, id: number, tecnicoId: number): Promise<void> 
 }
 
 // De PENDIENTE o EN PROCESO a SOLUCIONADO, con categoría, falla y solución (migración 002).
-// Si el equipo está en TICs, se entrega en ese momento: la base exige quién se lo lleva (013).
+// Si el equipo está en TICs, se entrega en ese momento: la base exige quién se lo lleva (013) y se
+// guarda su cédula (025).
 export function solucionar(pc: string, id: number, datos: DatosSolucion): Promise<void> {
   return cambiar(
     pc,
     id,
     [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO],
     `estado_id = 5, tecnico_id = coalesce($3, tecnico_id), categoria_id = $4,
-     falla_encontrada = $5, solucion = $6, equipo_retirado_por = $7`,
-    [datos.tecnicoId, datos.categoriaId, datos.falla, datos.solucion, datos.retiradoPor]
+     falla_encontrada = $5, solucion = $6, equipo_retirado_por = $7, equipo_retirado_cedula = $8`,
+    [
+      datos.tecnicoId,
+      datos.categoriaId,
+      datos.falla,
+      datos.solucion,
+      datos.retiradoPor,
+      datos.retiradoCedula
+    ]
   )
 }
 
@@ -224,14 +234,16 @@ export function reabrir(pc: string, id: number, tecnicoId: number | null): Promi
   )
 }
 
-// Equipo devuelto a la persona, con el motivo (migración 008): quita el aviso; sigue ARCHIVADO
-export function equipoDevuelto(pc: string, id: number, motivo: string): Promise<void> {
+// Equipo devuelto a la persona, con el motivo (migración 008) y quién se lo lleva con su cédula
+// (025): quita el aviso; sigue ARCHIVADO
+export function equipoDevuelto(pc: string, id: number, datos: DatosDevolucion): Promise<void> {
   return cambiar(
     pc,
     id,
     [ESTADOS.ARCHIVADO],
-    'equipo_devuelto_en = now(), motivo_devolucion = $3',
-    [motivo]
+    `equipo_devuelto_en = now(), motivo_devolucion = $3, equipo_retirado_por = $4,
+     equipo_retirado_cedula = $5`,
+    [datos.motivo, datos.retiradoPor, datos.retiradoCedula]
   )
 }
 

@@ -2,8 +2,14 @@ import { useEffect, useState } from 'react'
 import { Button, Card, Descriptions, Space, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import type { EventoHistorial, LogosOrden, TicketConsulta } from '../../../shared/tipos'
+import {
+  ESTADOS,
+  type EventoHistorial,
+  type LogosOrden,
+  type TicketConsulta
+} from '../../../shared/tipos'
 import { colorEstado, estadoEquipo, fechaHora as fecha, numeroTicket } from '../utils/formato'
+import BotonWhatsApp from './BotonWhatsApp'
 
 interface Props {
   ticket: TicketConsulta
@@ -19,6 +25,9 @@ interface Props {
 
 // Lo que falta se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
+// Nombre de quien dejó o retiró el equipo, con su cédula si se anotó (migración 025)
+const conCedula = (nombre: string | null, cedula: string | null): string =>
+  nombre ? (cedula ? `${nombre} (C.I. ${cedula})` : nombre) : '-'
 
 // Logos del encabezado: se piden una sola vez y se reutilizan en cada orden que se abre
 let pedidoLogos: Promise<LogosOrden> | null = null
@@ -79,7 +88,8 @@ function OrdenConsulta({
     <Card
       title={`Orden de trabajo N.º ${numeroTicket(ticket.id)} - Año ${dayjs(ticket.creadoEn).year()}`}
       extra={
-        <Space>
+        <Space wrap>
+          <BotonWhatsApp ticket={ticket} />
           {acciones}
           <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
             {textoVolver}
@@ -156,31 +166,31 @@ function OrdenConsulta({
             {oGuion(ticket.equipoModelo)}
           </Descriptions.Item>
           <Descriptions.Item label="Lo dejó" span={2}>
-            {oGuion(ticket.equipoEntregadoPor)}
+            {conCedula(ticket.equipoEntregadoPor, ticket.equipoEntregadoCedula)}
           </Descriptions.Item>
           <Descriptions.Item label="En TICs desde" span={2}>
             {ticket.equipoRecibidoEn ? fecha(ticket.equipoRecibidoEn) : '-'}
           </Descriptions.Item>
-          {/* Entregado al solucionar (013): quién se lo llevó */}
-          {ticket.equipoDevueltoEn && ticket.equipoRetiradoPor && (
+          {/* Entregado al solucionar (013) o devuelto sin solución (008): cuándo y quién se lo llevó
+              (con su cédula desde la 025); si se devolvió, el motivo */}
+          {ticket.equipoDevueltoEn && (
             <>
-              <Descriptions.Item label="Entregado" span={2}>
+              <Descriptions.Item
+                label={ticket.estadoId === ESTADOS.SOLUCIONADO ? 'Entregado' : 'Devuelto'}
+                span={2}
+              >
                 {fecha(ticket.equipoDevueltoEn)}
               </Descriptions.Item>
-              <Descriptions.Item label="Se lo llevó" span={2}>
-                {ticket.equipoRetiradoPor}
-              </Descriptions.Item>
-            </>
-          )}
-          {/* Devuelto sin solución (008): el motivo */}
-          {ticket.equipoDevueltoEn && !ticket.equipoRetiradoPor && (
-            <>
-              <Descriptions.Item label="Devuelto" span={2}>
-                {fecha(ticket.equipoDevueltoEn)}
-              </Descriptions.Item>
-              <Descriptions.Item label="Motivo de la devolución" span={2}>
-                {oGuion(ticket.motivoDevolucion)}
-              </Descriptions.Item>
+              {ticket.equipoRetiradoPor && (
+                <Descriptions.Item label="Se lo llevó" span={2}>
+                  {conCedula(ticket.equipoRetiradoPor, ticket.equipoRetiradoCedula)}
+                </Descriptions.Item>
+              )}
+              {ticket.motivoDevolucion && (
+                <Descriptions.Item label="Motivo de la devolución" span={2}>
+                  {ticket.motivoDevolucion}
+                </Descriptions.Item>
+              )}
             </>
           )}
         </Descriptions>

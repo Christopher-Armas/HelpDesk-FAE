@@ -10,7 +10,8 @@ export function corregirTrabajo(pc: string, id: number, trabajo: string): Promis
 // Reactiva un ARCHIVADO o un SOLUCIONADO: vuelve a EN PROCESO con el mismo número (014).
 // - Motivo: obligatorio en la pantalla; la base lo exige en los solucionados.
 // - Técnico: solo si el ticket no tenía (se archivó sin que nadie lo tomara).
-// - Si el equipo ya salió de TICs, quién lo trae y el modelo; la base empieza el plazo de nuevo.
+// - Si el equipo ya salió de TICs, quién lo trae (con su cédula, 025) y el modelo; la base empieza
+//   el plazo de nuevo.
 export function reactivar(pc: string, id: number, datos: DatosReactivar): Promise<void> {
   return cambiar(
     pc,
@@ -21,7 +22,8 @@ export function reactivar(pc: string, id: number, datos: DatosReactivar): Promis
     // Si el equipo sigue en TICs o no hubo equipo, se conservan los de Altas.
     `estado_id = 2, tecnico_id = coalesce($3, tecnico_id), motivo_reactivacion = $4,
      equipo_entregado_por = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $5 ELSE equipo_entregado_por END,
-     equipo_marca_modelo = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $6 ELSE equipo_marca_modelo END`,
-    [datos.tecnicoId, datos.motivo, datos.entregadoPor, datos.modelo]
+     equipo_marca_modelo = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $6 ELSE equipo_marca_modelo END,
+     equipo_entregado_cedula = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $7 ELSE equipo_entregado_cedula END`,
+    [datos.tecnicoId, datos.motivo, datos.entregadoPor, datos.modelo, datos.entregadoCedula]
   )
 }

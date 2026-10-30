@@ -693,6 +693,28 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-30 - Quién deja y quién retira el equipo, con cédula (PC de la oficina)
+
+- **Pedido del ingeniero:** que quede claro quién es responsable del equipo. El dueño es el solicitante del ticket, pero lo puede dejar o retirar otra persona (se lo prestaron, el dueño está de comisión).
+- **Decisiones de Christopher:** si la persona no consta en el escalafón (un civil, alguien de otra unidad) se escriben su nombre y su cédula a mano. La firma no se hace en pantalla: firman con **FirmaEC** (firma electrónica). Eso queda para el siguiente paso: generar el PDF de la orden para firmarlo con FirmaEC y guardar el PDF firmado en el ticket.
+- **Migración 025** `025_cedula_quien_deja_y_retira.sql`: `tickets.equipo_entregado_cedula` y `tickets.equipo_retirado_cedula`, con el dígito verificador revisado por la base (`cedula_valida` de la 021). El disparador `tickets_cedulas_equipo` quita la cédula cuando se borra o cambia el nombre sin una cédula nueva (por ejemplo, cuando la persona trae el equipo de nuevo). `registrar_ticket` recibe la cédula de quien deja. Aplicada en la oficina (respaldo antes: `HelpDesk_2026-10-30_antes_de_migracion_025.backup`) junto con `usuario_app.sql`. La cédula la exige la app; los tickets anteriores quedan sin cédula.
+- **Campo nuevo `CampoPersonaEquipo.tsx`:** se escribe la cédula (empieza con la del solicitante) o se busca por nombre. Si consta, se pone su grado y nombre; si no consta, pide el nombre. Botón "Es el mismo solicitante".
+  - Altas: "¿Quién deja el equipo?".
+  - Atención: "¿Quién se lleva el equipo?" al solucionar, y también al marcar "Equipo devuelto" de un archivado (antes no se anotaba quién se lo llevaba).
+  - Modificación: "¿Quién trae el equipo?" al reactivar un ticket cuyo equipo ya había salido.
+  - La orden de Consulta (y la impresa) muestra "Lo dejó" y "Se lo llevó" con la cédula.
+- El proceso principal vuelve a validar nombre y cédula (`main/ipc/personaEquipo.ts`).
+- Pruebas: `npm run test:db` 85 de 85 (4 nuevas de la 025), `npm test` 28 de 28.
+- **En casa y en la laptop de Rosa:** aplicar la 025 y después `usuario_app.sql`.
+
+### 2026-10-30 - Avisar por WhatsApp (PC de la oficina)
+
+- **Ideas del ingeniero de la tarde** (revisadas con Christopher): bodega (equipos que vienen de bodega, a nombre del bodeguero, con su propia tabla y en reportes), firma de quien retira el equipo (en pantalla primero y firma electrónica con FirmaEC después; la firma se pide al entregar, no al dejar el equipo), chat en vivo con la persona y correo institucional (@fae.mil.ec, desde un Excel de Carbonio que pediría el ingeniero al NOC). El chat en vivo necesitaría un portal para la persona: por ahora se reemplaza por el botón de WhatsApp. Orden acordado: 1) WhatsApp, 2) quién deja y quién retira el equipo con cédula y firma en pantalla, 3) tabla de equipos con bodega, 4) correo.
+- **Hecho: "Avisar por WhatsApp"** en la orden de Atención (`PanelTicket.tsx`) y en la de Consulta, Modificación y Bajas (`OrdenConsulta.tsx`). Es un menú con los mensajes que tienen sentido según el estado: equipo listo para retirar, retirar el equipo (archivado con el equipo en TICs), ticket recibido, en espera (con el motivo), solucionado, y siempre "pedir que se comunique con TICs". Abre WhatsApp (la aplicación o WhatsApp Web) con el número y el mensaje ya escritos; el técnico revisa y pulsa enviar.
+  - Solo celulares (09 + 8 dígitos, pasa a 593 9...). Con un fijo el botón queda desactivado y dice que se corrija en Altas.
+  - La pantalla solo manda el teléfono y el texto; la dirección `https://wa.me/...` la arma el proceso principal (`main/ipc/whatsapp.ts`), así la pantalla no puede abrir otra página. Mensajes y número en `shared/whatsapp.ts`, con pruebas. No hace falta migración.
+  - `npm test` 28 de 28.
+
 ### 2026-10-30 - Estilo azul de vidrio en todo el módulo y animaciones más rápidas (PC de la oficina)
 
 - **Listas desplegables:** la lista que se abre es de vidrio (blanco translúcido con desenfoque, borde y sombra azul), cada opción es una cápsula redondeada, al pasar el mouse se ilumina en azul claro con una barra azul, y la elegida lleva el degradado del botón del ingreso (de azul noche a azul). La barra de desplazamiento es azul y delgada, y las opciones terminan antes para que no choque con la elegida. Si las opciones traen una etiqueta de color (los estados en Reportes), la elegida va en azul claro con barra azul, para que el color del estado no choque con el degradado.

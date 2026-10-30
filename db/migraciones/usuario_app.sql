@@ -44,7 +44,7 @@ GRANT SELECT ON personal_historial TO helpdesk_app;
 
 GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   reservar_numero_ticket(TEXT),
-  registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, TEXT),
+  registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, TEXT, TEXT),
   agregar_tecnico(TEXT), actualizar_personal(TEXT, INT, INT, TEXT, TEXT, INT, INT, INT, INT),
   agregar_directoria(TEXT), agregar_seccion(INT, TEXT), agregar_subseccion(INT, TEXT),
   verificar_administrador(TEXT, TEXT), cambiar_clave(TEXT, TEXT, TEXT),

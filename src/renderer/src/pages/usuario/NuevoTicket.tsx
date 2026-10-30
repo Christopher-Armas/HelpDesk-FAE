@@ -18,6 +18,7 @@ import {
 import { EditOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
+import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import { telefonoValido } from '../../../../shared/telefono'
 import type {
   ItemEscalafon,
@@ -71,8 +72,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [descripcion, setDescripcion] = useState('')
   // La persona deja el equipo en TICs: empieza el plazo de 7 días (migración 006)
   const [equipoEnTics, setEquipoEnTics] = useState(false)
-  // Si deja el equipo: quién lo deja (empieza con el solicitante) y el modelo (migración 010)
-  const [entregadoPor, setEntregadoPor] = useState('')
+  // Si deja el equipo: quién lo deja con su cédula (empieza con el solicitante, 010 y 025) y el
+  // modelo. null mientras falte la cédula o el nombre.
+  const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
   const [modelo, setModelo] = useState('')
   // Código del sticker del equipo (migración 022). Opcional: a veces el problema es de red o cableado.
   const [codigoEquipo, setCodigoEquipo] = useState('')
@@ -131,7 +133,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   }
 
   const telefonoCorrecto = telefonoValido(telefono)
-  const datosEquipoCompletos = !!entregadoPor.trim() && !!modelo.trim()
+  const datosEquipoCompletos = entregado !== null && !!modelo.trim()
 
   const nombreDe = (lista: ItemEscalafon[], id: number | null, otro: string): string =>
     lista.find((i) => i.id === id)?.nombre ?? otro
@@ -252,7 +254,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setNumero(null)
     setDescripcion('')
     setEquipoEnTics(false)
-    setEntregadoPor('')
+    setEntregado(null)
     setModelo('')
     setCodigoEquipo('')
     setRegistrado(null)
@@ -333,7 +335,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           {equipoEnTics && (
             <>
               <p>
-                <b>Deja el equipo:</b> {entregadoPor.trim().toUpperCase()}
+                <b>Deja el equipo:</b> {entregado?.nombre} (cédula {entregado?.cedula})
               </p>
               <p>
                 <b>Modelo del equipo:</b> {modelo.trim()}
@@ -352,7 +354,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               persona.cedula,
               telefono,
               descripcion,
-              equipoEnTics ? { entregadoPor, modelo } : null,
+              equipoEnTics && entregado
+                ? { entregadoPor: entregado.nombre, entregadoCedula: entregado.cedula, modelo }
+                : null,
               codigoEquipo
             )
           )
@@ -654,10 +658,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 checked={equipoEnTics}
                 onChange={(e) => {
                   setEquipoEnTics(e.target.checked)
-                  // Casi siempre lo deja el mismo solicitante: se propone su nombre
-                  if (e.target.checked && !entregadoPor.trim()) {
-                    setEntregadoPor(`${grado} ${persona.nombres}`)
-                  }
+                  if (!e.target.checked) setEntregado(null)
                 }}
               >
                 La persona deja el equipo en TICs
@@ -678,13 +679,14 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 <Form.Item
                   label="¿Quién deja el equipo?"
                   required
-                  extra="Si lo trae otra persona, escriba su grado y nombre."
+                  extra="Casi siempre es el mismo solicitante. Si lo trae otra persona, escriba su cédula."
                 >
-                  <Input
-                    value={entregadoPor}
-                    onChange={(e) => setEntregadoPor(e.target.value)}
-                    maxLength={150}
-                    placeholder="Ej.: SGOS PÉREZ LÓPEZ JUAN CARLOS"
+                  {/* Empieza con la cédula del solicitante: casi siempre lo deja él mismo */}
+                  <CampoPersonaEquipo
+                    key={persona.cedula}
+                    inicial={{ cedula: persona.cedula, nombre: '' }}
+                    solicitante={{ cedula: persona.cedula, nombre: `${grado} ${persona.nombres}` }}
+                    onChange={setEntregado}
                   />
                 </Form.Item>
                 <Form.Item label="Modelo del equipo" required>

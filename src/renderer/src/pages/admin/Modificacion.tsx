@@ -18,6 +18,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
+import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import SelectorTecnico from '../../components/SelectorTecnico'
 import {
   ESTADOS,
@@ -58,7 +59,8 @@ function Modificacion(): React.JSX.Element {
   const [reactivando, setReactivando] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [tecnicoId, setTecnicoId] = useState<number | undefined>()
-  const [entregadoPor, setEntregadoPor] = useState('')
+  // Quién trae de nuevo el equipo, con su cédula (025). null mientras falte algo.
+  const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
   const [modelo, setModelo] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -204,8 +206,8 @@ function Modificacion(): React.JSX.Element {
       setMotivo('')
       // Si el ticket no tiene técnico, se propone el que entró a la app (se puede cambiar)
       setTecnicoId(sesion?.rol === 'tecnico' ? sesion.id : undefined)
-      // Casi siempre lo trae el mismo solicitante y es el mismo equipo
-      setEntregadoPor(o.solicitante)
+      // Casi siempre lo trae el mismo solicitante (lo propone CampoPersonaEquipo) y es el mismo equipo
+      setEntregado(null)
       setModelo(o.equipoModelo ?? '')
       setReactivando(true)
     }
@@ -216,7 +218,8 @@ function Modificacion(): React.JSX.Element {
         await window.api.reactivarTicket(o.id, {
           motivo,
           tecnicoId: sinTecnico ? (tecnicoId ?? null) : null,
-          entregadoPor: equipoAfuera ? entregadoPor : null,
+          entregadoPor: equipoAfuera ? (entregado?.nombre ?? null) : null,
+          entregadoCedula: equipoAfuera ? (entregado?.cedula ?? null) : null,
           modelo: equipoAfuera ? modelo : null
         })
         aviso.success(`Orden N.º ${n} reactivada: ahora está EN PROCESO en Atención`)
@@ -255,7 +258,9 @@ function Modificacion(): React.JSX.Element {
             </Descriptions.Item>
             <Descriptions.Item label="Dirección / Dpto.">{o.reparto}</Descriptions.Item>
             <Descriptions.Item label="Teléfono">{o.telefono}</Descriptions.Item>
-            <Descriptions.Item label="Fecha">{dayjs(o.creadoEn).format('DD/MM/YYYY')}</Descriptions.Item>
+            <Descriptions.Item label="Fecha">
+              {dayjs(o.creadoEn).format('DD/MM/YYYY')}
+            </Descriptions.Item>
             <Descriptions.Item label="Hora">{dayjs(o.creadoEn).format('HH:mm')}</Descriptions.Item>
             <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
               {o.descripcion}
@@ -338,11 +343,12 @@ function Modificacion(): React.JSX.Element {
             disabled:
               !motivo.trim() ||
               (sinTecnico && !tecnicoId) ||
-              (equipoAfuera && (!entregadoPor.trim() || !modelo.trim())),
+              (equipoAfuera && (entregado === null || !modelo.trim())),
             loading: enviando
           }}
           onCancel={() => setReactivando(false)}
           onOk={reactivar}
+          destroyOnHidden
         >
           <Form layout="vertical">
             <Form.Item label="¿Por qué se reactiva?" required>
@@ -370,16 +376,20 @@ function Modificacion(): React.JSX.Element {
                 <Form.Item
                   label="¿Quién trae el equipo?"
                   required
-                  extra="El equipo ya se había entregado. Si lo trae otra persona, escriba su grado y nombre."
+                  extra="El equipo ya se había entregado. Si lo trae otra persona, escriba su cédula."
                 >
-                  <Input
-                    value={entregadoPor}
-                    onChange={(e) => setEntregadoPor(e.target.value)}
-                    maxLength={150}
+                  <CampoPersonaEquipo
+                    inicial={{ cedula: o.cedula, nombre: '' }}
+                    solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
+                    onChange={setEntregado}
                   />
                 </Form.Item>
                 <Form.Item label="Modelo del equipo" required>
-                  <Input value={modelo} onChange={(e) => setModelo(e.target.value)} maxLength={120} />
+                  <Input
+                    value={modelo}
+                    onChange={(e) => setModelo(e.target.value)}
+                    maxLength={120}
+                  />
                 </Form.Item>
               </>
             )}

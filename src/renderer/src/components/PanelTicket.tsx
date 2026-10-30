@@ -29,6 +29,8 @@ import {
   semaforo
 } from '../utils/formato'
 import SelectorTecnico from './SelectorTecnico'
+import BotonWhatsApp from './BotonWhatsApp'
+import CampoPersonaEquipo, { type PersonaEquipo } from './CampoPersonaEquipo'
 import { useSesion } from '../utils/sesion'
 
 // Las que siguen en una ventana aparte; tomar y solucionar se hacen en la hoja
@@ -64,8 +66,10 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
   const [falla, setFalla] = useState('')
   const [solucion, setSolucion] = useState('')
-  // Quién se lleva el equipo al solucionar (migración 013): casi siempre el mismo solicitante
-  const [retiradoPor, setRetiradoPor] = useState(ticket.solicitante)
+  // Quién se lleva el equipo al solucionar o al devolverlo, con su cédula (migraciones 013 y 025):
+  // casi siempre el mismo solicitante. null mientras falte la cédula o el nombre.
+  const [retirado, setRetirado] = useState<PersonaEquipo | null>(null)
+  const solicitante: PersonaEquipo = { cedula: ticket.cedula, nombre: ticket.solicitante }
   // Motivo de las ventanas que quedan: espera, devolución
   const [motivo, setMotivo] = useState('')
 
@@ -145,7 +149,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
     !categoriaId ||
     !falla.trim() ||
     !solucion.trim() ||
-    (!sinEquipo && !retiradoPor.trim())
+    (!sinEquipo && retirado === null)
 
   // Solucionar es final: se pregunta antes, con lo que se llenó en la hoja
   function solucionar(): void {
@@ -153,7 +157,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
       `¿Solucionar el ticket N.º ${n}?`,
       sinEquipo
         ? 'El ticket queda SOLUCIONADO y ya no se puede cambiar.'
-        : `El ticket queda SOLUCIONADO y el equipo se entrega a ${retiradoPor.trim()}. Ya no se puede cambiar.`,
+        : `El ticket queda SOLUCIONADO y el equipo se entrega a ${retirado?.nombre} (cédula ${retirado?.cedula}). Ya no se puede cambiar.`,
       () =>
         window.api.solucionarTicket(ticket.id, {
           // El de la hoja: el elegido al tomar o el que se cambió después (la base lo acepta)
@@ -161,7 +165,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           categoriaId: categoriaId as number,
           falla,
           solucion,
-          retiradoPor: sinEquipo ? null : retiradoPor
+          retiradoPor: sinEquipo ? null : (retirado?.nombre ?? null),
+          retiradoCedula: sinEquipo ? null : (retirado?.cedula ?? null)
         }),
       sinEquipo ? `Ticket N.º ${n} solucionado` : `Ticket N.º ${n} solucionado y equipo entregado`
     )
@@ -235,9 +240,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
       <Card
         title={`Orden de trabajo N.º ${n} - Año ${dayjs(ticket.creadoEn).year()}`}
         extra={
-          <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
-            Volver a la lista
-          </Button>
+          <Space>
+            <BotonWhatsApp ticket={ticket} />
+            <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
+              Volver a la lista
+            </Button>
+          </Space>
         }
         style={{ maxWidth: 760, margin: '0 auto' }}
       >
@@ -373,9 +381,13 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
                 <Form.Item
                   label="¿Quién se lleva el equipo?"
                   required
-                  extra="Si lo retira otra persona, escriba su grado y nombre."
+                  extra="Casi siempre es el mismo solicitante. Si lo retira otra persona, escriba su cédula."
                 >
-                  <Input value={retiradoPor} onChange={(e) => setRetiradoPor(e.target.value)} />
+                  <CampoPersonaEquipo
+                    inicial={{ cedula: ticket.cedula, nombre: '' }}
+                    solicitante={solicitante}
+                    onChange={setRetirado}
+                  />
                 </Form.Item>
               )}
             </Form>
@@ -460,11 +472,34 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         title={`Devolver el equipo del ticket N.º ${n}`}
         okText="Equipo devuelto"
         cancelText="Volver"
-        okButtonProps={{ disabled: !motivo.trim(), loading: enviando }}
+        okButtonProps={{ disabled: !motivo.trim() || retirado === null, loading: enviando }}
         onCancel={() => setAccion(null)}
-        onOk={() => ejecutar(() => window.api.equipoDevuelto(ticket.id, motivo), 'Equipo devuelto')}
+        destroyOnHidden
+        onOk={() =>
+          retirado &&
+          ejecutar(
+            () =>
+              window.api.equipoDevuelto(ticket.id, {
+                motivo,
+                retiradoPor: retirado.nombre,
+                retiradoCedula: retirado.cedula
+              }),
+            'Equipo devuelto'
+          )
+        }
       >
         <Form layout="vertical">
+          <Form.Item
+            label="¿Quién se lleva el equipo?"
+            required
+            extra="Casi siempre es el mismo solicitante. Si lo retira otra persona, escriba su cédula."
+          >
+            <CampoPersonaEquipo
+              inicial={{ cedula: ticket.cedula, nombre: '' }}
+              solicitante={solicitante}
+              onChange={setRetirado}
+            />
+          </Form.Item>
           <Form.Item label="¿Por qué se devuelve el equipo?" required>
             <Input.TextArea
               value={motivo}

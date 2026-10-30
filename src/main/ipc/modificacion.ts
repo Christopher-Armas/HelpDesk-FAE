@@ -3,6 +3,7 @@ import { ticketPorNumero } from '../datos/consulta'
 import { corregirTrabajo, reactivar } from '../datos/modificacion'
 import type { DatosReactivar, TicketConsulta } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { personaEquipo } from './personaEquipo'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -28,12 +29,18 @@ export function registrarIpcModificacion(): void {
     corregirTrabajo(hostname(), entero(id, 'el ticket'), texto(trabajo, 'el trabajo realizado'))
   )
 
-  manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) =>
-    reactivar(hostname(), entero(id, 'el ticket'), {
+  manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {
+    // Si el equipo ya salió de TICs, quién lo trae de nuevo con su cédula (014 y 025)
+    const trae =
+      datos?.entregadoPor == null
+        ? null
+        : personaEquipo(datos.entregadoPor, datos.entregadoCedula, 'quién trae el equipo')
+    return reactivar(hostname(), entero(id, 'el ticket'), {
       motivo: texto(datos?.motivo, 'por qué se reactiva'),
       tecnicoId: datos?.tecnicoId == null ? null : entero(datos.tecnicoId, 'el técnico'),
-      entregadoPor: opcional(datos?.entregadoPor),
+      entregadoPor: trae?.nombre ?? null,
+      entregadoCedula: trae?.cedula ?? null,
       modelo: opcional(datos?.modelo)
     })
-  )
+  })
 }
