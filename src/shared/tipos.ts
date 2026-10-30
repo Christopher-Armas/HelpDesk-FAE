@@ -34,6 +34,18 @@ export interface Persona {
   vigente: boolean
 }
 
+// Resultado de "Buscar por nombre" (para quien no sabe la cédula)
+export interface PersonaEncontrada {
+  cedula: string
+  nombres: string
+  grado: string
+  reparto: string
+  vigente: boolean
+}
+
+// Cuántas personas muestra como máximo "Buscar por nombre"
+export const MAX_ENCONTRADOS = 20
+
 // Grado o reparto, para elegirlos en Altas si cambiaron (migración 009)
 export interface ItemEscalafon {
   id: number

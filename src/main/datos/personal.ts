@@ -1,6 +1,14 @@
 import { pool } from '../db'
 import { telefonoValido } from '../../shared/telefono'
-import type { DatosPersona, ItemEscalafon, Persona, Seccion, Subseccion } from '../../shared/tipos'
+import {
+  MAX_ENCONTRADOS,
+  type DatosPersona,
+  type ItemEscalafon,
+  type Persona,
+  type PersonaEncontrada,
+  type Seccion,
+  type Subseccion
+} from '../../shared/tipos'
 
 // Busca a una persona del escalafón por su cédula. Devuelve null si no consta. También devuelve a
 // los que ya no están vigentes (vigente = false), para consultar sus tickets.
@@ -25,6 +33,28 @@ export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | 
   if (!persona) return null
   if (persona.telefono && !telefonoValido(persona.telefono)) persona.telefono = null
   return persona
+}
+
+// Busca por nombre a quien no sabe la cédula (pedido del ingeniero, 2026-10-30): por ejemplo, quien
+// trae el equipo de otra persona. Cada palabra tiene que estar al inicio de alguna palabra de los
+// nombres, en cualquier orden y sin importar tildes ("juan perez" encuentra a "PÉREZ LÓPEZ JUAN").
+// Las palabras llegan ya revisadas (solo letras): ver ipc/personal.ts.
+// Trae MAX_ENCONTRADOS + 1 para saber si hay más de los que se muestran.
+export async function buscarPersonasPorNombre(palabras: string[]): Promise<PersonaEncontrada[]> {
+  const condiciones = palabras.map(
+    (_, i) => `translate(p.nombres, 'ÁÉÍÓÚÜ', 'AEIOUU') ~ ('(^| )' || $${i + 1})`
+  )
+  const { rows } = await pool.query<PersonaEncontrada>(
+    `SELECT p.cedula, p.nombres, g.nombre AS grado, r.nombre AS reparto, p.vigente
+     FROM personal p
+     JOIN grados g ON g.id = p.grado_id
+     JOIN repartos r ON r.id = p.reparto_id
+     WHERE ${condiciones.join(' AND ')}
+     ORDER BY p.vigente DESC, p.nombres
+     LIMIT ${MAX_ENCONTRADOS + 1}`,
+    palabras
+  )
+  return rows
 }
 
 // "Actualizar datos" en Altas: cambia el grado, el reparto, el teléfono, la directoría y la sección

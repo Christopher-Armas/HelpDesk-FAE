@@ -1,4 +1,5 @@
 import { hostname } from 'os'
+import { palabrasDeBusqueda } from '../../shared/busquedaNombre'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import {
@@ -7,13 +8,21 @@ import {
   agregarSeccion,
   agregarSubseccion,
   buscarPersonaPorCedula,
+  buscarPersonasPorNombre,
   listarDirectorias,
   listarGrados,
   listarRepartos,
   listarSecciones,
   listarSubsecciones
 } from '../datos/personal'
-import type { DatosPersona, ItemEscalafon, Persona, Seccion, Subseccion } from '../../shared/tipos'
+import type {
+  DatosPersona,
+  ItemEscalafon,
+  Persona,
+  PersonaEncontrada,
+  Seccion,
+  Subseccion
+} from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
@@ -39,6 +48,16 @@ export function registrarIpcPersonal(): void {
     if (!resultado.valida) throw new Error(resultado.motivo)
     return buscarPersonaPorCedula(textoCedula)
   })
+  // Buscar por nombre: al menos nombre y apellido (2 palabras de 2 letras o más), así no se puede
+  // recorrer todo el escalafón con una sola letra. Sin tildes y en MAYÚSCULAS, como en la base.
+  manejar(
+    'personal:buscarNombre',
+    async (_evento, nombre: unknown): Promise<PersonaEncontrada[]> => {
+      const palabras = palabrasDeBusqueda(String(nombre ?? ''))
+      if (palabras.length < 2) throw new Error('Escriba al menos un nombre y un apellido.')
+      return buscarPersonasPorNombre(palabras)
+    }
+  )
   manejar('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
   manejar('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 

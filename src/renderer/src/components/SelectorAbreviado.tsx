@@ -31,7 +31,8 @@ interface Props {
   alError: (mensaje: string) => void
 }
 
-// Directoría o sección: se escribe para buscar; si no existe, se agrega ahí mismo (abreviado, solo
+// Directoría o sección: se elige de la lista (lista inicial de la migración 024) o se escribe para
+// buscar; si no existe, se agrega ahí mismo (abreviado, solo
 // MAYÚSCULAS, sin números y máximo 10 caracteres) y queda para la próxima vez. Si se parece a uno
 // que ya existe (VAMAS y BAMAS), pregunta "¿Quiso decir…?" antes de crearlo (shared/parecido.ts).
 function SelectorAbreviado({
@@ -122,12 +123,12 @@ function SelectorAbreviado({
       loading={agregando}
       disabled={disabled}
       placeholder={
-        disabled ? '-' : `Escriba la ${que} abreviada (ej.: ${EJEMPLO[que] ?? 'DIGTIC'})`
+        disabled ? '-' : `Elija la ${que} o escríbala si no está (ej.: ${EJEMPLO[que] ?? 'DIGTIC'})`
       }
       notFoundContent={
         busqueda && !valido(nombreNuevo)
           ? 'Solo letras, sin números, de 2 a 10 caracteres'
-          : `Escriba la ${que} para agregarla`
+          : `No está en la lista: escriba la ${que} para agregarla`
       }
       options={lista}
     />

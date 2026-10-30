@@ -17,6 +17,7 @@ import type {
   ItemEscalafon,
   LogosOrden,
   Persona,
+  PersonaEncontrada,
   Seccion,
   Sesion,
   Subseccion,
@@ -44,6 +45,8 @@ const api = {
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
+  buscarPersonasPorNombre: (nombre: string): Promise<PersonaEncontrada[]> =>
+    ipcRenderer.invoke('personal:buscarNombre', nombre),
   listarGrados: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('grados:listar'),
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>

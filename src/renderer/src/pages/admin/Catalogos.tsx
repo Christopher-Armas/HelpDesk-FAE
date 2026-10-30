@@ -112,13 +112,14 @@ function Catalogos(): React.JSX.Element {
         )
       }
     },
-    { title: 'Personas', dataIndex: 'personas', width: 100 },
+    { title: 'Personas', dataIndex: 'personas', width: 100, align: 'center' },
     {
       title: '',
       key: 'acciones',
-      width: 200,
+      // Ancho para que "Renombrar" y "Unir con otra" se lean enteros
+      width: 250,
       render: (_: unknown, fila) => (
-        <Space>
+        <Space size={0} style={{ whiteSpace: 'nowrap' }}>
           <Button type="link" onClick={() => abrir('renombrar', que, fila, lista)}>
             Renombrar
           </Button>
@@ -134,7 +135,7 @@ function Catalogos(): React.JSX.Element {
               )
             }
           >
-            Unir con…
+            Unir con otra
           </Button>
         </Space>
       )
@@ -150,7 +151,7 @@ function Catalogos(): React.JSX.Element {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        title='Si una está mal escrita (por ejemplo VAMAS en vez de BAMAS): "Renombrar" corrige el nombre; "Unir con…" pasa a todo su personal a la correcta y borra la mal escrita. Las que se parecen se marcan en naranja.'
+        title='Si una está mal escrita (por ejemplo VAMAS en vez de BAMAS): "Renombrar" corrige el nombre; "Unir con otra" pasa a todo su personal a la correcta y borra la mal escrita. Las que se parecen se marcan en naranja.'
       />
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 

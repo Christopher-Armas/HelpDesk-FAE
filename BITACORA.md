@@ -14,9 +14,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - **`db.ssl`:** `{ "ca": "servidor-ca.crt" }`: conexión cifrada (TLS). Solo acepta al servidor con ese certificado. `servidor-ca.crt` lo crea `db/servidor/seguridad_servidor.ps1` y no va a git.
   - **`respaldo.copiaEn`:** carpeta fuera del servidor donde va la copia de cada respaldo.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `023_ingresos_y_conservacion.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28).
-    - Aplicadas: casa de la 001 a la 023; oficina de la 001 a la 020.
-    - Pruebas: `npm run test:db` (80, todo dentro de una transacción que se deshace: no deja nada en la base).
+  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `024_catalogo_directorias.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28). La 024 es la lista inicial de directorías, secciones y subsecciones (2026-10-30).
+    - Aplicadas: casa de la 001 a la 023; oficina de la 001 a la 024 (2026-10-30: antes se deshizo la 021 vieja que se había probado en la oficina el 28-oct, que no tenía ninguna carga; respaldo `HelpDesk_2026-10-30_antes_de_migraciones_021_a_023.backup`).
+    - Pruebas: `npm run test:db` (81, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -692,6 +692,34 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-30 - Estilo azul de vidrio en todo el módulo y animaciones más rápidas (PC de la oficina)
+
+- **Listas desplegables:** la lista que se abre es de vidrio (blanco translúcido con desenfoque, borde y sombra azul), cada opción es una cápsula redondeada, al pasar el mouse se ilumina en azul claro con una barra azul, y la elegida lleva el degradado del botón del ingreso (de azul noche a azul). La barra de desplazamiento es azul y delgada, y las opciones terminan antes para que no choque con la elegida. Si las opciones traen una etiqueta de color (los estados en Reportes), la elegida va en azul claro con barra azul, para que el color del estado no choque con el degradado.
+- **Todo el módulo con el mismo estilo:** botones principales con el degradado, campos con halo azul, recuadros con borde y sombra azul suave, calendario, menús y campana de vidrio, cabecera de tablas en azul claro, paso actual y pestaña elegida con el degradado, opción elegida del menú lateral en cápsula con el degradado y barras de desplazamiento azules. Colores en `App.tsx` (theme de `ConfigProvider`) y el resto en `main.css` ("Listas desplegables" y "Estilo de todo el módulo"). El ingreso no cambia: ya tenía su estilo.
+- **Animaciones más rápidas:** 0.06 s, 0.12 s y 0.18 s (antes 0.1, 0.2 y 0.3), con una curva que arranca rápido y frena suave.
+- **Directorías y secciones:** el botón "Unir con…" ahora dice "Unir con otra" y la columna de botones es más ancha (se cortaba). El botón "Cambiar clave" del aviso amarillo ya no queda pegado al borde.
+- **Buscar por nombre** se oculta en cuanto la cédula es válida y consta; con una sola palabra avisa la pantalla sin preguntar a la base.
+
+### 2026-10-30 - Buscar por nombre a quien no sabe la cédula, y plan del parque informático (PC de la oficina)
+
+- **Idea del ingeniero:** el HelpDesk es el primer paso del **parque informático**. Cada equipo (marca, modelo, serie, RAM, disco y código del bien) queda a cargo de una cédula. Al poner la cédula en Altas se cargan los datos de la persona y de su equipo. Si tiene 2 o 3 equipos, se elige cuál trae. Los datos de los equipos los recoge el ingeniero con **OCS Inventory** en las PC del edificio y nos los pasa, probablemente en Excel.
+- **Caso que hay que cubrir:** alguien trae el equipo de otra persona (se lo prestaron, el dueño está de comisión) y no sabe su cédula. El ticket se genera a nombre del **dueño** y en "quién deja el equipo" queda quien lo trae.
+- **Hecho hoy, punto 1: "¿No sabe la cédula? Buscar por nombre"**, debajo del campo de cédula (`CampoCedula.tsx`), así que sirve en Altas, Consulta, Modificación y Bajas. Se abre ahí mismo, sin ventana: se escribe nombre y apellido, sale una tabla con cédula, nombres, grado y reparto, y "Usar" pasa la cédula al campo.
+  - Pide al menos 2 palabras de 2 letras o más, así no se puede recorrer todo el escalafón con una letra. Muestra hasta 20; si hay más, pide el segundo nombre o apellido.
+  - Cada palabra tiene que estar al inicio de una palabra de los nombres, en cualquier orden y sin importar tildes; la Ñ se respeta (`shared/busquedaNombre.ts`, con prueba). La consulta va con parámetros (`buscarPersonasPorNombre` en `main/datos/personal.ts`, canal `personal:buscarNombre`). No hace falta migración: `helpdesk_app` ya puede leer `nombres`.
+  - Probado con la base de la oficina: con nombre y apellido salen de 1 a 3 personas. `npm test` 24 de 24.
+- **Siguientes puntos, en orden:** 2) "quién deja el equipo" con cédula y sus datos (grado, nombre, teléfono), no solo el nombre escrito; 3) tabla de equipos a cargo de una cédula, y en Altas elegir entre sus equipos en vez de escribir el código; 4) orden de trabajo en A4 con los datos del equipo; 5) importar los equipos del OCS Inventory cuando el ingeniero los entregue. La matriz del Comando General ya trae marca, modelo, serie, código del bien, RAM, disco, IP y MAC de unas 320 PC, y podría servir para empezar.
+
+### 2026-10-30 - Lista inicial de directorías, secciones y subsecciones (PC de la oficina)
+
+- **Pedido:** que en Altas la directoría, la sección y la subsección ya salgan para elegir y no haya que escribirlas, para evitar errores. Si alguna no está en la lista, se sigue pudiendo agregar ahí mismo, igual que antes, con el aviso "¿Quiso decir…?".
+- **De dónde sale la lista:** de la matriz de equipos del Comando General (`matriz_principal_corregida.xlsx`, en Documentos de la PC de la oficina). Tiene datos personales, así que no se copió al proyecto: solo se usaron las columnas DIRECCIÓN y la de áreas. No sirve para asignar a cada persona, porque no tiene cédula y solo trae unas 320 personas del edificio.
+- **Limpieza:** las formas distintas de la misma directoría se juntaron en una (RRHH y RR HH; DEFENSA AEREA, AERA y AREA; ADMINISTRACIÓN CENTRAL es DIRACE; ABASTOS es DIRABA). "DIRACE COMPRAS PUBLICAS" quedó como directoría DIRACE, sección COMPRAS, y el área como subsección. No entraron los puestos (APOYO, SUPERVISOR, JEFE, DIRECTOR…) ni los números sueltos. Las abreviaturas las propuso el asistente: las dudosas (COMGRAL, ESTMAYOR, DEFAEREA, INSPEC, INTELIG, RELINTER) hay que confirmarlas con el ingeniero, y si alguna está mal se renombra en "Directorías y secciones" sin perder nada.
+- **Migración 024** `024_catalogo_directorias.sql`: 22 directorías, 59 secciones y 8 subsecciones. Borra las de prueba que no usaba nadie (BAMAS, DIRICE y la sección TICS de MANTO). Aplicada en la oficina (respaldo antes: `HelpDesk_2026-10-30_antes_de_migracion_024.backup`). No cambia permisos.
+- `SelectorAbreviado.tsx`: el texto ahora dice "Elija la sección o escríbala si no está".
+- Pruebas: `npm run test:db` 81 de 81.
+- **En casa y en la laptop de Rosa:** después del pull, aplicar la 024 (`psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/024_catalogo_directorias.sql`).
 
 ### 2026-10-29 - Pantalla de ingreso nueva en azul y blanco (PC de casa (Cris))
 - `Login.tsx` y `main.css` (`.login-*`): el ingreso ocupa toda la ventana, en dos partes.

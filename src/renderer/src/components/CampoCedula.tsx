@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Input, Typography } from 'antd'
+import { Alert, Button, Card, Input, Table, Tag, Typography } from 'antd'
 import {
   CheckCircleFilled,
   CloseCircleFilled,
   ExclamationCircleFilled,
-  LoadingOutlined
+  LoadingOutlined,
+  SearchOutlined
 } from '@ant-design/icons'
 import { revisarCedula } from '../utils/cedula'
-import type { Persona } from '../../../shared/tipos'
+import { palabrasDeBusqueda } from '../../../shared/busquedaNombre'
+import { MAX_ENCONTRADOS, type Persona, type PersonaEncontrada } from '../../../shared/tipos'
 
 type Estado =
   | { tipo: 'escribiendo' }
@@ -31,6 +33,135 @@ interface Props {
 function limpiarError(err: unknown): string {
   const texto = err instanceof Error ? err.message : String(err)
   return texto.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+}
+
+// "¿No sabe la cédula? Buscar por nombre" (pedido del ingeniero, 2026-10-30): por ejemplo, quien
+// trae el equipo de otra persona y no sabe su cédula. Se abre aquí mismo, sin ventana: se escribe
+// nombre y apellido, se elige a la persona y su cédula pasa al campo de arriba.
+function BuscarPorNombre({ alElegir }: { alElegir: (cedula: string) => void }): React.JSX.Element {
+  const [abierto, setAbierto] = useState(false)
+  const [texto, setTexto] = useState('')
+  const [cargando, setCargando] = useState(false)
+  const [resultado, setResultado] = useState<PersonaEncontrada[] | null>(null)
+  const [error, setError] = useState('')
+
+  async function buscar(): Promise<void> {
+    // Mismo control que el proceso principal: se avisa aquí sin preguntar a la base
+    if (palabrasDeBusqueda(texto).length < 2) {
+      setResultado(null)
+      setError('Escriba al menos un nombre y un apellido.')
+      return
+    }
+    setCargando(true)
+    setError('')
+    try {
+      setResultado(await window.api.buscarPersonasPorNombre(texto))
+    } catch (err) {
+      setResultado(null)
+      setError(limpiarError(err))
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  function cerrar(): void {
+    setAbierto(false)
+    setTexto('')
+    setResultado(null)
+    setError('')
+  }
+
+  if (!abierto) {
+    return (
+      <Button
+        type="link"
+        icon={<SearchOutlined />}
+        style={{ paddingInline: 0, marginTop: 4 }}
+        onClick={() => setAbierto(true)}
+      >
+        ¿No sabe la cédula? Buscar por nombre
+      </Button>
+    )
+  }
+
+  const hayMas = (resultado?.length ?? 0) > MAX_ENCONTRADOS
+  const filas = resultado?.slice(0, MAX_ENCONTRADOS) ?? []
+
+  return (
+    <Card
+      size="small"
+      title="Buscar por nombre"
+      extra={
+        <Button type="link" size="small" onClick={cerrar}>
+          Cerrar
+        </Button>
+      }
+      style={{ marginTop: 12 }}
+    >
+      <Input.Search
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onSearch={buscar}
+        loading={cargando}
+        enterButton="Buscar"
+        placeholder="Nombre y apellido, por ejemplo: JUAN PEREZ"
+        maxLength={100}
+        autoFocus
+        allowClear
+      />
+      {error && <Alert type="warning" showIcon title={error} style={{ marginTop: 12 }} />}
+      {resultado && (
+        <>
+          {hayMas && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginTop: 12 }}
+              title={`Hay más de ${MAX_ENCONTRADOS} personas con ese nombre: escriba también el segundo nombre o el segundo apellido.`}
+            />
+          )}
+          <Table<PersonaEncontrada>
+            rowKey="cedula"
+            size="small"
+            style={{ marginTop: 12 }}
+            dataSource={filas}
+            pagination={false}
+            locale={{ emptyText: 'No hay nadie con ese nombre en el escalafón.' }}
+            columns={[
+              { title: 'Cédula', dataIndex: 'cedula', width: 120 },
+              {
+                title: 'Nombres',
+                dataIndex: 'nombres',
+                render: (n: string, p) => (
+                  <>
+                    {n} {!p.vigente && <Tag color="orange">No vigente</Tag>}
+                  </>
+                )
+              },
+              { title: 'Grado', dataIndex: 'grado', width: 110 },
+              { title: 'Reparto', dataIndex: 'reparto', width: 120 },
+              {
+                key: 'usar',
+                width: 90,
+                render: (_: unknown, p) => (
+                  <Button
+                    type="primary"
+                    size="small"
+                    onClick={() => {
+                      alElegir(p.cedula)
+                      cerrar()
+                    }}
+                  >
+                    Usar
+                  </Button>
+                )
+              }
+            ]}
+          />
+        </>
+      )}
+    </Card>
+  )
 }
 
 // Campo de cédula estilo banco: solo números, valida el dígito verificador mientras se escribe
@@ -143,6 +274,10 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
       <Typography.Text type={mensaje.tipo} style={{ display: 'block', marginTop: 6 }}>
         {mensaje.texto}
       </Typography.Text>
+      {/* Se oculta en cuanto hay una cédula válida que consta (o se está buscando): ya no hace falta */}
+      {!['buscando', 'encontrada', 'encontrada-no-vigente'].includes(estado.tipo) && (
+        <BuscarPorNombre alElegir={alEscribir} />
+      )}
     </div>
   )
 }

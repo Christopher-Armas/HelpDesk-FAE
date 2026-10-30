@@ -211,6 +211,8 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             type="warning"
             showIcon
             banner
+            // Mismo margen que el encabezado, para que el botón no quede pegado al borde
+            style={{ paddingInline: 24 }}
             title="Está usando la clave temporal del administrador. Cámbiela antes de usar el sistema de verdad."
             action={
               <Button size="small" onClick={() => setCambiandoClave(true)}>
@@ -293,7 +295,78 @@ function App(): React.JSX.Element {
   }, [])
 
   return (
-    <ConfigProvider locale={esES}>
+    <ConfigProvider
+      locale={esES}
+      theme={{
+        // Todo el módulo con el estilo de las listas desplegables (pedido de Christopher): esquinas
+        // redondeadas, azules del ingreso y halo azul suave. El resto está en main.css,
+        // "Estilo de todo el módulo".
+        token: {
+          colorPrimary: '#1677ff',
+          colorLink: '#1677ff',
+          borderRadius: 9,
+          borderRadiusLG: 14,
+          // Animaciones más rápidas para que se sienta más fluido (antes 0.1 s, 0.2 s y 0.3 s)
+          motionDurationFast: '0.06s',
+          motionDurationMid: '0.12s',
+          motionDurationSlow: '0.18s',
+          motionEaseInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          motionEaseOut: 'cubic-bezier(0.2, 0, 0, 1)'
+        },
+        components: {
+          Button: {
+            primaryShadow: '0 6px 14px rgba(22, 119, 255, 0.28)',
+            defaultHoverBorderColor: '#4096ff',
+            defaultHoverColor: '#0b3a6e'
+          },
+          Input: {
+            hoverBorderColor: '#4096ff',
+            activeBorderColor: '#1677ff',
+            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
+          },
+          InputNumber: {
+            hoverBorderColor: '#4096ff',
+            activeBorderColor: '#1677ff',
+            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
+          },
+          DatePicker: {
+            hoverBorderColor: '#4096ff',
+            activeBorderColor: '#1677ff',
+            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)',
+            cellHoverBg: '#e6f4ff'
+          },
+          Table: {
+            headerBg: '#f0f7ff',
+            headerColor: '#0b3a6e',
+            rowHoverBg: '#e6f4ff',
+            headerSplitColor: 'rgba(22, 119, 255, 0.15)'
+          },
+          Card: {
+            headerFontSize: 17
+          },
+          Tabs: {
+            itemSelectedColor: '#0b3a6e',
+            itemHoverColor: '#1677ff',
+            inkBarColor: '#1677ff'
+          },
+          // Listas desplegables: opciones más altas y en azul para no perderse (pedido de
+          // Christopher). Los colores, el vidrio y el degradado están en main.css,
+          // "Listas desplegables".
+          Select: {
+            optionHeight: 40,
+            optionPadding: '9px 14px',
+            optionFontSize: 15,
+            optionSelectedFontWeight: 600,
+            optionSelectedColor: '#fff',
+            optionSelectedBg: '#1677ff',
+            // Casilla cerrada: borde azul y un halo suave al pasar el mouse o al escribir
+            hoverBorderColor: '#4096ff',
+            activeBorderColor: '#1677ff',
+            activeOutlineColor: 'rgba(22, 119, 255, 0.15)'
+          }
+        }
+      }}
+    >
       <AntApp className="ventana">
         {/* Barra de título propia: se arrastra para mover la ventana (main/index.ts) */}
         <div className="barra-titulo">

@@ -121,7 +121,8 @@ describe('migraciones', () => {
       '020_subseccion',
       '021_actualizar_escalafon',
       '022_codigo_equipo',
-      '023_ingresos_y_conservacion'
+      '023_ingresos_y_conservacion',
+      '024_catalogo_directorias'
     ])
   })
 
@@ -1715,6 +1716,40 @@ describe('migraciones', () => {
         `SELECT archivo FROM cargas_escalafon WHERE administrador = 'inicial'`
       )
       expect(archivo).toMatch(/22-DIC-2025/)
+    })
+  })
+
+  describe('024: lista inicial de directorías, secciones y subsecciones', () => {
+    it('carga la lista de la matriz con directoría, sección y subsección', async () => {
+      // Las otras pruebas agregan directorías propias: se cuentan solo las de la lista
+      const { total } = await uno<{ total: number }>(
+        `SELECT count(*)::int AS total FROM directorias WHERE nombre IN ('DIRACE', 'DIRABA',
+           'SEGRAL', 'COMGRAL', 'ESTMAYOR', 'COMSOC', 'CONTRATOS', 'DEFAEREA', 'DIPLAN', 'MANTO',
+           'DIRSIN', 'DIRSIS', 'DIRTIC', 'FINANZAS', 'INFRA', 'INSPEC', 'INTELIG', 'JURIDICO',
+           'LOGISTICA', 'RELINTER', 'RRHH', 'SANIDAD')`
+      )
+      expect(total).toBe(22)
+      const { secciones } = await uno<{ secciones: string[] }>(
+        `SELECT array_agg(s.nombre::text ORDER BY s.nombre) AS secciones
+         FROM secciones s JOIN directorias d ON d.id = s.directoria_id
+         WHERE d.nombre = 'FINANZAS'`
+      )
+      expect(secciones).toEqual([
+        'CONTABILID',
+        'CONTBIENES',
+        'EVALUACION',
+        'GESTION',
+        'PRESUPUEST',
+        'TESORERIA'
+      ])
+      const { subsecciones } = await uno<{ subsecciones: string[] }>(
+        `SELECT array_agg(u.nombre::text ORDER BY u.nombre) AS subsecciones
+         FROM subsecciones u
+         JOIN secciones s ON s.id = u.seccion_id
+         JOIN directorias d ON d.id = s.directoria_id
+         WHERE d.nombre = 'DIRACE' AND s.nombre = 'COMPRAS'`
+      )
+      expect(subsecciones).toEqual(['CONTRACT', 'PLANIF', 'PRECONTRAC', 'SEGUIM'])
     })
   })
 })

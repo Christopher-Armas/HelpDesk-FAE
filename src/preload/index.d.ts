@@ -16,6 +16,7 @@ import type {
   ItemEscalafon,
   LogosOrden,
   Persona,
+  PersonaEncontrada,
   Seccion,
   Sesion,
   Subseccion,
@@ -36,6 +37,7 @@ declare global {
       cambiarClave: (actual: string, nueva: string) => Promise<string>
       recuperarClave: (usuario: string, codigo: string, nueva: string) => Promise<string>
       buscarPersona: (cedula: string) => Promise<Persona | null>
+      buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
       listarGrados: () => Promise<ItemEscalafon[]>
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
