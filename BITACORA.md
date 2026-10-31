@@ -14,7 +14,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - **`db.ssl`:** `{ "ca": "servidor-ca.crt" }`: conexión cifrada (TLS). Solo acepta al servidor con ese certificado. `servidor-ca.crt` lo crea `db/servidor/seguridad_servidor.ps1` y no va a git.
   - **`respaldo.copiaEn`:** carpeta fuera del servidor donde va la copia de cada respaldo.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `024_catalogo_directorias.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28). La 024 es la lista inicial de directorías, secciones y subsecciones (2026-10-30).
+  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `026_quitar_dirlog.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28). La 024 es la lista inicial de directorías, secciones y subsecciones (2026-10-30), la 025 la cédula de quien deja y retira el equipo, y la 026 quita DIRLOG (2026-10-31).
     - Aplicadas: casa de la 001 a la 023; oficina de la 001 a la 024 (2026-10-30: antes se deshizo la 021 vieja que se había probado en la oficina el 28-oct, que no tenía ninguna carga; respaldo `HelpDesk_2026-10-30_antes_de_migraciones_021_a_023.backup`).
     - Pruebas: `npm run test:db` (81, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
@@ -692,6 +692,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-31 - Se quita DIRLOG: es lo mismo que LOGISTICA (PC de casa (Cris))
+- **Pedido de Christopher:** DIRLOG es lo mismo que LOGISTICA; se borran DIRLOG y su sección GESCOMPUBL.
+- **Migración 026** `026_quitar_dirlog.sql`: quien tenga DIRLOG pasa a LOGISTICA con la sección y la subsección vacías; luego se borran GESCOMPUBL (y sus subsecciones) y DIRLOG. Si en una PC no existen, no hace nada. No cambia permisos.
+- En casa nadie las usaba (0 personas). Respaldo antes: `HelpDesk-antes-de-migracion-026_2026-10-31_1416.dump`. Aplicada. Base: 001 a 026.
+- Prueba nueva en `migraciones.test.ts`: `npm run test:db` 86 de 86.
+- **En la oficina y en la laptop de Rosa:** después del pull, aplicar la 026 (`psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/026_quitar_dirlog.sql`).
 
 ### 2026-10-31 - PC de casa al día con lo del viernes (PC de casa (Cris))
 - `git pull`: los 2 commits del 30 de octubre de la oficina (migraciones 024 y 025, buscar por nombre, WhatsApp, quién deja y quién retira el equipo, estilo azul de vidrio).

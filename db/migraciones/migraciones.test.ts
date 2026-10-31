@@ -123,7 +123,8 @@ describe('migraciones', () => {
       '022_codigo_equipo',
       '023_ingresos_y_conservacion',
       '024_catalogo_directorias',
-      '025_cedula_quien_deja_y_retira'
+      '025_cedula_quien_deja_y_retira',
+      '026_quitar_dirlog'
     ])
   })
 
@@ -1751,6 +1752,21 @@ describe('migraciones', () => {
          WHERE d.nombre = 'DIRACE' AND s.nombre = 'COMPRAS'`
       )
       expect(subsecciones).toEqual(['CONTRACT', 'PLANIF', 'PRECONTRAC', 'SEGUIM'])
+    })
+  })
+
+  describe('026: sin DIRLOG', () => {
+    it('no queda la directoría DIRLOG ni su sección GESCOMPUBL; LOGISTICA sigue', async () => {
+      const { dirlog, gescompubl, logistica } = await uno<{
+        dirlog: number
+        gescompubl: number
+        logistica: number
+      }>(
+        `SELECT (SELECT count(*)::int FROM directorias WHERE nombre = 'DIRLOG') AS dirlog,
+                (SELECT count(*)::int FROM secciones WHERE nombre = 'GESCOMPUBL') AS gescompubl,
+                (SELECT count(*)::int FROM directorias WHERE nombre = 'LOGISTICA') AS logistica`
+      )
+      expect({ dirlog, gescompubl, logistica }).toEqual({ dirlog: 0, gescompubl: 0, logistica: 1 })
     })
   })
 
