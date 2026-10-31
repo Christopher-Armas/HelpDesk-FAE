@@ -693,6 +693,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-10-31 - PC de casa al día con lo del viernes (PC de casa (Cris))
+- `git pull`: los 2 commits del 30 de octubre de la oficina (migraciones 024 y 025, buscar por nombre, WhatsApp, quién deja y quién retira el equipo, estilo azul de vidrio).
+- Base de casa: respaldo `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-migraciones-024-025_2026-10-31_1409.dump`. Aplicadas la 024, la 025 y `usuario_app.sql` (conserva la clave de `helpdesk_app`). Base: 001 a 025.
+- PostgreSQL estaba apagado: el servicio `postgresql-x64-18` arranca a mano en esta PC. Se encendió; conviene dejarlo en automático (`Set-Service postgresql-x64-18 -StartupType Automatic`, como administrador).
+- Verificación: `npm run typecheck` sin errores, `npm test` 28 de 28, `npm run test:db` 85 de 85.
+
 ### 2026-10-30 - Quién deja y quién retira el equipo, con cédula (PC de la oficina)
 
 - **Pedido del ingeniero:** que quede claro quién es responsable del equipo. El dueño es el solicitante del ticket, pero lo puede dejar o retirar otra persona (se lo prestaron, el dueño está de comisión).
