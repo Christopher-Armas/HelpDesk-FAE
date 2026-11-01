@@ -7,8 +7,6 @@ import type {
   Categoria,
   DatosEquipo,
   DatosPersona,
-  DirectoriaConSecciones,
-  NivelCatalogo,
   DatosReactivar,
   DatosReporte,
   DatosDevolucion,
@@ -43,9 +41,6 @@ declare global {
       listarGrados: () => Promise<ItemEscalafon[]>
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
-      catalogoDirectorias: () => Promise<DirectoriaConSecciones[]>
-      renombrarCatalogo: (que: NivelCatalogo, id: number, nombre: string) => Promise<void>
-      unirCatalogo: (que: NivelCatalogo, origen: number, destino: number) => Promise<number>
       listarDirectorias: () => Promise<ItemEscalafon[]>
       listarSecciones: () => Promise<Seccion[]>
       agregarDirectoria: (nombre: string) => Promise<number>

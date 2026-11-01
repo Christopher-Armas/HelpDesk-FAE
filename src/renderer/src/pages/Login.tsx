@@ -10,17 +10,12 @@ interface Props {
 }
 
 // Marco del ingreso, a pantalla completa (estilos .login-* en main.css):
-// - a la izquierda, una escena de cielo nocturno en azul con el título abajo;
+// - a la izquierda, la foto de un avión de la FAE con un velo azul y el título abajo;
 // - a la derecha, un panel blanco con el formulario.
 function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
     <div className="login-fondo">
       <div className="login-escena">
-        <span className="login-astro grande" />
-        <span className="login-astro mediano" />
-        <span className="login-astro chico" />
-        <span className="login-estela uno" />
-        <span className="login-estela dos" />
         <div className="login-titulo">
           MESA DE AYUDA
           <br />

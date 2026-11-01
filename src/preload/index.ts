@@ -8,8 +8,6 @@ import type {
   Categoria,
   DatosEquipo,
   DatosPersona,
-  DirectoriaConSecciones,
-  NivelCatalogo,
   DatosReactivar,
   DatosReporte,
   DatosDevolucion,
@@ -55,13 +53,6 @@ const api = {
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
     ipcRenderer.invoke('personal:actualizar', cedula, datos),
-  // Corregir directorías y secciones mal escritas, solo administrador (migración 019)
-  catalogoDirectorias: (): Promise<DirectoriaConSecciones[]> =>
-    ipcRenderer.invoke('catalogos:listar'),
-  renombrarCatalogo: (que: NivelCatalogo, id: number, nombre: string): Promise<void> =>
-    ipcRenderer.invoke('catalogos:renombrar', que, id, nombre),
-  unirCatalogo: (que: NivelCatalogo, origen: number, destino: number): Promise<number> =>
-    ipcRenderer.invoke('catalogos:unir', que, origen, destino),
   // Directorías y secciones (migración 015)
   listarDirectorias: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('directorias:listar'),
   listarSecciones: (): Promise<Seccion[]> => ipcRenderer.invoke('secciones:listar'),

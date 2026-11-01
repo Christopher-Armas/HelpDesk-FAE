@@ -29,6 +29,7 @@ import type {
 } from '../../../../shared/tipos'
 import { limpiarError, numeroTicket } from '../../utils/formato'
 import SelectorAbreviado from '../../components/SelectorAbreviado'
+import { useSesion } from '../../utils/sesion'
 
 // Altas en dos pasos:
 // 1. Solicitante: cédula y datos bloqueados del escalafón. Con "Modificar datos" se pueden corregir
@@ -44,6 +45,8 @@ interface Props {
 }
 
 function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
+  // Solo el administrador agrega directorías, secciones o subsecciones nuevas
+  const esAdmin = useSesion()?.rol === 'admin'
   const [modal, contextoModal] = Modal.useModal()
   const [mensaje, contextoMensaje] = message.useMessage()
   const [paso, setPaso] = useState(0)
@@ -453,6 +456,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               <Space.Compact block style={{ marginBottom: 24, gap: 16 }}>
                 <Form.Item label="Directoría" style={{ flex: 1, marginBottom: 0 }}>
                   <SelectorAbreviado
+                    puedeAgregar={esAdmin}
                     value={directoriaId}
                     opciones={directorias}
                     onChange={(id) => {
@@ -470,6 +474,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 </Form.Item>
                 <Form.Item label="Sección" style={{ flex: 1, marginBottom: 0 }}>
                   <SelectorAbreviado
+                    puedeAgregar={esAdmin}
                     value={seccionId}
                     opciones={seccionesDeDirectoria}
                     onChange={(id) => {
@@ -508,6 +513,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   }
                 >
                   <SelectorAbreviado
+                    puedeAgregar={esAdmin}
                     value={subseccionId}
                     opciones={subseccionesDeSeccion}
                     onChange={setSubseccionId}

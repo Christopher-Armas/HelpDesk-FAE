@@ -27,13 +27,15 @@ interface Props {
   onAgregar: (nombre: string) => Promise<number>
   // "directoría" o "sección", para los textos
   que: string
+  // Solo el administrador agrega nombres nuevos; el técnico elige de la lista
+  puedeAgregar: boolean
   disabled?: boolean
   alError: (mensaje: string) => void
 }
 
-// Directoría o sección: se elige de la lista (lista inicial de la migración 024) o se escribe para
-// buscar; si no existe, se agrega ahí mismo (abreviado, solo
-// MAYÚSCULAS, sin números y máximo 10 caracteres) y queda para la próxima vez. Si se parece a uno
+// Directoría o sección: se elige de la lista (lista inicial de la migración 024); se escribe para
+// buscar. Si no existe, solo el administrador la agrega ahí mismo (abreviado, solo MAYÚSCULAS, sin
+// números y máximo 10 caracteres) y queda para la próxima vez; el técnico la deja vacía. Si se parece a uno
 // que ya existe (VAMAS y BAMAS), pregunta "¿Quiso decir…?" antes de crearlo (shared/parecido.ts).
 function SelectorAbreviado({
   value,
@@ -41,6 +43,7 @@ function SelectorAbreviado({
   onChange,
   onAgregar,
   que,
+  puedeAgregar,
   disabled,
   alError
 }: Props): React.JSX.Element {
@@ -52,7 +55,7 @@ function SelectorAbreviado({
   const yaExiste = opciones.some((o) => o.nombre === nombreNuevo)
   const lista = [
     ...opciones.map((o) => ({ value: o.id, label: o.nombre })),
-    ...(valido(nombreNuevo) && !yaExiste
+    ...(puedeAgregar && valido(nombreNuevo) && !yaExiste
       ? [{ value: NUEVO, label: `+ Agregar "${nombreNuevo}" como ${que} nueva` }]
       : [])
   ]
@@ -123,12 +126,18 @@ function SelectorAbreviado({
       loading={agregando}
       disabled={disabled}
       placeholder={
-        disabled ? '-' : `Elija la ${que} o escríbala si no está (ej.: ${EJEMPLO[que] ?? 'DIGTIC'})`
+        disabled
+          ? '-'
+          : puedeAgregar
+            ? `Elija la ${que} o escríbala si no está (ej.: ${EJEMPLO[que] ?? 'DIGTIC'})`
+            : `Elija la ${que} de la lista`
       }
       notFoundContent={
-        busqueda && !valido(nombreNuevo)
-          ? 'Solo letras, sin números, de 2 a 10 caracteres'
-          : `No está en la lista: escriba la ${que} para agregarla`
+        !puedeAgregar
+          ? `No está en la lista. Déjela vacía y avise al administrador para que la agregue.`
+          : busqueda && !valido(nombreNuevo)
+            ? 'Solo letras, sin números, de 2 a 10 caracteres'
+            : `No está en la lista: escriba la ${que} para agregarla`
       }
       options={lista}
     />

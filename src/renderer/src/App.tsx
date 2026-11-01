@@ -24,7 +24,6 @@ import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
-import Catalogos from './pages/admin/Catalogos'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -64,10 +63,7 @@ const secciones = [
     key: 'base',
     label: 'Actualizar la base',
     soloAdmin: true,
-    opciones: [
-      { key: '/escalafon', label: 'Actualizar escalafón' },
-      { key: '/catalogos', label: 'Directorías y secciones' }
-    ]
+    opciones: [{ key: '/escalafon', label: 'Actualizar escalafón' }]
   }
 ]
 
@@ -250,14 +246,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 }
               />
               <Route
-                path="/catalogos"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <Catalogos />
-                  </RutaProtegida>
-                }
-              />
-              <Route
                 path="/escalafon"
                 element={
                   <RutaProtegida permitido={esAdmin}>
@@ -343,6 +331,14 @@ function App(): React.JSX.Element {
           },
           Card: {
             headerFontSize: 17
+          },
+          // Menú lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
+          // submenús (Altas, Consulta...) quedan con su fondo de siempre
+          Layout: {
+            siderBg: '#051b38'
+          },
+          Menu: {
+            darkItemBg: '#051b38'
           },
           Tabs: {
             itemSelectedColor: '#0b3a6e',

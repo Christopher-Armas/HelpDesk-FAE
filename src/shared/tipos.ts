@@ -62,22 +62,6 @@ export interface Subseccion extends ItemEscalafon {
   seccionId: number
 }
 
-// Qué se corrige en "Directorías y secciones" (migraciones 019 y 020)
-export type NivelCatalogo = 'directoria' | 'seccion' | 'subseccion'
-
-// Directoría con sus secciones y cuántas personas tiene cada una (corrección, migración 019)
-export interface DirectoriaConSecciones {
-  id: number
-  nombre: string
-  personas: number
-  secciones: {
-    id: number
-    nombre: string
-    personas: number
-    subsecciones: { id: number; nombre: string; personas: number }[]
-  }[]
-}
-
 // Lo que se guarda con "Actualizar datos" en Altas (migraciones 009 y 015)
 export interface DatosPersona {
   gradoId: number

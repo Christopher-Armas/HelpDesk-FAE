@@ -24,6 +24,7 @@ import type {
   Subseccion
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { exigirAdministrador } from '../sesion'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -61,20 +62,24 @@ export function registrarIpcPersonal(): void {
   manejar('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
   manejar('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 
-  // Directorías y secciones (migración 015)
+  // Directorías y secciones (migración 015). La lista ya viene cargada (024): agregar una nueva
+  // queda solo para el administrador, así no se crean nombres mal escritos (2026-10-31)
   manejar('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
   manejar('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
-  manejar('directorias:agregar', (_e, nombre: unknown): Promise<number> =>
-    agregarDirectoria(texto(nombre, 'la directoría'))
-  )
-  manejar('secciones:agregar', (_e, directoriaId: unknown, nombre: unknown): Promise<number> =>
-    agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
-  )
+  manejar('directorias:agregar', (_e, nombre: unknown): Promise<number> => {
+    exigirAdministrador()
+    return agregarDirectoria(texto(nombre, 'la directoría'))
+  })
+  manejar('secciones:agregar', (_e, directoriaId: unknown, nombre: unknown): Promise<number> => {
+    exigirAdministrador()
+    return agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
+  })
   // Subsecciones (migración 020)
   manejar('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
-  manejar('subsecciones:agregar', (_e, seccionId: unknown, nombre: unknown): Promise<number> =>
-    agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
-  )
+  manejar('subsecciones:agregar', (_e, seccionId: unknown, nombre: unknown): Promise<number> => {
+    exigirAdministrador()
+    return agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
+  })
 
   manejar(
     'personal:actualizar',

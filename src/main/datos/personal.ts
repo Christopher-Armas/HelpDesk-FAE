@@ -94,7 +94,7 @@ export async function listarRepartos(): Promise<ItemEscalafon[]> {
   return rows
 }
 
-// Directorías y secciones (migración 015). Se agregan desde Altas cuando hacen falta.
+// Directorías y secciones (migración 015). Solo el administrador agrega nuevas, desde Altas.
 export async function listarDirectorias(): Promise<ItemEscalafon[]> {
   const { rows } = await pool.query<ItemEscalafon>(
     'SELECT id, nombre FROM directorias ORDER BY nombre'

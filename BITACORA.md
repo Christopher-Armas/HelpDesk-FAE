@@ -380,7 +380,7 @@ Christopher pidió investigar qué normas de seguridad usan los proyectos de est
 **Desde el 2026-10-27 el menú va en 3 secciones desplegables** en el menú lateral:
 1. **Ingreso de tickets:** Altas, Atención de incidencias, Modificación, Consulta y Bajas.
 2. **Consulta de incidencias:** solo **Reportes personalizados**.
-3. **Actualizar la base:** **Actualizar escalafón** (el personal se mueve mucho).
+3. **Actualizar la base:** **Actualizar escalafón** (el personal se mueve mucho). "Directorías y secciones" se quitó el 2026-10-31: la lista ya viene cargada (024) y solo el administrador agrega nuevas, desde Altas.
 
 | Opción | Qué hace |
 |---|---|
@@ -692,6 +692,22 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-10-31 - Barra de la ventana y menú lateral en azul marino (PC de casa (Cris))
+- La barra de la ventana (`.barra-titulo` en `main.css`) y el menú lateral (`siderBg` y `darkItemBg` en el `theme` de `App.tsx`) van del mismo azul marino `#051b38`, elegido por Christopher. Los submenús (Altas, Consulta...) quedan con su fondo de siempre.
+
+### 2026-10-31 - Foto de un avión de la FAE en el ingreso (PC de casa (Cris))
+- La parte izquierda del ingreso ya no es el cielo nocturno hecho con CSS: ahora es la foto del Hércules C-130 FAE 892 en la pista que eligió Christopher (`src/renderer/src/assets/ingreso.jpg`, 290 KB, pasada de PNG a JPG para que pese menos), con un velo azul que oscurece hacia abajo para que se lea "MESA DE AYUDA / FAE". Se quitaron las esferas y las estelas (`Login.tsx` y `.login-escena` en `main.css`).
+
+### 2026-10-31 - Lista cerrada de directorías y secciones; se quita la pantalla "Directorías y secciones" (PC de casa (Cris))
+- **Pedido de Christopher:** la pantalla "Directorías y secciones" (renombrar y unir las mal escritas, 019) se hizo cuando se escribían a mano. Con la lista de la matriz ya cargada (024) casi todas están, así que se buscó una manera mejor.
+- **Cómo queda:** en Altas, la directoría, la sección y la subsección **se eligen de la lista**.
+  - **El técnico** solo elige; ya no puede crear nombres nuevos, así que no nacen nombres mal escritos. Si falta una, la deja vacía (no es obligatoria) y avisa al administrador. La lista lo dice: "No está en la lista. Déjela vacía y avise al administrador para que la agregue."
+  - **El administrador** puede agregar una nueva ahí mismo en Altas, como antes, con el aviso "¿Quiso decir…?" si se parece a otra.
+  - El proceso principal lo exige también: `directorias:agregar`, `secciones:agregar` y `subsecciones:agregar` piden administrador (`exigirAdministrador` en `main/ipc/personal.ts`).
+  - Si alguna vez hay que renombrar o unir (como DIRLOG con LOGISTICA), se hace con una migración, como la 026. Las funciones de la base de la 019 (`renombrar_*`, `unir_*`) se quedan para eso.
+- **Código quitado:** `pages/admin/Catalogos.tsx`, `main/ipc/catalogos.ts`, `main/datos/catalogos.ts`, la opción del menú, la ruta `/catalogos`, los canales `catalogos:*` del preload y los tipos `NivelCatalogo` y `DirectoriaConSecciones`. `SelectorAbreviado.tsx` recibe `puedeAgregar`. No hace falta migración.
+- Verificación: `npm run typecheck` y `npm run lint` sin errores, `npm test` 28 de 28.
 
 ### 2026-10-31 - Se quita DIRLOG: es lo mismo que LOGISTICA (PC de casa (Cris))
 - **Pedido de Christopher:** DIRLOG es lo mismo que LOGISTICA; se borran DIRLOG y su sección GESCOMPUBL.
