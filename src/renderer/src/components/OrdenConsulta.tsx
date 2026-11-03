@@ -9,7 +9,6 @@ import {
   type TicketConsulta
 } from '../../../shared/tipos'
 import { colorEstado, fechaHora as fecha, numeroTicket, situacionEquipo } from '../utils/formato'
-import BotonWhatsApp from './BotonWhatsApp'
 import HojaFirmadaPanel from './HojaFirmadaPanel'
 
 interface Props {
@@ -91,10 +90,7 @@ function OrdenConsulta({
         <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
           {textoVolver}
         </Button>
-        <Space wrap>
-          <BotonWhatsApp ticket={ticket} />
-          {acciones}
-        </Space>
+        <Space wrap>{acciones}</Space>
       </div>
       <Card
         className="hoja-trabajo-consulta"

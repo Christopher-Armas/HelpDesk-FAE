@@ -232,6 +232,9 @@ export interface TicketConsulta extends TicketAtencion {
   // Quién se llevó el equipo al solucionar (migración 013) o al devolverlo, y su cédula (025)
   equipoRetiradoPor: string | null
   equipoRetiradoCedula: string | null
+  // Cuándo pasó a SOLUCIONADO, del historial (el último, si se reabrió); null si no se solucionó.
+  // Lo usa el informe del mes y del trimestre para el tiempo promedio
+  solucionadoEn: string | null
 }
 
 // Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificación (migración 014)
@@ -268,6 +271,15 @@ export interface DatosDevolucion {
 export interface DatosReporte {
   filtros: string
   tickets: TicketConsulta[]
+}
+
+// Informe del mes o del trimestre para el PDF (2026-11-03): la pantalla ya hizo las cuentas y
+// manda los textos tal como se ven
+export interface DatosInforme {
+  titulo: string
+  periodo: string
+  cifras: { titulo: string; valor: string }[]
+  tablas: { titulo: string; columnas: string[]; filas: string[][] }[]
 }
 
 // Logos del encabezado de la orden de trabajo, como direcciones data: ('' si no hay)

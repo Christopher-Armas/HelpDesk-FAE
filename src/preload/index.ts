@@ -8,6 +8,7 @@ import type {
   CorreoPreparado,
   Categoria,
   DatosEquipo,
+  DatosInforme,
   DatosPersona,
   DatosReactivar,
   DatosRetomar,
@@ -52,9 +53,6 @@ const api = {
     ipcRenderer.invoke('personal:buscar', cedula),
   buscarPersonasPorNombre: (nombre: string): Promise<PersonaEncontrada[]> =>
     ipcRenderer.invoke('personal:buscarNombre', nombre),
-  // Abre WhatsApp con el mensaje ya escrito para la persona del ticket
-  abrirWhatsApp: (telefono: string, texto: string): Promise<void> =>
-    ipcRenderer.invoke('whatsapp:abrir', telefono, texto),
   listarGrados: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('grados:listar'),
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
@@ -148,6 +146,9 @@ const api = {
     ipcRenderer.invoke('reportes:excel', datos),
   reportePdf: (datos: DatosReporte): Promise<string | null> =>
     ipcRenderer.invoke('reportes:pdf', datos),
+  // Informe del mes o del trimestre en PDF (null si se cancela)
+  informePdf: (datos: DatosInforme): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:informe', datos),
   // Órdenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
   ordenesPdf: (ids: number[]): Promise<string | null> =>

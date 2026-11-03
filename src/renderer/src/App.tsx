@@ -23,7 +23,7 @@ import Consulta from './pages/admin/Consulta'
 import HojasPorFirmar from './pages/admin/HojasPorFirmar'
 import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
-import ReportesConVistas from './pages/admin/reportes/ReportesConVistas'
+import InformePeriodo from './pages/admin/reportes/InformePeriodo'
 import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
@@ -40,13 +40,15 @@ const { Sider, Header, Content } = Layout
 // Aviso oculto temporalmente durante las pruebas; Cambiar clave sigue disponible.
 const MOSTRAR_AVISO_CLAVE_TEMPORAL = false
 
-// Menú lateral en 3 secciones desplegables (decisión de Christopher, 2026-10-27).
+// Menú lateral en 4 secciones desplegables (decisión de Christopher, 2026-10-27; Reportes aparte
+// desde el 2026-11-03).
 // Solo texto: los iconos se dejan para el final.
 // 1. Ingreso de tickets: el trabajo del día, en el orden de la vida del ticket.
 // 2. Consulta de incidencias: el plazo de cada estado de un ticket sin solución (7 días para el
-//    equipo en TICs, 30 días EN ESPERA y 3 meses ARCHIVADO, migración 029), los anulados
-//    y los reportes.
-// 3. Actualizar la base: el escalafón cambia seguido porque el personal se mueve mucho.
+//    equipo en TICs, 30 días EN ESPERA y 3 meses ARCHIVADO, migración 029) y los anulados.
+// 3. Reportes: la lista de tickets para descargar (personalizado) y el informe con las cifras
+//    del mes o del trimestre.
+// 4. Actualizar la base: el escalafón cambia seguido porque el personal se mueve mucho.
 // El técnico ve solo "Ingreso de tickets"; el administrador, todo (migración 017).
 const secciones = [
   {
@@ -70,8 +72,17 @@ const secciones = [
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
       { key: '/incidencias-del-mes', label: 'Incidencias del mes' },
       { key: '/esperando-pieza', label: 'Esperando pieza' },
-      { key: '/tickets-anulados', label: 'Tickets anulados' },
-      { key: '/reportes', label: 'Reportes personalizados' }
+      { key: '/tickets-anulados', label: 'Tickets anulados' }
+    ]
+  },
+  {
+    key: 'reportes',
+    label: 'Reportes',
+    soloAdmin: true,
+    opciones: [
+      { key: '/reportes', label: 'Reporte personalizado' },
+      { key: '/informe-del-mes', label: 'Informe del mes' },
+      { key: '/informe-del-trimestre', label: 'Informe del trimestre' }
     ]
   },
   {
@@ -297,7 +308,23 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 path="/reportes"
                 element={
                   <RutaProtegida permitido={esAdmin}>
-                    <ReportesConVistas key={ubicacion.key} />
+                    <Reportes key={ubicacion.key} vista="personalizado" />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/informe-del-mes"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <InformePeriodo key={ubicacion.key} unidad="mes" />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/informe-del-trimestre"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <InformePeriodo key={ubicacion.key} unidad="trimestre" />
                   </RutaProtegida>
                 }
               />

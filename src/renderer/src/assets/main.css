@@ -587,24 +587,20 @@ body ::-webkit-scrollbar-corner {
   color: #0b3a6e;
 }
 .cal-cuerpo {
-  width: 360px;
+  width: 330px;
 }
+/* Calendario compacto (2026-11-03): una fila para el mes y solo las semanas del mes */
 .cal-cabecera {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 .cal-mes {
-  font-size: 18px;
+  flex: 1;
+  font-size: 16px;
   font-weight: 700;
   color: #001529;
-}
-.cal-controles {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
 }
 .cal-dias {
   display: grid;
@@ -616,7 +612,7 @@ body ::-webkit-scrollbar-corner {
   font-size: 11px;
   font-weight: 700;
   color: rgba(0, 0, 0, 0.55);
-  padding: 4px 0;
+  padding: 2px 0;
 }
 .cal-dia {
   font: inherit;
@@ -673,8 +669,8 @@ body ::-webkit-scrollbar-corner {
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px solid #f0f0f0;
   font-size: 12px;
   color: rgba(0, 0, 0, 0.6);
@@ -684,14 +680,14 @@ body ::-webkit-scrollbar-corner {
 .cal-elegidos {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 /* Las dos cajas con color: ya elegida, azul claro; la que se está eligiendo, azul con borde grueso */
 .cal-elegido {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 6px 10px;
+  padding: 3px 10px;
   border: 2px solid #91caff;
   border-radius: 10px;
   background: #e6f4ff;
@@ -712,11 +708,11 @@ body ::-webkit-scrollbar-corner {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 40px !important;
+  height: 32px !important;
   line-height: 1.1;
 }
 .cal-etiqueta {
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 600;
   text-transform: uppercase;
 }

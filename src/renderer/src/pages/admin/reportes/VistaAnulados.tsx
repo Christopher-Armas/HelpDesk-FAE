@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Button, Card, Dropdown, Input, Segmented, Select, Space, Table } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import { ESTADOS } from '../../../../../shared/tipos'
-import { aplicar, lineaArchivo, opciones, type Filtro, type PropsVista } from './comun'
+import { TODOS, aplicar, lineaArchivo, opciones, type Filtro, type PropsVista } from './comun'
 import RangoFechas from './RangoFechas'
 
 const OSCURO = '#051b38'
@@ -72,19 +72,23 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
             style={{ width: 220 }}
           />
           <Select
-            value={categoria}
-            onChange={setCategoria}
-            options={opciones(anulados.map((t) => t.categoria))}
-            placeholder="Categoría: todas"
-            allowClear
+            value={categoria ?? TODOS}
+            onChange={(v) => setCategoria(v === TODOS ? undefined : v)}
+            options={opciones(
+              anulados.map((t) => t.categoria),
+              'Sin categoría',
+              'Categoría: todas'
+            )}
             style={{ width: 200 }}
           />
           <Select
-            value={tecnico}
-            onChange={setTecnico}
-            options={opciones(anulados.map((t) => t.tecnico))}
-            placeholder="Técnico: todos"
-            allowClear
+            value={tecnico ?? TODOS}
+            onChange={(v) => setTecnico(v === TODOS ? undefined : v)}
+            options={opciones(
+              anulados.map((t) => t.tecnico),
+              'Sin técnico asignado',
+              'Técnico: todos'
+            )}
             showSearch
             style={{ width: 240 }}
           />

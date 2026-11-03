@@ -1,11 +1,12 @@
 import { BrowserWindow, shell } from 'electron'
 import { historialDeVarios } from '../datos/atencion'
 import { ticketsEntreFechas, ticketsPorNumeros } from '../datos/consulta'
-import { ordenesPdf, reporteExcel, reportePdf } from '../reportes'
+import { informePdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
 import { logosOrden } from '../logos'
 import { exigirAdministrador } from '../sesion'
 import {
   MAX_ORDENES,
+  type DatosInforme,
   type DatosReporte,
   type LogosOrden,
   type TicketConsulta
@@ -24,6 +25,28 @@ function datosValidos(datos: DatosReporte): DatosReporte {
   return { filtros: String(datos.filtros ?? ''), tickets: datos.tickets }
 }
 
+// El informe llega como textos: se revisa que tenga la forma esperada y un tamaño razonable
+const texto = (valor: unknown): string => String(valor ?? '').slice(0, 200)
+function informeValido(datos: DatosInforme): DatosInforme {
+  if (!datos || !Array.isArray(datos.cifras) || !Array.isArray(datos.tablas)) {
+    throw new Error('No hay datos para el informe.')
+  }
+  return {
+    titulo: texto(datos.titulo),
+    periodo: texto(datos.periodo),
+    cifras: datos.cifras
+      .slice(0, 20)
+      .map((c) => ({ titulo: texto(c?.titulo), valor: texto(c?.valor) })),
+    tablas: datos.tablas.slice(0, 10).map((t) => ({
+      titulo: texto(t?.titulo),
+      columnas: (Array.isArray(t?.columnas) ? t.columnas : []).slice(0, 10).map(texto),
+      filas: (Array.isArray(t?.filas) ? t.filas : [])
+        .slice(0, 500)
+        .map((f) => (Array.isArray(f) ? f : []).slice(0, 10).map(texto))
+    }))
+  }
+}
+
 export function registrarIpcReportes(): void {
   // Reportes personalizados: solo el administrador (sección "Consulta de incidencias", migración 017).
   // Imprimir órdenes, los logos y abrir el archivo siguen libres: los usa también Consulta.
@@ -38,6 +61,11 @@ export function registrarIpcReportes(): void {
   manejar('reportes:pdf', (e, datos: DatosReporte) => {
     exigirAdministrador()
     return reportePdf(BrowserWindow.fromWebContents(e.sender), datosValidos(datos))
+  })
+  // Informe del mes o del trimestre: solo el administrador, como los demás reportes
+  manejar('reportes:informe', (e, datos: DatosInforme) => {
+    exigirAdministrador()
+    return informePdf(BrowserWindow.fromWebContents(e.sender), informeValido(datos))
   })
   // Órdenes de trabajo de uno o varios tickets (los de un mes, un año o los elegidos), en un solo
   // PDF con el formato de la hoja impresa. null si se canceló.

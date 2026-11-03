@@ -1,12 +1,17 @@
-// Reportes personalizados (elegida por Christopher, 2026-11-02): la pantalla empieza por lo que se
-// quiere sacar. Tres pasos en la misma hoja: 1 qué estados (y si hace falta categoría y técnico),
-// 2 qué periodo, 3 descargar. Dice en vivo cuántos tickets lleva el archivo; la lista queda abajo,
-// plegada, por si se quiere revisar antes.
+// Reporte personalizado (elegida por Christopher, 2026-11-02): la pantalla empieza por lo que se
+// quiere sacar. Tres pasos en la misma hoja: 1 estados, 2 periodo (con categoría y técnico
+// opcionales), 3 descargar. Dice en vivo cuántos tickets lleva el archivo.
+// 2026-11-03: esta es la base que le gusta a Christopher. Se probó con tarjetas de colores y con un
+// formulario de etiquetas a la izquierda; no gustaron. De las referencias que mostró solo se tomó,
+// sin cambiar la base: el botón "Limpiar" y la lista visible debajo, separada, con su título.
+// Títulos simples (no en pregunta) y "Otro mes" para elegir un mes de la lista.
 import { useState } from 'react'
-import { Button, Card, Checkbox, Collapse, Select, Space, Table, Typography } from 'antd'
+import { Button, Card, Checkbox, DatePicker, Divider, Select, Space, Table, Typography } from 'antd'
 import { FileExcelOutlined, FilePdfOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import {
   ESTADOS_LISTA,
+  TODOS,
   aplicar,
   lineaArchivo,
   opciones,
@@ -24,22 +29,38 @@ const paso: React.CSSProperties = {
   background: '#fafcff'
 }
 
+// De dónde salieron las fechas: un atajo, "Otro mes" o el calendario. Solo se marca ese.
+type Origen = 'atajo' | 'mes' | 'calendario'
+
 function VistaPasos(p: PropsVista): React.JSX.Element {
   const [estados, setEstados] = useState<number[]>([])
   const [categoria, setCategoria] = useState<string>()
   const [tecnico, setTecnico] = useState<string>()
+  const [origen, setOrigen] = useState<Origen>('atajo')
   const filtro: Filtro = { estados, categoria, tecnico }
   const lista = aplicar(p.todos, filtro)
   // "Todas las fechas": el último atajo, desde antes del primer ticket hasta hoy
   const ultimo = p.periodos[p.periodos.length - 1]
   const todasLasFechas =
     ultimo.label === 'Todas las fechas' && p.fechas[0].isSame(ultimo.value[0], 'day')
+  const periodoTexto = todasLasFechas
+    ? 'de todas las fechas'
+    : `del ${p.fechas[0].format('DD/MM/YYYY')} al ${p.fechas[1].format('DD/MM/YYYY')}`
+
+  // Limpiar: todos los estados, este mes, sin categoría ni técnico
+  function limpiar(): void {
+    setEstados([])
+    setCategoria(undefined)
+    setTecnico(undefined)
+    setOrigen('atajo')
+    p.setFechas(p.periodos[0].value)
+  }
 
   return (
-    <Card title={p.titulo}>
-      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
+    <Card title={p.titulo} extra={<Button onClick={limpiar}>Limpiar</Button>}>
+      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <div style={paso}>
-          <Typography.Title level={5}>1. ¿Qué estados?</Typography.Title>
+          <Typography.Title level={5}>1. Estados</Typography.Title>
           <Checkbox
             checked={estados.length === 0}
             onChange={() => setEstados([])}
@@ -58,47 +79,73 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
           />
         </div>
         <div style={paso}>
-          <Typography.Title level={5}>2. ¿De qué periodo?</Typography.Title>
+          <Typography.Title level={5}>2. Periodo</Typography.Title>
           <Space wrap size={6} style={{ marginBottom: 10 }}>
             {p.periodos.map((per) => {
               const igual =
-                p.fechas[0].isSame(per.value[0], 'day') && p.fechas[1].isSame(per.value[1], 'day')
+                origen === 'atajo' &&
+                p.fechas[0].isSame(per.value[0], 'day') &&
+                p.fechas[1].isSame(per.value[1], 'day')
               return (
                 <Button
                   key={per.label}
                   type={igual ? 'primary' : 'default'}
                   shape="round"
-                  onClick={() => p.setFechas(per.value)}
+                  onClick={() => {
+                    setOrigen('atajo')
+                    p.setFechas(per.value)
+                  }}
                 >
                   {per.label}
                 </Button>
               )
             })}
           </Space>
-          <RangoFechas
-            value={p.fechas}
-            onChange={p.setFechas}
-            style={{ width: '100%', marginBottom: 14 }}
-          />
-          {/* Lo que tenía Reportes personalizados antes: categoría y técnico, opcionales */}
-          <Typography.Text type="secondary">
-            Si hace falta, solo una categoría o un técnico:
-          </Typography.Text>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+            <DatePicker
+              picker="month"
+              placeholder="Otro mes"
+              value={origen === 'mes' ? p.fechas[0] : null}
+              onChange={(mes) => {
+                if (!mes) return
+                setOrigen('mes')
+                p.setFechas([mes.startOf('month'), mes.endOf('month')])
+              }}
+              disabledDate={(mes) => mes.isAfter(dayjs(), 'month')}
+              format="MMMM YYYY"
+              allowClear={false}
+              style={{ width: 160 }}
+            />
+            <RangoFechas
+              value={p.fechas}
+              onChange={(fechas) => {
+                setOrigen('calendario')
+                p.setFechas(fechas)
+              }}
+              activo={origen === 'calendario'}
+              style={{ flex: 1, minWidth: 0 }}
+            />
+          </div>
+          <Typography.Text type="secondary">Filtros opcionales</Typography.Text>
           <Space direction="vertical" style={{ width: '100%', marginTop: 6 }}>
             <Select
-              value={categoria}
-              onChange={setCategoria}
-              options={opciones(p.todos.map((t) => t.categoria))}
-              placeholder="Categoría: todas"
-              allowClear
+              value={categoria ?? TODOS}
+              onChange={(v) => setCategoria(v === TODOS ? undefined : v)}
+              options={opciones(
+                p.todos.map((t) => t.categoria),
+                'Sin categoría todavía',
+                'Categoría: todas'
+              )}
               style={{ width: '100%' }}
             />
             <Select
-              value={tecnico}
-              onChange={setTecnico}
-              options={opciones(p.todos.map((t) => t.tecnico))}
-              placeholder="Técnico: todos"
-              allowClear
+              value={tecnico ?? TODOS}
+              onChange={(v) => setTecnico(v === TODOS ? undefined : v)}
+              options={opciones(
+                p.todos.map((t) => t.tecnico),
+                'Sin técnico asignado',
+                'Técnico: todos'
+              )}
               showSearch
               style={{ width: '100%' }}
             />
@@ -107,11 +154,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
         <div style={paso}>
           <Typography.Title level={5}>3. Descargar</Typography.Title>
           <p style={{ margin: '0 0 12px' }}>
-            Se van a exportar <b>{lista.length} tickets</b>: {queLleva(filtro)},{' '}
-            {todasLasFechas
-              ? 'de todas las fechas'
-              : `del ${p.fechas[0].format('DD/MM/YYYY')} al ${p.fechas[1].format('DD/MM/YYYY')}`}
-            .
+            Se van a exportar <b>{lista.length} tickets</b>: {queLleva(filtro)}, {periodoTexto}.
           </p>
           <Space direction="vertical" style={{ width: '100%' }}>
             <Button
@@ -138,25 +181,19 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
           </Space>
         </div>
       </div>
-      <Collapse
-        items={[
-          {
-            key: 'lista',
-            label: `Ver los ${lista.length} tickets antes de descargar`,
-            children: (
-              <Table
-                rowKey="id"
-                size="middle"
-                loading={p.cargando}
-                dataSource={lista}
-                columns={p.columnas}
-                pagination={{ pageSize: 15, hideOnSinglePage: true }}
-                tableLayout="fixed"
-                scroll={{ x: 1180 }}
-              />
-            )
-          }
-        ]}
+
+      {/* De las referencias: la lista visible debajo, separada y con su título */}
+      <Divider titlePlacement="start">Tickets del reporte ({lista.length})</Divider>
+      <Table
+        rowKey="id"
+        size="middle"
+        loading={p.cargando}
+        dataSource={lista}
+        columns={p.columnas}
+        pagination={{ pageSize: 15, hideOnSinglePage: true }}
+        tableLayout="fixed"
+        scroll={{ x: 1180 }}
+        locale={{ emptyText: 'No hay tickets con lo que eligió.' }}
       />
     </Card>
   )

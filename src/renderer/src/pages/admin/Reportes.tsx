@@ -3,7 +3,6 @@ import { Alert, Button, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs, { type Dayjs } from 'dayjs'
 import OrdenConsulta from '../../components/OrdenConsulta'
-import VistaEstados from './reportes/VistaEstados'
 import VistaPasos from './reportes/VistaPasos'
 import VistaAnulados from './reportes/VistaAnulados'
 import type { TicketConsulta } from '../../../../shared/tipos'
@@ -14,22 +13,20 @@ import { rangoTrimestre } from '../../utils/fechas'
 // Reportes: los tickets registrados en un rango de fechas, que se guardan en Excel o en PDF.
 // Desde el 2026-11-02 (elegido por Christopher entre varios prototipos) cada vista dice en
 // palabras lo que lleva el archivo antes de exportarlo:
-// - Por mes y por trimestre (dentro de Reportes personalizados desde la 029): VistaEstados.
-// - Reportes personalizados: VistaPasos (qué estados, qué periodo y descargar).
+// - Por mes y por trimestre: desde el 2026-11-03 son el informe con cifras (InformePeriodo).
+// - Reporte personalizado: VistaPasos (qué estados, qué periodo y descargar).
 // - Tickets anulados: VistaAnulados (solo los ANULADOS con su motivo; solo consulta y exporta).
 // Las órdenes de trabajo se imprimen en Consulta (pedido de Rosa).
 
 interface Props {
-  vista?: 'personalizado' | 'mensual' | 'trimestral' | 'anulados'
+  vista?: 'personalizado' | 'anulados'
 }
 
 function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
   const [aviso, contextoAviso] = message.useMessage()
   const [fechas, setFechas] = useState<[Dayjs, Dayjs]>(() => {
     const actual = dayjs()
-    return vista === 'trimestral'
-      ? rangoTrimestre(actual)
-      : [actual.startOf('month'), actual.endOf('month')]
+    return [actual.startOf('month'), actual.endOf('month')]
   })
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
   // Tickets del rango de fechas, con la clave del rango del que son (si no coincide, está cargando)
@@ -41,22 +38,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
 
   const [desde, hasta] = fechas
-  const [inicioTrimestre, finTrimestre] = rangoTrimestre(desde)
-  const esTrimestre = desde.isSame(inicioTrimestre, 'day') && hasta.isSame(finTrimestre, 'day')
-  const esMes =
-    desde.isSame(desde.startOf('month'), 'day') && hasta.isSame(desde.endOf('month'), 'day')
-  const titulo =
-    vista === 'trimestral'
-      ? esTrimestre
-        ? 'Reporte trimestral'
-        : 'Reporte por periodo'
-      : vista === 'mensual'
-        ? esMes
-          ? 'Reporte del mes'
-          : 'Reporte del periodo'
-        : vista === 'anulados'
-          ? 'Tickets anulados'
-          : 'Reportes personalizados'
+  const titulo = vista === 'anulados' ? 'Tickets anulados' : 'Reporte personalizado'
   const hoy = dayjs()
   const periodos: { label: string; value: [Dayjs, Dayjs] }[] = [
     { label: 'Este mes', value: [hoy.startOf('month'), hoy.endOf('month')] },
@@ -135,7 +117,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     }
   }
 
-  // Reportes personalizados conserva su tabla corta; las incidencias muestran contexto y detalle
+  // Columnas base; la lista de los reportes (columnasLista) agrega contexto y el detalle
   const columnas: ColumnsType<TicketConsulta> = [
     {
       title: 'N.º',
@@ -156,7 +138,8 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     }
   ]
 
-  const columnasIncidencias: ColumnsType<TicketConsulta> = [
+  // Desde el 2026-11-03 Reporte personalizado también muestra la lista completa con su detalle
+  const columnasLista: ColumnsType<TicketConsulta> = [
     columnas[0],
     columnas[1],
     { title: 'Solicitante', dataIndex: 'solicitante', width: 220, ellipsis: true },
@@ -177,6 +160,13 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
           {texto}
         </span>
       )
+    },
+    {
+      title: 'Categoría',
+      dataIndex: 'categoria',
+      width: 140,
+      ellipsis: true,
+      render: (nombre: string | null) => nombre || '-'
     },
     {
       title: 'Técnico',
@@ -209,7 +199,6 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     }
   ]
 
-  const vistaIncidencias = vista !== 'personalizado'
   const props = {
     titulo,
     fechas,
@@ -217,7 +206,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     periodos,
     todos,
     cargando,
-    columnas: vistaIncidencias ? columnasIncidencias : columnas,
+    columnas: columnasLista,
     guardando,
     exportar
   }
@@ -225,23 +214,17 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
   return (
     <>
       {contextoAviso}
-      {vistaIncidencias && ticketAbierto && (
+      {ticketAbierto && (
         <OrdenConsulta
           ticket={ticketAbierto}
           alCerrar={() => setSeleccionado(null)}
-          textoVolver={vista === 'anulados' ? 'Volver a los anulados' : 'Volver a las incidencias'}
+          textoVolver={vista === 'anulados' ? 'Volver a los anulados' : 'Volver al reporte'}
         />
       )}
       {/* Las vistas guardan sus filtros: se esconden mientras se ve el detalle, no se desmontan */}
-      <div style={{ display: vistaIncidencias && ticketAbierto ? 'none' : undefined }}>
+      <div style={{ display: ticketAbierto ? 'none' : undefined }}>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-        {vista === 'anulados' ? (
-          <VistaAnulados {...props} />
-        ) : vistaIncidencias ? (
-          <VistaEstados {...props} unidad={vista === 'trimestral' ? 'trimestre' : 'mes'} />
-        ) : (
-          <VistaPasos {...props} />
-        )}
+        {vista === 'anulados' ? <VistaAnulados {...props} /> : <VistaPasos {...props} />}
       </div>
     </>
   )

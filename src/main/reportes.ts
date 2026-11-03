@@ -7,7 +7,7 @@ import ExcelJS from 'exceljs'
 import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
-import type { DatosReporte, TicketConsulta } from '../shared/tipos'
+import type { DatosInforme, DatosReporte, TicketConsulta } from '../shared/tipos'
 import { nombreHoja } from '../shared/nombres'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
@@ -150,6 +150,68 @@ export async function reportePdf(
   await guardarPdf(ruta, await htmlReporte(datos), {
     landscape: true,
     margins: { top: 0.4, bottom: 0.5, left: 0.4, right: 0.4 },
+    displayHeaderFooter: true,
+    headerTemplate: '<span></span>',
+    footerTemplate:
+      '<div style="font-size:8px;width:100%;text-align:center">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>'
+  })
+  return ruta
+}
+
+// Informe del mes o del trimestre (2026-11-03): las cifras arriba y las tablas debajo, en A4
+// vertical, con el sello de la FAE. Los textos vienen de la pantalla, ya revisados en el IPC.
+export async function informePdf(
+  ventana: BrowserWindow | null,
+  datos: DatosInforme
+): Promise<string | null> {
+  // El nombre del archivo, sin los caracteres que Windows no acepta
+  const nombre = `${datos.titulo} ${datos.periodo}`.replace(/[\\/:*?"<>|]/g, '')
+  const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombre)
+  if (!ruta) return null
+  const sello = await imagen('sello_fae')
+  const celda = (etiqueta: string, v: string, i: number): string =>
+    `<${etiqueta}${i > 0 ? ' class="num"' : ''}>${escapar(v)}</${etiqueta}>`
+  const cifras = datos.cifras
+    .map(
+      (c) => `<div class="cifra"><span>${escapar(c.titulo)}</span><b>${escapar(c.valor)}</b></div>`
+    )
+    .join('')
+  const tablas = datos.tablas
+    .map((t) => {
+      const cabecera = t.columnas.map((c, i) => celda('th', c, i)).join('')
+      const filas =
+        t.filas.map((f) => `<tr>${f.map((v, i) => celda('td', v, i)).join('')}</tr>`).join('') ||
+        `<tr><td colspan="${t.columnas.length}">Sin tickets.</td></tr>`
+      return `<h2>${escapar(t.titulo)}</h2><table><thead><tr>${cabecera}</tr></thead><tbody>${filas}</tbody></table>`
+    })
+    .join('')
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body { font-family: Arial, sans-serif; font-size: 11px; color: #000; margin: 0; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    header img { height: 60px; }
+    h1 { font-size: 17px; margin: 0 0 4px; }
+    h2 { font-size: 13px; margin: 16px 0 6px; }
+    p { margin: 2px 0; }
+    .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .cifra { border: 1px solid #999; border-radius: 6px; padding: 6px 8px; }
+    .cifra span { display: block; font-size: 10px; color: #333; }
+    .cifra b { font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
+    th { background: #d9e2f3; }
+    .num { text-align: right; white-space: nowrap; }
+    tr { page-break-inside: avoid; }
+  </style></head><body>
+    <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
+      <h1>${escapar(datos.titulo)} - HelpDesk TIC DIRACE</h1>
+      <p>Tickets registrados en ${escapar(datos.periodo)}. El tiempo promedio va desde que se registró hasta que se solucionó.</p>
+      <p>Generado el ${fecha(new Date())}</p>
+    </div></header>
+    <div class="cifras">${cifras}</div>
+    ${tablas}
+  </body></html>`
+  await guardarPdf(ruta, html, {
+    margins: { top: 0.5, bottom: 0.6, left: 0.5, right: 0.5 },
     displayHeaderFooter: true,
     headerTemplate: '<span></span>',
     footerTemplate:

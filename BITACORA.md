@@ -7,6 +7,12 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Al cierre del 2026-11-03 (PC de casa):** menú con sección nueva **Reportes** (Reporte personalizado, Informe del mes e Informe del trimestre con Descargar PDF). WhatsApp quitado. Código del instalado comprimido y con fuses (`electron-builder.yml`). Todo subido a GitHub.
+  - **Pendiente, aprobado por Christopher y sin hacer:** pasar "Incidencias del mes" a la pestaña "En espera" de Atención técnica (con "se archiva el" y "Qué falta"); pasar "Equipos por devolver" a Atención técnica con "Ya devueltos" como pestaña; renombrar "Esperando pieza" a "Archivados y no solucionados"; pasar "Tickets anulados" a Reporte personalizado con búsqueda por motivo.
+  - **Propuestas sin respuesta:** tabla "Por estado" en el informe; "Ver tickets" por técnico en el informe (idea de sus referencias).
+  - **Base de casa:** siguen los tickets de prueba 016 a 028 "[PRUEBA PLAZOS]"; quitarlos antes de llevar nada a la oficina.
+  - **Sin subir a propósito:** `AUDITORIA_2026-11-02.md`, `PLAN_CIERRE_MENU.md` y `docs/` (mencionan a Claude o tienen guiones largos y flechas); decidir si se limpian y se suben.
+
 - **Cierre del menu (2026-11-01):** base existente probada por Christopher; alcance y cascada de faltantes en `PLAN_CIERRE_MENU.md`. El 2026-11-02 quedaron hechas T5 y T6 en codigo (accesos ya integrados en el menu, rutas protegidas, Altas se conserva al navegar; typecheck, lint y 31 pruebas con el calculo trimestral). Falta la revision visual del usuario y T7 commit cuando Christopher lo apruebe.
 - **Auditoria externa (2026-11-02):** informe en `AUDITORIA_2026-11-02.md` (hallazgos por severidad). Corregido el mismo dia: A1 (persona que retira separada entre la hoja y el modal de devolucion), A2 (la orden cerrada por otra PC ya no borra lo escrito: aviso y modo solo lectura) y C3 (anular solo lo hace el administrador; agregar tecnico exige sesion activa). Pendientes por decidir: C1/C2 claves (Christopher las deja de momento), D revisada visual en app.
 
@@ -699,6 +705,64 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-03 (PC de casa de Christopher) - Reporte personalizado vuelve a su base
+- Christopher: la base es el diseño de tres columnas que le gustaba; de sus fotos de referencia solo se toman detalles, sin cambiar la base (no había que cambiar el calendario que se diseñó). Se deshizo el formulario de etiquetas a la izquierda.
+- `VistaPasos.tsx` de nuevo en tres columnas: casillas de estados con su número, atajos de periodo, "Otro mes" y el calendario a la vista, filtros opcionales y Descargar. De las fotos: botón "Limpiar" arriba a la derecha y la lista de tickets visible debajo con el título "Tickets del reporte (N)" (antes plegada). Los filtros se aplican en vivo, como antes.
+- Categoría y técnico tienen "todas" / "todos" como primera opción también en Tickets anulados.
+
+### 2026-11-03 (PC de casa de Christopher) - Categoría y técnico: "Todos" se puede volver a elegir
+- Christopher no veía la diferencia entre "Todos" y "(sin asignar)", y una vez elegido un técnico no se podía volver a "Todos" (solo con la x escondida).
+- `reportes/comun.ts`, `opciones()`: "Todos" (o "Todas") es la primera opción de la lista y quiere decir no filtrar; los tickets que todavía no tienen técnico o categoría van al final como "Sin técnico asignado" o "Sin categoría todavía". Lo mismo en las líneas del archivo ("Técnico: sin técnico asignado"). Tickets anulados usa los nuevos nombres.
+
+### 2026-11-03 (PC de casa de Christopher) - Reporte personalizado con el estilo de las referencias
+- Christopher mostró capturas de sistemas de reportes como referencia: formulario sobrio con la etiqueta a la izquierda, "Ver reporte" y "Limpiar", y debajo el resultado con los botones de descarga sobre la tabla.
+- `VistaPasos.tsx`: Estados (lista de varios, vacío es todos), Periodo (Este mes, Mes anterior, Este trimestre, Trimestre anterior, Todas las fechas, Otro mes o Entre dos fechas; los dos últimos abren su campo: un mes de la lista o el calendario), Categoría y Técnico. Los filtros se aplican al pulsar "Ver reporte"; "Limpiar" vuelve a este mes y todos los estados.
+- Debajo de una línea: cuántos tickets y qué lleva, "Descargar Excel" y "Descargar PDF", y la lista siempre visible.
+- `Reportes.tsx`: la lista de Reporte personalizado ya no es la corta (N.º, fecha, estado); es la misma de los anulados, con Solicitante, Requerimiento, Categoría (nueva), Técnico, Estado y "Ver detalle", que abre la orden con "Volver al reporte".
+
+### 2026-11-03 (PC de casa de Christopher) - Reporte personalizado: se probó con color y se volvió al diseño sobrio
+- **Resultado:** a Christopher no le gustó: los colores se ven "hechos por IA" y los títulos en pregunta no se ven profesionales. Se volvió al diseño anterior (casillas y tres columnas) con títulos simples "1. Estados", "2. Periodo", "3. Descargar", "Filtros opcionales" para categoría y técnico, y se dejó "Otro mes" (un mes de la lista; solo se marca el atajo, el mes o el calendario que se usó). Se quitaron `TONOS` y los estilos `.paso-reporte`, `.estado-reporte` y `.resumen-reporte`. Lo de abajo es lo que se probó.
+- Pedido de Christopher: la pantalla le gustaba pero no era intuitiva. `VistaPasos.tsx` rehecha con los mismos tres pasos:
+  - Cada paso con su número en un círculo azul, título y una línea de ayuda.
+  - 1 "¿Qué tickets?": cada estado es una tarjeta de su color con cuántos tickets hay; un clic la marca (con un visto) o la desmarca, y se pueden marcar varias. Arriba "Todos los estados".
+  - 2 "¿De qué fechas?": los atajos, "Otro mes" (elegir un mes de la lista) y el calendario; solo queda marcado el que se usó. Categoría y técnico pasan a "Más filtros", que se abre ahí mismo y dice cuántos filtros hay puestos.
+  - 3 "Descargar": el número de tickets en grande, lo que lleva en etiquetas de colores y primero "Descargar PDF para imprimir", luego "Descargar Excel". Si no hay tickets, lo dice.
+- Los colores de los estados (`TONOS`) pasan a `reportes/comun.ts`. Estilos `.paso-reporte`, `.estado-reporte` y `.resumen-reporte` en `main.css`.
+- Se quitó `VistaEstados.tsx` y las vistas mensual y trimestral de `Reportes.tsx`: ahora son el informe con cifras.
+
+### 2026-11-03 (PC de casa de Christopher) - El informe del mes y del trimestre se descarga en PDF
+- Christopher aprobó el informe ("si me gustó") y faltaba imprimirlo. Botón "Descargar PDF" arriba, junto al mes o trimestre; al guardar, "Abrir" lo abre en el lector de PDF para imprimir.
+- El PDF (A4 vertical, con el sello de la FAE y "Página N de M") lleva lo mismo que la pantalla: las seis cifras, Mes a mes (trimestre), Por categoría y Por técnico. La pantalla manda los textos ya calculados (`DatosInforme`); `main/ipc/reportes.ts` (`reportes:informe`, solo administrador) revisa la forma y el largo, y `main/reportes.ts` (`informePdf`) arma la hoja. Nombre propuesto: "Informe del mes noviembre de 2026.pdf".
+- Se quitó el aviso de "Vista previa".
+
+### 2026-11-03 (PC de casa de Christopher) - Se quitó WhatsApp
+- Decisión de Christopher: por ahora no se sabe si se usará, así que se borra todo rastro de la app. Se quitaron `shared/whatsapp.ts` y su prueba, `components/BotonWhatsApp.tsx`, `main/ipc/whatsapp.ts`, `abrirWhatsApp` del preload y el botón "Avisar por WhatsApp" de Atención técnica y de la orden en Consulta. No tocaba la base.
+- Si se necesita de nuevo, está en el historial de git (commit del 2026-10-30 de la oficina). Las entradas viejas de la bitácora se dejan como historia.
+- `npm test`: 42 de 42 (las 4 pruebas de WhatsApp se fueron con su archivo).
+
+### 2026-11-03 (PC de casa de Christopher) - Cada opción del menú con su propia función (vista previa del informe)
+- Pedido de Christopher: si una opción hace lo mismo que otra, se absorbe. Plan aprobado: "Incidencias del mes" y "Equipos por devolver" pasan a Atención técnica; "Esperando pieza" se llama "Archivados y no solucionados"; "Tickets anulados" pasa a Reporte personalizado; Reporte del mes y del trimestre pasan a ser un informe con cifras.
+- Hecho primero, como vista previa: `reportes/InformePeriodo.tsx`, menú Reportes, "Informe del mes" (`/informe-del-mes`) e "Informe del trimestre" (`/informe-del-trimestre`). Cifras de los tickets registrados en el periodo: llegaron, solucionados, siguen abiertos, no solucionados, anulados y tiempo promedio para solucionar; tablas por categoría y por técnico; el trimestre, además, mes a mes. Falta "Descargar PDF" hasta que Christopher lo apruebe.
+- `TicketConsulta.solucionadoEn`: cuándo pasó a SOLUCIONADO, sacado de `ticket_historial` (el último, si se reabrió). Sin migración.
+- Pendiente después de la aprobación: los puntos de absorber opciones y quitar `VistaEstados.tsx` y las vistas mensual y trimestral de `Reportes.tsx`.
+
+### 2026-11-03 (PC de casa de Christopher) - Reportes en su propio menú
+- Pedido de Christopher: "Consulta de incidencias" queda solo para consultas (Equipos por devolver, Incidencias del mes, Esperando pieza y Tickets anulados).
+- Sección nueva del menú "Reportes" (solo administrador): Reporte personalizado (`/reportes`), Reporte del mes (`/reporte-del-mes`) y Reporte del trimestre (`/reporte-del-trimestre`). Reemplaza las pestañas Personalizado, Por mes y Por trimestre; se quitó `ReportesConVistas.tsx`.
+- Reporte personalizado: si las fechas se eligen en el calendario, los atajos (Este mes, Mes anterior...) se desmarcan y el botón del calendario queda en azul, para que se vea que se está usando el calendario. Al pulsar un atajo vuelve a marcarse ese atajo.
+
+### 2026-11-03 (PC de casa de Christopher) - Calendario de los reportes más pequeño
+- Pedido de Christopher: el calendario de "Reportes personalizados" bajaba hasta el borde de la pantalla.
+- `RangoFechas.tsx`: mes anterior, mes, año y mes siguiente en una sola fila (antes eran dos), y solo las semanas que tiene el mes (antes siempre 6). `main.css`: días de 32 px (antes 40), cajas Desde y Hasta más bajas y menos espacio entre partes. Se quitó `.cal-controles`, que ya no se usa.
+
+### 2026-11-03 (PC de casa de Christopher) - El código del instalado queda protegido
+- Pedido de Christopher: que no se pueda abrir el panel del código (Ctrl+Shift+I) y que, si alguien llega al código, vea lo mínimo.
+- Ctrl+Shift+I, J, C, F12 y Ctrl+U ya estaban bloqueados en el instalado (`bloqueos.ts`, `devTools: false`). En `npm run dev` siguen abiertos a propósito; para probar el bloqueo: `$env:HELPDESK_BLOQUEO = '1'; npm run dev`.
+- `electron.vite.config.ts`: main, preload y la pantalla van comprimidos y sin mapas de código; los `console.log` se quitan al comprimir.
+- `electron-builder.yml`, `electronFuses`: el programa ya no se puede usar como Node (`ELECTRON_RUN_AS_NODE`), no acepta `--inspect` ni `NODE_OPTIONS`, solo carga su `app.asar` y revisa que nadie lo haya cambiado (integridad del asar).
+- Probado con `npm run build:unpack`: el instalado abre normal, con `--inspect` no abre el puerto de depuración y como Node no ejecuta nada. Dentro del asar solo está `out/` comprimido.
+- Límite: ninguna app de escritorio puede esconder del todo su código. Lo que de verdad protege son las reglas en la base (disparadores y el usuario `helpdesk_app` con permisos justos) y que la clave de PostgreSQL esté en `config.json`, fuera del código.
+
 ### 2026-11-02 (PC de casa de Christopher) - Atención técnica explica cada pestaña
 - Debajo de las pestañas, una línea con qué hay en esa pestaña y qué plazo corre (Todos, Pendientes, En proceso, En espera, Equipos por devolver), con los días que da la base. Estilo `.ayuda-pestana` en `main.css`.
 - Pedido de Christopher: que se lean como una guía y sigan lo que ve el técnico. Cada una dice primero "Atender" (el botón de la lista) y después el botón de adentro: Tomar, Solucionar, Llegó el repuesto o Equipo devuelto. Mismo largo que antes.
@@ -767,7 +831,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - **Menú Ingreso de tickets, "Hojas por firmar"** (`pages/admin/HojasPorFirmar.tsx`): los tickets cerrados sin hoja firmada, del más viejo al más nuevo, con "Adjuntar hoja".
 - Casa: respaldo `HelpDesk-antes-de-migracion-027_2026-11-02_1659.dump`; aplicadas la 027 y `usuario_app.sql`. Base: 001 a 027.
 - Verificación: `npm run typecheck` y `npm run lint` sin errores, `npm test` 35 de 35, `npm run test:db` 89 de 89. Revisión visual pendiente.
-- **Falta (depende del NOC o del ingeniero):** la cuenta de correo del HelpDesk y los datos del servidor SMTP; el Excel de correos de Carbonio; saber si la FAE usa Quipux; quién más firma la hoja (técnico, jefe de TIC). Y decidir si se quita el botón de WhatsApp.
+- **Falta (depende del NOC o del ingeniero):** la cuenta de correo del HelpDesk y los datos del servidor SMTP; el Excel de correos de Carbonio; saber si la FAE usa Quipux; quién más firma la hoja (técnico, jefe de TIC). Y decidir si se quita el botón de WhatsApp (se quitó el 2026-11-03).
 - **Nombres de archivo** (`shared/nombres.ts`, con prueba): la hoja de trabajo se guarda como "Hoja de trabajo 013-2026 - GRADO NOMBRES" y la firmada como "... - FIRMADA", sin importar el nombre del archivo que devuelva el usuario; así no se confunde con otra. Lo usan el PDF de una sola orden (Consulta) y la hoja firmada guardada en el ticket (y su copia al abrirla).
 - **Prueba real (2026-11-02):** ticket 013 de prueba ("[PRUEBA HOJA]") registrado y solucionado con correo: quedaron los avisos REGISTRADO y SOLUCIONADO "Por enviar". Se envió el correo de "ticket solucionado" con la hoja de trabajo en PDF adjunta desde un Gmail de Christopher (contraseña de aplicación, script de prueba fuera del repositorio) y llegó a la bandeja principal. El "usuario" respondió con la hoja firmada; se descargó y se adjuntó en Hojas por firmar: quedó "Firmada · 1 firma", el PDF llegó intacto (10 690 bytes, igual al enviado), el historial del ticket lo anota y el 013 salió de Hojas por firmar. Hoja firmada de prueba con un certificado propio (firma PAdES, igual que FirmaEC) para probar "Adjuntar hoja firmada"; los PDF de prueba quedaron en el Escritorio, carpeta "Prueba hoja firmada". Falta quitar el correo de prueba de la persona del ticket 013.
 - **En la oficina y en la laptop de Rosa:** aplicar la 026 (si falta), la 027 y después `usuario_app.sql`.

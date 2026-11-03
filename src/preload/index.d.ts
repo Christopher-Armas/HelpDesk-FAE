@@ -7,6 +7,7 @@ import type {
   CorreoPreparado,
   Categoria,
   DatosEquipo,
+  DatosInforme,
   DatosPersona,
   DatosReactivar,
   DatosRetomar,
@@ -43,7 +44,6 @@ declare global {
       recuperarClave: (usuario: string, codigo: string, nueva: string) => Promise<string>
       buscarPersona: (cedula: string) => Promise<Persona | null>
       buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
-      abrirWhatsApp: (telefono: string, texto: string) => Promise<void>
       listarGrados: () => Promise<ItemEscalafon[]>
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
@@ -105,6 +105,7 @@ declare global {
       ticketsReporte: (desde: string, hasta: string) => Promise<TicketConsulta[]>
       reporteExcel: (datos: DatosReporte) => Promise<string | null>
       reportePdf: (datos: DatosReporte) => Promise<string | null>
+      informePdf: (datos: DatosInforme) => Promise<string | null>
       ordenesPdf: (ids: number[]) => Promise<string | null>
       logosOrden: () => Promise<LogosOrden>
       abrirArchivo: (ruta: string) => Promise<string>

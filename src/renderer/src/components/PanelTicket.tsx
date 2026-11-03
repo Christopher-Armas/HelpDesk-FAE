@@ -30,7 +30,6 @@ import {
 } from '../utils/formato'
 import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../shared/etapas'
 import SelectorTecnico from './SelectorTecnico'
-import BotonWhatsApp from './BotonWhatsApp'
 import CampoPersonaEquipo, { type PersonaEquipo } from './CampoPersonaEquipo'
 import { useSesion } from '../utils/sesion'
 
@@ -312,12 +311,9 @@ function PanelTicket({
       <Card
         title={`Orden de trabajo N.º ${n} - Año ${dayjs(ticket.creadoEn).year()}`}
         extra={
-          <Space>
-            {!soloLectura && <BotonWhatsApp ticket={ticket} />}
-            <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
-              Volver a la lista
-            </Button>
-          </Space>
+          <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
+            Volver a la lista
+          </Button>
         }
         style={{ maxWidth: 760, margin: '0 auto' }}
       >

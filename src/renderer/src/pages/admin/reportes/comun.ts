@@ -2,9 +2,9 @@ import type { ColumnsType } from 'antd/es/table'
 import type { Dayjs } from 'dayjs'
 import { ESTADOS, type TicketConsulta } from '../../../../../shared/tipos'
 
-// Lo que Reportes.tsx le pasa a sus dos vistas (2026-11-02, elegidas por Christopher entre varios
-// prototipos): VistaEstados para los reportes por mes y por trimestre, VistaPasos para
-// Reportes personalizados. Las dos dicen en palabras lo que lleva el archivo antes de exportarlo.
+// Lo que Reportes.tsx le pasa a sus vistas: VistaPasos (Reporte personalizado) y VistaAnulados.
+// Dicen en palabras lo que lleva el archivo antes de exportarlo. Los reportes por mes y por
+// trimestre (VistaEstados) se reemplazaron por el informe con cifras el 2026-11-03.
 export interface PropsVista {
   titulo: string
   fechas: [Dayjs, Dayjs]
@@ -26,11 +26,25 @@ export const ESTADOS_LISTA = Object.entries(ESTADOS).map(([clave, id]) => ({
   nombre: clave.replace('_', ' ')
 }))
 
-// Opciones de un filtro con los valores que tienen los tickets del rango, en orden alfabético
-export function opciones(valores: (string | null)[]): { value: string; label: string }[] {
-  return [...new Set(valores.map((v) => v ?? SIN))]
-    .sort((a, b) => a.localeCompare(b))
-    .map((v) => ({ value: v, label: v }))
+// Opción "Todos" de un filtro: es no filtrar (2026-11-03, se podía confundir con "sin asignar")
+export const TODOS = '(todos)'
+
+// Opciones de un filtro con los valores que tienen los tickets del rango, en orden alfabético.
+// "todos" (si se pasa) va primero; los tickets que todavía no lo tienen van al final con "sin",
+// por ejemplo "Sin técnico asignado" (pedido de Christopher, 2026-11-03).
+export function opciones(
+  valores: (string | null)[],
+  sin: string,
+  todos?: string
+): { value: string; label: string }[] {
+  const nombres = [...new Set(valores.filter((v): v is string => v !== null))].sort((a, b) =>
+    a.localeCompare(b)
+  )
+  return [
+    ...(todos ? [{ value: TODOS, label: todos }] : []),
+    ...nombres.map((v) => ({ value: v, label: v })),
+    ...(valores.includes(null) ? [{ value: SIN, label: sin }] : [])
+  ]
 }
 
 // Estados vacío = todos
@@ -57,7 +71,11 @@ export function queLleva(f: Filtro): string {
       : ESTADOS_LISTA.filter((e) => f.estados.includes(e.id))
           .map((e) => e.nombre)
           .join(', ')
-  return [estados, f.categoria && `categoría ${f.categoria}`, f.tecnico && `técnico ${f.tecnico}`]
+  return [
+    estados,
+    f.categoria && (f.categoria === SIN ? 'sin categoría' : `categoría ${f.categoria}`),
+    f.tecnico && (f.tecnico === SIN ? 'sin técnico asignado' : `técnico ${f.tecnico}`)
+  ]
     .filter(Boolean)
     .join(' · ')
 }
@@ -69,8 +87,8 @@ export function lineaArchivo(p: PropsVista, f: Filtro): string {
     p.titulo,
     `Del ${desde.format('DD/MM/YYYY')} al ${hasta.format('DD/MM/YYYY')}`,
     `Estados: ${queLleva({ estados: f.estados })}`,
-    f.categoria && `Categoría: ${f.categoria}`,
-    f.tecnico && `Técnico: ${f.tecnico}`
+    f.categoria && `Categoría: ${f.categoria === SIN ? 'sin categoría' : f.categoria}`,
+    f.tecnico && `Técnico: ${f.tecnico === SIN ? 'sin técnico asignado' : f.tecnico}`
   ]
     .filter(Boolean)
     .join(' · ')

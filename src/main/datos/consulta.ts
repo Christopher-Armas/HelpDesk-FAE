@@ -14,7 +14,9 @@ const SELECCION = `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.
          c.nombre AS categoria, t.falla_encontrada, t.solucion, t.motivo_anulacion,
          t.equipo_marca_modelo, t.equipo_entregado_por, t.equipo_devuelto_en,
          t.motivo_devolucion, t.equipo_retirado_por, t.equipo_codigo,
-         t.equipo_entregado_cedula, t.equipo_retirado_cedula
+         t.equipo_entregado_cedula, t.equipo_retirado_cedula,
+         (SELECT max(h.fecha) FROM ticket_historial h
+           WHERE h.ticket_id = t.id AND h.estado_nuevo = 5) AS solucionado_en
   FROM tickets t
   JOIN estados e ON e.id = t.estado_id
   JOIN personal p ON p.cedula = t.cedula
@@ -51,7 +53,8 @@ function aTicket(f: QueryResultRow): TicketConsulta {
     equipoRetiradoPor: f.equipo_retirado_por,
     equipoCodigo: f.equipo_codigo,
     equipoEntregadoCedula: f.equipo_entregado_cedula,
-    equipoRetiradoCedula: f.equipo_retirado_cedula
+    equipoRetiradoCedula: f.equipo_retirado_cedula,
+    solucionadoEn: iso(f.solucionado_en)
   }
 }
 

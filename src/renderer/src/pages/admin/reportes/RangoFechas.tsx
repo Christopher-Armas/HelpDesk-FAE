@@ -7,6 +7,8 @@ interface Props {
   value: [Dayjs, Dayjs]
   onChange: (fechas: [Dayjs, Dayjs]) => void
   style?: React.CSSProperties
+  // Marcado en azul cuando las fechas salen del calendario y no de un atajo
+  activo?: boolean
 }
 
 const MESES = [
@@ -33,7 +35,7 @@ const PRIMER_AÑO = 2025
 // dos clics en el mismo). A la izquierda, atajos (Hoy, Ayer, Esta semana...).
 // Colores: el rango en azul y el día de hoy en tomate (con marco tomate si es el desde o el hasta).
 // Los días futuros no se eligen: no hay tickets del futuro. Estilos .cal-* en main.css.
-function RangoFechas({ value, onChange, style }: Props): React.JSX.Element {
+function RangoFechas({ value, onChange, style, activo = false }: Props): React.JSX.Element {
   const hoy = dayjs()
   const [abierto, setAbierto] = useState(false)
   // Mes que se ve en el calendario
@@ -72,7 +74,9 @@ function RangoFechas({ value, onChange, style }: Props): React.JSX.Element {
     : value
 
   const primero = mes.startOf('month').startOf('week')
-  const dias = Array.from({ length: 42 }, (_, i) => primero.add(i, 'day'))
+  // Solo las semanas que tiene el mes (4 a 6), para que el calendario no baje de más
+  const semanas = Math.ceil((mes.startOf('month').diff(primero, 'day') + mes.daysInMonth()) / 7)
+  const dias = Array.from({ length: semanas * 7 }, (_, i) => primero.add(i, 'day'))
   const años = Array.from({ length: hoy.year() - PRIMER_AÑO + 1 }, (_, i) => PRIMER_AÑO + i)
 
   const calendario = (
@@ -102,29 +106,33 @@ function RangoFechas({ value, onChange, style }: Props): React.JSX.Element {
             </b>
           </div>
         </div>
-        {/* Arriba el mes y el año; debajo, los botones para pasar de mes */}
+        {/* En una sola fila: mes anterior, el mes y el año, mes siguiente */}
         <div className="cal-cabecera">
+          <Button
+            size="small"
+            title="Mes anterior"
+            onClick={() => setMes(mes.subtract(1, 'month'))}
+          >
+            ‹
+          </Button>
           <span className="cal-mes">{MESES[mes.month()]}</span>
           <Select
+            size="small"
             value={mes.year()}
             onChange={(año) => {
               const nuevo = mes.year(año)
               setMes(nuevo.isAfter(hoy, 'month') ? hoy.startOf('month') : nuevo)
             }}
             options={años.map((a) => ({ value: a, label: a }))}
-            style={{ width: 90 }}
+            style={{ width: 80 }}
           />
-        </div>
-        <div className="cal-controles">
-          <Button size="small" onClick={() => setMes(mes.subtract(1, 'month'))}>
-            ‹ Mes anterior
-          </Button>
           <Button
             size="small"
+            title="Mes siguiente"
             disabled={!mes.isBefore(hoy, 'month')}
             onClick={() => setMes(mes.add(1, 'month'))}
           >
-            Mes siguiente ›
+            ›
           </Button>
         </div>
         <div className="cal-dias">
@@ -202,7 +210,7 @@ function RangoFechas({ value, onChange, style }: Props): React.JSX.Element {
         if (abrir) setMes(value[1].startOf('month'))
       }}
     >
-      <Button icon={<CalendarOutlined />} style={style}>
+      <Button type={activo ? 'primary' : 'default'} icon={<CalendarOutlined />} style={style}>
         Del {value[0].format('DD/MM/YYYY')} al {value[1].format('DD/MM/YYYY')}
       </Button>
     </Popover>
