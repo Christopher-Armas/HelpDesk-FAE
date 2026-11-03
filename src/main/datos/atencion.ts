@@ -7,6 +7,8 @@ import {
   type DatosDevolucion,
   type DatosSolucion,
   type EventoHistorial,
+  type DatosRetomar,
+  type Plazos,
   type Tecnico,
   type TicketAtencion
 } from '../../shared/tipos'
@@ -21,7 +23,8 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
             g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
             t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
             t.en_espera_desde, t.equipo_recibido_en, t.archivado_en, t.equipo_entregado_por,
-            t.equipo_marca_modelo, t.equipo_codigo, t.equipo_entregado_cedula
+            t.equipo_marca_modelo, t.equipo_codigo, t.equipo_entregado_cedula,
+            t.equipo_devuelto_en
      FROM tickets t
      JOIN estados e ON e.id = t.estado_id
      JOIN personal p ON p.cedula = t.cedula
@@ -51,10 +54,30 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
     equipoEntregadoPor: f.equipo_entregado_por,
     equipoModelo: f.equipo_marca_modelo,
     equipoCodigo: f.equipo_codigo,
-    equipoEntregadoCedula: f.equipo_entregado_cedula
+    equipoEntregadoCedula: f.equipo_entregado_cedula,
+    equipoDevueltoEn: iso(f.equipo_devuelto_en)
   }))
-  const { rows: config } = await pool.query<{ dias: number }>('SELECT dias_espera() AS dias')
-  return { tickets, diasEspera: config[0].dias }
+  return { tickets, ...(await leerPlazos()) }
+}
+
+// Los plazos de la base: 7 días del equipo en TICs, 30 días en espera, 3 meses archivado y 7 días
+// para atender sin equipo (029)
+export async function leerPlazos(): Promise<Plazos> {
+  const { rows } = await pool.query<{
+    espera: number
+    repuesto: number
+    archivado: number
+    atencion: number
+  }>(
+    `SELECT dias_espera() AS espera, dias_repuesto() AS repuesto,
+            meses_archivado() AS archivado, dias_atencion() AS atencion`
+  )
+  return {
+    diasEspera: rows[0].espera,
+    diasRepuesto: rows[0].repuesto,
+    mesesArchivado: rows[0].archivado,
+    diasAtencion: rows[0].atencion
+  }
 }
 
 // Historial de varios tickets en una sola consulta (Reportes, para las órdenes de trabajo)
@@ -112,16 +135,21 @@ export async function listarTecnicos(): Promise<Tecnico[]> {
 // ---------- Avisos de la campana ----------
 
 // Por ahora la campana avisa solo una cosa: los equipos que hay que devolver (archivados con el
-// equipo en TICs porque se cumplió el plazo). El aviso se quita solo al marcar "Equipo devuelto".
-// Del más nuevo al más antiguo.
+// equipo en TICs porque se cumplió el plazo y, desde la 029, EN ESPERA con los 7 días cumplidos).
+// El aviso se quita solo al marcar "Equipo devuelto". Del más nuevo al más antiguo.
 export async function listarAvisos(): Promise<AvisoCampana[]> {
   const { rows } = await pool.query(
-    `SELECT t.id, g.nombre || ' ' || p.nombres AS solicitante, t.descripcion, t.archivado_en
+    `SELECT t.id, g.nombre || ' ' || p.nombres AS solicitante, t.descripcion,
+            coalesce(t.archivado_en, t.equipo_recibido_en + make_interval(days => dias_espera()))
+              AS archivado_en
      FROM tickets t
      JOIN personal p ON p.cedula = t.cedula
      JOIN grados g ON g.id = p.grado_id
-     WHERE t.estado_id = 4 AND t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL
-     ORDER BY t.archivado_en DESC, t.id DESC`
+     WHERE t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL
+       AND (t.estado_id = 4
+            OR (t.estado_id = 3
+                AND t.equipo_recibido_en + make_interval(days => dias_espera()) <= now()))
+     ORDER BY 4 DESC, t.id DESC`
   )
   return rows.map((f) => ({
     ticketId: f.id,
@@ -215,9 +243,20 @@ export function ponerEnEspera(pc: string, id: number, motivo: string): Promise<v
   return cambiar(pc, id, [ESTADOS.EN_PROCESO], 'estado_id = 3, motivo_espera = $3', [motivo])
 }
 
-// De EN ESPERA a EN PROCESO (llegó el repuesto antes del plazo)
-export function retomar(pc: string, id: number): Promise<void> {
-  return cambiar(pc, id, [ESTADOS.EN_ESPERA], 'estado_id = 2')
+// De EN ESPERA a EN PROCESO (llegó el repuesto antes del plazo). Si el equipo se devolvió mientras
+// esperaba (029), la persona lo trae de nuevo: se usan los datos nuevos aunque vengan vacíos, para
+// que la base los exija (como en Modificación).
+export function retomar(pc: string, id: number, equipo: DatosRetomar | null): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.EN_ESPERA],
+    `estado_id = 2,
+     equipo_entregado_por = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $3 ELSE equipo_entregado_por END,
+     equipo_marca_modelo = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $4 ELSE equipo_marca_modelo END,
+     equipo_entregado_cedula = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $5 ELSE equipo_entregado_cedula END`,
+    [equipo?.entregadoPor ?? null, equipo?.modelo ?? null, equipo?.entregadoCedula ?? null]
+  )
 }
 
 // De ARCHIVADO a EN PROCESO (llegó el repuesto después del plazo; mismo número). En Atención el equipo
@@ -235,12 +274,13 @@ export function reabrir(pc: string, id: number, tecnicoId: number | null): Promi
 }
 
 // Equipo devuelto a la persona, con el motivo (migración 008) y quién se lo lleva con su cédula
-// (025): quita el aviso; sigue ARCHIVADO
+// (025): quita el aviso y el ticket sigue en su estado. ARCHIVADO, o EN ESPERA desde la 029 (a los
+// 7 días el equipo se devuelve aunque el repuesto todavía no llegue)
 export function equipoDevuelto(pc: string, id: number, datos: DatosDevolucion): Promise<void> {
   return cambiar(
     pc,
     id,
-    [ESTADOS.ARCHIVADO],
+    [ESTADOS.ARCHIVADO, ESTADOS.EN_ESPERA],
     `equipo_devuelto_en = now(), motivo_devolucion = $3, equipo_retirado_por = $4,
      equipo_retirado_cedula = $5`,
     [datos.motivo, datos.retiradoPor, datos.retiradoCedula]

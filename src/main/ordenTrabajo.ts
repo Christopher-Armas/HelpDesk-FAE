@@ -24,7 +24,7 @@ function hoja({ ticket: t, eventos }: Orden): string {
   // Inicio: cuando el técnico lo tomó por primera vez; culminación: cuando se cerró
   const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
   const culminacion = eventos.find(
-    (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO'
+    (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO' || e.estado === 'NO SOLUCIONADO'
   )?.fecha
   const conFecha = (iso: string | undefined): string => (iso ? fechaHora(new Date(iso)) : '')
   // Observaciones: lo que explica por qué el ticket no se solucionó, si lo hay
@@ -38,22 +38,21 @@ function hoja({ ticket: t, eventos }: Orden): string {
   const e = (texto: string | null | undefined): string => escapar(texto ?? '')
 
   return `<section class="hoja">
-    <table class="encabezado"><tr>
-      <td class="logo"><div class="escudo"></div></td>
-      <td class="textos">
-        <p>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</p>
-        <p>DEPARTAMENTO TIC - SOPORTE DIRACE</p>
-        <p>ORDEN DE TRABAJO Nº <u>&nbsp;${String(t.id).padStart(3, '0')}&nbsp;</u> &nbsp;&nbsp; AÑO ${creado.getFullYear()}</p>
-      </td>
-      <td class="logo"><div class="sello"></div></td>
-    </tr></table>
+    <div class="encabezado">
+      <div class="logo-institucional"></div>
+      <p>FUERZA AÉREA ECUATORIANA</p>
+      <p>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</p>
+      <p>DEPARTAMENTO TIC - SOPORTE DIRACE</p>
+      <p>HOJA DE TRABAJO - TICKET N.º ${String(t.id).padStart(3, '0')} / ${creado.getFullYear()}</p>
+      <p class="estado">ESTADO: ${e(t.estado)}</p>
+    </div>
 
     <table>
       <colgroup><col style="width:18%"><col style="width:17%"><col style="width:9%">
         <col style="width:16%"><col style="width:40%"></colgroup>
       <tr><td colspan="5" class="titulo">IDENTIFICACIÓN USUARIO SOLICITANTE</td></tr>
       <tr><td class="etiqueta">DIRECCIÓN/DPTO./FONO</td>
-        <td colspan="4">${e(t.reparto)} / ${e(t.telefono)}</td></tr>
+        <td colspan="4">${e(t.reparto)} / ${e(t.telefono)} - C.I. ${e(t.cedula)}</td></tr>
       <tr><td class="etiqueta">USUARIO:</td><td colspan="4">${e(t.solicitante)}</td></tr>
       <tr><td class="etiqueta">FECHA:</td><td>${soloFecha}</td>
         <td class="etiqueta">HORA:</td><td>${hora}</td>
@@ -61,6 +60,12 @@ function hoja({ ticket: t, eventos }: Orden): string {
       <tr><td colspan="4"><div class="titulo">REQUERIMIENTO / REPORTE DE FALLA:</div>
           <div class="lineas">${e(t.descripcion)}</div></td>
         <td class="cuadro-firma"><div class="firma"></div><div class="pie">NOMBRE Y FIRMA</div></td></tr>
+    </table>
+
+    <table>
+      <tr><td colspan="2" class="titulo">DETALLES DEL EQUIPO</td></tr>
+      <tr><td><b>CÓDIGO:</b> ${e(t.equipoCodigo) || 'No registrado'}</td><td><b>MARCA / MODELO:</b> ${e(t.equipoModelo) || 'No registrado'}</td></tr>
+      <tr><td><b>ENTREGADO POR:</b> ${e(t.equipoEntregadoPor) || 'No registrado'}</td><td><b>RETIRADO POR:</b> ${e(t.equipoRetiradoPor) || 'No registrado'}</td></tr>
     </table>
 
     <table>
@@ -95,20 +100,19 @@ function hoja({ ticket: t, eventos }: Orden): string {
 export function htmlOrdenes(ordenes: Orden[], escudo: string, sello: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: Arial, sans-serif; font-size: 11px; color: #000; margin: 0; }
-    .hoja { break-after: page; }
+    .hoja { break-after: page; position: relative; isolation: isolate; }
+    .hoja::before { content: ""; position: absolute; inset: 100px 0 50px; background: center / contain no-repeat; opacity: .07; z-index: -1; pointer-events: none; }
     .hoja:last-child { break-after: auto; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
     td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
     .titulo { text-align: center; font-weight: bold; }
     .etiqueta { font-weight: bold; white-space: nowrap; }
-    .encabezado { border: 2px solid #000; }
-    .encabezado td { border: none; text-align: center; vertical-align: middle; padding: 6px; }
-    .encabezado td.logo { width: 17%; }
-    .escudo, .sello { width: 78px; height: 78px; margin: 0 auto;
-      background: center / contain no-repeat; }
-    ${escudo ? `.escudo { background-image: url("${escudo}"); }` : ''}
-    ${sello ? `.sello { background-image: url("${sello}"); }` : ''}
-    .encabezado p { margin: 4px 0; font-weight: bold; font-size: 12px; }
+    .encabezado { text-align: center; margin-bottom: 12px; }
+    .encabezado p { margin: 3px 0; font-weight: bold; font-size: 11px; }
+    .encabezado .estado { font-size: 9px; font-weight: normal; }
+    .logo-institucional { width: 165px; height: 64px; margin: 0 auto 5px; background: center / contain no-repeat; }
+    ${escudo ? `.logo-institucional { background-image: url("${escudo}"); }` : ''}
+    ${sello ? `.hoja::before { background-image: url("${sello}"); }` : ''}
     .lineas { white-space: pre-wrap; line-height: 22px; min-height: 66px;
       background-image: repeating-linear-gradient(transparent 0 21px, #999 21px 22px); }
     .firma { height: 80px; }

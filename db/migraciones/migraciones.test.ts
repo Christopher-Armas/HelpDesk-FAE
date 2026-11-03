@@ -124,7 +124,10 @@ describe('migraciones', () => {
       '023_ingresos_y_conservacion',
       '024_catalogo_directorias',
       '025_cedula_quien_deja_y_retira',
-      '026_quitar_dirlog'
+      '026_quitar_dirlog',
+      '027_correo_y_hojas_firmadas',
+      '028_hoja_escaneada_y_correo_del_tecnico',
+      '029_plazo_por_estado'
     ])
   })
 
@@ -260,17 +263,14 @@ describe('migraciones', () => {
     )
   })
 
-  it('espera → archivado al vencer el plazo → equipo devuelto → reabrir', async () => {
+  // Desde la 029, EN ESPERA ya no se archiva por los 7 días del equipo (ver las pruebas de la 029)
+  it('en proceso, archivado al vencer el plazo, equipo devuelto y reabrir', async () => {
     const id = await nuevoTicket()
     await db.query(
       `UPDATE tickets SET equipo_tipo = 'Laptop', equipo_recibido_en = now() WHERE id = $1`,
       [id]
     )
     await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
-    await db.query(
-      `UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta disco duro' WHERE id = $1`,
-      [id]
-    )
 
     // Antes del plazo no se puede archivar
     await debeFallar(
@@ -1752,6 +1752,325 @@ describe('migraciones', () => {
          WHERE d.nombre = 'DIRACE' AND s.nombre = 'COMPRAS'`
       )
       expect(subsecciones).toEqual(['CONTRACT', 'PLANIF', 'PRECONTRAC', 'SEGUIM'])
+    })
+  })
+
+  describe('027: correo, hoja firmada y avisos por correo', () => {
+    // PDF de prueba: empieza con %PDF- y tiene más de 100 bytes
+    const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(200, 32)])
+    const solucionar = async (id: number): Promise<void> => {
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'X', solucion = 'Y'
+         WHERE id = $1`,
+        [id]
+      )
+    }
+
+    it('guarda el correo en minúsculas, anota el cambio y rechaza uno mal escrito', async () => {
+      const { cambio } = await uno<{ cambio: boolean }>(
+        `SELECT guardar_correo($1, ' Juan.Perez@FAE.mil.ec ', 'PC-1') AS cambio`,
+        [cedulaConTelefono]
+      )
+      expect(cambio).toBe(true)
+      const { correo } = await uno<{ correo: string }>(
+        'SELECT correo FROM personal WHERE cedula = $1',
+        [cedulaConTelefono]
+      )
+      expect(correo).toBe('juan.perez@fae.mil.ec')
+      const { n } = await uno<{ n: number }>(
+        `SELECT count(*)::int AS n FROM personal_historial WHERE cedula = $1 AND dato = 'correo'`,
+        [cedulaConTelefono]
+      )
+      expect(n).toBe(1)
+      await debeFallar(
+        `SELECT guardar_correo($1, 'juan perez', 'PC-1')`,
+        [cedulaConTelefono],
+        /correo_formato/
+      )
+    })
+
+    it('anota los avisos al registrar y al solucionar, con el correo de la persona', async () => {
+      await db.query(`SELECT guardar_correo($1, 'juan.perez@fae.mil.ec', 'PC-1')`, [
+        cedulaConTelefono
+      ])
+      const id = await nuevoTicket()
+      await solucionar(id)
+      const { rows } = await db.query(
+        `SELECT motivo, estado, para FROM notificaciones WHERE ticket_id = $1 ORDER BY id`,
+        [id]
+      )
+      expect(rows).toEqual([
+        { motivo: 'REGISTRADO', estado: 'PENDIENTE', para: 'juan.perez@fae.mil.ec' },
+        { motivo: 'SOLUCIONADO', estado: 'PENDIENTE', para: 'juan.perez@fae.mil.ec' }
+      ])
+    })
+
+    it('la hoja firmada solo va en un ticket cerrado, y debe ser PDF con firma', async () => {
+      const id = await nuevoTicket()
+      await debeFallar(
+        `SELECT adjuntar_hoja_firmada($1, 'hoja.pdf', $2, 1, 'TECNICO', 'PC-1')`,
+        [id, pdf],
+        /ya está solucionado/
+      )
+      await solucionar(id)
+      await debeFallar(
+        `SELECT adjuntar_hoja_firmada($1, 'hoja.pdf', $2, 0, 'TECNICO', 'PC-1')`,
+        [id, pdf],
+        /hoja_con_firma/
+      )
+      await debeFallar(
+        `SELECT adjuntar_hoja_firmada($1, 'hoja.txt', $2, 1, 'TECNICO', 'PC-1')`,
+        [id, Buffer.alloc(200, 65)],
+        /hoja_formato_real/
+      )
+      await db.query(`SELECT adjuntar_hoja_firmada($1, 'hoja.pdf', $2, 1, 'TECNICO', 'PC-1')`, [
+        id,
+        pdf
+      ])
+      await db.query(`SELECT adjuntar_hoja_firmada($1, 'hoja2.pdf', $2, 2, 'TECNICO', 'PC-1')`, [
+        id,
+        pdf
+      ])
+      const hoja = await uno<{ nombre: string; firmas: number }>(
+        'SELECT nombre, firmas FROM hojas_firmadas WHERE ticket_id = $1',
+        [id]
+      )
+      expect(hoja).toEqual({ nombre: 'hoja2.pdf', firmas: 2 })
+      const { notas } = await uno<{ notas: string[] }>(
+        `SELECT array_agg(nota ORDER BY id) AS notas FROM ticket_historial
+         WHERE ticket_id = $1 AND nota LIKE 'Hoja firmada%'`,
+        [id]
+      )
+      expect(notas).toEqual([
+        'Hoja firmada adjuntada (firma electrónica) por TECNICO',
+        'Hoja firmada reemplazada (firma electrónica) por TECNICO'
+      ])
+    })
+  })
+
+  describe('028: hoja escaneada y correo enviado por el técnico', () => {
+    const solucionado = async (): Promise<number> => {
+      const id = await nuevoTicket()
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'X', solucion = 'Y'
+         WHERE id = $1`,
+        [id]
+      )
+      return id
+    }
+    // JPG de prueba: empieza con FF D8 FF y tiene más de 100 bytes
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)])
+
+    it('acepta la hoja firmada a mano en JPG sin firma electrónica, pero no una electrónica así', async () => {
+      const id = await solucionado()
+      await debeFallar(
+        `SELECT adjuntar_hoja_firmada($1, 'hoja.jpg', $2, 0, 'TECNICO', 'PC-1', 'ELECTRONICA', 'jpg')`,
+        [id, jpg],
+        /hoja_con_firma|hoja_electronica_en_pdf/
+      )
+      await debeFallar(
+        `SELECT adjuntar_hoja_firmada($1, 'hoja.png', $2, 0, 'TECNICO', 'PC-1', 'MANUSCRITA', 'png')`,
+        [id, jpg],
+        /hoja_formato_real/
+      )
+      await db.query(
+        `SELECT adjuntar_hoja_firmada($1, 'hoja.jpg', $2, 0, 'TECNICO', 'PC-1', 'MANUSCRITA', 'jpg')`,
+        [id, jpg]
+      )
+      const hoja = await uno<{ tipo: string; formato: string }>(
+        'SELECT tipo, formato FROM hojas_firmadas WHERE ticket_id = $1',
+        [id]
+      )
+      expect(hoja).toEqual({ tipo: 'MANUSCRITA', formato: 'jpg' })
+    })
+
+    it('marca como enviado el aviso de solucionado, con quién lo envió', async () => {
+      const id = await solucionado()
+      await db.query(
+        `SELECT marcar_aviso_enviado($1, 'SOLUCIONADO', ' Ana.Ruiz@FAE.mil.ec ', 'TECNICO UNO')`,
+        [id]
+      )
+      const aviso = await uno<{ estado: string; para: string; enviado_por: string }>(
+        `SELECT estado, para, enviado_por FROM notificaciones
+         WHERE ticket_id = $1 AND motivo = 'SOLUCIONADO' ORDER BY id DESC LIMIT 1`,
+        [id]
+      )
+      expect(aviso).toEqual({
+        estado: 'ENVIADO',
+        para: 'ana.ruiz@fae.mil.ec',
+        enviado_por: 'TECNICO UNO'
+      })
+    })
+  })
+
+  describe('029: un plazo para cada estado y NO SOLUCIONADO', () => {
+    const plazos = async (dias: string, meses: string): Promise<void> => {
+      await db.query(`UPDATE configuracion SET valor = $1 WHERE clave = 'dias_repuesto'`, [dias])
+      await db.query(`UPDATE configuracion SET valor = $1 WHERE clave = 'meses_archivado'`, [meses])
+    }
+    // Ticket tomado y puesto EN ESPERA, con o sin el equipo en TICs
+    async function enEspera(conEquipo: boolean): Promise<number> {
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Router dañado', 'PC-1', $3,
+                                        $4, $5)`,
+        [
+          n,
+          cedulaConTelefono,
+          conEquipo,
+          conEquipo ? 'El solicitante' : null,
+          conEquipo ? 'TP-Link' : null
+        ]
+      )
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        n,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 3, motivo_espera = 'Falta el repuesto' WHERE id = $1`,
+        [n]
+      )
+      return n
+    }
+    const devolver = (id: number): Promise<unknown> =>
+      db.query(
+        `UPDATE tickets SET equipo_devuelto_en = now(), motivo_devolucion = 'Pasaron los 7 días',
+                            equipo_retirado_por = 'El solicitante'
+         WHERE id = $1`,
+        [id]
+      )
+
+    it('los plazos son 30 días en espera, 3 meses archivado y 7 días para atender', async () => {
+      const fila = await uno<{
+        dias: number
+        meses: number
+        atencion: number
+        espera: boolean
+        archivo: boolean
+      }>(
+        `SELECT dias_repuesto() AS dias, meses_archivado() AS meses, dias_atencion() AS atencion,
+                fin_espera_repuesto('2026-01-10') = '2026-02-09'::timestamptz AS espera,
+                fin_archivado('2026-01-31') = '2026-04-30'::timestamptz AS archivo`
+      )
+      expect(fila).toEqual({ dias: 30, meses: 3, atencion: 7, espera: true, archivo: true })
+    })
+
+    it('EN ESPERA no se archiva por los 7 días del equipo: se devuelve el equipo y sigue en espera', async () => {
+      const id = await enEspera(true)
+      await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
+      await uno('SELECT archivar_vencidos()')
+      await db.query(`UPDATE configuracion SET valor = '7' WHERE clave = 'dias_espera'`)
+      expect(await estado(id)).toBe(3)
+      await devolver(id)
+      expect(await estado(id)).toBe(3)
+      await debeFallar(
+        'UPDATE tickets SET estado_id = 4 WHERE id = $1',
+        [id],
+        /todavía no cumple 30 días en espera/
+      )
+    })
+
+    it('al llegar el repuesto con el equipo devuelto, la persona lo trae de nuevo', async () => {
+      const id = await enEspera(true)
+      await devolver(id)
+      // La app manda siempre quién trae el equipo y el modelo, aunque vengan vacíos
+      await debeFallar(
+        `UPDATE tickets SET estado_id = 2, equipo_entregado_por = NULL, equipo_marca_modelo = NULL
+         WHERE id = $1`,
+        [id],
+        /la persona debe traerlo de nuevo/
+      )
+      await db.query(
+        `UPDATE tickets SET estado_id = 2, equipo_entregado_por = 'el solicitante',
+                            equipo_marca_modelo = 'TP-Link'
+         WHERE id = $1`,
+        [id]
+      )
+      const fila = await uno<{ devuelto: boolean; recibido: boolean; nota: string }>(
+        `SELECT t.equipo_devuelto_en IS NULL AS devuelto, t.equipo_recibido_en = now() AS recibido,
+                h.nota
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+         WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+        [id]
+      )
+      expect(fila).toEqual({
+        devuelto: true,
+        recibido: true,
+        nota: 'Llegó el repuesto: EL SOLICITANTE trajo de nuevo el equipo, el plazo empieza de nuevo'
+      })
+    })
+
+    it('a los 30 días en espera se archiva, también sin equipo, con la fecha del vencimiento', async () => {
+      const id = await enEspera(false)
+      await plazos('0', '3')
+      await uno('SELECT archivar_vencidos()')
+      await plazos('30', '3')
+      const fila = await uno<{ estado: number; igual: boolean; nota: string }>(
+        `SELECT t.estado_id AS estado, t.archivado_en = t.en_espera_desde AS igual, h.nota
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id AND h.estado_nuevo = 4
+         WHERE t.id = $1`,
+        [id]
+      )
+      expect(fila).toEqual({
+        estado: 4,
+        igual: true,
+        nota: 'Archivado automáticamente: pasaron 0 días en espera sin el repuesto'
+      })
+    })
+
+    it('a los 3 meses archivado se cierra solo como NO SOLUCIONADO y ya no se reabre', async () => {
+      const id = await enEspera(false)
+      await plazos('0', '0')
+      await uno('SELECT archivar_vencidos()')
+      await plazos('30', '3')
+      const fila = await uno<{ estado: string; final: boolean; nota: string }>(
+        `SELECT e.nombre AS estado, e.final, h.nota
+         FROM tickets t JOIN estados e ON e.id = t.estado_id
+         JOIN ticket_historial h ON h.ticket_id = t.id AND h.estado_nuevo = 7
+         WHERE t.id = $1`,
+        [id]
+      )
+      expect(fila).toEqual({
+        estado: 'NO SOLUCIONADO',
+        final: true,
+        nota: 'Cerrado automáticamente como NO SOLUCIONADO: pasaron 0 meses archivado sin solución'
+      })
+      await debeFallar(
+        'UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1',
+        [id, tecnico],
+        /No se puede pasar de NO SOLUCIONADO a EN PROCESO/
+      )
+      await debeFallar(
+        `UPDATE tickets SET descripcion = 'Otra' WHERE id = $1`,
+        [id],
+        /ya está cerrado \(NO SOLUCIONADO\)/
+      )
+    })
+
+    it('antes de los 3 meses no se cierra, y con el equipo en TICs primero hay que devolverlo', async () => {
+      const id = await enEspera(true)
+      await plazos('0', '3')
+      await uno('SELECT archivar_vencidos()')
+      expect(await estado(id)).toBe(4)
+      await debeFallar('UPDATE tickets SET estado_id = 7 WHERE id = $1', [id], /devolver el equipo/)
+      await devolver(id)
+      await debeFallar(
+        'UPDATE tickets SET estado_id = 7 WHERE id = $1',
+        [id],
+        /Todavía no se cumplen los 3 meses archivado/
+      )
+      await plazos('0', '0')
+      await uno('SELECT archivar_vencidos()')
+      await plazos('30', '3')
+      expect(await estado(id)).toBe(7)
     })
   })
 

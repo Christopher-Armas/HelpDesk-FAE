@@ -1,6 +1,11 @@
-import { ticketPorNumero, ticketsDePersona } from '../datos/consulta'
+import {
+  equiposDevueltos,
+  ticketPorNumero,
+  ticketsDeEtapa,
+  ticketsDePersona
+} from '../datos/consulta'
 import { validarCedula } from '../../shared/cedula'
-import type { TicketConsulta } from '../../shared/tipos'
+import type { TicketConsulta, TicketsDeEtapa } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 
 export function registrarIpcConsulta(): void {
@@ -15,5 +20,14 @@ export function registrarIpcConsulta(): void {
     const n = Number(numero)
     if (!Number.isInteger(n) || n <= 0) throw new Error('Escriba un N.º de ticket válido.')
     return ticketPorNumero(n)
+  })
+  // Equipos ya devueltos (archivados con el equipo entregado), para "Equipos por devolver"
+  manejar('consulta:devueltos', (): Promise<TicketConsulta[]> => equiposDevueltos())
+  // Etapas de un archivado sin solución (029)
+  manejar('consulta:etapa', (_e, etapa: unknown): Promise<TicketsDeEtapa> => {
+    if (etapa !== 'espera' && etapa !== 'archivados' && etapa !== 'cerrados') {
+      throw new Error('Etapa no válida.')
+    }
+    return ticketsDeEtapa(etapa)
   })
 }

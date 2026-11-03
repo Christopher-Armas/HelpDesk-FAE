@@ -331,13 +331,13 @@ body
 body .ant-select-dropdown .ant-select-item-empty {
   color: #0b3a6e;
 }
-/* Barra de desplazamiento: azul y más delgada. Cuando la lista la tiene, las opciones terminan
+/* Barra de desplazamiento: gris y discreta. Cuando la lista la tiene, las opciones terminan
    antes para que la barra no quede encima de la opción elegida. */
 body .ant-select-dropdown {
-  --rc-virtual-list-scrollbar-bg: linear-gradient(180deg, #4096ff, #0b3a6e);
+  --rc-virtual-list-scrollbar-bg: #9ca3af;
 }
 body .ant-select-dropdown [class*='-scrollbar-vertical'] {
-  width: 6px !important;
+  width: 5px !important;
 }
 body .ant-select-dropdown:has([class*='-scrollbar-vertical']) .ant-select-item-option {
   margin-right: 10px;
@@ -431,18 +431,310 @@ body .ant-tabs .ant-tabs-ink-bar {
   background: linear-gradient(90deg, #0b3a6e, #1677ff);
 }
 
-/* Barras de desplazamiento de las pantallas: delgadas y azules, como la de las listas */
+/* Barras finas y neutras: el carril se integra con el fondo de cada zona. */
 body ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 body ::-webkit-scrollbar-track {
   background: transparent;
 }
 body ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #69b1ff, #1677ff);
-  border-radius: 4px;
+  background: #9ca3af;
+  border-radius: 999px;
 }
 body ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #4096ff, #0b3a6e);
+  background: #6b7280;
+}
+body ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Acciones fuera de la hoja: permanecen visibles al recorrer una orden larga. */
+.vista-orden-consulta {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.acciones-orden-consulta {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 16px;
+  background: #f5f5f5;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+
+/* Formato de hoja con cuadros y lineas, logo unico y marca de agua. */
+.hoja-trabajo-consulta .ant-card-body {
+  position: relative;
+  isolation: isolate;
+}
+.hoja-trabajo-consulta .fondo-hoja-trabajo {
+  position: absolute;
+  inset: 140px 24px 50px;
+  z-index: -1;
+  opacity: 0.07;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fondo-hoja-trabajo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.encabezado-hoja-trabajo {
+  text-align: center;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+.logo-hoja-trabajo {
+  width: 190px;
+  height: 76px;
+  margin: 0 auto 12px;
+}
+.hoja-trabajo-consulta .ant-descriptions-view {
+  border-color: #505050;
+  border-radius: 0;
+}
+.hoja-trabajo-consulta .ant-descriptions-bordered .ant-descriptions-row {
+  border-color: #505050;
+}
+.hoja-trabajo-consulta .ant-descriptions-item-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+.hoja-trabajo-consulta .ant-descriptions-item-label {
+  background: transparent !important;
+}
+
+/* Calendarios: la casilla del día de hoy va rellena de color tomate, con el número en blanco, sin
+   marco (pedido de Christopher, 2026-11-02). Es solo un indicador: el azul marca el rango elegido
+   (desde y hasta) y manda sobre el tomate cuando hoy es uno de los extremos; ahí hoy queda con un
+   marco tomate. */
+.ant-picker-cell-in-view.ant-picker-cell-today:not(.ant-picker-cell-selected):not(
+    .ant-picker-cell-range-start
+  ):not(.ant-picker-cell-range-end)
+  .ant-picker-cell-inner {
+  background: #ff6347;
+  color: #fff;
+  font-weight: 700;
+  border-radius: 6px;
+}
+/* Si hoy es el desde o el hasta: azul del rango, con un marco tomate para seguir viendo que es hoy */
+.ant-picker-cell-in-view.ant-picker-cell-today.ant-picker-cell-selected .ant-picker-cell-inner,
+.ant-picker-cell-in-view.ant-picker-cell-today.ant-picker-cell-range-start .ant-picker-cell-inner,
+.ant-picker-cell-in-view.ant-picker-cell-today.ant-picker-cell-range-end .ant-picker-cell-inner {
+  box-shadow: 0 0 0 2px #ff6347;
+  border-radius: 6px;
+}
+.ant-picker-cell-in-view.ant-picker-cell-today .ant-picker-cell-inner::before {
+  border: none !important;
+}
+
+/* Calendario con dos meses (rangos de fechas): cada mes en su propia tarjeta con sombra y su nombre
+   sobre fondo azul claro, para distinguir cuál es cuál (pedido de Christopher, 2026-11-02) */
+.ant-picker-dropdown-range .ant-picker-panels > .ant-picker-panel {
+  margin: 8px;
+  border: 1px solid #e6edf6 !important;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 21, 41, 0.12);
+  overflow: hidden;
+}
+.ant-picker-dropdown-range .ant-picker-panels > .ant-picker-panel .ant-picker-header {
+  background: #f0f7ff;
+}
+.ant-picker-dropdown-range .ant-picker-panels > .ant-picker-panel .ant-picker-header-view {
+  color: #0b3a6e;
+  font-weight: 700;
+}
+
+/* Calendario de reportes (RangoFechas.tsx, 2026-11-02): un mes a la vez, el nombre del mes con
+   letra normal y el año en una lista. Rango en azul; hoy en tomate (marco tomate si es desde o hasta). */
+.cal {
+  display: flex;
+  gap: 16px;
+}
+.cal-atajos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px solid #f0f0f0;
+}
+.cal-atajos button {
+  font: inherit;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cal-atajos button:hover {
+  background: #e6f4ff;
+  color: #0b3a6e;
+}
+.cal-cuerpo {
+  width: 360px;
+}
+.cal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.cal-mes {
+  font-size: 18px;
+  font-weight: 700;
+  color: #001529;
+}
+.cal-controles {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cal-dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px 0;
+}
+.cal-nombre-dia {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.55);
+  padding: 4px 0;
+}
+.cal-dia {
+  font: inherit;
+  height: 36px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Al pasar el mouse solo se aclara un día común: el desde, el hasta y hoy mantienen su color */
+.cal-dia:hover:not(:disabled):not(.extremo):not(.hoy) {
+  background: #cfe4ff;
+}
+/* Sin el anillo del navegador al hacer clic; con teclado sí se ve dónde está */
+.cal-dia:focus {
+  outline: none;
+}
+.cal-dia:focus-visible {
+  outline: 2px solid #0b3a6e;
+  outline-offset: 1px;
+}
+.cal-dia.fuera {
+  color: rgba(0, 0, 0, 0.3);
+  font-weight: 400;
+}
+.cal-dia:disabled:not(.extremo) {
+  color: rgba(0, 0, 0, 0.18);
+  cursor: not-allowed;
+  font-weight: 400;
+  /* Los días futuros no se pintan aunque el rango llegue hasta fin de mes */
+  background: transparent !important;
+}
+.cal-dia.dentro {
+  background: #e6f4ff;
+  border-radius: 0;
+}
+.cal-dia.hoy {
+  background: #ff6347;
+  color: #fff;
+  border-radius: 8px;
+}
+.cal-dia.extremo {
+  background: #1677ff;
+  color: #fff;
+  border-radius: 8px;
+}
+.cal-dia.extremo.hoy {
+  box-shadow: 0 0 0 2px #ff6347;
+}
+.cal-pie {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f0f0;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+/* Calendario de reportes: cajas "Desde" y "Hasta" arriba; la que se está eligiendo va en azul */
+.cal-elegidos {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+/* Las dos cajas con color: ya elegida, azul claro; la que se está eligiendo, azul con borde grueso */
+.cal-elegido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border: 2px solid #91caff;
+  border-radius: 10px;
+  background: #e6f4ff;
+  color: #0b3a6e;
+}
+.cal-elegido span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.cal-elegido.activo {
+  border-color: #1677ff;
+  background: #1677ff;
+  color: #fff;
+}
+.cal-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 40px !important;
+  line-height: 1.1;
+}
+.cal-etiqueta {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* Atención técnica: qué hay en cada pestaña y qué plazo corre (2026-11-02) */
+.ayuda-pestana {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f5f8ff;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ayuda-pestana .anticon {
+  color: #1677ff;
+  margin-top: 3px;
 }

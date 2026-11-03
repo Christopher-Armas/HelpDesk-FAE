@@ -7,6 +7,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Cierre del menu (2026-11-01):** base existente probada por Christopher; alcance y cascada de faltantes en `PLAN_CIERRE_MENU.md`. El 2026-11-02 quedaron hechas T5 y T6 en codigo (accesos ya integrados en el menu, rutas protegidas, Altas se conserva al navegar; typecheck, lint y 31 pruebas con el calculo trimestral). Falta la revision visual del usuario y T7 commit cuando Christopher lo apruebe.
+- **Auditoria externa (2026-11-02):** informe en `AUDITORIA_2026-11-02.md` (hallazgos por severidad). Corregido el mismo dia: A1 (persona que retira separada entre la hoja y el modal de devolucion), A2 (la orden cerrada por otra PC ya no borra lo escrito: aviso y modo solo lectura) y C3 (anular solo lo hace el administrador; agregar tecnico exige sesion activa). Pendientes por decidir: C1/C2 claves (Christopher las deja de momento), D revisada visual en app.
+
 - **Stack:** Electron + React + TypeScript (electron-vite), Ant Design, Recharts, `pg` → **PostgreSQL 18**.
 - **Base de datos:** `HelpDesk` en `127.0.0.1:5432`. Conexión en `config.json`, que no se sube a git; la plantilla es `config.example.json`. Desde el 2026-10-28 tiene 2 secciones:
   - **`db`:** la de la app, con el usuario limitado `helpdesk_app`. La app cifra la clave sola al abrir (`passwordCifrada`, con `safeStorage`). Copiada a otra PC u otro usuario de Windows no sirve: allí se vuelve a escribir en `password`.
@@ -211,8 +214,9 @@ PENDIENTE o EN PROCESO ──► ANULADO (dar de baja, con motivo; final)
 - **Plazo:** 7 días calendario **desde que TICs recibe el equipo** (`equipo_recibido_en`), en EN PROCESO y en EN ESPERA. Configurable en la tabla `configuracion` (`dias_espera`). **Sin equipo en TICs no hay plazo** (por ejemplo, una clave de correo atendida en el sitio). Antes de la 005 contaba desde que entraba a EN ESPERA.
 - **Archivado automático:** una función de la base que no hace daño si se llama varias veces. Cada app conectada la llama al abrirse y cada pocos minutos. Si todas las PCs estaban apagadas, se archiva apenas alguien abra la app, con la fecha real del vencimiento.
 - **Equipos por devolver:** si el equipo **se recibió físicamente en TICs** y el ticket se archiva, sale un aviso. El aviso no se va hasta que el técnico marca **"Equipo devuelto"**, que guarda la fecha y no cambia el estado.
-- **ARCHIVADO puede quedarse así para siempre** si el repuesto nunca llega. No hace falta anularlo.
+- ~~ARCHIVADO puede quedarse así para siempre~~ (cambiado en la 029, ver abajo).
 - **SOLUCIONADO y ANULADO son finales:** no se reabren. Si el problema vuelve, se abre un ticket nuevo.
+- **Desde la 029 (2026-11-02):** cada estado tiene su plazo. EN ESPERA: 30 días desde que entra en espera (con o sin equipo); si tiene equipo, a los 7 días el equipo se devuelve igual. ARCHIVADO: 3 meses para reabrirlo; después la base lo cierra sola como **NO SOLUCIONADO** (final), con el equipo ya devuelto.
 
 **Tablas:**
 | Tabla | Para qué |
@@ -545,6 +549,8 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - **Servidor antiguo** (Windows 10 y 4 GB de RAM, según el ingeniero): alcanza para esta base. No hace falta ajustar PostgreSQL.
 
 ### Pendientes
+- [x] Definir cierre del menu sobre la base ya probada (2026-11-01): ver `PLAN_CIERRE_MENU.md`.
+- [ ] Ejecutar T2 a T7 de `PLAN_CIERRE_MENU.md`: precisar periodos, completar vistas/accesos reutilizando funciones, verificar cambios y reconciliar pendientes antiguos.
 - [x] **Seguridad, prioridad alta** (2026-10-28, PC de casa): la app se conecta con `helpdesk_app`, `sandbox` activado, sin `window.electron`, ventanas nuevas negadas, remitente IPC revisado y clave de `config.json` cifrada.
 - [ ] **Cambiar la clave GENERAL** antes del uso real: con el botón "Cambiar clave" de la app (la escribe Christopher; anotar el código de recuperación en papel).
 - [ ] **Oficina y laptop de Rosa**: pasar a `helpdesk_app` (pasos en el Historial del 2026-10-28, "Seguridad de prioridad alta").
@@ -692,6 +698,226 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-02 (PC de casa de Christopher) - Atención técnica explica cada pestaña
+- Debajo de las pestañas, una línea con qué hay en esa pestaña y qué plazo corre (Todos, Pendientes, En proceso, En espera, Equipos por devolver), con los días que da la base. Estilo `.ayuda-pestana` en `main.css`.
+- Pedido de Christopher: que se lean como una guía y sigan lo que ve el técnico. Cada una dice primero "Atender" (el botón de la lista) y después el botón de adentro: Tomar, Solucionar, Llegó el repuesto o Equipo devuelto. Mismo largo que antes.
+- Ejemplos de prueba en la base de casa: tickets 016 a 028 con "[PRUEBA PLAZOS]" (respaldo previo `HelpDesk-antes-de-ejemplos-plazos_2026-11-02_2147.dump`). No pasan a la oficina; quitarlos cuando Christopher termine de revisarlos.
+
+### 2026-11-02 (PC de casa de Christopher) - Dónde está el equipo, con las mismas palabras en toda la app
+- Pedido de Christopher: no confundir "Sin equipo" (nunca lo dejó) con un equipo que se dejó y ya salió. `situacionEquipo()` en `utils/formato.ts` (reemplaza a `estadoEquipo`) y el componente `LineaEquipo.tsx`: Sin equipo, Equipo en TICs, Devolver equipo (rojo y en negrita), Equipo entregado (salió arreglado al solucionar), Equipo devuelto (salió sin solución) y Equipo retirado (cerrados de antes de la 013 sin fecha de salida).
+- La línea va debajo del estado en Atención técnica, Consulta, Modificación, Bajas y Hojas por firmar; como etiqueta en la columna Equipo de Consulta de incidencias, en "Ya devueltos" y en el bloque Equipo de la orden de Consulta.
+
+### 2026-11-02 (PC de casa de Christopher) - Plazo para atender sin equipo y la línea del equipo en Atención técnica
+- Pedido de Christopher: los PENDIENTE y EN PROCESO sin equipo también llevan plazo. Se agregó a la 029 `dias_atencion` = 7 y `dias_atencion()` (en casa se aplicó aparte porque la 029 ya estaba aplicada). Cuenta desde que se registró; al vencer sale en rojo "Atrasado sin atender · N días" (PENDIENTE) o "Atrasado sin solucionar · N días" (EN PROCESO), pero no se archiva. En la orden: "Plazo para atenderlo".
+- Todos los plazos se cuentan desde el día 1 (antes el del equipo empezaba en "Día 0 de 7"); los colores no cambian.
+- Atención técnica, columna Estado: arriba el estado y su plazo; abajo una línea pequeña con el equipo, siempre con las mismas palabras: "Equipo en TICs" (azul; en EN ESPERA con "día N de 7"), "Devolver equipo" (rojo), "Equipo devuelto" (verde) o "Sin equipo" (gris). Las mismas palabras en la columna Equipo de Consulta de incidencias.
+
+### 2026-11-02 (PC de casa de Christopher) - Un plazo para cada estado y NO SOLUCIONADO (migración 029)
+- Christopher explicó cómo se manejaban las hojas físicas y lo aclaró con preguntas: cada estado lleva su plazo. PENDIENTE y EN PROCESO con equipo en TICs: 7 días; EN ESPERA (falta repuesto): 30 días desde que entra en espera; ARCHIVADO: 3 meses en los que se puede reabrir; al cumplirlos, NO SOLUCIONADO (final, automático). Si un EN ESPERA tiene el equipo, a los 7 días el equipo se devuelve igual y el ticket sigue esperando.
+- Tickets sin equipo: recomendación aceptada por Christopher a confirmar con el ingeniero. Los 7 días no aplican (son para devolver el equipo), pero EN ESPERA (30 días) y ARCHIVADO (3 meses) sí: un cable o un router también esperan repuesto. PENDIENTE y EN PROCESO sin equipo siguen sin plazo ("Abierto hace N días").
+- Primero se hizo una 029 con los 30 días contados después de archivar; Christopher aclaró que eran por estado, así que se rehízo antes de subirla (en casa se quitó la vieja y se aplicó la nueva; respaldos `HelpDesk-antes-de-migracion-029_2026-11-02_2054.dump` y `HelpDesk-antes-de-rehacer-029_2026-11-02_2118.dump`).
+- Migración `029_plazo_por_estado.sql`:
+  - Estado 7 NO SOLUCIONADO (final) y transición ARCHIVADO a NO SOLUCIONADO.
+  - Configuración `dias_repuesto` = 30 y `meses_archivado` = 3; funciones `dias_repuesto()`, `meses_archivado()`, `fin_espera_repuesto(en_espera_desde)` y `fin_archivado(archivado_en)`.
+  - `archivar_vencidos()`: PENDIENTE y EN PROCESO con equipo a los 7 días pasan a ARCHIVADO (como antes); EN ESPERA ya no se archiva por los 7 días, sino a los 30 días en espera (con o sin equipo); ARCHIVADO a los 3 meses pasa a NO SOLUCIONADO si no hay equipo o ya se devolvió.
+  - El equipo se puede devolver con el ticket EN ESPERA. Al llegar el repuesto, si el equipo ya salió, la persona lo trae de nuevo (quién y modelo) y los 7 días empiezan otra vez.
+  - Notas del historial nuevas con la fecha real del vencimiento. Reglas `devolucion_de_equipo_recibido` y `motivo_devolucion_obligatorio` ajustadas. `usuario_app.sql` da permiso a las funciones nuevas.
+  - 6 pruebas nuevas; la prueba vieja que archivaba un EN ESPERA a los 7 días ahora archiva desde EN PROCESO. 97 pruebas pasan.
+- App:
+  - Atención técnica: EN ESPERA muestra "Día N de 30" y aparte el equipo ("Equipo: día N de 7", "Devolver equipo" o "Equipo devuelto"). La pestaña y la pantalla "Equipos por devolver" y la campana incluyen los EN ESPERA con los 7 días cumplidos. En la orden: "Plazo en espera", botón "Equipo devuelto" en EN ESPERA, y "Llegó el repuesto" pide quién trae el equipo si ya se había devuelto.
+  - Consulta de incidencias: "Incidencias del mes" = los EN ESPERA con "Día N de 30" y cuándo se archivan; "Esperando pieza" = los ARCHIVADOS con "Mes N de 3" y cuándo se cierran, más la pestaña "No solucionados". Pantalla `EtapaSinSolucion.tsx`, consulta `consulta:etapa`.
+  - Reportes personalizados con "Personalizado / Por mes / Por trimestre" arriba (`ReportesConVistas.tsx`); el reporte por mes se titula "Reporte del mes".
+  - `src/shared/etapas.ts` (con prueba): las mismas cuentas que la base (fin de mes como PostgreSQL) y cuándo hay que devolver el equipo.
+  - NO SOLUCIONADO con su color en etiquetas y reportes; cuenta como cerrado para la hoja firmada, Hojas por firmar, la fecha de culminación y la impresión en Consulta.
+
+### 2026-11-02 (PC de casa de Christopher) - Atención técnica muestra cuánto lleva abierto cada ticket
+- El plazo "Día N de 7" solo existe cuando se deja el equipo en TICs (regla de la base desde la migración 011). Los demás tickets abiertos ahora muestran una etiqueta gris "Abierto hoy" o "Abierto hace N días", contados desde que se registró en Altas (`Atencion.tsx`).
+
+### 2026-11-02 (PC de casa de Christopher) - "Buscar por nombre" solo en mayúsculas y letras
+- En `CampoCedula.tsx` el cuadro de "Buscar por nombre" convierte lo escrito a mayúsculas y quita números y símbolos mientras se escribe (quedan letras, Ñ y tildes, con un solo espacio).
+
+### 2026-11-02 (PC de casa de Christopher) - Error al registrar ticket con correo
+- Al generar un ticket salía "error de sintaxis en o cerca de ,": en `src/main/datos/personal.ts` la consulta de `guardarCorreo` había quedado sin los parámetros (`guardar_correo(, , )`). Corregida a `$1, $2, $3`. Revisadas las demás consultas nuevas: sin el mismo problema.
+
+### 2026-11-02 - Hoja firmada a mano y "Preparar correo" desde el correo del técnico (PC de casa (Cris))
+- **Por qué:** puede que la FAE no entregue una cuenta de correo para la app, y un Gmail personal no sirve (límite de envíos, la red puede bloquearlo, datos del personal por una cuenta personal). Se agregaron dos caminos que no dependen de nadie; la cuenta o el relay institucional se piden por oficio (texto en la conversación del 2026-11-02).
+- **Migración 028** `028_hoja_escaneada_y_correo_del_tecnico.sql`:
+  - `hojas_firmadas.tipo` (ELECTRONICA o MANUSCRITA) y `formato` (pdf, jpg, png). La electrónica sigue exigiendo PDF con al menos una firma; la hecha a mano y escaneada puede ser PDF, JPG o PNG sin firma electrónica. La base revisa el formato real por los primeros bytes (`hoja_formato_real`). `adjuntar_hoja_firmada()` recibe el tipo y el formato, y el historial dice "(firma electrónica)" o "(firmada a mano, escaneada)".
+  - `notificaciones.enviado_por` y `marcar_aviso_enviado()`: el técnico marca como ENVIADO el aviso de "solucionado" que mandó desde su correo.
+- **App** (`HojaFirmadaPanel.tsx`, `main/ipc/hojas.ts`):
+  - **"Preparar correo":** guarda la hoja de trabajo en PDF en `Documentos\HelpDesk\Hojas por enviar` con su nombre ("Hoja de trabajo 013-2026 - ..."), abre esa carpeta y muestra el destinatario, el asunto y el texto para copiar (`shared/avisoCorreo.ts`, con prueba). "Abrir mi programa de correo" lo abre con todo escrito (el mailto: lo arma el proceso principal); el PDF se adjunta a mano. "Ya lo envié" marca el aviso como enviado con el nombre del técnico. Si la persona no tiene correo, avisa que use la firma a mano.
+  - **"Adjuntar hoja firmada"** pregunta cómo vino: "Firmada con FirmaEC (PDF)" o "Firmada a mano (escaneada: PDF, JPG o PNG)". La hoja se ve como "Firmada con FirmaEC" o "Firmada a mano (escaneada)". La de a mano se guarda como "... - FIRMADA A MANO".
+- Casa: respaldo `HelpDesk-antes-de-migracion-028_2026-11-02_1732.dump`; aplicadas la 028 y `usuario_app.sql`. Base: 001 a 028.
+- Verificación: `npm run typecheck` y `npm run lint` sin errores, `npm test` 38 de 38, `npm run test:db` 91 de 91. Revisión visual pendiente.
+- **En la oficina y en la laptop de Rosa:** aplicar 026, 027, 028 y 029 en orden y después `usuario_app.sql`.
+
+### 2026-11-02 - Correo del usuario, hoja de trabajo firmada y avisos por correo en espera (PC de casa (Cris))
+- **Decisión de Christopher:** WhatsApp no es el medio oficial (celular personal, sin constancia). Como en los helpdesk (GLPI, osTicket), el usuario se entera por el **correo institucional** y devuelve la **hoja de trabajo firmada con FirmaEC** respondiendo el correo. Un chat no entra en las 2 semanas que quedan. Se hizo la parte que no depende del NOC; el envío de correos se conecta cuando haya cuenta y servidor (SMTP de Carbonio).
+- **Migración 027** `027_correo_y_hojas_firmadas.sql`:
+  - `personal.correo` (minúsculas, con forma de correo, revisado por la base). Se cambia solo con `guardar_correo()`, que lo anota en `personal_historial` (dato `correo`).
+  - `hojas_firmadas`: el PDF firmado, uno por ticket. La base exige ticket SOLUCIONADO (o ARCHIVADO con el equipo devuelto), que empiece con `%PDF-`, de hasta 5 MB y con al menos una firma. Se guarda con `adjuntar_hoja_firmada()`, que lo anota en `ticket_historial` ("Hoja firmada adjuntada/reemplazada por ...").
+  - `notificaciones`: el disparador `tickets_notificar` anota cada aviso que habría que mandar (ticket registrado, retirar el equipo, ticket solucionado) con el correo de la persona: PENDIENTE, o SIN_CORREO si no tiene. Cuando haya servidor, la app enviará los PENDIENTE.
+  - `configuracion.hojas_firmadas_desde`: la fecha de la migración; los tickets cerrados antes no se piden.
+  - `usuario_app.sql`: `helpdesk_app` lee `correo`, `hojas_firmadas` y `notificaciones`, y ejecuta las dos funciones nuevas.
+- **App:**
+  - **Altas:** campo "Correo institucional", opcional y siempre editable; se guarda antes de registrar el ticket, para que el aviso de "registrado" ya lo tenga. Se ve en la confirmación (`shared/correo.ts`, con prueba).
+  - **Orden de trabajo** (Consulta, Modificación, Bajas, reportes, Equipos devueltos; `components/HojaFirmadaPanel.tsx`): con el ticket cerrado, "Hoja de trabajo firmada": aviso amarillo y "Adjuntar hoja firmada", o "Firmada" con cuántas firmas, cuándo y quién la adjuntó, y "Abrir" o "Reemplazar". Abajo, "Avisos por correo" con su estado (Por enviar, Sin correo...).
+  - El PDF lo elige y lo lee el proceso principal (`main/ipc/hojas.ts`): revisa tamaño, que sea PDF y que tenga firma electrónica (`shared/firmas.ts` cuenta los `/ByteRange`, con prueba). No valida el certificado: eso se revisa con FirmaEC si hace falta.
+  - **Menú Ingreso de tickets, "Hojas por firmar"** (`pages/admin/HojasPorFirmar.tsx`): los tickets cerrados sin hoja firmada, del más viejo al más nuevo, con "Adjuntar hoja".
+- Casa: respaldo `HelpDesk-antes-de-migracion-027_2026-11-02_1659.dump`; aplicadas la 027 y `usuario_app.sql`. Base: 001 a 027.
+- Verificación: `npm run typecheck` y `npm run lint` sin errores, `npm test` 35 de 35, `npm run test:db` 89 de 89. Revisión visual pendiente.
+- **Falta (depende del NOC o del ingeniero):** la cuenta de correo del HelpDesk y los datos del servidor SMTP; el Excel de correos de Carbonio; saber si la FAE usa Quipux; quién más firma la hoja (técnico, jefe de TIC). Y decidir si se quita el botón de WhatsApp.
+- **Nombres de archivo** (`shared/nombres.ts`, con prueba): la hoja de trabajo se guarda como "Hoja de trabajo 013-2026 - GRADO NOMBRES" y la firmada como "... - FIRMADA", sin importar el nombre del archivo que devuelva el usuario; así no se confunde con otra. Lo usan el PDF de una sola orden (Consulta) y la hoja firmada guardada en el ticket (y su copia al abrirla).
+- **Prueba real (2026-11-02):** ticket 013 de prueba ("[PRUEBA HOJA]") registrado y solucionado con correo: quedaron los avisos REGISTRADO y SOLUCIONADO "Por enviar". Se envió el correo de "ticket solucionado" con la hoja de trabajo en PDF adjunta desde un Gmail de Christopher (contraseña de aplicación, script de prueba fuera del repositorio) y llegó a la bandeja principal. El "usuario" respondió con la hoja firmada; se descargó y se adjuntó en Hojas por firmar: quedó "Firmada · 1 firma", el PDF llegó intacto (10 690 bytes, igual al enviado), el historial del ticket lo anota y el 013 salió de Hojas por firmar. Hoja firmada de prueba con un certificado propio (firma PAdES, igual que FirmaEC) para probar "Adjuntar hoja firmada"; los PDF de prueba quedaron en el Escritorio, carpeta "Prueba hoja firmada". Falta quitar el correo de prueba de la persona del ticket 013.
+- **En la oficina y en la laptop de Rosa:** aplicar la 026 (si falta), la 027 y después `usuario_app.sql`.
+
+### 2026-11-02 - Calendario de reportes con el día de hoy y atajos de día y semana (PC de casa (Cris))
+- "Otro periodo" (Tickets anulados) y el periodo de Reportes personalizados usan un calendario propio (`reportes/RangoFechas.tsx`, estilos `.cal-*` en `main.css`): un solo mes a la vez, con el nombre del mes (letra normal, en negrita) y el año en una lista al lado; debajo, "‹ Mes anterior" y "Mes siguiente ›". Se elige con dos clics, primero el día desde y luego el día hasta (un solo día: dos clics en el mismo); mientras se elige se pinta el rango hasta el día bajo el mouse. A la izquierda, atajos: Hoy, Ayer, Esta semana, Semana anterior, Últimos 7 días y Últimos 30 días. Arriba, dos cajas "Desde" y "Hasta" con las fechas; las dos con color (azul claro la ya elegida, azul fuerte con letra blanca la que se está eligiendo). En el calendario, debajo del número dice "desde", "hasta" o "día". Abajo dice qué día es hoy y "Ir a hoy" vuelve al mes actual. Los días futuros no se eligen. Rango en azul, hoy en tomate y, si hoy es el desde o el hasta, azul con marco tomate. Reemplaza al calendario de dos meses de Ant Design, que confundía.
+- En todos los calendarios de la app la casilla del día de hoy va rellena de color tomate con el número en blanco, sin marco, para no confundirla con los días elegidos, que son azules. Es solo un indicador: si hoy es el "desde" o el "hasta" del rango, la casilla va azul con un marco tomate (`main.css`).
+
+### 2026-11-02 - "Tickets anulados" es solo un reporte (PC de casa (Cris))
+- Pedido de Christopher: "Tickets anulados" (Consulta de incidencias) no hace ninguna acción, solo saca el reporte. Ahora es una vista de Reportes (`reportes/VistaAnulados.tsx`, `vista="anulados"`): periodo (Este mes, Mes anterior, Este trimestre, Trimestre anterior, Todas las fechas, Otro periodo), "Más filtros" (buscar en el motivo, categoría y técnico), la frase con cuántos son y "Exportar N anulados" a Excel o PDF. La tabla muestra el motivo de la anulación y "Ver detalle" en solo lectura.
+- El Excel y el PDF agregan la columna "Motivo de la anulación" cuando el reporte trae anulados (`columnasDe` en `main/reportes.ts`).
+- Se quitó el modo `soloConsulta` de `Bajas.tsx`, que ya no usa nadie. Anular sigue solo en Bajas.
+
+### 2026-11-02 - "Atención de incidencias" pasa a llamarse "Atención técnica" (PC de casa (Cris))
+- Pedido de Christopher: así el técnico sabe a dónde ir para atender. Cambia el menú, el título de la pantalla y el texto de ayuda de Modificación. La ruta (`/atencion`) y el código no cambian.
+
+### 2026-11-02 - Mismo tamaño en todas las PC y letra un poco más chica (PC de casa (Cris))
+- **Pedido de Christopher:** la app se veía distinta en la PC de casa (más grande), la de la oficina y la laptop de Rosa, porque cada una tiene otra resolución y otra escala de Windows.
+- **Escala por monitor** (`src/main/escala.ts`): las pantallas se diseñaron para 1600 puntos de ancho; en un monitor más angosto todo se achica en proporción (mínimo 85 %), para que quepa igual en todas. Se recalcula al abrir, al mover la ventana a otro monitor y si cambia la escala de Windows. El bloqueo del zoom (`bloqueos.ts`) vuelve a ese tamaño y no a 100 %.
+- La letra base se bajó a 13 pero quedó muy chica junto con la escala: se volvió a 14 y el mínimo de la escala subió de 75 % a 85 %. En la PC de casa (1536 de ancho) queda al 96 %.
+- Verificación: `npm run typecheck` y `npm run lint` sin errores, `npm test` 31 de 31. Falta verlo en la oficina y en la laptop de Rosa.
+
+### 2026-11-02 - Reportes más fáciles de exportar y "Equipos por devolver" con su propia pantalla (PC de casa (Cris))
+- **Pedido de Christopher:** en Reportes no se sabía qué llevaba el archivo hasta abrirlo, y había que combinar filtros. Se hizo un prototipo con varios diseños en la misma pantalla para compararlos en la app con datos reales; Christopher eligió y los demás se borraron.
+- **Incidencias del mes y Reporte trimestral** (`reportes/VistaEstados.tsx`): arriba los estados como botones con su cantidad (TODOS, PENDIENTE, SOLUCIONADO...), botones medianos, con el color de su estado de forma sutil: fondo blanco, borde suave y letra de su color; el elegido se rellena con su tono claro y va en negrita. Debajo, el periodo: en Incidencias del mes solo meses enteros (Este mes, Mes anterior, Otro mes) y en Reporte trimestral solo trimestres enteros (Este trimestre, Trimestre anterior, Otro trimestre), sin rangos sueltos y "Más filtros" (categoría y técnico) que se abre ahí mismo. Una frase dice lo que se ve ("12 tickets · SOLUCIONADO · del ... al ...") y el único botón azul es "Exportar 12 SOLUCIONADO", con Excel o PDF.
+- **Reportes personalizados** (`reportes/VistaPasos.tsx`): tres pasos en la misma hoja: 1 qué estados (casillas, varios a la vez), 2 qué periodo, con el botón "Todas las fechas" para exportar todo lo registrado (y si hace falta, categoría y técnico), 3 Descargar Excel o PDF, con la frase "Se van a exportar N tickets: ...". La lista queda abajo, plegada.
+- En los dos casos el archivo anota el periodo, los estados y los filtros usados. Se quitaron los botones "Exportar todo" y "Exportar lo filtrado" del mismo día. Los atajos de periodo quedan en 4; el calendario sigue sirviendo para cualquier otro rango.
+- **"Equipos por devolver"** (menú Consulta de incidencias) abría Atención completa, con su título y todas las pestañas. Ahora es su propia pantalla (`Atencion` con `soloDevolver`): título "Equipos por devolver", una explicación corta y solo los archivados con el equipo en TICs, sin pestañas; la columna Estado sigue con ARCHIVADO, los días en rojo ("Día 9 de 7") y la etiqueta roja "Devolver equipo"; los días en rojo también salen en Atención. El botón de cada fila dice "Devolver" y la orden solo ofrece "Equipo devuelto" (sin "Reabrir": eso se hace desde Atención). Dos pestañas: "Por devolver" y "Ya devueltos" (`components/EquiposDevueltos.tsx`, canal `consulta:devueltos`, hasta 300): los devueltos no desaparecen y muestran cuándo se devolvieron y quién se llevó el equipo, con "Ver" para la orden completa.
+- Incongruencias encontradas, por decidir con Christopher: el mismo hecho se llama "baja", "anulado" y "eliminado"; Altas se titula "Nuevo ticket"; "Fecha" y "Fecha de registro" para la misma fecha; el botón "Atender" en Equipos por devolver; Reportes personalizados dentro de Consulta de incidencias.
+- Verificación: `npm run typecheck` y `npm run lint` sin errores, `npm test` 31 de 31. Revisión visual pendiente. Nada subido.
+
+### 2026-11-02 - Exportar todo o exportar lo filtrado (Reportes) (PC de casa (Cris))
+- Christopher: al exportar el reporte mensual o trimestral no se sabia si el archivo llevaria todo o solo lo de los filtros; se enteraba al abrir el Excel o el PDF ya guardado. Pidio botones bien visibles, sin ventanas ni casillas (como la de seleccion que se hizo y se deshizo antes de subir nada).
+- Arriba quedan "Exportar todo (Excel)" y "Exportar todo (PDF)": siempre llevan todos los tickets del periodo, sin importar los filtros. En el archivo solo va el titulo y el rango de fechas.
+- Abajo, junto a los filtros, aparecen "Exportar lo filtrado (Excel)" y "Exportar lo filtrado (PDF)" SOLO cuando hay filtro de estado, categoria o tecnico activo: llevan lo que dejo la busqueda y el archivo anota los filtros usados. Sin filtros, esa fila no existe y no se puede confundir.
+- Quito la ventana de eleccion y las casillas de la tabla (se hicieron el mismo dia y se deshicieron ante revision de Christopher). Sin cambios en base.
+- `rangoTrimestre` se quedo en `src/renderer/src/utils/fechas.ts` por la regla de fast-refresh; su prueba sigue en `reportes.test.ts`.
+- Verificado: typecheck completo, lint 0 errores y 31 pruebas. Revision visual pendiente.
+
+### 2026-11-02 - Saber qué se imprime antes de imprimir (Consulta) (PC de casa (Cris))
+- Christopher: al pedir las ordenes de una persona no sabia si el PDF llevaria todo o solo lo resuelto; se enteraba al abrir el archivo ya guardado. La eleccion ya mostraba el estado de cada ticket, pero sin resumen ni atajos.
+- El modal "Que ordenes de trabajo desea imprimir?" ahora resume lo marcado antes de confirmar: cuantas ordenes y, en un tag por estado, cuantas de cada una. Los tags usan los mismos colores que la lista.
+- Botones rapidos de eleccion: Todas, Solo abiertas (pendiente, en proceso, en espera) y Solo cerradas (solucionado, archivado, anulado), encima de las casillas; las casillas siguen sirviendo para afinar una a una. El boton "Imprimir N ordenes" del modal no cambia.
+- Cambio solo en `Consulta.tsx`; la impresion guarda y abre igual que antes, con el mismo PDF. Typecheck, lint y 31 pruebas aprobados. Revision visual pendiente.
+
+### 2026-11-02 - Revision T5 y T6 del cierre del menu (PC de casa (Cris))
+- T5 ya estaba integrada por las tareas del 2026-11-01: el menu "Consulta de incidencias" tiene los cinco accesos (Equipos por devolver, Incidencias del mes, Reporte trimestral, Tickets anulados, Reportes personalizados) y las cinco rutas son de administrador con `RutaProtegida`. Se reviso el codigo de `App.tsx` linea por linea en lugar de asumirlo.
+- Comprobado en codigo: abrir la app en una ruta de esa seccion deja su seccion abierta (linea 97-99 de App.tsx); un tecnico no ve la seccion ni pasa por la ruta directa (Navigate al login); Altas sigue montada con `display:none` al navegar, asi que el ticket en curso no se pierde; la campana sigue abriendo Atencion con su ticket.
+- Reportes.tsx revisado contra el plan: trimestre calendario (no ultimos 90 dias), titulo pasa a "Reporte por periodo" si las fechas se editan, base temporal es la fecha de registro, todos los estados visibles con anulados identificados, listas vacias con total cero y exportaciones con el periodo en los archivos. Sin cambios que hacer.
+- T6: `rangoTrimestre` paso a ser exportada y recibe su prueba enfocada `reportes.test.ts` (bordes de trimestre, meses de 30 dias y cruce de anio) con vitest. Pruebas totales del repo: 31. Typecheck completo y lint 0 errores.
+- Falta la revision visual en la app (vistas mensual y trimestral, y la navegacion con el menu), que hace Christopher.
+
+### 2026-11-02 - Permisos de anulacion y de tecnico nuevo (C3 de la auditoria) (PC de casa (Cris))
+- `bajas:anular` exige ahora administrador en el proceso principal (`exigirAdministrador`): la anulacion es irreversible y la tapa solo el que entra con clave, tambien por IPC sin pasar por la pantalla.
+- `tecnicos:agregar` exige sesion activa (tecnico o administrador) con la nueva `exigirSesion` de `sesion.ts`: no se agregan nombres desde una ventana sin entrar. No pide administrador a proposito porque es el flujo diario del tecnico con el "+ Agregar..." del selector; que sea solo administrador queda como decision con el ingeniero (anotado en el codigo).
+- Bajas queda coherente para el tecnico: donde el administrador ve "Dar de baja" el tecnico ve "Ver", y el detalle del ticket explica que solo el administrador anula. El modo soloConsulta (Tickets anulados) no cambia.
+- Typecheck y lint sin errores; 28 pruebas pasando (las de hoy se suman en la otra entrada). Sin cambios de base. Revision visual pendiente.
+
+### 2026-11-02 - Fixes A1 y A2 de la auditoria (PanelTicket y Atencion) (PC de casa (Cris))
+- A1: el "quien se lleva el equipo" del modal "Equipo devuelto" ahora tiene estado propio y se limpia al abrir el modal (antes compartia la variable de la hoja y una devolucion podia confirmarse con la persona escrita para la solucion). La hoja sigue usando su propio valor al solucionar.
+- A2: si otra PC soluciona o anula el ticket que se esta atendiendo, la orden ya no desaparece con lo escrito: Atencion guarda la ultima imagen del ticket abierto y muestra un aviso amarillo con la orden en modo solo lectura para copiar lo llenado (falla y solucion). Si la orden la cierra uno mismo con exito (solucionar o devolver equipo), el comportamiento sigue como antes: mensaje verde y de vuelta a la lista.
+- Cambios solo en `Atencion.tsx` y `PanelTicket.tsx`. Typecheck completo, lint sin errores y 28 pruebas pasando en ese momento. Sin cambios en base. Se sugiere probarla con 2 PC con Rosa en la oficina.
+
+### 2026-11-02 - Auditoria externa del proyecto (PC de casa (Cris))
+- Se reviso todo el historial del 2026-10-12 al 2026-11-01, la bitacora completa y el codigo de `src/` y `db/` con ojo de auditoria. Informe guardado en `AUDITORIA_2026-11-02.md`: hallazgos por severidad (criticos, altos, medios y bajos), fallos humanos historicos y propuestas de agilizacion.
+- Resumen: perfilado del proyecto fortalecido (parametros en todas las queries, sandbox, IPC con revision de remitente, bcrypt). Criticos para antes del uso real C1 (clave de postgres en texto plano en config.json), C2 (clave temporal GENERAL sembrada con aviso apagado) y C3 (anular sin administrador). C3 se corrigio el mismo dia.
+- Por decision de Christopher: nada se sube a GitHub desde esta sesion; los cambios quedan locales a la espera de su revision, y las claves C1/C2 quedan como estan por ahora.
+
+
+### 2026-11-01 - Fondos transparentes en logo y marca de agua (PC de casa (Cris))
+- El fondo gris del logo y la linea horizontal venian incluidos en las imagenes originales, no en el marco de la hoja.
+- Se prepararon versiones PNG con fondo transparente mediante imagegen: resources/hoja_logo_limpio.png y resources/hoja_marca_agua_limpia.png. Se conservan los archivos originales para comparacion.
+- logosOrden usa las versiones nuevas tanto en pantalla como en PDF. Comprobado canal alfa transparente y revisadas visualmente ambas versiones; al tratarse de reconstruccion de imagen, los detalles finos requieren revision del usuario.
+- Se mantiene el formato de cuadros y la opacidad de la marca de agua. Sin cambios en base. Typecheck aprobado y lint sin errores; ajustados saltos de linea. Vista previa revisada: sin rectangulo gris ni linea horizontal. La app se recompilo y reinicio automaticamente.
+
+### 2026-11-01 - Correccion del formato de hoja y logos (PC de casa (Cris))
+- Christopher aclara que se conserva el estilo de lineas y cuadros anterior; el pedido era ajustar estructura y logos, no cambiarlo por secciones de color.
+- Restaurado el formato de cuadros negros, lineas de escritura y espacios de firma; se conserva la seccion de equipo con datos registrados. Cabecera con un solo logo de alas proporcionado por Christopher y escudo de Comunicaciones como marca de agua al 7 por ciento.
+- Assets locales resources/hoja_logo.png y resources/hoja_marca_agua.png, disponibles sin internet. Se sustituyen los dos escudos en la hoja; los logos del menu y app no cambian. LogosOrden ahora usa campos logo y marcaAgua para expresar su funcion.
+- Typecheck y lint aprobados. Muestra PDF regenerada con datos ficticios: una pagina A4; captura revisada con logo y marca de agua visibles y texto legible. Sin cambios en base.
+
+### 2026-11-01 - Hoja de trabajo basada en referencia del ingeniero (PC de casa (Cris))
+- Revisado Downloads/HOJA DE TRABAJO.docx: usuario, tecnico, problema, equipo y firmas; contiene dos imagenes y formato Carta. Se conserva A4 del sistema, con nuevo diseno institucional del PDF, cabecera con logos proporcionados y secciones numeradas.
+- PDF incluye identidad, responsable tecnico, requerimiento, codigo/modelo del equipo, recepcion/retiro, diagnostico, solucion y observaciones, con cuatro espacios de firma. RAM, disco y serie no se inventan ni se agregan como datos disponibles: requieren el modulo de equipos.
+- Logos como imagenes embebidas, manteniendo proporcion; se reutilizan logosOrden y sus respaldos. Textos largos pueden continuar en hojas adicionales, sin recortarse para forzar una sola pagina.
+- Ajustado estilo del detalle en pantalla con cabecera y secciones mas ligeras; Volver permanece fuera de la hoja. El PDF y el detalle usan los datos existentes sin cambios de base.
+- Vista previa con datos ficticios fuera del repositorio: HelpDesk-vista-previa/Hoja-de-trabajo-muestra.pdf. Primera muestra verificada visualmente en captura y PDF de una pagina A4; logos visibles. Escape de texto verificado. Typecheck y lint aprobados.
+- La muestra es para revision de diseno; no se ha aprobado por el ingeniero ni se subieron cambios.
+
+### 2026-11-01 - Aviso temporal oculto y Volver fijo fuera de la orden (PC de casa (Cris))
+- A pedido de Christopher, se oculta temporalmente la franja de clave temporal con MOSTRAR_AVISO_CLAVE_TEMPORAL=false en App.tsx. El boton Cambiar clave de la cabecera y la autenticacion se conservan; la clave sigue marcada como temporal.
+- OrdenConsulta ahora presenta Volver, WhatsApp y las acciones de impresion fuera de la hoja, en una barra sticky que permanece visible al bajar. Se aplica a las pantallas que reutilizan esta orden, incluidas las incidencias mensual y trimestral.
+- Typecheck y lint aprobados. Revision visual pendiente; no se modifican base ni datos.
+
+### 2026-11-01 - Contexto y detalle en consultas mensual y trimestral (PC de casa (Cris))
+- Christopher senala que numero, fecha y estado no permiten entender las incidencias a un usuario nuevo. Se corrigen ambas vistas para mostrar solicitante, requerimiento, tecnico (Sin asignar cuando falta), estado y Ver detalle.
+- Ver detalle reutiliza OrdenConsulta en modo lectura; volver conserva fechas y filtros. Reportes personalizados mantiene su tabla anterior.
+- Se explica el periodo en lenguaje claro y que los estados son los actuales, no una foto historica al cierre del mes. Si las fechas no forman un mes o trimestre completo, el titulo dice periodo.
+- Tabla al ancho disponible, textos largos acotados con texto completo al pasar el mouse y desplazamiento horizontal en ventanas estrechas.
+- Criterio para siguientes cambios: revisar comprension de primer uso, informacion suficiente, accion siguiente, coherencia de nombres/fechas y estados vacios antes de dar una pantalla por terminada.
+- Typecheck completo, lint del archivo y formato aprobados. Revision visual pendiente. Sin cambios en base ni datos.
+
+### 2026-11-01 - Menu con una seccion abierta y desplazamiento gris (PC de casa (Cris))
+- A pedido de Christopher, abrir una seccion del menu cierra la anterior; tambien se puede cerrar la unica abierta. Los avisos de tickets abren solo Ingreso y el del escalafon solo Actualizar la base.
+- Barras nativas de desplazamiento de 6 px, grises, redondeadas y sin degradado azul; listas desplegables con barra gris de 5 px. Carril transparente y gris mas oscuro al pasar el mouse.
+- Sin cambios en rutas, tickets ni base. Typecheck, lint del archivo cambiado y formato CSS aprobados. Revision visual pendiente.
+
+### 2026-11-01 - Recuperacion de pantalla en blanco (PC de casa (Cris))
+- Christopher reporto ventana blanca durante las pruebas. Se revisaron procesos y servidor de desarrollo; se reinicio el arranque completo.
+- Diagnostico local temporal confirmo titulo HelpDesk TI, formulario de ingreso renderizado y window.api disponible, sin excepciones observadas en esa comprobacion. No se determino la causa inicial con certeza.
+- Se retiro el diagnostico temporal al volver al arranque normal. Salidas de desarrollo en archivos locales helpdesk-dev-stdout.log y helpdesk-dev-stderr.log fuera del repositorio.
+- Sin cambios en codigo ni datos. Los ocho tickets de prueba se conservan.
+
+### 2026-11-01 - Registros de demostracion del menu (PC de casa (Cris))
+- A pedido de Christopher se agregaron ocho tickets marcados [PRUEBA MENU], numeros 004 a 011, PC de registro PRUEBA_MENU_20261101, y el tecnico TECNICO PRUEBA MENU. Se conserva el ticket anterior y no se modifico personal.
+- Cinco tickets actuales: pendiente, en proceso, en espera, solucionado y anulado; uno archivado con equipo por devolver; otro solucionado del mes anterior y otro del trimestre anterior.
+- Conteos esperados solo de este lote: mes actual 5, trimestre actual 7, anulados 1 y por devolver 1. Los totales de pantalla pueden incluir el ticket preexistente.
+- Respaldo previo: Documents/Respaldos-BasesDatos/PostgreSQL/HelpDesk-antes-pruebas-menu-1793570433247.dump. Carga en una transaccion; para fijar fechas historicas solo del lote se desactivo temporalmente tickets_antes bajo bloqueo de escritura y se reactivo antes de aplicar transiciones. Historial del lote ajustado a fechas de demostracion; no representa atenciones reales.
+- Estos registros son para la prueba visual y no deben pasar a produccion. No reiniciar la numeracion al retirarlos ni borrar otros tickets.
+
+### 2026-11-01 - Reporte trimestral (PC de casa (Cris))
+- Implementada la propuesta aceptada: trimestre calendario actual y fechas editables, por fecha de registro del ticket. Acceso y ruta solo para administrador.
+- Reutiliza Reportes y sus filtros, resumen y exportaciones. Agrega atajos Este trimestre y Trimestre anterior; se calculan con la fecha actual al renderizar, sin quedar fijados al inicio de la app.
+- Si las fechas dejan de cubrir un trimestre completo, el titulo pasa a Reporte por periodo. El periodo efectivo aparece en pantalla y en los archivos exportados.
+- Sin cambios de base, estados ni plazo de devolucion. Typecheck y lint aprobados; 25 comprobaciones del calculo trimestral, incluidos limites de anio, aprobadas. Revision visual pendiente.
+
+### 2026-11-01 - Incidencias del mes (PC de casa (Cris))
+- Christopher aprueba consultar tickets registrados durante el mes, no los que llevan un mes sin resolver. Se abre con el mes calendario actual y todos los estados; las fechas siguen editables.
+- Nuevo acceso de administrador en Consulta de incidencias y ruta protegida. Reutiliza Reportes con filtros, resumen por estado, actualizacion en vivo y Excel/PDF. El periodo de registro se muestra expresamente y se conserva en las exportaciones.
+- No cambia plazos, estados ni reglas de equipos. Reportes personalizados conserva su acceso. Cada entrada a la vista mensual inicia su propio periodo y filtros.
+- Equipos por devolver y Tickets anulados fueron revisados y aprobados por Christopher en la app antes de esta tarea.
+- Typecheck completo y lint de los archivos cambiados aprobados. Vista mensual pendiente de revision visual; no se modifico la base.
+
+### 2026-11-01 - Consulta de Tickets anulados (PC de casa (Cris))
+- Nuevo acceso de administrador en Consulta de incidencias. Reutiliza Bajas en modo solo consulta, su lista de anulados, actualizacion en vivo y OrdenConsulta.
+- No muestra busqueda de tickets para dar de baja, formulario ni boton de anulacion. Al volver conserva la lista. La columna temporal se llama Fecha de registro para no confundirla con la fecha de anulacion.
+- Bajas conserva sus operaciones actuales. No se modifican SQL, base ni reglas de estados. Typecheck completo y lint de los archivos cambiados aprobados. Pendiente comprobar visualmente en la app.
+
+### 2026-11-01 - Acceso a Equipos por devolver (PC de casa (Cris))
+- Nueva opcion en Consulta de incidencias, solo administrador: abre Atencion en su pestana existente Equipos por devolver. La ruta directa tambien esta protegida.
+- Se reutilizan la bandeja, filtros, acciones, actualizacion en vivo y reglas actuales; no se cambia el plazo ni la base. Atencion normal sigue abriendo Todos y la campana conserva su apertura de tickets.
+- Verificacion: typecheck completo aprobado; lint de los archivos cambiados aprobado. No se verifico visualmente la app ni se modifico la base.
+
+### 2026-11-01 - Cierre del menu por tareas, conservando la base probada (PC de casa (Cris))
+- Christopher confirma que las funciones existentes ya fueron probadas durante semanas. No repetir un diagnostico funcional general; avanzar sobre faltantes.
+- Definicion en `PLAN_CIERRE_MENU.md`: cobertura del pedido del ingeniero, reutilizacion de Atencion, Bajas, Reportes y Escalafon, permisos y criterios de cierre.
+- Se conservan las tres secciones y el flujo actuales. Faltan accesos de Equipos por devolver, Incidencias del mes, Reporte trimestral y Tickets anulados; no crear otra logica paralela.
+- Mes y trimestre calendario son interpretaciones propuestas para revision; no son plazos nuevos de archivado ni requisitos confirmados. Resolver su significado antes de implementar las vistas dependientes.
+- No se modificaron codigo ni base. Solo documentacion, sin repetir pruebas de la aplicacion.
+
 
 ### 2026-10-31 - Barra de la ventana y menú lateral en azul marino (PC de casa (Cris))
 - La barra de la ventana (`.barra-titulo` en `main.css`) y el menú lateral (`siderBg` y `darkItemBg` en el `theme` de `App.tsx`) van del mismo azul marino `#051b38`, elegido por Christopher. Los submenús (Altas, Consulta...) quedan con su fondo de siempre.

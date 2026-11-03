@@ -19,6 +19,8 @@ import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS } from '../../../../shared/tipos'
 import type { Persona, TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
+import { useSesion } from '../../utils/sesion'
+import LineaEquipo from '../../components/LineaEquipo'
 
 // Bajas: aquí van los tickets eliminados (pedido de Rosa, 2026-10-27).
 // Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
@@ -32,6 +34,10 @@ const sePuedeDarDeBaja = (t: TicketConsulta): boolean =>
   t.estadoId === ESTADOS.PENDIENTE || t.estadoId === ESTADOS.EN_PROCESO
 
 function Bajas(): React.JSX.Element {
+  const sesion = useSesion()
+  // Dar de baja es del administrador (C3, auditoría 2026-11-02): el técnico encuentra el
+  // ticket y lo lee, pero la anulación la hace quien entra con clave
+  const esAdmin = sesion?.rol === 'admin'
   const [modal, contextoModal] = Modal.useModal()
   const [aviso, contextoAviso] = message.useMessage()
   const [modo, setModo] = useState<Modo>('numero')
@@ -178,7 +184,13 @@ function Bajas(): React.JSX.Element {
       title: 'Estado',
       dataIndex: 'estado',
       width: 130,
-      render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
+      // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
+      render: (estado: string, t: TicketConsulta) => (
+        <>
+          <Tag color={colorEstado(estado)}>{estado}</Tag>
+          <LineaEquipo ticket={t} />
+        </>
+      )
     },
     {
       title: '',
@@ -186,7 +198,7 @@ function Bajas(): React.JSX.Element {
       width: 110,
       render: (_: unknown, t: TicketConsulta) => (
         <Button type="link" onClick={() => abrir(t)}>
-          {sePuedeDarDeBaja(t) ? 'Dar de baja' : 'Ver'}
+          {sePuedeDarDeBaja(t) && esAdmin ? 'Dar de baja' : 'Ver'}
         </Button>
       )
     }
@@ -239,6 +251,17 @@ function Bajas(): React.JSX.Element {
           showIcon
           title={`No se puede dar de baja: el ticket está ${ticket.estado}.`}
           description="Solo se dan de baja los tickets PENDIENTE o EN PROCESO."
+          style={{ marginTop: 24 }}
+        />
+      )
+    }
+    if (!esAdmin) {
+      return (
+        <Alert
+          type="info"
+          showIcon
+          title="Solo el administrador puede dar de baja el ticket."
+          description="Entra como administrador para anularlo, o pídelo a quien tiene la clave. Aquí puedes revisar el ticket con calma."
           style={{ marginTop: 24 }}
         />
       )

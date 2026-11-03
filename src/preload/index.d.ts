@@ -4,16 +4,20 @@ import type {
   CambioEscalafon,
   CargaEscalafon,
   CargaPreparada,
+  CorreoPreparado,
   Categoria,
   DatosEquipo,
   DatosPersona,
   DatosReactivar,
+  DatosRetomar,
   DatosReporte,
   DatosDevolucion,
   DatosSolucion,
   EventoHistorial,
+  HojaFirmada,
   ItemEscalafon,
   LogosOrden,
+  Notificacion,
   Persona,
   PersonaEncontrada,
   Seccion,
@@ -21,6 +25,8 @@ import type {
   Subseccion,
   Tecnico,
   TicketConsulta,
+  TicketsDeEtapa,
+  EtapaSinSolucion,
   TicketRegistrado,
   RecordatorioEscalafon,
   VistaPreviaEscalafon
@@ -41,6 +47,18 @@ declare global {
       listarGrados: () => Promise<ItemEscalafon[]>
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
+      guardarCorreo: (cedula: string, correo: string) => Promise<boolean>
+      hojaFirmada: (id: number) => Promise<HojaFirmada | null>
+      adjuntarHojaFirmada: (
+        id: number,
+        tipo: 'ELECTRONICA' | 'MANUSCRITA'
+      ) => Promise<HojaFirmada | null>
+      prepararCorreo: (id: number) => Promise<CorreoPreparado>
+      abrirProgramaCorreo: (id: number) => Promise<void>
+      marcarCorreoEnviado: (id: number) => Promise<void>
+      abrirHojaFirmada: (id: number) => Promise<string>
+      hojasPorFirmar: () => Promise<TicketConsulta[]>
+      notificacionesTicket: (id: number) => Promise<Notificacion[]>
       listarDirectorias: () => Promise<ItemEscalafon[]>
       listarSecciones: () => Promise<Seccion[]>
       agregarDirectoria: (nombre: string) => Promise<number>
@@ -58,7 +76,7 @@ declare global {
         codigo: string
       ) => Promise<TicketRegistrado>
 
-      // Atención de incidencias
+      // Atención técnica
       bandejaAtencion: () => Promise<BandejaAtencion>
       historialTicket: (id: number) => Promise<EventoHistorial[]>
       listarTecnicos: () => Promise<Tecnico[]>
@@ -67,7 +85,7 @@ declare global {
       tomarTicket: (id: number, tecnicoId: number) => Promise<void>
       solucionarTicket: (id: number, datos: DatosSolucion) => Promise<void>
       ponerEnEspera: (id: number, motivo: string) => Promise<void>
-      retomarTicket: (id: number) => Promise<void>
+      retomarTicket: (id: number, equipo?: DatosRetomar | null) => Promise<void>
       reabrirTicket: (id: number, tecnicoId: number | null) => Promise<void>
       equipoDevuelto: (id: number, datos: DatosDevolucion) => Promise<void>
       // Consulta (solo lectura): todos los tickets de una persona
@@ -78,6 +96,8 @@ declare global {
       reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
       // Consulta (solo lectura): un ticket por su número; null si no existe
       ticketPorNumero: (numero: number) => Promise<TicketConsulta | null>
+      equiposDevueltos: () => Promise<TicketConsulta[]>
+      ticketsDeEtapa: (etapa: EtapaSinSolucion) => Promise<TicketsDeEtapa>
       // Bajas
       ticketsAnulados: () => Promise<TicketConsulta[]>
       anularTicket: (id: number, motivo: string) => Promise<void>

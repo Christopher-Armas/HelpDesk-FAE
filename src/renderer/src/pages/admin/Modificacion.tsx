@@ -28,6 +28,7 @@ import {
 } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
+import LineaEquipo from '../../components/LineaEquipo'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cédula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
@@ -137,7 +138,13 @@ function Modificacion(): React.JSX.Element {
     {
       title: 'Estado',
       dataIndex: 'estado',
-      render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
+      // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
+      render: (estado: string, t: TicketConsulta) => (
+        <>
+          <Tag color={colorEstado(estado)}>{estado}</Tag>
+          <LineaEquipo ticket={t} />
+        </>
+      )
     },
     {
       title: '',
@@ -317,7 +324,7 @@ function Modificacion(): React.JSX.Element {
               type="info"
               showIcon
               style={{ marginTop: 24 }}
-              title="El trabajo realizado se escribe al solucionar el ticket en Atención de incidencias. Aquí solo se corrige el de los tickets solucionados."
+              title="El trabajo realizado se escribe al solucionar el ticket en Atención técnica. Aquí solo se corrige el de los tickets solucionados."
             />
           )}
 

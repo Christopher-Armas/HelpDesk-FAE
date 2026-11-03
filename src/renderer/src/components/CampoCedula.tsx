@@ -104,7 +104,16 @@ export function BuscarPorNombre({
     >
       <Input.Search
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(e) =>
+          // Siempre en mayúsculas y solo letras: sin números ni símbolos, un solo espacio
+          setTexto(
+            e.target.value
+              .toUpperCase()
+              .replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '')
+              .replace(/ {2,}/g, ' ')
+              .replace(/^ /, '')
+          )
+        }
         onSearch={buscar}
         loading={cargando}
         enterButton="Buscar"

@@ -8,7 +8,7 @@ import { fechaHora, numeroTicket, soloFecha } from '../utils/formato'
 const RECARGAR_MS = 2 * 60 * 1000
 
 interface Props {
-  // Abre el ticket en Atención de incidencias
+  // Abre el ticket en Atención técnica
   alAbrir: (ticketId: number) => void
   // Solo para el administrador: pasaron los meses sin actualizar el escalafón (null si no toca)
   escalafon?: RecordatorioEscalafon | null

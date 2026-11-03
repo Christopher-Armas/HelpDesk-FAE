@@ -1,4 +1,5 @@
 import { BrowserWindow, Menu } from 'electron'
+import { factorEscala } from './escala'
 import { is } from '@electron-toolkit/utils'
 
 // En el programa instalado se bloquea lo que un usuario puede hacer sin querer y que rompe la app.
@@ -49,12 +50,13 @@ export function protegerVentana(ventana: BrowserWindow): void {
   contenido.on('before-input-event', (evento, entrada) => {
     if (entrada.type === 'keyDown' && teclaBloqueada(entrada)) evento.preventDefault()
   })
-  // Ctrl + rueda del mouse o pellizco en el touchpad tampoco hacen zoom
+  // Ctrl + rueda del mouse o pellizco en el touchpad tampoco hacen zoom: se vuelve al tamaño que
+  // corresponde a este monitor (escala.ts)
   contenido.on('did-finish-load', () => {
-    contenido.setZoomFactor(1)
+    contenido.setZoomFactor(factorEscala(ventana))
     contenido.setVisualZoomLevelLimits(1, 1)
   })
-  contenido.on('zoom-changed', () => contenido.setZoomFactor(1))
+  contenido.on('zoom-changed', () => contenido.setZoomFactor(factorEscala(ventana)))
   // Por si acaso se abrieran por otro camino
   contenido.on('devtools-opened', () => contenido.closeDevTools())
 }

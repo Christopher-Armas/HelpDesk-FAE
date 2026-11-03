@@ -29,6 +29,12 @@ export function exigirAdministrador(): void {
   if (sesionActual?.rol !== 'admin') throw new Error('Solo el administrador puede hacer esto.')
 }
 
+// Para acciones que piden haber entrado a la app, con técnico o administrador (agregar un técnico
+// nuevo al elegirlo en el selector, auditoría 2026-11-02, C3)
+export function exigirSesion(): void {
+  if (sesionActual === null) throw new Error('Entre a la app antes de hacer esta acción.')
+}
+
 export function registrarIpcSesion(): void {
   manejar('sesion:obtener', (): Sesion | null => sesionActual)
 

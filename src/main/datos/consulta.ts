@@ -1,6 +1,7 @@
 import type { QueryResultRow } from 'pg'
 import { pool } from '../db'
-import type { TicketConsulta } from '../../shared/tipos'
+import { leerPlazos } from './atencion'
+import type { EtapaSinSolucion, TicketConsulta, TicketsDeEtapa } from '../../shared/tipos'
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
@@ -86,6 +87,45 @@ export async function ticketsEntreFechas(desde: Date, hasta: Date): Promise<Tick
 export async function ticketsPorNumeros(numeros: number[]): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(`${SELECCION} WHERE t.id = ANY($1) ORDER BY t.id`, [numeros])
   return rows.map(aTicket)
+}
+
+// Hojas por firmar (027): tickets cerrados (solucionados, o archivados con el equipo devuelto) desde
+// hojas_firmadas_desde que todavía no tienen la hoja de trabajo firmada. Del más viejo al más nuevo.
+export async function hojasPorFirmar(): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(
+    `${SELECCION}
+     WHERE (t.estado_id IN (5, 7) OR (t.estado_id = 4 AND t.equipo_devuelto_en IS NOT NULL))
+       AND NOT EXISTS (SELECT 1 FROM hojas_firmadas h WHERE h.ticket_id = t.id)
+       AND t.actualizado_en >= (SELECT valor::date FROM configuracion
+                                WHERE clave = 'hojas_firmadas_desde')
+     ORDER BY t.actualizado_en, t.id`
+  )
+  return rows.map(aTicket)
+}
+
+// Equipos por devolver: los equipos devueltos sin solución (ARCHIVADO, EN ESPERA desde la 029, o
+// ya NO SOLUCIONADO), del más reciente al más antiguo, para que no "desaparezcan" de esa pantalla
+// al devolverlos. Hasta 300. Solo lee.
+export async function equiposDevueltos(): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE t.estado_id IN (3, 4, 7) AND t.equipo_devuelto_en IS NOT NULL
+     ORDER BY t.equipo_devuelto_en DESC, t.id DESC LIMIT 300`
+  )
+  return rows.map(aTicket)
+}
+
+// Listas de Consulta de incidencias (029), con los plazos de la base. Solo lee.
+// - espera: EN ESPERA (sus 30 días), el que vence primero arriba.
+// - archivados: ARCHIVADO (sus 3 meses), el que se cierra primero arriba.
+// - cerrados: NO SOLUCIONADO, del más reciente al más antiguo (hasta 300).
+export async function ticketsDeEtapa(etapa: EtapaSinSolucion): Promise<TicketsDeEtapa> {
+  const donde = {
+    espera: 't.estado_id = 3 ORDER BY t.en_espera_desde, t.id',
+    archivados: 't.estado_id = 4 ORDER BY t.archivado_en, t.id',
+    cerrados: 't.estado_id = 7 ORDER BY t.actualizado_en DESC, t.id DESC LIMIT 300'
+  }[etapa]
+  const { rows } = await pool.query(`${SELECCION} WHERE ${donde}`)
+  return { tickets: rows.map(aTicket), ...(await leerPlazos()) }
 }
 
 // Bajas: todos los tickets dados de baja (ANULADO), del más nuevo al más antiguo. Solo lee.

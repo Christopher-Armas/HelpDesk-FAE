@@ -20,8 +20,11 @@ import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import Modificacion from './pages/admin/Modificacion'
 import Consulta from './pages/admin/Consulta'
+import HojasPorFirmar from './pages/admin/HojasPorFirmar'
 import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
+import ReportesConVistas from './pages/admin/reportes/ReportesConVistas'
+import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import CampanaAvisos from './components/CampanaAvisos'
@@ -34,10 +37,15 @@ import selloFae from '../../../resources/icon.png'
 
 const { Sider, Header, Content } = Layout
 
+// Aviso oculto temporalmente durante las pruebas; Cambiar clave sigue disponible.
+const MOSTRAR_AVISO_CLAVE_TEMPORAL = false
+
 // Menú lateral en 3 secciones desplegables (decisión de Christopher, 2026-10-27).
 // Solo texto: los iconos se dejan para el final.
 // 1. Ingreso de tickets: el trabajo del día, en el orden de la vida del ticket.
-// 2. Consulta de incidencias: solo reportes personalizados.
+// 2. Consulta de incidencias: el plazo de cada estado de un ticket sin solución (7 días para el
+//    equipo en TICs, 30 días EN ESPERA y 3 meses ARCHIVADO, migración 029), los anulados
+//    y los reportes.
 // 3. Actualizar la base: el escalafón cambia seguido porque el personal se mueve mucho.
 // El técnico ve solo "Ingreso de tickets"; el administrador, todo (migración 017).
 const secciones = [
@@ -47,9 +55,10 @@ const secciones = [
     soloAdmin: false,
     opciones: [
       { key: '/altas', label: 'Altas' },
-      { key: '/atencion', label: 'Atención de incidencias' },
+      { key: '/atencion', label: 'Atención técnica' },
       { key: '/modificacion', label: 'Modificación' },
       { key: '/consulta', label: 'Consulta' },
+      { key: '/hojas-por-firmar', label: 'Hojas por firmar' },
       { key: '/bajas', label: 'Bajas' }
     ]
   },
@@ -57,7 +66,13 @@ const secciones = [
     key: 'incidencias',
     label: 'Consulta de incidencias',
     soloAdmin: true,
-    opciones: [{ key: '/reportes', label: 'Reportes personalizados' }]
+    opciones: [
+      { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
+      { key: '/incidencias-del-mes', label: 'Incidencias del mes' },
+      { key: '/esperando-pieza', label: 'Esperando pieza' },
+      { key: '/tickets-anulados', label: 'Tickets anulados' },
+      { key: '/reportes', label: 'Reportes personalizados' }
+    ]
   },
   {
     key: 'base',
@@ -90,7 +105,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   ])
   // Clic en un aviso de la campana: ir a Atención con ese ticket abierto, y abrir su sección
   const abrirTicket = (id: number): void => {
-    setAbiertas((a) => (a.includes('ingreso') ? a : [...a, 'ingreso']))
+    setAbiertas(['ingreso'])
     navegar('/atencion', { state: { ticket: id } })
   }
 
@@ -171,7 +186,12 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
           mode="inline"
           selectedKeys={[pathname]}
           openKeys={abiertas}
-          onOpenChange={setAbiertas}
+          onOpenChange={(claves) => {
+            setAbiertas((anteriores) => {
+              const nueva = claves.find((clave) => !anteriores.includes(clave))
+              return nueva ? [nueva] : claves.slice(-1)
+            })
+          }}
           items={items}
           onClick={({ key }) => navegar(key)}
         />
@@ -185,7 +205,10 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             <CampanaAvisos
               alAbrir={abrirTicket}
               escalafon={escalafon?.toca ? escalafon : null}
-              alAbrirEscalafon={() => navegar('/escalafon')}
+              alAbrirEscalafon={() => {
+                setAbiertas(['base'])
+                navegar('/escalafon')
+              }}
             />
             <Typography.Text>
               {esAdmin ? 'Administrador' : 'Técnico'}: <b>{sesion.nombre}</b>
@@ -202,7 +225,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         </Header>
         <AvisoConexion />
         {/* Clave temporal GENERAL (migración 018): se avisa hasta que se cambie */}
-        {sesion.claveTemporal && (
+        {MOSTRAR_AVISO_CLAVE_TEMPORAL && sesion.claveTemporal && (
           <Alert
             type="warning"
             showIcon
@@ -235,13 +258,46 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               <Route path="/altas" element={null} />
               <Route path="/modificacion" element={<Modificacion />} />
               <Route path="/consulta" element={<Consulta />} />
+              <Route path="/hojas-por-firmar" element={<HojasPorFirmar key={ubicacion.key} />} />
               <Route path="/bajas" element={<Bajas />} />
               {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
+              <Route
+                path="/equipos-por-devolver"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <Atencion key={ubicacion.key} soloDevolver />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/tickets-anulados"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <Reportes key={ubicacion.key} vista="anulados" />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/incidencias-del-mes"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <EtapaSinSolucion key={ubicacion.key} etapa="espera" />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/esperando-pieza"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <EtapaSinSolucion key={ubicacion.key} etapa="archivados" />
+                  </RutaProtegida>
+                }
+              />
               <Route
                 path="/reportes"
                 element={
                   <RutaProtegida permitido={esAdmin}>
-                    <Reportes />
+                    <ReportesConVistas key={ubicacion.key} />
                   </RutaProtegida>
                 }
               />

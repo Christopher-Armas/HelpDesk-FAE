@@ -17,11 +17,13 @@ import type {
   AvisoCampana,
   BandejaAtencion,
   DatosDevolucion,
+  DatosRetomar,
   DatosSolucion,
   EventoHistorial,
   Tecnico
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { exigirSesion } from '../sesion'
 import { personaEquipo } from './personaEquipo'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
@@ -45,9 +47,13 @@ export function registrarIpcAtencion(): void {
     listarHistorial(entero(id, 'el ticket'))
   )
   manejar('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
-  manejar('tecnicos:agregar', (_e, nombres: unknown): Promise<number> =>
-    agregarTecnico(texto(nombres, 'el nombre del técnico'))
-  )
+  manejar('tecnicos:agregar', (_e, nombres: unknown): Promise<number> => {
+    // Agregar un colega al reparto lo hace el técnico que entró, no una ventana sin sesión
+    // (auditoría 2026-11-02, C3: exige sesión activa; solo-admin se decide con el ingeniero
+    // porque es el flujo diario del técnico al atender)
+    exigirSesion()
+    return agregarTecnico(texto(nombres, 'el nombre del técnico'))
+  })
   manejar('atencion:archivar', (): Promise<number> => archivarVencidos(hostname()))
 
   manejar('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
@@ -71,7 +77,22 @@ export function registrarIpcAtencion(): void {
   manejar('atencion:espera', (_e, id: unknown, motivo: unknown) =>
     ponerEnEspera(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo'))
   )
-  manejar('atencion:retomar', (_e, id: unknown) => retomar(hostname(), entero(id, 'el ticket')))
+  manejar('atencion:retomar', (_e, id: unknown, equipo: DatosRetomar | null) => {
+    // Si el equipo se devolvió mientras esperaba, quién lo trae de nuevo con su cédula (029)
+    const trae =
+      equipo == null
+        ? null
+        : personaEquipo(equipo.entregadoPor, equipo.entregadoCedula, 'quién trae el equipo')
+    return retomar(
+      hostname(),
+      entero(id, 'el ticket'),
+      trae && {
+        entregadoPor: trae.nombre,
+        entregadoCedula: trae.cedula,
+        modelo: texto(equipo?.modelo, 'el modelo del equipo')
+      }
+    )
+  })
   manejar('atencion:reabrir', (_e, id: unknown, tecnicoId: unknown) =>
     reabrir(
       hostname(),

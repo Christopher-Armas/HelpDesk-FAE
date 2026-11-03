@@ -28,28 +28,48 @@ import {
   numeroTicket,
   semaforo
 } from '../utils/formato'
+import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../shared/etapas'
 import SelectorTecnico from './SelectorTecnico'
 import BotonWhatsApp from './BotonWhatsApp'
 import CampoPersonaEquipo, { type PersonaEquipo } from './CampoPersonaEquipo'
 import { useSesion } from '../utils/sesion'
 
 // Las que siguen en una ventana aparte; tomar y solucionar se hacen en la hoja
-type Accion = 'espera' | 'devolver' | 'reabrir'
+type Accion = 'espera' | 'devolver' | 'reabrir' | 'retomar'
 
 interface Props {
   ticket: TicketAtencion
   diasEspera: number
+  // Días EN ESPERA esperando el repuesto antes de archivar (029)
+  diasRepuesto?: number
+  // Días para atender un PENDIENTE o EN PROCESO sin equipo en TICs (029)
+  diasAtencion?: number
   // "Volver a la lista"
   alCerrar: () => void
   // Vuelve a cargar la bandeja después de cada acción
   alCambiar: () => Promise<void>
   // Mensajes de éxito o error (vienen de la pantalla, para que se vean aunque se vuelva a la lista)
   aviso: MessageInstance
+  // Solo lectura (auditoría 2026-11-02, A2): la orden la cerró otra PC mientras se editaba.
+  // Se muestra la hoja para copiar lo que quedó escrito, pero sin acciones ni cambios de técnico.
+  soloLectura?: boolean
+  // Abierto desde "Equipos por devolver": la única acción es "Equipo devuelto" (2026-11-02)
+  soloDevolver?: boolean
 }
 
 // Orden de trabajo del ticket, con el mismo estilo que Modificación (pantalla de Rosa):
 // reemplaza a la lista, con "Volver a la lista", los bloques de la hoja, las acciones y el historial.
-function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props): React.JSX.Element {
+function PanelTicket({
+  ticket,
+  diasEspera,
+  diasRepuesto = 30,
+  diasAtencion = 7,
+  alCerrar,
+  alCambiar,
+  aviso,
+  soloLectura = false,
+  soloDevolver = false
+}: Props): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
   const [historial, setHistorial] = useState<{ id: number; eventos: EventoHistorial[] } | null>(
     null
@@ -66,12 +86,19 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
   const [falla, setFalla] = useState('')
   const [solucion, setSolucion] = useState('')
-  // Quién se lleva el equipo al solucionar o al devolverlo, con su cédula (migraciones 013 y 025):
+  // Quién se lleva el equipo al solucionar, con su cédula (migraciones 013 y 025):
   // casi siempre el mismo solicitante. null mientras falte la cédula o el nombre.
   const [retirado, setRetirado] = useState<PersonaEquipo | null>(null)
+  // Quién se lleva el equipo SOLO en el modal "Equipo devuelto", aparte del de la hoja:
+  // antes compartían esta misma variable y una devolución podía confirmarse con la
+  // persona que quedó de la hoja (auditoría 2026-11-02, A1). Se limpia al abrir el modal.
+  const [devuelto, setDevuelto] = useState<PersonaEquipo | null>(null)
   const solicitante: PersonaEquipo = { cedula: ticket.cedula, nombre: ticket.solicitante }
   // Motivo de las ventanas que quedan: espera, devolución
   const [motivo, setMotivo] = useState('')
+  // "Llegó el repuesto" con el equipo ya devuelto (029): quién lo trae de nuevo y el modelo
+  const [trae, setTrae] = useState<PersonaEquipo | null>(null)
+  const [modeloNuevo, setModeloNuevo] = useState('')
 
   // Lista fija de categorías (los técnicos los carga SelectorTecnico)
   useEffect(() => {
@@ -96,17 +123,30 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   // Ventanas que quedan (espera, devolver, reabrir): no borran lo que se llenó en la hoja
   function abrir(nueva: Accion): void {
     setMotivo('')
+    // La devolución pide de nuevo quién retira, sin heredarlo de la hoja (A1)
+    if (nueva === 'devolver') setDevuelto(null)
+    if (nueva === 'retomar') {
+      setTrae(null)
+      setModeloNuevo(ticket.equipoModelo ?? '')
+    }
     // Reabrir un archivado sin técnico pide elegirlo
     if (nueva === 'reabrir') setTecnicoId(tecnicoPropuesto)
     setAccion(nueva)
   }
 
-  async function ejecutar(trabajo: () => Promise<void>, exito: string): Promise<void> {
+  // Si cerrarOrden es true, al lograr la acción (solucionar, devolver equipo) la orden vuelve a la
+  // lista de una vez: el ticket ya no está en la bandeja y no hay que reabrir la hoja
+  async function ejecutar(
+    trabajo: () => Promise<void>,
+    exito: string,
+    cerrarOrden = false
+  ): Promise<void> {
     setEnviando(true)
     try {
       await trabajo()
       aviso.success(exito)
       setAccion(null)
+      if (cerrarOrden) alCerrar()
     } catch (err) {
       aviso.error(limpiarError(err))
     } finally {
@@ -119,14 +159,15 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
     titulo: string,
     texto: string,
     trabajo: () => Promise<void>,
-    exito: string
+    exito: string,
+    cerrarOrden = false
   ): void {
     modal.confirm({
       title: titulo,
       content: texto,
       okText: 'Sí',
       cancelText: 'No',
-      onOk: () => ejecutar(trabajo, exito)
+      onOk: () => ejecutar(trabajo, exito, cerrarOrden)
     })
   }
 
@@ -135,6 +176,20 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
   // Plazo del equipo en TICs (migración 005): corre desde que se recibió, en proceso o en espera
   // El equipo se recibe solo en Altas (migraciones 010 y 011): aquí no hay "Recibir equipo"
   const plazo = semaforo(ticket, diasEspera)
+  // EN ESPERA (029): 30 días desde que entró en espera; si no llega el repuesto, se archiva
+  const espera =
+    ticket.estadoId === ESTADOS.EN_ESPERA && ticket.enEsperaDesde
+      ? diaDePlazo(ticket.enEsperaDesde, diasRepuesto)
+      : null
+  // Sin equipo, PENDIENTE o EN PROCESO (029): días para atenderlo desde que se registró
+  const atencion =
+    !ticket.equipoRecibidoEn &&
+    (ticket.estadoId === ESTADOS.PENDIENTE || ticket.estadoId === ESTADOS.EN_PROCESO)
+      ? diaDePlazo(ticket.creadoEn, diasAtencion)
+      : null
+  // El equipo sigue en TICs (se puede devolver estando EN ESPERA) y si ya toca devolverlo
+  const equipoEnTics = !!ticket.equipoRecibidoEn && !ticket.equipoDevueltoEn
+  const toca = equipoPorDevolver(ticket, diasEspera)
   // Con el equipo en TICs, al solucionar se pide quién se lo lleva (migración 013)
   const sinEquipo = !ticket.equipoRecibidoEn
   const sinTecnico = ticket.tecnicoId === null
@@ -168,7 +223,8 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           retiradoPor: sinEquipo ? null : (retirado?.nombre ?? null),
           retiradoCedula: sinEquipo ? null : (retirado?.cedula ?? null)
         }),
-      sinEquipo ? `Ticket N.º ${n} solucionado` : `Ticket N.º ${n} solucionado y equipo entregado`
+      sinEquipo ? `Ticket N.º ${n} solucionado` : `Ticket N.º ${n} solucionado y equipo entregado`,
+      true
     )
   }
 
@@ -209,19 +265,35 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
     ),
     [ESTADOS.EN_ESPERA]: (
       <>
-        <Button
-          type="primary"
-          onClick={() =>
-            confirmar(
-              `¿Llegó el repuesto del ticket N.º ${n}?`,
-              'El ticket vuelve a EN PROCESO con el mismo técnico. El plazo sigue contando desde que se recibió el equipo.',
-              () => window.api.retomarTicket(ticket.id),
-              `Ticket N.º ${n} en proceso otra vez`
-            )
-          }
-        >
-          Llegó el repuesto
-        </Button>
+        {!soloDevolver && (
+          <Button
+            type="primary"
+            onClick={() =>
+              // Si el equipo ya se devolvió, la persona lo trae de nuevo: se pide quién y el modelo
+              ticket.equipoDevueltoEn
+                ? abrir('retomar')
+                : confirmar(
+                    `¿Llegó el repuesto del ticket N.º ${n}?`,
+                    equipoEnTics
+                      ? 'El ticket vuelve a EN PROCESO con el mismo técnico. Los días del equipo en TICs siguen contando desde que se recibió.'
+                      : 'El ticket vuelve a EN PROCESO con el mismo técnico.',
+                    () => window.api.retomarTicket(ticket.id),
+                    `Ticket N.º ${n} en proceso otra vez`
+                  )
+            }
+          >
+            Llegó el repuesto
+          </Button>
+        )}
+        {equipoEnTics && (
+          <Button
+            type={toca ? 'primary' : 'default'}
+            danger={toca}
+            onClick={() => abrir('devolver')}
+          >
+            Equipo devuelto
+          </Button>
+        )}
       </>
     ),
     [ESTADOS.ARCHIVADO]: (
@@ -229,7 +301,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         <Button type="primary" onClick={() => abrir('devolver')}>
           Equipo devuelto
         </Button>
-        <Button onClick={() => abrir('reabrir')}>Reabrir</Button>
+        {!soloDevolver && <Button onClick={() => abrir('reabrir')}>Reabrir</Button>}
       </>
     )
   }
@@ -241,7 +313,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         title={`Orden de trabajo N.º ${n} - Año ${dayjs(ticket.creadoEn).year()}`}
         extra={
           <Space>
-            <BotonWhatsApp ticket={ticket} />
+            {!soloLectura && <BotonWhatsApp ticket={ticket} />}
             <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
               Volver a la lista
             </Button>
@@ -286,7 +358,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
             {/* Se escribe ahí mismo (pedido de Rosa): se elige o se escribe el nombre; si no existe,
                 se agrega. PENDIENTE: con él se toma o se soluciona. EN PROCESO: si lo atiende otro,
                 se cambia y se guarda al solucionar. Cerrado o archivado: solo se lee. */}
-            {abierto ? (
+            {abierto && !soloLectura ? (
               <SelectorTecnico
                 value={tecnicoId}
                 onChange={setTecnicoId}
@@ -305,12 +377,46 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
               {ticket.motivoEspera}
             </Descriptions.Item>
           )}
+          {atencion && (
+            <Descriptions.Item label="Plazo para atenderlo" span={2}>
+              {atencion.vencido ? (
+                <Tag color="red">
+                  {pendiente ? 'Atrasado sin atender' : 'Atrasado sin solucionar'}
+                </Tag>
+              ) : (
+                <Tag color={colorDePlazo(atencion)}>
+                  Día {atencion.actual} de {atencion.total}
+                </Tag>
+              )}
+              {atencion.vencido
+                ? `pasaron más de ${atencion.total} días desde que se registró`
+                : `hasta el ${dayjs(atencion.fin).format('DD/MM/YYYY')}; si hace falta un repuesto, póngalo en espera`}
+            </Descriptions.Item>
+          )}
+          {espera && (
+            <Descriptions.Item label="Plazo en espera" span={2}>
+              <Tag color={colorDePlazo(espera)}>
+                Día {espera.actual} de {espera.total}
+              </Tag>
+              si el repuesto no llega, se archiva solo el {dayjs(espera.fin).format('DD/MM/YYYY')}
+            </Descriptions.Item>
+          )}
           {plazo && (
             <Descriptions.Item label="Plazo del equipo en TICs" span={2}>
-              <Tag color={plazo.color}>
+              <Tag color={toca ? 'red' : plazo.color}>
                 Día {plazo.dias} de {diasEspera}
               </Tag>
-              si no se soluciona, se archiva solo y el equipo se devuelve
+              {ticket.estadoId === ESTADOS.EN_ESPERA
+                ? toca
+                  ? 'ya hay que devolver el equipo; el ticket sigue esperando el repuesto'
+                  : 'al cumplirse se devuelve el equipo, aunque el ticket siga esperando'
+                : 'si no se soluciona, se archiva solo y el equipo se devuelve'}
+            </Descriptions.Item>
+          )}
+          {ticket.estadoId === ESTADOS.EN_ESPERA && ticket.equipoDevueltoEn && (
+            <Descriptions.Item label="Equipo devuelto" span={2}>
+              {fecha(ticket.equipoDevueltoEn)}: cuando llegue el repuesto, la persona lo trae de
+              nuevo
             </Descriptions.Item>
           )}
           {/* Código del sticker (migración 022), aunque el equipo no se quede en TICs */}
@@ -337,7 +443,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
             </>
           ) : (
             <Descriptions.Item label="Equipo" span={2}>
-              No se dejó el equipo en TICs (sin plazo)
+              No se dejó el equipo en TICs
             </Descriptions.Item>
           )}
           {ticket.archivadoEn && (
@@ -394,8 +500,12 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
           </>
         )}
 
-        <Divider titlePlacement="start">Acciones</Divider>
-        <Space wrap>{botones[ticket.estadoId]}</Space>
+        {!soloLectura && (
+          <>
+            <Divider titlePlacement="start">Acciones</Divider>
+            <Space wrap>{botones[ticket.estadoId]}</Space>
+          </>
+        )}
         {/* El historial no se muestra en Atención (decisión de Christopher, 2026-10-23): la base lo
             sigue guardando y de él sale la "Fecha de inicio". Se verá en Consulta. */}
       </Card>
@@ -422,9 +532,9 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
             />
           </Form.Item>
           <Typography.Text type="secondary">
-            {ticket.equipoRecibidoEn
-              ? `El ticket sigue en proceso: el plazo de ${diasEspera} días sigue contando desde que se recibió el equipo. Si no se soluciona a tiempo, se archiva solo y aparece en "Equipos por devolver".`
-              : 'Sin equipo en TICs no hay plazo.'}
+            {`Tiene ${diasRepuesto} días para que llegue el repuesto; si no llega, se archiva solo.`}
+            {ticket.equipoRecibidoEn &&
+              ` El equipo se devuelve al cumplir ${diasEspera} días en TICs, aunque el ticket siga en espera.`}
           </Typography.Text>
         </Form>
       </Modal>
@@ -472,19 +582,20 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
         title={`Devolver el equipo del ticket N.º ${n}`}
         okText="Equipo devuelto"
         cancelText="Volver"
-        okButtonProps={{ disabled: !motivo.trim() || retirado === null, loading: enviando }}
+        okButtonProps={{ disabled: !motivo.trim() || devuelto === null, loading: enviando }}
         onCancel={() => setAccion(null)}
         destroyOnHidden
         onOk={() =>
-          retirado &&
+          devuelto &&
           ejecutar(
             () =>
               window.api.equipoDevuelto(ticket.id, {
                 motivo,
-                retiradoPor: retirado.nombre,
-                retiradoCedula: retirado.cedula
+                retiradoPor: devuelto.nombre,
+                retiradoCedula: devuelto.cedula
               }),
-            'Equipo devuelto'
+            'Equipo devuelto',
+            true
           )
         }
       >
@@ -497,7 +608,7 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
             <CampoPersonaEquipo
               inicial={{ cedula: ticket.cedula, nombre: '' }}
               solicitante={solicitante}
-              onChange={setRetirado}
+              onChange={setDevuelto}
             />
           </Form.Item>
           <Form.Item label="¿Por qué se devuelve el equipo?" required>
@@ -509,8 +620,53 @@ function PanelTicket({ ticket, diasEspera, alCerrar, alCambiar, aviso }: Props):
             />
           </Form.Item>
           <Typography.Text type="secondary">
-            Se quita el aviso de la campana. El ticket sigue ARCHIVADO y se puede reabrir si llega
-            el repuesto.
+            {ticket.estadoId === ESTADOS.EN_ESPERA
+              ? 'Se quita el aviso de la campana. El ticket sigue EN ESPERA: cuando llegue el repuesto, la persona trae el equipo de nuevo.'
+              : 'Se quita el aviso de la campana. El ticket sigue ARCHIVADO y se puede reabrir si llega el repuesto.'}
+          </Typography.Text>
+        </Form>
+      </Modal>
+
+      {/* Llegó el repuesto con el equipo ya devuelto (029): la persona lo trae de nuevo */}
+      <Modal
+        open={accion === 'retomar'}
+        title={`Llegó el repuesto del ticket N.º ${n}`}
+        okText="Recibir el equipo y continuar"
+        cancelText="Volver"
+        okButtonProps={{ disabled: trae === null || !modeloNuevo.trim(), loading: enviando }}
+        onCancel={() => setAccion(null)}
+        destroyOnHidden
+        onOk={() =>
+          trae &&
+          ejecutar(
+            () =>
+              window.api.retomarTicket(ticket.id, {
+                entregadoPor: trae.nombre,
+                entregadoCedula: trae.cedula,
+                modelo: modeloNuevo
+              }),
+            `Ticket N.º ${n} en proceso otra vez`
+          )
+        }
+      >
+        <Form layout="vertical">
+          <Form.Item
+            label="¿Quién trae el equipo?"
+            required
+            extra="Casi siempre es el mismo solicitante. Si lo trae otra persona, escriba su cédula."
+          >
+            <CampoPersonaEquipo
+              inicial={{ cedula: ticket.cedula, nombre: '' }}
+              solicitante={solicitante}
+              onChange={setTrae}
+            />
+          </Form.Item>
+          <Form.Item label="Modelo del equipo" required>
+            <Input value={modeloNuevo} onChange={(e) => setModeloNuevo(e.target.value)} />
+          </Form.Item>
+          <Typography.Text type="secondary">
+            El equipo se había devuelto mientras esperaba el repuesto. El ticket vuelve a EN PROCESO
+            y los {diasEspera} días del equipo en TICs empiezan de nuevo desde ahora.
           </Typography.Text>
         </Form>
       </Modal>

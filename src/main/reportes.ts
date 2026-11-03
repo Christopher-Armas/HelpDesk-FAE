@@ -8,6 +8,7 @@ import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
 import type { DatosReporte, TicketConsulta } from '../shared/tipos'
+import { nombreHoja } from '../shared/nombres'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
 // Cada uno pregunta dónde guardar; devuelve la ruta, o null si se canceló.
@@ -29,6 +30,16 @@ const COLUMNAS: { titulo: string; ancho: number; valor: (t: TicketConsulta) => s
   { titulo: 'Técnico', ancho: 24, valor: (t) => oGuion(t.tecnico) },
   { titulo: 'Estado', ancho: 14, valor: (t) => t.estado }
 ]
+
+// Columnas de un reporte: si trae tickets anulados, se agrega el motivo (Tickets anulados, 2026-11-02)
+function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
+  return tickets.some((t) => t.motivoAnulacion)
+    ? [
+        ...COLUMNAS,
+        { titulo: 'Motivo de la anulación', ancho: 40, valor: (t) => oGuion(t.motivoAnulacion) }
+      ]
+    : COLUMNAS
+}
 
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
@@ -71,14 +82,15 @@ export async function reporteExcel(
   hoja.addRow([datos.filtros])
   hoja.addRow([`Total: ${datos.tickets.length} tickets. Generado el ${fecha(new Date())}`])
   hoja.addRow([])
-  const encabezado = hoja.addRow(COLUMNAS.map((c) => c.titulo))
+  const columnas = columnasDe(datos.tickets)
+  const encabezado = hoja.addRow(columnas.map((c) => c.titulo))
   encabezado.font = { bold: true }
   encabezado.eachCell((celda) => {
     celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E2F3' } }
     celda.border = { bottom: { style: 'thin' } }
   })
-  for (const t of datos.tickets) hoja.addRow(COLUMNAS.map((c) => c.valor(t)))
-  COLUMNAS.forEach((c, i) => {
+  for (const t of datos.tickets) hoja.addRow(columnas.map((c) => c.valor(t)))
+  columnas.forEach((c, i) => {
     hoja.getColumn(i + 1).width = c.ancho
   })
   // La fila de títulos queda fija al bajar
@@ -101,8 +113,9 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
   const resumen = porEstado(datos.tickets)
     .map(([estado, total]) => `<span>${escapar(estado)}: <b>${total}</b></span>`)
     .join('')
+  const columnas = columnasDe(datos.tickets)
   const filas = datos.tickets
-    .map((t) => `<tr>${COLUMNAS.map((c) => `<td>${escapar(c.valor(t))}</td>`).join('')}</tr>`)
+    .map((t) => `<tr>${columnas.map((c) => `<td>${escapar(c.valor(t))}</td>`).join('')}</tr>`)
     .join('')
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: Arial, sans-serif; font-size: 10px; color: #000; margin: 0; }
@@ -123,8 +136,8 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
       <p>Generado el ${fecha(new Date())}</p>
     </div></header>
     <div class="resumen"><span>Total: <b>${datos.tickets.length}</b></span>${resumen}</div>
-    <table><thead><tr>${COLUMNAS.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
-    <tbody>${filas || `<tr><td colspan="${COLUMNAS.length}">Sin tickets.</td></tr>`}</tbody></table>
+    <table><thead><tr>${columnas.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
+    <tbody>${filas || `<tr><td colspan="${columnas.length}">Sin tickets.</td></tr>`}</tbody></table>
   </body></html>`
 }
 
@@ -182,20 +195,30 @@ async function imagen(clave: ClaveImagen): Promise<string> {
 
 // Órdenes de trabajo de uno o varios tickets en un solo PDF, una por hoja, con el formato de la
 // hoja impresa (ordenTrabajo.ts). El escudo y el sello salen de la base; si falta uno, queda en blanco.
+// La hoja de trabajo de un ticket, guardada directo en una ruta (sin preguntar): la usa "Preparar
+// correo" (028) para dejarla lista para adjuntar
+export async function hojaPdfEn(ruta: string, orden: Orden): Promise<void> {
+  const { logo, marcaAgua } = await logosOrden()
+  await guardarPdf(ruta, htmlOrdenes([orden], logo, marcaAgua), {
+    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 }
+  })
+}
+
 export async function ordenesPdf(
   ventana: BrowserWindow | null,
   ordenes: Orden[]
 ): Promise<string | null> {
   const nombre =
     ordenes.length === 1
-      ? `Orden de trabajo ${n(ordenes[0].ticket.id)}`
+      ? // Una sola: con número, año y solicitante, para no confundirla con otra (2026-11-02)
+        nombreHoja(ordenes[0].ticket.id, ordenes[0].ticket.creadoEn, ordenes[0].ticket.solicitante)
       : `Ordenes de trabajo ${n(ordenes[0].ticket.id)} a ${n(ordenes[ordenes.length - 1].ticket.id)}`
   const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombre)
   if (!ruta) return null
   // Escudo y logo de la FAE de Rosa, en PNG (con SVG cada hoja repetía el dibujo y el PDF pesaba unas
   // 19 veces más). Si la base no los tiene, salen los de respaldo de la app (logos.ts).
-  const { escudo, fae } = await logosOrden()
-  const html = htmlOrdenes(ordenes, escudo, fae)
+  const { logo, marcaAgua } = await logosOrden()
+  const html = htmlOrdenes(ordenes, logo, marcaAgua)
   await guardarPdf(ruta, html, { margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } })
   return ruta
 }

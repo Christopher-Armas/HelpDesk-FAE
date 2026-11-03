@@ -1,9 +1,10 @@
 import dayjs from 'dayjs'
-import { ESTADOS, type TicketAtencion, type TicketConsulta } from '../../../shared/tipos'
+import { ESTADOS, type TicketAtencion } from '../../../shared/tipos'
+import { equipoPorDevolver } from '../../../shared/etapas'
 
 // Plazo del equipo en TICs (migraciones 005 y 006): cuenta desde que se recibió el equipo, en
 // PENDIENTE, EN PROCESO y EN ESPERA. Verde, amarillo y rojo al acercarse al plazo.
-// null si no hay equipo en TICs.
+// null si no hay equipo en TICs (o si ya se devolvió estando EN ESPERA, 029).
 export function semaforo(
   ticket: TicketAtencion,
   diasEspera: number
@@ -11,26 +12,49 @@ export function semaforo(
   const abierto = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]).includes(
     ticket.estadoId
   )
-  if (!abierto || !ticket.equipoRecibidoEn) return null
-  const dias = dayjs().diff(dayjs(ticket.equipoRecibidoEn), 'day')
-  const faltan = diasEspera - dias
-  return { dias, color: faltan > 2 ? 'green' : faltan > 0 ? 'gold' : 'red' }
+  if (!abierto || !ticket.equipoRecibidoEn || ticket.equipoDevueltoEn) return null
+  // El día en que se recibió es el día 1, como los demás plazos (029)
+  const pasados = dayjs().diff(dayjs(ticket.equipoRecibidoEn), 'day')
+  const faltan = diasEspera - pasados
+  return { dias: pasados + 1, color: faltan > 2 ? 'green' : faltan > 0 ? 'gold' : 'red' }
 }
 
-// Si el equipo que se dejó en TICs ya salió (Consulta): entregado al solucionar (013) o devuelto
-// sin solución (008). null si no se dejó equipo o si se cerró antes de la migración 013.
-export function estadoEquipo(ticket: TicketConsulta): { texto: string; color: string } | null {
-  if (!ticket.equipoRecibidoEn) return null
+// Dónde está el equipo, con las mismas palabras en toda la app (pedido de Christopher, 2026-11-02),
+// para no confundir "nunca dejó equipo" con "lo dejó y ya se lo llevó":
+// - Sin equipo: no se dejó en TICs.
+// - Equipo en TICs: sigue aquí.
+// - Devolver equipo: se cumplió el plazo y sigue aquí (archivado, o EN ESPERA con los 7 días, 029).
+// - Equipo entregado: salió arreglado, al solucionar (013).
+// - Equipo devuelto: salió sin solución (008).
+// - Equipo retirado: ticket cerrado de antes de la 013, sin fecha de salida.
+export interface SituacionEquipo {
+  texto: string
+  // Color de la letra (pantallas) y de la etiqueta (antd)
+  letra: string
+  etiqueta: string
+  urgente: boolean
+}
+
+export function situacionEquipo(ticket: TicketAtencion, diasEspera = 7): SituacionEquipo {
+  const s = (texto: string, letra: string, etiqueta: string, urgente = false): SituacionEquipo => ({
+    texto,
+    letra,
+    etiqueta,
+    urgente
+  })
+  if (!ticket.equipoRecibidoEn) return s('Sin equipo', 'rgba(0,0,0,0.45)', 'default')
   if (ticket.equipoDevueltoEn) {
     return ticket.estadoId === ESTADOS.SOLUCIONADO
-      ? { texto: 'Entregado', color: 'green' }
-      : { texto: 'Devuelto', color: 'green' }
+      ? s('Equipo entregado', '#389e0d', 'green')
+      : s('Equipo devuelto', '#389e0d', 'green')
   }
-  if (ticket.estadoId === ESTADOS.ARCHIVADO) return { texto: 'Por devolver', color: 'red' }
+  if (equipoPorDevolver(ticket, diasEspera)) return s('Devolver equipo', '#cf1322', 'red', true)
   const abierto = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]).includes(
     ticket.estadoId
   )
-  return abierto ? { texto: 'En TICs', color: 'blue' } : null
+  return abierto
+    ? s('Equipo en TICs', '#0958d9', 'blue')
+    : s('Equipo retirado', 'rgba(0,0,0,0.45)', 'default')
 }
 
 // Color de la etiqueta de cada estado. Es el mismo en todas las pantallas.
@@ -40,7 +64,8 @@ const COLOR_ESTADO: Record<string, string> = {
   'EN ESPERA': 'orange',
   ARCHIVADO: 'default',
   SOLUCIONADO: 'green',
-  ANULADO: 'red'
+  ANULADO: 'red',
+  'NO SOLUCIONADO': 'volcano'
 }
 
 export const colorEstado = (estado: string): string => COLOR_ESTADO[estado] ?? 'default'

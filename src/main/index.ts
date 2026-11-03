@@ -8,6 +8,7 @@ import { registrarIpcSesion } from './sesion'
 import { registrarIpcTickets } from './ipc/tickets'
 import { registrarIpcAtencion } from './ipc/atencion'
 import { registrarIpcConsulta } from './ipc/consulta'
+import { registrarIpcHojas } from './ipc/hojas'
 import { registrarIpcModificacion } from './ipc/modificacion'
 import { registrarIpcBajas } from './ipc/bajas'
 import { registrarIpcReportes } from './ipc/reportes'
@@ -17,6 +18,7 @@ import { obtenerImagen } from './datos/imagenes'
 import { escucharAvisos } from './avisos'
 import { iniciarTareasAutomaticas } from './automatico'
 import { bloqueado, bloquearMenu, protegerVentana } from './bloqueos'
+import { ajustarEscala } from './escala'
 import { vigilarConexion } from './conexion'
 import { escuchar, manejar } from './ipcSeguro'
 
@@ -72,6 +74,8 @@ function createWindow(): void {
 
   // Bloquea teclas peligrosas, zoom, arrastrar archivos y reabre la pantalla si falla
   protegerVentana(mainWindow)
+  // Mismo tamaño relativo en todas las PC, sea cual sea la resolución del monitor
+  ajustarEscala(mainWindow)
 
   // El botón de maximizar cambia de dibujo según la ventana esté maximizada o no
   mainWindow.on('maximize', () => mainWindow.webContents.send('ventana:cambio', true))
@@ -156,6 +160,7 @@ app.whenReady().then(() => {
   registrarIpcTickets()
   registrarIpcAtencion()
   registrarIpcConsulta()
+  registrarIpcHojas()
   registrarIpcModificacion()
   registrarIpcBajas()
   registrarIpcReportes()

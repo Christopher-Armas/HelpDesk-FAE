@@ -23,6 +23,7 @@ import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
+import LineaEquipo from '../../components/LineaEquipo'
 
 // Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO se muestra "EN PROCESO"
 const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
@@ -95,6 +96,16 @@ function Consulta(): React.JSX.Element {
     if (hasta && fecha.isAfter(hasta.endOf('day'))) return false
     return estadoId === undefined || t.estadoId === estadoId
   })
+  // Resumen de lo que va a llevar el PDF, contado por estado (pedido de Christopher: se
+  // sabe qué se imprime antes de imprimir, no al abrir el archivo ya hecho)
+  const resumenElegidos = Array.from(
+    tickets
+      .filter((t) => elegidos.includes(t.id))
+      .reduce((cuenta, t) => {
+        cuenta.set(t.estado, (cuenta.get(t.estado) ?? 0) + 1)
+        return cuenta
+      }, new Map<string, number>())
+  ).map(([estado, total]) => ({ estado, total }))
   // La orden abierta: la elegida en la lista de la persona
   const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? null
 
@@ -155,7 +166,13 @@ function Consulta(): React.JSX.Element {
     {
       title: 'Estado',
       dataIndex: 'estado',
-      render: (estado: string) => <Tag color={colorEstado(estado)}>{estado}</Tag>
+      // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
+      render: (estado: string, t: TicketConsulta) => (
+        <>
+          <Tag color={colorEstado(estado)}>{estado}</Tag>
+          <LineaEquipo ticket={t} />
+        </>
+      )
     },
     {
       title: '',
@@ -232,6 +249,69 @@ function Consulta(): React.JSX.Element {
           >
             Todas ({tickets.length})
           </Checkbox>
+          {/* El PDF se arma despues de confirmar; aqui se dice en claro que va a llevar, separado
+              por estado, para no descubrirlo al abrir el archivo ya impreso (pedido de Christopher) */}
+          {elegidos.length > 0 ? (
+            <div style={{ marginBottom: 8, maxWidth: 520 }}>
+              <Typography.Text strong>
+                Se van a imprimir {elegidos.length} orden{elegidos.length === 1 ? '' : 'es'}.
+              </Typography.Text>{' '}
+              {resumenElegidos.map(({ estado, total }) => (
+                <Tag key={estado} color={colorEstado(estado)} style={{ marginTop: 4 }}>
+                  {estado} × {total}
+                </Tag>
+              ))}
+            </div>
+          ) : (
+            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+              No ha escogido ninguna orden.
+            </Typography.Text>
+          )}
+          {/* Eleccion rapida por grupos: no hay que marcar casilla a casilla */}
+          <Space style={{ marginBottom: 12 }} size="small">
+            <Button
+              size="small"
+              onClick={() => setElegidos(tickets.map((t) => t.id))}
+              disabled={elegidos.length === tickets.length}
+            >
+              Todas
+            </Button>
+            <Button
+              size="small"
+              onClick={() =>
+                setElegidos(
+                  tickets
+                    .filter(
+                      (t) =>
+                        t.estadoId === ESTADOS.PENDIENTE ||
+                        t.estadoId === ESTADOS.EN_PROCESO ||
+                        t.estadoId === ESTADOS.EN_ESPERA
+                    )
+                    .map((t) => t.id)
+                )
+              }
+            >
+              Solo abiertas
+            </Button>
+            <Button
+              size="small"
+              onClick={() =>
+                setElegidos(
+                  tickets
+                    .filter(
+                      (t) =>
+                        t.estadoId === ESTADOS.SOLUCIONADO ||
+                        t.estadoId === ESTADOS.ARCHIVADO ||
+                        t.estadoId === ESTADOS.ANULADO ||
+                        t.estadoId === ESTADOS.NO_SOLUCIONADO
+                    )
+                    .map((t) => t.id)
+                )
+              }
+            >
+              Solo cerradas
+            </Button>
+          </Space>
           <Checkbox.Group
             value={elegidos}
             onChange={(valores) => setElegidos(valores as number[])}

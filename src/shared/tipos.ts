@@ -32,6 +32,40 @@ export interface Persona {
   // false si ya no consta en el escalafón (migración 021): no puede generar tickets, pero sus
   // tickets viejos se siguen consultando
   vigente: boolean
+  // Correo institucional (migración 027); null si todavía no se registró
+  correo: string | null
+}
+
+// Hoja de trabajo firmada con FirmaEC que devolvió el usuario (migración 027)
+export interface HojaFirmada {
+  nombre: string
+  firmas: number
+  // ELECTRONICA: firmada con FirmaEC. MANUSCRITA: firmada a mano y escaneada (migración 028)
+  tipo: 'ELECTRONICA' | 'MANUSCRITA'
+  formato: 'pdf' | 'jpg' | 'png'
+  subidoEn: string
+  subidoPor: string
+}
+
+// Aviso por correo de un ticket (migración 027). Mientras no haya servidor de correo quedan
+// PENDIENTE (o SIN_CORREO si la persona no tiene correo)
+export interface Notificacion {
+  motivo: 'REGISTRADO' | 'RETIRAR_EQUIPO' | 'SOLUCIONADO'
+  estado: 'PENDIENTE' | 'SIN_CORREO' | 'ENVIADO' | 'ERROR' | 'OMITIDO'
+  para: string | null
+  creadoEn: string
+  enviadoEn: string | null
+  // Técnico que lo envió desde su correo con "Preparar correo" (028); null si lo envió la app
+  enviadoPor: string | null
+}
+
+// "Preparar correo" (028): lo que el técnico copia o abre en su programa de correo
+export interface CorreoPreparado {
+  para: string
+  asunto: string
+  cuerpo: string
+  // Dónde quedó guardada la hoja de trabajo en PDF para adjuntarla
+  ruta: string
 }
 
 // Resultado de "Buscar por nombre" (para quien no sabe la cédula)
@@ -100,15 +134,41 @@ export const ESTADOS = {
   EN_ESPERA: 3,
   ARCHIVADO: 4,
   SOLUCIONADO: 5,
-  ANULADO: 6
+  ANULADO: 6,
+  // Final: archivado que cumplió los 30 días y los 3 meses sin solución (migración 029)
+  NO_SOLUCIONADO: 7
 } as const
+
+// Listas de Consulta de incidencias (029): EN ESPERA (sus 30 días), ARCHIVADO (sus 3 meses) y los
+// ya cerrados como NO SOLUCIONADO
+export type EtapaSinSolucion = 'espera' | 'archivados' | 'cerrados'
+
+// Los plazos configurados en la base (migraciones 001 y 029)
+export interface Plazos {
+  diasEspera: number
+  diasRepuesto: number
+  mesesArchivado: number
+  // Para atender un PENDIENTE o EN PROCESO sin equipo en TICs (solo avisa que está atrasado)
+  diasAtencion: number
+}
+
+export interface TicketsDeEtapa extends Plazos {
+  tickets: TicketConsulta[]
+}
+
+// "Llegó el repuesto" con el equipo ya devuelto (029): quién lo trae de nuevo y el modelo
+export interface DatosRetomar {
+  entregadoPor: string
+  entregadoCedula: string | null
+  modelo: string
+}
 
 export interface Tecnico {
   id: number
   nombres: string
 }
 
-// Ticket como lo ve el técnico en Atención de incidencias
+// Ticket como lo ve el técnico en Atención técnica
 export interface TicketAtencion {
   id: number
   creadoEn: string
@@ -132,12 +192,13 @@ export interface TicketAtencion {
   equipoCodigo: string | null
   // Cédula de quien dejó el equipo (migración 025); null en los tickets anteriores
   equipoEntregadoCedula: string | null
+  // Cuándo se devolvió el equipo sin solución (008); desde la 029 también EN ESPERA
+  equipoDevueltoEn: string | null
 }
 
-// Lo que necesita la bandeja: los tickets abiertos y los días de espera configurados
-export interface BandejaAtencion {
+// Lo que necesita la bandeja: los tickets abiertos y los plazos configurados
+export interface BandejaAtencion extends Plazos {
   tickets: TicketAtencion[]
-  diasEspera: number
 }
 
 export interface EventoHistorial {
@@ -211,8 +272,8 @@ export interface DatosReporte {
 
 // Logos del encabezado de la orden de trabajo, como direcciones data: ('' si no hay)
 export interface LogosOrden {
-  escudo: string
-  fae: string
+  logo: string
+  marcaAgua: string
 }
 
 // Cuántas órdenes de trabajo se imprimen a la vez como máximo (un PDF de una hoja por ticket)

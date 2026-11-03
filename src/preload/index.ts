@@ -5,16 +5,20 @@ import type {
   CambioEscalafon,
   CargaEscalafon,
   CargaPreparada,
+  CorreoPreparado,
   Categoria,
   DatosEquipo,
   DatosPersona,
   DatosReactivar,
+  DatosRetomar,
   DatosReporte,
   DatosDevolucion,
   DatosSolucion,
   EventoHistorial,
+  HojaFirmada,
   ItemEscalafon,
   LogosOrden,
+  Notificacion,
   Persona,
   PersonaEncontrada,
   Seccion,
@@ -22,6 +26,8 @@ import type {
   Subseccion,
   Tecnico,
   TicketConsulta,
+  TicketsDeEtapa,
+  EtapaSinSolucion,
   TicketRegistrado,
   RecordatorioEscalafon,
   VistaPreviaEscalafon
@@ -53,6 +59,25 @@ const api = {
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
     ipcRenderer.invoke('personal:actualizar', cedula, datos),
+  // Correo institucional de la persona (027); devuelve si cambió
+  guardarCorreo: (cedula: string, correo: string): Promise<boolean> =>
+    ipcRenderer.invoke('personal:correo', cedula, correo),
+  // Hoja de trabajo firmada con FirmaEC y avisos por correo (027)
+  hojaFirmada: (id: number): Promise<HojaFirmada | null> => ipcRenderer.invoke('hojas:info', id),
+  // ELECTRONICA: firmada con FirmaEC; MANUSCRITA: firmada a mano y escaneada (028)
+  adjuntarHojaFirmada: (
+    id: number,
+    tipo: 'ELECTRONICA' | 'MANUSCRITA'
+  ): Promise<HojaFirmada | null> => ipcRenderer.invoke('hojas:adjuntar', id, tipo),
+  // "Preparar correo" desde el correo del técnico (028)
+  prepararCorreo: (id: number): Promise<CorreoPreparado> =>
+    ipcRenderer.invoke('hojas:preparar', id),
+  abrirProgramaCorreo: (id: number): Promise<void> => ipcRenderer.invoke('hojas:abrirCorreo', id),
+  marcarCorreoEnviado: (id: number): Promise<void> => ipcRenderer.invoke('hojas:enviado', id),
+  abrirHojaFirmada: (id: number): Promise<string> => ipcRenderer.invoke('hojas:abrir', id),
+  hojasPorFirmar: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('hojas:porFirmar'),
+  notificacionesTicket: (id: number): Promise<Notificacion[]> =>
+    ipcRenderer.invoke('notificaciones:ticket', id),
   // Directorías y secciones (migración 015)
   listarDirectorias: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('directorias:listar'),
   listarSecciones: (): Promise<Seccion[]> => ipcRenderer.invoke('secciones:listar'),
@@ -78,7 +103,7 @@ const api = {
   ): Promise<TicketRegistrado> =>
     ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipo, codigo),
 
-  // Atención de incidencias
+  // Atención técnica
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),
   historialTicket: (id: number): Promise<EventoHistorial[]> =>
     ipcRenderer.invoke('atencion:historial', id),
@@ -92,7 +117,8 @@ const api = {
     ipcRenderer.invoke('atencion:solucionar', id, datos),
   ponerEnEspera: (id: number, motivo: string): Promise<void> =>
     ipcRenderer.invoke('atencion:espera', id, motivo),
-  retomarTicket: (id: number): Promise<void> => ipcRenderer.invoke('atencion:retomar', id),
+  retomarTicket: (id: number, equipo: DatosRetomar | null = null): Promise<void> =>
+    ipcRenderer.invoke('atencion:retomar', id, equipo),
   // tecnicoId solo si el ticket se archivó sin técnico; si no, null
   reabrirTicket: (id: number, tecnicoId: number | null): Promise<void> =>
     ipcRenderer.invoke('atencion:reabrir', id, tecnicoId),
@@ -105,6 +131,10 @@ const api = {
   // Consulta (solo lectura): un ticket por su número; null si no existe
   ticketPorNumero: (numero: number): Promise<TicketConsulta | null> =>
     ipcRenderer.invoke('consulta:numero', numero),
+  // Equipos por devolver: los archivados cuyo equipo ya se devolvió
+  equiposDevueltos: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:devueltos'),
+  ticketsDeEtapa: (etapa: EtapaSinSolucion): Promise<TicketsDeEtapa> =>
+    ipcRenderer.invoke('consulta:etapa', etapa),
 
   // Bajas: los tickets dados de baja y dar de baja uno (ANULADO, con motivo)
   ticketsAnulados: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('bajas:listar'),
