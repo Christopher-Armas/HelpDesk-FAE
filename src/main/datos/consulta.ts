@@ -16,13 +16,18 @@ const SELECCION = `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.
          t.motivo_devolucion, t.equipo_retirado_por, t.equipo_codigo,
          t.equipo_entregado_cedula, t.equipo_retirado_cedula,
          (SELECT max(h.fecha) FROM ticket_historial h
-           WHERE h.ticket_id = t.id AND h.estado_nuevo = 5) AS solucionado_en
+           WHERE h.ticket_id = t.id AND h.estado_nuevo = 5) AS solucionado_en,
+         d.nombre AS directoria, s.nombre AS seccion, p.correo,
+         tc.cedula AS tecnico_cedula, pt.correo AS tecnico_correo
   FROM tickets t
   JOIN estados e ON e.id = t.estado_id
   JOIN personal p ON p.cedula = t.cedula
   JOIN grados g ON g.id = p.grado_id
   JOIN repartos r ON r.id = p.reparto_id
+  LEFT JOIN directorias d ON d.id = p.directoria_id
+  LEFT JOIN secciones s ON s.id = p.seccion_id
   LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
+  LEFT JOIN personal pt ON pt.cedula = tc.cedula
   LEFT JOIN categorias c ON c.id = t.categoria_id`
 
 function aTicket(f: QueryResultRow): TicketConsulta {
@@ -54,7 +59,12 @@ function aTicket(f: QueryResultRow): TicketConsulta {
     equipoCodigo: f.equipo_codigo,
     equipoEntregadoCedula: f.equipo_entregado_cedula,
     equipoRetiradoCedula: f.equipo_retirado_cedula,
-    solucionadoEn: iso(f.solucionado_en)
+    solucionadoEn: iso(f.solucionado_en),
+    directoria: f.directoria,
+    seccion: f.seccion,
+    correo: f.correo,
+    tecnicoCedula: f.tecnico_cedula,
+    tecnicoCorreo: f.tecnico_correo
   }
 }
 
