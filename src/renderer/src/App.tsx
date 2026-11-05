@@ -20,7 +20,6 @@ import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import Modificacion from './pages/admin/Modificacion'
 import Consulta from './pages/admin/Consulta'
-import HojasPorFirmar from './pages/admin/HojasPorFirmar'
 import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
 import InformePeriodo from './pages/admin/reportes/InformePeriodo'
@@ -60,7 +59,6 @@ const secciones = [
       { key: '/atencion', label: 'Atención técnica' },
       { key: '/modificacion', label: 'Modificación' },
       { key: '/consulta', label: 'Consulta' },
-      { key: '/hojas-por-firmar', label: 'Hojas por firmar' },
       { key: '/bajas', label: 'Bajas' }
     ]
   },
@@ -269,7 +267,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               <Route path="/altas" element={null} />
               <Route path="/modificacion" element={<Modificacion />} />
               <Route path="/consulta" element={<Consulta />} />
-              <Route path="/hojas-por-firmar" element={<HojasPorFirmar key={ubicacion.key} />} />
               <Route path="/bajas" element={<Bajas />} />
               {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
               <Route

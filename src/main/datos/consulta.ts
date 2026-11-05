@@ -92,20 +92,6 @@ export async function ticketsPorNumeros(numeros: number[]): Promise<TicketConsul
   return rows.map(aTicket)
 }
 
-// Hojas por firmar (027): tickets cerrados (solucionados, o archivados con el equipo devuelto) desde
-// hojas_firmadas_desde que todavía no tienen la hoja de trabajo firmada. Del más viejo al más nuevo.
-export async function hojasPorFirmar(): Promise<TicketConsulta[]> {
-  const { rows } = await pool.query(
-    `${SELECCION}
-     WHERE (t.estado_id IN (5, 7) OR (t.estado_id = 4 AND t.equipo_devuelto_en IS NOT NULL))
-       AND NOT EXISTS (SELECT 1 FROM hojas_firmadas h WHERE h.ticket_id = t.id)
-       AND t.actualizado_en >= (SELECT valor::date FROM configuracion
-                                WHERE clave = 'hojas_firmadas_desde')
-     ORDER BY t.actualizado_en, t.id`
-  )
-  return rows.map(aTicket)
-}
-
 // Equipos por devolver: los equipos devueltos sin solución (ARCHIVADO, EN ESPERA desde la 029, o
 // ya NO SOLUCIONADO), del más reciente al más antiguo, para que no "desaparezcan" de esa pantalla
 // al devolverlos. Hasta 300. Solo lee.

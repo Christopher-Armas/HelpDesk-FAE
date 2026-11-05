@@ -8,7 +8,6 @@ import { registrarIpcSesion } from './sesion'
 import { registrarIpcTickets } from './ipc/tickets'
 import { registrarIpcAtencion } from './ipc/atencion'
 import { registrarIpcConsulta } from './ipc/consulta'
-import { registrarIpcHojas } from './ipc/hojas'
 import { registrarIpcModificacion } from './ipc/modificacion'
 import { registrarIpcBajas } from './ipc/bajas'
 import { registrarIpcReportes } from './ipc/reportes'
@@ -159,7 +158,6 @@ app.whenReady().then(() => {
   registrarIpcTickets()
   registrarIpcAtencion()
   registrarIpcConsulta()
-  registrarIpcHojas()
   registrarIpcModificacion()
   registrarIpcBajas()
   registrarIpcReportes()

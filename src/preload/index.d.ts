@@ -4,7 +4,6 @@ import type {
   CambioEscalafon,
   CargaEscalafon,
   CargaPreparada,
-  CorreoPreparado,
   Categoria,
   DatosEquipo,
   DatosInforme,
@@ -15,10 +14,8 @@ import type {
   DatosDevolucion,
   DatosSolucion,
   EventoHistorial,
-  HojaFirmada,
   ItemEscalafon,
   LogosOrden,
-  Notificacion,
   Persona,
   PersonaEncontrada,
   Seccion,
@@ -47,18 +44,6 @@ declare global {
       listarGrados: () => Promise<ItemEscalafon[]>
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
-      guardarCorreo: (cedula: string, correo: string) => Promise<boolean>
-      hojaFirmada: (id: number) => Promise<HojaFirmada | null>
-      adjuntarHojaFirmada: (
-        id: number,
-        tipo: 'ELECTRONICA' | 'MANUSCRITA'
-      ) => Promise<HojaFirmada | null>
-      prepararCorreo: (id: number) => Promise<CorreoPreparado>
-      abrirProgramaCorreo: (id: number) => Promise<void>
-      marcarCorreoEnviado: (id: number) => Promise<void>
-      abrirHojaFirmada: (id: number) => Promise<string>
-      hojasPorFirmar: () => Promise<TicketConsulta[]>
-      notificacionesTicket: (id: number) => Promise<Notificacion[]>
       listarDirectorias: () => Promise<ItemEscalafon[]>
       listarSecciones: () => Promise<Seccion[]>
       agregarDirectoria: (nombre: string) => Promise<number>

@@ -17,7 +17,7 @@ GRANT USAGE ON SCHEMA public TO helpdesk_app;
 
 -- Escalafón: solo lectura y sin columnas de más
 GRANT SELECT (cedula, nombres, telefono, grado_id, reparto_id, directoria_id, seccion_id,
-  subseccion_id, origen, vigente, no_vigente_desde, correo) ON personal TO helpdesk_app;
+  subseccion_id, origen, vigente, no_vigente_desde) ON personal TO helpdesk_app;
 GRANT SELECT ON grados, repartos TO helpdesk_app;
 
 -- Directorías, secciones (015) y subsecciones (020): solo lectura. Se agregan con
@@ -55,15 +55,8 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   preparar_escalafon(TEXT, JSONB, INT, TEXT, TEXT), clasificar_escalafon(INT),
   vista_previa_escalafon(INT), aplicar_escalafon(INT, BOOLEAN), descartar_escalafon(INT),
   registrar_ingreso(TEXT, TEXT, TEXT, TEXT), depurar_datos_vencidos(),
-  guardar_correo(TEXT, TEXT, TEXT, INT),
-  adjuntar_hoja_firmada(INT, TEXT, BYTEA, INT, TEXT, TEXT, TEXT, TEXT),
-  marcar_aviso_enviado(INT, TEXT, TEXT, TEXT),
   dias_repuesto(), meses_archivado(), dias_atencion(), fin_espera_repuesto(TIMESTAMPTZ), fin_archivado(TIMESTAMPTZ)
   TO helpdesk_app;
-
--- Hojas de trabajo firmadas y avisos por correo (027): solo lectura. Se escriben con
--- adjuntar_hoja_firmada() y con el disparador tickets_notificar.
-GRANT SELECT ON hojas_firmadas, notificaciones TO helpdesk_app;
 
 -- Registro de ingresos (023): la app solo agrega con registrar_ingreso(); no lo lee ni lo borra.
 REVOKE ALL ON ingresos FROM helpdesk_app;

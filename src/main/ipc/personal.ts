@@ -2,7 +2,6 @@ import { hostname } from 'os'
 import { palabrasDeBusqueda } from '../../shared/busquedaNombre'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
-import { correoValido, normalizarCorreo } from '../../shared/correo'
 import {
   actualizarPersona,
   agregarDirectoria,
@@ -10,7 +9,6 @@ import {
   agregarSubseccion,
   buscarPersonaPorCedula,
   buscarPersonasPorNombre,
-  guardarCorreo,
   listarDirectorias,
   listarGrados,
   listarRepartos,
@@ -26,7 +24,7 @@ import type {
   Subseccion
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
-import { exigirAdministrador, exigirSesion } from '../sesion'
+import { exigirAdministrador } from '../sesion'
 
 // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -81,18 +79,6 @@ export function registrarIpcPersonal(): void {
   manejar('subsecciones:agregar', (_e, seccionId: unknown, nombre: unknown): Promise<number> => {
     exigirAdministrador()
     return agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
-  })
-
-  // Correo institucional de la persona (027): vacío lo quita. Lo revisa aquí y en la base.
-  manejar('personal:correo', (_e, cedula: unknown, correo: unknown): Promise<boolean> => {
-    exigirSesion()
-    const textoCedula = String(cedula ?? '').trim()
-    const resultado = revisarCedula(textoCedula)
-    if (!resultado.valida) throw new Error(resultado.motivo)
-    const texto = normalizarCorreo(String(correo ?? ''))
-    if (texto && !correoValido(texto))
-      throw new Error('El correo no tiene la forma nombre@dominio.')
-    return guardarCorreo(textoCedula, texto, hostname())
   })
 
   manejar(

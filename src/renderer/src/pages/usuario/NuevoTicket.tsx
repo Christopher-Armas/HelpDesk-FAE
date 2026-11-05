@@ -20,7 +20,6 @@ import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import { telefonoValido } from '../../../../shared/telefono'
-import { correoValido, normalizarCorreo } from '../../../../shared/correo'
 import type {
   ItemEscalafon,
   Persona,
@@ -53,8 +52,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [paso, setPaso] = useState(0)
   const [persona, setPersona] = useState<Persona | null>(null)
   const [telefono, setTelefono] = useState('')
-  // Correo institucional (027): opcional; para los avisos y para mandarle la hoja de trabajo
-  const [correo, setCorreo] = useState('')
   // Grado y reparto: empiezan con los del escalafón y se corrigen con "Modificar datos"
   const [gradoId, setGradoId] = useState<number | null>(null)
   const [repartoId, setRepartoId] = useState<number | null>(null)
@@ -93,7 +90,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const alCambiarPersona = useCallback((p: Persona | null) => {
     setPersona(p)
     setTelefono(p?.telefono ?? '')
-    setCorreo(p?.correo ?? '')
     setGradoId(p?.gradoId ?? null)
     setRepartoId(p?.repartoId ?? null)
     setDirectoriaId(p?.directoriaId ?? null)
@@ -140,8 +136,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   }
 
   const telefonoCorrecto = telefonoValido(telefono)
-  // Vacío vale: el correo es opcional
-  const correoCorrecto = !correo.trim() || correoValido(correo)
   const datosEquipoCompletos = entregado !== null && !!modelo.trim()
 
   const nombreDe = (lista: ItemEscalafon[], id: number | null, otro: string): string =>
@@ -333,9 +327,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <b>Teléfono:</b> {telefono}
           </p>
           <p>
-            <b>Correo:</b> {normalizarCorreo(correo) || 'Sin correo (no recibirá avisos)'}
-          </p>
-          <p>
             <b>Descripción:</b> {descripcion.trim()}
           </p>
           <p>
@@ -360,10 +351,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       cancelText: 'Volver',
       onOk: async () => {
         try {
-          // Primero el correo, para que el aviso de "ticket registrado" ya salga con él
-          if (normalizarCorreo(correo) !== (persona.correo ?? '')) {
-            await window.api.guardarCorreo(persona.cedula, correo)
-          }
           setRegistrado(
             await window.api.registrarTicket(
               numero,
@@ -422,7 +409,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <Space>
               <Button
                 type="primary"
-                disabled={!persona || !telefonoCorrecto || !correoCorrecto || editando}
+                disabled={!persona || !telefonoCorrecto || editando}
                 loading={generando}
                 onClick={generar}
               >
@@ -572,29 +559,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   inputMode="numeric"
                   placeholder="Ej.: 0991234567"
                   disabled={!!persona.telefono && !editando}
-                />
-              </Form.Item>
-            )}
-
-            {/* Correo: opcional y siempre editable; se guarda al registrar el ticket */}
-            {persona && (
-              <Form.Item
-                label="Correo institucional"
-                validateStatus={correoCorrecto ? undefined : 'error'}
-                help={
-                  correoCorrecto
-                    ? persona.correo
-                      ? undefined
-                      : 'Opcional: para avisarle de su ticket y mandarle la hoja de trabajo'
-                    : 'Escríbalo como nombre@dominio, por ejemplo juan.perez@fae.mil.ec'
-                }
-              >
-                <Input
-                  value={correo}
-                  onChange={(e) => setCorreo(e.target.value.replace(/\s/g, ''))}
-                  maxLength={150}
-                  inputMode="email"
-                  placeholder="Ej.: juan.perez@fae.mil.ec"
                 />
               </Form.Item>
             )}

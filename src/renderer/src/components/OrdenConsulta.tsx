@@ -9,7 +9,6 @@ import {
   type TicketConsulta
 } from '../../../shared/tipos'
 import { colorEstado, fechaHora as fecha, numeroTicket, situacionEquipo } from '../utils/formato'
-import HojaFirmadaPanel from './HojaFirmadaPanel'
 
 interface Props {
   ticket: TicketConsulta
@@ -226,8 +225,6 @@ function OrdenConsulta({
             </Descriptions.Item>
           )}
         </Descriptions>
-        {/* Hoja firmada con FirmaEC y avisos por correo del ticket (027) */}
-        <HojaFirmadaPanel key={ticket.id} ticket={ticket} />
         {children}
       </Card>
     </div>

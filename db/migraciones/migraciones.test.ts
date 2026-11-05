@@ -127,7 +127,8 @@ describe('migraciones', () => {
       '026_quitar_dirlog',
       '027_correo_y_hojas_firmadas',
       '028_hoja_escaneada_y_correo_del_tecnico',
-      '029_plazo_por_estado'
+      '029_plazo_por_estado',
+      '030_quitar_correo_y_hojas_firmadas'
     ])
   })
 
@@ -1755,105 +1756,29 @@ describe('migraciones', () => {
     })
   })
 
-  describe('027: correo, hoja firmada y avisos por correo', () => {
-    // PDF de prueba: empieza con %PDF- y tiene más de 100 bytes
-    const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(200, 32)])
-    const solucionar = async (id: number): Promise<void> => {
-      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
-        id,
-        tecnico
-      ])
-      await db.query(
-        `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'X', solucion = 'Y'
-         WHERE id = $1`,
-        [id]
+  describe('030: se quitan el correo y las hojas firmadas', () => {
+    it('ya no existen el correo, las hojas firmadas ni los avisos por correo', async () => {
+      const { tablas } = await uno<{ tablas: number }>(
+        `SELECT count(*)::int AS tablas FROM information_schema.tables
+         WHERE table_schema = 'verif_migraciones'
+           AND table_name IN ('hojas_firmadas', 'notificaciones')`
       )
-    }
-
-    it('guarda el correo en minúsculas, anota el cambio y rechaza uno mal escrito', async () => {
-      const { cambio } = await uno<{ cambio: boolean }>(
-        `SELECT guardar_correo($1, ' Juan.Perez@FAE.mil.ec ', 'PC-1') AS cambio`,
-        [cedulaConTelefono]
+      expect(tablas).toBe(0)
+      const { columnas } = await uno<{ columnas: number }>(
+        `SELECT count(*)::int AS columnas FROM information_schema.columns
+         WHERE table_schema = 'verif_migraciones' AND table_name = 'personal'
+           AND column_name = 'correo'`
       )
-      expect(cambio).toBe(true)
-      const { correo } = await uno<{ correo: string }>(
-        'SELECT correo FROM personal WHERE cedula = $1',
-        [cedulaConTelefono]
+      expect(columnas).toBe(0)
+      const { funciones } = await uno<{ funciones: number }>(
+        `SELECT count(*)::int AS funciones FROM pg_proc p
+         JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'verif_migraciones'
+           AND p.proname IN ('guardar_correo', 'adjuntar_hoja_firmada', 'marcar_aviso_enviado',
+                             'tickets_notificar')`
       )
-      expect(correo).toBe('juan.perez@fae.mil.ec')
-      const { n } = await uno<{ n: number }>(
-        `SELECT count(*)::int AS n FROM personal_historial WHERE cedula = $1 AND dato = 'correo'`,
-        [cedulaConTelefono]
-      )
-      expect(n).toBe(1)
-      await debeFallar(
-        `SELECT guardar_correo($1, 'juan perez', 'PC-1')`,
-        [cedulaConTelefono],
-        /correo_formato/
-      )
-    })
-
-    it('anota los avisos al registrar y al solucionar, con el correo de la persona', async () => {
-      await db.query(`SELECT guardar_correo($1, 'juan.perez@fae.mil.ec', 'PC-1')`, [
-        cedulaConTelefono
-      ])
-      const id = await nuevoTicket()
-      await solucionar(id)
-      const { rows } = await db.query(
-        `SELECT motivo, estado, para FROM notificaciones WHERE ticket_id = $1 ORDER BY id`,
-        [id]
-      )
-      expect(rows).toEqual([
-        { motivo: 'REGISTRADO', estado: 'PENDIENTE', para: 'juan.perez@fae.mil.ec' },
-        { motivo: 'SOLUCIONADO', estado: 'PENDIENTE', para: 'juan.perez@fae.mil.ec' }
-      ])
-    })
-
-    it('la hoja firmada solo va en un ticket cerrado, y debe ser PDF con firma', async () => {
-      const id = await nuevoTicket()
-      await debeFallar(
-        `SELECT adjuntar_hoja_firmada($1, 'hoja.pdf', $2, 1, 'TECNICO', 'PC-1')`,
-        [id, pdf],
-        /ya está solucionado/
-      )
-      await solucionar(id)
-      await debeFallar(
-        `SELECT adjuntar_hoja_firmada($1, 'hoja.pdf', $2, 0, 'TECNICO', 'PC-1')`,
-        [id, pdf],
-        /hoja_con_firma/
-      )
-      await debeFallar(
-        `SELECT adjuntar_hoja_firmada($1, 'hoja.txt', $2, 1, 'TECNICO', 'PC-1')`,
-        [id, Buffer.alloc(200, 65)],
-        /hoja_formato_real/
-      )
-      await db.query(`SELECT adjuntar_hoja_firmada($1, 'hoja.pdf', $2, 1, 'TECNICO', 'PC-1')`, [
-        id,
-        pdf
-      ])
-      await db.query(`SELECT adjuntar_hoja_firmada($1, 'hoja2.pdf', $2, 2, 'TECNICO', 'PC-1')`, [
-        id,
-        pdf
-      ])
-      const hoja = await uno<{ nombre: string; firmas: number }>(
-        'SELECT nombre, firmas FROM hojas_firmadas WHERE ticket_id = $1',
-        [id]
-      )
-      expect(hoja).toEqual({ nombre: 'hoja2.pdf', firmas: 2 })
-      const { notas } = await uno<{ notas: string[] }>(
-        `SELECT array_agg(nota ORDER BY id) AS notas FROM ticket_historial
-         WHERE ticket_id = $1 AND nota LIKE 'Hoja firmada%'`,
-        [id]
-      )
-      expect(notas).toEqual([
-        'Hoja firmada adjuntada (firma electrónica) por TECNICO',
-        'Hoja firmada reemplazada (firma electrónica) por TECNICO'
-      ])
-    })
-  })
-
-  describe('028: hoja escaneada y correo enviado por el técnico', () => {
-    const solucionado = async (): Promise<number> => {
+      expect(funciones).toBe(0)
+      // Registrar y solucionar un ticket sigue funcionando sin los avisos
       const id = await nuevoTicket()
       await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
         id,
@@ -1864,50 +1789,7 @@ describe('migraciones', () => {
          WHERE id = $1`,
         [id]
       )
-      return id
-    }
-    // JPG de prueba: empieza con FF D8 FF y tiene más de 100 bytes
-    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)])
-
-    it('acepta la hoja firmada a mano en JPG sin firma electrónica, pero no una electrónica así', async () => {
-      const id = await solucionado()
-      await debeFallar(
-        `SELECT adjuntar_hoja_firmada($1, 'hoja.jpg', $2, 0, 'TECNICO', 'PC-1', 'ELECTRONICA', 'jpg')`,
-        [id, jpg],
-        /hoja_con_firma|hoja_electronica_en_pdf/
-      )
-      await debeFallar(
-        `SELECT adjuntar_hoja_firmada($1, 'hoja.png', $2, 0, 'TECNICO', 'PC-1', 'MANUSCRITA', 'png')`,
-        [id, jpg],
-        /hoja_formato_real/
-      )
-      await db.query(
-        `SELECT adjuntar_hoja_firmada($1, 'hoja.jpg', $2, 0, 'TECNICO', 'PC-1', 'MANUSCRITA', 'jpg')`,
-        [id, jpg]
-      )
-      const hoja = await uno<{ tipo: string; formato: string }>(
-        'SELECT tipo, formato FROM hojas_firmadas WHERE ticket_id = $1',
-        [id]
-      )
-      expect(hoja).toEqual({ tipo: 'MANUSCRITA', formato: 'jpg' })
-    })
-
-    it('marca como enviado el aviso de solucionado, con quién lo envió', async () => {
-      const id = await solucionado()
-      await db.query(
-        `SELECT marcar_aviso_enviado($1, 'SOLUCIONADO', ' Ana.Ruiz@FAE.mil.ec ', 'TECNICO UNO')`,
-        [id]
-      )
-      const aviso = await uno<{ estado: string; para: string; enviado_por: string }>(
-        `SELECT estado, para, enviado_por FROM notificaciones
-         WHERE ticket_id = $1 AND motivo = 'SOLUCIONADO' ORDER BY id DESC LIMIT 1`,
-        [id]
-      )
-      expect(aviso).toEqual({
-        estado: 'ENVIADO',
-        para: 'ana.ruiz@fae.mil.ec',
-        enviado_por: 'TECNICO UNO'
-      })
+      expect(await estado(id)).toBe(5)
     })
   })
 

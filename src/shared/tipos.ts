@@ -32,40 +32,6 @@ export interface Persona {
   // false si ya no consta en el escalafón (migración 021): no puede generar tickets, pero sus
   // tickets viejos se siguen consultando
   vigente: boolean
-  // Correo institucional (migración 027); null si todavía no se registró
-  correo: string | null
-}
-
-// Hoja de trabajo firmada con FirmaEC que devolvió el usuario (migración 027)
-export interface HojaFirmada {
-  nombre: string
-  firmas: number
-  // ELECTRONICA: firmada con FirmaEC. MANUSCRITA: firmada a mano y escaneada (migración 028)
-  tipo: 'ELECTRONICA' | 'MANUSCRITA'
-  formato: 'pdf' | 'jpg' | 'png'
-  subidoEn: string
-  subidoPor: string
-}
-
-// Aviso por correo de un ticket (migración 027). Mientras no haya servidor de correo quedan
-// PENDIENTE (o SIN_CORREO si la persona no tiene correo)
-export interface Notificacion {
-  motivo: 'REGISTRADO' | 'RETIRAR_EQUIPO' | 'SOLUCIONADO'
-  estado: 'PENDIENTE' | 'SIN_CORREO' | 'ENVIADO' | 'ERROR' | 'OMITIDO'
-  para: string | null
-  creadoEn: string
-  enviadoEn: string | null
-  // Técnico que lo envió desde su correo con "Preparar correo" (028); null si lo envió la app
-  enviadoPor: string | null
-}
-
-// "Preparar correo" (028): lo que el técnico copia o abre en su programa de correo
-export interface CorreoPreparado {
-  para: string
-  asunto: string
-  cuerpo: string
-  // Dónde quedó guardada la hoja de trabajo en PDF para adjuntarla
-  ruta: string
 }
 
 // Resultado de "Buscar por nombre" (para quien no sabe la cédula)

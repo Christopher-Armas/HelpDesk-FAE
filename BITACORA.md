@@ -23,9 +23,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - **`db.ssl`:** `{ "ca": "servidor-ca.crt" }`: conexión cifrada (TLS). Solo acepta al servidor con ese certificado. `servidor-ca.crt` lo crea `db/servidor/seguridad_servidor.ps1` y no va a git.
   - **`respaldo.copiaEn`:** carpeta fuera del servidor donde va la copia de cada respaldo.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
-  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `026_quitar_dirlog.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28). La 024 es la lista inicial de directorías, secciones y subsecciones (2026-10-30), la 025 la cédula de quien deja y retira el equipo, y la 026 quita DIRLOG (2026-10-31).
-    - Aplicadas: casa de la 001 a la 023; oficina de la 001 a la 024 (2026-10-30: antes se deshizo la 021 vieja que se había probado en la oficina el 28-oct, que no tenía ninguna carga; respaldo `HelpDesk_2026-10-30_antes_de_migraciones_021_a_023.backup`).
-    - Pruebas: `npm run test:db` (81, todo dentro de una transacción que se deshace: no deja nada en la base).
+  - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `030_quitar_correo_y_hojas_firmadas.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28). La 024 es la lista inicial de directorías, secciones y subsecciones (2026-10-30), la 025 la cédula de quien deja y retira el equipo, la 026 quita DIRLOG (2026-10-31), la 027 el correo y las hojas firmadas, la 028 la hoja escaneada y el correo del técnico, y la 029 el plazo por estado (2026-11-02). La 030 quita el correo y las hojas firmadas (2026-11-05).
+    - Aplicadas: oficina de la 001 a la 030 (2026-11-05, la 026 a la 030 con `usuario_app.sql`; respaldos antes en `D:\Respaldos_HelpDesk`). Casa: ver su entrada del 2026-10-31 y las siguientes; le falta la 030.
+    - Pruebas: `npm run test:db` (93, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
 - **Git:** remoto privado `https://github.com/Christopher-Armas/HelpDesk-FAE` (rama `main`). El prototipo `HelpDesk_Prueba` no se sube: fue solo para comprobar la viabilidad.
@@ -704,6 +704,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-05 (PC de la oficina) - Se quitan el correo y las hojas firmadas (migración 030)
+
+- **Pedido de Christopher:** en TICs le dijeron que el correo no se va a usar y que ellos mismos verán cómo firman. La orden de trabajo se sigue imprimiendo igual (Consulta, "Imprimir orden") y la firman como decidan.
+- **Migración 030** `030_quitar_correo_y_hojas_firmadas.sql`: deshace la 027 y la 028. Quita `personal.correo`, `guardar_correo()`, `hojas_firmadas`, `adjuntar_hoja_firmada()`, `notificaciones`, el disparador `tickets_notificar`, `marcar_aviso_enviado()`, la clave `hojas_firmadas_desde` de `configuracion` y los cambios de correo de `personal_historial`. Las notas "Hoja firmada adjuntada" del historial de tickets se quedan. La 027 y la 028 no se borran porque ya estaban aplicadas. Aplicada en la oficina con `usuario_app.sql` (respaldo antes: `HelpDesk_2026-11-05_antes_de_migracion_030.backup`); allí solo había datos de prueba (1 correo, 2 avisos, ninguna hoja).
+- **App:** sin el campo "Correo institucional" en Altas, sin el panel de la hoja firmada y "Preparar correo" en la orden de Consulta, y sin la pantalla "Hojas por firmar" del menú. Se borraron `HojaFirmadaPanel.tsx`, `HojasPorFirmar.tsx`, `shared/correo.ts`, `shared/avisoCorreo.ts`, `shared/firmas.ts` (con sus pruebas), `main/datos/hojas.ts` y `main/ipc/hojas.ts`. `nombreHoja` ya no agrega "- FIRMADA".
+- Pruebas: `npm run test:db` 93 de 93 (se quitaron las de la 027 y la 028 y hay una de la 030), `npm test` 37 de 37.
+- **En casa y en la laptop de Rosa:** aplicar la 030 y después `usuario_app.sql`.
 
 ### 2026-11-03 (PC de casa de Christopher) - Reporte personalizado vuelve a su base
 - Christopher: la base es el diseño de tres columnas que le gustaba; de sus fotos de referencia solo se toman detalles, sin cambiar la base (no había que cambiar el calendario que se diseñó). Se deshizo el formulario de etiquetas a la izquierda.

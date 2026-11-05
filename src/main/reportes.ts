@@ -257,15 +257,6 @@ async function imagen(clave: ClaveImagen): Promise<string> {
 
 // Órdenes de trabajo de uno o varios tickets en un solo PDF, una por hoja, con el formato de la
 // hoja impresa (ordenTrabajo.ts). El escudo y el sello salen de la base; si falta uno, queda en blanco.
-// La hoja de trabajo de un ticket, guardada directo en una ruta (sin preguntar): la usa "Preparar
-// correo" (028) para dejarla lista para adjuntar
-export async function hojaPdfEn(ruta: string, orden: Orden): Promise<void> {
-  const { logo, marcaAgua } = await logosOrden()
-  await guardarPdf(ruta, htmlOrdenes([orden], logo, marcaAgua), {
-    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 }
-  })
-}
-
 export async function ordenesPdf(
   ventana: BrowserWindow | null,
   ordenes: Orden[]

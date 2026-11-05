@@ -5,7 +5,6 @@ import type {
   CambioEscalafon,
   CargaEscalafon,
   CargaPreparada,
-  CorreoPreparado,
   Categoria,
   DatosEquipo,
   DatosInforme,
@@ -16,10 +15,8 @@ import type {
   DatosDevolucion,
   DatosSolucion,
   EventoHistorial,
-  HojaFirmada,
   ItemEscalafon,
   LogosOrden,
-  Notificacion,
   Persona,
   PersonaEncontrada,
   Seccion,
@@ -57,25 +54,6 @@ const api = {
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
     ipcRenderer.invoke('personal:actualizar', cedula, datos),
-  // Correo institucional de la persona (027); devuelve si cambió
-  guardarCorreo: (cedula: string, correo: string): Promise<boolean> =>
-    ipcRenderer.invoke('personal:correo', cedula, correo),
-  // Hoja de trabajo firmada con FirmaEC y avisos por correo (027)
-  hojaFirmada: (id: number): Promise<HojaFirmada | null> => ipcRenderer.invoke('hojas:info', id),
-  // ELECTRONICA: firmada con FirmaEC; MANUSCRITA: firmada a mano y escaneada (028)
-  adjuntarHojaFirmada: (
-    id: number,
-    tipo: 'ELECTRONICA' | 'MANUSCRITA'
-  ): Promise<HojaFirmada | null> => ipcRenderer.invoke('hojas:adjuntar', id, tipo),
-  // "Preparar correo" desde el correo del técnico (028)
-  prepararCorreo: (id: number): Promise<CorreoPreparado> =>
-    ipcRenderer.invoke('hojas:preparar', id),
-  abrirProgramaCorreo: (id: number): Promise<void> => ipcRenderer.invoke('hojas:abrirCorreo', id),
-  marcarCorreoEnviado: (id: number): Promise<void> => ipcRenderer.invoke('hojas:enviado', id),
-  abrirHojaFirmada: (id: number): Promise<string> => ipcRenderer.invoke('hojas:abrir', id),
-  hojasPorFirmar: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('hojas:porFirmar'),
-  notificacionesTicket: (id: number): Promise<Notificacion[]> =>
-    ipcRenderer.invoke('notificaciones:ticket', id),
   // Directorías y secciones (migración 015)
   listarDirectorias: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('directorias:listar'),
   listarSecciones: (): Promise<Seccion[]> => ipcRenderer.invoke('secciones:listar'),
