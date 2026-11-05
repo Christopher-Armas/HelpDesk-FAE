@@ -707,6 +707,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-05 (Laptop de Rosa) - Actualizar escalafón acepta Excel o CSV
+- **Por qué:** el escalafón del 22-dic-2025 que tenía Rosa era un CSV con el nombre terminado en `.xlsx`. La app daba "No se pudo leer el Excel: invalid signature: 0x222c2222" (ExcelJS solo lee .xlsx). Desarrollo de Software puede entregar el escalafón como Excel o como CSV.
+- `src/shared/csv.ts` (con prueba `csv.test.ts`): lee el CSV con comillas, separado por coma o por punto y coma (el que más aparece en la primera línea), en UTF-8 o en el texto de Windows (windows-1252), sin perder tildes ni la Ñ.
+- `src/main/escalafonExcel.ts`: reconoce el tipo por el contenido y no por el nombre (un .xlsx empieza con PK). El Excel y el CSV pasan por la misma búsqueda de títulos y la misma revisión de filas (`nuevaLectura`).
+- `ipc/escalafon.ts` y `Escalafon.tsx`: la ventana muestra .xlsx y .csv; el botón dice "Elegir el Excel o CSV…" y el error "No se pudo leer el archivo".
+- **Ojo:** no abrir el CSV en Excel para guardarlo como .xlsx: Excel le quita el 0 inicial a las cédulas.
+- Verificación: `npm run typecheck` sin errores, lint 0 errores, `npm test` 45 de 45. Con el escalafón real (sin subirlo): el CSV, el mismo CSV con nombre .xlsx y el Excel convertido dan 8.113 personas y 0 errores cada uno.
+- Toca `src/main`, que es de Christopher: rama `rosa-escalafon-csv`, para que la revise antes de unirla a `main`.
+
 ### 2026-11-05 (PC de la oficina) - Hoja de trabajo de Rosa unida a `main`
 
 - Christopher revisó y unió las ramas de Rosa `rosa-orden-trabajo` (hoja impresa con el formato de `OrdenTrabajo.docx`, sin rayas y con marca de agua suave) y `rosa-hoja-orden-trabajo` (la plantilla `plantillas/OrdenTrabajo.docx`, que solo tiene los títulos de los campos, sin datos de personas).

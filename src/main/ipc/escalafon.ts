@@ -29,12 +29,12 @@ function numeroCarga(valor: unknown): number {
 
 // Actualizar escalafón (migración 021): todo es solo para el administrador
 export function registrarIpcEscalafon(): void {
-  // Elegir el Excel, leerlo y dejarlo listo para revisar. null si se cancela.
+  // Elegir el Excel o el CSV, leerlo y dejarlo listo para revisar. null si se cancela.
   manejar('escalafon:elegir', async (e): Promise<CargaPreparada | null> => {
     exigirAdministrador()
     const opciones: Electron.OpenDialogOptions = {
-      title: 'Elegir el Excel del escalafón',
-      filters: [{ name: 'Excel', extensions: ['xlsx'] }],
+      title: 'Elegir el Excel o CSV del escalafón',
+      filters: [{ name: 'Excel o CSV', extensions: ['xlsx', 'csv'] }],
       properties: ['openFile']
     }
     const ventana = BrowserWindow.fromWebContents(e.sender)
@@ -48,7 +48,7 @@ export function registrarIpcEscalafon(): void {
       lectura = await leerExcelEscalafon(eleccion.filePaths[0])
     } catch (err) {
       const motivo = err instanceof Error ? err.message : String(err)
-      throw new Error(`No se pudo leer el Excel: ${motivo}`)
+      throw new Error(`No se pudo leer el archivo: ${motivo}`)
     }
     if (lectura.filas.length === 0) {
       throw new Error('El archivo no tiene ninguna fila válida del escalafón.')

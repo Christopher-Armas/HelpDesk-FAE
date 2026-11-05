@@ -270,8 +270,9 @@ function Escalafon(): React.JSX.Element {
       {!preparada && (
         <>
           <Typography.Paragraph>
-            Elija el Excel del escalafón que entregó Desarrollo de Software. Primero verá un resumen
-            de los cambios; <b>no se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
+            Elija el Excel o el CSV del escalafón que entregó Desarrollo de Software. Primero verá
+            un resumen de los cambios;{' '}
+            <b>no se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
           </Typography.Paragraph>
           <Typography.Paragraph type="secondary">
             Quien ya no consta y tiene tickets queda <b>no vigente</b>: se conservan sus tickets,
@@ -279,7 +280,7 @@ function Escalafon(): React.JSX.Element {
             alguien vuelve a aparecer en otro Excel, se reactiva solo.
           </Typography.Paragraph>
           <Button type="primary" loading={ocupado === 'leyendo'} onClick={elegir}>
-            Elegir el Excel…
+            Elegir el Excel o CSV…
           </Button>
         </>
       )}
