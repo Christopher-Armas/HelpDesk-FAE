@@ -7,6 +7,8 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **2026-11-05 (PC de Rosa):** la hoja de trabajo nueva (formato de `OrdenTrabajo.docx`) está en la rama `rosa-orden-trabajo` de GitHub, **esperando la revisión de Christopher** antes de unirla a `main`.
+
 - **Al cierre del 2026-11-03 (PC de casa):** menú con sección nueva **Reportes** (Reporte personalizado, Informe del mes e Informe del trimestre con Descargar PDF). WhatsApp quitado. Código del instalado comprimido y con fuses (`electron-builder.yml`). Todo subido a GitHub.
   - **Pendiente, aprobado por Christopher y sin hacer:** pasar "Incidencias del mes" a la pestaña "En espera" de Atención técnica (con "se archiva el" y "Qué falta"); pasar "Equipos por devolver" a Atención técnica con "Ya devueltos" como pestaña; renombrar "Esperando pieza" a "Archivados y no solucionados"; pasar "Tickets anulados" a Reporte personalizado con búsqueda por motivo.
   - **Propuestas sin respuesta:** tabla "Por estado" en el informe; "Ver tickets" por técnico en el informe (idea de sus referencias).
@@ -51,7 +53,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   |---|---|---|---|
   | **PC de casa (Cris)** | Christopher | Casa, red `192.168.1.x`. Windows nuevo desde el 2026-10-28: proyecto en `C:\Users\Administrator\Proyectos\HelpDesk-FAE` (antes `D:\HelpDesk_TI\HelpDesk_TI`). PostgreSQL 18.6 | Migraciones 001 a 020 aplicadas (2026-10-28). El prototipo 1 ya no está en esta PC |
   | **PC de la oficina** | Christopher | Oficina, `192.168.0.246` | `pruebas/HelpDesk_Prueba2` y esquema `prueba2`. Migración 001 aplicada |
-  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\Users\Rosita\HelpDesk-FAE` (desde el 2026-10-22; antes `C:\HelpDesk-FAE\HelpDesk-FAE-main`). PostgreSQL 17 | Pantallas (`src/renderer`). Migraciones 001 a 008 y 010 a 013 aplicadas (2026-10-23), sin la 009; falta `usuario_app.sql` |
+  | **PC de Rosa** | Rosa (`RositaQuito`) | Su laptop (la lleva a la oficina), proyecto en `C:\Users\rosys\Proyectos\HelpDesk-FAE` (desde el 2026-11-03; antes `C:\Users\Rosita\HelpDesk-FAE`). PostgreSQL 18.6 | Pantallas (`src/renderer`). Migraciones 001 a 029 y `usuario_app.sql` aplicadas (2026-11-03). Escalafón vacío: falta restaurarlo |
   - Al empezar en cualquiera: `git pull`. Al terminar: commit y `git push`. Así ninguna se queda atrás.
 - **Pruebas:** van aisladas en `pruebas/`, sin comentarios ni líneas en blanco. No se mezclan con `src/` ni `db/`.
 - **Instrucciones del asistente:** están dentro de `pruebas/`, con cómo prepararlas en cada PC. Son temporales: se retiran al depurar `pruebas/`.
@@ -705,6 +707,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-05 (PC de la oficina) - Hoja de trabajo de Rosa unida a `main`
+
+- Christopher revisó y unió las ramas de Rosa `rosa-orden-trabajo` (hoja impresa con el formato de `OrdenTrabajo.docx`, sin rayas y con marca de agua suave) y `rosa-hoja-orden-trabajo` (la plantilla `plantillas/OrdenTrabajo.docx`, que solo tiene los títulos de los campos, sin datos de personas).
+- **Correo:** la hoja de Rosa llenaba "Correo:" del usuario y del técnico con `personal.correo`, que se quitó en la migración 030. Decisión de Christopher: la hoja sigue igual al Word oficial y "Correo:" sale **en blanco**, para llenarlo a mano si hace falta (como serie, RAM y disco). `TicketConsulta` ya no trae `correo` ni `tecnicoCorreo`; `directoria`, `seccion` y `tecnicoCedula` sí se quedan.
+- "Preparar correo" (`hojaPdfEn`), que menciona la entrada de Rosa de abajo, ya no existe (030): la hoja nueva sale al imprimir la orden (`ordenesPdf`).
+
 ### 2026-11-05 (PC de la oficina) - Se quitan el correo y las hojas firmadas (migración 030)
 
 - **Pedido de Christopher:** en TICs le dijeron que el correo no se va a usar y que ellos mismos verán cómo firman. La orden de trabajo se sigue imprimiendo igual (Consulta, "Imprimir orden") y la firman como decidan.
@@ -712,6 +720,43 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **App:** sin el campo "Correo institucional" en Altas, sin el panel de la hoja firmada y "Preparar correo" en la orden de Consulta, y sin la pantalla "Hojas por firmar" del menú. Se borraron `HojaFirmadaPanel.tsx`, `HojasPorFirmar.tsx`, `shared/correo.ts`, `shared/avisoCorreo.ts`, `shared/firmas.ts` (con sus pruebas), `main/datos/hojas.ts` y `main/ipc/hojas.ts`. `nombreHoja` ya no agrega "- FIRMADA".
 - Pruebas: `npm run test:db` 93 de 93 (se quitaron las de la 027 y la 028 y hay una de la 030), `npm test` 37 de 37.
 - **En casa y en la laptop de Rosa:** aplicar la 030 y después `usuario_app.sql`.
+
+### 2026-11-05 (PC de Rosa) - Hoja de trabajo subida a GitHub para que la revise Christopher
+- La rama `rosa-orden-trabajo` (hoja de trabajo con el formato de `OrdenTrabajo.docx`, sin rayas y con la marca de agua suave) se subió a GitHub. **No está unida a `main`**: falta que Christopher la revise y la una.
+- Hasta que se una, la hoja nueva solo sale en la laptop de Rosa. Las otras PCs y el instalado siguen imprimiendo la hoja anterior.
+- La hoja nueva sale al imprimir la orden de trabajo (`ordenesPdf`) y en "Preparar correo" (`hojaPdfEn`).
+- Se generó otra vez una hoja de ejemplo con datos inventados (ticket 013/2026, SOLUCIONADO), con el `printToPDF` de Electron (A4), para que Rosa la vea. No va a git.
+- La rama local `rosa-hoja-trabajo` (el Word anterior) no se sube: quedó reemplazada.
+
+### 2026-11-04 (PC de Rosa) - Hoja de trabajo: datos sin raya y marca de agua suave
+- Rosa cambió `OrdenTrabajo.docx` y se ajustó `src/main/ordenTrabajo.ts` a la versión nueva:
+  - Los datos (nombre, cédula, correo, fechas, marca, etc.) ya no llevan raya debajo. Solo el N.º de ticket la conserva.
+  - El escudo de Comunicaciones de fondo es más pequeño (380 × 450 px) y va centrado, desde el cuadro de datos hasta Observaciones.
+- Marca de agua: se probaron varios tonos con Rosa (más oscura, difuminada, y luego más clara). Quedó suave, con opacidad 0,1 y sin difuminar.
+- Verificación: `npm run typecheck` sin errores, lint con 0 errores en los archivos cambiados y `npm test` 42 de 42. Hoja de ejemplo con datos inventados generada con el `printToPDF` de Electron (A4) y aprobada por Rosa.
+- Commit en la rama `rosa-orden-trabajo` (subida a GitHub el 2026-11-05, ver la entrada de arriba).
+
+### 2026-11-03 (PC de Rosa) - Hoja de trabajo impresa con el formato de `OrdenTrabajo.docx`
+- Rosa dio la hoja definitiva: `OrdenTrabajo.docx` (en su carpeta Descargas; no va a git). `src/main/ordenTrabajo.ts` se rehízo cuadro por cuadro según ese Word:
+  - **Encabezado:** las alas de la FAE al centro, "FUERZA AÉREA ECUATORIANA", "DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE", "DEPARTAMENTO DE TIC - DIRECCIÓN DIRACE" y "TICKET N.º 013 / 2026". Ya no muestra el estado.
+  - **Datos de usuario:** nombre, cédula, directoría (con la sección si la tiene), teléfono y correo.
+  - **Datos del técnico** en su propio cuadro (nombre, cédula y correo) y, debajo, otro cuadro con la fecha de inicio (cuando pasó a EN PROCESO) y la fecha de fin (SOLUCIONADO, NO SOLUCIONADO o ANULADO).
+  - **Descripción problema** junto a **Firma usuario**, y debajo **Observaciones**. La hoja no tiene "Trabajo realizado": la falla encontrada, la solución y los motivos de baja, espera y devolución van en observaciones.
+  - **Detalles del equipo** (marca, modelo, serie, RAM, disco) junto a **Tipo de equipo** (tipo y código). La marca es la primera palabra del modelo guardado ("DELL OPTIPLEX 7090").
+  - **Tres firmas:** técnico (con su nombre impreso abajo), supervisor y jefe de departamento.
+  - Lo que la base no guarda (serie, RAM, disco y tipo de equipo) sale en blanco para llenarlo a mano. Se quitaron "Entregado por" y "Retirado por", que no están en el Word.
+  - Imágenes: las mismas de Christopher (`hoja_logo_limpio.png` y `hoja_marca_agua_limpia.png`), que son las del Word.
+- `src/main/datos/consulta.ts` y `src/shared/tipos.ts`: `TicketConsulta` trae `directoria`, `seccion`, `correo` (de la persona), `tecnicoCedula` y `tecnicoCorreo` (el correo del técnico sale de su ficha en `personal`, por su cédula). No hace falta una migración: `helpdesk_app` ya puede leer esas columnas.
+- La vista de la orden en pantalla (`OrdenConsulta.tsx`) no cambió: solo cambió la hoja impresa en PDF.
+- Verificación: `npm run typecheck` sin errores, `npm run lint` con 0 errores y `npm test` 42 de 42. Se generó una hoja de ejemplo con datos inventados (con el mismo `printToPDF` de Electron, A4) y se comparó con el Word: coincide. `npm run test:db` no se pudo correr porque el escalafón de esta laptop está vacío.
+- Rama `rosa-orden-trabajo`, que sale del `main` actual. Reemplaza a la rama local `rosa-hoja-trabajo` (con el Word anterior, `HOJA DE TRABAJO.docx`), que queda sin usar.
+
+### 2026-11-03 (PC de Rosa) - Laptop de Rosa al día con GitHub y migraciones 024 a 029
+- Proyecto ahora en `C:\Users\rosys\Proyectos\HelpDesk-FAE` (equipo `Rosita`), con PostgreSQL 18.6. Git configurado como `RositaQuito` y con sesión de GitHub iniciada.
+- `main` traído de GitHub, hasta el commit `b61cdc9`. No cambiaron las librerías: no hizo falta `npm install`.
+- Base `HelpDesk` de la laptop: antes tenía de la 001 a la 023. Se hizo un respaldo en `Documentos\HelpDesk respaldos\HelpDesk-antes-de-migraciones-024-029_2026-11-03.dump` y se aplicaron de la 024 a la 029 en orden y luego `usuario_app.sql` (`helpdesk_app` ya existía y conserva su clave). Base: 001 a 029.
+- ⚠️ **El escalafón está vacío en esta laptop:** `personal`, `repartos` y `grados` tienen 0 filas, y `tickets` también. Por eso `npm run test:db` no arranca: falla en `migraciones.test.ts:78`, porque no encuentra ninguna persona. Falta restaurar el escalafón desde `HelpDesk.backup` (no está en esta laptop) o cargarlo de nuevo.
+- **Hoja de trabajo de Rosa, sin unir:** la orden de trabajo rehecha como `HOJA DE TRABAJO.docx` (alas de la FAE y escudo de Comunicaciones de fondo) quedó en la rama local `rosa-hoja-trabajo` (commit `cb81e3e`, todavía no subida). Choca con los cambios de Christopher en `ordenTrabajo.ts`, `logos.ts`, `reportes.ts`, `consulta.ts`, `tipos.ts` y la bitácora (logo y marca de agua nuevos de la hoja). Más tarde la reemplazó la hoja de `OrdenTrabajo.docx` (ver la entrada de arriba).
 
 ### 2026-11-03 (PC de casa de Christopher) - Reporte personalizado vuelve a su base
 - Christopher: la base es el diseño de tres columnas que le gustaba; de sus fotos de referencia solo se toman detalles, sin cambiar la base (no había que cambiar el calendario que se diseñó). Se deshizo el formulario de etiquetas a la izquierda.
