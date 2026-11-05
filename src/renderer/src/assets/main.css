@@ -95,6 +95,16 @@ body {
   user-select: none;
   -webkit-app-region: drag;
 }
+/* Avisos que aparecen arriba ("Orden de trabajo guardada. Abrir", errores...): salen debajo de la
+   barra de la ventana. Encima de ella, la barra se quedaba con los clics (sirve para arrastrar la
+   ventana) y "Abrir" solo respondía en su parte de abajo (2026-11-05). */
+body .ant-message {
+  top: 41px !important;
+}
+body .ant-message,
+body .ant-notification {
+  -webkit-app-region: no-drag;
+}
 .barra-titulo img {
   width: 18px;
   height: 18px;
