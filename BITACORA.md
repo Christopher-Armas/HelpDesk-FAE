@@ -715,6 +715,8 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Ojo:** no abrir el CSV en Excel para guardarlo como .xlsx: Excel le quita el 0 inicial a las cédulas.
 - Verificación: `npm run typecheck` sin errores, lint 0 errores, `npm test` 45 de 45. Con el escalafón real (sin subirlo): el CSV, el mismo CSV con nombre .xlsx y el Excel convertido dan 8.113 personas y 0 errores cada uno.
 - Toca `src/main`, que es de Christopher: rama `rosa-escalafon-csv`, para que la revise antes de unirla a `main`.
+- **Probado por Rosa en la app:** el CSV se lee y el resumen da 0 nuevos, 41 actualizados y 8.072 sin cambios. Los 41 son teléfonos fijos que en la base tienen un 0 de más (`00` + 8 dígitos, como "0023097105"); el archivo trae el número bien (`023097105`, fijo de 9 dígitos, válido según `telefono.ts`). Aplicar la carga los corrige.
+- **Para Christopher:** en la base hay 91 teléfonos que empiezan con `00` (inválidos: 0 + provincia + 7 dígitos es el fijo). Parece que vienen de la carga inicial; la base de la oficina seguramente también los tiene. Esta carga corrige 41; falta ver los otros 50.
 
 ### 2026-11-05 (PC de la oficina) - Hoja de trabajo de Rosa unida a `main`
 
