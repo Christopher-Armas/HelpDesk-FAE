@@ -109,51 +109,90 @@ function OrdenConsulta({
           </div>
           <div>FUERZA AÉREA ECUATORIANA</div>
           <div>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</div>
-          <div>DEPARTAMENTO TIC - SOPORTE DIRACE</div>
-          <div>HOJA DE TRABAJO - TICKET N.º {numeroTicket(ticket.id)}</div>
+          <div>DEPARTAMENTO DE TIC - DIRECCIÓN DIRACE</div>
+          <div>TICKET N.º {numeroTicket(ticket.id)}</div>
         </div>
 
+        {/* Mismas partes que la hoja impresa (plantillas/OrdenTrabajo.docx) */}
         <Descriptions
-          title="Identificación del usuario solicitante"
+          title="Datos de usuario"
           bordered
           size="small"
           column={{ xs: 1, sm: 2 }}
           extra={<Tag color={colorEstado(ticket.estado)}>{ticket.estado}</Tag>}
         >
-          <Descriptions.Item label="Usuario" span={2}>
+          <Descriptions.Item label="Nombre" span={2}>
             {ticket.solicitante}
           </Descriptions.Item>
           <Descriptions.Item label="Cédula">{ticket.cedula}</Descriptions.Item>
           <Descriptions.Item label="Teléfono">{ticket.telefono}</Descriptions.Item>
-          <Descriptions.Item label="Reparto" span={2}>
-            {ticket.reparto}
+          <Descriptions.Item label="Directoría">{oGuion(ticket.directoria)}</Descriptions.Item>
+          <Descriptions.Item label="Reparto">{ticket.reparto}</Descriptions.Item>
+          <Descriptions.Item label="Correo" span={2}>
+            {oGuion(ticket.correo)}
           </Descriptions.Item>
-          <Descriptions.Item label="Fecha">
-            {dayjs(ticket.creadoEn).format('DD/MM/YYYY')}
+          <Descriptions.Item label="Registrado" span={2}>
+            {fecha(ticket.creadoEn)}
           </Descriptions.Item>
-          <Descriptions.Item label="Hora">
-            {dayjs(ticket.creadoEn).format('HH:mm')}
+        </Descriptions>
+
+        <Descriptions
+          title="Datos del técnico y fechas"
+          bordered
+          size="small"
+          column={{ xs: 1, sm: 2 }}
+          style={{ marginTop: 24 }}
+        >
+          <Descriptions.Item label="Técnico" span={2}>
+            {oGuion(ticket.tecnico)}
           </Descriptions.Item>
-          <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
+          <Descriptions.Item label="Fecha de inicio">
+            {inicio ? fecha(inicio) : '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label="Fecha de fin">
+            {culminacion ? fecha(culminacion) : '-'}
+          </Descriptions.Item>
+        </Descriptions>
+
+        <Descriptions
+          title="Descripción del problema y observaciones"
+          bordered
+          size="small"
+          column={1}
+          style={{ marginTop: 24 }}
+        >
+          <Descriptions.Item label="Descripción del problema">
             {ticket.descripcion}
           </Descriptions.Item>
+          <Descriptions.Item label="Categoría">{oGuion(ticket.categoria)}</Descriptions.Item>
+          <Descriptions.Item label="Falla encontrada">
+            {oGuion(ticket.fallaEncontrada)}
+          </Descriptions.Item>
+          <Descriptions.Item label="Solución aplicada">{oGuion(ticket.solucion)}</Descriptions.Item>
+          {ticket.motivoEspera && (
+            <Descriptions.Item label="En espera por">{ticket.motivoEspera}</Descriptions.Item>
+          )}
+          {ticket.archivadoEn && (
+            <Descriptions.Item label="Archivado">{fecha(ticket.archivadoEn)}</Descriptions.Item>
+          )}
+          {ticket.motivoAnulacion && (
+            <Descriptions.Item label="Motivo de la anulación">
+              {ticket.motivoAnulacion}
+            </Descriptions.Item>
+          )}
         </Descriptions>
 
         {conEquipo && (
           <Descriptions
-            title="Equipo"
+            title="Detalles del equipo"
             bordered
             size="small"
             column={{ xs: 1, sm: 2 }}
             style={{ marginTop: 24 }}
             extra={<Tag color={equipo.etiqueta}>{equipo.texto}</Tag>}
           >
-            <Descriptions.Item label="Código del equipo" span={2}>
-              {oGuion(ticket.equipoCodigo)}
-            </Descriptions.Item>
-            <Descriptions.Item label="Modelo" span={2}>
-              {oGuion(ticket.equipoModelo)}
-            </Descriptions.Item>
+            <Descriptions.Item label="Modelo">{oGuion(ticket.equipoModelo)}</Descriptions.Item>
+            <Descriptions.Item label="Código">{oGuion(ticket.equipoCodigo)}</Descriptions.Item>
             <Descriptions.Item label="Lo dejó" span={2}>
               {conCedula(ticket.equipoEntregadoPor, ticket.equipoEntregadoCedula)}
             </Descriptions.Item>
@@ -184,48 +223,6 @@ function OrdenConsulta({
             )}
           </Descriptions>
         )}
-
-        <Descriptions
-          title="Mantenimiento TIC DIRACE"
-          bordered
-          size="small"
-          column={{ xs: 1, sm: 2 }}
-          style={{ marginTop: 24 }}
-        >
-          <Descriptions.Item label="Técnico designado" span={2}>
-            {oGuion(ticket.tecnico)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Fecha de inicio">
-            {inicio ? fecha(inicio) : '-'}
-          </Descriptions.Item>
-          <Descriptions.Item label="Fecha de culminación">
-            {culminacion ? fecha(culminacion) : '-'}
-          </Descriptions.Item>
-          <Descriptions.Item label="Categoría" span={2}>
-            {oGuion(ticket.categoria)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Falla encontrada" span={2}>
-            {oGuion(ticket.fallaEncontrada)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Solución aplicada" span={2}>
-            {oGuion(ticket.solucion)}
-          </Descriptions.Item>
-          {ticket.motivoEspera && (
-            <Descriptions.Item label="En espera por" span={2}>
-              {ticket.motivoEspera}
-            </Descriptions.Item>
-          )}
-          {ticket.archivadoEn && (
-            <Descriptions.Item label="Archivado" span={2}>
-              {fecha(ticket.archivadoEn)}
-            </Descriptions.Item>
-          )}
-          {ticket.motivoAnulacion && (
-            <Descriptions.Item label="Motivo de la anulación" span={2}>
-              {ticket.motivoAnulacion}
-            </Descriptions.Item>
-          )}
-        </Descriptions>
         {/* Hoja firmada con FirmaEC y avisos por correo del ticket (027) */}
         <HojaFirmadaPanel key={ticket.id} ticket={ticket} />
         {children}

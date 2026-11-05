@@ -707,7 +707,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ### 2026-11-05 (Laptop de Rosa) - Plantilla de la orden de trabajo en Word
 - Rosa subió la hoja `plantillas/OrdenTrabajo.docx`: la orden de trabajo en blanco del Departamento de TIC (datos del usuario, del técnico y del equipo, descripción, observaciones y firmas). Sin datos personales.
-- Está en la rama `rosa-hoja-orden-trabajo`, pendiente de que Christopher la revise antes de unirla a `main`.
+- Está en la rama `rosa-hoja-orden-trabajo`, pendiente de que Christopher la revise antes de unirla a `main` (pull request 1).
+- **La orden de trabajo de la app pasa a este formato** (pedido de Rosa): `src/main/ordenTrabajo.ts` (el PDF) y `OrdenConsulta.tsx` (la vista en pantalla) con las partes de la plantilla: datos de usuario, datos del técnico, fechas, descripción del problema, firma del usuario, observaciones, detalles y tipo del equipo, y firmas del técnico, supervisor y jefe de departamento.
+  - `datos/consulta.ts` trae ahora el correo (027) y la directoría (015) de la persona; `TicketConsulta` tiene `correo` y `directoria`. Sin migración: `helpdesk_app` ya podía leerlos.
+  - En Observaciones van la falla encontrada, la solución aplicada y los motivos de espera, baja o devolución (la plantilla no tiene "Trabajo realizado").
+  - Quedan en blanco para llenar a mano, porque la base no los guarda: cédula y correo del técnico, marca, serie, RAM, disco y tipo de equipo. La marca y el modelo van juntos en "Modelo". Si se quieren desde la app, hace falta una migración nueva (Christopher).
+  - Toca `src/main` y `src/shared`, que son de Christopher: revisarlo en el pull request.
+  - Verificación: `npm run typecheck` sin errores, lint 0 errores, `npm test` 42 de 42. Muestra con datos ficticios revisada (una hoja A4). Falta verla en la app con la base.
 
 ### 2026-11-03 (PC de casa de Christopher) - Reporte personalizado vuelve a su base
 - Christopher: la base es el diseño de tres columnas que le gustaba; de sus fotos de referencia solo se toman detalles, sin cambiar la base (no había que cambiar el calendario que se diseñó). Se deshizo el formulario de etiquetas a la izquierda.

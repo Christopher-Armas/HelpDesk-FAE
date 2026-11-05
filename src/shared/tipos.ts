@@ -235,6 +235,9 @@ export interface TicketConsulta extends TicketAtencion {
   // Cuándo pasó a SOLUCIONADO, del historial (el último, si se reabrió); null si no se solucionó.
   // Lo usa el informe del mes y del trimestre para el tiempo promedio
   solucionadoEn: string | null
+  // Correo (027) y directoría (015) de la persona, para la orden de trabajo; null si no se anotaron
+  correo: string | null
+  directoria: string | null
 }
 
 // Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificación (migración 014)
