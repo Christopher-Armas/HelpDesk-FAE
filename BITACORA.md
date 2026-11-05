@@ -705,6 +705,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-05 (Laptop de Rosa) - Plantilla de la orden de trabajo en Word
+- Rosa subió la hoja `plantillas/OrdenTrabajo.docx`: la orden de trabajo en blanco del Departamento de TIC (datos del usuario, del técnico y del equipo, descripción, observaciones y firmas). Sin datos personales.
+- Está en la rama `rosa-hoja-orden-trabajo`, pendiente de que Christopher la revise antes de unirla a `main`.
+
 ### 2026-11-03 (PC de casa de Christopher) - Reporte personalizado vuelve a su base
 - Christopher: la base es el diseño de tres columnas que le gustaba; de sus fotos de referencia solo se toman detalles, sin cambiar la base (no había que cambiar el calendario que se diseñó). Se deshizo el formulario de etiquetas a la izquierda.
 - `VistaPasos.tsx` de nuevo en tres columnas: casillas de estados con su número, atajos de periodo, "Otro mes" y el calendario a la vista, filtros opcionales y Descargar. De las fotos: botón "Limpiar" arriba a la derecha y la lista de tickets visible debajo con el título "Tickets del reporte (N)" (antes plegada). Los filtros se aplican en vivo, como antes.
