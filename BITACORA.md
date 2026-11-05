@@ -7,6 +7,8 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **2026-11-05 (PC de Rosa):** la hoja de trabajo nueva (formato de `OrdenTrabajo.docx`) está en la rama `rosa-orden-trabajo` de GitHub, **esperando la revisión de Christopher** antes de unirla a `main`.
+
 - **Al cierre del 2026-11-03 (PC de casa):** menú con sección nueva **Reportes** (Reporte personalizado, Informe del mes e Informe del trimestre con Descargar PDF). WhatsApp quitado. Código del instalado comprimido y con fuses (`electron-builder.yml`). Todo subido a GitHub.
   - **Pendiente, aprobado por Christopher y sin hacer:** pasar "Incidencias del mes" a la pestaña "En espera" de Atención técnica (con "se archiva el" y "Qué falta"); pasar "Equipos por devolver" a Atención técnica con "Ya devueltos" como pestaña; renombrar "Esperando pieza" a "Archivados y no solucionados"; pasar "Tickets anulados" a Reporte personalizado con búsqueda por motivo.
   - **Propuestas sin respuesta:** tabla "Por estado" en el informe; "Ver tickets" por técnico en el informe (idea de sus referencias).
@@ -705,13 +707,20 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-05 (PC de Rosa) - Hoja de trabajo subida a GitHub para que la revise Christopher
+- La rama `rosa-orden-trabajo` (hoja de trabajo con el formato de `OrdenTrabajo.docx`, sin rayas y con la marca de agua suave) se subió a GitHub. **No está unida a `main`**: falta que Christopher la revise y la una.
+- Hasta que se una, la hoja nueva solo sale en la laptop de Rosa. Las otras PCs y el instalado siguen imprimiendo la hoja anterior.
+- La hoja nueva sale al imprimir la orden de trabajo (`ordenesPdf`) y en "Preparar correo" (`hojaPdfEn`).
+- Se generó otra vez una hoja de ejemplo con datos inventados (ticket 013/2026, SOLUCIONADO), con el `printToPDF` de Electron (A4), para que Rosa la vea. No va a git.
+- La rama local `rosa-hoja-trabajo` (el Word anterior) no se sube: quedó reemplazada.
+
 ### 2026-11-04 (PC de Rosa) - Hoja de trabajo: datos sin raya y marca de agua suave
 - Rosa cambió `OrdenTrabajo.docx` y se ajustó `src/main/ordenTrabajo.ts` a la versión nueva:
   - Los datos (nombre, cédula, correo, fechas, marca, etc.) ya no llevan raya debajo. Solo el N.º de ticket la conserva.
   - El escudo de Comunicaciones de fondo es más pequeño (380 × 450 px) y va centrado, desde el cuadro de datos hasta Observaciones.
 - Marca de agua: se probaron varios tonos con Rosa (más oscura, difuminada, y luego más clara). Quedó suave, con opacidad 0,1 y sin difuminar.
 - Verificación: `npm run typecheck` sin errores, lint con 0 errores en los archivos cambiados y `npm test` 42 de 42. Hoja de ejemplo con datos inventados generada con el `printToPDF` de Electron (A4) y aprobada por Rosa.
-- Commit en la rama local `rosa-orden-trabajo`, todavía sin subir a GitHub.
+- Commit en la rama `rosa-orden-trabajo` (subida a GitHub el 2026-11-05, ver la entrada de arriba).
 
 ### 2026-11-03 (PC de Rosa) - Hoja de trabajo impresa con el formato de `OrdenTrabajo.docx`
 - Rosa dio la hoja definitiva: `OrdenTrabajo.docx` (en su carpeta Descargas; no va a git). `src/main/ordenTrabajo.ts` se rehízo cuadro por cuadro según ese Word:
