@@ -139,9 +139,12 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
     .fechas { padding-top: 24px; }
     .fila { display: flex; }
     .fila > .caja { flex: 1; }
-    .fila > .caja + .caja { border-left: none; }
+    /* Todos los cuadros con sus 4 bordes y montados 1 px sobre el de al lado: así la línea que
+       comparten es una sola. Con un borde quitado (border-left: none) Chromium dibuja ese cuadro
+       con rellenos en vez de un contorno y en el PDF sus líneas se ven más oscuras (2026-11-05). */
+    .fila > .caja + .caja { margin-left: -1px; }
     .fila > .caja { min-height: 110px; }
-    .observaciones { min-height: 105px; border-top: none; margin-bottom: 30px; }
+    .observaciones { min-height: 105px; margin-top: -1px; margin-bottom: 30px; }
     .texto { white-space: pre-wrap; font-size: 11px; }
     .equipo { margin-bottom: 26px; }
     .equipo > .caja { min-height: 0; }

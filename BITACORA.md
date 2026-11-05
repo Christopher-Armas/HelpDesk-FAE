@@ -712,6 +712,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Christopher revisó y unió las ramas de Rosa `rosa-orden-trabajo` (hoja impresa con el formato de `OrdenTrabajo.docx`, sin rayas y con marca de agua suave) y `rosa-hoja-orden-trabajo` (la plantilla `plantillas/OrdenTrabajo.docx`, que solo tiene los títulos de los campos, sin datos de personas).
 - **Correo:** la hoja de Rosa llenaba "Correo:" del usuario y del técnico con `personal.correo`, que se quitó en la migración 030. Decisión de Christopher: la hoja sigue igual al Word oficial y "Correo:" sale **en blanco**, para llenarlo a mano si hace falta (como serie, RAM y disco). `TicketConsulta` ya no trae `correo` ni `tecnicoCorreo`; `directoria`, `seccion` y `tecnicoCedula` sí se quedan.
 - "Preparar correo" (`hojaPdfEn`), que menciona la entrada de Rosa de abajo, ya no existe (030): la hoja nueva sale al imprimir la orden (`ordenesPdf`).
+- **Líneas de distinto grosor** (lo vio Christopher en la hoja impresa): los cuadros con un borde quitado (`border-left: none` y `border-top: none`, para no duplicar la línea compartida) Chromium los dibuja con rellenos, y en el PDF se veían más oscuros que los demás, que van con contorno. Ahora todos los cuadros tienen sus 4 bordes y se montan 1 px sobre el de al lado (`margin-left: -1px`, `margin-top: -1px`): todos salen con contorno de 0,75 pt y la línea compartida es una sola. Revisado con una hoja de ejemplo con datos inventados.
 
 ### 2026-11-05 (PC de la oficina) - Se quitan el correo y las hojas firmadas (migración 030)
 
