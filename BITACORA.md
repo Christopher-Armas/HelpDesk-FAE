@@ -707,6 +707,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-05 (PC de la oficina) - Teléfonos convencionales con doble cero corregidos
+
+- En la base había 40 teléfonos convencionales guardados con dos ceros (`00` + provincia + 7 dígitos, por ejemplo "0072576568"). Venían de la carga inicial de octubre: Excel había quitado el 0 del convencional y al cargarlo se le pusieron dos para llegar a 10 dígitos. Un convencional es `0` + provincia (2 a 7) + 7 dígitos, 9 en total.
+- Christopher probó "Actualizar escalafón" con el CSV del 22-dic-2025 y la vista previa mostró 41 actualizados (los teléfonos) y 8.072 sin cambios. Se aplicó esa carga (número 3), con respaldo antes (`HelpDesk_2026-11-05_antes_de_corregir_telefonos.backup`). Ahora hay 0 convencionales con doble cero y 40 bien escritos.
+- **Quedan 56 teléfonos que no sirven y no tienen arreglo seguro:** 39 parecen celulares a los que les falta un dígito (`009` + 7), 12 empiezan con `000` y 5 están mal escritos. La app ya los toma como inválidos: Altas pide el teléfono cuando esa persona viene y al guardarlo queda bien.
+
 ### 2026-11-05 (PC de la oficina) - Rama `rosa-escalafon-csv` unida: el tipo de archivo se reconoce por su contenido
 
 - Rosa y Christopher hicieron a la vez que el escalafón acepte CSV (entrada de Rosa más abajo). Al unir quedó el código de la oficina, que además lee UTF-16, tabulador, todas las hojas y más formas de los títulos, y da mensajes claros. Los commits de Rosa quedan en la historia con su autoría.
