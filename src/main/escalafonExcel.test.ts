@@ -66,10 +66,26 @@ describe('leerArchivoEscalafon', () => {
     )
   })
 
+  it('reconoce el tipo por el contenido: un CSV con nombre .xlsx se lee como CSV', async () => {
+    await writeFile(
+      ruta('en_realidad_csv.xlsx'),
+      '"CEDULA","NOMBRES","SEXO","GRADO","REPARTO"\n"1712345675","PEREZ JUAN","M","SLDO","COMG"\n'
+    )
+    const r = await leerArchivoEscalafon(ruta('en_realidad_csv.xlsx'))
+    expect(r.filas.map((f) => f.cedula)).toEqual(['1712345675'])
+  })
+
   it('explica qué hacer con un .xls, un .xlsx dañado o un archivo vacío', async () => {
-    await writeFile(ruta('viejo.xls'), 'x')
+    // Un .xls antiguo empieza con D0 CF 11 E0, aunque le hayan cambiado el nombre a .xlsx
+    const xls = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0]), Buffer.alloc(100)])
+    await writeFile(ruta('viejo.xls'), xls)
     await expect(leerArchivoEscalafon(ruta('viejo.xls'))).rejects.toThrow(/Guardar como/)
-    await writeFile(ruta('danado.xlsx'), 'esto no es un excel')
+    await writeFile(ruta('viejo_renombrado.xlsx'), xls)
+    await expect(leerArchivoEscalafon(ruta('viejo_renombrado.xlsx'))).rejects.toThrow(
+      /Excel antiguo/
+    )
+    // Empieza como un .xlsx (PK) pero está dañado
+    await writeFile(ruta('danado.xlsx'), Buffer.concat([Buffer.from('PK'), Buffer.alloc(200, 7)]))
     await expect(leerArchivoEscalafon(ruta('danado.xlsx'))).rejects.toThrow(/no es un Excel/)
     await writeFile(ruta('vacio.csv'), '')
     await expect(leerArchivoEscalafon(ruta('vacio.csv'))).rejects.toThrow(/vacío/)

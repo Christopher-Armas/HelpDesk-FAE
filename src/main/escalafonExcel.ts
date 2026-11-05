@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs'
-import { readFile, stat } from 'fs/promises'
+import { open, readFile, stat } from 'fs/promises'
 import { basename, extname } from 'path'
 import { decodificarCsv, leerCsv } from '../shared/csv'
 import {
@@ -42,12 +42,7 @@ function textoCelda(valor: ExcelJS.CellValue): string {
 // cada fila. No toca la base. Los errores salen con palabras para el administrador, no técnicas.
 export async function leerArchivoEscalafon(ruta: string): Promise<LecturaEscalafon> {
   const extension = extname(ruta).slice(1).toLowerCase()
-  if (extension === 'xls') {
-    throw new Error(
-      'Es un Excel antiguo (.xls). Ábralo en Excel y use "Guardar como" "Libro de Excel (.xlsx)" o "CSV".'
-    )
-  }
-  if (!EXTENSIONES_ESCALAFON.includes(extension)) {
+  if (![...EXTENSIONES_ESCALAFON, 'xls'].includes(extension)) {
     throw new Error('El archivo debe ser un Excel (.xlsx) o un CSV (.csv).')
   }
 
@@ -57,8 +52,16 @@ export async function leerArchivoEscalafon(ruta: string): Promise<LecturaEscalaf
     if (size > TAMANO_MAXIMO) {
       throw new Error('El archivo es demasiado grande para ser el escalafón (más de 30 MB).')
     }
+    // El tipo se reconoce por el contenido y no por el nombre (idea de Rosa, 2026-11-05): a veces
+    // llega un CSV con el nombre terminado en .xlsx, o un .xls con el nombre cambiado
+    const tipo = await tipoPorContenido(ruta)
+    if (tipo === 'xls') {
+      throw new Error(
+        'Es un Excel antiguo (.xls). Ábralo en Excel y use "Guardar como" "Libro de Excel (.xlsx)" o "CSV".'
+      )
+    }
     const { titulos, datos, primeraFilaDatos } =
-      extension === 'csv' ? await leerCsvEscalafon(ruta) : await leerXlsxEscalafon(ruta)
+      tipo === 'xlsx' ? await leerXlsxEscalafon(ruta) : await leerCsvEscalafon(ruta)
     if (!titulos.encontrada) throw new Error(mensajeSinTitulos(titulos))
     if (datos.length > FILAS_MAXIMAS) {
       throw new Error(`El archivo tiene más de ${FILAS_MAXIMAS} filas: no parece el escalafón.`)
@@ -66,7 +69,22 @@ export async function leerArchivoEscalafon(ruta: string): Promise<LecturaEscalaf
     const { validas, errores } = revisarFilas(datos, titulos.columnas, primeraFilaDatos)
     return { archivo: basename(ruta), filas: validas, errores }
   } catch (err) {
-    throw new Error(mensajeClaro(err, extension))
+    throw new Error(mensajeClaro(err))
+  }
+}
+
+// Un .xlsx es un ZIP por dentro y empieza con "PK"; un .xls antiguo, con D0 CF 11 E0. Lo demás se
+// lee como texto (CSV).
+async function tipoPorContenido(ruta: string): Promise<'xlsx' | 'xls' | 'texto'> {
+  const archivo = await open(ruta, 'r')
+  try {
+    const inicio = Buffer.alloc(4)
+    await archivo.read(inicio, 0, 4, 0)
+    if (inicio[0] === 0x50 && inicio[1] === 0x4b) return 'xlsx'
+    if (inicio.equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0]))) return 'xls'
+    return 'texto'
+  } finally {
+    await archivo.close()
   }
 }
 
@@ -148,20 +166,18 @@ async function leerXlsxEscalafon(ruta: string): Promise<Hoja> {
 }
 
 // Mensajes con palabras simples para los errores técnicos más comunes
-function mensajeClaro(err: unknown, extension: string): string {
+function mensajeClaro(err: unknown): string {
   const e = err as NodeJS.ErrnoException
   const texto = e?.message ?? String(err)
   if (e?.code === 'EBUSY' || e?.code === 'EPERM' || e?.code === 'EACCES') {
     return 'El archivo está abierto en otro programa (por ejemplo, Excel) o no se puede leer. Ciérrelo y vuelva a intentar.'
   }
   if (e?.code === 'ENOENT') return 'No se encontró el archivo. Puede que se haya movido o borrado.'
-  if (
-    extension === 'xlsx' &&
-    /zip|central directory|end of data|invalid signature|corrupt|unsupported/i.test(texto)
-  ) {
+  // Empieza como un .xlsx pero ExcelJS no lo pudo abrir
+  if (/zip|central directory|end of data|invalid signature|corrupt|unsupported/i.test(texto)) {
     return (
-      'El archivo no es un Excel .xlsx válido: puede estar dañado, protegido con clave o ser de ' +
-      'otro tipo con la extensión cambiada. Ábralo en Excel y use "Guardar como" ".xlsx" o "CSV".'
+      'El archivo no es un Excel .xlsx válido: puede estar dañado o protegido con clave. Ábralo ' +
+      'en Excel y use "Guardar como" ".xlsx" o "CSV".'
     )
   }
   return texto

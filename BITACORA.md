@@ -707,6 +707,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-05 (PC de la oficina) - Rama `rosa-escalafon-csv` unida: el tipo de archivo se reconoce por su contenido
+
+- Rosa y Christopher hicieron a la vez que el escalafón acepte CSV (entrada de Rosa más abajo). Al unir quedó el código de la oficina, que además lee UTF-16, tabulador, todas las hojas y más formas de los títulos, y da mensajes claros. Los commits de Rosa quedan en la historia con su autoría.
+- **De Rosa se tomó la idea clave:** el tipo se reconoce **por el contenido y no por el nombre**, porque a ella le llegó el escalafón como un CSV con el nombre terminado en `.xlsx`. Un `.xlsx` empieza con "PK" (es un ZIP); un `.xls` antiguo, con D0 CF 11 E0. Así, un CSV con cualquier nombre (.xlsx, .txt) se lee como CSV, y un `.xls` renombrado a `.xlsx` da el mensaje de "Guardar como".
+- **Pendiente (aviso de Rosa):** en la base hay teléfonos fijos con un 0 de más (`00` + 8 dígitos). Una carga del escalafón corrige los que vengan bien en el archivo; falta ver los demás.
+
 ### 2026-11-05 (PC de la oficina) - Actualizar escalafón acepta Excel y CSV, a prueba de errores
 
 - **Pedido de Christopher:** que el escalafón se pueda cargar en Excel o en CSV y que no falle por detalles del archivo.
@@ -719,6 +725,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - `main/escalafonExcel.ts` ahora es `leerArchivoEscalafon` (con pruebas que crean archivos reales en una carpeta temporal). La pantalla dice "Elegir el Excel o CSV…" y qué columnas debe tener.
 - Probado con los 5 escalafones de la PC de la oficina (3 CSV y 2 Excel): en todos, 8113 personas válidas y 0 errores, en menos de un segundo. Solo se contaron filas, sin mostrar datos ni tocar la base.
 - `npm test` 54 de 54.
+
+### 2026-11-05 (Laptop de Rosa) - Actualizar escalafón acepta Excel o CSV
+- **Por qué:** el escalafón del 22-dic-2025 que tenía Rosa era un CSV con el nombre terminado en `.xlsx`. La app daba "No se pudo leer el Excel: invalid signature: 0x222c2222" (ExcelJS solo lee .xlsx). Desarrollo de Software puede entregar el escalafón como Excel o como CSV.
+- `src/shared/csv.ts` (con prueba `csv.test.ts`): lee el CSV con comillas, separado por coma o por punto y coma (el que más aparece en la primera línea), en UTF-8 o en el texto de Windows (windows-1252), sin perder tildes ni la Ñ.
+- `src/main/escalafonExcel.ts`: reconoce el tipo por el contenido y no por el nombre (un .xlsx empieza con PK). El Excel y el CSV pasan por la misma búsqueda de títulos y la misma revisión de filas (`nuevaLectura`).
+- `ipc/escalafon.ts` y `Escalafon.tsx`: la ventana muestra .xlsx y .csv; el botón dice "Elegir el Excel o CSV…" y el error "No se pudo leer el archivo".
+- **Ojo:** no abrir el CSV en Excel para guardarlo como .xlsx: Excel le quita el 0 inicial a las cédulas.
+- Verificación: `npm run typecheck` sin errores, lint 0 errores, `npm test` 45 de 45. Con el escalafón real (sin subirlo): el CSV, el mismo CSV con nombre .xlsx y el Excel convertido dan 8.113 personas y 0 errores cada uno.
+- Toca `src/main`, que es de Christopher: rama `rosa-escalafon-csv`, para que la revise antes de unirla a `main`.
+- **Probado por Rosa en la app:** el CSV se lee y el resumen da 0 nuevos, 41 actualizados y 8.072 sin cambios. Los 41 son teléfonos fijos que en la base tienen un 0 de más (`00` + 8 dígitos, como "0023097105"); el archivo trae el número bien (`023097105`, fijo de 9 dígitos, válido según `telefono.ts`). Aplicar la carga los corrige.
+- **Para Christopher:** en la base hay 91 teléfonos que empiezan con `00` (inválidos: 0 + provincia + 7 dígitos es el fijo). Parece que vienen de la carga inicial; la base de la oficina seguramente también los tiene. Esta carga corrige 41; falta ver los otros 50.
 
 ### 2026-11-05 (PC de la oficina) - Hoja de trabajo de Rosa unida a `main`
 
