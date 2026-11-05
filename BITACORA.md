@@ -707,6 +707,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-05 (PC de la oficina) - Actualizar escalafón acepta Excel y CSV, a prueba de errores
+
+- **Pedido de Christopher:** que el escalafón se pueda cargar en Excel o en CSV y que no falle por detalles del archivo.
+- **Formatos:** `.xlsx` y `.csv`. Un `.xls` (Excel antiguo) no se lee y se explica cómo guardarlo como `.xlsx` o CSV. Archivos vacíos, de más de 30 MB o de más de 100.000 filas se rechazan con un mensaje claro.
+- **CSV** (`shared/csv.ts`, con pruebas): detecta la codificación (UTF-8 con o sin BOM, UTF-16, o el ANSI de Windows del "CSV" de Excel en español, para que tildes y Ñ salgan bien), el separador (`;`, `,` o tabulador) y respeta las comillas (separadores, saltos de línea y comillas dentro de un campo).
+- **Excel:** busca los títulos en todas las hojas (si hay una portada antes, la salta) y en las primeras 30 filas. Se arregló un fallo de ExcelJS que tumbaba la lectura de los `.xlsx` cuyo índice interno va después de las hojas (los que guardan LibreOffice, Google Sheets y otros programas).
+- **Títulos** (`shared/escalafon.ts`): además de los del Excel del 22-dic-2025, reconoce "N° CÉDULA", "C.I.", "IDENTIFICACIÓN", "GÉNERO", "GRADO MILITAR", "REPARTO / UNIDAD", "TELÉFONO CELULAR", "MÓVIL"... Si vienen APELLIDOS y NOMBRES en columnas separadas, se juntan. Si faltan columnas, dice en qué fila buscó y cuáles faltan.
+- **Números que deja Excel:** una cédula o un teléfono como "1712345675.0" o "1,712345675E+09" se vuelve a escribir con todas sus cifras (además del 0 que Excel quita, que ya se arreglaba).
+- **Errores con palabras simples:** archivo abierto en Excel ("ciérrelo y vuelva a intentar"), archivo movido, `.xlsx` dañado o protegido con clave.
+- `main/escalafonExcel.ts` ahora es `leerArchivoEscalafon` (con pruebas que crean archivos reales en una carpeta temporal). La pantalla dice "Elegir el Excel o CSV…" y qué columnas debe tener.
+- Probado con los 5 escalafones de la PC de la oficina (3 CSV y 2 Excel): en todos, 8113 personas válidas y 0 errores, en menos de un segundo. Solo se contaron filas, sin mostrar datos ni tocar la base.
+- `npm test` 54 de 54.
+
 ### 2026-11-05 (PC de la oficina) - Hoja de trabajo de Rosa unida a `main`
 
 - Christopher revisó y unió las ramas de Rosa `rosa-orden-trabajo` (hoja impresa con el formato de `OrdenTrabajo.docx`, sin rayas y con marca de agua suave) y `rosa-hoja-orden-trabajo` (la plantilla `plantillas/OrdenTrabajo.docx`, que solo tiene los títulos de los campos, sin datos de personas).

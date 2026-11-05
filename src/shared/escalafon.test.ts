@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buscarTitulos,
   columnasCompletas,
   columnasDe,
   columnasQueFaltan,
+  mensajeSinTitulos,
   normalizarCedula,
   normalizarSexo,
   normalizarTelefono,
@@ -50,6 +52,18 @@ describe('columnasDe', () => {
     expect(columnasCompletas(c)).toBe(true)
   })
 
+  it('reconoce otras formas de escribir los títulos', () => {
+    const c = columnasDe([
+      'N° CÉDULA',
+      'APELLIDOS Y NOMBRES',
+      'Género',
+      'GRADO MILITAR',
+      'REPARTO / UNIDAD',
+      'TELÉFONO CELULAR'
+    ])
+    expect(c).toEqual({ cedula: 0, nombres: 1, sexo: 2, grado: 3, reparto: 4, telefono: 5 })
+  })
+
   it('dice qué columnas faltan', () => {
     const c = columnasDe(['NOMBRES', 'Teléfono'])
     expect(columnasCompletas(c)).toBe(false)
@@ -61,6 +75,13 @@ describe('normalizar', () => {
   it('devuelve el 0 que Excel le quita a la cédula', () => {
     expect(normalizarCedula('912345675')).toBe('0912345675')
     expect(normalizarCedula(' 1712345675 ')).toBe('1712345675')
+  })
+
+  it('arregla la cédula que Excel deja como "1712345675.0" o "1,71234568E+09"', () => {
+    expect(normalizarCedula('1712345675.0')).toBe('1712345675')
+    expect(normalizarCedula('912345675,00')).toBe('0912345675')
+    expect(normalizarCedula('1.712345675E+09')).toBe('1712345675')
+    expect(normalizarTelefono('991234567.0')).toBe('0991234567')
   })
 
   it('limpia teléfonos: letra O, espacios, guiones, varios números y basura', () => {
@@ -81,8 +102,34 @@ describe('normalizar', () => {
   })
 })
 
+describe('buscarTitulos', () => {
+  it('encuentra la fila de títulos debajo de los encabezados de la hoja', () => {
+    const filas = [['FUERZA AÉREA ECUATORIANA'], ['ESCALAFÓN'], [], ENCABEZADO, fila('1712345675')]
+    const b = buscarTitulos(filas)
+    expect(b.encontrada && b.fila).toBe(4)
+  })
+
+  it('si no están todos, dice en qué fila y qué falta', () => {
+    const b = buscarTitulos([['TITULO'], ['CEDULA', 'NOMBRES', 'SEXO']])
+    expect(b).toEqual({ encontrada: false, fila: 2, faltan: ['GRADO', 'REPARTO'] })
+    expect(mensajeSinTitulos(b as { fila: number; faltan: string[] })).toMatch(
+      /La fila 2 .* le falta: GRADO, REPARTO/
+    )
+  })
+})
+
 describe('revisarFilas', () => {
   const columnas = columnasDe(ENCABEZADO)
+
+  it('junta APELLIDOS y NOMBRES cuando vienen en columnas separadas', () => {
+    const c = columnasDe(['CEDULA', 'APELLIDOS', 'NOMBRES', 'SEXO', 'GRADO', 'REPARTO'])
+    const { validas } = revisarFilas(
+      [['1712345675', 'PEREZ LOPEZ', 'JUAN CARLOS', 'M', 'SLDO', 'COMG']],
+      c,
+      2
+    )
+    expect(validas[0].nombres).toBe('PEREZ LOPEZ JUAN CARLOS')
+  })
 
   it('deja las filas buenas limpias y salta las vacías', () => {
     const { validas, errores } = revisarFilas(

@@ -270,8 +270,14 @@ function Escalafon(): React.JSX.Element {
       {!preparada && (
         <>
           <Typography.Paragraph>
-            Elija el Excel del escalafón que entregó Desarrollo de Software. Primero verá un resumen
-            de los cambios; <b>no se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
+            Elija el Excel (.xlsx) o el CSV del escalafón que entregó Desarrollo de Software.
+            Primero verá un resumen de los cambios;{' '}
+            <b>no se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
+          </Typography.Paragraph>
+          <Typography.Paragraph type="secondary">
+            Debe tener una fila de títulos con CEDULA, NOMBRES (o APELLIDOS y NOMBRES), SEXO, GRADO
+            y REPARTO, y si hay, TELEF. Pueden estar en cualquier orden y con más columnas. Si es un
+            Excel antiguo (.xls), guárdelo antes como .xlsx o CSV.
           </Typography.Paragraph>
           <Typography.Paragraph type="secondary">
             Quien ya no consta y tiene tickets queda <b>no vigente</b>: se conservan sus tickets,
@@ -279,7 +285,7 @@ function Escalafon(): React.JSX.Element {
             alguien vuelve a aparecer en otro Excel, se reactiva solo.
           </Typography.Paragraph>
           <Button type="primary" loading={ocupado === 'leyendo'} onClick={elegir}>
-            Elegir el Excel…
+            Elegir el Excel o CSV…
           </Button>
         </>
       )}
