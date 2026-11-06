@@ -3,6 +3,8 @@ import { Alert, App, Button, Form, Input, Segmented, Select, Typography } from '
 import type { Sesion, Tecnico } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
 import { mostrarCodigo } from '../utils/codigoRecuperacion'
+import { claveSegura } from '../../../shared/claves'
+import ReglasClave from '../components/ReglasClave'
 import { LockOutlined, UserOutlined } from '@ant-design/icons'
 
 interface Props {
@@ -30,7 +32,8 @@ function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.El
 }
 
 // Ingreso a la app, como el del sistema del ingeniero (pestañas Usuario y Mantenimiento):
-// - Técnico: elige su nombre, sin clave por ahora. Ve "Ingreso de tickets".
+// - Técnico: elige su nombre y escribe su clave (migración 032). Si todavía no tiene (primera vez o
+//   se la restableció el administrador), aquí mismo la crea. Ve "Ingreso de tickets".
 // - Administrador: usuario y clave (cifrada en la base, migración 017). Ve todo.
 //   "¿Olvidó su clave?": usuario + código de recuperación + clave nueva (migración 018).
 function Login({ alEntrar }: Props): React.JSX.Element {
@@ -43,6 +46,8 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   const [repetida, setRepetida] = useState('')
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([])
   const [tecnicoId, setTecnicoId] = useState<number | undefined>()
+  // Si el técnico elegido ya tiene clave (032); null mientras no se sabe
+  const [tieneClave, setTieneClave] = useState<boolean | null>(null)
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
@@ -55,7 +60,28 @@ function Login({ alEntrar }: Props): React.JSX.Element {
       .catch((err) => setError(`No se pudo cargar la lista de técnicos: ${limpiarError(err)}`))
   }, [])
 
-  const listo = pestana === 'tecnico' ? !!tecnicoId : !!usuario.trim() && !!clave
+  async function elegirTecnico(id: number): Promise<void> {
+    setTecnicoId(id)
+    setTieneClave(null)
+    setClave('')
+    setNueva('')
+    setRepetida('')
+    setError('')
+    try {
+      setTieneClave((await window.api.estadoTecnico(id)).tieneClave)
+    } catch (err) {
+      setError(limpiarError(err))
+    }
+  }
+
+  // Técnico sin clave: la crea aquí (nueva y repetida, con las reglas de clave segura)
+  const creaClave = pestana === 'tecnico' && tieneClave === false
+  const listo =
+    pestana === 'tecnico'
+      ? !!tecnicoId &&
+        tieneClave !== null &&
+        (tieneClave ? !!clave : claveSegura(nueva) && nueva === repetida)
+      : !!usuario.trim() && !!clave
 
   async function entrar(): Promise<void> {
     if (!listo) return
@@ -63,9 +89,11 @@ function Login({ alEntrar }: Props): React.JSX.Element {
     setError('')
     try {
       alEntrar(
-        pestana === 'tecnico'
-          ? await window.api.entrarTecnico(tecnicoId as number)
-          : await window.api.entrarAdministrador(usuario, clave)
+        pestana === 'admin'
+          ? await window.api.entrarAdministrador(usuario, clave)
+          : creaClave
+            ? await window.api.crearClaveTecnico(tecnicoId as number, nueva)
+            : await window.api.entrarTecnico(tecnicoId as number, clave)
       )
     } catch (err) {
       setError(limpiarError(err))
@@ -76,7 +104,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   }
 
   const recuperacionLista =
-    !!usuario.trim() && !!codigo.trim() && nueva.length >= 8 && nueva === repetida
+    !!usuario.trim() && !!codigo.trim() && claveSegura(nueva) && nueva === repetida
 
   async function recuperar(): Promise<void> {
     if (!recuperacionLista) return
@@ -115,18 +143,14 @@ function Login({ alEntrar }: Props): React.JSX.Element {
               autoComplete="off"
             />
           </Form.Item>
-          <Form.Item
-            label="Clave nueva"
-            required
-            help={nueva && nueva.length < 8 ? 'Mínimo 8 caracteres' : undefined}
-            validateStatus={nueva && nueva.length < 8 ? 'error' : undefined}
-          >
+          <Form.Item label="Clave nueva" required style={{ marginBottom: 0 }}>
             <Input.Password
               variant="filled"
               value={nueva}
               onChange={(e) => setNueva(e.target.value)}
             />
           </Form.Item>
+          <ReglasClave clave={nueva} />
           <Form.Item
             label="Repita la clave nueva"
             required
@@ -198,13 +222,60 @@ function Login({ alEntrar }: Props): React.JSX.Element {
               showSearch
               variant="filled"
               value={tecnicoId}
-              onChange={setTecnicoId}
+              onChange={elegirTecnico}
               optionFilterProp="label"
               placeholder="Elija su nombre"
               options={tecnicos.map((t) => ({ value: t.id, label: t.nombres }))}
               autoFocus
             />
           </Form.Item>
+          {tieneClave === true && (
+            <Form.Item label="Clave">
+              <Input.Password
+                variant="filled"
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                placeholder="Su clave"
+                prefix={<LockOutlined />}
+                onPressEnter={entrar}
+                autoFocus
+              />
+            </Form.Item>
+          )}
+          {/* Primera vez, o clave restablecida por el administrador: la crea aquí */}
+          {tieneClave === false && (
+            <>
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+                title="Todavía no tiene clave. Cree la suya para entrar; la usará desde ahora."
+              />
+              <Form.Item label="Clave nueva" style={{ marginBottom: 0 }}>
+                <Input.Password
+                  variant="filled"
+                  value={nueva}
+                  onChange={(e) => setNueva(e.target.value)}
+                  prefix={<LockOutlined />}
+                  autoFocus
+                />
+              </Form.Item>
+              <ReglasClave clave={nueva} />
+              <Form.Item
+                label="Repita la clave nueva"
+                help={repetida && repetida !== nueva ? 'No coincide con la clave nueva' : undefined}
+                validateStatus={repetida && repetida !== nueva ? 'error' : undefined}
+              >
+                <Input.Password
+                  variant="filled"
+                  value={repetida}
+                  onChange={(e) => setRepetida(e.target.value)}
+                  prefix={<LockOutlined />}
+                  onPressEnter={entrar}
+                />
+              </Form.Item>
+            </>
+          )}
         </Form>
       ) : (
         <Form layout="vertical" size="large">
@@ -254,12 +325,14 @@ function Login({ alEntrar }: Props): React.JSX.Element {
         onClick={entrar}
         style={{ marginTop: 20 }}
       >
-        Ingresar
+        {creaClave ? 'Crear clave e ingresar' : 'Ingresar'}
       </Button>
 
       <div className="login-separador" />
       <div className="login-pie">
-        {pestana === 'tecnico' && <span>Por ahora los técnicos entran sin clave. </span>}
+        {pestana === 'tecnico' && (
+          <span>¿Olvidó su clave? Pida al administrador que se la restablezca. </span>
+        )}
         <Button type="link" size="small" style={{ padding: 0 }} onClick={() => window.close()}>
           Salir
         </Button>

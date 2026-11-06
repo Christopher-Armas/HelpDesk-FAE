@@ -707,6 +707,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-06 (PC de la oficina) - Control de claves (migración 032)
+
+- **Pedido de Christopher:** pantalla de usuarios, clave para los técnicos y reglas de clave segura.
+- **Reglas** (`revisar_clave_segura` en la base y `shared/claves.ts` en la pantalla): al menos 8 caracteres, una mayúscula, una minúscula y un número, sin espacios y distinta de la anterior. Valen para cambiar, recuperar, crear y restablecer. Las pantallas muestran en vivo qué le falta a la clave (`ReglasClave.tsx`).
+- **Técnicos con clave:** eligen su nombre y escriben su clave. La primera vez (o después de que el administrador se la restablezca) la crean ahí mismo. Mismo bloqueo que el administrador: 5 fallos, 5 minutos. También pueden usar "Cambiar clave". La app ya no puede leer la clave cifrada de `tecnicos`: `usuario_app.sql` le da solo las columnas que usa.
+- **Clave temporal obligatoria:** si un administrador entra con una clave temporal (GENERAL, o la que da "Usuarios y claves"), la ventana "Cambie su clave temporal" no se puede cerrar hasta poner una propia. Se quitó el aviso amarillo que estaba oculto.
+- **"Usuarios y claves"** (menú "Actualizar la base", solo administrador, `pages/admin/Usuarios.tsx`): administradores y técnicos con su estado (activo, bloqueado, clave temporal o sin clave) y el último ingreso. Nuevo administrador y Restablecer clave muestran una clave temporal una sola vez. Restablecer a un técnico le borra la clave para que cree una nueva. Desbloquear y activar o desactivar; nadie se desactiva a sí mismo y siempre queda un administrador activo. Las claves nunca se ven.
+- **Migración 032** `032_control_de_claves.sql` aplicada en la oficina con `usuario_app.sql` (respaldo antes: `HelpDesk_2026-11-06_antes_de_migracion_032.backup`). ⚠️ En la oficina el administrador "general" sigue con la clave temporal GENERAL: al entrar tendrá que cambiarla. Los 2 técnicos crearán su clave la primera vez que entren.
+- Pruebas: `npm run test:db` 101 de 101 (4 nuevas de la 032; las de la 017 y 018 usan ahora claves que cumplen las reglas), `npm test` 58 de 58.
+- **En casa y en la laptop de Rosa:** aplicar la 032 y después `usuario_app.sql`.
+
 ### 2026-11-06 (PC de la oficina) - "Altas" se veía oscuro en el menú
 
 - Con un ticket a medias, "Altas" lleva un punto rojo (Badge). El texto iba dentro del Badge, que lo pintaba con el color oscuro por defecto: en el menú azul marino casi no se veía. Ahora el texto va fuera y el punto rojo al lado (`App.tsx`).

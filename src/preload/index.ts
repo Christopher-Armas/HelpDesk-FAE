@@ -28,6 +28,8 @@ import type {
   EtapaSinSolucion,
   TicketRegistrado,
   RecordatorioEscalafon,
+  UsuarioAdministrador,
+  UsuarioTecnico,
   VistaPreviaEscalafon
 } from '../shared/tipos'
 
@@ -35,16 +37,43 @@ import type {
 const api = {
   // Ingreso a la app (migración 017)
   obtenerSesion: (): Promise<Sesion | null> => ipcRenderer.invoke('sesion:obtener'),
-  entrarTecnico: (tecnicoId: number): Promise<Sesion> =>
-    ipcRenderer.invoke('sesion:tecnico', tecnicoId),
+  // Técnico con clave (032): si todavía no tiene, la crea la primera vez
+  estadoTecnico: (tecnicoId: number): Promise<{ tieneClave: boolean }> =>
+    ipcRenderer.invoke('sesion:estado-tecnico', tecnicoId),
+  entrarTecnico: (tecnicoId: number, clave: string): Promise<Sesion> =>
+    ipcRenderer.invoke('sesion:tecnico', tecnicoId, clave),
+  crearClaveTecnico: (tecnicoId: number, clave: string): Promise<Sesion> =>
+    ipcRenderer.invoke('sesion:crear-clave-tecnico', tecnicoId, clave),
   entrarAdministrador: (usuario: string, clave: string): Promise<Sesion> =>
     ipcRenderer.invoke('sesion:admin', usuario, clave),
   cerrarSesion: (): Promise<void> => ipcRenderer.invoke('sesion:cerrar'),
-  // Clave del administrador (migración 018): devuelven el código de recuperación nuevo
+  // Cambiar la clave de quien entró. Administrador (018): devuelve el código de recuperación nuevo.
+  // Técnico (032): devuelve vacío.
   cambiarClave: (actual: string, nueva: string): Promise<string> =>
     ipcRenderer.invoke('sesion:cambiar-clave', actual, nueva),
   recuperarClave: (usuario: string, codigo: string, nueva: string): Promise<string> =>
     ipcRenderer.invoke('sesion:recuperar', usuario, codigo, nueva),
+  // Pantalla "Usuarios y claves" (032, solo administrador)
+  listarUsuarios: (): Promise<{
+    administradores: UsuarioAdministrador[]
+    tecnicos: UsuarioTecnico[]
+  }> => ipcRenderer.invoke('usuarios:listar'),
+  crearAdministrador: (usuario: string, nombre: string): Promise<string> =>
+    ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre),
+  restablecerAdministrador: (id: number): Promise<string> =>
+    ipcRenderer.invoke('usuarios:restablecer-admin', id),
+  activarAdministrador: (id: number, activo: boolean): Promise<void> =>
+    ipcRenderer.invoke('usuarios:activar-admin', id, activo),
+  desbloquearAdministrador: (id: number): Promise<void> =>
+    ipcRenderer.invoke('usuarios:desbloquear-admin', id),
+  crearTecnico: (nombres: string): Promise<number> =>
+    ipcRenderer.invoke('usuarios:crear-tecnico', nombres),
+  restablecerTecnico: (id: number): Promise<void> =>
+    ipcRenderer.invoke('usuarios:restablecer-tecnico', id),
+  activarTecnico: (id: number, activo: boolean): Promise<void> =>
+    ipcRenderer.invoke('usuarios:activar-tecnico', id, activo),
+  desbloquearTecnico: (id: number): Promise<void> =>
+    ipcRenderer.invoke('usuarios:desbloquear-tecnico', id),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),

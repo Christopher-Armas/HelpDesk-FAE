@@ -11,6 +11,26 @@ export interface Sesion {
   claveTemporal?: boolean
 }
 
+// Pantalla "Usuarios y claves" (migración 032): lo que se ve de cada usuario. Nunca la clave.
+export interface UsuarioAdministrador {
+  id: number
+  usuario: string
+  nombre: string
+  activo: boolean
+  bloqueado: boolean
+  claveTemporal: boolean
+  ultimoIngreso: string | null
+}
+
+export interface UsuarioTecnico {
+  id: number
+  nombres: string
+  activo: boolean
+  tieneClave: boolean
+  bloqueado: boolean
+  ultimoIngreso: string | null
+}
+
 // Datos del escalafón que se muestran en el ticket
 export interface Persona {
   cedula: string

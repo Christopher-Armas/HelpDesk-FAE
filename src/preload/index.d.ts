@@ -27,6 +27,8 @@ import type {
   EtapaSinSolucion,
   TicketRegistrado,
   RecordatorioEscalafon,
+  UsuarioAdministrador,
+  UsuarioTecnico,
   VistaPreviaEscalafon
 } from '../shared/tipos'
 
@@ -34,11 +36,25 @@ declare global {
   interface Window {
     api: {
       obtenerSesion: () => Promise<Sesion | null>
-      entrarTecnico: (tecnicoId: number) => Promise<Sesion>
+      estadoTecnico: (tecnicoId: number) => Promise<{ tieneClave: boolean }>
+      entrarTecnico: (tecnicoId: number, clave: string) => Promise<Sesion>
+      crearClaveTecnico: (tecnicoId: number, clave: string) => Promise<Sesion>
       entrarAdministrador: (usuario: string, clave: string) => Promise<Sesion>
       cerrarSesion: () => Promise<void>
       cambiarClave: (actual: string, nueva: string) => Promise<string>
       recuperarClave: (usuario: string, codigo: string, nueva: string) => Promise<string>
+      listarUsuarios: () => Promise<{
+        administradores: UsuarioAdministrador[]
+        tecnicos: UsuarioTecnico[]
+      }>
+      crearAdministrador: (usuario: string, nombre: string) => Promise<string>
+      restablecerAdministrador: (id: number) => Promise<string>
+      activarAdministrador: (id: number, activo: boolean) => Promise<void>
+      desbloquearAdministrador: (id: number) => Promise<void>
+      crearTecnico: (nombres: string) => Promise<number>
+      restablecerTecnico: (id: number) => Promise<void>
+      activarTecnico: (id: number, activo: boolean) => Promise<void>
+      desbloquearTecnico: (id: number) => Promise<void>
       buscarPersona: (cedula: string) => Promise<Persona | null>
       buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
       listarGrados: () => Promise<ItemEscalafon[]>

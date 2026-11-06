@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
-import {
-  Alert,
-  App as AntApp,
-  Badge,
-  Button,
-  ConfigProvider,
-  Layout,
-  Menu,
-  Space,
-  Typography
-} from 'antd'
+import { App as AntApp, Badge, Button, ConfigProvider, Layout, Menu, Space, Typography } from 'antd'
 import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
 import type { RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
@@ -26,6 +16,7 @@ import InformePeriodo from './pages/admin/reportes/InformePeriodo'
 import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
+import Usuarios from './pages/admin/Usuarios'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -35,9 +26,6 @@ import { numeroTicket } from './utils/formato'
 import selloFae from '../../../resources/icon.png'
 
 const { Sider, Header, Content } = Layout
-
-// Aviso oculto temporalmente durante las pruebas; Cambiar clave sigue disponible.
-const MOSTRAR_AVISO_CLAVE_TEMPORAL = false
 
 // Menú lateral en 4 secciones desplegables (decisión de Christopher, 2026-10-27; Reportes aparte
 // desde el 2026-11-03).
@@ -87,7 +75,11 @@ const secciones = [
     key: 'base',
     label: 'Actualizar la base',
     soloAdmin: true,
-    opciones: [{ key: '/escalafon', label: 'Actualizar escalafón' }]
+    opciones: [
+      { key: '/escalafon', label: 'Actualizar escalafón' },
+      // Administradores y técnicos: crear, restablecer clave, activar y desbloquear (032)
+      { key: '/usuarios', label: 'Usuarios y claves' }
+    ]
   }
 ]
 
@@ -221,39 +213,28 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             <Typography.Text>
               {esAdmin ? 'Administrador' : 'Técnico'}: <b>{sesion.nombre}</b>
             </Typography.Text>
-            {esAdmin && (
-              <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
-                Cambiar clave
-              </Button>
-            )}
+            {/* Administradores y técnicos cambian su clave (técnicos desde la migración 032) */}
+            <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
+              Cambiar clave
+            </Button>
             <Button icon={<LogoutOutlined />} onClick={cerrarSesion}>
               Cerrar sesión
             </Button>
           </Space>
         </Header>
         <AvisoConexion />
-        {/* Clave temporal GENERAL (migración 018): se avisa hasta que se cambie */}
-        {MOSTRAR_AVISO_CLAVE_TEMPORAL && sesion.claveTemporal && (
-          <Alert
-            type="warning"
-            showIcon
-            banner
-            // Mismo margen que el encabezado, para que el botón no quede pegado al borde
-            style={{ paddingInline: 24 }}
-            title="Está usando la clave temporal del administrador. Cámbiela antes de usar el sistema de verdad."
-            action={
-              <Button size="small" onClick={() => setCambiandoClave(true)}>
-                Cambiar clave
-              </Button>
-            }
-          />
-        )}
+        {/* Clave temporal (GENERAL, o la que da "Usuarios y claves"): hay que cambiarla antes de
+            usar el sistema (migración 032). La ventana no se puede cerrar hasta cambiarla. */}
         <CambiarClave
-          abierta={cambiandoClave}
+          abierta={cambiandoClave || sesion.claveTemporal === true}
+          obligatoria={sesion.claveTemporal === true}
+          conCodigo={esAdmin}
           alCerrar={() => setCambiandoClave(false)}
           alCambiar={(codigo) => {
             alCambiarSesion({ ...sesion, claveTemporal: false })
-            mostrarCodigo(modal, codigo)
+            if (codigo) mostrarCodigo(modal, codigo)
+            else
+              modal.success({ title: 'Clave cambiada', content: 'Use su clave nueva al entrar.' })
           }}
         />
         <div className="area-contenido">
@@ -329,6 +310,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 element={
                   <RutaProtegida permitido={esAdmin}>
                     <Escalafon />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/usuarios"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <Usuarios />
                   </RutaProtegida>
                 }
               />

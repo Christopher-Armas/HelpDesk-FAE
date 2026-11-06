@@ -129,7 +129,8 @@ describe('migraciones', () => {
       '028_hoja_escaneada_y_correo_del_tecnico',
       '029_plazo_por_estado',
       '030_quitar_correo_y_hojas_firmadas',
-      '031_cierre_de_anio'
+      '031_cierre_de_anio',
+      '032_control_de_claves'
     ])
   })
 
@@ -1033,7 +1034,7 @@ describe('migraciones', () => {
       uno('SELECT id FROM verificar_administrador($1, $2)', [usuario, clave])
 
     it('guarda la clave cifrada (nunca como texto) y verifica usuario y clave', async () => {
-      await db.query(`SELECT guardar_administrador('Admin.Prueba', 'cap. pérez', 'clave-segura-1')`)
+      await db.query(`SELECT guardar_administrador('Admin.Prueba', 'cap. pérez', 'Clave-segura-1')`)
       const { id } = await uno<{ id: number }>(
         `SELECT id FROM administradores WHERE usuario = 'admin.prueba'`
       )
@@ -1043,9 +1044,9 @@ describe('migraciones', () => {
       )
       expect(fila.usuario).toBe('admin.prueba')
       expect(fila.nombre).toBe('CAP. PÉREZ')
-      expect(fila.cifrada).not.toContain('clave-segura-1')
+      expect(fila.cifrada).not.toContain('Clave-segura-1')
       expect(fila.cifrada).toMatch(/^\$2a\$10\$/)
-      expect(await verificar(' ADMIN.PRUEBA ', 'clave-segura-1')).toEqual({ id })
+      expect(await verificar(' ADMIN.PRUEBA ', 'Clave-segura-1')).toEqual({ id })
       expect(await verificar('admin.prueba', 'otra-clave')).toEqual({ id: null })
       await debeFallar(
         'SELECT * FROM verificar_administrador($1, $2)',
@@ -1063,15 +1064,15 @@ describe('migraciones', () => {
     })
 
     it('a los 5 intentos fallidos bloquea 5 minutos, y cambiar la clave lo desbloquea', async () => {
-      await db.query(`SELECT guardar_administrador('bloqueo', 'X', 'clave-buena-1')`)
+      await db.query(`SELECT guardar_administrador('bloqueo', 'X', 'Clave-buena-1')`)
       for (let i = 0; i < 5; i++) await verificar('bloqueo', 'mala')
       await debeFallar(
         'SELECT * FROM verificar_administrador($1, $2)',
-        ['bloqueo', 'clave-buena-1'],
+        ['bloqueo', 'Clave-buena-1'],
         /Demasiados intentos/
       )
-      await db.query(`SELECT guardar_administrador('bloqueo', 'X', 'clave-nueva-1')`)
-      expect((await verificar('bloqueo', 'clave-nueva-1')).id).not.toBeNull()
+      await db.query(`SELECT guardar_administrador('bloqueo', 'X', 'Clave-nueva-1')`)
+      expect((await verificar('bloqueo', 'Clave-nueva-1')).id).not.toBeNull()
     })
   })
 
@@ -1105,18 +1106,18 @@ describe('migraciones', () => {
 
     it('sin código todavía, recuperar dice que se cambia en la PC servidor', async () => {
       await debeFallar(
-        `SELECT recuperar_clave('general', 'AAAA-BBBB-CCCC', 'clave-nueva-1')`,
+        `SELECT recuperar_clave('general', 'AAAA-BBBB-CCCC', 'Clave-nueva-1')`,
         [],
         /todavía no tiene código/
       )
     })
 
     it('cambiar la clave entrega un código, quita el aviso y exige la clave actual', async () => {
-      expect(await cambiar('equivocada', 'clave-nueva-1')).toBeNull()
+      expect(await cambiar('equivocada', 'Clave-nueva-1')).toBeNull()
       await debeFallar(`SELECT cambiar_clave('general', 'GENERAL', 'corta')`, [], /al menos 8/)
-      const codigo = await cambiar('GENERAL', 'clave-nueva-1')
+      const codigo = await cambiar('GENERAL', 'Clave-nueva-1')
       expect(codigo).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
-      const fila = await verificarTodo('general', 'clave-nueva-1')
+      const fila = await verificarTodo('general', 'Clave-nueva-1')
       expect(fila.clave_temporal).toBe(false)
       const guardado = await uno<{ cifrado: string }>(
         `SELECT codigo_cifrado AS cifrado FROM administradores WHERE usuario = 'general'`
@@ -1125,15 +1126,15 @@ describe('migraciones', () => {
     })
 
     it('el código recupera la clave una sola vez y entrega uno nuevo', async () => {
-      // La prueba anterior ya cambió la clave a clave-nueva-1
-      const codigo = (await cambiar('clave-nueva-1', 'clave-nueva-2')) as string
-      expect(await recuperar('ZZZZ-ZZZZ-ZZZZ', 'otra-clave-1')).toBeNull()
+      // La prueba anterior ya cambió la clave a Clave-nueva-1
+      const codigo = (await cambiar('Clave-nueva-1', 'Clave-nueva-2')) as string
+      expect(await recuperar('ZZZZ-ZZZZ-ZZZZ', 'Otra-clave-1')).toBeNull()
       // Se acepta escrito en minúsculas y sin guiones
-      const nuevo = await recuperar(codigo.toLowerCase().replace(/-/g, ''), 'otra-clave-1')
+      const nuevo = await recuperar(codigo.toLowerCase().replace(/-/g, ''), 'Otra-clave-1')
       expect(nuevo).not.toBeNull()
       expect(nuevo).not.toBe(codigo)
-      expect((await verificarTodo('general', 'otra-clave-1')).id).not.toBeNull()
-      expect(await recuperar(codigo, 'tercera-clave')).toBeNull()
+      expect((await verificarTodo('general', 'Otra-clave-1')).id).not.toBeNull()
+      expect(await recuperar(codigo, 'Tercera-clave-3')).toBeNull()
     })
   })
 
@@ -2185,6 +2186,107 @@ describe('migraciones', () => {
         [id],
         /Solo un ticket archivado pasa a NO SOLUCIONADO/
       )
+    })
+  })
+
+  describe('032: control de claves', () => {
+    it('exige una clave segura: 8 caracteres, mayúscula, minúscula, número, sin espacios', async () => {
+      for (const mala of [
+        'Corta1',
+        'sinmayuscula1',
+        'SINMINUSCULA1',
+        'SinNumeros',
+        'Con Espacio1'
+      ]) {
+        await debeFallar('SELECT revisar_clave_segura($1)', [mala], /La clave/)
+      }
+      await debeFallar('SELECT revisar_clave_segura($1)', ['abcdefg1'], /mayúscula/)
+      await db.query('SELECT revisar_clave_segura($1)', ['Ñandú2026x'])
+    })
+
+    it('el administrador crea otro con clave temporal segura y no repite la clave anterior', async () => {
+      const { clave } = await uno<{ clave: string }>(
+        `SELECT crear_administrador(' Nuevo.Admin ', 'sgos. lópez') AS clave`
+      )
+      expect(clave).toMatch(/^[A-Z]{4}[a-z]{3}[2-9]{3}$/)
+      const fila = await uno<{ id: number; clave_temporal: boolean }>(
+        'SELECT id, clave_temporal FROM verificar_administrador($1, $2)',
+        ['nuevo.admin', clave]
+      )
+      expect(fila.clave_temporal).toBe(true)
+      await debeFallar(`SELECT crear_administrador('nuevo.admin', 'X')`, [], /Ya existe/)
+      await debeFallar(`SELECT crear_administrador('con espacio', 'X')`, [], /de 3 a 30/)
+      // Al cambiarla no puede repetir la misma
+      await debeFallar(`SELECT cambiar_clave('nuevo.admin', $1, $1)`, [clave], /distinta/)
+      const { codigo } = await uno<{ codigo: string }>(
+        `SELECT cambiar_clave('nuevo.admin', $1, 'Propia2026') AS codigo`,
+        [clave]
+      )
+      expect(codigo).not.toBeNull()
+      // Restablecer: clave temporal nueva y vuelve a pedir cambiarla
+      const { nueva } = await uno<{ nueva: string }>(
+        'SELECT restablecer_clave_administrador($1) AS nueva',
+        [fila.id]
+      )
+      const otra = await uno<{ clave_temporal: boolean }>(
+        'SELECT clave_temporal FROM verificar_administrador($1, $2)',
+        ['nuevo.admin', nueva]
+      )
+      expect(otra.clave_temporal).toBe(true)
+    })
+
+    it('nadie se desactiva a sí mismo y siempre queda un administrador activo', async () => {
+      const { id } = await uno<{ id: number }>(
+        `SELECT id FROM administradores WHERE usuario = 'general'`
+      )
+      await debeFallar('SELECT activar_administrador($1, false, $1)', [id], /a sí mismo/)
+      await db.query('UPDATE administradores SET activo = false WHERE id <> $1', [id])
+      await debeFallar(
+        'SELECT activar_administrador($1, false, 0)',
+        [id],
+        /al menos un administrador/
+      )
+      await db.query('UPDATE administradores SET activo = true')
+    })
+
+    it('el técnico crea su clave la primera vez, entra con ella y se bloquea a los 5 fallos', async () => {
+      const { id: t } = await uno<{ id: number }>(
+        `INSERT INTO tecnicos (nombres) VALUES ('TÉC. CLAVES') RETURNING id`
+      )
+      const entrar = (clave: string): Promise<{ id: number | null; sin_clave: boolean | null }> =>
+        uno('SELECT id, sin_clave FROM verificar_tecnico($1, $2)', [t, clave])
+
+      expect(await entrar('')).toEqual({ id: t, sin_clave: true })
+      await debeFallar('SELECT crear_clave_tecnico($1, $2)', [t, 'corta'], /al menos 8/)
+      await db.query('SELECT crear_clave_tecnico($1, $2)', [t, 'Tecnico2026'])
+      await debeFallar('SELECT crear_clave_tecnico($1, $2)', [t, 'Otra2026x'], /ya tiene clave/)
+      expect(await entrar('Tecnico2026')).toEqual({ id: t, sin_clave: false })
+      expect((await entrar('mala')).id).toBeNull()
+
+      // Cambiar: exige la actual y no repetirla
+      const { ok } = await uno<{ ok: boolean }>('SELECT cambiar_clave_tecnico($1, $2, $3) AS ok', [
+        t,
+        'equivocada',
+        'Nueva2026x'
+      ])
+      expect(ok).toBe(false)
+      await debeFallar(
+        'SELECT cambiar_clave_tecnico($1, $2, $2)',
+        [t, 'Tecnico2026'],
+        /distinta de la anterior/
+      )
+
+      // Ya van 2 fallos (la clave mala y la actual equivocada al cambiar): 3 más bloquean
+      for (let i = 0; i < 3; i++) await entrar('mala')
+      await debeFallar('SELECT * FROM verificar_tecnico($1, $2)', [t, 'Tecnico2026'], /Demasiados/)
+      // Restablecer: lo desbloquea y la próxima vez crea una clave nueva
+      await db.query('SELECT restablecer_clave_tecnico($1)', [t])
+      expect(await entrar('')).toEqual({ id: t, sin_clave: true })
+      const lista = await uno<{ tiene_clave: boolean; bloqueado: boolean }>(
+        'SELECT tiene_clave, bloqueado FROM usuarios_tecnicos() WHERE id = $1',
+        [t]
+      )
+      expect(lista).toEqual({ tiene_clave: false, bloqueado: false })
     })
   })
 })

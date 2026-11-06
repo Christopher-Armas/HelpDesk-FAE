@@ -35,22 +35,62 @@ export function exigirSesion(): void {
   if (sesionActual === null) throw new Error('Entre a la app antes de hacer esta acción.')
 }
 
+function idTecnico(valor: unknown): number {
+  const id = Number(valor)
+  if (!Number.isInteger(id) || id <= 0) throw new Error('Elija su nombre.')
+  return id
+}
+
 export function registrarIpcSesion(): void {
   manejar('sesion:obtener', (): Sesion | null => sesionActual)
 
-  // Técnico: elige su nombre, sin clave por ahora. Se comprueba que exista y esté activo.
-  manejar('sesion:tecnico', async (_e, tecnicoId: unknown): Promise<Sesion> => {
-    const id = Number(tecnicoId)
-    if (!Number.isInteger(id) || id <= 0) throw new Error('Elija su nombre.')
-    const { rows } = await pool.query<{ id: number; nombres: string }>(
-      'SELECT id, nombres FROM tecnicos WHERE id = $1 AND activo',
-      [id]
-    )
-    if (!rows[0]) throw new Error('Ese técnico ya no está activo.')
-    sesionActual = { rol: 'tecnico', id: rows[0].id, nombre: rows[0].nombres }
-    anotarIngreso('tecnico', rows[0].nombres, 'ENTRADA')
+  // Técnico (migración 032): elige su nombre y entra con su clave. Si todavía no tiene clave
+  // (primera vez, o el administrador se la restableció), la pantalla le pide crearla.
+  manejar(
+    'sesion:estado-tecnico',
+    async (_e, tecnicoId: unknown): Promise<{ tieneClave: boolean }> => {
+      const id = idTecnico(tecnicoId)
+      const { rows } = await pool.query<{ tiene_clave: boolean }>(
+        'SELECT tiene_clave FROM usuarios_tecnicos() WHERE id = $1 AND activo',
+        [id]
+      )
+      if (!rows[0]) throw new Error('Ese técnico ya no está activo.')
+      return { tieneClave: rows[0].tiene_clave }
+    }
+  )
+
+  manejar('sesion:tecnico', async (_e, tecnicoId: unknown, clave: unknown): Promise<Sesion> => {
+    const id = idTecnico(tecnicoId)
+    const { rows } = await pool.query<{
+      id: number | null
+      nombre: string | null
+      sin_clave: boolean | null
+    }>('SELECT id, nombre, sin_clave FROM verificar_tecnico($1, $2)', [id, String(clave ?? '')])
+    if (rows[0]?.sin_clave) throw new Error('Todavía no tiene clave: créela para entrar.')
+    if (!rows[0]?.id) {
+      anotarIngreso('tecnico', String(id), 'FALLIDO')
+      throw new Error('La clave no es correcta.')
+    }
+    sesionActual = { rol: 'tecnico', id: rows[0].id, nombre: rows[0].nombre ?? '' }
+    anotarIngreso('tecnico', sesionActual.nombre, 'ENTRADA')
     return sesionActual
   })
+
+  // Primera vez (o clave restablecida): el técnico crea su clave y entra
+  manejar(
+    'sesion:crear-clave-tecnico',
+    async (_e, tecnicoId: unknown, clave: unknown): Promise<Sesion> => {
+      const id = idTecnico(tecnicoId)
+      await pool.query('SELECT crear_clave_tecnico($1, $2)', [id, String(clave ?? '')])
+      const { rows } = await pool.query<{ nombres: string }>(
+        'SELECT nombres FROM tecnicos WHERE id = $1',
+        [id]
+      )
+      sesionActual = { rol: 'tecnico', id, nombre: rows[0]?.nombres ?? '' }
+      anotarIngreso('tecnico', sesionActual.nombre, 'ENTRADA')
+      return sesionActual
+    }
+  )
 
   // Administrador: usuario y clave, verificados en la base (la clave nunca sale de ahí)
   manejar('sesion:admin', async (_e, usuario: unknown, clave: unknown): Promise<Sesion> => {
@@ -84,9 +124,18 @@ export function registrarIpcSesion(): void {
     sesionActual = null
   })
 
-  // Cambiar la clave del administrador que entró (migración 018). Devuelve el código de
-  // recuperación nuevo, que la pantalla muestra una sola vez.
+  // Cambiar la clave de quien entró. Administrador (018): devuelve el código de recuperación nuevo,
+  // que la pantalla muestra una sola vez. Técnico (032): devuelve vacío (no tiene código).
   manejar('sesion:cambiar-clave', async (_e, actual: unknown, nueva: unknown): Promise<string> => {
+    exigirSesion()
+    if (sesionActual?.rol === 'tecnico') {
+      const { rows: filas } = await pool.query<{ ok: boolean }>(
+        'SELECT cambiar_clave_tecnico($1, $2, $3) AS ok',
+        [sesionActual.id, String(actual ?? ''), String(nueva ?? '')]
+      )
+      if (!filas[0]?.ok) throw new Error('La clave actual no es correcta.')
+      return ''
+    }
     exigirAdministrador()
     const { rows } = await pool.query<{ codigo: string | null }>(
       'SELECT cambiar_clave($1, $2, $3) AS codigo',

@@ -25,7 +25,12 @@ GRANT SELECT ON grados, repartos TO helpdesk_app;
 GRANT SELECT ON directorias, secciones, subsecciones TO helpdesk_app;
 
 -- Catálogos: solo lectura (se editan como postgres; pantalla en la Fase 2)
-GRANT SELECT ON configuracion, estados, transiciones, categorias, tecnicos TO helpdesk_app;
+GRANT SELECT ON configuracion, estados, transiciones, categorias TO helpdesk_app;
+
+-- Técnicos (032): solo las columnas que hacen falta, nunca la clave cifrada ni los intentos.
+-- Se quita primero el permiso de toda la tabla que se daba antes.
+REVOKE SELECT ON tecnicos FROM helpdesk_app;
+GRANT SELECT (id, cedula, nombres, activo, creado_en) ON tecnicos TO helpdesk_app;
 
 -- Tickets: leer y actualizar. Nunca borrar. Se crean solo con registrar_ticket()
 -- (exige un número reservado), no con un INSERT directo (003).
@@ -56,7 +61,14 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   vista_previa_escalafon(INT), aplicar_escalafon(INT, BOOLEAN), descartar_escalafon(INT),
   registrar_ingreso(TEXT, TEXT, TEXT, TEXT), depurar_datos_vencidos(),
   dias_repuesto(), meses_archivado(), dias_atencion(), fin_espera_repuesto(TIMESTAMPTZ), fin_archivado(TIMESTAMPTZ),
-  cerrar_anios_pendientes(), recibe_equipos(DATE), hoy_ecuador()
+  cerrar_anios_pendientes(), recibe_equipos(DATE), hoy_ecuador(),
+  -- Control de claves (032). Las de la pantalla "Usuarios y claves" la app solo las deja usar al
+  -- administrador.
+  usuarios_administradores(), crear_administrador(TEXT, TEXT),
+  restablecer_clave_administrador(INT), activar_administrador(INT, BOOLEAN, INT),
+  desbloquear_administrador(INT), verificar_tecnico(INT, TEXT), crear_clave_tecnico(INT, TEXT),
+  cambiar_clave_tecnico(INT, TEXT, TEXT), usuarios_tecnicos(), restablecer_clave_tecnico(INT),
+  activar_tecnico(INT, BOOLEAN), desbloquear_tecnico(INT)
   TO helpdesk_app;
 
 -- Cierre de año (031): qué años están cerrados, solo lectura. Los cierra cerrar_anios_pendientes(),

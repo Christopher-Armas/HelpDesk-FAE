@@ -1,19 +1,30 @@
 import { useState } from 'react'
 import { Alert, Form, Input, Modal, Typography } from 'antd'
 import { limpiarError } from '../utils/formato'
-
-// Mínimo de la base (migraciones 017 y 018)
-const MINIMO = 8
+import { claveSegura } from '../../../shared/claves'
+import ReglasClave from './ReglasClave'
 
 interface Props {
   abierta: boolean
   alCerrar: () => void
-  // Se llama con el código nuevo cuando la clave se cambió
+  // Se llama cuando la clave se cambió: con el código de recuperación nuevo del administrador, o
+  // vacío si es un técnico (no tiene código)
   alCambiar: (codigo: string) => void
+  // Obligatoria: el administrador entró con una clave temporal (migración 032) y no puede usar el
+  // sistema hasta cambiarla. No se puede cerrar ni volver.
+  obligatoria?: boolean
+  // Administrador: al guardar se le muestra un código de recuperación
+  conCodigo?: boolean
 }
 
-// Ventana "Cambiar clave" del administrador que entró
-function CambiarClave({ abierta, alCerrar, alCambiar }: Props): React.JSX.Element {
+// Ventana "Cambiar clave" de quien entró, con las reglas de clave segura (migración 032)
+function CambiarClave({
+  abierta,
+  alCerrar,
+  alCambiar,
+  obligatoria = false,
+  conCodigo = true
+}: Props): React.JSX.Element {
   const [actual, setActual] = useState('')
   const [nueva, setNueva] = useState('')
   const [repetida, setRepetida] = useState('')
@@ -21,13 +32,18 @@ function CambiarClave({ abierta, alCerrar, alCambiar }: Props): React.JSX.Elemen
   const [guardando, setGuardando] = useState(false)
 
   const coinciden = nueva === repetida
-  const listo = !!actual && nueva.length >= MINIMO && coinciden
+  const listo = !!actual && claveSegura(nueva) && coinciden && nueva !== actual
 
-  function cerrar(): void {
+  function limpiar(): void {
     setActual('')
     setNueva('')
     setRepetida('')
     setError('')
+  }
+
+  function cerrar(): void {
+    if (obligatoria) return
+    limpiar()
     alCerrar()
   }
 
@@ -36,7 +52,8 @@ function CambiarClave({ abierta, alCerrar, alCambiar }: Props): React.JSX.Elemen
     setError('')
     try {
       const codigo = await window.api.cambiarClave(actual, nueva)
-      cerrar()
+      limpiar()
+      alCerrar()
       alCambiar(codigo)
     } catch (err) {
       setError(limpiarError(err))
@@ -48,25 +65,33 @@ function CambiarClave({ abierta, alCerrar, alCambiar }: Props): React.JSX.Elemen
   return (
     <Modal
       open={abierta}
-      title="Cambiar clave"
+      title={obligatoria ? 'Cambie su clave temporal' : 'Cambiar clave'}
       okText="Guardar"
       cancelText="Volver"
       okButtonProps={{ disabled: !listo, loading: guardando }}
+      cancelButtonProps={{ style: obligatoria ? { display: 'none' } : undefined }}
+      closable={!obligatoria}
+      mask={{ closable: !obligatoria }}
+      keyboard={!obligatoria}
       onCancel={cerrar}
       onOk={guardar}
     >
+      {obligatoria && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="Entró con una clave temporal. Antes de usar el sistema tiene que poner una clave propia."
+        />
+      )}
       <Form layout="vertical">
-        <Form.Item label="Clave actual" required>
+        <Form.Item label={obligatoria ? 'Clave temporal' : 'Clave actual'} required>
           <Input.Password value={actual} onChange={(e) => setActual(e.target.value)} />
         </Form.Item>
-        <Form.Item
-          label="Clave nueva"
-          required
-          help={nueva && nueva.length < MINIMO ? `Mínimo ${MINIMO} caracteres` : undefined}
-          validateStatus={nueva && nueva.length < MINIMO ? 'error' : undefined}
-        >
+        <Form.Item label="Clave nueva" required style={{ marginBottom: 0 }}>
           <Input.Password value={nueva} onChange={(e) => setNueva(e.target.value)} />
         </Form.Item>
+        <ReglasClave clave={nueva} />
         <Form.Item
           label="Repita la clave nueva"
           required
@@ -80,9 +105,11 @@ function CambiarClave({ abierta, alCerrar, alCambiar }: Props): React.JSX.Elemen
           />
         </Form.Item>
       </Form>
-      <Typography.Text type="secondary">
-        Al guardar se le mostrará un código de recuperación nuevo.
-      </Typography.Text>
+      {conCodigo && (
+        <Typography.Text type="secondary">
+          Al guardar se le mostrará un código de recuperación nuevo.
+        </Typography.Text>
+      )}
       {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
     </Modal>
   )
