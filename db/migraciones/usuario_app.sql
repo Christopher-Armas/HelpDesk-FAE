@@ -55,8 +55,13 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   preparar_escalafon(TEXT, JSONB, INT, TEXT, TEXT), clasificar_escalafon(INT),
   vista_previa_escalafon(INT), aplicar_escalafon(INT, BOOLEAN), descartar_escalafon(INT),
   registrar_ingreso(TEXT, TEXT, TEXT, TEXT), depurar_datos_vencidos(),
-  dias_repuesto(), meses_archivado(), dias_atencion(), fin_espera_repuesto(TIMESTAMPTZ), fin_archivado(TIMESTAMPTZ)
+  dias_repuesto(), meses_archivado(), dias_atencion(), fin_espera_repuesto(TIMESTAMPTZ), fin_archivado(TIMESTAMPTZ),
+  cerrar_anios_pendientes(), recibe_equipos(DATE), hoy_ecuador()
   TO helpdesk_app;
+
+-- Cierre de año (031): qué años están cerrados, solo lectura. Los cierra cerrar_anios_pendientes(),
+-- que llama archivar_vencidos().
+GRANT SELECT ON cierres_anio TO helpdesk_app;
 
 -- Registro de ingresos (023): la app solo agrega con registrar_ingreso(); no lo lee ni lo borra.
 REVOKE ALL ON ingresos FROM helpdesk_app;

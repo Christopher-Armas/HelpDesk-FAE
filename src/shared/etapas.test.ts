@@ -69,6 +69,11 @@ describe('equipoPorDevolver', () => {
     expect(equipoPorDevolver(ticket(4), 7, fecha('2026-01-02'))).toBe(true)
   })
 
+  it('cerrado por fin de año (NO SOLUCIONADO) con el equipo en TICs: sí', () => {
+    expect(equipoPorDevolver(ticket(7), 7, fecha('2027-01-02'))).toBe(true)
+    expect(equipoPorDevolver(ticket(7, '2027-01-03'), 7, fecha('2027-01-04'))).toBe(false)
+  })
+
   it('en espera: solo cuando se cumplen los 7 días', () => {
     expect(equipoPorDevolver(ticket(3), 7, fecha('2026-01-07'))).toBe(false)
     expect(equipoPorDevolver(ticket(3), 7, fecha('2026-01-08'))).toBe(true)

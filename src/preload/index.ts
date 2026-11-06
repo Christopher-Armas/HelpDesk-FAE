@@ -66,6 +66,9 @@ const api = {
   agregarSubseccion: (seccionId: number, nombre: string): Promise<number> =>
     ipcRenderer.invoke('subsecciones:agregar', seccionId, nombre),
   listarCategorias: (): Promise<Categoria[]> => ipcRenderer.invoke('categorias:listar'),
+  // Si hoy se reciben equipos o ya son los últimos días del año (031)
+  recibeEquipos: (): Promise<{ permitido: boolean; dias: number }> =>
+    ipcRenderer.invoke('tickets:recibeEquipos'),
   reservarNumeroTicket: (): Promise<number> => ipcRenderer.invoke('tickets:reservar'),
   registrarTicket: (
     numero: number,

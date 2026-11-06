@@ -15,8 +15,9 @@ import {
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
-// Tickets que el técnico tiene que atender: pendientes, en proceso, en espera
-// y archivados cuyo equipo sigue en TICs (equipos por devolver). Del más nuevo al más antiguo.
+// Tickets que el técnico tiene que atender: pendientes, en proceso, en espera, y archivados o
+// cerrados por fin de año (031) cuyo equipo sigue en TICs (equipos por devolver). Del más nuevo al
+// más antiguo.
 export async function listarBandeja(): Promise<BandejaAtencion> {
   const { rows } = await pool.query(
     `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
@@ -32,7 +33,8 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
      JOIN repartos r ON r.id = p.reparto_id
      LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
      WHERE t.estado_id IN (1, 2, 3)
-        OR (t.estado_id = 4 AND t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL)
+        OR (t.estado_id IN (4, 7) AND t.equipo_recibido_en IS NOT NULL
+            AND t.equipo_devuelto_en IS NULL)
      ORDER BY t.creado_en DESC, t.id DESC`
   )
   const tickets: TicketAtencion[] = rows.map((f) => ({
@@ -146,7 +148,7 @@ export async function listarAvisos(): Promise<AvisoCampana[]> {
      JOIN personal p ON p.cedula = t.cedula
      JOIN grados g ON g.id = p.grado_id
      WHERE t.equipo_recibido_en IS NOT NULL AND t.equipo_devuelto_en IS NULL
-       AND (t.estado_id = 4
+       AND (t.estado_id IN (4, 7)
             OR (t.estado_id = 3
                 AND t.equipo_recibido_en + make_interval(days => dias_espera()) <= now()))
      ORDER BY 4 DESC, t.id DESC`
@@ -274,13 +276,14 @@ export function reabrir(pc: string, id: number, tecnicoId: number | null): Promi
 }
 
 // Equipo devuelto a la persona, con el motivo (migración 008) y quién se lo lleva con su cédula
-// (025): quita el aviso y el ticket sigue en su estado. ARCHIVADO, o EN ESPERA desde la 029 (a los
-// 7 días el equipo se devuelve aunque el repuesto todavía no llegue)
+// (025): quita el aviso y el ticket sigue en su estado. ARCHIVADO, EN ESPERA desde la 029 (a los
+// 7 días el equipo se devuelve aunque el repuesto todavía no llegue) o NO SOLUCIONADO por el cierre
+// de año con el equipo todavía en TICs (031)
 export function equipoDevuelto(pc: string, id: number, datos: DatosDevolucion): Promise<void> {
   return cambiar(
     pc,
     id,
-    [ESTADOS.ARCHIVADO, ESTADOS.EN_ESPERA],
+    [ESTADOS.ARCHIVADO, ESTADOS.EN_ESPERA, ESTADOS.NO_SOLUCIONADO],
     `equipo_devuelto_en = now(), motivo_devolucion = $3, equipo_retirado_por = $4,
      equipo_retirado_cedula = $5`,
     [datos.motivo, datos.retiradoPor, datos.retiradoCedula]

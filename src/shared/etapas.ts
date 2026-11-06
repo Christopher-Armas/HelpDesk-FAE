@@ -70,8 +70,8 @@ export function colorDePlazo(paso: PasoDePlazo): 'green' | 'gold' | 'red' {
   return paso.total - paso.actual >= Math.max(1, Math.round(paso.total / 6)) ? 'green' : 'gold'
 }
 
-// Hay que devolver el equipo: sigue en TICs y el ticket está ARCHIVADO, o EN ESPERA con los 7 días
-// cumplidos
+// Hay que devolver el equipo: sigue en TICs y el ticket está ARCHIVADO, NO SOLUCIONADO (cerrado
+// por fin de año con el equipo todavía en TICs, migración 031) o EN ESPERA con los 7 días cumplidos
 export function equipoPorDevolver(
   ticket: {
     estadoId: number
@@ -82,7 +82,8 @@ export function equipoPorDevolver(
   ahora: Date = new Date()
 ): boolean {
   if (!ticket.equipoRecibidoEn || ticket.equipoDevueltoEn) return false
-  if (ticket.estadoId === ESTADOS.ARCHIVADO) return true
+  if (ticket.estadoId === ESTADOS.ARCHIVADO || ticket.estadoId === ESTADOS.NO_SOLUCIONADO)
+    return true
   return (
     ticket.estadoId === ESTADOS.EN_ESPERA &&
     diaDePlazo(ticket.equipoRecibidoEn, diasEspera, ahora).vencido

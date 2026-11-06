@@ -128,7 +128,8 @@ describe('migraciones', () => {
       '027_correo_y_hojas_firmadas',
       '028_hoja_escaneada_y_correo_del_tecnico',
       '029_plazo_por_estado',
-      '030_quitar_correo_y_hojas_firmadas'
+      '030_quitar_correo_y_hojas_firmadas',
+      '031_cierre_de_anio'
     ])
   })
 
@@ -2048,6 +2049,142 @@ describe('migraciones', () => {
         id
       ])
       expect((await cedulas(id)).deja).toBeNull()
+    })
+  })
+
+  describe('031: cierre de año', () => {
+    // Pone la fecha de registro de un ticket en un año pasado. creado_en no se puede cambiar (lo
+    // impide tickets_antes), así que para preparar la prueba se apagan los disparadores un momento.
+    const delAnio = async (id: number, anio: number): Promise<void> => {
+      await db.query('SET session_replication_role = replica')
+      await db.query(
+        `UPDATE tickets SET creado_en = make_timestamptz($2, 6, 15, 10, 0, 0, 'America/Guayaquil')
+         WHERE id = $1`,
+        [id, anio]
+      )
+      await db.query('SET session_replication_role = origin')
+    }
+    const fila = async (
+      id: number
+    ): Promise<{ estado_id: number; cierre_anio: number | null; devuelto: boolean }> =>
+      uno(
+        `SELECT estado_id, cierre_anio, equipo_devuelto_en IS NOT NULL AS devuelto
+         FROM tickets WHERE id = $1`,
+        [id]
+      )
+
+    it('los últimos 7 días del año no se reciben equipos', async () => {
+      const recibe = async (fecha: string): Promise<boolean> =>
+        (await uno<{ r: boolean }>('SELECT recibe_equipos($1::date) AS r', [fecha])).r
+      expect(await recibe('2026-12-24')).toBe(true)
+      expect(await recibe('2026-12-25')).toBe(false)
+      expect(await recibe('2026-12-31')).toBe(false)
+      expect(await recibe('2027-01-01')).toBe(true)
+
+      // Si hoy cae dentro de los últimos días (aquí, con 400 días), la base no deja recibir equipos
+      await db.query(
+        `UPDATE configuracion SET valor = '400' WHERE clave = 'dias_sin_recibir_fin_anio'`
+      )
+      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
+      await debeFallar(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
+                                        'JUAN', 'HP', NULL, '1712345675')`,
+        [n, cedulaConTelefono],
+        /últimos 400 días del año no se reciben equipos/
+      )
+      // Sin equipo sí se registra
+      await db.query(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave de correo', 'PC-1')`,
+        [n, cedulaConTelefono]
+      )
+      await db.query(
+        `UPDATE configuracion SET valor = '7' WHERE clave = 'dias_sin_recibir_fin_anio'`
+      )
+    })
+
+    it('cierra los tickets abiertos del año como NO SOLUCIONADO, una sola vez', async () => {
+      const pendiente = await nuevoTicket()
+      const conEquipo = await nuevoTicket()
+      await db.query('UPDATE tickets SET equipo_recibido_en = now() WHERE id = $1', [conEquipo])
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        conEquipo,
+        tecnico
+      ])
+      const solucionado = await nuevoTicket()
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        solucionado,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'X', solucion = 'Y'
+         WHERE id = $1`,
+        [solucionado]
+      )
+      for (const id of [pendiente, conEquipo, solucionado]) await delAnio(id, 2020)
+
+      const { cerrados } = await uno<{ cerrados: number }>('SELECT cerrar_anio(2020) AS cerrados')
+      expect(cerrados).toBe(2)
+      expect(await fila(pendiente)).toEqual({ estado_id: 7, cierre_anio: 2020, devuelto: false })
+      // El equipo sigue en TICs, por devolver
+      expect(await fila(conEquipo)).toEqual({ estado_id: 7, cierre_anio: 2020, devuelto: false })
+      expect((await fila(solucionado)).estado_id).toBe(5)
+      const nota = await uno<{ nota: string; fecha: string }>(
+        `SELECT nota, to_char(fecha AT TIME ZONE 'America/Guayaquil', 'YYYY-MM-DD') AS fecha
+         FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1`,
+        [conEquipo]
+      )
+      expect(nota.nota).toMatch(/^Cerrado por fin del año 2020: .* ticket nuevo · El equipo sigue/)
+      expect(nota.fecha).toBe('2020-12-31')
+
+      // Una sola vez por año
+      expect((await uno<{ c: number }>('SELECT cerrar_anio(2020) AS c')).c).toBe(0)
+      await debeFallar('SELECT cerrar_anio(2999)', [], /todavía no termina/)
+    })
+
+    it('después del cierre: se devuelve el equipo, pero no se modifica ni se reactiva', async () => {
+      const conEquipo = await nuevoTicket()
+      await db.query('UPDATE tickets SET equipo_recibido_en = now() WHERE id = $1', [conEquipo])
+      const solucionado = await nuevoTicket()
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        solucionado,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = 1, falla_encontrada = 'X', solucion = 'Y'
+         WHERE id = $1`,
+        [solucionado]
+      )
+      for (const id of [conEquipo, solucionado]) await delAnio(id, 2019)
+      // archivar_vencidos (lo llaman las apps) cierra los años pendientes
+      await uno('SELECT archivar_vencidos()')
+      expect(await fila(conEquipo)).toEqual({ estado_id: 7, cierre_anio: 2019, devuelto: false })
+
+      await db.query(
+        `UPDATE tickets SET equipo_devuelto_en = now(), motivo_devolucion = 'Cierre del año',
+                            equipo_retirado_por = 'juan', equipo_retirado_cedula = '1712345675'
+         WHERE id = $1`,
+        [conEquipo]
+      )
+      expect((await fila(conEquipo)).devuelto).toBe(true)
+      await debeFallar(
+        `UPDATE tickets SET descripcion = 'otra' WHERE id = $1`,
+        [conEquipo],
+        /ya está cerrado \(NO SOLUCIONADO\)/
+      )
+      await debeFallar(
+        `UPDATE tickets SET estado_id = 2, motivo_reactivacion = 'Volvió a fallar' WHERE id = $1`,
+        [solucionado],
+        /El año 2019 ya se cerró/
+      )
+    })
+
+    it('sin el cierre, un ticket abierto no pasa a NO SOLUCIONADO', async () => {
+      const id = await nuevoTicket()
+      await debeFallar(
+        'UPDATE tickets SET estado_id = 7 WHERE id = $1',
+        [id],
+        /Solo un ticket archivado pasa a NO SOLUCIONADO/
+      )
     })
   })
 })

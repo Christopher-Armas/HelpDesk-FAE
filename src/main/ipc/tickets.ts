@@ -1,13 +1,15 @@
 import { hostname } from 'os'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
-import { guardarTicket, listarCategorias, reservarNumero } from '../datos/tickets'
+import { guardarTicket, listarCategorias, recibeEquipos, reservarNumero } from '../datos/tickets'
 import type { Categoria, DatosEquipo, TicketRegistrado } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
 export function registrarIpcTickets(): void {
   manejar('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
+  // Si hoy se reciben equipos o ya son los últimos días del año (031)
+  manejar('tickets:recibeEquipos', () => recibeEquipos())
 
   // "Generar ticket": aparta el número para mostrarlo desde el principio
   manejar('tickets:reservar', (): Promise<number> => reservarNumero(hostname()))

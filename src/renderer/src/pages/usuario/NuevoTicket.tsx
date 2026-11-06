@@ -75,6 +75,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [descripcion, setDescripcion] = useState('')
   // La persona deja el equipo en TICs: empieza el plazo de 7 días (migración 006)
   const [equipoEnTics, setEquipoEnTics] = useState(false)
+  // Si hoy se reciben equipos: no en los últimos días del año (cierre de año, migración 031)
+  const [recepcion, setRecepcion] = useState<{ permitido: boolean; dias: number } | null>(null)
+  const sinRecibirEquipos = recepcion !== null && !recepcion.permitido
   // Si deja el equipo: quién lo deja con su cédula (empieza con el solicitante, 010 y 025) y el
   // modelo. null mientras falte la cédula o el nombre.
   const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
@@ -116,6 +119,12 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         setSubsecciones(ss)
       })
       .catch((err) => setError(`No se pudieron cargar las listas: ${limpiarError(err)}`))
+    // Los últimos días del año no se reciben equipos (031). Si no se puede saber, la base igual
+    // lo revisa al registrar.
+    window.api
+      .recibeEquipos()
+      .then(setRecepcion)
+      .catch(() => setRecepcion(null))
   }, [])
 
   // Agregar una directoría o sección nueva desde la lista, y volver a traer las listas
@@ -655,13 +664,16 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}
             <Form.Item
               extra={
-                equipoEnTics
-                  ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
-                  : undefined
+                sinRecibirEquipos
+                  ? `En los últimos ${recepcion?.dias} días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.`
+                  : equipoEnTics
+                    ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
+                    : undefined
               }
             >
               <Checkbox
-                checked={equipoEnTics}
+                checked={equipoEnTics && !sinRecibirEquipos}
+                disabled={sinRecibirEquipos}
                 onChange={(e) => {
                   setEquipoEnTics(e.target.checked)
                   if (!e.target.checked) setEntregado(null)

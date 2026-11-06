@@ -302,6 +302,13 @@ function PanelTicket({
         </Button>
         {!soloDevolver && <Button onClick={() => abrir('reabrir')}>Reabrir</Button>}
       </>
+    ),
+    // Cerrado por fin de año con el equipo todavía en TICs (migración 031): solo falta devolverlo.
+    // No se reabre: el año ya se cerró y la persona genera un ticket nuevo.
+    [ESTADOS.NO_SOLUCIONADO]: (
+      <Button type="primary" onClick={() => abrir('devolver')}>
+        Equipo devuelto
+      </Button>
     )
   }
 

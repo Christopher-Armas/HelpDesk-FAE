@@ -6,6 +6,8 @@
 # - Si hay una copia fuera del servidor (-CopiaEn, o "respaldo": { "copiaEn": "..." } en
 #   config.json), por ejemplo \\OTRA-PC\Respaldos o un disco externo, deja ahi una copia del archivo.
 # - Borra los de mas de 30 dias, en las dos carpetas.
+# - Cierre de año (migracion 031): el primer respaldo de enero se guarda como
+#   HelpDesk_cierre_AAAA (el año que termino) y no se borra nunca. Tiene todo el año cerrado.
 # Los respaldos tienen datos personales del escalafon: nunca van a git.
 # Para restaurar uno: restaurar.ps1. Para probar que se puede restaurar: probar_restauracion.ps1.
 # Uso manual:
@@ -31,9 +33,11 @@ function Anotar([string]$texto) {
   Write-Output $linea
 }
 
-# Borra los respaldos viejos de una carpeta (siempre deja al menos el de hoy)
+# Borra los respaldos viejos de una carpeta (siempre deja al menos el de hoy). Los de cierre de año
+# no se borran nunca.
 function Borrar-Viejos([string]$Donde) {
   Get-ChildItem $Donde -Filter 'HelpDesk_*.backup*' |
+    Where-Object { $_.Name -notlike 'HelpDesk_cierre_*' } |
     Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$Dias) } |
     ForEach-Object {
       Remove-Item $_.FullName -Force
@@ -55,7 +59,16 @@ try {
     Select-Object -First 1 -ExpandProperty FullName
   if (-not $pgDump) { throw 'No se encontro pg_dump.exe de PostgreSQL.' }
 
-  $plano = Join-Path $Carpeta ('HelpDesk_{0}.backup' -f (Get-Date -Format 'yyyy-MM-dd_HHmm'))
+  # En enero, si todavia no hay respaldo de cierre del año anterior, este es el de cierre
+  $hoy = Get-Date
+  $anioCerrado = $hoy.Year - 1
+  $yaHayCierre = Get-ChildItem $Carpeta -Filter "HelpDesk_cierre_$anioCerrado.backup*" -ErrorAction SilentlyContinue
+  $nombre = if ($hoy.Month -eq 1 -and -not $yaHayCierre) {
+    "HelpDesk_cierre_$anioCerrado.backup"
+  } else {
+    'HelpDesk_{0}.backup' -f ($hoy.ToString('yyyy-MM-dd_HHmm'))
+  }
+  $plano = Join-Path $Carpeta $nombre
   $env:PGPASSWORD = $db.password
   & $pgDump -w -h $db.host -p $db.port -U $db.user -F c -f $plano $db.database
   if ($LASTEXITCODE -ne 0) { throw "pg_dump termino con el codigo $LASTEXITCODE." }

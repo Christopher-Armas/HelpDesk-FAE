@@ -707,6 +707,21 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-06 (PC de la oficina) - Cierre de año (migración 031)
+
+- **Regla del ingeniero:** al terminar el año el sistema se cierra. Los últimos 7 días del año no se reciben equipos (su plazo de 7 días pasaría al año siguiente). Los tickets que siguen abiertos (los de 7 días, los de 30 en espera y los archivados de 3 meses) se cierran como NO SOLUCIONADO, y quien siga con el problema genera un ticket nuevo en el año nuevo.
+- **Decisiones de Christopher:** el cierre es automático; si el equipo sigue en TICs, el ticket queda NO SOLUCIONADO pero el equipo sigue "por devolver" hasta marcar "Equipo devuelto"; son 7 días (desde el 25 de diciembre), ajustables en `configuracion` (`dias_sin_recibir_fin_anio`).
+- **Por qué no se "encera" la base:** en el sistema viejo (FoxPro, `D:\SIST.DOC.2025 VALIDO VACIO`) cada año empieza con una copia vacía porque su contador y sus reportes no separan años. En PostgreSQL los tickets se quedan con su año y la base aguanta muchos años; se cierra el año sin borrar nada. Falta la numeración por año (001 / 2027), que es el siguiente paso.
+- **Migración 031** `031_cierre_de_anio.sql`:
+  - `recibe_equipos()` y el disparador `tickets_fin_de_anio`: desde el 25 de diciembre no se registra un ticket con el equipo en TICs ni se vuelve a recibir uno. Fechas en hora de Ecuador (`hoy_ecuador()`).
+  - `cerrar_anio(año)`: pasa a NO SOLUCIONADO los tickets abiertos de ese año, con `tickets.cierre_anio` y la nota "Cerrado por fin del año…" fechada el 31 de diciembre. Una sola vez por año (`cierres_anio`). `cerrar_anios_pendientes()` la llama para el año anterior y cualquier año viejo con tickets abiertos; la llama `archivar_vencidos()`, que las apps corren al abrir y cada 2 minutos.
+  - `tickets_antes`: a NO SOLUCIONADO desde un estado abierto solo con el cierre; un NO SOLUCIONADO con el equipo en TICs acepta "Equipo devuelto"; un ticket de un año cerrado ya no se reabre ni se reactiva ("Genere un ticket nuevo").
+  - Aplicada en la oficina con `usuario_app.sql` (respaldo antes: `HelpDesk_2026-11-06_antes_de_migracion_031.backup`). Quedó 2025 cerrado con 0 tickets.
+- **App:** Altas desactiva "La persona deja el equipo en TICs" esos días y explica por qué. Los cerrados por fin de año con el equipo en TICs salen en "Equipos por devolver", en la campana y con el botón "Equipo devuelto" (sin "Reabrir").
+- **Respaldo de cierre:** `respaldo.ps1` guarda el primer respaldo de enero como `HelpDesk_cierre_AAAA` y no lo borra nunca. ⚠️ El respaldo diario de la oficina falla desde el 5-nov porque `config.json` no tiene la sección `admin`: hay que arreglarlo antes de enero.
+- Pruebas: `npm run test:db` 97 de 97 (4 nuevas de la 031), `npm test` 56 de 56.
+- **En casa y en la laptop de Rosa:** aplicar la 031 y después `usuario_app.sql`.
+
 ### 2026-11-05 (PC de la oficina) - Teléfonos convencionales con doble cero corregidos
 
 - En la base había 40 teléfonos convencionales guardados con dos ceros (`00` + provincia + 7 dígitos, por ejemplo "0072576568"). Venían de la carga inicial de octubre: Excel había quitado el 0 del convencional y al cargarlo se le pusieron dos para llegar a 10 dígitos. Un convencional es `0` + provincia (2 a 7) + 7 dígitos, 9 en total.

@@ -46,6 +46,16 @@ export async function guardarTicket(
   return { id: rows[0].numero, creadoEn: rows[0].creado.toISOString() }
 }
 
+// Si hoy se reciben equipos (migración 031): no en los últimos días del año, porque su plazo de 7
+// días pasaría al año siguiente. dias: cuántos días del final del año no se reciben.
+export async function recibeEquipos(): Promise<{ permitido: boolean; dias: number }> {
+  const { rows } = await pool.query<{ permitido: boolean; dias: number }>(
+    `SELECT recibe_equipos() AS permitido,
+            (SELECT valor::int FROM configuracion WHERE clave = 'dias_sin_recibir_fin_anio') AS dias`
+  )
+  return rows[0]
+}
+
 // Categorías activas, para que el técnico elija una al solucionar
 export async function listarCategorias(): Promise<Categoria[]> {
   const { rows } = await pool.query<Categoria>(
