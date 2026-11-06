@@ -169,14 +169,13 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         o.key === '/altas' && enCurso !== null
           ? {
               ...o,
+              // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
+              // defecto y en el menú azul marino casi no se veía (2026-11-06)
               label: (
-                <Badge
-                  dot
-                  offset={[6, 0]}
-                  title={`Ticket N.º ${numeroTicket(enCurso)} sin registrar`}
-                >
-                  <span style={{ color: 'inherit' }}>Altas</span>
-                </Badge>
+                <span title={`Ticket N.º ${numeroTicket(enCurso)} sin registrar`}>
+                  Altas
+                  <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
+                </span>
               )
             }
           : o

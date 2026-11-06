@@ -707,6 +707,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-06 (PC de la oficina) - "Altas" se veía oscuro en el menú
+
+- Con un ticket a medias, "Altas" lleva un punto rojo (Badge). El texto iba dentro del Badge, que lo pintaba con el color oscuro por defecto: en el menú azul marino casi no se veía. Ahora el texto va fuera y el punto rojo al lado (`App.tsx`).
+
 ### 2026-11-06 (PC de la oficina) - Cierre de año (migración 031)
 
 - **Regla del ingeniero:** al terminar el año el sistema se cierra. Los últimos 7 días del año no se reciben equipos (su plazo de 7 días pasaría al año siguiente). Los tickets que siguen abiertos (los de 7 días, los de 30 en espera y los archivados de 3 meses) se cierran como NO SOLUCIONADO, y quien siga con el problema genera un ticket nuevo en el año nuevo.
