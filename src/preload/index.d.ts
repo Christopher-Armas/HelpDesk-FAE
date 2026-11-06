@@ -29,7 +29,11 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   UsuarioTecnico,
-  VistaPreviaEscalafon
+  VistaPreviaEscalafon,
+  CargaInventarioPreparada,
+  Equipo,
+  EventoEquipo,
+  VistaPreviaInventario
 } from '../shared/tipos'
 
 declare global {
@@ -55,6 +59,14 @@ declare global {
       restablecerTecnico: (id: number) => Promise<void>
       activarTecnico: (id: number, activo: boolean) => Promise<void>
       desbloquearTecnico: (id: number) => Promise<void>
+      elegirInventario: (repartoId: number) => Promise<CargaInventarioPreparada | null>
+      aplicarInventario: (carga: number) => Promise<VistaPreviaInventario>
+      descartarInventario: (carga: number) => Promise<void>
+      buscarEquipos: (texto: string, repartoId: number | null) => Promise<Equipo[]>
+      equiposSinResponsable: () => Promise<Equipo[]>
+      asignarResponsable: (codigo: string, cedula: string) => Promise<void>
+      historialEquipo: (codigo: string) => Promise<EventoEquipo[]>
+      ticketsDeEquipo: (codigo: string) => Promise<TicketConsulta[]>
       buscarPersona: (cedula: string) => Promise<Persona | null>
       buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
       listarGrados: () => Promise<ItemEscalafon[]>

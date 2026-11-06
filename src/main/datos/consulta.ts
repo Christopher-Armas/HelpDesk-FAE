@@ -98,6 +98,16 @@ export async function ticketsPorNumeros(numeros: number[]): Promise<TicketConsul
   return rows.map(aTicket)
 }
 
+// Los tickets de un equipo, por su código (el sticker, 022), del más nuevo al más viejo. Control
+// de equipos (033). Solo lee.
+export async function ticketsDeEquipo(codigo: string): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE t.equipo_codigo = $1 ORDER BY t.creado_en DESC, t.id DESC`,
+    [codigo]
+  )
+  return rows.map(aTicket)
+}
+
 // Equipos por devolver: los equipos devueltos sin solución (ARCHIVADO, EN ESPERA desde la 029, o
 // ya NO SOLUCIONADO), del más reciente al más antiguo, para que no "desaparezcan" de esa pantalla
 // al devolverlos. Hasta 300. Solo lee.

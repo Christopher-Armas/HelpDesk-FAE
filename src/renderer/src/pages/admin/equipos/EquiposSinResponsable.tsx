@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Alert, App, Button, Card, Input, Space, Table, Typography } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import type { Equipo } from '../../../../../shared/tipos'
+import { BuscarPorNombre } from '../../../components/CampoCedula'
+import { limpiarError } from '../../../utils/formato'
+
+// Equipos sin responsable (Control de equipos, migración 033): los que al cargar el inventario no
+// se encontraron en el escalafón o coincidían con varias personas. Se asigna la cédula a mano, o se
+// busca a la persona por su nombre. Cada asignación queda en el historial del equipo.
+
+function Asignar({
+  equipo,
+  alAsignar
+}: {
+  equipo: Equipo
+  alAsignar: () => void
+}): React.JSX.Element {
+  const { message } = App.useApp()
+  const [cedula, setCedula] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  async function guardar(): Promise<void> {
+    setGuardando(true)
+    try {
+      await window.api.asignarResponsable(equipo.codigo, cedula.trim())
+      message.success(`Responsable asignado a ${equipo.codigo}`)
+      alAsignar()
+    } catch (err) {
+      message.error(limpiarError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Space direction="vertical" size={4} style={{ width: '100%' }}>
+      <Space.Compact style={{ width: '100%', maxWidth: 300 }}>
+        <Input
+          placeholder="Cédula del responsable"
+          maxLength={10}
+          value={cedula}
+          onChange={(e) => setCedula(e.target.value.replace(/\D/g, ''))}
+          onPressEnter={() => cedula.length === 10 && guardar()}
+        />
+        <Button
+          type="primary"
+          disabled={cedula.length !== 10}
+          loading={guardando}
+          onClick={guardar}
+        >
+          Asignar
+        </Button>
+      </Space.Compact>
+      <BuscarPorNombre alElegir={setCedula} />
+    </Space>
+  )
+}
+
+function EquiposSinResponsable(): React.JSX.Element {
+  const [equipos, setEquipos] = useState<Equipo[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [filtro, setFiltro] = useState('')
+  const [error, setError] = useState('')
+
+  // Sin poner "cargando" aquí: al volver a cargar después de asignar, la lista se queda a la vista
+  const cargar = useCallback(() => {
+    window.api
+      .equiposSinResponsable()
+      .then((lista) => {
+        setEquipos(lista)
+        setError('')
+      })
+      .catch((err) => setError(limpiarError(err)))
+      .finally(() => setCargando(false))
+  }, [])
+
+  useEffect(cargar, [cargar])
+
+  const texto = filtro.trim().toUpperCase()
+  const visibles = texto
+    ? equipos.filter((e) =>
+        [e.codigo, e.serial, e.responsableTexto, e.reparto, e.ubicacion, e.area].some((v) =>
+          v?.toUpperCase().includes(texto)
+        )
+      )
+    : equipos
+
+  const columnas: ColumnsType<Equipo> = [
+    { title: 'ID EQUIPO', dataIndex: 'codigo', width: 150 },
+    {
+      title: 'Equipo',
+      key: 'equipo',
+      render: (_: unknown, e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '-'
+    },
+    { title: 'Reparto', dataIndex: 'reparto', width: 120 },
+    {
+      title: 'Ubicación',
+      key: 'ubicacion',
+      render: (_: unknown, e) => [e.ubicacion, e.area].filter(Boolean).join(' / ') || '-'
+    },
+    {
+      title: 'Responsable en el archivo',
+      dataIndex: 'responsableTexto',
+      render: (t: string | null) => t ?? '-'
+    },
+    {
+      title: 'Asignar responsable',
+      key: 'asignar',
+      width: 320,
+      render: (_: unknown, e) => <Asignar equipo={e} alAsignar={cargar} />
+    }
+  ]
+
+  return (
+    <Card
+      title="Equipos sin responsable"
+      extra={
+        <Input.Search
+          allowClear
+          placeholder="Filtrar por ID, serial, nombre, reparto…"
+          style={{ width: 300 }}
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value)}
+        />
+      }
+    >
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+      <Typography.Paragraph type="secondary">
+        Equipos cuyo responsable no se encontró en el escalafón al cargar el inventario (no consta o
+        coincide con varias personas). Escriba la cédula o búsquela por nombre.
+      </Typography.Paragraph>
+      <Table<Equipo>
+        rowKey="codigo"
+        size="small"
+        loading={cargando}
+        dataSource={visibles}
+        columns={columnas}
+        pagination={{ pageSize: 20, showSizeChanger: false }}
+        locale={{ emptyText: 'Todos los equipos tienen responsable.' }}
+      />
+    </Card>
+  )
+}
+
+export default EquiposSinResponsable

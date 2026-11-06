@@ -17,6 +17,9 @@ import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
+import CargarInventario from './pages/admin/equipos/CargarInventario'
+import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
+import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -69,6 +72,17 @@ const secciones = [
       { key: '/reportes', label: 'Reporte personalizado' },
       { key: '/informe-del-mes', label: 'Informe del mes' },
       { key: '/informe-del-trimestre', label: 'Informe del trimestre' }
+    ]
+  },
+  {
+    // Control de equipos, fase 1 (migración 033): inventario por reparto y tickets de cada equipo
+    key: 'equipos',
+    label: 'Control de equipos',
+    soloAdmin: true,
+    opciones: [
+      { key: '/consulta-equipos', label: 'Consulta de equipos' },
+      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable' },
+      { key: '/cargar-inventario', label: 'Cargar inventario' }
     ]
   },
   {
@@ -318,6 +332,30 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 element={
                   <RutaProtegida permitido={esAdmin}>
                     <Usuarios />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/consulta-equipos"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <ConsultaEquipos />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/equipos-sin-responsable"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <EquiposSinResponsable />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/cargar-inventario"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <CargarInventario />
                   </RutaProtegida>
                 }
               />

@@ -31,6 +31,74 @@ export interface UsuarioTecnico {
   ultimoIngreso: string | null
 }
 
+// Control de equipos (migración 033)
+export interface Equipo {
+  codigo: string
+  repartoId: number
+  reparto: string
+  responsableCedula: string | null
+  // Grado y nombre del responsable según el escalafón; null si no tiene
+  responsable: string | null
+  // El responsable como vino en el archivo del inventario
+  responsableTexto: string | null
+  serial: string | null
+  marca: string | null
+  modelo: string | null
+  nombre: string | null
+  mac: string | null
+  ip: string | null
+  sistema: string | null
+  almacenamiento: string | null
+  procesador: string | null
+  memoria: string | null
+  ubicacion: string | null
+  area: string | null
+  estado: 'ACTIVO' | 'BAJA'
+  actualizadoEn: string
+}
+
+export interface EventoEquipo {
+  fecha: string
+  nota: string
+  cambios: Record<string, { antes: unknown; despues: unknown }> | null
+  pc: string | null
+}
+
+export interface VistaPreviaInventario {
+  carga: number
+  filasValidas: number
+  nuevos: number
+  actualizados: number
+  sinCambios: number
+  sinResponsable: number
+  // Equipos del reparto que ya estaban y no vienen en el archivo (no se tocan)
+  noAparecen: number
+}
+
+export interface CambioInventario {
+  codigo: string
+  accion: 'NUEVO' | 'ACTUALIZADO' | 'SIN CAMBIOS'
+  detalle: string | null
+  responsableCedula: string | null
+  responsableTexto: string | null
+}
+
+export interface ErrorInventario {
+  fila: number
+  codigo: string
+  motivo: string
+}
+
+export interface CargaInventarioPreparada {
+  archivo: string
+  reparto: string
+  vistaPrevia: VistaPreviaInventario
+  cambios: CambioInventario[]
+  // Las filas con error (hasta MAX_ERRORES_ESCALAFON) y cuántas hubo en total
+  errores: ErrorInventario[]
+  totalErrores: number
+}
+
 // Datos del escalafón que se muestran en el ticket
 export interface Persona {
   cedula: string

@@ -30,7 +30,11 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   UsuarioTecnico,
-  VistaPreviaEscalafon
+  VistaPreviaEscalafon,
+  CargaInventarioPreparada,
+  Equipo,
+  EventoEquipo,
+  VistaPreviaInventario
 } from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
@@ -74,6 +78,22 @@ const api = {
     ipcRenderer.invoke('usuarios:activar-tecnico', id, activo),
   desbloquearTecnico: (id: number): Promise<void> =>
     ipcRenderer.invoke('usuarios:desbloquear-tecnico', id),
+  // Control de equipos (033, solo administrador). elegirInventario devuelve null si se cancela.
+  elegirInventario: (repartoId: number): Promise<CargaInventarioPreparada | null> =>
+    ipcRenderer.invoke('equipos:elegir', repartoId),
+  aplicarInventario: (carga: number): Promise<VistaPreviaInventario> =>
+    ipcRenderer.invoke('equipos:aplicar', carga),
+  descartarInventario: (carga: number): Promise<void> =>
+    ipcRenderer.invoke('equipos:descartar', carga),
+  buscarEquipos: (texto: string, repartoId: number | null): Promise<Equipo[]> =>
+    ipcRenderer.invoke('equipos:buscar', texto, repartoId),
+  equiposSinResponsable: (): Promise<Equipo[]> => ipcRenderer.invoke('equipos:sin-responsable'),
+  asignarResponsable: (codigo: string, cedula: string): Promise<void> =>
+    ipcRenderer.invoke('equipos:asignar', codigo, cedula),
+  historialEquipo: (codigo: string): Promise<EventoEquipo[]> =>
+    ipcRenderer.invoke('equipos:historial', codigo),
+  ticketsDeEquipo: (codigo: string): Promise<TicketConsulta[]> =>
+    ipcRenderer.invoke('equipos:tickets', codigo),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),

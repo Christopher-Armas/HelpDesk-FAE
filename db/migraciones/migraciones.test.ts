@@ -130,7 +130,8 @@ describe('migraciones', () => {
       '029_plazo_por_estado',
       '030_quitar_correo_y_hojas_firmadas',
       '031_cierre_de_anio',
-      '032_control_de_claves'
+      '032_control_de_claves',
+      '033_equipos'
     ])
   })
 
@@ -2287,6 +2288,110 @@ describe('migraciones', () => {
         [t]
       )
       expect(lista).toEqual({ tiene_clave: false, bloqueado: false })
+    })
+  })
+
+  describe('033: control de equipos', () => {
+    // Equipos inventados
+    const equipo = (
+      codigo: string,
+      cedula: string | null,
+      extra: Record<string, string> = {}
+    ): Record<string, string | null> => ({
+      codigo,
+      responsable_cedula: cedula,
+      responsable_texto: 'SUBS PEREZ JUAN',
+      serial: 'S-' + codigo,
+      marca: 'HP',
+      modelo: 'PRODESK 400',
+      ip: '10.0.0.1',
+      ubicacion: 'DIRACE',
+      area: 'FINANZAS',
+      ...extra
+    })
+    const preparar = async (reparto: number, filas: unknown[]): Promise<number> =>
+      (
+        await uno<{ carga: number }>(
+          `SELECT preparar_inventario('activos.xlsx', $1, $2, 0, 'admin', 'PC-1') AS carga`,
+          [reparto, JSON.stringify(filas)]
+        )
+      ).carga
+    const repartos = async (): Promise<number[]> =>
+      (await db.query<{ id: number }>('SELECT id FROM repartos ORDER BY id LIMIT 2')).rows.map(
+        (f) => f.id
+      )
+
+    it('carga el inventario: vista previa, equipos nuevos y su historial', async () => {
+      const [reparto] = await repartos()
+      const carga = await preparar(reparto, [
+        equipo('EQ-1', cedulaConTelefono),
+        equipo('EQ-2', null),
+        // Una cédula que no está en el escalafón no se guarda
+        equipo('EQ-3', '1712345675')
+      ])
+      const vista = await uno<{ v: Record<string, number> }>(
+        'SELECT vista_previa_inventario($1) AS v',
+        [carga]
+      )
+      expect(vista.v).toMatchObject({ nuevos: 3, actualizados: 0, sinResponsable: 2 })
+      await db.query('SELECT aplicar_inventario($1)', [carga])
+      const fila = await uno<{ responsable_cedula: string; reparto_id: number; estado: string }>(
+        `SELECT responsable_cedula, reparto_id, estado FROM equipos WHERE codigo = 'EQ-1'`
+      )
+      expect(fila).toEqual({
+        responsable_cedula: cedulaConTelefono,
+        reparto_id: reparto,
+        estado: 'ACTIVO'
+      })
+      const { notas } = await uno<{ notas: number }>(
+        `SELECT count(*)::int AS notas FROM equipos_historial WHERE codigo LIKE 'EQ-%'`
+      )
+      expect(notas).toBe(3)
+      await debeFallar('SELECT vista_previa_inventario($1)', [carga], /ya se aplicó/)
+    })
+
+    it('otra carga: cambia datos y reparto, conserva el responsable asignado y avisa los que faltan', async () => {
+      const [reparto, otro] = await repartos()
+      // EQ-1 vuelve sin responsable, con otra IP y en otro reparto; EQ-2 y EQ-3 no vienen
+      const carga = await preparar(otro, [equipo('EQ-1', null, { ip: '10.0.0.9' })])
+      const { detalle } = await uno<{ detalle: string }>(
+        `SELECT detalle FROM clasificar_inventario($1) WHERE codigo = 'EQ-1'`,
+        [carga]
+      )
+      expect(detalle).toMatch(/pasa del reparto .*; ip/)
+      const vista = await uno<{ v: Record<string, number> }>(
+        'SELECT vista_previa_inventario($1) AS v',
+        [carga]
+      )
+      expect(vista.v).toMatchObject({ actualizados: 1 })
+      await db.query('SELECT aplicar_inventario($1)', [carga])
+      const fila = await uno<{ responsable_cedula: string; reparto_id: number; ip: string }>(
+        `SELECT responsable_cedula, reparto_id, ip FROM equipos WHERE codigo = 'EQ-1'`
+      )
+      expect(fila).toEqual({
+        responsable_cedula: cedulaConTelefono,
+        reparto_id: otro,
+        ip: '10.0.0.9'
+      })
+      // Los del primer reparto que no vinieron siguen igual
+      const { n } = await uno<{ n: number }>(
+        `SELECT count(*)::int AS n FROM equipos WHERE reparto_id = $1 AND codigo IN ('EQ-2', 'EQ-3')`,
+        [reparto]
+      )
+      expect(n).toBe(2)
+    })
+
+    it('asigna el responsable a mano y lo anota; no acepta una cédula fuera del escalafón', async () => {
+      await debeFallar(
+        `SELECT asignar_responsable('EQ-2', '1712345675', 'PC-1')`,
+        [],
+        /no consta en el escalafón/
+      )
+      await db.query(`SELECT asignar_responsable('EQ-2', $1, 'PC-1')`, [cedulaConTelefono])
+      const { nota } = await uno<{ nota: string }>(
+        `SELECT nota FROM equipos_historial WHERE codigo = 'EQ-2' ORDER BY id DESC LIMIT 1`
+      )
+      expect(nota).toMatch(/^Responsable asignado: /)
     })
   })
 })

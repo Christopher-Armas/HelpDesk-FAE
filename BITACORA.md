@@ -707,6 +707,20 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-06 (PC de la oficina) - Control de equipos, fase 1 (migración 033)
+
+- **Pedido de Christopher:** un control de equipos parecido a la generación de tickets, usando como prototipo de inventario la plantilla de activos de información (hoja "Equipos Informáticos"). **Decisiones:** el ID EQUIPO (código del bien, el sticker) identifica a cada equipo; primero cargar y consultar. Quedan para después: ingreso, modificación y bajas de equipos, reportes, y elegir en Altas el equipo de la persona.
+- **Nuevo menú "Control de equipos"** (solo administrador):
+  - **Cargar inventario:** se elige el reparto y el Excel o CSV. Se ve un resumen (nuevos, cambian, sin cambios, sin responsable, del reparto que no vienen, filas con error) y no se cambia nada hasta "Aplicar". Los equipos del reparto que no vienen en el archivo no se tocan, solo se cuentan. Si el archivo no trae el responsable de un equipo que ya lo tenía asignado a mano, se conserva.
+  - **Equipos sin responsable:** los que no se encontraron en el escalafón; se asigna la cédula a mano o se busca por nombre.
+  - **Consulta de equipos:** busca por ID, serial, MAC, IP, cédula o nombre del responsable, y por reparto. Al abrir un equipo se ven sus datos, sus tickets (los que anotaron ese código en Altas, 022) y su historial.
+- **Responsable:** se busca en el escalafón por su nombre, sin el grado y en cualquier orden. Si coincide con una sola persona se guarda su cédula; si coincide con varias o ninguna, queda sin responsable.
+- **Lector a prueba de errores:** se separó de `escalafonExcel.ts` en `tablaExcel.ts` (Excel o CSV, tipo por contenido, primera hoja con los títulos, mensajes claros). Lo usan el escalafón y el inventario. `shared/inventario.ts` reconoce los títulos (también los de OCS Inventory) y revisa cada fila: sin código, código repetido, "S/N", "PERSONAL" o "EQ. NUEVO" en lugar del código, o una capacidad (GB) por columna corrida.
+- **Con la plantilla de prueba:** 181 equipos se pueden cargar; 183 filas tienen error, sobre todo 100 con "S/N" en el ID EQUIPO y 57 sin código. Hay que ponerles el código del bien en el archivo para cargarlos.
+- **Migración 033** `033_equipos.sql`: tablas `equipos`, `equipos_historial`, `cargas_inventario` e `inventario_nuevo` (de paso); funciones `preparar_inventario`, `clasificar_inventario`, `vista_previa_inventario`, `aplicar_inventario`, `descartar_inventario` y `asignar_responsable`. La app solo lee las tablas y escribe con las funciones. Aplicada en la oficina con `usuario_app.sql` (respaldo antes: `antes_033.backup`). `.gitignore` ignora también `*.dump`.
+- Pruebas: `npm run test:db` 104 de 104 (3 nuevas de la 033), `npm test` 66 de 66 (8 nuevas del inventario).
+- **En casa y en la laptop de Rosa:** aplicar la 033 y después `usuario_app.sql`.
+
 ### 2026-11-06 (PC de la oficina) - Control de claves (migración 032)
 
 - **Pedido de Christopher:** pantalla de usuarios, clave para los técnicos y reglas de clave segura.

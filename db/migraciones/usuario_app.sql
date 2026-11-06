@@ -68,8 +68,16 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   restablecer_clave_administrador(INT), activar_administrador(INT, BOOLEAN, INT),
   desbloquear_administrador(INT), verificar_tecnico(INT, TEXT), crear_clave_tecnico(INT, TEXT),
   cambiar_clave_tecnico(INT, TEXT, TEXT), usuarios_tecnicos(), restablecer_clave_tecnico(INT),
-  activar_tecnico(INT, BOOLEAN), desbloquear_tecnico(INT)
+  activar_tecnico(INT, BOOLEAN), desbloquear_tecnico(INT),
+  -- Control de equipos (033). Las de cargar inventario la app solo las deja usar al administrador.
+  preparar_inventario(TEXT, INT, JSONB, INT, TEXT, TEXT), clasificar_inventario(INT),
+  vista_previa_inventario(INT), aplicar_inventario(INT), descartar_inventario(INT),
+  asignar_responsable(TEXT, TEXT, TEXT)
   TO helpdesk_app;
+
+-- Control de equipos (033): solo lectura. Se escriben con las funciones de arriba.
+GRANT SELECT ON equipos, equipos_historial, cargas_inventario TO helpdesk_app;
+REVOKE ALL ON inventario_nuevo FROM helpdesk_app;
 
 -- Cierre de año (031): qué años están cerrados, solo lectura. Los cierra cerrar_anios_pendientes(),
 -- que llama archivar_vencidos().
