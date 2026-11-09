@@ -209,7 +209,7 @@ function Bajas(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 70,
+      width: 110,
       align: 'center',
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
@@ -249,7 +249,7 @@ function Bajas(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 70,
+      width: 110,
       align: 'center',
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
@@ -446,7 +446,6 @@ function Bajas(): React.JSX.Element {
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
                 tableLayout="fixed"
                 scroll={{ x: 700 }}
-                style={{ maxWidth: 900, margin: '0 auto' }}
                 locale={{ emptyText: 'Esta persona no tiene tickets.' }}
               />
             </Card>
@@ -463,7 +462,6 @@ function Bajas(): React.JSX.Element {
             pagination={{ pageSize: 15, hideOnSinglePage: true }}
             tableLayout="fixed"
             scroll={{ x: 900 }}
-            style={{ maxWidth: 1100, margin: '0 auto' }}
             locale={{ emptyText: 'Todavía no hay tickets dados de baja.' }}
           />
         </Card>

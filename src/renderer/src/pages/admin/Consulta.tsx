@@ -9,6 +9,8 @@ import {
   Form,
   Input,
   Modal,
+  Row,
+  Col,
   Select,
   Space,
   Table,
@@ -161,7 +163,7 @@ function Consulta(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 70,
+      width: 110,
       align: 'center',
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
@@ -371,12 +373,7 @@ function Consulta(): React.JSX.Element {
             </Form.Item>
           </Form>
           {persona && (
-            <Descriptions
-              bordered
-              size="small"
-              column={{ xs: 1, sm: 2 }}
-              style={{ maxWidth: 640, margin: '0 auto' }}
-            >
+            <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
               <Descriptions.Item label="Usuario" span={2}>
                 {persona.grado} {persona.nombres}
               </Descriptions.Item>
@@ -390,52 +387,57 @@ function Consulta(): React.JSX.Element {
           <>
             {/* 2. Filtros de búsqueda, sobre los tickets de la persona */}
             <Card type="inner" size="small" title="Filtros de búsqueda" className="recuadro">
+              {/* Cuadrícula de todo el ancho; en pantallas angostas se acomoda en filas */}
               <Form layout="vertical">
-                <Space
-                  wrap
-                  align="end"
-                  size="middle"
-                  style={{ width: '100%', justifyContent: 'center' }}
-                >
-                  <Form.Item label="N.º de ticket" style={{ marginBottom: 0 }}>
-                    <Input
-                      value={numero}
-                      onChange={(e) => setNumero(e.target.value.replace(/\D/g, '').slice(0, 7))}
-                      placeholder="Ej. 7"
-                      allowClear
-                      style={{ width: 120 }}
-                    />
-                  </Form.Item>
-                  <Form.Item label="Fecha de registro" style={{ marginBottom: 0 }}>
-                    <DatePicker.RangePicker
-                      value={fechas}
-                      onChange={(valor) => setFechas(valor)}
-                      format="DD/MM/YYYY"
-                      placeholder={['Desde', 'Hasta']}
-                      allowEmpty={[true, true]}
-                    />
-                  </Form.Item>
-                  <Form.Item label="Estado" style={{ marginBottom: 0 }}>
-                    <Select
-                      value={estadoId}
-                      onChange={setEstadoId}
-                      options={OPCIONES_ESTADO}
-                      placeholder="Todos"
-                      allowClear
-                      style={{ width: 160 }}
-                    />
-                  </Form.Item>
-                  <Button
-                    onClick={() => {
-                      setFechas(null)
-                      setEstadoId(undefined)
-                      setNumero('')
-                    }}
-                    disabled={!hayFiltros}
-                  >
-                    Quitar filtros
-                  </Button>
-                </Space>
+                <Row gutter={16} align="bottom">
+                  <Col xs={24} sm={8} md={4}>
+                    <Form.Item label="N.º de ticket" style={{ marginBottom: 0 }}>
+                      <Input
+                        value={numero}
+                        onChange={(e) => setNumero(e.target.value.replace(/\D/g, '').slice(0, 7))}
+                        placeholder="Ej. 7"
+                        allowClear
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={16} md={9}>
+                    <Form.Item label="Fecha de registro" style={{ marginBottom: 0 }}>
+                      <DatePicker.RangePicker
+                        style={{ width: '100%' }}
+                        value={fechas}
+                        onChange={(valor) => setFechas(valor)}
+                        format="DD/MM/YYYY"
+                        placeholder={['Desde', 'Hasta']}
+                        allowEmpty={[true, true]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} md={7}>
+                    <Form.Item label="Estado" style={{ marginBottom: 0 }}>
+                      <Select
+                        value={estadoId}
+                        onChange={setEstadoId}
+                        options={OPCIONES_ESTADO}
+                        placeholder="Todos"
+                        allowClear
+                        style={{ width: '100%' }}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} md={4}>
+                    <Button
+                      block
+                      onClick={() => {
+                        setFechas(null)
+                        setEstadoId(undefined)
+                        setNumero('')
+                      }}
+                      disabled={!hayFiltros}
+                    >
+                      Quitar filtros
+                    </Button>
+                  </Col>
+                </Row>
               </Form>
             </Card>
 
@@ -454,8 +456,7 @@ function Consulta(): React.JSX.Element {
                 columns={columnas}
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
                 tableLayout="fixed"
-                // Pocas columnas: la tabla va centrada y no tan ancha
-                style={{ maxWidth: 640, margin: '0 auto' }}
+
                 locale={{
                   emptyText:
                     todos.length === 0

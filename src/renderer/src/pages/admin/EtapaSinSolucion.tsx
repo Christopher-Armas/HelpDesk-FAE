@@ -76,7 +76,7 @@ function Lista({
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
+      width: 110,
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     { title: 'Fecha', dataIndex: 'creadoEn', width: 100, render: (f: string) => soloFecha(f) },

@@ -87,7 +87,7 @@ function FichaEquipo({
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
+      width: 110,
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     { title: 'Fecha', dataIndex: 'creadoEn', width: 140, render: (f: string) => fechaHora(f) },

@@ -127,7 +127,7 @@ function Modificacion(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 70,
+      width: 110,
       align: 'center',
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
@@ -444,12 +444,7 @@ function Modificacion(): React.JSX.Element {
             </Form.Item>
           </Form>
           {persona && (
-            <Descriptions
-              bordered
-              size="small"
-              column={{ xs: 1, sm: 2 }}
-              style={{ maxWidth: 640, margin: '0 auto' }}
-            >
+            <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
               <Descriptions.Item label="Usuario" span={2}>
                 {persona.grado} {persona.nombres}
               </Descriptions.Item>
@@ -474,8 +469,7 @@ function Modificacion(): React.JSX.Element {
               columns={columnas}
               pagination={{ pageSize: 15, hideOnSinglePage: true }}
               tableLayout="fixed"
-              // Pocas columnas: la tabla va centrada y no tan ancha
-              style={{ maxWidth: 640, margin: '0 auto' }}
+
               locale={{ emptyText: 'Esta persona no tiene tickets.' }}
             />
           </Card>
