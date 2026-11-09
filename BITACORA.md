@@ -707,6 +707,22 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-09 (PC de la oficina) - Respaldo cifrado para sincronizar las bases
+
+- **Pedido de Christopher:** las bases de casa y de la laptop de Rosa daban problemas de integridad con la de la oficina. Se sube un respaldo de la oficina para que todas queden iguales.
+- **Respaldo:** `pg_dump` de la oficina (migraciones 001 a 033), cifrado con 7-Zip en **AES-256 con los nombres cifrados** (`HelpDesk_2026-11-09.7z`). Se subió como **Release** del repositorio privado (`respaldo-2026-11-09`), no dentro del historial de git: se puede reemplazar o borrar sin reescribir el historial. Un primer intento en `.zip` quedó con ZipCrypto (se rompe fácil) y se descartó. La copia sin cifrar se borró. La clave se entrega en persona; nunca en el repositorio ni en la bitácora.
+- **Restaurar en casa o en la laptop de Rosa** (reemplaza toda la base de esa PC; lo que tenga solo esa PC se pierde):
+  1. Cerrar la app HelpDesk.
+  2. Bajar el respaldo: `gh release download respaldo-2026-11-09 -D D:\Respaldos_HelpDesk` (o desde GitHub, sección Releases).
+  3. Abrirlo con 7-Zip (clic derecho, "Extraer aquí") y escribir la clave.
+  4. Borrar la base y crearla de nuevo, vacía, y restaurar:
+     - `dropdb -U postgres HelpDesk`
+     - `createdb -U postgres HelpDesk`
+     - `pg_restore -U postgres -d HelpDesk "D:\Respaldos_HelpDesk\HelpDesk_2026-11-09.backup"`
+  5. Si en esa PC la clave de `helpdesk_app` es otra, volver a correr `usuario_app.sql` (el usuario de PostgreSQL y su clave no van en el respaldo).
+  6. Borrar el `.backup` extraído: no debe quedar sin cifrar.
+- ⚠️ La clave del cifrado es débil (la eligió Christopher para el desarrollo). Antes de subir respaldos con la app en uso real, usar una clave larga.
+
 ### 2026-11-06 (PC de la oficina) - Control de equipos, fase 1 (migración 033)
 
 - **Pedido de Christopher:** un control de equipos parecido a la generación de tickets, usando como prototipo de inventario la plantilla de activos de información (hoja "Equipos Informáticos"). **Decisiones:** el ID EQUIPO (código del bien, el sticker) identifica a cada equipo; primero cargar y consultar. Quedan para después: ingreso, modificación y bajas de equipos, reportes, y elegir en Altas el equipo de la persona.
