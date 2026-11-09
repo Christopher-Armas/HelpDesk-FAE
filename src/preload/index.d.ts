@@ -67,6 +67,8 @@ declare global {
       asignarResponsable: (codigo: string, cedula: string) => Promise<void>
       historialEquipo: (codigo: string) => Promise<EventoEquipo[]>
       ticketsDeEquipo: (codigo: string) => Promise<TicketConsulta[]>
+      equiposDePersona: (cedula: string) => Promise<Equipo[]>
+      equipoPorCodigo: (codigo: string) => Promise<Equipo | null>
       buscarPersona: (cedula: string) => Promise<Persona | null>
       buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
       listarGrados: () => Promise<ItemEscalafon[]>

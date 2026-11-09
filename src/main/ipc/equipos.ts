@@ -16,6 +16,8 @@ import {
   buscarEquipos,
   cruzarResponsables,
   descartarInventario,
+  equipoPorCodigo,
+  equiposDePersona,
   equiposSinResponsable,
   historialEquipo,
   prepararInventario
@@ -25,9 +27,9 @@ import { leerArchivoInventario } from '../inventarioExcel'
 import { EXTENSIONES_TABLA } from '../tablaExcel'
 import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
-import { exigirAdministrador, obtenerSesion } from '../sesion'
+import { exigirAdministrador, exigirSesion, obtenerSesion } from '../sesion'
 
-// Control de equipos (migración 033): todo es solo para el administrador
+// Control de equipos (migración 033): solo para el administrador, menos lo que usa Altas
 function entero(valor: unknown, que: string): number {
   const n = Number(valor)
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Falta ${que}.`)
@@ -123,6 +125,18 @@ export function registrarIpcEquipos(): void {
   manejar('equipos:historial', (_e, equipo: unknown): Promise<EventoEquipo[]> => {
     exigirAdministrador()
     return historialEquipo(codigo(equipo))
+  })
+  // Altas (fase 2): la usa también el técnico. Solo lee.
+  manejar('equipos:de-persona', (_e, cedula: unknown): Promise<Equipo[]> => {
+    exigirSesion()
+    const c = String(cedula ?? '').trim()
+    if (!revisarCedula(c).valida) return Promise.resolve([])
+    return equiposDePersona(c)
+  })
+  manejar('equipos:por-codigo', (_e, equipo: unknown): Promise<Equipo | null> => {
+    exigirSesion()
+    const c = normalizarCodigo(String(equipo ?? ''))
+    return c ? equipoPorCodigo(c.slice(0, 30)) : Promise.resolve(null)
   })
   manejar('equipos:tickets', (_e, equipo: unknown): Promise<TicketConsulta[]> => {
     exigirAdministrador()

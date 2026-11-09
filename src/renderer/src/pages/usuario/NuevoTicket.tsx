@@ -19,6 +19,7 @@ import { EditOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
+import EquiposDePersona from '../../components/EquiposDePersona'
 import { telefonoValido } from '../../../../shared/telefono'
 import type {
   ItemEscalafon,
@@ -660,6 +661,18 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
               />
             </Form.Item>
+
+            {/* Los equipos a cargo de la persona en el inventario (033): con un clic se llenan el
+                código y, si está vacío, el modelo */}
+            <EquiposDePersona
+              cedula={persona.cedula}
+              codigo={codigoEquipo}
+              alElegir={(e) => {
+                setCodigoEquipo(e.codigo)
+                const nombre = [e.marca, e.modelo].filter(Boolean).join(' ')
+                if (nombre) setModelo((actual) => (actual.trim() ? actual : nombre.slice(0, 120)))
+              }}
+            />
 
             {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}
             <Form.Item

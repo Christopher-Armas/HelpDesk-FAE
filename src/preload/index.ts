@@ -94,6 +94,11 @@ const api = {
     ipcRenderer.invoke('equipos:historial', codigo),
   ticketsDeEquipo: (codigo: string): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('equipos:tickets', codigo),
+  // Altas: los equipos a cargo de la persona y de quién es un código (también el técnico)
+  equiposDePersona: (cedula: string): Promise<Equipo[]> =>
+    ipcRenderer.invoke('equipos:de-persona', cedula),
+  equipoPorCodigo: (codigo: string): Promise<Equipo | null> =>
+    ipcRenderer.invoke('equipos:por-codigo', codigo),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),

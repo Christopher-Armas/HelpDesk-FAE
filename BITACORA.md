@@ -707,6 +707,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-09 (PC de la oficina) - Ideas de un desarrollador amigo: pantallas en recuadros e iconos; equipos en Altas
+
+- **Ideas tomadas** de un amigo de Christopher que hizo un HelpDesk grande en otra empresa. **No se tomaron:** superusuario con panel de quejas (es para un HelpDesk de toda la empresa, no del módulo de TICs) ni la app de celular (necesita servidor con API, redes y ciberseguridad).
+- **Consulta** (75034d9): tres recuadros con fondo propio (Solicitante, Filtros de búsqueda, Resultados); filtro nuevo por N.º de ticket; en cada fila, iconos para ver la orden o imprimir solo esa, bajo la columna "Opciones"; tabla centrada. Estilo `.recuadro` en `main.css`.
+- **Modificación, Bajas y Consulta de equipos** (a81da74): el mismo estilo. Modificación muestra ahora los datos del solicitante; lápiz para modificar. Bajas: papelera roja para dar de baja (solo administrador y si se puede), documento para ver.
+- **Altas con los equipos de la persona** (Control de equipos, fase 2; sin migración): en el paso 2, debajo de "Código del equipo", salen los equipos a cargo del solicitante según el inventario; con un clic se llenan el código y el modelo (`EquiposDePersona.tsx`). Si se escribe o escanea un código de otra persona, avisa de quién es; si no está en el inventario, lo dice. Canales `equipos:de-persona` y `equipos:por-codigo`, también para el técnico (solo leen).
+- Pruebas: `npm test` 66 de 66.
+
 ### 2026-11-09 (PC de la oficina) - Respaldo diario arreglado y cifrado
 
 - **Problema:** el respaldo diario fallaba desde el 5 de noviembre ("Falta la seccion admin... en config.json"): buscaba la clave de PostgreSQL en texto plano en `config.json`, que solo la tiene cifrada para la app. Y los respaldos de antes salían **sin cifrar**, porque nunca se había guardado la frase de respaldo.

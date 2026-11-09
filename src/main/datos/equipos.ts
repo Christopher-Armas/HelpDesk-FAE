@@ -148,6 +148,22 @@ export async function buscarEquipos(texto: string, repartoId: number | null): Pr
   return rows.map(aEquipo)
 }
 
+// Altas (fase 2): los equipos activos a cargo de una persona, para elegir el que trae
+export async function equiposDePersona(cedula: string): Promise<Equipo[]> {
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE e.responsable_cedula = $1 AND e.estado = 'ACTIVO' ORDER BY e.codigo`,
+    [cedula]
+  )
+  return rows.map(aEquipo)
+}
+
+// Altas: el equipo de un código escrito a mano o escaneado (para decir de quién es); null si no
+// está en el inventario
+export async function equipoPorCodigo(codigo: string): Promise<Equipo | null> {
+  const { rows } = await pool.query(`${SELECCION} WHERE e.codigo = $1`, [codigo])
+  return rows[0] ? aEquipo(rows[0]) : null
+}
+
 // Equipos activos sin responsable (no se encontraron o eran dudosos al cargar el inventario)
 export async function equiposSinResponsable(): Promise<Equipo[]> {
   const { rows } = await pool.query(
