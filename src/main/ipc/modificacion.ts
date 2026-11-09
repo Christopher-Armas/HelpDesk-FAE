@@ -25,8 +25,13 @@ export function registrarIpcModificacion(): void {
     ticketPorId(entero(id, 'el número'))
   )
 
-  manejar('modificacion:corregir', (_e, id: unknown, trabajo: unknown) =>
-    corregirTrabajo(hostname(), entero(id, 'el ticket'), texto(trabajo, 'el trabajo realizado'))
+  manejar('modificacion:corregir', (_e, id: unknown, trabajo: unknown, categoriaId: unknown) =>
+    corregirTrabajo(
+      hostname(),
+      entero(id, 'el ticket'),
+      texto(trabajo, 'el trabajo realizado'),
+      entero(categoriaId, 'la categoría')
+    )
   )
 
   manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {

@@ -42,6 +42,28 @@ function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
 
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
+// Firmas al final de los reportes en PDF (pedido de Rosa, 2026-11-09): el técnico y el supervisor,
+// cada uno con el espacio para firmar y sus datos en blanco para llenarlos a mano.
+const FIRMAS_CSS = `
+    .firmas { display: flex; gap: 48px; margin-top: 40px; page-break-inside: avoid; }
+    .firma { flex: 1; }
+    .firma .espacio { height: 60px; border-bottom: 1px solid #000; }
+    .firma .rol { text-align: center; font-weight: bold; margin: 4px 0 10px; }
+    .firma .campo { display: flex; gap: 6px; margin-top: 10px; }
+    .firma .campo span:last-child { flex: 1; border-bottom: 1px solid #999; }`
+const FIRMAS_HTML = `<div class="firmas">${['TÉCNICO', 'SUPERVISOR']
+  .map(
+    (rol) => `<div class="firma"><div class="espacio"></div><div class="rol">${rol}</div>${[
+      'Nombre',
+      'Grado',
+      'Cédula',
+      'Fecha'
+    ]
+      .map((campo) => `<div class="campo"><span>${campo}:</span><span></span></div>`)
+      .join('')}</div>`
+  )
+  .join('')}</div>`
+
 async function preguntarRuta(
   ventana: BrowserWindow | null,
   extension: string,
@@ -127,7 +149,7 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
     th, td { border: 1px solid #999; padding: 3px 4px; text-align: left; vertical-align: top; }
     th { background: #d9e2f3; }
     thead { display: table-header-group; }
-    tr { page-break-inside: avoid; }
+    tr { page-break-inside: avoid; }${FIRMAS_CSS}
   </style></head><body>
     <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
       <h1>${TITULO}</h1>
@@ -137,6 +159,7 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
     <div class="resumen"><span>Total: <b>${datos.tickets.length}</b></span>${resumen}</div>
     <table><thead><tr>${columnas.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
     <tbody>${filas || `<tr><td colspan="${columnas.length}">Sin tickets.</td></tr>`}</tbody></table>
+    ${FIRMAS_HTML}
   </body></html>`
 }
 
@@ -199,7 +222,7 @@ export async function informePdf(
     th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
     th { background: #d9e2f3; }
     .num { text-align: right; white-space: nowrap; }
-    tr { page-break-inside: avoid; }
+    tr { page-break-inside: avoid; }${FIRMAS_CSS}
   </style></head><body>
     <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
       <h1>${escapar(datos.titulo)} - HelpDesk TIC DIRACE</h1>
@@ -208,6 +231,7 @@ export async function informePdf(
     </div></header>
     <div class="cifras">${cifras}</div>
     ${tablas}
+    ${FIRMAS_HTML}
   </body></html>`
   await guardarPdf(ruta, html, {
     margins: { top: 0.5, bottom: 0.6, left: 0.5, right: 0.5 },

@@ -1,10 +1,19 @@
 import { ESTADOS, type DatosReactivar } from '../../shared/tipos'
 import { cambiar } from './atencion'
 
-// Corrige el "Trabajo realizado" (la solución) de un ticket SOLUCIONADO. Es lo único que se corrige
-// de un ticket cerrado; la base lo deja en el historial con el texto anterior y el nuevo (014).
-export function corregirTrabajo(pc: string, id: number, trabajo: string): Promise<void> {
-  return cambiar(pc, id, [ESTADOS.SOLUCIONADO], 'solucion = $3', [trabajo])
+// Corrige el "Trabajo realizado" (la solución) y la categoría de un ticket SOLUCIONADO. Es lo único
+// que se corrige de un ticket cerrado; la base lo deja en el historial con lo anterior y lo nuevo
+// (014 y 035). La categoría tiene que ser una de las vigentes (lo revisa la base).
+export function corregirTrabajo(
+  pc: string,
+  id: number,
+  trabajo: string,
+  categoriaId: number
+): Promise<void> {
+  return cambiar(pc, id, [ESTADOS.SOLUCIONADO], 'solucion = $3, categoria_id = $4', [
+    trabajo,
+    categoriaId
+  ])
 }
 
 // Reactiva un ARCHIVADO o un SOLUCIONADO: vuelve a EN PROCESO con el mismo número (014).

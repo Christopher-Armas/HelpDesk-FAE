@@ -132,19 +132,21 @@ describe('migraciones', () => {
       '031_cierre_de_anio',
       '032_control_de_claves',
       '033_equipos',
-      '034_numeracion_por_anio'
+      '034_numeracion_por_anio',
+      '035_categorias_y_corregir_categoria'
     ])
   })
 
-  it('012: solo Red, Soporte y Mantenimiento están activas; las viejas siguen para los tickets antiguos', async () => {
+  it('012 y 035: solo Red, Soporte y Mantenimiento, y Electrónica y Módems están activas; las viejas siguen para los tickets antiguos', async () => {
     const { activas } = await uno<{ activas: string[] }>(
       'SELECT array_agg(nombre ORDER BY id) AS activas FROM categorias WHERE activa'
     )
-    expect(activas).toEqual(['Red', 'Soporte', 'Mantenimiento'])
+    expect(activas).toEqual(['Red', 'Soporte y Mantenimiento', 'Electrónica y Módems'])
     const { total } = await uno<{ total: number }>(
-      `SELECT count(*)::int AS total FROM categorias WHERE NOT activa AND nombre = 'Hardware'`
+      `SELECT count(*)::int AS total FROM categorias
+       WHERE NOT activa AND nombre IN ('Hardware', 'Mantenimiento')`
     )
-    expect(total).toBe(1)
+    expect(total).toBe(2)
   })
 
   it('el ticket nace PENDIENTE aunque la app mande otro estado, y queda en el historial', async () => {
@@ -2433,6 +2435,68 @@ describe('migraciones', () => {
         'UPDATE tickets SET numero = numero + 1000 WHERE id = $1',
         [id],
         /no se puede cambiar/
+      )
+    })
+  })
+
+  describe('035: Modificación corrige la categoría', () => {
+    const categoria = async (nombre: string): Promise<number> =>
+      (await uno<{ id: number }>('SELECT id FROM categorias WHERE nombre = $1', [nombre])).id
+    const solucionado = async (): Promise<number> => {
+      const id = await nuevoTicket()
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = $2, falla_encontrada = 'Sin señal',
+                            solucion = 'Se reinició el módem'
+         WHERE id = $1`,
+        [id, await categoria('Red')]
+      )
+      return id
+    }
+
+    it('corrige la categoría de un solucionado y queda la anterior y la nueva en el historial', async () => {
+      const id = await solucionado()
+      const red = await categoria('Red')
+      const electronica = await categoria('Electrónica y Módems')
+      await db.query('UPDATE tickets SET categoria_id = $2 WHERE id = $1', [id, electronica])
+      const fila = await uno<{
+        categoria_id: number
+        nota: string
+        cambios: Record<string, { antes: number; despues: number }>
+      }>(
+        `SELECT t.categoria_id, h.nota, h.cambios
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+         WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+        [id]
+      )
+      expect(fila.categoria_id).toBe(electronica)
+      expect(fila.nota).toBe('Categoría corregida')
+      expect(fila.cambios.categoria_id).toEqual({ antes: red, despues: electronica })
+    })
+
+    it('corrige la categoría y el trabajo a la vez, pero no deja una categoría desactivada', async () => {
+      const id = await solucionado()
+      await db.query(
+        `UPDATE tickets SET categoria_id = $2, solucion = 'Se cambió el módem' WHERE id = $1`,
+        [id, await categoria('Soporte y Mantenimiento')]
+      )
+      const { nota } = await uno<{ nota: string }>(
+        'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
+        [id]
+      )
+      expect(nota).toBe('Trabajo realizado y categoría corregidos')
+      await debeFallar(
+        'UPDATE tickets SET categoria_id = $2 WHERE id = $1',
+        [id, await categoria('Mantenimiento')],
+        /categorías vigentes/
+      )
+      await debeFallar(
+        `UPDATE tickets SET categoria_id = $2, falla_encontrada = 'Otra' WHERE id = $1`,
+        [id, await categoria('Red')],
+        /ya está cerrado \(SOLUCIONADO\)/
       )
     })
   })

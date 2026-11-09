@@ -707,6 +707,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-09 (PC de Rosa) - Categorías nuevas, categoría en Modificación y firmas en los reportes (migración 035)
+
+- **Pedido de Rosa:** rama `rosa-categorias-reportes`, para que Christopher la revise antes de unirla a `main`.
+- **Migración 035** `035_categorias_y_corregir_categoria.sql`:
+  - Categorías vigentes: **Red**, **Soporte y Mantenimiento** y **Electrónica y Módems**. "Soporte" cambia de nombre a "Soporte y Mantenimiento" (sus tickets la conservan); "Mantenimiento" se desactiva y no se borra (como en la 012), así sus tickets la conservan; "Electrónica y Módems" es nueva.
+  - `tickets_antes` (copia de la 031): de un SOLUCIONADO se corrigen el trabajo realizado y también la categoría; la nueva tiene que estar vigente ("Elija una de las categorías vigentes."). `tickets_despues`: la nota del historial dice "Categoría corregida" o "Trabajo realizado y categoría corregidos", con la anterior y la nueva en `cambios`.
+  - 2 pruebas nuevas; la de la 012 ahora espera las 3 categorías nuevas. `npm run test:db` 108 de 108.
+- **Modificación:** en un SOLUCIONADO, arriba del trabajo realizado, la lista "Categoría" con las vigentes. Si la orden tiene una que ya no se usa (Mantenimiento), se ve como "(ya no se usa)" y hay que elegir otra para guardar. La confirmación muestra lo anterior y lo nuevo. `TicketConsulta.categoriaId` (nuevo) y `modificacion:corregir` recibe la categoría.
+- **Reportes en PDF:** al final del reporte personalizado y del informe del mes y del trimestre, las firmas del **técnico** y del **supervisor**, cada una con el espacio para firmar y Nombre, Grado, Cédula y Fecha en blanco para llenar a mano (`FIRMAS_HTML` en `main/reportes.ts`). Revisado con un reporte de ejemplo.
+- **Excel de los reportes:** Rosa avisó que no se descargaba. Con el código de hoy no se pudo repetir: la función de la app (`reporteExcel`), corrida en Electron con los tickets reales de la laptop, guarda el archivo y Microsoft Excel lo abre bien (2 hojas, tickets 001/2026...). Falta saber qué se veía (mensaje de error, la ventana de guardar que no salía...) para seguir.
+- **Base de la laptop de Rosa:** desde hoy la app usa `HelpDesk_prueba_respaldo` (`config.json`). Es una copia sana: al aplicar la 031 en `HelpDesk` sin `PGCLIENTENCODING=UTF8`, `psql` leyó el archivo como WIN1252 y las tildes quedaron dañadas ("aÃ±o"); la 032 falló. Se restauró el respaldo previo en la copia y se aplicaron de la 031 a la 035 con UTF-8. `HelpDesk` queda como estaba, sin usar (Rosa pidió no borrar nada). Respaldos en `Documentos\HelpDesk respaldos`. **Al aplicar migraciones en Windows, usar `PGCLIENTENCODING=UTF8`.**
+- El respaldo de la oficina (`HelpDesk_2026-11-09.7z`) está bajado en `Documentos\HelpDesk respaldos`, sin abrir: falta 7-Zip en la laptop y la clave.
+
 ### 2026-11-09 (PC de la oficina) - Numeración de tickets por año (migración 034)
 
 - **Pedido del ingeniero** (con el cierre de año, 031): cada año la numeración empieza en 001. El ticket se nombra **"001/2027"** en todas las pantallas, avisos, PDF y Excel, igual que la hoja impresa ("TICKET N.º 001 / 2027").

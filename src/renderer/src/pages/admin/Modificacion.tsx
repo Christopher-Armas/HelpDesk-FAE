@@ -9,6 +9,7 @@ import {
   Input,
   message,
   Modal,
+  Select,
   Space,
   Table,
   Tag,
@@ -23,6 +24,7 @@ import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPe
 import SelectorTecnico from '../../components/SelectorTecnico'
 import {
   ESTADOS,
+  type Categoria,
   type EventoHistorial,
   type Persona,
   type TicketConsulta
@@ -38,6 +40,7 @@ import LineaEquipo from '../../components/LineaEquipo'
 //   "Resultados", columna "Opciones" con iconos y la tabla centrada.
 // - En la orden (Christopher, migración 014): se corrige el "Trabajo realizado" (la solución) de los
 //   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo número y un motivo.
+// - De los SOLUCIONADOS también se corrige la categoría (Rosa, migración 035).
 
 // Lo que aún no tiene dato se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
@@ -58,6 +61,9 @@ function Modificacion(): React.JSX.Element {
   const [orden, setOrden] = useState<TicketConsulta | null>(null)
   const [eventos, setEventos] = useState<EventoHistorial[]>([])
   const [trabajo, setTrabajo] = useState('')
+  // Categoría de la orden y las vigentes para elegir (035)
+  const [categoriaId, setCategoriaId] = useState<number | undefined>()
+  const [categorias, setCategorias] = useState<Categoria[]>([])
   const [guardando, setGuardando] = useState(false)
   // Ventana Reactivar
   const [reactivando, setReactivando] = useState(false)
@@ -94,6 +100,14 @@ function Modificacion(): React.JSX.Element {
     }
   }, [cedula])
 
+  // Las categorías vigentes, para corregir la de un solucionado
+  useEffect(() => {
+    window.api
+      .listarCategorias()
+      .then(setCategorias)
+      .catch(() => setCategorias([]))
+  }, [])
+
   const tickets = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
@@ -102,6 +116,7 @@ function Modificacion(): React.JSX.Element {
     const encontrada = await window.api.obtenerOrden(id)
     setOrden(encontrada)
     setTrabajo(encontrada?.solucion ?? '')
+    setCategoriaId(encontrada?.categoriaId ?? undefined)
     setEventos(encontrada ? await window.api.historialTicket(id) : [])
   }, [])
 
@@ -180,6 +195,18 @@ function Modificacion(): React.JSX.Element {
     const equipoAfuera = !!o.equipoRecibidoEn && !!o.equipoDevueltoEn
     const sinTecnico = o.tecnicoId === null
     const trabajoCambio = trabajo.trim() !== (o.solucion ?? '').trim()
+    const categoriaCambio = categoriaId !== (o.categoriaId ?? undefined)
+    const hayCambio = trabajoCambio || categoriaCambio
+    const nombreCategoria = (id: number | undefined): string =>
+      categorias.find((c) => c.id === id)?.nombre ?? o.categoria ?? '-'
+    // Las vigentes; si la orden tiene una que ya no se usa (como Mantenimiento), se muestra aparte
+    // y no se puede volver a elegir
+    const opcionesCategoria = [
+      ...categorias.map((c) => ({ value: c.id, label: c.nombre })),
+      ...(o.categoriaId && !categorias.some((c) => c.id === o.categoriaId)
+        ? [{ value: o.categoriaId, label: `${o.categoria} (ya no se usa)`, disabled: true }]
+        : [])
+    ]
     // Inicio: la primera vez que el técnico lo tomó; culminación: la última vez que se cerró
     const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
     const culminacion =
@@ -190,18 +217,28 @@ function Modificacion(): React.JSX.Element {
 
     function guardarTrabajo(): void {
       modal.confirm({
-        title: `¿Corregir el trabajo realizado de la orden N.º ${n}?`,
+        title: `¿Guardar los cambios de la orden N.º ${n}?`,
         width: 560,
         content: (
           <>
-            <p>
-              <b>Antes:</b> {o.solucion}
-            </p>
-            <p>
-              <b>Después:</b> {trabajo.trim()}
-            </p>
+            {categoriaCambio && (
+              <p>
+                <b>Categoría:</b> {nombreCategoria(o.categoriaId ?? undefined)} →{' '}
+                {nombreCategoria(categoriaId)}
+              </p>
+            )}
+            {trabajoCambio && (
+              <>
+                <p>
+                  <b>Trabajo realizado antes:</b> {o.solucion}
+                </p>
+                <p>
+                  <b>Trabajo realizado después:</b> {trabajo.trim()}
+                </p>
+              </>
+            )}
             <Typography.Text type="secondary">
-              La corrección queda en el historial con el texto anterior y el nuevo.
+              La corrección queda en el historial con lo anterior y lo nuevo.
             </Typography.Text>
           </>
         ),
@@ -210,8 +247,14 @@ function Modificacion(): React.JSX.Element {
         onOk: async () => {
           setGuardando(true)
           try {
-            await window.api.corregirTrabajo(o.id, trabajo)
-            aviso.success('Trabajo realizado corregido')
+            await window.api.corregirTrabajo(o.id, trabajo, categoriaId as number)
+            aviso.success(
+              trabajoCambio && categoriaCambio
+                ? 'Trabajo realizado y categoría corregidos'
+                : categoriaCambio
+                  ? 'Categoría corregida'
+                  : 'Trabajo realizado corregido'
+            )
           } catch (err) {
             aviso.error(limpiarError(err))
           } finally {
@@ -305,10 +348,18 @@ function Modificacion(): React.JSX.Element {
             </Descriptions.Item>
           </Descriptions>
 
-          {/* Trabajo realizado: se corrige solo en los solucionados */}
+          {/* Categoría y trabajo realizado: se corrigen solo en los solucionados */}
           {solucionado ? (
             <>
               <Form layout="vertical" style={{ marginTop: 24 }}>
+                <Form.Item label="Categoría" required>
+                  <Select
+                    value={categoriaId}
+                    onChange={setCategoriaId}
+                    placeholder="¿De qué tipo fue el problema?"
+                    options={opcionesCategoria}
+                  />
+                </Form.Item>
                 <Form.Item label="Trabajo realizado" required>
                   <Input.TextArea
                     value={trabajo}
@@ -321,13 +372,23 @@ function Modificacion(): React.JSX.Element {
               <Space>
                 <Button
                   type="primary"
-                  disabled={!trabajoCambio || !trabajo.trim()}
+                  disabled={
+                    !hayCambio ||
+                    !trabajo.trim() ||
+                    !categorias.some((c) => c.id === categoriaId)
+                  }
                   loading={guardando}
                   onClick={guardarTrabajo}
                 >
                   Guardar cambios
                 </Button>
-                <Button disabled={!trabajoCambio} onClick={() => setTrabajo(o.solucion ?? '')}>
+                <Button
+                  disabled={!hayCambio}
+                  onClick={() => {
+                    setTrabajo(o.solucion ?? '')
+                    setCategoriaId(o.categoriaId ?? undefined)
+                  }}
+                >
                   Cancelar
                 </Button>
               </Space>
@@ -337,7 +398,7 @@ function Modificacion(): React.JSX.Element {
               type="info"
               showIcon
               style={{ marginTop: 24 }}
-              title="El trabajo realizado se escribe al solucionar el ticket en Atención técnica. Aquí solo se corrige el de los tickets solucionados."
+              title="La categoría y el trabajo realizado se escriben al solucionar el ticket en Atención técnica. Aquí solo se corrigen los de los tickets solucionados."
             />
           )}
 
