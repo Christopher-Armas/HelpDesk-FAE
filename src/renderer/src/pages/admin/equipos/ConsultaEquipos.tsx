@@ -107,6 +107,7 @@ function FichaEquipo({
       render: (_: unknown, t) => (
         <Tooltip title="Ver la orden de trabajo">
           <Button
+            className="boton-opcion opcion-ver"
             type="text"
             icon={<FileTextOutlined />}
             aria-label={`Ver la orden ${numeroTicket(t)}`}
@@ -257,6 +258,7 @@ function ConsultaEquipos(): React.JSX.Element {
       render: (_: unknown, e) => (
         <Tooltip title="Ver el equipo y sus tickets">
           <Button
+            className="boton-opcion opcion-equipo"
             type="text"
             icon={<DesktopOutlined />}
             aria-label={`Ver el equipo ${e.codigo}`}

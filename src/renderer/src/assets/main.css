@@ -401,6 +401,79 @@ body .ant-card.recuadro > .ant-card-head {
   background: #eaf2ff;
 }
 
+/* Iconos de la columna "Opciones": cuadrados redondeados con un fondo suave del color de lo que
+   hacen (ver azul, imprimir índigo, modificar ámbar, dar de baja rojo, equipo verde azulado). Al
+   pasar el mouse se llenan de color y suben un poco. */
+body .ant-btn.boton-opcion {
+  --opcion: #1677ff;
+  --opcion-fondo: #e8f1ff;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--opcion);
+  background: var(--opcion-fondo);
+  border: 1px solid color-mix(in srgb, var(--opcion) 22%, transparent);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease;
+}
+body .ant-btn.boton-opcion .anticon {
+  font-size: 18px;
+}
+body .ant-btn.boton-opcion:not(:disabled):hover {
+  color: #fff !important;
+  background: var(--opcion) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--opcion) 35%, transparent);
+}
+body .ant-btn.boton-opcion:disabled {
+  opacity: 0.45;
+}
+body .ant-btn.opcion-ver {
+  --opcion: #1677ff;
+  --opcion-fondo: #e8f1ff;
+}
+body .ant-btn.opcion-imprimir {
+  --opcion: #4f46e5;
+  --opcion-fondo: #eeedff;
+}
+body .ant-btn.opcion-editar {
+  --opcion: #d97706;
+  --opcion-fondo: #fff4e0;
+}
+body .ant-btn.opcion-baja {
+  --opcion: #dc2626;
+  --opcion-fondo: #fdecec;
+}
+body .ant-btn.opcion-equipo {
+  --opcion: #0d9488;
+  --opcion-fondo: #e3f6f4;
+}
+
+/* Botón en el encabezado de un recuadro (la impresora de Resultados): mismo estilo que los iconos
+   de "Opciones", en el azul de los botones principales (mezcla del azul marino y el azul), y
+   centrado encima de la columna "Opciones" (110 px de ancho: su centro queda a 55 px del borde de
+   la tabla). Al pasar el mouse se llena con el degradado de los botones principales. */
+body .ant-btn.opcion-resultados {
+  --opcion: #0f4c8f;
+  --opcion-fondo: #e3edfc;
+}
+body .ant-btn.opcion-resultados:not(:disabled):hover {
+  background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%) !important;
+}
+body .ant-btn.boton-encabezado {
+  width: 40px;
+  height: 32px;
+  min-width: 40px;
+  padding: 0;
+  margin-right: 33px;
+}
+body .ant-btn.boton-encabezado .anticon {
+  font-size: 17px;
+}
+
 /* Ventanas que se abren encima (calendario, menús, campana, avisos): de vidrio, como las listas */
 body .ant-picker-dropdown .ant-picker-panel-container,
 body .ant-dropdown .ant-dropdown-menu,

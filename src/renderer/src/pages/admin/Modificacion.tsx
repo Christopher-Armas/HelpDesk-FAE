@@ -160,6 +160,7 @@ function Modificacion(): React.JSX.Element {
       render: (_: unknown, t: TicketConsulta) => (
         <Tooltip title="Modificar la orden">
           <Button
+            className="boton-opcion opcion-editar"
             type="text"
             icon={<EditOutlined />}
             aria-label={`Modificar la orden ${numeroTicket(t)}`}

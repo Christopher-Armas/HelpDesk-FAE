@@ -38,7 +38,7 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
 // Salen todos los tickets de esa persona, de cualquier estado (también los solucionados y anulados),
 // y se filtran por fecha y por estado.
 // Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket. Aquí se imprimen las órdenes de
-// trabajo (pedido de Rosa): la abierta con "Imprimir orden", o con el icono de arriba, que pregunta
+// trabajo (pedido de Rosa): la abierta con "Imprimir orden", o con la impresora de Resultados, que pregunta
 // cuáles de la lista (todas o las que se marquen).
 // La orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 // Tres recuadros, cada uno con su fondo (ideas de Dennis, 2026-11-09): el solicitante, los filtros de
@@ -55,7 +55,7 @@ function Consulta(): React.JSX.Element {
   const [estadoId, setEstadoId] = useState<number | undefined>()
   const [numero, setNumero] = useState('')
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
-  // Impresión de órdenes de trabajo: el icono de arriba abre una ventana para elegir cuáles
+  // Impresión de órdenes de trabajo: la impresora de Resultados abre una ventana para elegir cuáles
   const [aviso, contextoAviso] = message.useMessage()
   const [eligiendo, setEligiendo] = useState(false)
   const [elegidos, setElegidos] = useState<number[]>([])
@@ -195,6 +195,7 @@ function Consulta(): React.JSX.Element {
         <Space size={4}>
           <Tooltip title="Ver la orden de trabajo">
             <Button
+              className="boton-opcion opcion-ver"
               type="text"
               icon={<FileTextOutlined />}
               aria-label={`Ver la orden ${numeroTicket(t)}`}
@@ -203,6 +204,7 @@ function Consulta(): React.JSX.Element {
           </Tooltip>
           <Tooltip title="Imprimir esta orden">
             <Button
+              className="boton-opcion opcion-imprimir"
               type="text"
               icon={<PrinterOutlined />}
               aria-label={`Imprimir la orden ${numeroTicket(t)}`}
@@ -237,25 +239,7 @@ function Consulta(): React.JSX.Element {
       )}
 
       {/* La búsqueda solo se oculta: al volver sigue lo que se escribió, con sus filtros */}
-      <Card
-        title="Consulta de tickets"
-        extra={
-          // Arriba a la derecha: pregunta qué órdenes de esta persona imprimir
-          <Tooltip title="Imprimir órdenes de trabajo">
-            <Button
-              type="primary"
-              shape="circle"
-              size="large"
-              icon={<PrinterOutlined />}
-              aria-label="Imprimir órdenes de trabajo"
-              loading={imprimiendo}
-              disabled={cargando || tickets.length === 0}
-              onClick={abrirElegir}
-            />
-          </Tooltip>
-        }
-        style={{ display: ticketAbierto ? 'none' : undefined }}
-      >
+      <Card title="Consulta de tickets" style={{ display: ticketAbierto ? 'none' : undefined }}>
         <Modal
           title="¿Qué órdenes de trabajo desea imprimir?"
           open={eligiendo}
@@ -447,6 +431,20 @@ function Consulta(): React.JSX.Element {
               size="small"
               title={`Resultados (${tickets.length}${hayFiltros ? ` de ${todos.length}` : ''})`}
               className="recuadro"
+              // Imprime varias órdenes de esta lista: pregunta cuáles (todas o las que se marquen)
+              extra={
+                <Tooltip title="Imprimir varias órdenes de esta lista">
+                  <Button
+                    type="text"
+                    className="boton-opcion opcion-resultados boton-encabezado"
+                    icon={<PrinterOutlined />}
+                    aria-label="Imprimir varias órdenes de trabajo"
+                    loading={imprimiendo}
+                    disabled={cargando || tickets.length === 0}
+                    onClick={abrirElegir}
+                  />
+                </Tooltip>
+              }
             >
               <Table
                 rowKey="id"

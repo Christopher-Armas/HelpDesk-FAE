@@ -47,6 +47,7 @@ function IconoFila({
   return darDeBaja ? (
     <Tooltip title="Dar de baja">
       <Button
+        className="boton-opcion opcion-baja"
         type="text"
         danger
         icon={<DeleteOutlined />}
@@ -57,6 +58,7 @@ function IconoFila({
   ) : (
     <Tooltip title="Ver la orden de trabajo">
       <Button
+        className="boton-opcion opcion-ver"
         type="text"
         icon={<FileTextOutlined />}
         aria-label={`Ver la orden ${n}`}
