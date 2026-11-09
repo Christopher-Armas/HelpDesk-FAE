@@ -1,8 +1,8 @@
 -- Migración 035: categorías nuevas y corregir la categoría en Modificación (pedido de Rosa, 2026-11-09).
--- 1. Las categorías del problema pasan a ser 3: Red, Soporte y Mantenimiento, y Electrónica y Módems.
+-- 1. Las categorías del problema pasan a ser 4: Red, Soporte y Mantenimiento, Electrónica y Módems.
 --    "Soporte" cambia de nombre a "Soporte y Mantenimiento" (sus tickets la conservan). "Mantenimiento"
 --    se desactiva y no se borra, como en la 012: los tickets que ya la usan la conservan, y en
---    Modificación se les puede cambiar.
+--    Modificación se les puede cambiar. "Electrónica" y "Módems" son nuevas.
 -- 2. De un SOLUCIONADO se puede corregir el trabajo realizado y también la categoría (Modificación).
 --    La categoría nueva tiene que estar activa. Queda en el historial con la anterior y la nueva.
 -- Requiere 001 a 034. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
@@ -10,11 +10,11 @@
 
 BEGIN;
 
--- En este orden salen en la lista (por id): Red, Soporte y Mantenimiento, Electrónica y Módems
+-- En este orden salen en la lista (por id): Red, Soporte y Mantenimiento, Electrónica, Módems
 UPDATE categorias SET nombre = 'Soporte y Mantenimiento', activa = true WHERE nombre = 'Soporte';
 UPDATE categorias SET activa = false WHERE nombre = 'Mantenimiento';
 UPDATE categorias SET activa = true WHERE nombre = 'Red';
-INSERT INTO categorias (nombre) VALUES ('Electrónica y Módems')
+INSERT INTO categorias (nombre) VALUES ('Electrónica'), ('Módems')
 ON CONFLICT (nombre) DO UPDATE SET activa = true;
 
 -- Igual que en la 031: de un SOLUCIONADO se corrigen el trabajo realizado y la categoría

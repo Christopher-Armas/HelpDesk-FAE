@@ -137,11 +137,11 @@ describe('migraciones', () => {
     ])
   })
 
-  it('012 y 035: solo Red, Soporte y Mantenimiento, y Electrónica y Módems están activas; las viejas siguen para los tickets antiguos', async () => {
+  it('012 y 035: solo Red, Soporte y Mantenimiento, Electrónica y Módems están activas; las viejas siguen para los tickets antiguos', async () => {
     const { activas } = await uno<{ activas: string[] }>(
       'SELECT array_agg(nombre ORDER BY id) AS activas FROM categorias WHERE activa'
     )
-    expect(activas).toEqual(['Red', 'Soporte y Mantenimiento', 'Electrónica y Módems'])
+    expect(activas).toEqual(['Red', 'Soporte y Mantenimiento', 'Electrónica', 'Módems'])
     const { total } = await uno<{ total: number }>(
       `SELECT count(*)::int AS total FROM categorias
        WHERE NOT activa AND nombre IN ('Hardware', 'Mantenimiento')`
@@ -2460,7 +2460,7 @@ describe('migraciones', () => {
     it('corrige la categoría de un solucionado y queda la anterior y la nueva en el historial', async () => {
       const id = await solucionado()
       const red = await categoria('Red')
-      const electronica = await categoria('Electrónica y Módems')
+      const electronica = await categoria('Electrónica')
       await db.query('UPDATE tickets SET categoria_id = $2 WHERE id = $1', [id, electronica])
       const fila = await uno<{
         categoria_id: number
