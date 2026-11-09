@@ -2,7 +2,7 @@ import { BrowserWindow, dialog } from 'electron'
 import { randomUUID } from 'crypto'
 import { rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { basename, join } from 'path'
 import ExcelJS from 'exceljs'
 import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
@@ -74,13 +74,32 @@ async function preguntarRuta(
   const hoy = new Date()
   const opciones = {
     title: 'Guardar reporte',
-    defaultPath: `${nombre ?? `Reporte HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`}.${extension}`,
+    // Con la hora (2026-11-09): con solo la fecha, el segundo reporte del día tenía el mismo nombre
+    // que el primero, que casi siempre sigue abierto en Excel, y no se podía guardar
+    defaultPath: `${nombre ?? `Reporte HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())} ${dos(hoy.getHours())}h${dos(hoy.getMinutes())}`}.${extension}`,
     filters: [{ name: tipo, extensions: [extension] }]
   }
   const { canceled, filePath } = ventana
     ? await dialog.showSaveDialog(ventana, opciones)
     : await dialog.showSaveDialog(opciones)
   return canceled || !filePath ? null : filePath
+}
+
+// Guarda el archivo. Si Windows no deja escribirlo, casi siempre es porque el mismo archivo está
+// abierto en Excel o en el lector de PDF: se explica en palabras simples (antes salía
+// "EBUSY: resource busy or locked").
+async function guardarArchivo(ruta: string, escribir: () => Promise<unknown>): Promise<void> {
+  try {
+    await escribir()
+  } catch (err) {
+    const codigo = (err as NodeJS.ErrnoException).code
+    if (codigo === 'EBUSY' || codigo === 'EPERM' || codigo === 'EACCES') {
+      throw new Error(
+        `el archivo "${basename(ruta)}" está abierto en otro programa (Excel o el lector de PDF). Ciérrelo, o guarde el reporte con otro nombre.`
+      )
+    }
+    throw err
+  }
 }
 
 // Cuántos tickets hay de cada estado, en el orden en que aparecen
@@ -124,7 +143,7 @@ export async function reporteExcel(
   resumen.getColumn(1).width = 18
   resumen.getColumn(2).width = 10
 
-  await libro.xlsx.writeFile(ruta)
+  await guardarArchivo(ruta, () => libro.xlsx.writeFile(ruta))
   return ruta
 }
 
@@ -265,7 +284,7 @@ async function guardarPdf(
       printBackground: true,
       ...opciones
     })
-    await writeFile(ruta, pdf)
+    await guardarArchivo(ruta, () => writeFile(ruta, pdf))
   } finally {
     oculta.destroy()
     await rm(temporal, { force: true })
