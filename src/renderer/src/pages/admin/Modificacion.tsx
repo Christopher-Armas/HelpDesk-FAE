@@ -12,10 +12,11 @@ import {
   Space,
   Table,
   Tag,
+  Tooltip,
   Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { ArrowLeftOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
@@ -32,7 +33,9 @@ import LineaEquipo from '../../components/LineaEquipo'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cédula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
-//   N.º, fecha y estado, y se elige uno con "Modificar".
+//   N.º, fecha y estado, y se elige uno con el icono del lápiz.
+// - Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Solicitante" y
+//   "Resultados", columna "Opciones" con iconos y la tabla centrada.
 // - En la orden (Christopher, migración 014): se corrige el "Trabajo realizado" (la solución) de los
 //   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo número y un motivo.
 
@@ -124,20 +127,23 @@ function Modificacion(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
+      width: 70,
+      align: 'center',
       render: (id: number) => <b>{numeroTicket(id)}</b>
     },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 140,
+      width: 150,
+      align: 'center',
       render: (f: string) => fechaHora(f)
     },
     // La lista solo muestra N.º, fecha y estado (pedido de Rosa): lo demás se ve al entrar a la
-    // orden con "Modificar"
+    // orden con el lápiz
     {
       title: 'Estado',
       dataIndex: 'estado',
+      align: 'center',
       // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
       render: (estado: string, t: TicketConsulta) => (
         <>
@@ -147,13 +153,19 @@ function Modificacion(): React.JSX.Element {
       )
     },
     {
-      title: '',
-      key: 'accion',
-      width: 90,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => abrirOrden(t.id)}>
-          Modificar
-        </Button>
+        <Tooltip title="Modificar la orden">
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            aria-label={`Modificar la orden ${numeroTicket(t.id)}`}
+            onClick={() => abrirOrden(t.id)}
+          />
+        </Tooltip>
       )
     }
   ]
@@ -425,25 +437,48 @@ function Modificacion(): React.JSX.Element {
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
         {/* Por cédula: los tickets de esa persona, para elegir cuál modificar */}
-        <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-          <Form.Item label="Cédula del solicitante">
-            <CampoCedula onPersona={alPersona} />
-          </Form.Item>
-        </Form>
+        <Card type="inner" size="small" title="Solicitante" className="recuadro">
+          <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+            <Form.Item label="Cédula del solicitante" style={{ marginBottom: persona ? 16 : 0 }}>
+              <CampoCedula onPersona={alPersona} />
+            </Form.Item>
+          </Form>
+          {persona && (
+            <Descriptions
+              bordered
+              size="small"
+              column={{ xs: 1, sm: 2 }}
+              style={{ maxWidth: 640, margin: '0 auto' }}
+            >
+              <Descriptions.Item label="Usuario" span={2}>
+                {persona.grado} {persona.nombres}
+              </Descriptions.Item>
+              <Descriptions.Item label="Reparto">{persona.reparto}</Descriptions.Item>
+              <Descriptions.Item label="Tickets">{tickets.length}</Descriptions.Item>
+            </Descriptions>
+          )}
+        </Card>
 
         {persona && (
-          <Table
-            rowKey="id"
-            size="middle"
-            loading={cargando}
-            dataSource={tickets}
-            columns={columnas}
-            pagination={{ pageSize: 15, hideOnSinglePage: true }}
-            tableLayout="fixed"
-            // Solo tres columnas: la tabla va centrada y no tan ancha
-            style={{ maxWidth: 640, margin: '0 auto' }}
-            locale={{ emptyText: 'Esta persona no tiene tickets.' }}
-          />
+          <Card
+            type="inner"
+            size="small"
+            title={`Resultados (${tickets.length})`}
+            className="recuadro"
+          >
+            <Table
+              rowKey="id"
+              size="middle"
+              loading={cargando}
+              dataSource={tickets}
+              columns={columnas}
+              pagination={{ pageSize: 15, hideOnSinglePage: true }}
+              tableLayout="fixed"
+              // Pocas columnas: la tabla va centrada y no tan ancha
+              style={{ maxWidth: 640, margin: '0 auto' }}
+              locale={{ emptyText: 'Esta persona no tiene tickets.' }}
+            />
+          </Card>
         )}
       </Card>
     </>

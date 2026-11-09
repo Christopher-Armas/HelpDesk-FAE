@@ -10,10 +10,11 @@ import {
   Space,
   Table,
   Tag,
+  Tooltip,
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, FileTextOutlined, SearchOutlined } from '@ant-design/icons'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS } from '../../../../shared/tipos'
@@ -27,6 +28,41 @@ import LineaEquipo from '../../components/LineaEquipo'
 // Solo se da de baja un ticket PENDIENTE o EN PROCESO (la base no deja desde otro estado).
 // El ticket se busca igual que en Modificación: por N.º o por cédula.
 // Abajo, la lista de todos los tickets dados de baja.
+// Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Buscar el ticket" y
+// "Resultados", columna "Opciones" con iconos (la papelera para dar de baja, el documento para ver).
+
+// Iconos de cada fila: la papelera si se puede dar de baja (y entró el administrador); si no, ver
+function IconoFila({
+  ticket,
+  darDeBaja,
+  alAbrir
+}: {
+  ticket: TicketConsulta
+  darDeBaja: boolean
+  alAbrir: () => void
+}): React.JSX.Element {
+  const n = numeroTicket(ticket.id)
+  return darDeBaja ? (
+    <Tooltip title="Dar de baja">
+      <Button
+        type="text"
+        danger
+        icon={<DeleteOutlined />}
+        aria-label={`Dar de baja el ticket ${n}`}
+        onClick={alAbrir}
+      />
+    </Tooltip>
+  ) : (
+    <Tooltip title="Ver la orden de trabajo">
+      <Button
+        type="text"
+        icon={<FileTextOutlined />}
+        aria-label={`Ver la orden ${n}`}
+        onClick={alAbrir}
+      />
+    </Tooltip>
+  )
+}
 
 type Modo = 'numero' | 'cedula'
 
@@ -170,13 +206,15 @@ function Bajas(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
+      width: 70,
+      align: 'center',
       render: (id: number) => <b>{numeroTicket(id)}</b>
     },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 140,
+      width: 150,
+      align: 'center',
       render: (f: string) => fechaHora(f)
     },
     { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
@@ -184,6 +222,7 @@ function Bajas(): React.JSX.Element {
       title: 'Estado',
       dataIndex: 'estado',
       width: 130,
+      align: 'center',
       // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
       render: (estado: string, t: TicketConsulta) => (
         <>
@@ -193,13 +232,12 @@ function Bajas(): React.JSX.Element {
       )
     },
     {
-      title: '',
-      key: 'accion',
-      width: 110,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => abrir(t)}>
-          {sePuedeDarDeBaja(t) && esAdmin ? 'Dar de baja' : 'Ver'}
-        </Button>
+        <IconoFila ticket={t} darDeBaja={sePuedeDarDeBaja(t) && esAdmin} alAbrir={() => abrir(t)} />
       )
     }
   ]
@@ -208,26 +246,27 @@ function Bajas(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
+      width: 70,
+      align: 'center',
       render: (id: number) => <b>{numeroTicket(id)}</b>
     },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 140,
+      width: 150,
+      align: 'center',
       render: (f: string) => fechaHora(f)
     },
     { title: 'Usuario', dataIndex: 'solicitante', width: 220, ellipsis: true },
     { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
     { title: 'Motivo de la baja', dataIndex: 'motivoAnulacion', ellipsis: true },
     {
-      title: '',
-      key: 'accion',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => abrir(t)}>
-          Ver
-        </Button>
+        <IconoFila ticket={t} darDeBaja={false} alAbrir={() => abrir(t)} />
       )
     }
   ]
@@ -306,69 +345,77 @@ function Bajas(): React.JSX.Element {
 
       <div style={{ display: seleccionado ? 'none' : undefined }}>
         <Card title="Baja de tickets">
-          <div style={{ textAlign: 'center', marginBottom: 24 }}>
-            <Segmented<Modo>
-              value={modo}
-              onChange={setModo}
-              options={[
-                { value: 'numero', label: 'Por N.º de ticket' },
-                { value: 'cedula', label: 'Por cédula' }
-              ]}
-            />
-          </div>
-
           {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-
-          {/* Por N.º de ticket: se va directo al ticket */}
-          <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
-            <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-              <Form.Item label="N.º de ticket">
-                <Space.Compact style={{ width: '100%' }}>
-                  <Input
-                    size="large"
-                    value={numero}
-                    onChange={(e) => {
-                      setNumero(e.target.value.replace(/\D/g, ''))
-                      setNoEncontrado('')
-                    }}
-                    onPressEnter={buscar}
-                    placeholder="Ej.: 7"
-                    inputMode="numeric"
-                    maxLength={6}
-                    autoFocus
-                  />
-                  <Button
-                    size="large"
-                    type="primary"
-                    icon={<SearchOutlined />}
-                    loading={buscando}
-                    disabled={!numero}
-                    onClick={buscar}
-                  >
-                    Buscar
-                  </Button>
-                </Space.Compact>
-              </Form.Item>
-            </Form>
-            {noEncontrado && (
-              <Alert
-                type="warning"
-                showIcon
-                title={`No existe el ticket N.º ${noEncontrado}.`}
-                style={{ maxWidth: 420, margin: '0 auto' }}
+          <Card type="inner" size="small" title="Buscar el ticket" className="recuadro">
+            <div style={{ textAlign: 'center', marginBottom: 24 }}>
+              <Segmented<Modo>
+                value={modo}
+                onChange={setModo}
+                options={[
+                  { value: 'numero', label: 'Por N.º de ticket' },
+                  { value: 'cedula', label: 'Por cédula' }
+                ]}
               />
-            )}
-          </div>
+            </div>
 
-          {/* Por cédula: los tickets de esa persona, para elegir cuál dar de baja */}
-          <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
-            <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-              <Form.Item label="Cédula del solicitante">
-                <CampoCedula onPersona={alPersona} />
-              </Form.Item>
-            </Form>
+            {/* Por N.º de ticket: se va directo al ticket */}
+            <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
+              <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+                <Form.Item label="N.º de ticket">
+                  <Space.Compact style={{ width: '100%' }}>
+                    <Input
+                      size="large"
+                      value={numero}
+                      onChange={(e) => {
+                        setNumero(e.target.value.replace(/\D/g, ''))
+                        setNoEncontrado('')
+                      }}
+                      onPressEnter={buscar}
+                      placeholder="Ej.: 7"
+                      inputMode="numeric"
+                      maxLength={6}
+                      autoFocus
+                    />
+                    <Button
+                      size="large"
+                      type="primary"
+                      icon={<SearchOutlined />}
+                      loading={buscando}
+                      disabled={!numero}
+                      onClick={buscar}
+                    >
+                      Buscar
+                    </Button>
+                  </Space.Compact>
+                </Form.Item>
+              </Form>
+              {noEncontrado && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  title={`No existe el ticket N.º ${noEncontrado}.`}
+                  style={{ maxWidth: 420, margin: '0 auto' }}
+                />
+              )}
+            </div>
 
-            {persona && (
+            {/* Por cédula: los tickets de esa persona, para elegir cuál dar de baja */}
+            <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
+              <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+                <Form.Item label="Cédula del solicitante" style={{ marginBottom: 0 }}>
+                  <CampoCedula onPersona={alPersona} />
+                </Form.Item>
+              </Form>
+            </div>
+          </Card>
+
+          {modo === 'cedula' && persona && (
+            <Card
+              type="inner"
+              size="small"
+              title={`Resultados: ${persona.grado} ${persona.nombres} (${tickets.length})`}
+              className="recuadro"
+            >
               <Table
                 rowKey="id"
                 size="middle"
@@ -378,10 +425,11 @@ function Bajas(): React.JSX.Element {
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
                 tableLayout="fixed"
                 scroll={{ x: 700 }}
+                style={{ maxWidth: 900, margin: '0 auto' }}
                 locale={{ emptyText: 'Esta persona no tiene tickets.' }}
               />
-            )}
-          </div>
+            </Card>
+          )}
         </Card>
 
         <Card title="Tickets dados de baja" style={{ marginTop: 24 }}>
@@ -394,6 +442,7 @@ function Bajas(): React.JSX.Element {
             pagination={{ pageSize: 15, hideOnSinglePage: true }}
             tableLayout="fixed"
             scroll={{ x: 900 }}
+            style={{ maxWidth: 1100, margin: '0 auto' }}
             locale={{ emptyText: 'Todavía no hay tickets dados de baja.' }}
           />
         </Card>

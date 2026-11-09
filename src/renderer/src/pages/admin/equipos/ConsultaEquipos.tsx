@@ -10,9 +10,11 @@ import {
   Table,
   Tabs,
   Tag,
-  Timeline
+  Timeline,
+  Tooltip
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { DesktopOutlined, FileTextOutlined } from '@ant-design/icons'
 import type {
   Equipo,
   EventoEquipo,
@@ -93,13 +95,19 @@ function FichaEquipo({
     { title: 'Solicitante', dataIndex: 'solicitante' },
     { title: 'Problema', dataIndex: 'descripcion', ellipsis: true },
     {
-      title: '',
-      key: 'ver',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, t) => (
-        <Button type="link" onClick={() => setAbierto(t)}>
-          Ver
-        </Button>
+        <Tooltip title="Ver la orden de trabajo">
+          <Button
+            type="text"
+            icon={<FileTextOutlined />}
+            aria-label={`Ver la orden ${numeroTicket(t.id)}`}
+            onClick={() => setAbierto(t)}
+          />
+        </Tooltip>
       )
     }
   ]
@@ -237,52 +245,69 @@ function ConsultaEquipos(): React.JSX.Element {
       render: (s: string) => <Tag color={s === 'ACTIVO' ? 'green' : 'red'}>{s}</Tag>
     },
     {
-      title: '',
-      key: 'ver',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, e) => (
-        <Button type="link" onClick={() => setAbierto(e)}>
-          Ver
-        </Button>
+        <Tooltip title="Ver el equipo y sus tickets">
+          <Button
+            type="text"
+            icon={<DesktopOutlined />}
+            aria-label={`Ver el equipo ${e.codigo}`}
+            onClick={() => setAbierto(e)}
+          />
+        </Tooltip>
       )
     }
   ]
 
+  // Mismo estilo que Consulta de tickets (ideas de Dennis, 2026-11-09): recuadros "Filtros de
+  // búsqueda" y "Resultados", columna "Opciones" con iconos
   return (
     <Card title="Consulta de equipos">
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          allowClear
-          enterButton="Buscar"
-          placeholder="ID EQUIPO, serial, MAC, IP, cédula o nombre"
-          style={{ width: 380 }}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onSearch={(v) => buscar(v)}
-          loading={cargando}
-        />
-        <Select
-          allowClear
-          showSearch
-          placeholder="Todos los repartos"
-          style={{ width: 220 }}
-          optionFilterProp="label"
-          value={repartoId ?? undefined}
-          onChange={(v) => setRepartoId(v ?? null)}
-          options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-        />
-      </Space>
-      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+      <Card type="inner" size="small" title="Filtros de búsqueda" className="recuadro">
+        <Space wrap style={{ width: '100%', justifyContent: 'center' }}>
+          <Input.Search
+            allowClear
+            enterButton="Buscar"
+            placeholder="ID EQUIPO, serial, MAC, IP, cédula o nombre"
+            style={{ width: 380 }}
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onSearch={(v) => buscar(v)}
+            loading={cargando}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Todos los repartos"
+            style={{ width: 220 }}
+            optionFilterProp="label"
+            value={repartoId ?? undefined}
+            onChange={(v) => setRepartoId(v ?? null)}
+            options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+          />
+        </Space>
+        {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
+      </Card>
       {equipos && (
-        <Table<Equipo>
-          rowKey="codigo"
+        <Card
+          type="inner"
           size="small"
-          loading={cargando}
-          dataSource={equipos}
-          columns={columnas}
-          pagination={{ pageSize: 20, showSizeChanger: false }}
-          locale={{ emptyText: 'No se encontraron equipos.' }}
-        />
+          title={`Resultados (${equipos.length}${equipos.length === 300 ? ', se muestran los 300 más recientes' : ''})`}
+          className="recuadro"
+        >
+          <Table<Equipo>
+            rowKey="codigo"
+            size="small"
+            loading={cargando}
+            dataSource={equipos}
+            columns={columnas}
+            pagination={{ pageSize: 20, showSizeChanger: false }}
+            locale={{ emptyText: 'No se encontraron equipos.' }}
+          />
+        </Card>
       )}
     </Card>
   )
