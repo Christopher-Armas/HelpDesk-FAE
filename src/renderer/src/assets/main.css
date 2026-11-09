@@ -388,6 +388,19 @@ body .ant-card .ant-card-head-title {
   color: #0b3a6e;
 }
 
+/* Recuadros dentro de una pantalla (solicitante, filtros, resultados; ideas de Dennis, 2026-11-09):
+   cada uno con su fondo azul muy claro, separados entre sí */
+body .ant-card.recuadro {
+  background: #f6f9ff;
+  box-shadow: none;
+}
+body .ant-card.recuadro + .ant-card.recuadro {
+  margin-top: 16px;
+}
+body .ant-card.recuadro > .ant-card-head {
+  background: #eaf2ff;
+}
+
 /* Ventanas que se abren encima (calendario, menús, campana, avisos): de vidrio, como las listas */
 body .ant-picker-dropdown .ant-picker-panel-container,
 body .ant-dropdown .ant-dropdown-menu,
