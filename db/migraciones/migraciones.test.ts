@@ -2477,6 +2477,24 @@ describe('migraciones', () => {
       expect(fila.cambios.categoria_id).toEqual({ antes: red, despues: electronica })
     })
 
+    it('a un ticket abierto se le pone la categoría, pero solo una vigente', async () => {
+      const id = await nuevoTicket()
+      const modems = await categoria('Módems')
+      await debeFallar(
+        'UPDATE tickets SET categoria_id = $2 WHERE id = $1',
+        [id, await categoria('Mantenimiento')],
+        /categorías vigentes/
+      )
+      await db.query('UPDATE tickets SET categoria_id = $2 WHERE id = $1', [id, modems])
+      const fila = await uno<{ estado_id: number; categoria_id: number; nota: string }>(
+        `SELECT t.estado_id, t.categoria_id, h.nota
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+         WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+        [id]
+      )
+      expect(fila).toEqual({ estado_id: 1, categoria_id: modems, nota: 'Categoría corregida' })
+    })
+
     it('corrige la categoría y el trabajo a la vez, pero no deja una categoría desactivada', async () => {
       const id = await solucionado()
       await db.query(

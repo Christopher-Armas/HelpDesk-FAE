@@ -190,6 +190,10 @@ function Modificacion(): React.JSX.Element {
   function vistaOrden(o: TicketConsulta): React.JSX.Element {
     const n = numeroTicket(o)
     const solucionado = o.estadoId === ESTADOS.SOLUCIONADO
+    // Abierto: todavía no se soluciona; se le puede poner la categoría (035)
+    const abierto = (
+      [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]
+    ).includes(o.estadoId)
     const sePuedeReactivar = solucionado || o.estadoId === ESTADOS.ARCHIVADO
     // El equipo ya salió de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
     const equipoAfuera = !!o.equipoRecibidoEn && !!o.equipoDevueltoEn
@@ -255,6 +259,36 @@ function Modificacion(): React.JSX.Element {
                   ? 'Categoría corregida'
                   : 'Trabajo realizado corregido'
             )
+          } catch (err) {
+            aviso.error(limpiarError(err))
+          } finally {
+            setGuardando(false)
+            await cargar(o.id).catch(() => {})
+          }
+        }
+      })
+    }
+
+    function guardarCategoria(): void {
+      modal.confirm({
+        title: `¿Guardar la categoría de la orden N.º ${n}?`,
+        content: (
+          <>
+            <p>
+              <b>Categoría:</b>{' '}
+              {o.categoriaId ? nombreCategoria(o.categoriaId) : 'sin categoría todavía'} →{' '}
+              {nombreCategoria(categoriaId)}
+            </p>
+            <Typography.Text type="secondary">El cambio queda en el historial.</Typography.Text>
+          </>
+        ),
+        okText: 'Sí, guardar',
+        cancelText: 'Revisar',
+        onOk: async () => {
+          setGuardando(true)
+          try {
+            await window.api.ponerCategoria(o.id, categoriaId as number)
+            aviso.success('Categoría guardada')
           } catch (err) {
             aviso.error(limpiarError(err))
           } finally {
@@ -393,12 +427,45 @@ function Modificacion(): React.JSX.Element {
                 </Button>
               </Space>
             </>
+          ) : abierto ? (
+            // Abierto: se pone o cambia la categoría antes de solucionarlo (Rosa, 035)
+            <>
+              <Form layout="vertical" style={{ marginTop: 24 }}>
+                <Form.Item
+                  label="Categoría"
+                  extra="El trabajo realizado se escribe al solucionar el ticket en Atención técnica."
+                >
+                  <Select
+                    value={categoriaId}
+                    onChange={setCategoriaId}
+                    placeholder="¿De qué tipo es el problema?"
+                    options={opcionesCategoria}
+                  />
+                </Form.Item>
+              </Form>
+              <Space>
+                <Button
+                  type="primary"
+                  disabled={!categoriaCambio || !categorias.some((c) => c.id === categoriaId)}
+                  loading={guardando}
+                  onClick={guardarCategoria}
+                >
+                  Guardar categoría
+                </Button>
+                <Button
+                  disabled={!categoriaCambio}
+                  onClick={() => setCategoriaId(o.categoriaId ?? undefined)}
+                >
+                  Cancelar
+                </Button>
+              </Space>
+            </>
           ) : (
             <Alert
               type="info"
               showIcon
               style={{ marginTop: 24 }}
-              title="La categoría y el trabajo realizado se escriben al solucionar el ticket en Atención técnica. Aquí solo se corrigen los de los tickets solucionados."
+              title="La categoría y el trabajo realizado se corrigen en los tickets solucionados, y la categoría también en los abiertos."
             />
           )}
 

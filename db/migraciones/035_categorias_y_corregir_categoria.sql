@@ -4,7 +4,9 @@
 --    se desactiva y no se borra, como en la 012: los tickets que ya la usan la conservan, y en
 --    Modificación se les puede cambiar. "Electrónica" y "Módems" son nuevas.
 -- 2. De un SOLUCIONADO se puede corregir el trabajo realizado y también la categoría (Modificación).
---    La categoría nueva tiene que estar activa. Queda en el historial con la anterior y la nueva.
+--    A un ticket abierto (PENDIENTE, EN PROCESO, EN ESPERA) se le puede poner o cambiar la categoría
+--    antes de solucionarlo. La categoría nueva tiene que estar activa. Queda en el historial con la
+--    anterior y la nueva.
 -- Requiere 001 a 034. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/035_categorias_y_corregir_categoria.sql
 
@@ -184,6 +186,10 @@ BEGIN
         RAISE EXCEPTION 'El ticket ya está cerrado (%): no se puede modificar.',
           (SELECT nombre FROM estados WHERE id = OLD.estado_id);
       END IF;
+    ELSIF NEW.categoria_id IS DISTINCT FROM OLD.categoria_id AND NEW.categoria_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM categorias WHERE id = NEW.categoria_id AND activa) THEN
+      -- A un ticket abierto se le pone o cambia la categoría en Modificación (035): solo las vigentes
+      RAISE EXCEPTION 'Elija una de las categorías vigentes.';
     END IF;
     NEW.en_espera_desde := OLD.en_espera_desde;
     NEW.archivado_en := OLD.archivado_en;

@@ -198,6 +198,8 @@ const api = {
     ipcRenderer.invoke('modificacion:orden', id),
   corregirTrabajo: (id: number, trabajo: string, categoriaId: number): Promise<void> =>
     ipcRenderer.invoke('modificacion:corregir', id, trabajo, categoriaId),
+  ponerCategoria: (id: number, categoriaId: number): Promise<void> =>
+    ipcRenderer.invoke('modificacion:categoria', id, categoriaId),
   reactivarTicket: (id: number, datos: DatosReactivar): Promise<void> =>
     ipcRenderer.invoke('modificacion:reactivar', id, datos),
 

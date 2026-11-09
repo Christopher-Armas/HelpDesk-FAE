@@ -16,6 +16,18 @@ export function corregirTrabajo(
   ])
 }
 
+// Pone o cambia la categoría de un ticket abierto (PENDIENTE, EN PROCESO o EN ESPERA), antes de
+// solucionarlo (Rosa, 035). La base exige que sea una de las vigentes y lo deja en el historial.
+export function ponerCategoria(pc: string, id: number, categoriaId: number): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA],
+    'categoria_id = $3',
+    [categoriaId]
+  )
+}
+
 // Reactiva un ARCHIVADO o un SOLUCIONADO: vuelve a EN PROCESO con el mismo número (014).
 // - Motivo: obligatorio en la pantalla; la base lo exige en los solucionados.
 // - Técnico: solo si el ticket no tenía (se archivó sin que nadie lo tomara).

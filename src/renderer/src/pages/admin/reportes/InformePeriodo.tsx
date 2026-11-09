@@ -17,6 +17,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { ESTADOS, type TicketConsulta } from '../../../../../shared/tipos'
 import { rangoTrimestre } from '../../../utils/fechas'
 import { limpiarError } from '../../../utils/formato'
+import PastelesReporte from './PastelesReporte'
 
 // Informe del mes y del trimestre (pedido de Christopher, 2026-11-03): no es una lista de tickets
 // (eso es Reporte personalizado), son las cifras del periodo para el jefe. Cuenta los tickets
@@ -264,6 +265,9 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
             </Col>
           ))}
         </Row>
+
+        {/* Pasteles con los porcentajes (Rosa, 2026-11-09) */}
+        {tickets !== null && <PastelesReporte tickets={lista} />}
 
         {tablas.map((t) => (
           <div key={t.titulo}>
