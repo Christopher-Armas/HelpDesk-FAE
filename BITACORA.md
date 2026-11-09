@@ -707,6 +707,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-09 (PC de la oficina) - Respaldo diario arreglado y cifrado
+
+- **Problema:** el respaldo diario fallaba desde el 5 de noviembre ("Falta la seccion admin... en config.json"): buscaba la clave de PostgreSQL en texto plano en `config.json`, que solo la tiene cifrada para la app. Y los respaldos de antes salían **sin cifrar**, porque nunca se había guardado la frase de respaldo.
+- **Arreglo:** `respaldo.ps1` usa la clave de `config.json` si está y, si no, el archivo de claves de PostgreSQL del usuario de Windows (`%APPDATA%\postgresql\pgpass.conf`, solo ese usuario lo lee). Nuevo `guardar_clave_postgres.ps1`: pide la clave (no se ve), prueba la conexión y la guarda ahí. Christopher corrió ese script y `guardar_clave_respaldo.ps1` (frase de cifrado, anotada en papel).
+- **Probado:** respaldo a mano `HelpDesk_2026-11-09_0902.backup.cifrado` OK. La tarea "HelpDesk - Respaldo diario" corre a las 13:30 y, si la PC estaba apagada, al encenderla.
+- Los respaldos viejos sin cifrar de `D:\Respaldos_HelpDesk` se borran solos a los 30 días (los "antes de migración" también).
+- Falta: la copia fuera del servidor (`"respaldo": { "copiaEn": "..." }` en `config.json`, por ejemplo un disco externo o una carpeta compartida de otra PC).
+
 ### 2026-11-09 (PC de la oficina) - Respaldo cifrado para sincronizar las bases
 
 - **Pedido de Christopher:** las bases de casa y de la laptop de Rosa daban problemas de integridad con la de la oficina. Se sube un respaldo de la oficina para que todas queden iguales.

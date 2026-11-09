@@ -47,10 +47,16 @@ function Borrar-Viejos([string]$Donde) {
 
 $plano = $null
 try {
-  # Seccion "admin" (postgres): la de "db" es de la app, con usuario limitado y clave cifrada
+  # Con que usuario se conecta: la seccion "admin" de config.json o, si no hay, la de "db".
+  # La clave: "password" de esa seccion o, si no esta (lo normal: config.json solo la tiene cifrada
+  # para la app), el archivo de claves de PostgreSQL del usuario de Windows que corre la tarea
+  # (%APPDATA%\postgresql\pgpass.conf, solo ese usuario lo puede leer; 2026-11-09).
   $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
   $db = if ($todo.admin) { $todo.admin } else { $todo.db }
-  if (-not $db.password) { throw 'Falta la seccion admin (usuario postgres con su clave) en config.json.' }
+  $pgpass = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
+  if (-not $db.password -and -not (Test-Path $pgpass)) {
+    throw "Falta la clave de PostgreSQL: no esta en config.json ni en $pgpass."
+  }
   if (-not $CopiaEn -and $todo.respaldo -and $todo.respaldo.copiaEn) { $CopiaEn = $todo.respaldo.copiaEn }
 
   # pg_dump de la version de PostgreSQL mas nueva instalada
@@ -69,7 +75,7 @@ try {
     'HelpDesk_{0}.backup' -f ($hoy.ToString('yyyy-MM-dd_HHmm'))
   }
   $plano = Join-Path $Carpeta $nombre
-  $env:PGPASSWORD = $db.password
+  if ($db.password) { $env:PGPASSWORD = $db.password }
   & $pgDump -w -h $db.host -p $db.port -U $db.user -F c -f $plano $db.database
   if ($LASTEXITCODE -ne 0) { throw "pg_dump termino con el codigo $LASTEXITCODE." }
 
