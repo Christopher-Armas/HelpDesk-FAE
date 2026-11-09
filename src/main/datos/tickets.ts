@@ -28,11 +28,9 @@ export async function guardarTicket(
   equipo: DatosEquipo | null,
   codigo: string | null
 ): Promise<TicketRegistrado> {
-  // registrar_ticket devuelve el id interno (numero); el N.º del año sale del ticket guardado
-  const { rows } = await pool.query<{ id: number; creado: Date; anio: number; numero: number }>(
-    `SELECT r.numero AS id, r.creado, t.anio, t.numero
-     FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) r
-     JOIN tickets t ON t.id = r.numero`,
+  // registrar_ticket devuelve el id interno (numero)
+  const { rows } = await pool.query<{ numero: number; creado: Date }>(
+    'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
     [
       numero,
       cedula,
@@ -46,8 +44,16 @@ export async function guardarTicket(
       equipo?.entregadoCedula ?? null
     ]
   )
-  const f = rows[0]
-  return { id: f.id, numero: f.numero, anio: f.anio, creadoEn: f.creado.toISOString() }
+  const { numero: id, creado } = rows[0]
+  // El N.º del año se lee aparte, ya guardado el ticket: en la misma consulta que lo registra la
+  // base todavía no ve la fila nueva (por eso el 2026-11-09 el 009 se guardó pero la app avisó un
+  // error, y al reintentar dijo que el número ya se usó)
+  const ticket = await pool.query<{ anio: number; numero: number }>(
+    'SELECT anio, numero FROM tickets WHERE id = $1',
+    [id]
+  )
+  const { anio, numero: numeroDelAnio } = ticket.rows[0]
+  return { id, numero: numeroDelAnio, anio, creadoEn: creado.toISOString() }
 }
 
 // Si hoy se reciben equipos (migración 031): no en los últimos días del año, porque su plazo de 7

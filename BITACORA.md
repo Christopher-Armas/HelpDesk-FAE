@@ -707,6 +707,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-09 (PC de la oficina) - Error al registrar ticket corregido; impresora de Resultados
+- **Error encontrado:** al registrar el ticket salió "El número de ticket 9 no está reservado o ya se usó". El 009/2026 sí se guardó.
+  - Causa: `guardarTicket` leía el año y el número del año en la misma consulta que registra el ticket, y en esa consulta la base todavía no ve la fila nueva. La app avisaba error y, al reintentar, el número ya estaba usado.
+  - Arreglo (`src/main/datos/tickets.ts`): primero se registra y luego el año y el número se leen en una consulta aparte.
+  - **Pendiente:** probar en Altas que el siguiente salga 010/2026 sin error.
+- Impresora de Resultados en Consulta: más ancha (64) y en azul simple, sin degradado oscuro, centrada sobre la columna Opciones.
+
 ### 2026-11-09 (PC de la oficina) - Numeración de tickets por año (migración 034)
 
 - **Pedido del ingeniero** (con el cierre de año, 031): cada año la numeración empieza en 001. El ticket se nombra **"001/2027"** en todas las pantallas, avisos, PDF y Excel, igual que la hoja impresa ("TICKET N.º 001 / 2027").
