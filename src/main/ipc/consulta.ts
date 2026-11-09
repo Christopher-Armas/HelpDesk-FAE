@@ -16,11 +16,16 @@ export function registrarIpcConsulta(): void {
     if (!validarCedula(texto)) throw new Error('La cédula no es válida.')
     return ticketsDePersona(texto)
   })
-  manejar('consulta:numero', (_e, numero: unknown): Promise<TicketConsulta | null> => {
-    const n = Number(numero)
-    if (!Number.isInteger(n) || n <= 0) throw new Error('Escriba un N.º de ticket válido.')
-    return ticketPorNumero(n)
-  })
+  manejar(
+    'consulta:numero',
+    (_e, numero: unknown, anio: unknown): Promise<TicketConsulta | null> => {
+      const n = Number(numero)
+      const a = Number(anio)
+      if (!Number.isInteger(n) || n <= 0) throw new Error('Escriba un N.º de ticket válido.')
+      if (!Number.isInteger(a) || a < 2000 || a > 2999) throw new Error('Elija el año del ticket.')
+      return ticketPorNumero(n, a)
+    }
+  )
   // Equipos ya devueltos (archivados con el equipo entregado), para "Equipos por devolver"
   manejar('consulta:devueltos', (): Promise<TicketConsulta[]> => equiposDevueltos())
   // Etapas de un archivado sin solución (029)

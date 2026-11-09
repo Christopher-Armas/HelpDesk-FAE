@@ -123,7 +123,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
       title: 'N.º',
       dataIndex: 'id',
       width: 80,
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha de registro',

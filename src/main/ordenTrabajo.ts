@@ -24,7 +24,6 @@ const dato = (etiqueta: string, valor: string): string =>
   `<div class="dato"><span class="etiqueta">${etiqueta}:</span><span class="raya">${valor}</span></div>`
 
 function hoja({ ticket: t, eventos }: Orden): string {
-  const creado = new Date(t.creadoEn)
   // Inicio: cuando el técnico lo tomó por primera vez; fin: cuando se cerró
   const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
   const fin = eventos.find(
@@ -52,7 +51,7 @@ function hoja({ ticket: t, eventos }: Orden): string {
       <p>FUERZA AÉREA ECUATORIANA</p>
       <p>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</p>
       <p class="chico">DEPARTAMENTO DE TIC - DIRECCIÓN DIRACE</p>
-      <p>TICKET N.º <span class="numero">${String(t.id).padStart(3, '0')} / ${creado.getFullYear()}</span></p>
+      <p>TICKET N.º <span class="numero">${String(t.numero).padStart(3, '0')} / ${t.anio}</span></p>
     </div>
 
     <div class="caja personas">

@@ -1,14 +1,14 @@
 import { pool } from '../db'
-import type { Categoria, DatosEquipo, TicketRegistrado } from '../../shared/tipos'
+import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
 
-// Aparta el número del ticket al presionar "Generar ticket" (migración 003).
-// Nunca se repite, aunque varias PCs generen a la vez.
-export async function reservarNumero(pc: string): Promise<number> {
-  const { rows } = await pool.query<{ numero: number }>(
-    'SELECT reservar_numero_ticket($1) AS numero',
+// Aparta el número del ticket al presionar "Generar ticket" (migración 003), con su N.º del año
+// (034). Nunca se repite, aunque varias PCs generen a la vez.
+export async function reservarNumero(pc: string): Promise<NumeroReservado> {
+  const { rows } = await pool.query<NumeroReservado>(
+    'SELECT id, anio, numero FROM reservar_ticket_del_anio($1)',
     [pc]
   )
-  return rows[0].numero
+  return rows[0]
 }
 
 // Registra el ticket con el número reservado. La base pone el estado PENDIENTE y la fecha y hora,
@@ -28,8 +28,11 @@ export async function guardarTicket(
   equipo: DatosEquipo | null,
   codigo: string | null
 ): Promise<TicketRegistrado> {
-  const { rows } = await pool.query<{ numero: number; creado: Date }>(
-    'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
+  // registrar_ticket devuelve el id interno (numero); el N.º del año sale del ticket guardado
+  const { rows } = await pool.query<{ id: number; creado: Date; anio: number; numero: number }>(
+    `SELECT r.numero AS id, r.creado, t.anio, t.numero
+     FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) r
+     JOIN tickets t ON t.id = r.numero`,
     [
       numero,
       cedula,
@@ -43,7 +46,8 @@ export async function guardarTicket(
       equipo?.entregadoCedula ?? null
     ]
   )
-  return { id: rows[0].numero, creadoEn: rows[0].creado.toISOString() }
+  const f = rows[0]
+  return { id: f.id, numero: f.numero, anio: f.anio, creadoEn: f.creado.toISOString() }
 }
 
 // Si hoy se reciben equipos (migración 031): no en los últimos días del año, porque su plazo de 7

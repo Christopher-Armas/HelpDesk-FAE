@@ -1,5 +1,5 @@
 import { hostname } from 'os'
-import { ticketPorNumero } from '../datos/consulta'
+import { ticketPorId } from '../datos/consulta'
 import { corregirTrabajo, reactivar } from '../datos/modificacion'
 import type { DatosReactivar, TicketConsulta } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
@@ -22,7 +22,7 @@ const opcional = (valor: unknown): string | null => String(valor ?? '').trim() |
 
 export function registrarIpcModificacion(): void {
   manejar('modificacion:orden', (_e, id: unknown): Promise<TicketConsulta | null> =>
-    ticketPorNumero(entero(id, 'el número'))
+    ticketPorId(entero(id, 'el número'))
   )
 
   manejar('modificacion:corregir', (_e, id: unknown, trabajo: unknown) =>

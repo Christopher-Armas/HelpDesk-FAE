@@ -7,7 +7,7 @@ const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() 
 
 // Todo lo que tiene la orden de trabajo de un ticket. Se completa con el WHERE de cada búsqueda.
 // Lo usan Consulta, Modificación, Bajas y Reportes.
-const SELECCION = `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
+const SELECCION = `SELECT t.id, t.anio, t.numero, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
          g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
          t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
          t.en_espera_desde, t.equipo_recibido_en, t.archivado_en,
@@ -31,6 +31,8 @@ const SELECCION = `SELECT t.id, t.creado_en, t.estado_id, e.nombre AS estado, t.
 function aTicket(f: QueryResultRow): TicketConsulta {
   return {
     id: f.id,
+    numero: f.numero,
+    anio: f.anio,
     creadoEn: f.creado_en.toISOString(),
     estadoId: f.estado_id,
     estado: f.estado,
@@ -75,10 +77,23 @@ export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]
   return rows.map(aTicket)
 }
 
-// Un ticket por su N.º, de cualquier estado. null si no existe. Solo lee.
-// Lo usan Bajas y Modificación (para volver a traer la orden después de corregirla).
-export async function ticketPorNumero(numero: number): Promise<TicketConsulta | null> {
-  const { rows } = await pool.query(`${SELECCION} WHERE t.id = $1`, [numero])
+// Un ticket por su id interno, de cualquier estado. null si no existe. Solo lee.
+// Lo usan Modificación y Bajas (para volver a traer la orden después de cambiarla).
+export async function ticketPorId(id: number): Promise<TicketConsulta | null> {
+  const { rows } = await pool.query(`${SELECCION} WHERE t.id = $1`, [id])
+  return rows.length > 0 ? aTicket(rows[0]) : null
+}
+
+// Un ticket por su N.º y su año (034), como lo escribe la persona: "7" de 2027 es el 007/2027.
+// null si no existe. Lo usa Bajas. Solo lee.
+export async function ticketPorNumero(
+  numero: number,
+  anio: number
+): Promise<TicketConsulta | null> {
+  const { rows } = await pool.query(`${SELECCION} WHERE t.numero = $1 AND t.anio = $2`, [
+    numero,
+    anio
+  ])
   return rows.length > 0 ? aTicket(rows[0]) : null
 }
 

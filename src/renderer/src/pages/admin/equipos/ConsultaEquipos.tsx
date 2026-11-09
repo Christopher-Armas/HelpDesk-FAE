@@ -84,7 +84,12 @@ function FichaEquipo({
   }
 
   const columnasTickets: ColumnsType<TicketConsulta> = [
-    { title: 'N.º', dataIndex: 'id', width: 60, render: (id: number) => <b>{numeroTicket(id)}</b> },
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 60,
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
+    },
     { title: 'Fecha', dataIndex: 'creadoEn', width: 140, render: (f: string) => fechaHora(f) },
     {
       title: 'Estado',
@@ -104,7 +109,7 @@ function FichaEquipo({
           <Button
             type="text"
             icon={<FileTextOutlined />}
-            aria-label={`Ver la orden ${numeroTicket(t.id)}`}
+            aria-label={`Ver la orden ${numeroTicket(t)}`}
             onClick={() => setAbierto(t)}
           />
         </Tooltip>

@@ -118,7 +118,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       title: 'N.º',
       dataIndex: 'id',
       width: 60,
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       // Fecha en que se registró el ticket en Altas (sin la hora)
@@ -223,7 +223,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
           type="warning"
           showIcon
           style={{ maxWidth: 760, margin: '0 auto', marginBottom: 16 }}
-          title={`El ticket N.º ${numeroTicket(ticketCerradoAfuera.id)} ya no está en la bandeja`}
+          title={`El ticket N.º ${numeroTicket(ticketCerradoAfuera)} ya no está en la bandeja`}
           description="Otra PC lo cerró (solucionado o anulado) mientras lo atendías. Puedes copiar lo que escribiste abajo; revisa el estado real en la lista antes de nada."
         />
         <PanelTicket

@@ -2,7 +2,7 @@ import { hostname } from 'os'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, recibeEquipos, reservarNumero } from '../datos/tickets'
-import type { Categoria, DatosEquipo, TicketRegistrado } from '../../shared/tipos'
+import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
@@ -12,7 +12,7 @@ export function registrarIpcTickets(): void {
   manejar('tickets:recibeEquipos', () => recibeEquipos())
 
   // "Generar ticket": aparta el número para mostrarlo desde el principio
-  manejar('tickets:reservar', (): Promise<number> => reservarNumero(hostname()))
+  manejar('tickets:reservar', (): Promise<NumeroReservado> => reservarNumero(hostname()))
 
   // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
   manejar(

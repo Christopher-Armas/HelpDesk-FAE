@@ -7,6 +7,7 @@ import {
   Input,
   Modal,
   Segmented,
+  Select,
   Space,
   Table,
   Tag,
@@ -15,6 +16,7 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DeleteOutlined, FileTextOutlined, SearchOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS } from '../../../../shared/tipos'
@@ -26,7 +28,7 @@ import LineaEquipo from '../../components/LineaEquipo'
 // Bajas: aquí van los tickets eliminados (pedido de Rosa, 2026-10-27).
 // Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
 // Solo se da de baja un ticket PENDIENTE o EN PROCESO (la base no deja desde otro estado).
-// El ticket se busca igual que en Modificación: por N.º o por cédula.
+// El ticket se busca por N.º y año (034: la numeración empieza cada año) o por cédula.
 // Abajo, la lista de todos los tickets dados de baja.
 // Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Buscar el ticket" y
 // "Resultados", columna "Opciones" con iconos (la papelera para dar de baja, el documento para ver).
@@ -41,7 +43,7 @@ function IconoFila({
   darDeBaja: boolean
   alAbrir: () => void
 }): React.JSX.Element {
-  const n = numeroTicket(ticket.id)
+  const n = numeroTicket(ticket)
   return darDeBaja ? (
     <Tooltip title="Dar de baja">
       <Button
@@ -82,8 +84,9 @@ function Bajas(): React.JSX.Element {
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  // Por N.º de ticket
+  // Por N.º de ticket y su año (empieza en el año actual)
   const [numero, setNumero] = useState('')
+  const [anio, setAnio] = useState(() => dayjs().year())
   const [buscando, setBuscando] = useState(false)
   // Número buscado que no existe ('' = sin aviso)
   const [noEncontrado, setNoEncontrado] = useState('')
@@ -101,10 +104,10 @@ function Bajas(): React.JSX.Element {
     if (!numero) return
     setBuscando(true)
     try {
-      // "7" o "007" abren el ticket 007
-      const ticket = await window.api.ticketPorNumero(Number(numero))
+      // "7" o "007" abren el ticket 007 del año elegido
+      const ticket = await window.api.ticketPorNumero(Number(numero), anio)
       abrir(ticket)
-      setNoEncontrado(ticket ? '' : numeroTicket(Number(numero)))
+      setNoEncontrado(ticket ? '' : numeroTicket({ numero: Number(numero), anio }))
       setError('')
     } catch (err) {
       setError(`No se pudo buscar: ${limpiarError(err)}`)
@@ -179,7 +182,7 @@ function Bajas(): React.JSX.Element {
     const texto = motivo.trim()
     if (!texto) return
     modal.confirm({
-      title: `¿Dar de baja el ticket N.º ${numeroTicket(ticket.id)}?`,
+      title: `¿Dar de baja el ticket N.º ${numeroTicket(ticket)}?`,
       content: `Quedará como ANULADO con el motivo "${texto}". No se puede deshacer.`,
       okText: 'Sí, dar de baja',
       okButtonProps: { danger: true },
@@ -192,9 +195,9 @@ function Bajas(): React.JSX.Element {
     setEnviando(true)
     try {
       await window.api.anularTicket(ticket.id, texto)
-      aviso.success(`El ticket N.º ${numeroTicket(ticket.id)} se dio de baja.`)
+      aviso.success(`El ticket N.º ${numeroTicket(ticket)} se dio de baja.`)
       // Se vuelve a leer para mostrarlo ya como ANULADO
-      abrir(await window.api.ticketPorNumero(ticket.id))
+      abrir(await window.api.obtenerOrden(ticket.id))
     } catch (err) {
       aviso.error(limpiarError(err))
     } finally {
@@ -208,7 +211,7 @@ function Bajas(): React.JSX.Element {
       dataIndex: 'id',
       width: 70,
       align: 'center',
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha',
@@ -248,7 +251,7 @@ function Bajas(): React.JSX.Element {
       dataIndex: 'id',
       width: 70,
       align: 'center',
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha',
@@ -361,7 +364,7 @@ function Bajas(): React.JSX.Element {
             {/* Por N.º de ticket: se va directo al ticket */}
             <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
               <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-                <Form.Item label="N.º de ticket">
+                <Form.Item label="N.º de ticket y año">
                   <Space.Compact style={{ width: '100%' }}>
                     <Input
                       size="large"
@@ -375,6 +378,24 @@ function Bajas(): React.JSX.Element {
                       inputMode="numeric"
                       maxLength={6}
                       autoFocus
+                    />
+                    <Select
+                      size="large"
+                      value={anio}
+                      onChange={(a) => {
+                        setAnio(a)
+                        setNoEncontrado('')
+                      }}
+                      // Desde 2026, el primer año del sistema, hasta el actual
+                      options={Array.from(
+                        { length: Math.max(1, dayjs().year() - 2025) },
+                        (_, i) => {
+                          const a = dayjs().year() - i
+                          return { value: a, label: a }
+                        }
+                      )}
+                      style={{ width: 100 }}
+                      aria-label="Año del ticket"
                     />
                     <Button
                       size="large"

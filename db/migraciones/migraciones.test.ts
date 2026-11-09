@@ -131,7 +131,8 @@ describe('migraciones', () => {
       '030_quitar_correo_y_hojas_firmadas',
       '031_cierre_de_anio',
       '032_control_de_claves',
-      '033_equipos'
+      '033_equipos',
+      '034_numeracion_por_anio'
     ])
   })
 
@@ -2392,6 +2393,47 @@ describe('migraciones', () => {
         `SELECT nota FROM equipos_historial WHERE codigo = 'EQ-2' ORDER BY id DESC LIMIT 1`
       )
       expect(nota).toMatch(/^Responsable asignado: /)
+    })
+  })
+
+  describe('034: numeración por año', () => {
+    it('el número del año se aparta al generar y el ticket lo conserva', async () => {
+      const a = await uno<{ id: number; anio: number; numero: number }>(
+        `SELECT * FROM reservar_ticket_del_anio('PC-1')`
+      )
+      const b = await uno<{ id: number; anio: number; numero: number }>(
+        `SELECT * FROM reservar_ticket_del_anio('PC-2')`
+      )
+      const { hoy } = await uno<{ hoy: number }>(
+        'SELECT extract(year FROM hoy_ecuador())::int AS hoy'
+      )
+      expect(a.anio).toBe(hoy)
+      expect(b.numero).toBe(a.numero + 1)
+      await db.query(`SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-2')`, [
+        b.id,
+        cedulaConTelefono
+      ])
+      const t = await uno<{ anio: number; numero: number }>(
+        'SELECT anio, numero FROM tickets WHERE id = $1',
+        [b.id]
+      )
+      expect(t).toEqual({ anio: b.anio, numero: b.numero })
+    })
+
+    it('cada año empieza en 1 y el número no se puede cambiar', async () => {
+      const uno1 = await uno<{ n: number }>('SELECT siguiente_numero_anual(2099::smallint) AS n')
+      const uno2 = await uno<{ n: number }>('SELECT siguiente_numero_anual(2099::smallint) AS n')
+      expect([uno1.n, uno2.n]).toEqual([1, 2])
+      const { id } = await uno<{ id: number }>(
+        `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro)
+         VALUES ($1, '0991234567', 'Prueba', 'PC-1') RETURNING id`,
+        [cedulaConTelefono]
+      )
+      await debeFallar(
+        'UPDATE tickets SET numero = numero + 1000 WHERE id = $1',
+        [id],
+        /no se puede cambiar/
+      )
     })
   })
 })

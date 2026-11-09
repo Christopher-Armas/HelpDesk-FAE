@@ -129,7 +129,7 @@ function Modificacion(): React.JSX.Element {
       dataIndex: 'id',
       width: 70,
       align: 'center',
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha',
@@ -162,7 +162,7 @@ function Modificacion(): React.JSX.Element {
           <Button
             type="text"
             icon={<EditOutlined />}
-            aria-label={`Modificar la orden ${numeroTicket(t.id)}`}
+            aria-label={`Modificar la orden ${numeroTicket(t)}`}
             onClick={() => abrirOrden(t.id)}
           />
         </Tooltip>
@@ -172,7 +172,7 @@ function Modificacion(): React.JSX.Element {
 
   // La orden de trabajo abierta, con lo que se puede corregir y reactivar
   function vistaOrden(o: TicketConsulta): React.JSX.Element {
-    const n = numeroTicket(o.id)
+    const n = numeroTicket(o)
     const solucionado = o.estadoId === ESTADOS.SOLUCIONADO
     const sePuedeReactivar = solucionado || o.estadoId === ESTADOS.ARCHIVADO
     // El equipo ya salió de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
@@ -254,7 +254,7 @@ function Modificacion(): React.JSX.Element {
     return (
       <>
         <Card
-          title={`Orden de trabajo N.º ${n} - Año ${dayjs(o.creadoEn).year()}`}
+          title={`Orden de trabajo N.º ${n}`}
           extra={
             <Button icon={<ArrowLeftOutlined />} onClick={volver}>
               Buscar otra orden

@@ -170,7 +170,7 @@ function PanelTicket({
     })
   }
 
-  const n = numeroTicket(ticket.id)
+  const n = numeroTicket(ticket)
   const pendiente = ticket.estadoId === ESTADOS.PENDIENTE
   // Plazo del equipo en TICs (migración 005): corre desde que se recibió, en proceso o en espera
   // El equipo se recibe solo en Altas (migraciones 010 y 011): aquí no hay "Recibir equipo"
@@ -316,7 +316,7 @@ function PanelTicket({
     <>
       {contextoModal}
       <Card
-        title={`Orden de trabajo N.º ${n} - Año ${dayjs(ticket.creadoEn).year()}`}
+        title={`Orden de trabajo N.º ${n}`}
         extra={
           <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
             Volver a la lista

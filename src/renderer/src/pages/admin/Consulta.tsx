@@ -98,8 +98,8 @@ function Consulta(): React.JSX.Element {
     const fecha = dayjs(t.creadoEn)
     if (desde && fecha.isBefore(desde.startOf('day'))) return false
     if (hasta && fecha.isAfter(hasta.endOf('day'))) return false
-    // N.º del ticket: "7" o "007" encuentran el 7
-    if (numero && t.id !== Number(numero)) return false
+    // N.º del ticket en su año (034): "7" o "007" encuentran el 007 de cualquier año
+    if (numero && t.numero !== Number(numero)) return false
     return estadoId === undefined || t.estadoId === estadoId
   })
   const hayFiltros = Boolean(fechas) || estadoId !== undefined || numero !== ''
@@ -163,7 +163,7 @@ function Consulta(): React.JSX.Element {
       dataIndex: 'id',
       width: 70,
       align: 'center',
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha',
@@ -195,7 +195,7 @@ function Consulta(): React.JSX.Element {
             <Button
               type="text"
               icon={<FileTextOutlined />}
-              aria-label={`Ver la orden ${numeroTicket(t.id)}`}
+              aria-label={`Ver la orden ${numeroTicket(t)}`}
               onClick={() => setSeleccionado(t.id)}
             />
           </Tooltip>
@@ -203,7 +203,7 @@ function Consulta(): React.JSX.Element {
             <Button
               type="text"
               icon={<PrinterOutlined />}
-              aria-label={`Imprimir la orden ${numeroTicket(t.id)}`}
+              aria-label={`Imprimir la orden ${numeroTicket(t)}`}
               disabled={imprimiendo}
               onClick={() => imprimir([t.id])}
             />
@@ -352,7 +352,7 @@ function Consulta(): React.JSX.Element {
           >
             {tickets.map((t) => (
               <Checkbox key={t.id} value={t.id}>
-                <b>N.º {numeroTicket(t.id)}</b> · {fechaHora(t.creadoEn)} ·{' '}
+                <b>N.º {numeroTicket(t)}</b> · {fechaHora(t.creadoEn)} ·{' '}
                 <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
                 <Typography.Text type="secondary" ellipsis style={{ maxWidth: 220 }}>
                   {t.descripcion}

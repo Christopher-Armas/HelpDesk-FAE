@@ -47,7 +47,12 @@ function EquiposDevueltos({ alContar }: Props): React.JSX.Element {
   }
 
   const columnas: ColumnsType<TicketConsulta> = [
-    { title: 'N.º', dataIndex: 'id', width: 60, render: (id: number) => <b>{numeroTicket(id)}</b> },
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 60,
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
+    },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',

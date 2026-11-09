@@ -93,7 +93,7 @@ function OrdenConsulta({
       </div>
       <Card
         className="hoja-trabajo-consulta"
-        title={`Orden de trabajo N.º ${numeroTicket(ticket.id)} - Año ${dayjs(ticket.creadoEn).year()}`}
+        title={`Orden de trabajo N.º ${numeroTicket(ticket)}`}
       >
         {logos?.marcaAgua && (
           <div className="fondo-hoja-trabajo" aria-hidden="true">
@@ -109,7 +109,7 @@ function OrdenConsulta({
           <div>FUERZA AÉREA ECUATORIANA</div>
           <div>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</div>
           <div>DEPARTAMENTO TIC - SOPORTE DIRACE</div>
-          <div>HOJA DE TRABAJO - TICKET N.º {numeroTicket(ticket.id)}</div>
+          <div>HOJA DE TRABAJO - TICKET N.º {numeroTicket(ticket)}</div>
         </div>
 
         <Descriptions

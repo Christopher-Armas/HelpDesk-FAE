@@ -178,7 +178,16 @@ export interface DatosEquipo {
 // Lo que devuelve la base al guardar un ticket
 export interface TicketRegistrado {
   id: number
+  numero: number
+  anio: number
   creadoEn: string
+}
+
+// Número apartado al presionar "Generar ticket" (003 y 034): id interno y el N.º del año
+export interface NumeroReservado {
+  id: number
+  numero: number
+  anio: number
 }
 
 // Estados del ticket (tabla estados, migración 001)
@@ -224,7 +233,11 @@ export interface Tecnico {
 
 // Ticket como lo ve el técnico en Atención técnica
 export interface TicketAtencion {
+  // id interno (no se reinicia); el que se muestra es numero/anio
   id: number
+  // N.º del ticket dentro de su año (migración 034): se muestra "001/2027"
+  numero: number
+  anio: number
   creadoEn: string
   estadoId: number
   estado: string
@@ -267,6 +280,8 @@ export interface EventoHistorial {
 // Se quita solo al marcar "Equipo devuelto".
 export interface AvisoCampana {
   ticketId: number
+  numero: number
+  anio: number
   solicitante: string
   descripcion: string
   // Cuándo se archivó (se cumplió el plazo)

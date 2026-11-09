@@ -707,6 +707,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-09 (PC de la oficina) - Numeración de tickets por año (migración 034)
+
+- **Pedido del ingeniero** (con el cierre de año, 031): cada año la numeración empieza en 001. El ticket se nombra **"001/2027"** en todas las pantallas, avisos, PDF y Excel, igual que la hoja impresa ("TICKET N.º 001 / 2027").
+- **En la base** (`034_numeracion_por_anio.sql`): `tickets.anio` y `tickets.numero` (únicos juntos), tabla `numeracion_anual` (el último número de cada año; se bloquea la fila al apartar, así dos PCs nunca reciben el mismo). `reservar_ticket_del_anio()` aparta el número al presionar "Generar ticket" y lo devuelve con su año. Un disparador le pone al ticket el año y el número de su reserva; otro impide cambiarlos. El **id interno no se reinicia**: sigue uniendo historial, reservas y lo demás. Un ticket generado el 31 de diciembre y registrado pasada la medianoche se queda en el año en que se generó.
+- **Los tickets de antes conservan su número** (numero = id, año 2026): las hojas ya impresas siguen valiendo. Se rellenaron sin los disparadores, para no anotar una "corrección" en su historial.
+- **En la app:** `numeroDelTicket()` en `shared/nombres.ts` es el único lugar que arma "001/2027" (pantallas, PDF de la orden, Excel y nombre del archivo). Bajas busca por N.º y año (el año actual viene elegido). Consulta filtra por el N.º del año. Los títulos ya no repiten "- Año 2026".
+- Aplicada en la oficina con `usuario_app.sql` (respaldo antes: `HelpDesk_2026-11-09_antes_de_migracion_034.backup`). Tickets 001 a 007 iguales; el próximo de 2026 es el 009 (el 008 se generó y se canceló).
+- Pruebas: `npm run test:db` 106 de 106 (2 nuevas de la 034), `npm test` 67 de 67.
+- **En casa y en la laptop de Rosa:** aplicar la 034 y después `usuario_app.sql` (o restaurar un respaldo nuevo de la oficina).
+
 ### 2026-11-09 (PC de la oficina) - Ideas de un desarrollador amigo: pantallas en recuadros e iconos; equipos en Altas
 
 - **Ideas tomadas** de un amigo de Christopher que hizo un HelpDesk grande en otra empresa. **No se tomaron:** superusuario con panel de quejas (es para un HelpDesk de toda la empresa, no del módulo de TICs) ni la app de celular (necesita servidor con API, redes y ciberseguridad).
