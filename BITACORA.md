@@ -7,7 +7,10 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
-- **2026-11-05 (PC de Rosa):** la hoja de trabajo nueva (formato de `OrdenTrabajo.docx`) está en la rama `rosa-orden-trabajo` de GitHub, **esperando la revisión de Christopher** antes de unirla a `main`.
+- **Al cierre del 2026-11-09 (PC de Rosa):** rama local `rosa-categorias-reportes` (4 commits sobre `main` `de95c53`), **todavía sin subir a GitHub** (Rosa pidió no subirla aún). Lleva la migración 035 (categorías Red, Soporte y Mantenimiento, Electrónica y Módems; categoría en Modificación para abiertos y solucionados), las firmas del técnico y del supervisor en los reportes PDF, el arreglo del Excel que no se guardaba si el anterior seguía abierto y los pasteles de porcentajes en los reportes. Detalle en el Historial.
+  - **Pendiente de Rosa:** decidir qué pasteles se quedan (por categoría, por estado, por técnico) y si van también en el PDF. Después, subir la rama para que Christopher la revise.
+  - **Laptop de Rosa:** la app usa la base `HelpDesk_prueba_respaldo` (migraciones 001 a 035). `HelpDesk` quedó con la 031 dañada y no se usa; no se borra nada sin que Rosa lo pida.
+- La hoja de trabajo de Rosa (`rosa-orden-trabajo`) ya está unida a `main` (2026-11-05).
 
 - **Al cierre del 2026-11-03 (PC de casa):** menú con sección nueva **Reportes** (Reporte personalizado, Informe del mes e Informe del trimestre con Descargar PDF). WhatsApp quitado. Código del instalado comprimido y con fuses (`electron-builder.yml`). Todo subido a GitHub.
   - **Pendiente, aprobado por Christopher y sin hacer:** pasar "Incidencias del mes" a la pestaña "En espera" de Atención técnica (con "se archiva el" y "Qué falta"); pasar "Equipos por devolver" a Atención técnica con "Ya devueltos" como pestaña; renombrar "Esperando pieza" a "Archivados y no solucionados"; pasar "Tickets anulados" a Reporte personalizado con búsqueda por motivo.
