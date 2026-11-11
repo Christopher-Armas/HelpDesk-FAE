@@ -1,6 +1,6 @@
 import { hostname } from 'os'
 import { ticketPorId } from '../datos/consulta'
-import { corregirTrabajo, reactivar } from '../datos/modificacion'
+import { corregirTrabajo, ponerCategoria, reactivar } from '../datos/modificacion'
 import type { DatosReactivar, TicketConsulta } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
@@ -25,8 +25,17 @@ export function registrarIpcModificacion(): void {
     ticketPorId(entero(id, 'el número'))
   )
 
-  manejar('modificacion:corregir', (_e, id: unknown, trabajo: unknown) =>
-    corregirTrabajo(hostname(), entero(id, 'el ticket'), texto(trabajo, 'el trabajo realizado'))
+  manejar('modificacion:corregir', (_e, id: unknown, trabajo: unknown, categoriaId: unknown) =>
+    corregirTrabajo(
+      hostname(),
+      entero(id, 'el ticket'),
+      texto(trabajo, 'el trabajo realizado'),
+      entero(categoriaId, 'la categoría')
+    )
+  )
+
+  manejar('modificacion:categoria', (_e, id: unknown, categoriaId: unknown) =>
+    ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
 
   manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {

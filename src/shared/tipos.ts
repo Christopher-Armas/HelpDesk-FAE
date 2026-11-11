@@ -345,6 +345,8 @@ export interface AvisoCampana {
 
 // Ticket como se ve en Consulta (solo lectura): todo lo que tiene la orden de trabajo
 export interface TicketConsulta extends TicketAtencion {
+  // El id de la categoría, para corregirla en Modificación (038); null si todavía no tiene
+  categoriaId: number | null
   categoria: string | null
   fallaEncontrada: string | null
   solucion: string | null

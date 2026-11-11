@@ -2,7 +2,7 @@ import { BrowserWindow, dialog } from 'electron'
 import { randomUUID } from 'crypto'
 import { rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { basename, join } from 'path'
 import ExcelJS from 'exceljs'
 import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
@@ -42,6 +42,24 @@ function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
 
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
+// Firmas al final de los reportes en PDF (pedido de Rosa, 2026-11-09; formato de oficio desde el
+// 2026-11-11): el técnico y el supervisor lado a lado y el jefe de departamento centrado debajo, cada
+// uno con el espacio para firmar, una línea corta y debajo el espacio para el nombre y el cargo. Se
+// llenan a mano.
+const FIRMAS_CSS = `
+    .firmas { display: flex; flex-wrap: wrap; justify-content: space-around; row-gap: 24px;
+      margin-top: 56px; page-break-inside: avoid; }
+    .firma { width: 36%; text-align: center; font-size: 10px; }
+    .firma .espacio { height: 48px; border-bottom: 1px solid #000; }
+    .firma .nombre { height: 14px; margin-top: 4px; }
+    .firma .rol { font-weight: bold; }`
+const FIRMAS_HTML = `<div class="firmas">${['TÉCNICO', 'SUPERVISOR', 'JEFE DE DEPARTAMENTO']
+  .map(
+    (rol) =>
+      `<div class="firma"><div class="espacio"></div><div class="nombre"></div><div class="rol">${rol}</div></div>`
+  )
+  .join('')}</div>`
+
 async function preguntarRuta(
   ventana: BrowserWindow | null,
   extension: string,
@@ -52,13 +70,32 @@ async function preguntarRuta(
   const hoy = new Date()
   const opciones = {
     title: 'Guardar reporte',
-    defaultPath: `${nombre ?? `Reporte HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`}.${extension}`,
+    // Con la hora (2026-11-09): con solo la fecha, el segundo reporte del día tenía el mismo nombre
+    // que el primero, que casi siempre sigue abierto en Excel, y no se podía guardar
+    defaultPath: `${nombre ?? `Reporte HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())} ${dos(hoy.getHours())}h${dos(hoy.getMinutes())}`}.${extension}`,
     filters: [{ name: tipo, extensions: [extension] }]
   }
   const { canceled, filePath } = ventana
     ? await dialog.showSaveDialog(ventana, opciones)
     : await dialog.showSaveDialog(opciones)
   return canceled || !filePath ? null : filePath
+}
+
+// Guarda el archivo. Si Windows no deja escribirlo, casi siempre es porque el mismo archivo está
+// abierto en Excel o en el lector de PDF: se explica en palabras simples (antes salía
+// "EBUSY: resource busy or locked").
+async function guardarArchivo(ruta: string, escribir: () => Promise<unknown>): Promise<void> {
+  try {
+    await escribir()
+  } catch (err) {
+    const codigo = (err as NodeJS.ErrnoException).code
+    if (codigo === 'EBUSY' || codigo === 'EPERM' || codigo === 'EACCES') {
+      throw new Error(
+        `el archivo "${basename(ruta)}" está abierto en otro programa (Excel o el lector de PDF). Ciérrelo, o guarde el reporte con otro nombre.`
+      )
+    }
+    throw err
+  }
 }
 
 // Cuántos tickets hay de cada estado, en el orden en que aparecen
@@ -102,7 +139,7 @@ export async function reporteExcel(
   resumen.getColumn(1).width = 18
   resumen.getColumn(2).width = 10
 
-  await libro.xlsx.writeFile(ruta)
+  await guardarArchivo(ruta, () => libro.xlsx.writeFile(ruta))
   return ruta
 }
 
@@ -127,7 +164,7 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
     th, td { border: 1px solid #999; padding: 3px 4px; text-align: left; vertical-align: top; }
     th { background: #d9e2f3; }
     thead { display: table-header-group; }
-    tr { page-break-inside: avoid; }
+    tr { page-break-inside: avoid; }${FIRMAS_CSS}
   </style></head><body>
     <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
       <h1>${TITULO}</h1>
@@ -137,6 +174,7 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
     <div class="resumen"><span>Total: <b>${datos.tickets.length}</b></span>${resumen}</div>
     <table><thead><tr>${columnas.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
     <tbody>${filas || `<tr><td colspan="${columnas.length}">Sin tickets.</td></tr>`}</tbody></table>
+    ${FIRMAS_HTML}
   </body></html>`
 }
 
@@ -199,7 +237,7 @@ export async function informePdf(
     th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
     th { background: #d9e2f3; }
     .num { text-align: right; white-space: nowrap; }
-    tr { page-break-inside: avoid; }
+    tr { page-break-inside: avoid; }${FIRMAS_CSS}
   </style></head><body>
     <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
       <h1>${escapar(datos.titulo)} - HelpDesk TIC DIRACE</h1>
@@ -208,6 +246,7 @@ export async function informePdf(
     </div></header>
     <div class="cifras">${cifras}</div>
     ${tablas}
+    ${FIRMAS_HTML}
   </body></html>`
   await guardarPdf(ruta, html, {
     margins: { top: 0.5, bottom: 0.6, left: 0.5, right: 0.5 },
@@ -241,7 +280,7 @@ async function guardarPdf(
       printBackground: true,
       ...opciones
     })
-    await writeFile(ruta, pdf)
+    await guardarArchivo(ruta, () => writeFile(ruta, pdf))
   } finally {
     oculta.destroy()
     await rm(temporal, { force: true })
