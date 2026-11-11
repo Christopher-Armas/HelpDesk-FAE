@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { Alert, Button, Card, Col, Descriptions, Row } from 'antd'
-import { ArrowLeftOutlined } from '@ant-design/icons'
+import { Alert, AutoComplete, Button, Card, Col, Descriptions, Row, Select, Space } from 'antd'
+import { ArrowLeftOutlined, CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import discoDuro from '../../../assets/informe/disco_duro.png'
 import tarjetaDeRed from '../../../assets/informe/tarjeta_de_red.png'
 import fuenteDePoder from '../../../assets/informe/fuente_de_poder.png'
@@ -12,7 +12,8 @@ import { limpiarError } from '../../../utils/formato'
 
 // Informe técnico de un equipo (pedido de Rosa, 2026-11-11): cuando a un equipo se le cambia una
 // pieza. Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que trae su
-// equipo. Los tipos se eligen en cuadros, en el orden de la hoja de Rosa. El documento de cada tipo
+// equipo. Los tipos se eligen en cuadros, en el orden de la hoja de Rosa; el quinto, "Varios equipos",
+// junta en un solo informe varios equipos con su cambio cada uno. El documento de cada tipo
 // sale de un PDF de modelo que Rosa va a entregar; por ahora solo se elige. No cambia la base.
 
 // Cada tipo con la imagen que eligió Rosa
@@ -22,6 +23,111 @@ const TIPOS_INFORME = [
   { nombre: 'Cambio de Fuente de Poder', imagen: fuenteDePoder },
   { nombre: 'Cambio de Mainboard', imagen: mainboard }
 ]
+
+// Un solo informe con varios equipos, cada uno con su cambio (Rosa, 2026-11-11): por ejemplo 5
+// equipos, unos con cambio de disco duro, otros de tarjeta de red y otros de fuente de poder
+const VARIOS = 'Varios equipos'
+
+interface FilaVarios {
+  clave: number
+  // Código del bien o serie, como se escribió (con sugerencias del inventario)
+  equipo: string
+  cambio: string | undefined
+}
+
+// Lista de equipos del informe de varios equipos: cada fila, el equipo y su cambio
+function ListaVarios({ inicial }: { inicial: string | null }): React.JSX.Element {
+  const siguiente = useRef(2)
+  const [filas, setFilas] = useState<FilaVarios[]>([
+    { clave: 1, equipo: inicial ?? '', cambio: undefined }
+  ])
+  const [sugerencias, setSugerencias] = useState<{ value: string; label: string }[]>([])
+
+  const cambiarFila = (clave: number, cambios: Partial<FilaVarios>): void =>
+    setFilas((f) => f.map((fila) => (fila.clave === clave ? { ...fila, ...cambios } : fila)))
+
+  // Sugerencias del inventario mientras se escribe (código, serie o responsable)
+  const sugerir = (texto: string): void => {
+    if (texto.trim().length < 2) {
+      setSugerencias([])
+      return
+    }
+    window.api
+      .buscarEquiposParaTicket(texto.trim())
+      .then((equipos) =>
+        setSugerencias(
+          equipos.slice(0, 10).map((e) => ({
+            value: nombreDeEquipo(e),
+            label: [nombreDeEquipo(e), [e.marca, e.modelo].filter(Boolean).join(' ')]
+              .filter(Boolean)
+              .join(' - ')
+          }))
+        )
+      )
+      .catch(() => setSugerencias([]))
+  }
+
+  const completas = filas.filter((f) => f.equipo.trim() && f.cambio).length
+  const listo = completas === filas.length
+
+  return (
+    <>
+      <p>Agregue cada equipo del informe y elija el cambio que se le hizo.</p>
+      {filas.map((fila, i) => (
+        <Space key={fila.clave} wrap style={{ display: 'flex', marginBottom: 8 }}>
+          <b style={{ width: 24, display: 'inline-block' }}>{i + 1}.</b>
+          <AutoComplete
+            style={{ width: 280 }}
+            value={fila.equipo}
+            options={sugerencias}
+            onSearch={sugerir}
+            onChange={(v) => cambiarFila(fila.clave, { equipo: v })}
+            placeholder="Código del bien o serie"
+          />
+          <Select
+            style={{ width: 240 }}
+            value={fila.cambio}
+            onChange={(v) => cambiarFila(fila.clave, { cambio: v })}
+            placeholder="Cambio que se hizo"
+            options={TIPOS_INFORME.map((t) => ({ value: t.nombre, label: t.nombre }))}
+          />
+          <Button
+            icon={<CloseOutlined />}
+            aria-label="Quitar este equipo"
+            disabled={filas.length === 1}
+            onClick={() => setFilas((f) => f.filter((x) => x.clave !== fila.clave))}
+          />
+        </Space>
+      ))}
+      <Button
+        icon={<PlusOutlined />}
+        style={{ marginTop: 8 }}
+        onClick={() => {
+          const clave = siguiente.current++
+          setFilas((f) => [...f, { clave, equipo: '', cambio: undefined }])
+        }}
+      >
+        Agregar equipo
+      </Button>
+
+      <Alert
+        style={{ marginTop: 24 }}
+        type={listo ? 'warning' : 'info'}
+        showIcon
+        message={
+          listo
+            ? `${filas.length} ${filas.length === 1 ? 'equipo listo' : 'equipos listos'}. Todavía no están cargados los PDF de modelo del informe.`
+            : `Faltan datos: ${filas.length - completas} de ${filas.length} equipos sin el código o sin el cambio.`
+        }
+        description={
+          listo
+            ? 'Cuando se suban los modelos, aquí se podrá llenar un solo informe con todos estos equipos y descargarlo para firmar.'
+            : undefined
+        }
+      />
+    </>
+  )
+}
 
 // Lo que manda el ticket NO SOLUCIONADO al abrir el informe
 export interface DesdeTicket {
@@ -94,7 +200,9 @@ function InformeTecnico(): React.JSX.Element {
         </Descriptions>
       )}
 
-      {tipo ? (
+      {tipo === VARIOS ? (
+        <ListaVarios inicial={equipo ? nombreDeEquipo(equipo) : (desde?.equipoCodigo ?? null)} />
+      ) : tipo ? (
         <Alert
           type="warning"
           showIcon
@@ -118,6 +226,27 @@ function InformeTecnico(): React.JSX.Element {
               </Card>
             </Col>
           ))}
+          {/* Quinto cuadro: un solo informe con varios equipos y cambios distintos */}
+          <Col xs={24}>
+            <Card
+              hoverable
+              className="cuadro-informe"
+              onClick={() => setTipo(VARIOS)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTipo(VARIOS)}
+            >
+              <div className="cuadro-informe-varios">
+                {TIPOS_INFORME.map((t) => (
+                  <img key={t.nombre} src={t.imagen} alt="" />
+                ))}
+              </div>
+              <div className="cuadro-informe-nombre">{VARIOS}</div>
+              <div className="cuadro-informe-detalle">
+                Un solo informe con varios equipos y cambios distintos
+              </div>
+            </Card>
+          </Col>
         </Row>
       )}
     </Card>

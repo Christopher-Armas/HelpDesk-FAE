@@ -858,3 +858,17 @@ body ::-webkit-scrollbar-corner {
   font-size: 15px;
   font-weight: 600;
 }
+.cuadro-informe-varios {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cuadro-informe-varios img {
+  height: 44px;
+  width: auto;
+}
+.cuadro-informe-detalle {
+  color: rgba(0, 0, 0, 0.55);
+  margin-top: 4px;
+}
