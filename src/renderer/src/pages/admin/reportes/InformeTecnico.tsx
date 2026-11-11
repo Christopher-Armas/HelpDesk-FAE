@@ -242,9 +242,6 @@ function InformeTecnico(): React.JSX.Element {
                 ))}
               </div>
               <div className="cuadro-informe-nombre">{VARIOS}</div>
-              <div className="cuadro-informe-detalle">
-                Un solo informe con varios equipos y cambios distintos
-              </div>
             </Card>
           </Col>
         </Row>
