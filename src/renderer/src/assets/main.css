@@ -849,10 +849,10 @@ body ::-webkit-scrollbar-corner {
   background: #f5f9ff;
   outline: none;
 }
-.cuadro-informe-icono {
-  font-size: 36px;
-  color: #1677ff;
-  margin-bottom: 8px;
+.cuadro-informe-imagen {
+  height: 72px;
+  width: auto;
+  margin-bottom: 10px;
 }
 .cuadro-informe-nombre {
   font-size: 15px;

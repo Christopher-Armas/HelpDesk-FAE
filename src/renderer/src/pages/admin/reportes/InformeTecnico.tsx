@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Alert, Button, Card, Col, Descriptions, Row } from 'antd'
-import {
-  ApiOutlined,
-  ArrowLeftOutlined,
-  ClusterOutlined,
-  HddOutlined,
-  ThunderboltOutlined
-} from '@ant-design/icons'
+import { ArrowLeftOutlined } from '@ant-design/icons'
+import discoDuro from '../../../assets/informe/disco_duro.png'
+import tarjetaDeRed from '../../../assets/informe/tarjeta_de_red.png'
+import fuenteDePoder from '../../../assets/informe/fuente_de_poder.png'
+import mainboard from '../../../assets/informe/mainboard.png'
 import type { Equipo } from '../../../../../shared/tipos'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
@@ -17,11 +15,12 @@ import { limpiarError } from '../../../utils/formato'
 // equipo. Los tipos se eligen en cuadros, en el orden de la hoja de Rosa. El documento de cada tipo
 // sale de un PDF de modelo que Rosa va a entregar; por ahora solo se elige. No cambia la base.
 
+// Cada tipo con la imagen que eligió Rosa
 const TIPOS_INFORME = [
-  { nombre: 'Cambio de disco duro', icono: <HddOutlined /> },
-  { nombre: 'Cambio de tarjeta de red', icono: <ApiOutlined /> },
-  { nombre: 'Cambio de fuente de poder', icono: <ThunderboltOutlined /> },
-  { nombre: 'Cambio de mainboard', icono: <ClusterOutlined /> }
+  { nombre: 'Cambio de disco duro', imagen: discoDuro },
+  { nombre: 'Cambio de tarjeta de red', imagen: tarjetaDeRed },
+  { nombre: 'Cambio de fuente de poder', imagen: fuenteDePoder },
+  { nombre: 'Cambio de Mainboard', imagen: mainboard }
 ]
 
 // Lo que manda el ticket NO SOLUCIONADO al abrir el informe
@@ -114,7 +113,7 @@ function InformeTecnico(): React.JSX.Element {
                 tabIndex={0}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTipo(t.nombre)}
               >
-                <div className="cuadro-informe-icono">{t.icono}</div>
+                <img className="cuadro-informe-imagen" src={t.imagen} alt="" />
                 <div className="cuadro-informe-nombre">{t.nombre}</div>
               </Card>
             </Col>
