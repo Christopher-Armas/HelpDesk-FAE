@@ -43,15 +43,17 @@ function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
 // Firmas al final de los reportes en PDF (pedido de Rosa, 2026-11-09; formato de oficio desde el
-// 2026-11-11): el técnico y el supervisor lado a lado, cada uno con el espacio para firmar, una línea
-// corta y debajo el espacio para el nombre y el cargo. Se llenan a mano.
+// 2026-11-11): el técnico y el supervisor lado a lado y el jefe de departamento centrado debajo, cada
+// uno con el espacio para firmar, una línea corta y debajo el espacio para el nombre y el cargo. Se
+// llenan a mano.
 const FIRMAS_CSS = `
-    .firmas { display: flex; justify-content: space-around; margin-top: 56px; page-break-inside: avoid; }
+    .firmas { display: flex; flex-wrap: wrap; justify-content: space-around; row-gap: 24px;
+      margin-top: 56px; page-break-inside: avoid; }
     .firma { width: 36%; text-align: center; font-size: 10px; }
     .firma .espacio { height: 48px; border-bottom: 1px solid #000; }
     .firma .nombre { height: 14px; margin-top: 4px; }
     .firma .rol { font-weight: bold; }`
-const FIRMAS_HTML = `<div class="firmas">${['TÉCNICO', 'SUPERVISOR']
+const FIRMAS_HTML = `<div class="firmas">${['TÉCNICO', 'SUPERVISOR', 'JEFE DE DEPARTAMENTO']
   .map(
     (rol) =>
       `<div class="firma"><div class="espacio"></div><div class="nombre"></div><div class="rol">${rol}</div></div>`
