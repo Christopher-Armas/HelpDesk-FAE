@@ -35,7 +35,8 @@ import type {
   CargaInventarioPreparada,
   Equipo,
   EventoEquipo,
-  VistaPreviaInventario
+  VistaPreviaInventario,
+  NumeroReservado
 } from '../shared/tipos'
 
 declare global {
@@ -81,6 +82,7 @@ declare global {
       asignarResponsable: (id: number, cedula: string) => Promise<void>
       historialEquipo: (id: number) => Promise<EventoEquipo[]>
       ticketsDeEquipo: (id: number) => Promise<TicketConsulta[]>
+      equipoPorCodigo: (codigo: string) => Promise<Equipo | null>
       buscarPersona: (cedula: string) => Promise<Persona | null>
       buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
       listarGrados: () => Promise<ItemEscalafon[]>
@@ -94,7 +96,7 @@ declare global {
       agregarSubseccion: (seccionId: number, nombre: string) => Promise<number>
       listarCategorias: () => Promise<Categoria[]>
       recibeEquipos: () => Promise<{ permitido: boolean; dias: number }>
-      reservarNumeroTicket: () => Promise<number>
+      reservarNumeroTicket: () => Promise<NumeroReservado>
       registrarTicket: (
         numero: number,
         cedula: string,
@@ -123,7 +125,7 @@ declare global {
       corregirTrabajo: (id: number, trabajo: string) => Promise<void>
       reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
       // Consulta (solo lectura): un ticket por su número; null si no existe
-      ticketPorNumero: (numero: number) => Promise<TicketConsulta | null>
+      ticketPorNumero: (numero: number, anio: number) => Promise<TicketConsulta | null>
       equiposDevueltos: () => Promise<TicketConsulta[]>
       ticketsDeEtapa: (etapa: EtapaSinSolucion) => Promise<TicketsDeEtapa>
       // Bajas
@@ -138,7 +140,7 @@ declare global {
       logosOrden: () => Promise<LogosOrden>
       abrirArchivo: (ruta: string) => Promise<string>
 
-      avisarTicketEnCurso: (numero: number | null) => void
+      avisarTicketEnCurso: (numero: string | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
       botonVentana: (accion: 'minimizar' | 'maximizar' | 'cerrar') => void
       ventanaMaximizada: () => Promise<boolean>

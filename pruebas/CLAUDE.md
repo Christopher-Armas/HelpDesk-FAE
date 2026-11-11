@@ -3,13 +3,20 @@
 - Responder siempre en español.
 - **Al iniciar cada sesión:** leer `BITACORA.md` y `CRONOGRAMA.md` para saber en qué punto está el proyecto y qué falta.
 - **Al iniciar, revisar en qué PC se está y si está al día** (ver "Actualizar cada PC" abajo). Primero hacer `git fetch --prune`.
+- **Regla principal: sincronizar antes de trabajar, en cualquier PC (casa, oficina o laptop de Rosa)** (pedido de Christopher, 2026-11-10). Nadie trabaja sobre una copia vieja:
+  1. `git fetch --all --prune` y `git status -sb`. Si `main` está atrás, actualizar (`git pull --ff-only`; si hay cambios locales sin subir, primero commit en una rama o `git stash`).
+  2. Revisar qué trajeron los demás: `git log --oneline HEAD..origin/main` y leer sus entradas nuevas en la bitácora.
+  3. Revisar las ramas de los demás (por ejemplo las de Rosa, `rosa-...` o `rosita-...`) con `git cherry -v origin/main origin/<rama>`: las líneas con `+` son trabajo que todavía no está en `main`. Ver qué hace cada commit, probarlo y unirlo a `main` si sirve (resolviendo choques), o anotar en la bitácora por qué no se une. Algunos ya se decidió no unirlos: ver la bitácora antes (por ejemplo `85f1eae` de `rosa-hoja-orden-trabajo`, decisión del 2026-11-09).
+  4. Migraciones nuevas: comparar `db/migraciones/` con la tabla `migraciones` de la base de esa PC y aplicar las que falten, en orden, con un respaldo antes, y después `usuario_app.sql`.
+  5. **Números de migración:** antes de crear una migración, hacer el paso 1 y usar el número siguiente al más alto de `origin/main` y de las ramas abiertas. Si al unir dos PCs usaron el mismo número, la que todavía no se subió pasa al siguiente (su archivo, su `INSERT INTO migraciones`, la prueba de versiones y la bitácora) y en la base de esa PC se cambia el nombre en la tabla `migraciones`. Así se hizo el 2026-11-10: las de casa pasaron de 034, 035 y 036 a 035, 036 y 037 porque la oficina ya tenía la 034.
+  6. Al terminar, subir (o dejar en una rama) para que las otras PCs no queden atrás.
 
 ## Actualizar cada PC
 Saber en qué PC se está:
 | PC | Cómo se reconoce |
 |---|---|
 | Laptop de Rosa | Proyecto en `C:\HelpDesk-FAE\...`, o `git config user.name` es `RositaQuito`, o el usuario es Rosa |
-| PC de casa de Christopher | Proyecto en `C:\Users\Administrator\Proyectos\HelpDesk-FAE` (desde el 2026-10-28; antes `D:\HelpDesk_TI\HelpDesk_TI`) |
+| PC de casa de Christopher | Proyecto en `C:\Proyectos\HelpDesk-FAE` (desde el 2026-11-07; antes `C:\Users\Administrator\Proyectos\HelpDesk-FAE` y `D:\HelpDesk_TI\HelpDesk_TI`). Se abre con `Abrir HelpDesk.bat` o el acceso directo del Escritorio |
 | PC de la oficina de Christopher | Proyecto en `D:\HelpDesk_TI`, usuario de Windows `CETEL` |
 
 Correo de git correcto en cada PC (GitHub atribuye el commit por el correo):

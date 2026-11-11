@@ -208,6 +208,23 @@ export async function buscarEquipos(
   return rows.map(aEquipo)
 }
 
+// Altas (fase 2): los equipos activos a cargo de una persona, para elegir el que trae (desde el
+// 2026-11-10 se elige en "Equipo del problema" y se llena el código del bien solo)
+export async function equiposDePersona(cedula: string): Promise<Equipo[]> {
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE e.responsable_cedula = $1 AND e.estado = 'ACTIVO' ORDER BY e.codigo`,
+    [cedula]
+  )
+  return rows.map(aEquipo)
+}
+
+// Altas: el equipo de un código escrito a mano o escaneado (para decir de quién es); null si no
+// está en el inventario
+export async function equipoPorCodigo(codigo: string): Promise<Equipo | null> {
+  const { rows } = await pool.query(`${SELECCION} WHERE e.codigo = $1`, [codigo])
+  return rows[0] ? aEquipo(rows[0]) : null
+}
+
 // Equipos activos sin responsable (no se encontraron o eran dudosos al cargar el inventario)
 export async function equiposSinResponsable(): Promise<Equipo[]> {
   const { rows } = await pool.query(
@@ -256,16 +273,6 @@ export async function guardarFormato(
   mapeo: Partial<Record<DatoEquipo, string>>
 ): Promise<void> {
   await pool.query('SELECT guardar_formato_inventario($1, $2)', [nombre, JSON.stringify(mapeo)])
-}
-
-// Los equipos activos asignados a una persona (Altas, 2026-11-10): al poner la cédula del
-// solicitante se ve su equipo y se llena el código del bien solo
-export async function equiposDePersona(cedula: string): Promise<Equipo[]> {
-  const { rows } = await pool.query(
-    `${SELECCION} WHERE e.responsable_cedula = $1 AND e.estado = 'ACTIVO' ORDER BY e.actualizado_en DESC`,
-    [cedula]
-  )
-  return rows.map(aEquipo)
 }
 
 // Buscar otro equipo desde Altas (el asignado no es, o el problema es de otro PC): solo los

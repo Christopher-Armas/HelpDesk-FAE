@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 import { ESTADOS, type TicketAtencion } from '../../../shared/tipos'
 import { equipoPorDevolver } from '../../../shared/etapas'
+import { numeroDelTicket } from '../../../shared/nombres'
 
 // Plazo del equipo en TICs (migraciones 005 y 006): cuenta desde que se recibió el equipo, en
 // PENDIENTE, EN PROCESO y EN ESPERA. Verde, amarillo y rojo al acercarse al plazo.
@@ -74,8 +75,8 @@ export const colorEstado = (estado: string): string => COLOR_ESTADO[estado] ?? '
 export const fechaHora = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY HH:mm')
 export const soloFecha = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY')
 
-// Número del ticket con al menos 3 cifras: el 1 se muestra 001
-export const numeroTicket = (id: number): string => String(id).padStart(3, '0')
+// N.º del ticket con su año (migración 034): el 1 de 2027 se muestra 001/2027
+export const numeroTicket = (t: { numero: number; anio: number }): string => numeroDelTicket(t)
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
 export const limpiarError = (err: unknown): string =>

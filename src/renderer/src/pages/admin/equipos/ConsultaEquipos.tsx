@@ -12,9 +12,10 @@ import {
   Tabs,
   Tag,
   Timeline,
-  Typography
+  Tooltip
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { DesktopOutlined, FileTextOutlined } from '@ant-design/icons'
 import type {
   Equipo,
   EventoEquipo,
@@ -95,7 +96,12 @@ function FichaEquipo({
   }
 
   const columnasTickets: ColumnsType<TicketConsulta> = [
-    { title: 'N.º', dataIndex: 'id', width: 60, render: (id: number) => <b>{numeroTicket(id)}</b> },
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 110,
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
+    },
     { title: 'Fecha', dataIndex: 'creadoEn', width: 140, render: (f: string) => fechaHora(f) },
     {
       title: 'Estado',
@@ -106,13 +112,20 @@ function FichaEquipo({
     { title: 'Solicitante', dataIndex: 'solicitante' },
     { title: 'Problema', dataIndex: 'descripcion', ellipsis: true },
     {
-      title: '',
-      key: 'ver',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, t) => (
-        <Button type="link" onClick={() => setAbierto(t)}>
-          Ver
-        </Button>
+        <Tooltip title="Ver la orden de trabajo">
+          <Button
+            className="boton-opcion opcion-ver"
+            type="text"
+            icon={<FileTextOutlined />}
+            aria-label={`Ver la orden ${numeroTicket(t)}`}
+            onClick={() => setAbierto(t)}
+          />
+        </Tooltip>
       )
     }
   ]
@@ -320,79 +333,96 @@ function ConsultaEquipos(): React.JSX.Element {
       render: (s: string) => <Tag color={s === 'ACTIVO' ? 'green' : 'red'}>{s}</Tag>
     },
     {
-      title: '',
-      key: 'ver',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, e) => (
-        <Button type="link" onClick={() => setAbierto(e)}>
-          Ver
-        </Button>
+        <Tooltip title="Ver el equipo y sus tickets">
+          <Button
+            className="boton-opcion opcion-equipo"
+            type="text"
+            icon={<DesktopOutlined />}
+            aria-label={`Ver el equipo ${nombreDeEquipo(e)}`}
+            onClick={() => setAbierto(e)}
+          />
+        </Tooltip>
       )
     }
   ]
 
+  // Mismo estilo que Consulta de tickets (ideas de Dennis, 2026-11-09): recuadros "Filtros de
+  // búsqueda" y "Resultados", columna "Opciones" con iconos
   return (
     <Card title="Consulta de equipos">
-      <Space wrap style={{ marginBottom: 12 }}>
-        <Input.Search
-          allowClear
-          enterButton="Buscar"
-          placeholder="Código, serie, MAC, IP, nombre del equipo, cédula o responsable"
-          style={{ width: 420 }}
-          value={texto}
-          onChange={(e) => {
-            setTexto(e.target.value)
-            // Al borrar el texto con la x vuelve la lista completa
-            if (!e.target.value) buscar('', repartoId, responsable)
-          }}
-          onSearch={(v) => buscar(v, repartoId, responsable)}
-          loading={cargando}
-        />
-        <Select
-          allowClear
-          showSearch
-          placeholder="Todos los repartos"
-          style={{ width: 200 }}
-          optionFilterProp="label"
-          value={repartoId ?? undefined}
-          onChange={(v) => {
-            setRepartoId(v ?? null)
-            buscar(texto, v ?? null, responsable)
-          }}
-          options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-        />
-        <Segmented<FiltroResponsable>
-          value={responsable}
-          onChange={(v) => {
-            setResponsable(v)
-            buscar(texto, repartoId, v)
-          }}
-          options={[
-            { value: 'todos', label: 'Todos' },
-            { value: 'con', label: 'Con cédula vinculada' },
-            { value: 'sin', label: 'Sin responsable' }
-          ]}
-        />
-      </Space>
-      <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
-        {cargando
-          ? 'Cargando…'
-          : `${lista.length} equipos; ${conCedula} con la cédula de su responsable vinculada.`}
-      </Typography.Paragraph>
-      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-      <Table<Equipo>
-        rowKey="id"
+      <Card type="inner" size="small" title="Filtros de búsqueda" className="recuadro">
+        <Space wrap style={{ width: '100%', justifyContent: 'center' }}>
+          <Input.Search
+            allowClear
+            enterButton="Buscar"
+            placeholder="Código, serie, MAC, IP, nombre del equipo, cédula o responsable"
+            style={{ width: 420 }}
+            value={texto}
+            onChange={(e) => {
+              setTexto(e.target.value)
+              // Al borrar el texto con la x vuelve la lista completa
+              if (!e.target.value) buscar('', repartoId, responsable)
+            }}
+            onSearch={(v) => buscar(v, repartoId, responsable)}
+            loading={cargando}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Todos los repartos"
+            style={{ width: 200 }}
+            optionFilterProp="label"
+            value={repartoId ?? undefined}
+            onChange={(v) => {
+              setRepartoId(v ?? null)
+              buscar(texto, v ?? null, responsable)
+            }}
+            options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+          />
+          <Segmented<FiltroResponsable>
+            value={responsable}
+            onChange={(v) => {
+              setResponsable(v)
+              buscar(texto, repartoId, v)
+            }}
+            options={[
+              { value: 'todos', label: 'Todos' },
+              { value: 'con', label: 'Con cédula vinculada' },
+              { value: 'sin', label: 'Sin responsable' }
+            ]}
+          />
+        </Space>
+        {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
+      </Card>
+      <Card
+        type="inner"
         size="small"
-        loading={cargando}
-        dataSource={lista}
-        columns={columnas}
-        pagination={{ pageSize: 50, showSizeChanger: false }}
-        locale={{
-          emptyText: texto
-            ? 'No se encontraron equipos con esa búsqueda.'
-            : 'Todavía no hay equipos. Cárguelos en "Cargar inventario".'
-        }}
-      />
+        title={
+          cargando
+            ? 'Resultados'
+            : `Resultados (${lista.length} equipos; ${conCedula} con la cédula de su responsable vinculada)`
+        }
+        className="recuadro"
+      >
+        <Table<Equipo>
+          rowKey="id"
+          size="small"
+          loading={cargando}
+          dataSource={lista}
+          columns={columnas}
+          pagination={{ pageSize: 50, showSizeChanger: false }}
+          locale={{
+            emptyText: texto
+              ? 'No se encontraron equipos con esa búsqueda.'
+              : 'Todavía no hay equipos. Cárguelos en "Cargar inventario".'
+          }}
+        />
+      </Card>
     </Card>
   )
 }

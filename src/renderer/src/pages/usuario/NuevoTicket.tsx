@@ -20,11 +20,13 @@ import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import EquipoRapido from '../../components/EquipoRapido'
+import AvisoCodigo from '../../components/AvisoCodigo'
 import { telefonoValido } from '../../../../shared/telefono'
 import { nombreDeEquipo } from '../../../../shared/inventario'
 import type {
   Equipo,
   ItemEscalafon,
+  NumeroReservado,
   Persona,
   Seccion,
   Subseccion,
@@ -44,7 +46,7 @@ import { useSesion } from '../../utils/sesion'
 // La pantalla no se cierra al cambiar de opción del menú (App.tsx): el ticket a medias se conserva.
 interface Props {
   // Avisa el número del ticket generado y sin registrar (null cuando no hay ninguno a medias)
-  alCambiarEnCurso: (numero: number | null) => void
+  alCambiarEnCurso: (numero: string | null) => void
 }
 
 function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
@@ -73,7 +75,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [directorias, setDirectorias] = useState<ItemEscalafon[]>([])
   const [secciones, setSecciones] = useState<Seccion[]>([])
   const [subsecciones, setSubsecciones] = useState<Subseccion[]>([])
-  const [numero, setNumero] = useState<number | null>(null)
+  // Número apartado al generar: id interno y N.º del año (034)
+  const [numero, setNumero] = useState<NumeroReservado | null>(null)
   const [generando, setGenerando] = useState(false)
   const [descripcion, setDescripcion] = useState('')
   // La persona deja el equipo en TICs: empieza el plazo de 7 días (migración 006)
@@ -376,7 +379,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           const reservado = await window.api.reservarNumeroTicket()
           setNumero(reservado)
           setPaso(1)
-          alCambiarEnCurso(reservado)
+          alCambiarEnCurso(numeroTicket(reservado))
         } catch (err) {
           setError(`No se pudo generar el número del ticket: ${limpiarError(err)}`)
         } finally {
@@ -436,7 +439,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         try {
           setRegistrado(
             await window.api.registrarTicket(
-              numero,
+              numero.id,
               persona.cedula,
               telefono,
               descripcion,
@@ -458,7 +461,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     return (
       <Result
         status="success"
-        title={`Ticket N.º ${numeroTicket(registrado.id)} registrado`}
+        title={`Ticket N.º ${numeroTicket(registrado)} registrado`}
         subTitle={`Fecha y hora: ${dayjs(registrado.creadoEn).format('DD/MM/YYYY HH:mm')} · Estado: PENDIENTE`}
         extra={
           <Button type="primary" onClick={limpiar}>
@@ -845,6 +848,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     placeholder="Ej.: FAE-CPU-0123"
                     style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
                   />
+                  <AvisoCodigo codigo={codigoEquipo} codigoElegido={equipo?.codigo ?? null} />
                 </Form.Item>
 
                 {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}

@@ -36,7 +36,8 @@ import type {
   CargaInventarioPreparada,
   Equipo,
   EventoEquipo,
-  VistaPreviaInventario
+  VistaPreviaInventario,
+  NumeroReservado
 } from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
@@ -114,6 +115,9 @@ const api = {
     ipcRenderer.invoke('equipos:historial', id),
   ticketsDeEquipo: (id: number): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('equipos:tickets', id),
+  // De quién es un código escrito a mano en Altas (de la oficina, 2026-11-09)
+  equipoPorCodigo: (codigo: string): Promise<Equipo | null> =>
+    ipcRenderer.invoke('equipos:por-codigo', codigo),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
@@ -138,7 +142,7 @@ const api = {
   // Si hoy se reciben equipos o ya son los últimos días del año (031)
   recibeEquipos: (): Promise<{ permitido: boolean; dias: number }> =>
     ipcRenderer.invoke('tickets:recibeEquipos'),
-  reservarNumeroTicket: (): Promise<number> => ipcRenderer.invoke('tickets:reservar'),
+  reservarNumeroTicket: (): Promise<NumeroReservado> => ipcRenderer.invoke('tickets:reservar'),
   registrarTicket: (
     numero: number,
     cedula: string,
@@ -177,8 +181,8 @@ const api = {
   ticketsDePersona: (cedula: string): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('consulta:persona', cedula),
   // Consulta (solo lectura): un ticket por su número; null si no existe
-  ticketPorNumero: (numero: number): Promise<TicketConsulta | null> =>
-    ipcRenderer.invoke('consulta:numero', numero),
+  ticketPorNumero: (numero: number, anio: number): Promise<TicketConsulta | null> =>
+    ipcRenderer.invoke('consulta:numero', numero, anio),
   // Equipos por devolver: los archivados cuyo equipo ya se devolvió
   equiposDevueltos: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:devueltos'),
   ticketsDeEtapa: (etapa: EtapaSinSolucion): Promise<TicketsDeEtapa> =>
@@ -216,7 +220,7 @@ const api = {
     ipcRenderer.invoke('modificacion:reactivar', id, datos),
 
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
-  avisarTicketEnCurso: (numero: number | null): void => ipcRenderer.send('altas:en-curso', numero),
+  avisarTicketEnCurso: (numero: string | null): void => ipcRenderer.send('altas:en-curso', numero),
 
   // Avisa cuando cualquier PC registra o cambia un ticket. Devuelve la función para dejar de escuchar.
   alCambiarTickets: (funcion: () => void): (() => void) => {

@@ -132,6 +132,7 @@ describe('migraciones', () => {
       '031_cierre_de_anio',
       '032_control_de_claves',
       '033_equipos',
+      '034_numeracion_por_anio',
       '035_inventario_flexible',
       '036_directoria_del_equipo',
       '037_registrar_equipo'
@@ -2480,8 +2481,20 @@ describe('migraciones', () => {
       ).rows.map((f) => f.cedula)
       await db.query('UPDATE personal SET directoria_id = $1 WHERE cedula = $2', [otraDir.d, p2])
       const carga = await preparar(reparto, [
-        { fila: 2, codigo: 'EQ-D1', responsable_cedula: p1, directoria_id: dir.d, seccion_id: dir.s },
-        { fila: 3, codigo: 'EQ-D2', responsable_cedula: p2, directoria_id: dir.d, seccion_id: dir.s },
+        {
+          fila: 2,
+          codigo: 'EQ-D1',
+          responsable_cedula: p1,
+          directoria_id: dir.d,
+          seccion_id: dir.s
+        },
+        {
+          fila: 3,
+          codigo: 'EQ-D2',
+          responsable_cedula: p2,
+          directoria_id: dir.d,
+          seccion_id: dir.s
+        },
         // Una sección que no es de esa directoría no se toma
         { fila: 4, codigo: 'EQ-D3', directoria_id: otraDir.d, seccion_id: dir.s }
       ])
@@ -2508,19 +2521,16 @@ describe('migraciones', () => {
     })
 
     it('037: registra un equipo desde Altas a nombre del solicitante, sin repetir el código', async () => {
-      const { id } = await uno<{ id: number }>(
-        `SELECT registrar_equipo($1, $2, 'PC-1') AS id`,
-        [
-          cedulaConTelefono,
-          JSON.stringify({
-            codigo: ' fae-nuevo-1 ',
-            tipo: 'laptop',
-            propiedad: 'personal',
-            procesador: 'Core i5',
-            memoria: '8 GB'
-          })
-        ]
-      )
+      const { id } = await uno<{ id: number }>(`SELECT registrar_equipo($1, $2, 'PC-1') AS id`, [
+        cedulaConTelefono,
+        JSON.stringify({
+          codigo: ' fae-nuevo-1 ',
+          tipo: 'laptop',
+          propiedad: 'personal',
+          procesador: 'Core i5',
+          memoria: '8 GB'
+        })
+      ])
       const eq = await uno<Record<string, unknown>>(
         `SELECT e.codigo, e.tipo, e.propiedad, e.memoria, e.responsable_cedula,
                 e.reparto_id = p.reparto_id AS mismo_reparto,
@@ -2554,6 +2564,47 @@ describe('migraciones', () => {
       expect(mapeo).toEqual({ serial: 'NUMERODESERIE' })
       await debeFallar(`SELECT guardar_formato_inventario(' ', '{"serial": "SSN"}')`, [], /nombre/)
       await debeFallar(`SELECT guardar_formato_inventario('X', '{}')`, [], /ninguna columna/)
+    })
+  })
+
+  describe('034: numeración por año', () => {
+    it('el número del año se aparta al generar y el ticket lo conserva', async () => {
+      const a = await uno<{ id: number; anio: number; numero: number }>(
+        `SELECT * FROM reservar_ticket_del_anio('PC-1')`
+      )
+      const b = await uno<{ id: number; anio: number; numero: number }>(
+        `SELECT * FROM reservar_ticket_del_anio('PC-2')`
+      )
+      const { hoy } = await uno<{ hoy: number }>(
+        'SELECT extract(year FROM hoy_ecuador())::int AS hoy'
+      )
+      expect(a.anio).toBe(hoy)
+      expect(b.numero).toBe(a.numero + 1)
+      await db.query(`SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-2')`, [
+        b.id,
+        cedulaConTelefono
+      ])
+      const t = await uno<{ anio: number; numero: number }>(
+        'SELECT anio, numero FROM tickets WHERE id = $1',
+        [b.id]
+      )
+      expect(t).toEqual({ anio: b.anio, numero: b.numero })
+    })
+
+    it('cada año empieza en 1 y el número no se puede cambiar', async () => {
+      const uno1 = await uno<{ n: number }>('SELECT siguiente_numero_anual(2099::smallint) AS n')
+      const uno2 = await uno<{ n: number }>('SELECT siguiente_numero_anual(2099::smallint) AS n')
+      expect([uno1.n, uno2.n]).toEqual([1, 2])
+      const { id } = await uno<{ id: number }>(
+        `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro)
+         VALUES ($1, '0991234567', 'Prueba', 'PC-1') RETURNING id`,
+        [cedulaConTelefono]
+      )
+      await debeFallar(
+        'UPDATE tickets SET numero = numero + 1000 WHERE id = $1',
+        [id],
+        /no se puede cambiar/
+      )
     })
   })
 })

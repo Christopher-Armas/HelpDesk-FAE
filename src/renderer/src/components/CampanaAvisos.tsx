@@ -86,7 +86,7 @@ function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.J
             >
               <div>
                 <Tag color="red">Devolver equipo</Tag>
-                <b>Ticket N.º {numeroTicket(a.ticketId)}</b>
+                <b>Ticket N.º {numeroTicket(a)}</b>
               </div>
               <Typography.Text ellipsis style={{ display: 'block', width: 360 }}>
                 Se cumplió el plazo. Hay que devolver el equipo a {a.solicitante}.

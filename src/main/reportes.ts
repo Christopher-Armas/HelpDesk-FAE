@@ -8,20 +8,19 @@ import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
 import type { DatosInforme, DatosReporte, TicketConsulta } from '../shared/tipos'
-import { nombreHoja } from '../shared/nombres'
+import { nombreHoja, numeroDelTicket } from '../shared/nombres'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
 // Cada uno pregunta dónde guardar; devuelve la ruta, o null si se canceló.
 
 const dos = (x: number): string => String(x).padStart(2, '0')
-const n = (id: number): string => String(id).padStart(3, '0')
 const fecha = (d: Date): string =>
   `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`
 const oGuion = (texto: string | null): string => texto || '-'
 
 // Columnas comunes del Excel y del PDF
 const COLUMNAS: { titulo: string; ancho: number; valor: (t: TicketConsulta) => string }[] = [
-  { titulo: 'N.º', ancho: 7, valor: (t) => n(t.id) },
+  { titulo: 'N.º', ancho: 10, valor: (t) => numeroDelTicket(t) },
   { titulo: 'Fecha', ancho: 17, valor: (t) => fecha(new Date(t.creadoEn)) },
   { titulo: 'Usuario', ancho: 32, valor: (t) => t.solicitante },
   { titulo: 'Reparto', ancho: 24, valor: (t) => t.reparto },
@@ -264,8 +263,10 @@ export async function ordenesPdf(
   const nombre =
     ordenes.length === 1
       ? // Una sola: con número, año y solicitante, para no confundirla con otra (2026-11-02)
-        nombreHoja(ordenes[0].ticket.id, ordenes[0].ticket.creadoEn, ordenes[0].ticket.solicitante)
-      : `Ordenes de trabajo ${n(ordenes[0].ticket.id)} a ${n(ordenes[ordenes.length - 1].ticket.id)}`
+        nombreHoja(ordenes[0].ticket)
+      : `Ordenes de trabajo ${numeroDelTicket(ordenes[0].ticket).replace('/', '-')} a ${numeroDelTicket(
+          ordenes[ordenes.length - 1].ticket
+        ).replace('/', '-')}`
   const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombre)
   if (!ruta) return null
   // Escudo y logo de la FAE de Rosa, en PNG (con SVG cada hoja repetía el dibujo y el PDF pesaba unas

@@ -388,6 +388,89 @@ body .ant-card .ant-card-head-title {
   color: #0b3a6e;
 }
 
+/* Recuadros dentro de una pantalla (solicitante, filtros, resultados; ideas de Dennis, 2026-11-09):
+   cada uno con su fondo azul muy claro, separados entre sí */
+body .ant-card.recuadro {
+  background: #f6f9ff;
+  box-shadow: none;
+}
+body .ant-card.recuadro + .ant-card.recuadro {
+  margin-top: 16px;
+}
+body .ant-card.recuadro > .ant-card-head {
+  background: #eaf2ff;
+}
+
+/* Iconos de la columna "Opciones": cuadrados redondeados con un fondo suave del color de lo que
+   hacen (ver azul, imprimir índigo, modificar ámbar, dar de baja rojo, equipo verde azulado). Al
+   pasar el mouse se llenan de color y suben un poco. */
+body .ant-btn.boton-opcion {
+  --opcion: #1677ff;
+  --opcion-fondo: #e8f1ff;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--opcion);
+  background: var(--opcion-fondo);
+  border: 1px solid color-mix(in srgb, var(--opcion) 22%, transparent);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease;
+}
+body .ant-btn.boton-opcion .anticon {
+  font-size: 18px;
+}
+body .ant-btn.boton-opcion:not(:disabled):hover {
+  color: #fff !important;
+  background: var(--opcion) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--opcion) 35%, transparent);
+}
+body .ant-btn.boton-opcion:disabled {
+  opacity: 0.45;
+}
+body .ant-btn.opcion-ver {
+  --opcion: #1677ff;
+  --opcion-fondo: #e8f1ff;
+}
+body .ant-btn.opcion-imprimir {
+  --opcion: #4f46e5;
+  --opcion-fondo: #eeedff;
+}
+body .ant-btn.opcion-editar {
+  --opcion: #d97706;
+  --opcion-fondo: #fff4e0;
+}
+body .ant-btn.opcion-baja {
+  --opcion: #dc2626;
+  --opcion-fondo: #fdecec;
+}
+body .ant-btn.opcion-equipo {
+  --opcion: #0d9488;
+  --opcion-fondo: #e3f6f4;
+}
+
+/* Botón en el encabezado de un recuadro (la impresora de Resultados): mismo estilo y mismo azul que
+   los iconos de "Opciones", sin el azul oscuro, y centrado encima de esa columna (110 px de ancho:
+   su centro queda a 55 px del borde de la tabla). */
+body .ant-btn.opcion-resultados {
+  --opcion: #1677ff;
+  --opcion-fondo: #e8f1ff;
+}
+body .ant-btn.boton-encabezado {
+  width: 64px;
+  height: 32px;
+  min-width: 64px;
+  padding: 0;
+  /* Centrado sobre "Opciones": 12 de relleno + 55 hasta el centro, menos la mitad del botón */
+  margin-right: 23px;
+}
+body .ant-btn.boton-encabezado .anticon {
+  font-size: 17px;
+}
+
 /* Ventanas que se abren encima (calendario, menús, campana, avisos): de vidrio, como las listas */
 body .ant-picker-dropdown .ant-picker-panel-container,
 body .ant-dropdown .ant-dropdown-menu,

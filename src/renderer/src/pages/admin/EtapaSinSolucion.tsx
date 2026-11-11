@@ -73,7 +73,12 @@ function Lista({
   }
 
   const columnas: ColumnsType<TicketConsulta> = [
-    { title: 'N.º', dataIndex: 'id', width: 60, render: (id: number) => <b>{numeroTicket(id)}</b> },
+    {
+      title: 'N.º',
+      dataIndex: 'id',
+      width: 110,
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
+    },
     { title: 'Fecha', dataIndex: 'creadoEn', width: 100, render: (f: string) => soloFecha(f) },
     { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
     { title: 'Reparto', dataIndex: 'reparto', width: 150, ellipsis: true },

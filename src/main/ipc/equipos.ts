@@ -4,6 +4,7 @@ import { revisarCedula } from '../../shared/cedula'
 import {
   DATOS_EQUIPO,
   ajustarMapeo,
+  normalizarCodigo,
   aplicarFormato,
   formatoDeMapeo,
   problemaDeMapeo,
@@ -29,6 +30,7 @@ import {
   cruzarResponsables,
   descartarInventario,
   buscarEquiposParaTicket,
+  equipoPorCodigo,
   equiposDePersona,
   registrarEquipo,
   equiposSinResponsable,
@@ -44,7 +46,8 @@ import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
 import { exigirAdministrador, exigirSesion, obtenerSesion } from '../sesion'
 
-// Control de equipos (migraciones 033 y 035): todo es solo para el administrador
+// Control de equipos (migraciones 033, 035 a 037): solo para el administrador, menos lo que usa
+// Altas (los equipos de la persona, de quién es un código, buscar otro equipo y registrar uno nuevo)
 function entero(valor: unknown, que: string): number {
   const n = Number(valor)
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Falta ${que}.`)
@@ -259,6 +262,13 @@ export function registrarIpcEquipos(): void {
   manejar('equipos:historial', (_e, equipo: unknown): Promise<EventoEquipo[]> => {
     exigirAdministrador()
     return historialEquipo(entero(equipo, 'el equipo'))
+  })
+  // Altas (de la oficina, 2026-11-09): de quién es un código escrito o escaneado a mano. También
+  // el técnico. Solo lee. (Los equipos de la persona están arriba, en "equipos:de-persona".)
+  manejar('equipos:por-codigo', (_e, equipo: unknown): Promise<Equipo | null> => {
+    exigirSesion()
+    const c = normalizarCodigo(String(equipo ?? ''))
+    return c ? equipoPorCodigo(c.slice(0, 30)) : Promise.resolve(null)
   })
   // Los tickets se unen con el equipo por su código del bien (022): sin código, no hay tickets
   manejar('equipos:tickets', async (_e, equipo: unknown): Promise<TicketConsulta[]> => {

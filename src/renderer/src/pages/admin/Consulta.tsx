@@ -7,7 +7,10 @@ import {
   DatePicker,
   Descriptions,
   Form,
+  Input,
   Modal,
+  Row,
+  Col,
   Select,
   Space,
   Table,
@@ -17,7 +20,7 @@ import {
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { PrinterOutlined } from '@ant-design/icons'
+import { FileTextOutlined, PrinterOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -35,10 +38,12 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
 // Salen todos los tickets de esa persona, de cualquier estado (también los solucionados y anulados),
 // y se filtran por fecha y por estado.
 // Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket. Aquí se imprimen las órdenes de
-// trabajo (pedido de Rosa): la abierta con "Imprimir orden", o con el icono de arriba, que pregunta
+// trabajo (pedido de Rosa): la abierta con "Imprimir orden", o con la impresora de Resultados, que pregunta
 // cuáles de la lista (todas o las que se marquen).
-// Mismo estilo que Modificación (pantalla de Rosa): lista en una tarjeta con "Ver" en cada fila,
-// y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
+// La orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
+// Tres recuadros, cada uno con su fondo (ideas de Dennis, 2026-11-09): el solicitante, los filtros de
+// búsqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
+// título "Opciones", y la tabla centrada.
 function Consulta(): React.JSX.Element {
   const [persona, setPersona] = useState<Persona | null>(null)
   // Tickets de la persona, guardados junto a su cédula para no mezclar con una búsqueda vieja
@@ -48,8 +53,9 @@ function Consulta(): React.JSX.Element {
   const [error, setError] = useState('')
   const [fechas, setFechas] = useState<[Dayjs | null, Dayjs | null] | null>(null)
   const [estadoId, setEstadoId] = useState<number | undefined>()
+  const [numero, setNumero] = useState('')
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
-  // Impresión de órdenes de trabajo: el icono de arriba abre una ventana para elegir cuáles
+  // Impresión de órdenes de trabajo: la impresora de Resultados abre una ventana para elegir cuáles
   const [aviso, contextoAviso] = message.useMessage()
   const [eligiendo, setEligiendo] = useState(false)
   const [elegidos, setElegidos] = useState<number[]>([])
@@ -94,8 +100,11 @@ function Consulta(): React.JSX.Element {
     const fecha = dayjs(t.creadoEn)
     if (desde && fecha.isBefore(desde.startOf('day'))) return false
     if (hasta && fecha.isAfter(hasta.endOf('day'))) return false
+    // N.º del ticket en su año (034): "7" o "007" encuentran el 007 de cualquier año
+    if (numero && t.numero !== Number(numero)) return false
     return estadoId === undefined || t.estadoId === estadoId
   })
+  const hayFiltros = Boolean(fechas) || estadoId !== undefined || numero !== ''
   // Resumen de lo que va a llevar el PDF, contado por estado (pedido de Christopher: se
   // sabe qué se imprime antes de imprimir, no al abrir el archivo ya hecho)
   const resumenElegidos = Array.from(
@@ -149,23 +158,26 @@ function Consulta(): React.JSX.Element {
   }
 
   // La lista solo muestra N.º, fecha y estado (pedido de Rosa, igual que Modificación): el problema,
-  // el equipo, la categoría, el técnico y todo lo demás se ve al abrir la orden con "Ver"
+  // el equipo, la categoría, el técnico y todo lo demás se ve al abrir la orden
   const columnas: ColumnsType<TicketConsulta> = [
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      width: 110,
+      align: 'center',
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 140,
+      width: 150,
+      align: 'center',
       render: (f: string) => fechaHora(f)
     },
     {
       title: 'Estado',
       dataIndex: 'estado',
+      align: 'center',
       // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
       render: (estado: string, t: TicketConsulta) => (
         <>
@@ -175,13 +187,32 @@ function Consulta(): React.JSX.Element {
       )
     },
     {
-      title: '',
-      key: 'accion',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 110,
+      align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => setSeleccionado(t.id)}>
-          Ver
-        </Button>
+        <Space size={4}>
+          <Tooltip title="Ver la orden de trabajo">
+            <Button
+              className="boton-opcion opcion-ver"
+              type="text"
+              icon={<FileTextOutlined />}
+              aria-label={`Ver la orden ${numeroTicket(t)}`}
+              onClick={() => setSeleccionado(t.id)}
+            />
+          </Tooltip>
+          <Tooltip title="Imprimir esta orden">
+            <Button
+              className="boton-opcion opcion-imprimir"
+              type="text"
+              icon={<PrinterOutlined />}
+              aria-label={`Imprimir la orden ${numeroTicket(t)}`}
+              disabled={imprimiendo}
+              onClick={() => imprimir([t.id])}
+            />
+          </Tooltip>
+        </Space>
       )
     }
   ]
@@ -208,25 +239,7 @@ function Consulta(): React.JSX.Element {
       )}
 
       {/* La búsqueda solo se oculta: al volver sigue lo que se escribió, con sus filtros */}
-      <Card
-        title="Consulta de tickets"
-        extra={
-          // Arriba a la derecha: pregunta qué órdenes de esta persona imprimir
-          <Tooltip title="Imprimir órdenes de trabajo">
-            <Button
-              type="primary"
-              shape="circle"
-              size="large"
-              icon={<PrinterOutlined />}
-              aria-label="Imprimir órdenes de trabajo"
-              loading={imprimiendo}
-              disabled={cargando || tickets.length === 0}
-              onClick={abrirElegir}
-            />
-          </Tooltip>
-        }
-        style={{ display: ticketAbierto ? 'none' : undefined }}
-      >
+      <Card title="Consulta de tickets" style={{ display: ticketAbierto ? 'none' : undefined }}>
         <Modal
           title="¿Qué órdenes de trabajo desea imprimir?"
           open={eligiendo}
@@ -325,7 +338,7 @@ function Consulta(): React.JSX.Element {
           >
             {tickets.map((t) => (
               <Checkbox key={t.id} value={t.id}>
-                <b>N.º {numeroTicket(t.id)}</b> · {fechaHora(t.creadoEn)} ·{' '}
+                <b>N.º {numeroTicket(t)}</b> · {fechaHora(t.creadoEn)} ·{' '}
                 <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
                 <Typography.Text type="secondary" ellipsis style={{ maxWidth: 220 }}>
                   {t.descripcion}
@@ -336,58 +349,103 @@ function Consulta(): React.JSX.Element {
         </Modal>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        {/* Por cédula: los tickets de esa persona */}
-        <div>
-          {/* La cédula va centrada */}
+        {/* 1. El solicitante: la cédula y sus datos */}
+        <Card type="inner" size="small" title="Solicitante" className="recuadro">
           <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-            <Form.Item label="Cédula del solicitante">
+            <Form.Item label="Cédula del solicitante" style={{ marginBottom: persona ? 16 : 0 }}>
               <CampoCedula onPersona={alPersona} />
             </Form.Item>
           </Form>
-
           {persona && (
-            <>
-              <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
-                <Descriptions.Item label="Usuario" span={2}>
-                  {persona.grado} {persona.nombres}
-                </Descriptions.Item>
-                <Descriptions.Item label="Reparto">{persona.reparto}</Descriptions.Item>
-                <Descriptions.Item label="Tickets">{todos.length}</Descriptions.Item>
-              </Descriptions>
+            <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
+              <Descriptions.Item label="Usuario" span={2}>
+                {persona.grado} {persona.nombres}
+              </Descriptions.Item>
+              <Descriptions.Item label="Reparto">{persona.reparto}</Descriptions.Item>
+              <Descriptions.Item label="Tickets">{todos.length}</Descriptions.Item>
+            </Descriptions>
+          )}
+        </Card>
 
-              <Form layout="vertical" style={{ margin: '16px 0' }}>
-                <Space wrap align="end" size="middle">
-                  <Form.Item label="Fecha de registro" style={{ marginBottom: 0 }}>
-                    <DatePicker.RangePicker
-                      value={fechas}
-                      onChange={(valor) => setFechas(valor)}
-                      format="DD/MM/YYYY"
-                      placeholder={['Desde', 'Hasta']}
-                      allowEmpty={[true, true]}
-                    />
-                  </Form.Item>
-                  <Form.Item label="Estado" style={{ marginBottom: 0 }}>
-                    <Select
-                      value={estadoId}
-                      onChange={setEstadoId}
-                      options={OPCIONES_ESTADO}
-                      placeholder="Todos"
-                      allowClear
-                      style={{ width: 160 }}
-                    />
-                  </Form.Item>
-                  <Button
-                    onClick={() => {
-                      setFechas(null)
-                      setEstadoId(undefined)
-                    }}
-                    disabled={!fechas && estadoId === undefined}
-                  >
-                    Quitar filtros
-                  </Button>
-                </Space>
+        {persona && (
+          <>
+            {/* 2. Filtros de búsqueda, sobre los tickets de la persona */}
+            <Card type="inner" size="small" title="Filtros de búsqueda" className="recuadro">
+              {/* Cuadrícula de todo el ancho; en pantallas angostas se acomoda en filas */}
+              <Form layout="vertical">
+                <Row gutter={16} align="bottom">
+                  <Col xs={24} sm={8} md={4}>
+                    <Form.Item label="N.º de ticket" style={{ marginBottom: 0 }}>
+                      <Input
+                        value={numero}
+                        onChange={(e) => setNumero(e.target.value.replace(/\D/g, '').slice(0, 7))}
+                        placeholder="Ej. 7"
+                        allowClear
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={16} md={9}>
+                    <Form.Item label="Fecha de registro" style={{ marginBottom: 0 }}>
+                      <DatePicker.RangePicker
+                        style={{ width: '100%' }}
+                        value={fechas}
+                        onChange={(valor) => setFechas(valor)}
+                        format="DD/MM/YYYY"
+                        placeholder={['Desde', 'Hasta']}
+                        allowEmpty={[true, true]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} md={7}>
+                    <Form.Item label="Estado" style={{ marginBottom: 0 }}>
+                      <Select
+                        value={estadoId}
+                        onChange={setEstadoId}
+                        options={OPCIONES_ESTADO}
+                        placeholder="Todos"
+                        allowClear
+                        style={{ width: '100%' }}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} md={4}>
+                    <Button
+                      block
+                      onClick={() => {
+                        setFechas(null)
+                        setEstadoId(undefined)
+                        setNumero('')
+                      }}
+                      disabled={!hayFiltros}
+                    >
+                      Quitar filtros
+                    </Button>
+                  </Col>
+                </Row>
               </Form>
+            </Card>
 
+            {/* 3. Resultados */}
+            <Card
+              type="inner"
+              size="small"
+              title={`Resultados (${tickets.length}${hayFiltros ? ` de ${todos.length}` : ''})`}
+              className="recuadro"
+              // Imprime varias órdenes de esta lista: pregunta cuáles (todas o las que se marquen)
+              extra={
+                <Tooltip title="Imprimir varias órdenes de esta lista">
+                  <Button
+                    type="text"
+                    className="boton-opcion opcion-resultados boton-encabezado"
+                    icon={<PrinterOutlined />}
+                    aria-label="Imprimir varias órdenes de trabajo"
+                    loading={imprimiendo}
+                    disabled={cargando || tickets.length === 0}
+                    onClick={abrirElegir}
+                  />
+                </Tooltip>
+              }
+            >
               <Table
                 rowKey="id"
                 size="middle"
@@ -396,8 +454,7 @@ function Consulta(): React.JSX.Element {
                 columns={columnas}
                 pagination={{ pageSize: 15, hideOnSinglePage: true }}
                 tableLayout="fixed"
-                // Solo tres columnas: la tabla va centrada y no tan ancha
-                style={{ maxWidth: 640, margin: '0 auto' }}
+
                 locale={{
                   emptyText:
                     todos.length === 0
@@ -405,9 +462,9 @@ function Consulta(): React.JSX.Element {
                       : 'No hay tickets con esos filtros.'
                 }}
               />
-            </>
-          )}
-        </div>
+            </Card>
+          </>
+        )}
       </Card>
     </>
   )

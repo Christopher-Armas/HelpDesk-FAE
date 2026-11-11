@@ -25,7 +25,6 @@ import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
 import CambiarClave from './components/CambiarClave'
 import { mostrarCodigo } from './utils/codigoRecuperacion'
-import { numeroTicket } from './utils/formato'
 import selloFae from '../../../resources/icon.png'
 
 const { Sider, Header, Content } = Layout
@@ -127,7 +126,8 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   }
 
   // Número del ticket generado en Altas y todavía sin registrar
-  const [enCurso, setEnCurso] = useState<number | null>(null)
+  // N.º del ticket generado y sin registrar, ya escrito ("001/2027")
+  const [enCurso, setEnCurso] = useState<string | null>(null)
 
   // Aviso al administrador cuando pasaron 6 meses sin actualizar el escalafón (migración 021).
   // Va en la campana, no como franja: el escalafón nuevo puede salir antes o después de los 6 meses.
@@ -141,7 +141,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       .catch(() => setEscalafon(null))
   }, [esAdmin, pathname])
 
-  const alCambiarEnCurso = useCallback((numero: number | null) => {
+  const alCambiarEnCurso = useCallback((numero: string | null) => {
     setEnCurso(numero)
     // El proceso principal pregunta antes de cerrar la app si queda un ticket a medias
     window.api.avisarTicketEnCurso(numero)
@@ -160,7 +160,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     }
     modal.confirm({
       title: 'Ticket sin registrar',
-      content: `Tiene el ticket N.º ${numeroTicket(enCurso)} sin registrar. Si cierra la sesión, ese número no se usará.`,
+      content: `Tiene el ticket N.º ${enCurso} sin registrar. Si cierra la sesión, ese número no se usará.`,
       okText: 'Cerrar sesión de todas formas',
       cancelText: 'Volver al ticket',
       onOk: salir
@@ -180,7 +180,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
               // defecto y en el menú azul marino casi no se veía (2026-11-06)
               label: (
-                <span title={`Ticket N.º ${numeroTicket(enCurso)} sin registrar`}>
+                <span title={`Ticket N.º ${enCurso} sin registrar`}>
                   Altas
                   <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
                 </span>

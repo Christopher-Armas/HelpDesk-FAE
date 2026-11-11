@@ -8,7 +8,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 ## Estado actual (resumen rápido)
 
 - **Al cierre del 2026-11-10 (PC de casa):** inventario desde cualquier Excel (035), con grado, reparto y directoría (036) y registro de equipos desde Altas (037). Altas muestra los equipos asignados al solicitante y deja elegir el equipo del problema (suyo, otro del inventario, uno nuevo o ninguno). Consulta de equipos lista todos al abrir. Filas alternadas en todas las tablas. La clave temporal se puede omitir. `Abrir HelpDesk.bat` abre el proyecto con doble clic.
-  - **Oficina y laptop de Rosa:** aplicar 035, 036 y 037 en orden y después `usuario_app.sql`.
+  - **Oficina:** aplicar 035, 036 y 037 en orden y después `usuario_app.sql` (la 034 ya la tiene). **Laptop de Rosa:** aplicar las que falten de la 030 a la 037 en orden y después `usuario_app.sql`.
   - **Base de casa:** tiene cargado el inventario de la matriz JECIB (270 equipos) y 204 personas con su directoría completada. Siguen los tickets de prueba 016 a 028.
   - **Pendiente:** ubicaciones sin directoría ("COMPRAS PUBLICAS", "ABASTOS", "ADMINISTRACIÓN CENTRAL"); datos del proveedor y la garantía (¿dónde?); traspaso con "Equipos disponibles" y estadísticas del parque (semana del 17 al 23); demo e informe técnico el 30 de noviembre. Los tickets se unen al equipo por el código del bien: falta unirlos por el número del equipo para los que no tienen código.
 
@@ -712,6 +712,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-10 (PC de casa de Christopher) - Unión con la oficina y regla de sincronizar antes de trabajar
+- Al subir, GitHub tenía 9 commits de la oficina del 2026-11-09 (numeración por año 034, recuadros e iconos, Altas con equipos de la persona, respaldo cifrado). Se unieron con lo de casa:
+  - **Migraciones:** la oficina ya usaba la 034 (`034_numeracion_por_anio`). Las de casa pasaron a **035** `035_inventario_flexible`, **036** `036_directoria_del_equipo` y **037** `037_registrar_equipo` (archivos, `INSERT INTO migraciones`, pruebas, comentarios y bitácora). En la base de casa se cambió el nombre en la tabla `migraciones` y se aplicó la 034 de la oficina y `usuario_app.sql` (respaldo antes: `HelpDesk-antes-de-unir-034-oficina_2026-11-10_2226.dump`). Mientras faltaba la 034, la app mostraba "undefined/undefined" en el N.º del ticket.
+  - **Altas:** la oficina hizo una lista de los equipos de la persona (`EquiposDePersona.tsx`) y casa el selector "Equipo del problema". Queda el selector de casa (incluye esa lista y suma otro equipo, equipo nuevo y ninguno). El aviso de la oficina "el equipo X está a cargo de..." al escribir un código a mano pasó a `components/AvisoCodigo.tsx`, debajo de "Código del equipo"; `EquiposDePersona.tsx` se quitó. `equipos:por-codigo` de la oficina se conserva.
+  - **Consulta de equipos:** el estilo de la oficina (recuadros "Filtros de búsqueda" y "Resultados", icono en "Opciones") con lo de casa (todos al abrir, filtro de cédula vinculada, contador en el título de Resultados).
+- **Rosa:** todas sus ramas están unidas, menos `85f1eae` de `rosa-hoja-orden-trabajo`, que Christopher decidió no unir el 2026-11-09 (queda la hoja ya unida).
+- **Regla principal nueva** en `pruebas/CLAUDE.md` (pedido de Christopher): en cualquier PC, antes de trabajar, traer lo de GitHub, revisar lo que hicieron los demás y sus ramas (`git cherry`), unirlo o anotar por qué no, aplicar las migraciones que falten y elegir el número de migración siguiente al más alto de `main` y las ramas.
+- Pruebas después de unir: `npm test` 84 de 84, `npm run test:db` 111 de 111.
+
 ### 2026-11-10 (PC de casa de Christopher) - Filas alternadas en todas las tablas
 - Christopher: "la misma lógica para todo el HelpDesk". Ahora es una sola regla en `main.css` para todas las tablas de la app (`.ant-table-tbody > tr:nth-child(even of .ant-table-row)`, cuenta solo las filas de datos): gris azulado #e8eef7 y al pasar el mouse #d6e2f3. Se quitó `filaAlterna` y `.fila-alterna`. Lo de abajo fue el primer paso, solo en Control de equipos.
 - Pedido de Christopher: en "Equipos sin responsable" las filas se mezclaban. Las tablas de Control de equipos (Consulta de equipos y los tickets de un equipo, Equipos sin responsable, y en Cargar inventario las columnas, los equipos y las filas con error) alternan una fila blanca y una gris azulada (#e8eef7; al pasar el mouse, #d6e2f3; primero se probó #f4f6fa, muy tenue). `filaAlterna` en `utils/formato.ts`, estilo `.fila-alterna` en `main.css`; se puede usar en cualquier otra tabla con `rowClassName={filaAlterna}`.
@@ -783,6 +792,55 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ### 2026-11-10 (PC de casa de Christopher) - Archivo para abrir el proyecto con doble clic
 - Pedido de Christopher: abrir el proyecto sin tener que pedirlo. `Abrir HelpDesk.bat` en la raíz: enciende PostgreSQL si está apagado (si hace falta, Windows pide permiso de administrador), abre la carpeta, VS Code y la app con `npm run dev`. La ventana negra queda abierta mientras la app corre; al cerrarla se cierra la app.
 - Usa la carpeta donde está el archivo, así sirve en cualquier PC. Todavía no se sube a git.
+
+### 2026-11-09 (PC de la oficina) - Error al registrar ticket corregido; impresora de Resultados
+- **Error encontrado:** al registrar el ticket salió "El número de ticket 9 no está reservado o ya se usó". El 009/2026 sí se guardó.
+  - Causa: `guardarTicket` leía el año y el número del año en la misma consulta que registra el ticket, y en esa consulta la base todavía no ve la fila nueva. La app avisaba error y, al reintentar, el número ya estaba usado.
+  - Arreglo (`src/main/datos/tickets.ts`): primero se registra y luego el año y el número se leen en una consulta aparte.
+  - **Pendiente:** probar en Altas que el siguiente salga 010/2026 sin error.
+- Impresora de Resultados en Consulta: más ancha (64) y en azul simple, sin degradado oscuro, centrada sobre la columna Opciones.
+
+### 2026-11-09 (PC de la oficina) - Numeración de tickets por año (migración 034)
+
+- **Pedido del ingeniero** (con el cierre de año, 031): cada año la numeración empieza en 001. El ticket se nombra **"001/2027"** en todas las pantallas, avisos, PDF y Excel, igual que la hoja impresa ("TICKET N.º 001 / 2027").
+- **En la base** (`034_numeracion_por_anio.sql`): `tickets.anio` y `tickets.numero` (únicos juntos), tabla `numeracion_anual` (el último número de cada año; se bloquea la fila al apartar, así dos PCs nunca reciben el mismo). `reservar_ticket_del_anio()` aparta el número al presionar "Generar ticket" y lo devuelve con su año. Un disparador le pone al ticket el año y el número de su reserva; otro impide cambiarlos. El **id interno no se reinicia**: sigue uniendo historial, reservas y lo demás. Un ticket generado el 31 de diciembre y registrado pasada la medianoche se queda en el año en que se generó.
+- **Los tickets de antes conservan su número** (numero = id, año 2026): las hojas ya impresas siguen valiendo. Se rellenaron sin los disparadores, para no anotar una "corrección" en su historial.
+- **En la app:** `numeroDelTicket()` en `shared/nombres.ts` es el único lugar que arma "001/2027" (pantallas, PDF de la orden, Excel y nombre del archivo). Bajas busca por N.º y año (el año actual viene elegido). Consulta filtra por el N.º del año. Los títulos ya no repiten "- Año 2026".
+- Aplicada en la oficina con `usuario_app.sql` (respaldo antes: `HelpDesk_2026-11-09_antes_de_migracion_034.backup`). Tickets 001 a 007 iguales; el próximo de 2026 es el 009 (el 008 se generó y se canceló).
+- Pruebas: `npm run test:db` 106 de 106 (2 nuevas de la 034), `npm test` 67 de 67.
+- **En casa y en la laptop de Rosa:** aplicar la 034 y después `usuario_app.sql` (o restaurar un respaldo nuevo de la oficina).
+
+### 2026-11-09 (PC de la oficina) - Ideas de un desarrollador amigo: pantallas en recuadros e iconos; equipos en Altas
+
+- **Ideas tomadas** de un amigo de Christopher que hizo un HelpDesk grande en otra empresa. **No se tomaron:** superusuario con panel de quejas (es para un HelpDesk de toda la empresa, no del módulo de TICs) ni la app de celular (necesita servidor con API, redes y ciberseguridad).
+- **Consulta** (75034d9): tres recuadros con fondo propio (Solicitante, Filtros de búsqueda, Resultados); filtro nuevo por N.º de ticket; en cada fila, iconos para ver la orden o imprimir solo esa, bajo la columna "Opciones"; tabla centrada. Estilo `.recuadro` en `main.css`.
+- **Modificación, Bajas y Consulta de equipos** (a81da74): el mismo estilo. Modificación muestra ahora los datos del solicitante; lápiz para modificar. Bajas: papelera roja para dar de baja (solo administrador y si se puede), documento para ver.
+- **Altas con los equipos de la persona** (Control de equipos, fase 2; sin migración): en el paso 2, debajo de "Código del equipo", salen los equipos a cargo del solicitante según el inventario; con un clic se llenan el código y el modelo (`EquiposDePersona.tsx`). Si se escribe o escanea un código de otra persona, avisa de quién es; si no está en el inventario, lo dice. Canales `equipos:de-persona` y `equipos:por-codigo`, también para el técnico (solo leen).
+- Pruebas: `npm test` 66 de 66.
+
+### 2026-11-09 (PC de la oficina) - Respaldo diario arreglado y cifrado
+
+- **Problema:** el respaldo diario fallaba desde el 5 de noviembre ("Falta la seccion admin... en config.json"): buscaba la clave de PostgreSQL en texto plano en `config.json`, que solo la tiene cifrada para la app. Y los respaldos de antes salían **sin cifrar**, porque nunca se había guardado la frase de respaldo.
+- **Arreglo:** `respaldo.ps1` usa la clave de `config.json` si está y, si no, el archivo de claves de PostgreSQL del usuario de Windows (`%APPDATA%\postgresql\pgpass.conf`, solo ese usuario lo lee). Nuevo `guardar_clave_postgres.ps1`: pide la clave (no se ve), prueba la conexión y la guarda ahí. Christopher corrió ese script y `guardar_clave_respaldo.ps1` (frase de cifrado, anotada en papel).
+- **Probado:** respaldo a mano `HelpDesk_2026-11-09_0902.backup.cifrado` OK. La tarea "HelpDesk - Respaldo diario" corre a las 13:30 y, si la PC estaba apagada, al encenderla.
+- Los respaldos viejos sin cifrar de `D:\Respaldos_HelpDesk` se borran solos a los 30 días (los "antes de migración" también).
+- Falta: la copia fuera del servidor (`"respaldo": { "copiaEn": "..." }` en `config.json`, por ejemplo un disco externo o una carpeta compartida de otra PC).
+
+### 2026-11-09 (PC de la oficina) - Respaldo cifrado para sincronizar las bases
+
+- **Pedido de Christopher:** las bases de casa y de la laptop de Rosa daban problemas de integridad con la de la oficina. Se sube un respaldo de la oficina para que todas queden iguales.
+- **Respaldo:** `pg_dump` de la oficina (migraciones 001 a 033), cifrado con 7-Zip en **AES-256 con los nombres cifrados** (`HelpDesk_2026-11-09.7z`). Se subió como **Release** del repositorio privado (`respaldo-2026-11-09`), no dentro del historial de git: se puede reemplazar o borrar sin reescribir el historial. Un primer intento en `.zip` quedó con ZipCrypto (se rompe fácil) y se descartó. La copia sin cifrar se borró. La clave se entrega en persona; nunca en el repositorio ni en la bitácora.
+- **Restaurar en casa o en la laptop de Rosa** (reemplaza toda la base de esa PC; lo que tenga solo esa PC se pierde):
+  1. Cerrar la app HelpDesk.
+  2. Bajar el respaldo: `gh release download respaldo-2026-11-09 -D D:\Respaldos_HelpDesk` (o desde GitHub, sección Releases).
+  3. Abrirlo con 7-Zip (clic derecho, "Extraer aquí") y escribir la clave.
+  4. Borrar la base y crearla de nuevo, vacía, y restaurar:
+     - `dropdb -U postgres HelpDesk`
+     - `createdb -U postgres HelpDesk`
+     - `pg_restore -U postgres -d HelpDesk "D:\Respaldos_HelpDesk\HelpDesk_2026-11-09.backup"`
+  5. Si en esa PC la clave de `helpdesk_app` es otra, volver a correr `usuario_app.sql` (el usuario de PostgreSQL y su clave no van en el respaldo).
+  6. Borrar el `.backup` extraído: no debe quedar sin cifrar.
+- ⚠️ La clave del cifrado es débil (la eligió Christopher para el desarrollo). Antes de subir respaldos con la app en uso real, usar una clave larga.
 
 ### 2026-11-08 (PC de casa de Christopher) - Casa al día con la oficina y migraciones 030 a 033
 - El proyecto en casa ahora está en `C:\Proyectos\HelpDesk-FAE` (se movió el 2026-11-07).

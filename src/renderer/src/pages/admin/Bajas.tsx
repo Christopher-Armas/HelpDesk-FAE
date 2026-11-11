@@ -7,13 +7,16 @@ import {
   Input,
   Modal,
   Segmented,
+  Select,
   Space,
   Table,
   Tag,
+  Tooltip,
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, FileTextOutlined, SearchOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS } from '../../../../shared/tipos'
@@ -25,8 +28,45 @@ import LineaEquipo from '../../components/LineaEquipo'
 // Bajas: aquí van los tickets eliminados (pedido de Rosa, 2026-10-27).
 // Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
 // Solo se da de baja un ticket PENDIENTE o EN PROCESO (la base no deja desde otro estado).
-// El ticket se busca igual que en Modificación: por N.º o por cédula.
+// El ticket se busca por N.º y año (034: la numeración empieza cada año) o por cédula.
 // Abajo, la lista de todos los tickets dados de baja.
+// Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Buscar el ticket" y
+// "Resultados", columna "Opciones" con iconos (la papelera para dar de baja, el documento para ver).
+
+// Iconos de cada fila: la papelera si se puede dar de baja (y entró el administrador); si no, ver
+function IconoFila({
+  ticket,
+  darDeBaja,
+  alAbrir
+}: {
+  ticket: TicketConsulta
+  darDeBaja: boolean
+  alAbrir: () => void
+}): React.JSX.Element {
+  const n = numeroTicket(ticket)
+  return darDeBaja ? (
+    <Tooltip title="Dar de baja">
+      <Button
+        className="boton-opcion opcion-baja"
+        type="text"
+        danger
+        icon={<DeleteOutlined />}
+        aria-label={`Dar de baja el ticket ${n}`}
+        onClick={alAbrir}
+      />
+    </Tooltip>
+  ) : (
+    <Tooltip title="Ver la orden de trabajo">
+      <Button
+        className="boton-opcion opcion-ver"
+        type="text"
+        icon={<FileTextOutlined />}
+        aria-label={`Ver la orden ${n}`}
+        onClick={alAbrir}
+      />
+    </Tooltip>
+  )
+}
 
 type Modo = 'numero' | 'cedula'
 
@@ -46,8 +86,9 @@ function Bajas(): React.JSX.Element {
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  // Por N.º de ticket
+  // Por N.º de ticket y su año (empieza en el año actual)
   const [numero, setNumero] = useState('')
+  const [anio, setAnio] = useState(() => dayjs().year())
   const [buscando, setBuscando] = useState(false)
   // Número buscado que no existe ('' = sin aviso)
   const [noEncontrado, setNoEncontrado] = useState('')
@@ -65,10 +106,10 @@ function Bajas(): React.JSX.Element {
     if (!numero) return
     setBuscando(true)
     try {
-      // "7" o "007" abren el ticket 007
-      const ticket = await window.api.ticketPorNumero(Number(numero))
+      // "7" o "007" abren el ticket 007 del año elegido
+      const ticket = await window.api.ticketPorNumero(Number(numero), anio)
       abrir(ticket)
-      setNoEncontrado(ticket ? '' : numeroTicket(Number(numero)))
+      setNoEncontrado(ticket ? '' : numeroTicket({ numero: Number(numero), anio }))
       setError('')
     } catch (err) {
       setError(`No se pudo buscar: ${limpiarError(err)}`)
@@ -143,7 +184,7 @@ function Bajas(): React.JSX.Element {
     const texto = motivo.trim()
     if (!texto) return
     modal.confirm({
-      title: `¿Dar de baja el ticket N.º ${numeroTicket(ticket.id)}?`,
+      title: `¿Dar de baja el ticket N.º ${numeroTicket(ticket)}?`,
       content: `Quedará como ANULADO con el motivo "${texto}". No se puede deshacer.`,
       okText: 'Sí, dar de baja',
       okButtonProps: { danger: true },
@@ -156,9 +197,9 @@ function Bajas(): React.JSX.Element {
     setEnviando(true)
     try {
       await window.api.anularTicket(ticket.id, texto)
-      aviso.success(`El ticket N.º ${numeroTicket(ticket.id)} se dio de baja.`)
+      aviso.success(`El ticket N.º ${numeroTicket(ticket)} se dio de baja.`)
       // Se vuelve a leer para mostrarlo ya como ANULADO
-      abrir(await window.api.ticketPorNumero(ticket.id))
+      abrir(await window.api.obtenerOrden(ticket.id))
     } catch (err) {
       aviso.error(limpiarError(err))
     } finally {
@@ -170,13 +211,15 @@ function Bajas(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      width: 110,
+      align: 'center',
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 140,
+      width: 150,
+      align: 'center',
       render: (f: string) => fechaHora(f)
     },
     { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
@@ -184,6 +227,7 @@ function Bajas(): React.JSX.Element {
       title: 'Estado',
       dataIndex: 'estado',
       width: 130,
+      align: 'center',
       // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
       render: (estado: string, t: TicketConsulta) => (
         <>
@@ -193,13 +237,12 @@ function Bajas(): React.JSX.Element {
       )
     },
     {
-      title: '',
-      key: 'accion',
-      width: 110,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => abrir(t)}>
-          {sePuedeDarDeBaja(t) && esAdmin ? 'Dar de baja' : 'Ver'}
-        </Button>
+        <IconoFila ticket={t} darDeBaja={sePuedeDarDeBaja(t) && esAdmin} alAbrir={() => abrir(t)} />
       )
     }
   ]
@@ -208,26 +251,27 @@ function Bajas(): React.JSX.Element {
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 60,
-      render: (id: number) => <b>{numeroTicket(id)}</b>
+      width: 110,
+      align: 'center',
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       title: 'Fecha',
       dataIndex: 'creadoEn',
-      width: 140,
+      width: 150,
+      align: 'center',
       render: (f: string) => fechaHora(f)
     },
     { title: 'Usuario', dataIndex: 'solicitante', width: 220, ellipsis: true },
     { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
     { title: 'Motivo de la baja', dataIndex: 'motivoAnulacion', ellipsis: true },
     {
-      title: '',
-      key: 'accion',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => abrir(t)}>
-          Ver
-        </Button>
+        <IconoFila ticket={t} darDeBaja={false} alAbrir={() => abrir(t)} />
       )
     }
   ]
@@ -306,69 +350,95 @@ function Bajas(): React.JSX.Element {
 
       <div style={{ display: seleccionado ? 'none' : undefined }}>
         <Card title="Baja de tickets">
-          <div style={{ textAlign: 'center', marginBottom: 24 }}>
-            <Segmented<Modo>
-              value={modo}
-              onChange={setModo}
-              options={[
-                { value: 'numero', label: 'Por N.º de ticket' },
-                { value: 'cedula', label: 'Por cédula' }
-              ]}
-            />
-          </div>
-
           {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-
-          {/* Por N.º de ticket: se va directo al ticket */}
-          <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
-            <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-              <Form.Item label="N.º de ticket">
-                <Space.Compact style={{ width: '100%' }}>
-                  <Input
-                    size="large"
-                    value={numero}
-                    onChange={(e) => {
-                      setNumero(e.target.value.replace(/\D/g, ''))
-                      setNoEncontrado('')
-                    }}
-                    onPressEnter={buscar}
-                    placeholder="Ej.: 7"
-                    inputMode="numeric"
-                    maxLength={6}
-                    autoFocus
-                  />
-                  <Button
-                    size="large"
-                    type="primary"
-                    icon={<SearchOutlined />}
-                    loading={buscando}
-                    disabled={!numero}
-                    onClick={buscar}
-                  >
-                    Buscar
-                  </Button>
-                </Space.Compact>
-              </Form.Item>
-            </Form>
-            {noEncontrado && (
-              <Alert
-                type="warning"
-                showIcon
-                title={`No existe el ticket N.º ${noEncontrado}.`}
-                style={{ maxWidth: 420, margin: '0 auto' }}
+          <Card type="inner" size="small" title="Buscar el ticket" className="recuadro">
+            <div style={{ textAlign: 'center', marginBottom: 24 }}>
+              <Segmented<Modo>
+                value={modo}
+                onChange={setModo}
+                options={[
+                  { value: 'numero', label: 'Por N.º de ticket' },
+                  { value: 'cedula', label: 'Por cédula' }
+                ]}
               />
-            )}
-          </div>
+            </div>
 
-          {/* Por cédula: los tickets de esa persona, para elegir cuál dar de baja */}
-          <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
-            <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-              <Form.Item label="Cédula del solicitante">
-                <CampoCedula onPersona={alPersona} />
-              </Form.Item>
-            </Form>
+            {/* Por N.º de ticket: se va directo al ticket */}
+            <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
+              <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+                <Form.Item label="N.º de ticket y año">
+                  <Space.Compact style={{ width: '100%' }}>
+                    <Input
+                      size="large"
+                      value={numero}
+                      onChange={(e) => {
+                        setNumero(e.target.value.replace(/\D/g, ''))
+                        setNoEncontrado('')
+                      }}
+                      onPressEnter={buscar}
+                      placeholder="Ej.: 7"
+                      inputMode="numeric"
+                      maxLength={6}
+                      autoFocus
+                    />
+                    <Select
+                      size="large"
+                      value={anio}
+                      onChange={(a) => {
+                        setAnio(a)
+                        setNoEncontrado('')
+                      }}
+                      // Desde 2026, el primer año del sistema, hasta el actual
+                      options={Array.from(
+                        { length: Math.max(1, dayjs().year() - 2025) },
+                        (_, i) => {
+                          const a = dayjs().year() - i
+                          return { value: a, label: a }
+                        }
+                      )}
+                      style={{ width: 100 }}
+                      aria-label="Año del ticket"
+                    />
+                    <Button
+                      size="large"
+                      type="primary"
+                      icon={<SearchOutlined />}
+                      loading={buscando}
+                      disabled={!numero}
+                      onClick={buscar}
+                    >
+                      Buscar
+                    </Button>
+                  </Space.Compact>
+                </Form.Item>
+              </Form>
+              {noEncontrado && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  title={`No existe el ticket N.º ${noEncontrado}.`}
+                  style={{ maxWidth: 420, margin: '0 auto' }}
+                />
+              )}
+            </div>
 
-            {persona && (
+            {/* Por cédula: los tickets de esa persona, para elegir cuál dar de baja */}
+            <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
+              <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+                <Form.Item label="Cédula del solicitante" style={{ marginBottom: 0 }}>
+                  <CampoCedula onPersona={alPersona} />
+                </Form.Item>
+              </Form>
+            </div>
+          </Card>
+
+          {modo === 'cedula' && persona && (
+            <Card
+              type="inner"
+              size="small"
+              title={`Resultados: ${persona.grado} ${persona.nombres} (${tickets.length})`}
+              className="recuadro"
+            >
               <Table
                 rowKey="id"
                 size="middle"
@@ -380,8 +450,8 @@ function Bajas(): React.JSX.Element {
                 scroll={{ x: 700 }}
                 locale={{ emptyText: 'Esta persona no tiene tickets.' }}
               />
-            )}
-          </div>
+            </Card>
+          )}
         </Card>
 
         <Card title="Tickets dados de baja" style={{ marginTop: 24 }}>

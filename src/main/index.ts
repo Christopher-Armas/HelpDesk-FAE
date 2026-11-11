@@ -22,10 +22,10 @@ import { ajustarEscala } from './escala'
 import { vigilarConexion } from './conexion'
 import { escuchar, manejar } from './ipcSeguro'
 
-// Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla)
-let ticketEnCurso: number | null = null
+// Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla con su N.º, "001/2027")
+let ticketEnCurso: string | null = null
 escuchar('altas:en-curso', (_evento, numero: unknown) => {
-  ticketEnCurso = typeof numero === 'number' ? numero : null
+  ticketEnCurso = typeof numero === 'string' ? numero.slice(0, 20) : null
 })
 
 // Botones propios de minimizar, maximizar y cerrar (BotonesVentana.tsx). Cerrar pasa por close(),
@@ -97,7 +97,7 @@ function createWindow(): void {
   // Si queda un ticket generado sin registrar, pregunta antes de cerrar
   mainWindow.on('close', (evento) => {
     if (ticketEnCurso === null) return
-    const numero = String(ticketEnCurso).padStart(3, '0')
+    const numero = ticketEnCurso
     const respuesta = dialog.showMessageBoxSync(mainWindow, {
       type: 'warning',
       title: 'Ticket sin registrar',
