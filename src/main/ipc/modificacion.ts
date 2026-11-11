@@ -1,7 +1,12 @@
 import { hostname } from 'os'
 import { ticketPorId } from '../datos/consulta'
-import { corregirTrabajo, ponerCategoria, reactivar } from '../datos/modificacion'
-import type { DatosReactivar, TicketConsulta } from '../../shared/tipos'
+import {
+  cambiarEquipoEnTics,
+  corregirTrabajo,
+  ponerCategoria,
+  reactivar
+} from '../datos/modificacion'
+import type { DatosEquipo, DatosReactivar, TicketConsulta } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
@@ -37,6 +42,22 @@ export function registrarIpcModificacion(): void {
   manejar('modificacion:categoria', (_e, id: unknown, categoriaId: unknown) =>
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
+
+  // Si dejó o no el equipo en TICs (039). equipo null: no lo dejó. Si lo dejó, quién lo deja (con
+  // su cédula) y el modelo son obligatorios, como en Altas.
+  manejar('modificacion:equipo', (_e, id: unknown, equipo: unknown) => {
+    let datos: DatosEquipo | null = null
+    if (equipo) {
+      const e = equipo as Partial<DatosEquipo>
+      const deja = personaEquipo(e.entregadoPor, e.entregadoCedula, 'quién deja el equipo')
+      datos = {
+        entregadoPor: deja.nombre,
+        entregadoCedula: deja.cedula,
+        modelo: texto(e.modelo, 'el modelo del equipo')
+      }
+    }
+    return cambiarEquipoEnTics(hostname(), entero(id, 'el ticket'), datos)
+  })
 
   manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {
     // Si el equipo ya salió de TICs, quién lo trae de nuevo con su cédula (014 y 025)

@@ -1,5 +1,6 @@
-import { ESTADOS, type DatosReactivar } from '../../shared/tipos'
+import { ESTADOS, type DatosEquipo, type DatosReactivar } from '../../shared/tipos'
 import { cambiar } from './atencion'
+import { recibeEquipos } from './tickets'
 
 // Corrige el "Trabajo realizado" (la solución) y la categoría de un ticket SOLUCIONADO. Es lo único
 // que se corrige de un ticket cerrado; la base lo deja en el historial con lo anterior y lo nuevo
@@ -46,5 +47,40 @@ export function reactivar(pc: string, id: number, datos: DatosReactivar): Promis
      equipo_marca_modelo = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $6 ELSE equipo_marca_modelo END,
      equipo_entregado_cedula = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $7 ELSE equipo_entregado_cedula END`,
     [datos.tecnicoId, datos.motivo, datos.entregadoPor, datos.modelo, datos.entregadoCedula]
+  )
+}
+
+// Corrige si la persona dejó o no el equipo en TICs (Rosa, 039). Solo en PENDIENTE o EN PROCESO.
+// - Con equipo: quién lo deja, su cédula y el modelo; la base pone la fecha de hoy y el plazo de 7
+//   días empieza ahora. No en los últimos días del año, igual que en Altas (031).
+// - Sin equipo (equipo null): se borran la fecha, quién lo dejó, su cédula y el modelo.
+// La base lo deja en el historial con lo anterior.
+export async function cambiarEquipoEnTics(
+  pc: string,
+  id: number,
+  equipo: DatosEquipo | null
+): Promise<void> {
+  const abiertos = [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO]
+  if (!equipo) {
+    return cambiar(
+      pc,
+      id,
+      abiertos,
+      `equipo_recibido_en = NULL, equipo_entregado_por = NULL, equipo_entregado_cedula = NULL,
+       equipo_marca_modelo = NULL`
+    )
+  }
+  const { permitido, dias } = await recibeEquipos()
+  if (!permitido) {
+    throw new Error(`En los últimos ${dias} días del año no se reciben equipos.`)
+  }
+  return cambiar(
+    pc,
+    id,
+    abiertos,
+    // Solo si todavía no lo tenía: así no se reinicia el plazo de un equipo ya recibido
+    `equipo_recibido_en = coalesce(equipo_recibido_en, now()), equipo_entregado_por = $3,
+     equipo_entregado_cedula = $4, equipo_marca_modelo = $5`,
+    [equipo.entregadoPor, equipo.entregadoCedula, equipo.modelo]
   )
 }

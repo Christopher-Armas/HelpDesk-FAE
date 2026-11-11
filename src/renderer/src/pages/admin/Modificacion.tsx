@@ -9,6 +9,7 @@ import {
   Input,
   message,
   Modal,
+  Radio,
   Select,
   Space,
   Table,
@@ -73,6 +74,11 @@ function Modificacion(): React.JSX.Element {
   const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
   const [modelo, setModelo] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Si dejó o no el equipo en TICs (039): lo elegido, quién lo deja y el modelo
+  const [dejoEquipo, setDejoEquipo] = useState(false)
+  const [dejaEquipo, setDejaEquipo] = useState<PersonaEquipo | null>(null)
+  const [modeloEquipo, setModeloEquipo] = useState('')
+  const [recibe, setRecibe] = useState<{ permitido: boolean; dias: number } | null>(null)
 
   // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
@@ -100,6 +106,14 @@ function Modificacion(): React.JSX.Element {
     }
   }, [cedula])
 
+  // Si hoy se reciben equipos: en los últimos días del año no (031), igual que en Altas
+  useEffect(() => {
+    window.api
+      .recibeEquipos()
+      .then(setRecibe)
+      .catch(() => setRecibe(null))
+  }, [])
+
   // Las categorías vigentes, para corregir la de un solucionado
   useEffect(() => {
     window.api
@@ -117,6 +131,9 @@ function Modificacion(): React.JSX.Element {
     setOrden(encontrada)
     setTrabajo(encontrada?.solucion ?? '')
     setCategoriaId(encontrada?.categoriaId ?? undefined)
+    setDejoEquipo(!!encontrada?.equipoRecibidoEn)
+    setDejaEquipo(null)
+    setModeloEquipo('')
     setEventos(encontrada ? await window.api.historialTicket(id) : [])
   }, [])
 
@@ -195,6 +212,11 @@ function Modificacion(): React.JSX.Element {
       [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]
     ).includes(o.estadoId)
     const sePuedeReactivar = solucionado || o.estadoId === ESTADOS.ARCHIVADO
+    // Si dejó o no el equipo en TICs se corrige solo en PENDIENTE o EN PROCESO (039)
+    const corrigeEquipo = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO] as number[]).includes(o.estadoId)
+    const teniaEquipo = !!o.equipoRecibidoEn
+    const equipoCambio = dejoEquipo !== teniaEquipo
+    const equipoCompleto = !dejoEquipo || (!!dejaEquipo && modeloEquipo.trim() !== '')
     // El equipo ya salió de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
     const equipoAfuera = !!o.equipoRecibidoEn && !!o.equipoDevueltoEn
     const sinTecnico = o.tecnicoId === null
@@ -259,6 +281,53 @@ function Modificacion(): React.JSX.Element {
                   ? 'Categoría corregida'
                   : 'Trabajo realizado corregido'
             )
+          } catch (err) {
+            aviso.error(limpiarError(err))
+          } finally {
+            setGuardando(false)
+            await cargar(o.id).catch(() => {})
+          }
+        }
+      })
+    }
+
+    function guardarEquipo(): void {
+      modal.confirm({
+        title: `¿Guardar el equipo de la orden N.º ${n}?`,
+        width: 520,
+        content: (
+          <>
+            <p>
+              <b>Equipo en TICs:</b> de {teniaEquipo ? 'Sí' : 'No'} a {dejoEquipo ? 'Sí' : 'No'}
+            </p>
+            {dejoEquipo ? (
+              <p>
+                Lo deja {dejaEquipo?.nombre} (C.I. {dejaEquipo?.cedula}), modelo{' '}
+                {modeloEquipo.trim()}. El plazo de {recibe?.dias ?? 7} días para solucionarlo
+                empieza ahora.
+              </p>
+            ) : (
+              <p>Se borran quién dejó el equipo, su cédula y el modelo.</p>
+            )}
+            <Typography.Text type="secondary">El cambio queda en el historial.</Typography.Text>
+          </>
+        ),
+        okText: 'Sí, guardar',
+        cancelText: 'Revisar',
+        onOk: async () => {
+          setGuardando(true)
+          try {
+            await window.api.cambiarEquipoEnTics(
+              o.id,
+              dejoEquipo && dejaEquipo
+                ? {
+                    entregadoPor: dejaEquipo.nombre,
+                    entregadoCedula: dejaEquipo.cedula,
+                    modelo: modeloEquipo.trim()
+                  }
+                : null
+            )
+            aviso.success('Equipo guardado')
           } catch (err) {
             aviso.error(limpiarError(err))
           } finally {
@@ -407,9 +476,7 @@ function Modificacion(): React.JSX.Element {
                 <Button
                   type="primary"
                   disabled={
-                    !hayCambio ||
-                    !trabajo.trim() ||
-                    !categorias.some((c) => c.id === categoriaId)
+                    !hayCambio || !trabajo.trim() || !categorias.some((c) => c.id === categoriaId)
                   }
                   loading={guardando}
                   onClick={guardarTrabajo}
@@ -459,6 +526,66 @@ function Modificacion(): React.JSX.Element {
                   Cancelar
                 </Button>
               </Space>
+
+              {corrigeEquipo && (
+                <>
+                  <Divider titlePlacement="start">Equipo en TICs</Divider>
+                  <Form layout="vertical">
+                    <Form.Item
+                      label="¿Dejó el equipo en TICs?"
+                      extra={
+                        recibe && !recibe.permitido && !teniaEquipo
+                          ? `En los últimos ${recibe.dias} días del año no se reciben equipos.`
+                          : undefined
+                      }
+                    >
+                      <Radio.Group
+                        value={dejoEquipo}
+                        onChange={(e) => setDejoEquipo(e.target.value)}
+                        options={[
+                          {
+                            value: true,
+                            label: 'Sí, lo dejó',
+                            disabled: !teniaEquipo && recibe?.permitido === false
+                          },
+                          { value: false, label: 'No lo dejó' }
+                        ]}
+                      />
+                    </Form.Item>
+                    {dejoEquipo && !teniaEquipo && (
+                      <>
+                        <Form.Item label="Quién deja el equipo" required>
+                          <CampoPersonaEquipo
+                            solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
+                            onChange={setDejaEquipo}
+                          />
+                        </Form.Item>
+                        <Form.Item label="Modelo del equipo" required>
+                          <Input
+                            value={modeloEquipo}
+                            onChange={(e) => setModeloEquipo(e.target.value)}
+                            placeholder="Por ejemplo: HP ProDesk 400"
+                            maxLength={120}
+                          />
+                        </Form.Item>
+                      </>
+                    )}
+                  </Form>
+                  <Space>
+                    <Button
+                      type="primary"
+                      disabled={!equipoCambio || !equipoCompleto}
+                      loading={guardando}
+                      onClick={guardarEquipo}
+                    >
+                      Guardar equipo
+                    </Button>
+                    <Button disabled={!equipoCambio} onClick={() => setDejoEquipo(teniaEquipo)}>
+                      Cancelar
+                    </Button>
+                  </Space>
+                </>
+              )}
             </>
           ) : (
             <Alert

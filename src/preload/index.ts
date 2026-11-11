@@ -218,6 +218,9 @@ const api = {
     ipcRenderer.invoke('modificacion:corregir', id, trabajo, categoriaId),
   ponerCategoria: (id: number, categoriaId: number): Promise<void> =>
     ipcRenderer.invoke('modificacion:categoria', id, categoriaId),
+  // Si dejó o no el equipo en TICs (039); null: no lo dejó
+  cambiarEquipoEnTics: (id: number, equipo: DatosEquipo | null): Promise<void> =>
+    ipcRenderer.invoke('modificacion:equipo', id, equipo),
   reactivarTicket: (id: number, datos: DatosReactivar): Promise<void> =>
     ipcRenderer.invoke('modificacion:reactivar', id, datos),
 

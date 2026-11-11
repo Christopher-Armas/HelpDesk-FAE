@@ -720,6 +720,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - Modificación corrige si dejó o no el equipo en TICs (migración 039)
+- **Pedido de Rosa:** en Modificación, cambiar si la persona dejó o no el equipo en TICs. Rama `rosa-modificacion-equipo`, que sale de `rosa-categorias-reportes` (necesita la 038 y su Modificación).
+- **Solo en PENDIENTE o EN PROCESO** (EN ESPERA tiene su propio manejo del equipo). Sección "Equipo en TICs" debajo de la categoría: "¿Dejó el equipo en TICs?" Sí o No, con "Guardar equipo" y confirmación.
+  - **Sí:** quién lo deja (cédula y nombre, `CampoPersonaEquipo`, como en Altas) y el modelo, obligatorios. La base pone la fecha de hoy y el plazo de 7 días empieza ahora (`coalesce`: no reinicia el de un equipo ya recibido). En los últimos días del año no se puede (`recibe_equipos()`, 031), igual que en Altas.
+  - **No:** se borran la fecha, quién lo dejó, su cédula y el modelo.
+- `datos/modificacion.ts` `cambiarEquipoEnTics`, canal `modificacion:equipo` (vuelve a validar la cédula y el modelo) y `window.api.cambiarEquipoEnTics`.
+- **Migración 039** `039_corregir_equipo_en_tics.sql`: solo `tickets_despues` (copia de la 038). Al quitar el equipo, el historial decía "Equipo recibido en TICs"; ahora dice "Corregido: no dejó el equipo en TICs", con lo anterior en `cambios`. 2 pruebas nuevas.
+- Base de la laptop: respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-039_2026-11-11.dump`, aplicadas la 039 y `usuario_app.sql`. Verificación: typecheck sin errores, lint 0 errores, `npm test` 84 de 84, `npm run test:db` 116 de 116. Falta que Rosa lo pruebe en la app (hay 3 PENDIENTE y 1 EN PROCESO sin equipo).
+- **En las otras bases:** aplicar la 038 (si falta), la 039 y después `usuario_app.sql`.
+
 ### 2026-11-11 (Laptop de Rosa) - Rama de categorías y reportes subida y base de la laptop al día
 - **Base de la laptop** (`HelpDesk_prueba_respaldo`, la que usa la app): estaba en la 034 más la migración de Rosa con el número 035. Respaldo antes: `DocumentosHelpDesk respaldosHelpDesk_prueba_respaldo-antes-de-migraciones-035-a-038_2026-11-11.dump`. En la tabla `migraciones` se cambió `035_categorias_y_corregir_categoria` por `038_categorias_y_corregir_categoria`; se aplicaron `035_inventario_flexible`, `036_directoria_del_equipo` y `037_registrar_equipo` con `PGCLIENTENCODING=UTF8` (las tildes quedaron bien) y después `usuario_app.sql` (`helpdesk_app` ya existía y conserva su clave). Antes se comprobó que las 031 a 034 aplicadas son iguales a las de `main`. Quedó de la 001 a la 038, con las 8.113 personas del escalafón y 0 equipos (falta cargar el inventario para probar el Informe técnico).
 - Verificación de la unión: `npm run typecheck` sin errores, lint 0 errores, `npm test` 84 de 84 y `npm run test:db` 114 de 114.

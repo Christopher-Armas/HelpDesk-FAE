@@ -124,6 +124,7 @@ declare global {
       obtenerOrden: (id: number) => Promise<TicketConsulta | null>
       corregirTrabajo: (id: number, trabajo: string, categoriaId: number) => Promise<void>
       ponerCategoria: (id: number, categoriaId: number) => Promise<void>
+      cambiarEquipoEnTics: (id: number, equipo: DatosEquipo | null) => Promise<void>
       reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
       // Consulta (solo lectura): un ticket por su número; null si no existe
       ticketPorNumero: (numero: number, anio: number) => Promise<TicketConsulta | null>
