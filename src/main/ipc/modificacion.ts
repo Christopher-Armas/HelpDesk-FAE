@@ -1,13 +1,12 @@
 import { hostname } from 'os'
 import { ticketPorId } from '../datos/consulta'
-import {
-  anotarTrabajo,
-  cambiarEquipoEnTics,
-  corregirTrabajo,
-  ponerCategoria,
-  reactivar
-} from '../datos/modificacion'
-import type { DatosEquipo, DatosReactivar, TicketConsulta } from '../../shared/tipos'
+import { corregirTrabajo, guardarAbierto, ponerCategoria, reactivar } from '../datos/modificacion'
+import type {
+  CambiosAbierto,
+  DatosEquipo,
+  DatosReactivar,
+  TicketConsulta
+} from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
@@ -44,25 +43,30 @@ export function registrarIpcModificacion(): void {
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
 
-  // Trabajo realizado de un ticket abierto, antes de solucionarlo (vacío lo borra)
-  manejar('modificacion:trabajo', (_e, id: unknown, trabajo: unknown) =>
-    anotarTrabajo(hostname(), entero(id, 'el ticket'), String(trabajo ?? '').trim())
-  )
-
-  // Si dejó o no el equipo en TICs (039). equipo null: no lo dejó. Si lo dejó, quién lo deja (con
-  // su cédula) y el modelo son obligatorios, como en Altas.
-  manejar('modificacion:equipo', (_e, id: unknown, equipo: unknown) => {
-    let datos: DatosEquipo | null = null
-    if (equipo) {
-      const e = equipo as Partial<DatosEquipo>
+  // Lo que se cambió de un ticket abierto, guardado junto (Rosa, 2026-11-11). Se vuelve a validar:
+  // si dejó el equipo, quién lo deja (con su cédula) y el modelo son obligatorios, como en Altas.
+  manejar('modificacion:guardar-abierto', (_e, id: unknown, cambios: unknown) => {
+    const c = (cambios ?? {}) as Partial<CambiosAbierto>
+    let equipo: CambiosAbierto['equipo'] = null
+    if (c.equipo?.dejo === true) {
+      const e = (c.equipo.datos ?? {}) as Partial<DatosEquipo>
       const deja = personaEquipo(e.entregadoPor, e.entregadoCedula, 'quién deja el equipo')
-      datos = {
-        entregadoPor: deja.nombre,
-        entregadoCedula: deja.cedula,
-        modelo: texto(e.modelo, 'el modelo del equipo')
+      equipo = {
+        dejo: true,
+        datos: {
+          entregadoPor: deja.nombre,
+          entregadoCedula: deja.cedula,
+          modelo: texto(e.modelo, 'el modelo del equipo')
+        }
       }
+    } else if (c.equipo?.dejo === false) {
+      equipo = { dejo: false }
     }
-    return cambiarEquipoEnTics(hostname(), entero(id, 'el ticket'), datos)
+    return guardarAbierto(hostname(), entero(id, 'el ticket'), {
+      categoriaId: c.categoriaId == null ? null : entero(c.categoriaId, 'la categoría'),
+      trabajo: c.trabajo == null ? null : String(c.trabajo).trim(),
+      equipo
+    })
   })
 
   manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {

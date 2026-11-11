@@ -181,7 +181,7 @@ export async function archivarVencidos(pc: string): Promise<number> {
 }
 
 // Abre una transacción que deja la PC anotada en el historial de los cambios
-async function enTransaccion<T>(
+export async function enTransaccion<T>(
   pc: string,
   trabajo: (cliente: PoolClient) => Promise<T>
 ): Promise<T> {

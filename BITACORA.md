@@ -720,16 +720,22 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - Modificación: un solo "Guardar cambios" en los tickets abiertos
+- **Pedido de Rosa:** en vez de un botón para cada parte, uno solo al final. En un ticket abierto, la categoría, el trabajo realizado y el equipo en TICs se cambian y se guardan juntos con **"Guardar cambios"** (y "Cancelar" deshace lo escrito). La confirmación muestra solo lo que cambió, con lo de antes y lo de ahora.
+- **Todo junto:** `datos/modificacion.ts` `guardarAbierto` hace los cambios en una sola transacción (`enTransaccion`, ahora exportada de `datos/atencion.ts`): si una parte falla, no se guarda ninguna. Cada parte es un UPDATE aparte para que el historial tenga su propia nota. Canal `modificacion:guardar-abierto` (vuelve a validar la cédula y el modelo) y `window.api.guardarAbierto`, con el tipo `CambiosAbierto`. Reemplazan a `anotarTrabajo` y `cambiarEquipoEnTics`, que se hicieron el mismo día y ya no están.
+- La confirmación de los SOLUCIONADOS decía la categoría con una flecha: ahora "de ... a ..." (guía de estilo).
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Rama `rosa-modificacion-equipo`.
+
 ### 2026-11-11 (Laptop de Rosa) - Modificación anota el trabajo realizado de los tickets abiertos
 - **Pedido de Rosa:** en Modificación se debe poder escribir el trabajo realizado con un botón para guardarlo, también en los tickets abiertos (antes solo en los SOLUCIONADOS).
-- En PENDIENTE, EN PROCESO y EN ESPERA: sección "Trabajo realizado" (debajo de la categoría) con "Guardar trabajo", confirmación con lo de antes y lo de ahora, y "Cancelar". Vacío lo borra. Los SOLUCIONADOS siguen con su "Guardar cambios".
+- En PENDIENTE, EN PROCESO y EN ESPERA: sección "Trabajo realizado" debajo de la categoría (primero con su botón "Guardar trabajo"; desde la entrada de arriba, con el "Guardar cambios" de todo). Vacío lo borra. Los SOLUCIONADOS siguen con su "Guardar cambios".
 - `datos/modificacion.ts` `anotarTrabajo` (columna `solucion`), canal `modificacion:trabajo` y `window.api.anotarTrabajo`. Sin migración: la base ya lo permite en los abiertos y el historial dice "Trabajo realizado corregido" (comprobado en los 3 estados, en una transacción que se deshizo).
 - **Atención técnica:** la bandeja trae `solucion` (`TicketAtencion.solucion`) y al solucionar el campo "Solución" empieza con lo anotado en Modificación, para no perderlo.
 - Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Rama `rosa-modificacion-equipo`.
 
 ### 2026-11-11 (Laptop de Rosa) - Modificación corrige si dejó o no el equipo en TICs (migración 039)
 - **Pedido de Rosa:** en Modificación, cambiar si la persona dejó o no el equipo en TICs. Rama `rosa-modificacion-equipo`, que sale de `rosa-categorias-reportes` (necesita la 038 y su Modificación).
-- **Solo en PENDIENTE o EN PROCESO** (EN ESPERA tiene su propio manejo del equipo). Sección "Equipo en TICs" debajo de la categoría: "¿Dejó el equipo en TICs?" Sí o No, con "Guardar equipo" y confirmación.
+- **Solo en PENDIENTE o EN PROCESO** (EN ESPERA tiene su propio manejo del equipo). Sección "Equipo en TICs" debajo del trabajo realizado: "¿Dejó el equipo en TICs?" Sí o No (primero con su botón "Guardar equipo"; desde la entrada de arriba, con el "Guardar cambios" de todo).
   - **Sí:** quién lo deja (cédula y nombre, `CampoPersonaEquipo`, como en Altas) y el modelo, obligatorios. La base pone la fecha de hoy y el plazo de 7 días empieza ahora (`coalesce`: no reinicia el de un equipo ya recibido). En los últimos días del año no se puede (`recibe_equipos()`, 031), igual que en Altas.
   - **No:** se borran la fecha, quién lo dejó, su cédula y el modelo.
 - `datos/modificacion.ts` `cambiarEquipoEnTics`, canal `modificacion:equipo` (vuelve a validar la cédula y el modelo) y `window.api.cambiarEquipoEnTics`.

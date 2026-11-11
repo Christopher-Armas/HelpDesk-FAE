@@ -223,6 +223,11 @@ function Modificacion(): React.JSX.Element {
     const trabajoCambio = trabajo.trim() !== (o.solucion ?? '').trim()
     const categoriaCambio = categoriaId !== (o.categoriaId ?? undefined)
     const hayCambio = trabajoCambio || categoriaCambio
+    // Abierto: lo que cambió entre categoría, trabajo y equipo, y si está listo para guardar
+    const hayCambioAbierto = categoriaCambio || trabajoCambio || (corrigeEquipo && equipoCambio)
+    const cambioAbiertoCompleto =
+      (!categoriaCambio || categorias.some((c) => c.id === categoriaId)) &&
+      (!equipoCambio || equipoCompleto)
     const nombreCategoria = (id: number | undefined): string =>
       categorias.find((c) => c.id === id)?.nombre ?? o.categoria ?? '-'
     // Las vigentes; si la orden tiene una que ya no se usa (como Mantenimiento), se muestra aparte
@@ -249,7 +254,7 @@ function Modificacion(): React.JSX.Element {
           <>
             {categoriaCambio && (
               <p>
-                <b>Categoría:</b> {nombreCategoria(o.categoriaId ?? undefined)} →{' '}
+                <b>Categoría:</b> de {nombreCategoria(o.categoriaId ?? undefined)} a{' '}
                 {nombreCategoria(categoriaId)}
               </p>
             )}
@@ -291,22 +296,43 @@ function Modificacion(): React.JSX.Element {
       })
     }
 
-    // Abierto: el trabajo realizado se va anotando antes de solucionar (Rosa, 2026-11-11)
-    function guardarTrabajoAbierto(): void {
+    // Abierto: un solo "Guardar cambios" para la categoría, el trabajo realizado y el equipo en TICs
+    // (Rosa, 2026-11-11). Se guarda todo junto: si una parte falla, no se guarda ninguna.
+    function guardarAbierto(): void {
       modal.confirm({
-        title: `¿Guardar el trabajo realizado de la orden N.º ${n}?`,
-        width: 560,
+        title: `¿Guardar los cambios de la orden N.º ${n}?`,
+        width: 580,
         content: (
           <>
-            <p>
-              <b>Antes:</b> {o.solucion || 'sin anotar'}
-            </p>
-            <p>
-              <b>Ahora:</b> {trabajo.trim() || 'sin anotar (se borra)'}
-            </p>
+            {categoriaCambio && (
+              <p>
+                <b>Categoría:</b> de{' '}
+                {o.categoriaId ? nombreCategoria(o.categoriaId) : 'sin categoría todavía'} a{' '}
+                {nombreCategoria(categoriaId)}
+              </p>
+            )}
+            {trabajoCambio && (
+              <>
+                <p>
+                  <b>Trabajo realizado antes:</b> {o.solucion || 'sin anotar'}
+                </p>
+                <p>
+                  <b>Trabajo realizado ahora:</b> {trabajo.trim() || 'sin anotar (se borra)'}
+                </p>
+              </>
+            )}
+            {equipoCambio && (
+              <p>
+                <b>Equipo en TICs:</b> de {teniaEquipo ? 'Sí' : 'No'} a {dejoEquipo ? 'Sí' : 'No'}.{' '}
+                {dejoEquipo
+                  ? `Lo deja ${dejaEquipo?.nombre} (C.I. ${dejaEquipo?.cedula}), modelo ${modeloEquipo.trim()}. El plazo de ${recibe?.dias ?? 7} días para solucionarlo empieza ahora.`
+                  : 'Se borran quién dejó el equipo, su cédula y el modelo.'}
+              </p>
+            )}
             <Typography.Text type="secondary">
-              El cambio queda en el historial. Al solucionar en Atención técnica, la solución
-              empieza con este texto.
+              Los cambios quedan en el historial.
+              {trabajoCambio &&
+                ' Al solucionar en Atención técnica, la solución empieza con este texto.'}
             </Typography.Text>
           </>
         ),
@@ -315,85 +341,23 @@ function Modificacion(): React.JSX.Element {
         onOk: async () => {
           setGuardando(true)
           try {
-            await window.api.anotarTrabajo(o.id, trabajo.trim())
-            aviso.success('Trabajo realizado guardado')
-          } catch (err) {
-            aviso.error(limpiarError(err))
-          } finally {
-            setGuardando(false)
-            await cargar(o.id).catch(() => {})
-          }
-        }
-      })
-    }
-
-    function guardarEquipo(): void {
-      modal.confirm({
-        title: `¿Guardar el equipo de la orden N.º ${n}?`,
-        width: 520,
-        content: (
-          <>
-            <p>
-              <b>Equipo en TICs:</b> de {teniaEquipo ? 'Sí' : 'No'} a {dejoEquipo ? 'Sí' : 'No'}
-            </p>
-            {dejoEquipo ? (
-              <p>
-                Lo deja {dejaEquipo?.nombre} (C.I. {dejaEquipo?.cedula}), modelo{' '}
-                {modeloEquipo.trim()}. El plazo de {recibe?.dias ?? 7} días para solucionarlo
-                empieza ahora.
-              </p>
-            ) : (
-              <p>Se borran quién dejó el equipo, su cédula y el modelo.</p>
-            )}
-            <Typography.Text type="secondary">El cambio queda en el historial.</Typography.Text>
-          </>
-        ),
-        okText: 'Sí, guardar',
-        cancelText: 'Revisar',
-        onOk: async () => {
-          setGuardando(true)
-          try {
-            await window.api.cambiarEquipoEnTics(
-              o.id,
-              dejoEquipo && dejaEquipo
-                ? {
-                    entregadoPor: dejaEquipo.nombre,
-                    entregadoCedula: dejaEquipo.cedula,
-                    modelo: modeloEquipo.trim()
-                  }
-                : null
-            )
-            aviso.success('Equipo guardado')
-          } catch (err) {
-            aviso.error(limpiarError(err))
-          } finally {
-            setGuardando(false)
-            await cargar(o.id).catch(() => {})
-          }
-        }
-      })
-    }
-
-    function guardarCategoria(): void {
-      modal.confirm({
-        title: `¿Guardar la categoría de la orden N.º ${n}?`,
-        content: (
-          <>
-            <p>
-              <b>Categoría:</b>{' '}
-              {o.categoriaId ? nombreCategoria(o.categoriaId) : 'sin categoría todavía'} →{' '}
-              {nombreCategoria(categoriaId)}
-            </p>
-            <Typography.Text type="secondary">El cambio queda en el historial.</Typography.Text>
-          </>
-        ),
-        okText: 'Sí, guardar',
-        cancelText: 'Revisar',
-        onOk: async () => {
-          setGuardando(true)
-          try {
-            await window.api.ponerCategoria(o.id, categoriaId as number)
-            aviso.success('Categoría guardada')
+            await window.api.guardarAbierto(o.id, {
+              categoriaId: categoriaCambio ? (categoriaId ?? null) : null,
+              trabajo: trabajoCambio ? trabajo.trim() : null,
+              equipo: !equipoCambio
+                ? null
+                : dejoEquipo && dejaEquipo
+                  ? {
+                      dejo: true,
+                      datos: {
+                        entregadoPor: dejaEquipo.nombre,
+                        entregadoCedula: dejaEquipo.cedula,
+                        modelo: modeloEquipo.trim()
+                      }
+                    }
+                  : { dejo: false }
+            })
+            aviso.success('Cambios guardados')
           } catch (err) {
             aviso.error(limpiarError(err))
           } finally {
@@ -543,22 +507,6 @@ function Modificacion(): React.JSX.Element {
                   />
                 </Form.Item>
               </Form>
-              <Space>
-                <Button
-                  type="primary"
-                  disabled={!categoriaCambio || !categorias.some((c) => c.id === categoriaId)}
-                  loading={guardando}
-                  onClick={guardarCategoria}
-                >
-                  Guardar categoría
-                </Button>
-                <Button
-                  disabled={!categoriaCambio}
-                  onClick={() => setCategoriaId(o.categoriaId ?? undefined)}
-                >
-                  Cancelar
-                </Button>
-              </Space>
 
               <Divider titlePlacement="start">Trabajo realizado</Divider>
               <Form layout="vertical">
@@ -571,19 +519,6 @@ function Modificacion(): React.JSX.Element {
                   />
                 </Form.Item>
               </Form>
-              <Space>
-                <Button
-                  type="primary"
-                  disabled={!trabajoCambio}
-                  loading={guardando}
-                  onClick={guardarTrabajoAbierto}
-                >
-                  Guardar trabajo
-                </Button>
-                <Button disabled={!trabajoCambio} onClick={() => setTrabajo(o.solucion ?? '')}>
-                  Cancelar
-                </Button>
-              </Space>
 
               {corrigeEquipo && (
                 <>
@@ -629,21 +564,31 @@ function Modificacion(): React.JSX.Element {
                       </>
                     )}
                   </Form>
-                  <Space>
-                    <Button
-                      type="primary"
-                      disabled={!equipoCambio || !equipoCompleto}
-                      loading={guardando}
-                      onClick={guardarEquipo}
-                    >
-                      Guardar equipo
-                    </Button>
-                    <Button disabled={!equipoCambio} onClick={() => setDejoEquipo(teniaEquipo)}>
-                      Cancelar
-                    </Button>
-                  </Space>
                 </>
               )}
+
+              {/* Un solo botón para todo lo que se cambió (Rosa, 2026-11-11) */}
+              <Divider />
+              <Space>
+                <Button
+                  type="primary"
+                  disabled={!hayCambioAbierto || !cambioAbiertoCompleto}
+                  loading={guardando}
+                  onClick={guardarAbierto}
+                >
+                  Guardar cambios
+                </Button>
+                <Button
+                  disabled={!hayCambioAbierto}
+                  onClick={() => {
+                    setCategoriaId(o.categoriaId ?? undefined)
+                    setTrabajo(o.solucion ?? '')
+                    setDejoEquipo(teniaEquipo)
+                  }}
+                >
+                  Cancelar
+                </Button>
+              </Space>
             </>
           ) : (
             <Alert

@@ -371,6 +371,17 @@ export interface TicketConsulta extends TicketAtencion {
   tecnicoCedula: string | null
 }
 
+// Lo que se guarda junto de un ticket abierto en Modificación (Rosa, 2026-11-11), con un solo
+// "Guardar cambios". null en cada parte: esa parte no cambia.
+export interface CambiosAbierto {
+  categoriaId: number | null
+  // El trabajo realizado anotado; '' lo borra
+  trabajo: string | null
+  // Si dejó el equipo en TICs (solo PENDIENTE o EN PROCESO): quién lo deja y el modelo, o
+  // { dejo: false } si no lo dejó
+  equipo: { dejo: true; datos: DatosEquipo } | { dejo: false } | null
+}
+
 // Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificación (migración 014)
 export interface DatosReactivar {
   motivo: string

@@ -6,6 +6,7 @@ import type {
   CargaEscalafon,
   CargaPreparada,
   Categoria,
+  CambiosAbierto,
   DatosEquipo,
   DatosEquipoNuevo,
   DatosInforme,
@@ -218,12 +219,9 @@ const api = {
     ipcRenderer.invoke('modificacion:corregir', id, trabajo, categoriaId),
   ponerCategoria: (id: number, categoriaId: number): Promise<void> =>
     ipcRenderer.invoke('modificacion:categoria', id, categoriaId),
-  // Trabajo realizado de un ticket abierto, antes de solucionarlo
-  anotarTrabajo: (id: number, trabajo: string): Promise<void> =>
-    ipcRenderer.invoke('modificacion:trabajo', id, trabajo),
-  // Si dejó o no el equipo en TICs (039); null: no lo dejó
-  cambiarEquipoEnTics: (id: number, equipo: DatosEquipo | null): Promise<void> =>
-    ipcRenderer.invoke('modificacion:equipo', id, equipo),
+  // Categoría, trabajo realizado y equipo en TICs de un ticket abierto, guardados juntos
+  guardarAbierto: (id: number, cambios: CambiosAbierto): Promise<void> =>
+    ipcRenderer.invoke('modificacion:guardar-abierto', id, cambios),
   reactivarTicket: (id: number, datos: DatosReactivar): Promise<void> =>
     ipcRenderer.invoke('modificacion:reactivar', id, datos),
 
