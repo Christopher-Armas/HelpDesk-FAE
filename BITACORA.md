@@ -8,7 +8,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 ## Estado actual (resumen rápido)
 
 - **Al cierre del 2026-11-10 (PC de casa):** inventario desde cualquier Excel (035), con grado, reparto y directoría (036) y registro de equipos desde Altas (037). Altas muestra los equipos asignados al solicitante y deja elegir el equipo del problema (suyo, otro del inventario, uno nuevo o ninguno). Consulta de equipos lista todos al abrir. Filas alternadas en todas las tablas. La clave temporal se puede omitir. `Abrir HelpDesk.bat` abre el proyecto con doble clic.
-  - **Oficina:** aplicar 035, 036 y 037 en orden y después `usuario_app.sql` (la 034 ya la tiene). **Laptop de Rosa:** aplicar las que falten de la 030 a la 037 en orden y después `usuario_app.sql`.
+  - **Oficina:** 035, 036, 037 y `usuario_app.sql` aplicadas el 2026-11-11 (base 001-037). **Laptop de Rosa:** aplicar las que falten de la 030 a la 037 en orden y después `usuario_app.sql`.
   - **Base de casa:** tiene cargado el inventario de la matriz JECIB (270 equipos) y 204 personas con su directoría completada. Siguen los tickets de prueba 016 a 028.
   - **Pendiente:** ubicaciones sin directoría ("COMPRAS PUBLICAS", "ABASTOS", "ADMINISTRACIÓN CENTRAL"); datos del proveedor y la garantía (¿dónde?); traspaso con "Equipos disponibles" y estadísticas del parque (semana del 17 al 23); demo e informe técnico el 30 de noviembre. Los tickets se unen al equipo por el código del bien: falta unirlos por el número del equipo para los que no tienen código.
 
@@ -711,6 +711,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-11 (PC de la oficina) - Oficina al día con casa
+- `git pull` hasta 1a7c532 (lo de casa del 2026-11-10).
+- Respaldo antes: `D:\Respaldos_HelpDesk\HelpDesk-antes-de-035-037_2026-11-11_0848.backup`. Aplicadas 035, 036 y 037 y después `usuario_app.sql`. Base oficina de la 001 a la 037.
+- `npm test` 84 de 84. `npm run test:db` no se corrió: necesita la sección `admin` de `config.json` con la clave sin cifrar.
 
 ### 2026-11-10 (PC de casa de Christopher) - Unión con la oficina y regla de sincronizar antes de trabajar
 - Al subir, GitHub tenía 9 commits de la oficina del 2026-11-09 (numeración por año 034, recuadros e iconos, Altas con equipos de la persona, respaldo cifrado). Se unieron con lo de casa:
