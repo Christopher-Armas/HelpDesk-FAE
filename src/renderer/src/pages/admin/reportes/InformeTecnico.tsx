@@ -17,9 +17,9 @@ import { limpiarError } from '../../../utils/formato'
 
 // Cada tipo con la imagen que eligió Rosa
 const TIPOS_INFORME = [
-  { nombre: 'Cambio de disco duro', imagen: discoDuro },
-  { nombre: 'Cambio de tarjeta de red', imagen: tarjetaDeRed },
-  { nombre: 'Cambio de fuente de poder', imagen: fuenteDePoder },
+  { nombre: 'Cambio de Disco Duro', imagen: discoDuro },
+  { nombre: 'Cambio de Tarjeta de Red', imagen: tarjetaDeRed },
+  { nombre: 'Cambio de Fuente de Poder', imagen: fuenteDePoder },
   { nombre: 'Cambio de Mainboard', imagen: mainboard }
 ]
 
