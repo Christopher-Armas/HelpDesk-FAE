@@ -32,7 +32,7 @@ const TIPOS_INFORME = [
 
 // Un solo informe con varios equipos, cada uno con su cambio (Rosa, 2026-11-11): por ejemplo 5
 // equipos, unos con cambio de disco duro, otros de tarjeta de red y otros de fuente de poder
-const VARIOS = 'General'
+const VARIOS = 'GENERAL'
 
 interface FilaVarios {
   clave: number
@@ -236,18 +236,14 @@ function InformeTecnico(): React.JSX.Element {
           <Col xs={24} sm={12} lg={6}>
             <Card
               hoverable
-              className="cuadro-informe"
+              className="cuadro-informe cuadro-informe-general"
               onClick={() => setTipo(VARIOS)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTipo(VARIOS)}
             >
-              <div className="cuadro-informe-varios">
-                {TIPOS_INFORME.map((t) => (
-                  <img key={t.nombre} src={t.imagen} alt="" />
-                ))}
-              </div>
-              <div className="cuadro-informe-nombre">{VARIOS}</div>
+              <div className="cuadro-informe-general-nombre">{VARIOS}</div>
+              <div className="cuadro-informe-detalle">Varios equipos con distintos cambios</div>
             </Card>
           </Col>
         </Row>

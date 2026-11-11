@@ -875,16 +875,20 @@ body ::-webkit-scrollbar-corner {
   font-size: 15px;
   font-weight: 600;
 }
-.cuadro-informe-varios {
+/* GENERAL: sin imágenes, solo el nombre y qué es, centrado en el cuadro */
+.cuadro-informe-general .ant-card-body {
+  height: 100%;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   justify-content: center;
-  align-content: center;
-  gap: 4px;
-  height: 72px;
-  margin-bottom: 10px;
 }
-.cuadro-informe-varios img {
-  height: 32px;
-  width: auto;
+.cuadro-informe-general-nombre {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #1677ff;
+}
+.cuadro-informe-detalle {
+  color: rgba(0, 0, 0, 0.55);
+  margin-top: 6px;
 }

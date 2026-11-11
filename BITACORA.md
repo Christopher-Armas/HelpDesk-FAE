@@ -753,7 +753,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ### 2026-11-11 (Laptop de Rosa) - Informe técnico con 7 tipos: Cambio o Daño de cada pieza
 - **Pedido de Rosa:** los tipos pasan a "Cambio o Daño de ..." y se agregan monitor, teclado y mouse, con sus imágenes. Rosa escribió los tres últimos como "Daño o Cambio de ..."; quedaron todos como **"Cambio o Daño de ..."** para que se vean parejos (cambiarlo si prefiere el otro orden).
 - Tipos: Cambio o Daño de **Disco Duro**, de **Tarjeta de Red**, de **Fuente de Poder**, de **Mainboard**, de **Monitor**, de **Teclado** y de **Mouse**. Imágenes nuevas en `renderer/src/assets/informe/`: `monitor.png`, `teclado.png`, `mouse.png` (447 px, 11 KB cada una).
-- Los cuadros van **4 por fila** en pantallas anchas (2 en las medianas, 1 en las angostas) y **General** es un cuadro más, el octavo, con las 7 imágenes chicas. Todos del mismo alto. En la lista de General también salen los 7 tipos.
+- Los cuadros van **4 por fila** en pantallas anchas (2 en las medianas, 1 en las angostas) y **GENERAL** es un cuadro más, el octavo: primero llevaba las 7 imágenes chicas y Rosa pidió quitarlas; ahora solo dice **GENERAL** (grande, en azul) y abajo "Varios equipos con distintos cambios", centrado (clases `cuadro-informe-general`, `cuadro-informe-general-nombre` y `cuadro-informe-detalle`). Todos del mismo alto. En la lista de General también salen los 7 tipos.
 - No cambia la base. Typecheck sin errores y lint 0 errores. Se hizo en la rama `rosa-modificacion-equipo` sin subir y se pasó a `main` el 2026-11-12 (regla de una sola rama).
 
 ### 2026-11-11 (Laptop de Rosa) - "Encerar": se puso la opción y se quitó; cómo sería el respaldo
