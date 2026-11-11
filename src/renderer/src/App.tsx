@@ -18,7 +18,6 @@ import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
-import Encerar from './pages/admin/Encerar'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
@@ -94,9 +93,7 @@ const secciones = [
     opciones: [
       { key: '/escalafon', label: 'Actualizar escalafón' },
       // Administradores y técnicos: crear, restablecer clave, activar y desbloquear (032)
-      { key: '/usuarios', label: 'Usuarios y claves' },
-      // Respaldo del año y registros en cero (ingeniero, 2026-11-11): por ahora solo la opción
-      { key: '/encerar', label: 'Encerar' }
+      { key: '/usuarios', label: 'Usuarios y claves' }
     ]
   }
 ]
@@ -351,14 +348,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 element={
                   <RutaProtegida permitido={esAdmin}>
                     <Usuarios />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/encerar"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <Encerar />
                   </RutaProtegida>
                 }
               />
