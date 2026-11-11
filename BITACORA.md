@@ -717,6 +717,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - Meses en español en toda la app
+- Rosa vio en el Informe del mes "Tickets registrados en November de 2026". Ant Design estaba en español (`esES` en `App.tsx`), pero dayjs nunca se configuró y usaba el inglés por defecto. En `renderer/src/main.tsx` se carga `dayjs/locale/es` y `dayjs.locale('es')`: ahora sale "noviembre de 2026" en pantalla, en el PDF del informe y en todos los `format('MMMM')` (meses del trimestre, calendario de Reportes).
+- Typecheck sin errores y lint 0 errores. Rama local `rosa-categorias-reportes`, sin subir.
+
 ### 2026-11-11 (Laptop de Rosa) - Firmas de los reportes en PDF con formato de oficio
 - **Pedido de Rosa:** las firmas del técnico y del supervisor (`FIRMAS_HTML` en `main/reportes.ts`) ya no van como un recuadro con Nombre, Grado, Cédula y Fecha, sino como en los oficios: lado a lado, el espacio para firmar, una línea corta y debajo el espacio para el nombre y el cargo (TÉCNICO, SUPERVISOR). Se llenan a mano.
 - Rosa pidió agregar al **JEFE DE DEPARTAMENTO**: va centrado debajo de los otros dos, como en los oficios.
