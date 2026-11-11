@@ -717,6 +717,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - Firmas de los reportes en PDF con formato de oficio
+- **Pedido de Rosa:** las firmas del técnico y del supervisor (`FIRMAS_HTML` en `main/reportes.ts`) ya no van como un recuadro con Nombre, Grado, Cédula y Fecha, sino como en los oficios: lado a lado, el espacio para firmar, una línea corta y debajo el espacio para el nombre y el cargo (TÉCNICO, SUPERVISOR). Se llenan a mano.
+- Revisado con una muestra. Typecheck sin errores y lint 0 errores. Rama local `rosa-categorias-reportes`, sin subir.
+
 ### 2026-11-11 (Laptop de Rosa) - main unido a la rama de categorías y reportes; la migración de Rosa pasa a 038
 - `main` traía 3 commits de Christopher (del 09 al 10-nov) con las migraciones 032 a 037: la 035 de Christopher (`035_inventario_flexible`) chocaba con la 035 de Rosa. La de Rosa pasa a **038** `038_categorias_y_corregir_categoria.sql` (archivo, `INSERT INTO migraciones`, `Requiere 001 a 037`, pruebas y comentarios del código).
 - Se revisó que sea compatible: de la 032 a la 037 ninguna cambia `tickets_antes` ni `tickets_despues`; la última versión es la de la 031, que es la base de la de Rosa.

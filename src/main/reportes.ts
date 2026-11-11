@@ -42,25 +42,19 @@ function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
 
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
-// Firmas al final de los reportes en PDF (pedido de Rosa, 2026-11-09): el técnico y el supervisor,
-// cada uno con el espacio para firmar y sus datos en blanco para llenarlos a mano.
+// Firmas al final de los reportes en PDF (pedido de Rosa, 2026-11-09; formato de oficio desde el
+// 2026-11-11): el técnico y el supervisor lado a lado, cada uno con el espacio para firmar, una línea
+// corta y debajo el espacio para el nombre y el cargo. Se llenan a mano.
 const FIRMAS_CSS = `
-    .firmas { display: flex; gap: 48px; margin-top: 40px; page-break-inside: avoid; }
-    .firma { flex: 1; }
-    .firma .espacio { height: 60px; border-bottom: 1px solid #000; }
-    .firma .rol { text-align: center; font-weight: bold; margin: 4px 0 10px; }
-    .firma .campo { display: flex; gap: 6px; margin-top: 10px; }
-    .firma .campo span:last-child { flex: 1; border-bottom: 1px solid #999; }`
+    .firmas { display: flex; justify-content: space-around; margin-top: 56px; page-break-inside: avoid; }
+    .firma { width: 36%; text-align: center; font-size: 10px; }
+    .firma .espacio { height: 48px; border-bottom: 1px solid #000; }
+    .firma .nombre { height: 14px; margin-top: 4px; }
+    .firma .rol { font-weight: bold; }`
 const FIRMAS_HTML = `<div class="firmas">${['TÉCNICO', 'SUPERVISOR']
   .map(
-    (rol) => `<div class="firma"><div class="espacio"></div><div class="rol">${rol}</div>${[
-      'Nombre',
-      'Grado',
-      'Cédula',
-      'Fecha'
-    ]
-      .map((campo) => `<div class="campo"><span>${campo}:</span><span></span></div>`)
-      .join('')}</div>`
+    (rol) =>
+      `<div class="firma"><div class="espacio"></div><div class="nombre"></div><div class="rol">${rol}</div></div>`
   )
   .join('')}</div>`
 
