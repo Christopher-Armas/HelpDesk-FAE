@@ -720,8 +720,8 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
-### 2026-11-11 (Laptop de Rosa) - Informe técnico de varios equipos en uno solo
-- **Pedido de Rosa:** hacer un solo informe con varios equipos (por ejemplo 5), cada uno con su cambio: unos de disco duro, otros de tarjeta de red, otros de fuente de poder. Rosa propuso un cuadro "Todos"; quedó como **"Varios equipos"**, que dice mejor qué hace.
+### 2026-11-11 (Laptop de Rosa) - Informe técnico General: varios equipos en uno solo
+- **Pedido de Rosa:** hacer un solo informe con varios equipos (por ejemplo 5), cada uno con su cambio: unos de disco duro, otros de tarjeta de red, otros de fuente de poder. Rosa propuso un cuadro "Todos"; primero se llamó "Varios equipos" y Rosa lo cambió a **"General"**.
 - `reportes/InformeTecnico.tsx`: quinto cuadro a todo el ancho, con las 4 imágenes chicas juntas y "Un solo informe con varios equipos y cambios distintos" (clases `cuadro-informe-varios` y `cuadro-informe-detalle` en `main.css`). Al elegirlo, una lista: en cada fila el equipo (código del bien o serie, escrito a mano, con sugerencias del inventario si lo hay) y su cambio (los 4 tipos). "Agregar equipo" suma una fila y la X la quita. Abajo dice cuántos equipos están listos o cuántos faltan; el documento sigue esperando los PDF de modelo.
 - Desde un ticket NO SOLUCIONADO, la primera fila empieza con el equipo del ticket.
 - No cambia la base. Typecheck sin errores y lint 0 errores. Rama `rosa-modificacion-equipo`.

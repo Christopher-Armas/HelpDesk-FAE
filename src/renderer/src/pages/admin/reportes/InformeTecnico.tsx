@@ -12,7 +12,7 @@ import { limpiarError } from '../../../utils/formato'
 
 // Informe técnico de un equipo (pedido de Rosa, 2026-11-11): cuando a un equipo se le cambia una
 // pieza. Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que trae su
-// equipo. Los tipos se eligen en cuadros, en el orden de la hoja de Rosa; el quinto, "Varios equipos",
+// equipo. Los tipos se eligen en cuadros, en el orden de la hoja de Rosa; el quinto, "General",
 // junta en un solo informe varios equipos con su cambio cada uno. El documento de cada tipo
 // sale de un PDF de modelo que Rosa va a entregar; por ahora solo se elige. No cambia la base.
 
@@ -26,7 +26,7 @@ const TIPOS_INFORME = [
 
 // Un solo informe con varios equipos, cada uno con su cambio (Rosa, 2026-11-11): por ejemplo 5
 // equipos, unos con cambio de disco duro, otros de tarjeta de red y otros de fuente de poder
-const VARIOS = 'Varios equipos'
+const VARIOS = 'General'
 
 interface FilaVarios {
   clave: number
