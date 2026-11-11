@@ -13,6 +13,7 @@ import Consulta from './pages/admin/Consulta'
 import Bajas from './pages/admin/Bajas'
 import Reportes from './pages/admin/Reportes'
 import InformePeriodo from './pages/admin/reportes/InformePeriodo'
+import InformeTecnico from './pages/admin/reportes/InformeTecnico'
 import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
@@ -70,7 +71,8 @@ const secciones = [
     opciones: [
       { key: '/reportes', label: 'Reporte personalizado' },
       { key: '/informe-del-mes', label: 'Informe del mes' },
-      { key: '/informe-del-trimestre', label: 'Informe del trimestre' }
+      { key: '/informe-del-trimestre', label: 'Informe del trimestre' },
+      { key: '/informe-tecnico', label: 'Informe técnico' }
     ]
   },
   {
@@ -322,6 +324,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 element={
                   <RutaProtegida permitido={esAdmin}>
                     <InformePeriodo key={ubicacion.key} unidad="trimestre" />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/informe-tecnico"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <InformeTecnico key={ubicacion.key} />
                   </RutaProtegida>
                 }
               />

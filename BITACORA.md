@@ -717,6 +717,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - Informe técnico de un equipo (sin el documento todavía)
+- **Pedido de Rosa:** en Reportes, un apartado para el informe técnico cuando a un equipo se le daña o se le cambia una pieza, o se lo da de baja. Tipos: **Daño o cambio de disco duro**, **de fuente de poder**, **de tarjeta de red** y **de mainboard**. El documento de cada tipo saldrá de un PDF de modelo que Rosa va a entregar; por ahora solo las opciones.
+- `reportes/InformeTecnico.tsx`, en el menú **Reportes > Informe técnico** (solo administrador): 1. Equipo: se busca por código, serie o responsable (`buscarEquiposParaTicket`) y se ven sus datos (marca, modelo, serie, disco, RAM, procesador, responsable, reparto). 2. Tipo de informe: las 4 opciones. 3. Documento: aviso de que falta el PDF de modelo de ese tipo.
+- **Desde un ticket:** en Esperando pieza, al abrir un **NO SOLUCIONADO**, el botón "Informe técnico" abre la misma pantalla con el ticket y su equipo ya elegido (por el código del bien, `equipoPorCodigo`). Si el equipo no está en el inventario, avisa y deja buscarlo.
+- **No cambia la base:** no marca el equipo como BAJA (`equipos.estado`). Decidir con Christopher si al generar el informe de baja se marca y se guarda (migración nueva).
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En la base de la laptop hay 0 equipos y 0 NO SOLUCIONADO: para probarlo hay que cargar el inventario.
+- Rama local `rosa-categorias-reportes`, sin subir.
+
 ### 2026-11-11 (Laptop de Rosa) - Meses en español en toda la app
 - Rosa vio en el Informe del mes "Tickets registrados en November de 2026". Ant Design estaba en español (`esES` en `App.tsx`), pero dayjs nunca se configuró y usaba el inglés por defecto. En `renderer/src/main.tsx` se carga `dayjs/locale/es` y `dayjs.locale('es')`: ahora sale "noviembre de 2026" en pantalla, en el PDF del informe y en todos los `format('MMMM')` (meses del trimestre, calendario de Reportes).
 - Typecheck sin errores y lint 0 errores. Rama local `rosa-categorias-reportes`, sin subir.
