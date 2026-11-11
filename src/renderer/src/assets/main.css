@@ -857,6 +857,8 @@ body ::-webkit-scrollbar-corner {
 .cuadro-informe {
   text-align: center;
   border-color: #d6e4ff;
+  /* Todos del mismo alto aunque el nombre ocupe dos líneas */
+  height: 100%;
 }
 .cuadro-informe:hover,
 .cuadro-informe:focus-visible {
@@ -875,11 +877,14 @@ body ::-webkit-scrollbar-corner {
 }
 .cuadro-informe-varios {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  align-content: center;
+  gap: 4px;
+  height: 72px;
   margin-bottom: 10px;
 }
 .cuadro-informe-varios img {
-  height: 44px;
+  height: 32px;
   width: auto;
 }

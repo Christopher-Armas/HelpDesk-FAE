@@ -16,7 +16,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 - **Al cierre del 2026-11-11 (PC de Rosa):** rama `rosa-modificacion-equipo` **subida a GitHub para que Christopher la revise** (no unida a `main`). Sale de `rosa-categorias-reportes` (necesita su migración 038), así que conviene revisar y unir primero esa. Lleva:
   - **Modificación de tickets abiertos** con un solo **"Guardar cambios"** al final: categoría, **trabajo realizado** (al solucionar en Atención, la solución empieza con él) y si **dejó o no el equipo en TICs** (solo PENDIENTE o EN PROCESO), todo en una transacción. **Migración 039** `039_corregir_equipo_en_tics.sql` (nota del historial al quitar el equipo).
-  - **Informe técnico:** quinto cuadro **"General"** para un solo informe con varios equipos, cada uno con su cambio.
+  - **Informe técnico:** 7 tipos "Cambio o Daño de ..." (disco duro, tarjeta de red, fuente de poder, Mainboard, monitor, teclado y mouse) y el cuadro **"General"** para un solo informe con varios equipos, cada uno con su cambio.
   - Se probó y se quitó la opción "Encerar" (Rosa lo pidió; ver más abajo cómo sería el respaldo de fin de año si el ingeniero lo vuelve a pedir).
   - **Pendiente de Rosa:** probar "Guardar cambios" en la app; decir qué se cambia de "Equipos por devolver 7 días" (los 7 días son `dias_espera` de la tabla `configuracion`).
   - **En las otras bases:** aplicar la 038 y la 039 en orden y después `usuario_app.sql`.
@@ -749,6 +749,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - "Atender" de Atención técnica queda como texto: es el botón principal y las guías de cada pestaña lo nombran.
 - Menú lateral con más espacio: 8 px entre secciones, secciones de 48 px de alto y opciones de 44 px con 4 px arriba y abajo (`main.css`).
 - Altas: mientras se llena "Equipo nuevo" no se muestra el "Código del equipo" de abajo (se repetía con su "Código del bien").
+
+### 2026-11-11 (Laptop de Rosa) - Informe técnico con 7 tipos: Cambio o Daño de cada pieza
+- **Pedido de Rosa:** los tipos pasan a "Cambio o Daño de ..." y se agregan monitor, teclado y mouse, con sus imágenes. Rosa escribió los tres últimos como "Daño o Cambio de ..."; quedaron todos como **"Cambio o Daño de ..."** para que se vean parejos (cambiarlo si prefiere el otro orden).
+- Tipos: Cambio o Daño de **Disco Duro**, de **Tarjeta de Red**, de **Fuente de Poder**, de **Mainboard**, de **Monitor**, de **Teclado** y de **Mouse**. Imágenes nuevas en `renderer/src/assets/informe/`: `monitor.png`, `teclado.png`, `mouse.png` (447 px, 11 KB cada una).
+- Los cuadros van **4 por fila** en pantallas anchas (2 en las medianas, 1 en las angostas) y **General** es un cuadro más, el octavo, con las 7 imágenes chicas. Todos del mismo alto. En la lista de General también salen los 7 tipos.
+- No cambia la base. Typecheck sin errores y lint 0 errores. Se hizo en la rama `rosa-modificacion-equipo` sin subir y se pasó a `main` el 2026-11-12 (regla de una sola rama).
 
 ### 2026-11-11 (Laptop de Rosa) - "Encerar": se puso la opción y se quitó; cómo sería el respaldo
 - El ingeniero habló de "encerar" cada año: sacar un respaldo, guardarlo y dejar los registros en cero. Se puso la opción en Actualizar la base y Rosa pidió quitarla (`42b55e1` y `9161cdf`). No queda nada en la app.

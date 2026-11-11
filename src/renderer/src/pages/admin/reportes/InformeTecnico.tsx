@@ -6,22 +6,28 @@ import discoDuro from '../../../assets/informe/disco_duro.png'
 import tarjetaDeRed from '../../../assets/informe/tarjeta_de_red.png'
 import fuenteDePoder from '../../../assets/informe/fuente_de_poder.png'
 import mainboard from '../../../assets/informe/mainboard.png'
+import monitor from '../../../assets/informe/monitor.png'
+import teclado from '../../../assets/informe/teclado.png'
+import mouse from '../../../assets/informe/mouse.png'
 import type { Equipo } from '../../../../../shared/tipos'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
 
 // Informe técnico de un equipo (pedido de Rosa, 2026-11-11): cuando a un equipo se le cambia una
-// pieza. Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que trae su
-// equipo. Los tipos se eligen en cuadros, en el orden de la hoja de Rosa; el quinto, "General",
+// pieza o se le daña. Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza),
+// que trae su equipo. Los tipos se eligen en cuadros, en el orden de Rosa; el último, "General",
 // junta en un solo informe varios equipos con su cambio cada uno. El documento de cada tipo
 // sale de un PDF de modelo que Rosa va a entregar; por ahora solo se elige. No cambia la base.
 
 // Cada tipo con la imagen que eligió Rosa
 const TIPOS_INFORME = [
-  { nombre: 'Cambio de Disco Duro', imagen: discoDuro },
-  { nombre: 'Cambio de Tarjeta de Red', imagen: tarjetaDeRed },
-  { nombre: 'Cambio de Fuente de Poder', imagen: fuenteDePoder },
-  { nombre: 'Cambio de Mainboard', imagen: mainboard }
+  { nombre: 'Cambio o Daño de Disco Duro', imagen: discoDuro },
+  { nombre: 'Cambio o Daño de Tarjeta de Red', imagen: tarjetaDeRed },
+  { nombre: 'Cambio o Daño de Fuente de Poder', imagen: fuenteDePoder },
+  { nombre: 'Cambio o Daño de Mainboard', imagen: mainboard },
+  { nombre: 'Cambio o Daño de Monitor', imagen: monitor },
+  { nombre: 'Cambio o Daño de Teclado', imagen: teclado },
+  { nombre: 'Cambio o Daño de Mouse', imagen: mouse }
 ]
 
 // Un solo informe con varios equipos, cada uno con su cambio (Rosa, 2026-11-11): por ejemplo 5
@@ -85,7 +91,7 @@ function ListaVarios({ inicial }: { inicial: string | null }): React.JSX.Element
             placeholder="Código del bien o serie"
           />
           <Select
-            style={{ width: 240 }}
+            style={{ width: 280 }}
             value={fila.cambio}
             onChange={(v) => cambiarFila(fila.clave, { cambio: v })}
             placeholder="Cambio que se hizo"
@@ -212,7 +218,7 @@ function InformeTecnico(): React.JSX.Element {
       ) : (
         <Row gutter={[16, 16]}>
           {TIPOS_INFORME.map((t) => (
-            <Col key={t.nombre} xs={24} sm={12}>
+            <Col key={t.nombre} xs={24} sm={12} lg={6}>
               <Card
                 hoverable
                 className="cuadro-informe"
@@ -226,8 +232,8 @@ function InformeTecnico(): React.JSX.Element {
               </Card>
             </Col>
           ))}
-          {/* Quinto cuadro: un solo informe con varios equipos y cambios distintos */}
-          <Col xs={24}>
+          {/* Último cuadro: un solo informe con varios equipos y cambios distintos */}
+          <Col xs={24} sm={12} lg={6}>
             <Card
               hoverable
               className="cuadro-informe"
