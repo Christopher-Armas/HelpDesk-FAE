@@ -14,10 +14,16 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 - **2026-11-05 (PC de Rosa):** la hoja de trabajo nueva (formato de `OrdenTrabajo.docx`) está en la rama `rosa-orden-trabajo` de GitHub, **esperando la revisión de Christopher** antes de unirla a `main`.
 
+- **Al cierre del 2026-11-11 (PC de Rosa):** rama `rosa-modificacion-equipo` **subida a GitHub para que Christopher la revise** (no unida a `main`). Sale de `rosa-categorias-reportes` (necesita su migración 038), así que conviene revisar y unir primero esa. Lleva:
+  - **Modificación de tickets abiertos** con un solo **"Guardar cambios"** al final: categoría, **trabajo realizado** (al solucionar en Atención, la solución empieza con él) y si **dejó o no el equipo en TICs** (solo PENDIENTE o EN PROCESO), todo en una transacción. **Migración 039** `039_corregir_equipo_en_tics.sql` (nota del historial al quitar el equipo).
+  - **Informe técnico:** quinto cuadro **"General"** para un solo informe con varios equipos, cada uno con su cambio.
+  - Se probó y se quitó la opción "Encerar" (Rosa lo pidió; ver más abajo cómo sería el respaldo de fin de año si el ingeniero lo vuelve a pedir).
+  - **Pendiente de Rosa:** probar "Guardar cambios" en la app; decir qué se cambia de "Equipos por devolver 7 días" (los 7 días son `dias_espera` de la tabla `configuracion`).
+  - **En las otras bases:** aplicar la 038 y la 039 en orden y después `usuario_app.sql`.
 - **Al 2026-11-11 (PC de Rosa):** rama `rosa-categorias-reportes` **subida a GitHub el 2026-11-11 para que Christopher la revise** (no unida a `main`). Ese día se le unió `main` y su migración pasó de 035 a **038**. Lleva la migración 038 (categorías Red, Soporte y Mantenimiento, Electrónica y Módems; categoría en Modificación para abiertos y solucionados), las firmas del técnico y del supervisor en los reportes PDF, el arreglo del Excel que no se guardaba si el anterior seguía abierto y los pasteles de porcentajes en los reportes; del 2026-11-11: firmas de oficio con el jefe de departamento, meses en español y el Informe técnico en cuadros (sin los PDF de modelo todavía). Detalle en el Historial.
   - **Pendiente de Rosa:** decidir qué pasteles se quedan (por categoría, por estado, por técnico) y si van también en el PDF. Entregar los PDF de modelo de los 4 informes técnicos. Revisar la licencia de las 4 imágenes de los cuadros (parecen de un sitio de iconos que pide citar al autor).
   - **Pendiente con Christopher:** revisar y unir `rosa-categorias-reportes`; decidir si el informe técnico de baja marca el equipo como BAJA y se guarda (migración nueva).
-  - **Laptop de Rosa:** la app usa la base `HelpDesk_prueba_respaldo` (migraciones 001 a 038 desde el 2026-11-11). `HelpDesk` quedó con la 031 dañada y no se usa; no se borra nada sin que Rosa lo pida.
+  - **Laptop de Rosa:** la app usa la base `HelpDesk_prueba_respaldo` (migraciones 001 a 039 desde el 2026-11-11). `HelpDesk` quedó con la 031 dañada y no se usa; no se borra nada sin que Rosa lo pida.
   - **Laptop de Rosa, para ordenar (Rosa decide):** borrar `Descargas\HelpDesk_para_Rosa_2026-11-05.backup` (ya cargado, tiene datos personales) y la copia del proyecto `C:\Users\rosys\HelpDesk-FAE` (la carpeta de trabajo es `C:\Users\rosys\Proyectos\HelpDesk-FAE`; esa copia guarda la clave de postgres en su `config.json`). Cambiar la clave de `postgres` antes de usar datos reales. En `Proyectos`, git tiene el correo de la ESPE como local: quitarlo (`git config --unset user.email`) para que los commits salgan con el de la tabla.
   - **Pull requests:** el 1 (`rosa-hoja-orden-trabajo`) sigue abierto aunque Christopher ya unió esos cambios a `main` a mano: se puede cerrar. El 2 (`rosa-escalafon-csv`) ya está unido.
 - La hoja de trabajo de Rosa (`rosa-orden-trabajo`) ya está unida a `main` (2026-11-05).
@@ -719,6 +725,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-11 (Laptop de Rosa) - "Encerar": se puso la opción y se quitó; cómo sería el respaldo
+- El ingeniero habló de "encerar" cada año: sacar un respaldo, guardarlo y dejar los registros en cero. Se puso la opción en Actualizar la base y Rosa pidió quitarla (`42b55e1` y `9161cdf`). No queda nada en la app.
+- **Lo que ya hace la app** (031 y 034): al empezar el año los abiertos pasan a NO SOLUCIONADO, la numeración vuelve a 001 y el primer respaldo de enero se guarda como `HelpDesk_cierre_AAAA`, que no se borra nunca (`respaldo.ps1`).
+- **Respaldo del año, como se le explicó a Rosa:** en la PC servidor, `respaldo.ps1` (copia completa, cifrada) y `probar_restauracion.ps1`; copia afuera (disco externo u otra PC) con nombre `HelpDesk_cierre_AAAA`, bajo llave, y la frase anotada en papel. A mano: pgAdmin, Backup, formato Custom (sin cifrar). Para consultarlo: restaurar en otra base, nunca encima de la que se usa. En la oficina todavía falta configurar los respaldos cifrados (ver Pendientes).
+- **Falta preguntar al ingeniero** si "en cero" es que los reportes empiecen de cero (sin borrar) o borrar los tickets del año cerrado (no tiene vuelta atrás y choca con los plazos de conservación sin confirmar).
 
 ### 2026-11-11 (Laptop de Rosa) - Informe técnico General: varios equipos en uno solo
 - **Pedido de Rosa:** hacer un solo informe con varios equipos (por ejemplo 5), cada uno con su cambio: unos de disco duro, otros de tarjeta de red, otros de fuente de poder. Rosa propuso un cuadro "Todos"; primero se llamó "Varios equipos" y Rosa lo cambió a **"General"**.
