@@ -720,6 +720,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - Opción "Encerar" en Actualizar la base (solo la opción)
+- **Pedido del ingeniero (por Rosa):** cada año se "encera": se saca un respaldo, se guarda y los registros quedan en cero. Rosa pidió poner **solo la opción** y que se le explique cómo sería el respaldo, sin programarlo todavía.
+- Menú **Actualizar la base > Encerar** (solo administrador), `pages/admin/Encerar.tsx`: por ahora solo dice que la opción no está lista. No cambia nada en la base.
+- **Lo que ya hace la app al terminar el año** (031 y 034): los tickets abiertos pasan a NO SOLUCIONADO, la numeración empieza en 001 cada año y el primer respaldo de enero se guarda como `HelpDesk_cierre_AAAA` y no se borra nunca (`respaldo.ps1`). **Falta decidir con el ingeniero y Christopher** qué significa "en cero": que las pantallas y reportes muestren solo el año nuevo (sin borrar nada), o borrar de verdad los tickets del año cerrado después del respaldo. Lo segundo no tiene vuelta atrás y puede chocar con los plazos de conservación pendientes de confirmar.
+- Typecheck sin errores y lint 0 errores. Rama `rosa-modificacion-equipo`.
+
 ### 2026-11-11 (Laptop de Rosa) - Informe técnico General: varios equipos en uno solo
 - **Pedido de Rosa:** hacer un solo informe con varios equipos (por ejemplo 5), cada uno con su cambio: unos de disco duro, otros de tarjeta de red, otros de fuente de poder. Rosa propuso un cuadro "Todos"; primero se llamó "Varios equipos" y Rosa lo cambió a **"General"**.
 - `reportes/InformeTecnico.tsx`: quinto cuadro a todo el ancho, con las 4 imágenes chicas juntas y "Un solo informe con varios equipos y cambios distintos" (clases `cuadro-informe-varios` y `cuadro-informe-detalle` en `main.css`). Al elegirlo, una lista: en cada fila el equipo (código del bien o serie, escrito a mano, con sugerencias del inventario si lo hay) y su cambio (los 4 tipos). "Agregar equipo" suma una fila y la X la quita. Abajo dice cuántos equipos están listos o cuántos faltan; el documento sigue esperando los PDF de modelo.
