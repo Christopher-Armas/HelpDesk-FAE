@@ -24,7 +24,7 @@ const COLORES = [
 ]
 const GRIS = '#9a9a96'
 
-// Las categorías vigentes primero, en el orden de la lista (035)
+// Las categorías vigentes primero, en el orden de la lista (038)
 const ORDEN_CATEGORIAS = ['Red', 'Soporte y Mantenimiento', 'Electrónica', 'Módems']
 
 // Cada estado con su color, en el orden de la vida del ticket

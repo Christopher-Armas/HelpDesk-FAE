@@ -7,6 +7,7 @@ import type {
   CargaPreparada,
   Categoria,
   DatosEquipo,
+  DatosEquipoNuevo,
   DatosInforme,
   DatosPersona,
   DatosReactivar,
@@ -31,6 +32,7 @@ import type {
   UsuarioAdministrador,
   UsuarioTecnico,
   VistaPreviaEscalafon,
+  ArchivoInventario,
   CargaInventarioPreparada,
   Equipo,
   EventoEquipo,
@@ -79,25 +81,41 @@ const api = {
     ipcRenderer.invoke('usuarios:activar-tecnico', id, activo),
   desbloquearTecnico: (id: number): Promise<void> =>
     ipcRenderer.invoke('usuarios:desbloquear-tecnico', id),
-  // Control de equipos (033, solo administrador). elegirInventario devuelve null si se cancela.
-  elegirInventario: (repartoId: number): Promise<CargaInventarioPreparada | null> =>
-    ipcRenderer.invoke('equipos:elegir', repartoId),
+  // Control de equipos (033 y 035, solo administrador). abrirInventario devuelve null si se
+  // cancela; prepararInventario usa el archivo abierto con las columnas ya relacionadas.
+  abrirInventario: (): Promise<ArchivoInventario | null> => ipcRenderer.invoke('equipos:abrir'),
+  prepararInventario: (
+    repartoId: number,
+    mapeo: Partial<Record<string, number>>,
+    nombreFormato: string | null
+  ): Promise<CargaInventarioPreparada> =>
+    ipcRenderer.invoke('equipos:preparar', repartoId, mapeo, nombreFormato),
   aplicarInventario: (carga: number): Promise<VistaPreviaInventario> =>
     ipcRenderer.invoke('equipos:aplicar', carga),
   descartarInventario: (carga: number): Promise<void> =>
     ipcRenderer.invoke('equipos:descartar', carga),
-  buscarEquipos: (texto: string, repartoId: number | null): Promise<Equipo[]> =>
-    ipcRenderer.invoke('equipos:buscar', texto, repartoId),
+  buscarEquipos: (
+    texto: string,
+    repartoId: number | null,
+    responsable: 'con' | 'sin' | null = null
+  ): Promise<Equipo[]> => ipcRenderer.invoke('equipos:buscar', texto, repartoId, responsable),
   equiposSinResponsable: (): Promise<Equipo[]> => ipcRenderer.invoke('equipos:sin-responsable'),
-  asignarResponsable: (codigo: string, cedula: string): Promise<void> =>
-    ipcRenderer.invoke('equipos:asignar', codigo, cedula),
-  historialEquipo: (codigo: string): Promise<EventoEquipo[]> =>
-    ipcRenderer.invoke('equipos:historial', codigo),
-  ticketsDeEquipo: (codigo: string): Promise<TicketConsulta[]> =>
-    ipcRenderer.invoke('equipos:tickets', codigo),
-  // Altas: los equipos a cargo de la persona y de quién es un código (también el técnico)
+  // Los equipos asignados a una persona (Altas)
   equiposDePersona: (cedula: string): Promise<Equipo[]> =>
     ipcRenderer.invoke('equipos:de-persona', cedula),
+  // Buscar otro equipo del inventario desde Altas
+  buscarEquiposParaTicket: (texto: string): Promise<Equipo[]> =>
+    ipcRenderer.invoke('equipos:buscar-para-ticket', texto),
+  // Registrar desde Altas un equipo que no está en el inventario (037)
+  registrarEquipo: (cedula: string, datos: DatosEquipoNuevo): Promise<Equipo> =>
+    ipcRenderer.invoke('equipos:registrar', cedula, datos),
+  asignarResponsable: (id: number, cedula: string): Promise<void> =>
+    ipcRenderer.invoke('equipos:asignar', id, cedula),
+  historialEquipo: (id: number): Promise<EventoEquipo[]> =>
+    ipcRenderer.invoke('equipos:historial', id),
+  ticketsDeEquipo: (id: number): Promise<TicketConsulta[]> =>
+    ipcRenderer.invoke('equipos:tickets', id),
+  // De quién es un código escrito a mano en Altas (de la oficina, 2026-11-09)
   equipoPorCodigo: (codigo: string): Promise<Equipo | null> =>
     ipcRenderer.invoke('equipos:por-codigo', codigo),
 

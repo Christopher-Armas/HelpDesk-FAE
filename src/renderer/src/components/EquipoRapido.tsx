@@ -1,0 +1,359 @@
+import { useState } from 'react'
+import { Alert, Button, Checkbox, Collapse, Input, Radio, Space } from 'antd'
+import type { DatosEquipoNuevo, Equipo } from '../../../shared/tipos'
+import { limpiarError } from '../utils/formato'
+
+// Formulario rápido para registrar desde Altas un equipo que no está en el inventario (migración
+// 037, pedido de Christopher, 2026-11-10). Casi todo se elige con un clic entre los valores más
+// comunes, con "Otro" para escribir. Los datos que se piden primero son los que más importan para
+// el parque informático: tipo, propiedad, procesador, memoria, disco y sistema operativo (con ellos
+// se sabe qué equipos están obsoletos y cuántas licencias hacen falta).
+// El equipo queda a nombre del solicitante, en su reparto y su directoría.
+
+const OTRO = '__otro'
+
+// Familias de procesador más comunes; después de elegir una se escribe el modelo exacto
+const FAMILIAS = [
+  'Core i3',
+  'Core i5',
+  'Core i7',
+  'Core i9',
+  'Ryzen 3',
+  'Ryzen 5',
+  'Ryzen 7',
+  'Pentium',
+  'Celeron',
+  'Core 2 Duo'
+]
+
+// Una fila del formulario: la etiqueta a la izquierda, siempre del mismo ancho, y los botones a la
+// derecha (2026-11-10: dentro del formulario de Altas un Form propio dejaba espacios enormes)
+function Fila({
+  etiqueta,
+  children
+}: {
+  etiqueta: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '130px 1fr',
+        alignItems: 'center',
+        columnGap: 12,
+        padding: '8px 0',
+        borderBottom: '1px solid #eef2f8'
+      }}
+    >
+      <span style={{ fontWeight: 600, color: 'rgba(0,0,0,0.75)' }}>{etiqueta}</span>
+      <div>{children}</div>
+    </div>
+  )
+}
+
+// Una fila de botones con los valores comunes y "Otro", que abre un campo para escribir
+function Opciones({
+  valores,
+  valor,
+  onChange,
+  sufijo = '',
+  ancho = 280,
+  queEscribir = 'Escriba'
+}: {
+  valores: string[]
+  valor: string
+  onChange: (v: string) => void
+  sufijo?: string
+  ancho?: number
+  // Lo que dice el cuadro de "Otro" cuando está vacío: "Escriba el procesador"
+  queEscribir?: string
+}): React.JSX.Element {
+  const conSufijo = (v: string): string => (sufijo ? `${v} ${sufijo}` : v)
+  const esComun = valores.some((v) => conSufijo(v) === valor)
+  const [otro, setOtro] = useState(!esComun && valor !== '')
+  return (
+    <Space wrap size={8}>
+      <Radio.Group
+        optionType="button"
+        buttonStyle="solid"
+        value={otro ? OTRO : esComun ? valor : undefined}
+        onChange={(e) => {
+          if (e.target.value === OTRO) {
+            setOtro(true)
+            onChange('')
+          } else {
+            setOtro(false)
+            onChange(e.target.value)
+          }
+        }}
+        options={[
+          ...valores.map((v) => ({ value: conSufijo(v), label: v })),
+          { value: OTRO, label: 'Otro' }
+        ]}
+      />
+      {otro && (
+        <Input
+          autoFocus
+          style={{ width: ancho }}
+          value={valor}
+          suffix={sufijo || undefined}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={queEscribir}
+        />
+      )}
+    </Space>
+  )
+}
+
+const VACIO: DatosEquipoNuevo = {
+  codigo: '',
+  serial: '',
+  nombre: '',
+  tipo: 'Escritorio',
+  propiedad: 'INSTITUCIONAL',
+  marca: '',
+  modelo: '',
+  procesador: '',
+  memoria: '',
+  almacenamiento: '',
+  sistema: '',
+  ip: '',
+  mac: ''
+}
+
+function EquipoRapido({
+  cedula,
+  alGuardar,
+  alCancelar
+}: {
+  cedula: string
+  alGuardar: (equipo: Equipo) => void
+  alCancelar: () => void
+}): React.JSX.Element {
+  const [d, setD] = useState<DatosEquipoNuevo>(VACIO)
+  // El disco se arma con el tipo (SSD o HDD) y la capacidad: "SSD 480 GB"
+  const [tipoDisco, setTipoDisco] = useState<'SSD' | 'HDD'>('SSD')
+  const [capacidad, setCapacidad] = useState('')
+  // El modelo del procesador, después de la familia: "1165G7" en "Core i3 1165G7"
+  const [modeloProcesador, setModeloProcesador] = useState('')
+  const [sinSerie, setSinSerie] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const poner = (dato: keyof DatosEquipoNuevo) => (v: string) => setD({ ...d, [dato]: v })
+
+  // Lo mínimo para que sirva: el procesador o la marca, y el código del bien o la serie (o que
+  // no tiene serie)
+  const listo =
+    (!!d.procesador.trim() || !!d.marca.trim()) &&
+    (!!d.codigo.trim() || !!d.serial.trim() || sinSerie)
+
+  async function guardar(): Promise<void> {
+    setGuardando(true)
+    setError('')
+    try {
+      const equipo = await window.api.registrarEquipo(cedula, {
+        ...d,
+        procesador:
+          FAMILIAS.includes(d.procesador) && modeloProcesador.trim()
+            ? `${d.procesador} ${modeloProcesador.trim()}`
+            : d.procesador,
+        serial: sinSerie ? '' : d.serial,
+        almacenamiento: capacidad.trim() ? `${tipoDisco} ${capacidad.trim()}` : ''
+      })
+      alGuardar(equipo)
+    } catch (err) {
+      setError(limpiarError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div
+      style={{
+        border: '1px solid #e6edf6',
+        borderRadius: 12,
+        padding: 16,
+        background: '#fafcff',
+        marginBottom: 8
+      }}
+    >
+      <div>
+        <Fila etiqueta="Tipo">
+          <Opciones
+            valores={['Escritorio', 'Laptop', 'Todo en uno', 'Servidor']}
+            valor={d.tipo}
+            onChange={poner('tipo')}
+            queEscribir="Escriba el tipo (ej.: tablet)"
+          />
+        </Fila>
+        <Fila etiqueta="Propiedad">
+          <Radio.Group
+            optionType="button"
+            buttonStyle="solid"
+            value={d.propiedad}
+            onChange={(e) => poner('propiedad')(e.target.value)}
+            options={[
+              { value: 'INSTITUCIONAL', label: 'Institucional' },
+              { value: 'PERSONAL', label: 'Personal' }
+            ]}
+          />
+        </Fila>
+        <Fila etiqueta="Procesador">
+          <Opciones
+            valores={FAMILIAS}
+            valor={d.procesador}
+            onChange={poner('procesador')}
+            queEscribir="Escriba el procesador (ej.: Core i5-7500)"
+            ancho={300}
+          />
+          {/* Con la familia elegida, el modelo exacto: no es lo mismo un i3 6600U que un i3
+              1165G7 (dice la generación y si está obsoleto). Con "Otro" ya se escribe todo. */}
+          {FAMILIAS.includes(d.procesador) && (
+            <Input
+              style={{ width: 300, marginTop: 8 }}
+              addonBefore={d.procesador}
+              value={modeloProcesador}
+              onChange={(e) => setModeloProcesador(e.target.value.toUpperCase())}
+              maxLength={40}
+              placeholder="Modelo (ej.: 6600U, 1165G7)"
+            />
+          )}
+        </Fila>
+        <Fila etiqueta="Memoria RAM">
+          <Opciones
+            valores={['2', '4', '6', '8', '12', '16', '32']}
+            sufijo="GB"
+            valor={d.memoria}
+            onChange={poner('memoria')}
+            queEscribir="Cuántos GB"
+            ancho={150}
+          />
+        </Fila>
+        <Fila etiqueta="Disco">
+          <Space wrap size={8}>
+            <Radio.Group
+              optionType="button"
+              value={tipoDisco}
+              onChange={(e) => setTipoDisco(e.target.value)}
+              options={['SSD', 'HDD']}
+            />
+            <Opciones
+              valores={['120 GB', '240 GB', '256 GB', '480 GB', '500 GB', '512 GB', '1 TB', '2 TB']}
+              valor={capacidad}
+              onChange={setCapacidad}
+              queEscribir="Ej.: 320 GB"
+              ancho={150}
+            />
+          </Space>
+        </Fila>
+        <Fila etiqueta="Sistema">
+          <Opciones
+            valores={[
+              'Windows 11',
+              'Windows 10',
+              'Windows 8.1',
+              'Windows 7',
+              'Windows XP',
+              'Linux'
+            ]}
+            valor={d.sistema}
+            onChange={poner('sistema')}
+            queEscribir="Escriba el sistema (ej.: Windows Vista)"
+            ancho={300}
+          />
+        </Fila>
+        <Fila etiqueta="Marca">
+          <Opciones
+            valores={['HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'Genérico (clon)', 'No se sabe']}
+            valor={d.marca}
+            onChange={poner('marca')}
+            queEscribir="Escriba la marca (ej.: Ultratech)"
+          />
+        </Fila>
+        <Fila etiqueta="Modelo">
+          <Input
+            value={d.modelo}
+            onChange={(e) => poner('modelo')(e.target.value)}
+            maxLength={120}
+            placeholder="Ej.: ProDesk 400 G6"
+          />
+        </Fila>
+        <Fila etiqueta="Nombre del equipo">
+          <Input
+            value={d.nombre}
+            onChange={(e) => poner('nombre')(e.target.value.toUpperCase())}
+            maxLength={120}
+            placeholder="El nombre en la red, ej.: CG-FIN-PC01"
+          />
+        </Fila>
+        <Fila etiqueta="Código del bien">
+          <Input
+            value={d.codigo}
+            onChange={(e) => poner('codigo')(e.target.value.toUpperCase())}
+            maxLength={30}
+            placeholder="El del sticker; puede escanearlo"
+            style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
+          />
+        </Fila>
+        <Fila etiqueta="Serie">
+          <Space wrap>
+            <Input
+              disabled={sinSerie}
+              value={sinSerie ? '' : d.serial}
+              onChange={(e) => poner('serial')(e.target.value.toUpperCase())}
+              maxLength={80}
+              style={{ width: 240 }}
+            />
+            <Checkbox checked={sinSerie} onChange={(e) => setSinSerie(e.target.checked)}>
+              No tiene serie (equipo viejo o clon)
+            </Checkbox>
+          </Space>
+        </Fila>
+      </div>
+      <Collapse
+        style={{ marginTop: 4 }}
+        ghost
+        size="small"
+        items={[
+          {
+            key: 'red',
+            label: 'IP y MAC (opcional)',
+            children: (
+              <Space wrap>
+                <Input
+                  addonBefore="IP"
+                  value={d.ip}
+                  onChange={(e) => poner('ip')(e.target.value)}
+                  style={{ width: 220 }}
+                />
+                <Input
+                  addonBefore="MAC"
+                  value={d.mac}
+                  onChange={(e) => poner('mac')(e.target.value)}
+                  style={{ width: 260 }}
+                />
+              </Space>
+            )
+          }
+        ]}
+      />
+      {error && <Alert type="error" showIcon title={error} style={{ marginTop: 8 }} />}
+      <Space wrap style={{ marginTop: 12 }}>
+        <Button type="primary" disabled={!listo} loading={guardando} onClick={guardar}>
+          Guardar equipo
+        </Button>
+        <Button onClick={alCancelar}>Cancelar</Button>
+        {!listo && (
+          <span style={{ fontSize: 12, opacity: 0.65 }}>
+            Falta el procesador o la marca, y el código del bien, la serie o marcar que no tiene
+            serie.
+          </span>
+        )}
+      </Space>
+    </div>
+  )
+}
+
+export default EquipoRapido

@@ -1,4 +1,4 @@
--- Migración 035: categorías nuevas y corregir la categoría en Modificación (pedido de Rosa, 2026-11-09).
+-- Migración 038: categorías nuevas y corregir la categoría en Modificación (pedido de Rosa, 2026-11-09).
 -- 1. Las categorías del problema pasan a ser 4: Red, Soporte y Mantenimiento, Electrónica y Módems.
 --    "Soporte" cambia de nombre a "Soporte y Mantenimiento" (sus tickets la conservan). "Mantenimiento"
 --    se desactiva y no se borra, como en la 012: los tickets que ya la usan la conservan, y en
@@ -7,8 +7,8 @@
 --    A un ticket abierto (PENDIENTE, EN PROCESO, EN ESPERA) se le puede poner o cambiar la categoría
 --    antes de solucionarlo. La categoría nueva tiene que estar activa. Queda en el historial con la
 --    anterior y la nueva.
--- Requiere 001 a 034. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
---   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/035_categorias_y_corregir_categoria.sql
+-- Requiere 001 a 037. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+--   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/038_categorias_y_corregir_categoria.sql
 
 BEGIN;
 
@@ -165,7 +165,7 @@ BEGIN
       IF OLD.estado_id = 5
          AND (to_jsonb(NEW) - 'solucion' - 'categoria_id' - 'actualizado_en')
            = (to_jsonb(OLD) - 'solucion' - 'categoria_id' - 'actualizado_en') THEN
-        -- De un SOLUCIONADO solo se corrigen el trabajo realizado y la categoría (Modificación, 035)
+        -- De un SOLUCIONADO solo se corrigen el trabajo realizado y la categoría (Modificación, 038)
         IF nullif(btrim(NEW.solucion), '') IS NULL THEN
           RAISE EXCEPTION 'El trabajo realizado no puede quedar vacío.';
         END IF;
@@ -188,7 +188,7 @@ BEGIN
       END IF;
     ELSIF NEW.categoria_id IS DISTINCT FROM OLD.categoria_id AND NEW.categoria_id IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM categorias WHERE id = NEW.categoria_id AND activa) THEN
-      -- A un ticket abierto se le pone o cambia la categoría en Modificación (035): solo las vigentes
+      -- A un ticket abierto se le pone o cambia la categoría en Modificación (038): solo las vigentes
       RAISE EXCEPTION 'Elija una de las categorías vigentes.';
     END IF;
     NEW.en_espera_desde := OLD.en_espera_desde;
@@ -314,6 +314,6 @@ BEGIN
 END;
 $$;
 
-INSERT INTO migraciones (version) VALUES ('035_categorias_y_corregir_categoria');
+INSERT INTO migraciones (version) VALUES ('038_categorias_y_corregir_categoria');
 
 COMMIT;

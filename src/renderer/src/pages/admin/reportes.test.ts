@@ -24,7 +24,7 @@ describe('rangoTrimestre', () => {
     expect(extremos('2026-05-31')).toEqual(['2026-04-01', '2026-06-30'])
   })
 
-  it("de regreso 3 meses desde enero cae al trimestre anterior del anio pasado", () => {
+  it('de regreso 3 meses desde enero cae al trimestre anterior del anio pasado', () => {
     expect(extremos(dayjs('2026-01-01').subtract(3, 'month').format('YYYY-MM-DD'))).toEqual([
       '2025-10-01',
       '2025-12-31'

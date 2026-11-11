@@ -133,11 +133,14 @@ describe('migraciones', () => {
       '032_control_de_claves',
       '033_equipos',
       '034_numeracion_por_anio',
-      '035_categorias_y_corregir_categoria'
+      '035_inventario_flexible',
+      '036_directoria_del_equipo',
+      '037_registrar_equipo',
+      '038_categorias_y_corregir_categoria'
     ])
   })
 
-  it('012 y 035: solo Red, Soporte y Mantenimiento, Electrónica y Módems están activas; las viejas siguen para los tickets antiguos', async () => {
+  it('012 y 038: solo Red, Soporte y Mantenimiento, Electrónica y Módems están activas; las viejas siguen para los tickets antiguos', async () => {
     const { activas } = await uno<{ activas: string[] }>(
       'SELECT array_agg(nombre ORDER BY id) AS activas FROM categorias WHERE activa'
     )
@@ -2294,13 +2297,15 @@ describe('migraciones', () => {
     })
   })
 
-  describe('033: control de equipos', () => {
-    // Equipos inventados
+  describe('033 y 035: control de equipos', () => {
+    // Equipos inventados. Desde la 035 cada fila lleva su número de fila del archivo.
+    let numeroFila = 0
     const equipo = (
-      codigo: string,
+      codigo: string | null,
       cedula: string | null,
-      extra: Record<string, string> = {}
-    ): Record<string, string | null> => ({
+      extra: Record<string, unknown> = {}
+    ): Record<string, unknown> => ({
+      fila: ++numeroFila,
       codigo,
       responsable_cedula: cedula,
       responsable_texto: 'SUBS PEREZ JUAN',
@@ -2347,7 +2352,8 @@ describe('migraciones', () => {
         estado: 'ACTIVO'
       })
       const { notas } = await uno<{ notas: number }>(
-        `SELECT count(*)::int AS notas FROM equipos_historial WHERE codigo LIKE 'EQ-%'`
+        `SELECT count(*)::int AS notas FROM equipos_historial h
+         JOIN equipos e ON e.id = h.equipo_id WHERE e.codigo LIKE 'EQ-%'`
       )
       expect(notas).toBe(3)
       await debeFallar('SELECT vista_previa_inventario($1)', [carga], /ya se aplicó/)
@@ -2386,15 +2392,180 @@ describe('migraciones', () => {
 
     it('asigna el responsable a mano y lo anota; no acepta una cédula fuera del escalafón', async () => {
       await debeFallar(
-        `SELECT asignar_responsable('EQ-2', '1712345675', 'PC-1')`,
+        `SELECT asignar_responsable((SELECT id FROM equipos WHERE codigo = 'EQ-2'), '1712345675', 'PC-1')`,
         [],
         /no consta en el escalafón/
       )
-      await db.query(`SELECT asignar_responsable('EQ-2', $1, 'PC-1')`, [cedulaConTelefono])
+      await db.query(
+        `SELECT asignar_responsable((SELECT id FROM equipos WHERE codigo = 'EQ-2'), $1, 'PC-1')`,
+        [cedulaConTelefono]
+      )
       const { nota } = await uno<{ nota: string }>(
-        `SELECT nota FROM equipos_historial WHERE codigo = 'EQ-2' ORDER BY id DESC LIMIT 1`
+        `SELECT h.nota FROM equipos_historial h JOIN equipos e ON e.id = h.equipo_id
+         WHERE e.codigo = 'EQ-2' ORDER BY h.id DESC LIMIT 1`
       )
       expect(nota).toMatch(/^Responsable asignado: /)
+    })
+
+    it('035: sin código del bien se reconoce por la serie y lo que el archivo no trae se conserva', async () => {
+      // EQ-1 quedó en el segundo reparto con la prueba anterior
+      const [, reparto] = await repartos()
+      // Como un Excel de OCS: sin código del bien ni ubicación, con la serie de EQ-1 y otra memoria
+      const carga = await preparar(reparto, [
+        {
+          fila: 2,
+          serial: 'S-EQ-1',
+          memoria: '16 GB',
+          otros: { 'Último inventario': '2026-11-10' }
+        },
+        // Un equipo nuevo que solo trae la MAC
+        { fila: 3, mac: 'AA:BB:CC:DD:EE:01', nombre: 'PC-NUEVA' }
+      ])
+      const filas = (
+        await db.query<{ fila: number; accion: string; codigo: string | null; detalle: string }>(
+          'SELECT fila, accion, codigo, detalle FROM clasificar_inventario($1) ORDER BY fila',
+          [carga]
+        )
+      ).rows
+      expect(filas).toEqual([
+        { fila: 2, accion: 'ACTUALIZADO', codigo: 'EQ-1', detalle: 'memoria; otros datos' },
+        { fila: 3, accion: 'NUEVO', codigo: null, detalle: null }
+      ])
+      await db.query('SELECT aplicar_inventario($1)', [carga])
+      const eq1 = await uno<{ ubicacion: string; memoria: string; otros: unknown; codigo: string }>(
+        `SELECT codigo, ubicacion, memoria, otros FROM equipos WHERE serial = 'S-EQ-1'`
+      )
+      expect(eq1).toEqual({
+        codigo: 'EQ-1',
+        ubicacion: 'DIRACE',
+        memoria: '16 GB',
+        otros: { 'Último inventario': '2026-11-10' }
+      })
+      // Después llega la matriz con el sticker del equipo nuevo: se reconoce por la MAC
+      const otra = await preparar(reparto, [{ fila: 5, codigo: 'eq-9', mac: 'AA:BB:CC:DD:EE:01' }])
+      await db.query('SELECT aplicar_inventario($1)', [otra])
+      const { n } = await uno<{ n: number }>(
+        `SELECT count(*)::int AS n FROM equipos WHERE mac = 'AA:BB:CC:DD:EE:01' AND codigo = 'EQ-9'`
+      )
+      expect(n).toBe(1)
+    })
+
+    it('035: dos filas que son el mismo equipo cuentan como una y la otra como error', async () => {
+      const [reparto] = await repartos()
+      const carga = await preparar(reparto, [
+        { fila: 2, codigo: 'EQ-1' },
+        { fila: 3, serial: 'S-EQ-1' },
+        { fila: 4, codigo: 'EQ-50' },
+        { fila: 5, codigo: 'EQ-50', serial: 'OTRA' }
+      ])
+      const vista = await uno<{ v: Record<string, number> }>(
+        'SELECT vista_previa_inventario($1) AS v',
+        [carga]
+      )
+      expect(vista.v).toMatchObject({ filasValidas: 2, filasConError: 2 })
+    })
+
+    it('036: el equipo guarda su directoría y completa la del responsable sin pisar la que tiene', async () => {
+      const [reparto] = await repartos()
+      const dir = await uno<{ d: number; s: number }>(
+        `SELECT d.id AS d, s.id AS s FROM directorias d JOIN secciones s ON s.directoria_id = d.id
+         ORDER BY d.id, s.id LIMIT 1`
+      )
+      const otraDir = await uno<{ d: number }>(
+        'SELECT id AS d FROM directorias WHERE id <> $1 ORDER BY id LIMIT 1',
+        [dir.d]
+      )
+      // Dos personas sin directoría; a la segunda se le pone una a mano antes
+      const [p1, p2] = (
+        await db.query<{ cedula: string }>(
+          'SELECT cedula FROM personal WHERE directoria_id IS NULL ORDER BY cedula LIMIT 2'
+        )
+      ).rows.map((f) => f.cedula)
+      await db.query('UPDATE personal SET directoria_id = $1 WHERE cedula = $2', [otraDir.d, p2])
+      const carga = await preparar(reparto, [
+        {
+          fila: 2,
+          codigo: 'EQ-D1',
+          responsable_cedula: p1,
+          directoria_id: dir.d,
+          seccion_id: dir.s
+        },
+        {
+          fila: 3,
+          codigo: 'EQ-D2',
+          responsable_cedula: p2,
+          directoria_id: dir.d,
+          seccion_id: dir.s
+        },
+        // Una sección que no es de esa directoría no se toma
+        { fila: 4, codigo: 'EQ-D3', directoria_id: otraDir.d, seccion_id: dir.s }
+      ])
+      const vista = await uno<{ v: Record<string, number> }>(
+        'SELECT vista_previa_inventario($1) AS v',
+        [carga]
+      )
+      expect(vista.v).toMatchObject({ conDirectoria: 3, completanDirectoria: 1 })
+      await db.query('SELECT aplicar_inventario($1)', [carga])
+      const personas = (
+        await db.query<{ cedula: string; directoria_id: number; seccion_id: number | null }>(
+          'SELECT cedula, directoria_id, seccion_id FROM personal WHERE cedula = ANY ($1) ORDER BY cedula',
+          [[p1, p2]]
+        )
+      ).rows
+      expect(personas).toEqual([
+        { cedula: p1, directoria_id: dir.d, seccion_id: dir.s },
+        { cedula: p2, directoria_id: otraDir.d, seccion_id: null }
+      ])
+      const eq3 = await uno<{ directoria_id: number; seccion_id: number | null }>(
+        `SELECT directoria_id, seccion_id FROM equipos WHERE codigo = 'EQ-D3'`
+      )
+      expect(eq3).toEqual({ directoria_id: otraDir.d, seccion_id: null })
+    })
+
+    it('037: registra un equipo desde Altas a nombre del solicitante, sin repetir el código', async () => {
+      const { id } = await uno<{ id: number }>(`SELECT registrar_equipo($1, $2, 'PC-1') AS id`, [
+        cedulaConTelefono,
+        JSON.stringify({
+          codigo: ' fae-nuevo-1 ',
+          tipo: 'laptop',
+          propiedad: 'personal',
+          procesador: 'Core i5',
+          memoria: '8 GB'
+        })
+      ])
+      const eq = await uno<Record<string, unknown>>(
+        `SELECT e.codigo, e.tipo, e.propiedad, e.memoria, e.responsable_cedula,
+                e.reparto_id = p.reparto_id AS mismo_reparto,
+                (SELECT nota FROM equipos_historial WHERE equipo_id = e.id) AS nota
+         FROM equipos e JOIN personal p ON p.cedula = e.responsable_cedula WHERE e.id = $1`,
+        [id]
+      )
+      expect(eq).toEqual({
+        codigo: 'FAE-NUEVO-1',
+        tipo: 'LAPTOP',
+        propiedad: 'PERSONAL',
+        memoria: '8 GB',
+        responsable_cedula: cedulaConTelefono,
+        mismo_reparto: true,
+        nota: 'Registrado desde Altas: no estaba en el inventario'
+      })
+      await debeFallar(
+        `SELECT registrar_equipo($1, '{"codigo": "FAE-NUEVO-1"}', 'PC-1')`,
+        [cedulaConTelefono],
+        /ya es de otro equipo/
+      )
+      await debeFallar(`SELECT registrar_equipo('1712345675', '{}', 'PC-1')`, [], /no consta/)
+    })
+
+    it('035: guarda los formatos de archivo y reemplaza el que tiene el mismo nombre', async () => {
+      await db.query(`SELECT guardar_formato_inventario('OCS', '{"serial": "SSN"}')`)
+      await db.query(`SELECT guardar_formato_inventario('OCS', '{"serial": "NUMERODESERIE"}')`)
+      const { mapeo } = await uno<{ mapeo: unknown }>(
+        `SELECT mapeo FROM formatos_inventario WHERE nombre = 'OCS'`
+      )
+      expect(mapeo).toEqual({ serial: 'NUMERODESERIE' })
+      await debeFallar(`SELECT guardar_formato_inventario(' ', '{"serial": "SSN"}')`, [], /nombre/)
+      await debeFallar(`SELECT guardar_formato_inventario('X', '{}')`, [], /ninguna columna/)
     })
   })
 
@@ -2439,7 +2610,7 @@ describe('migraciones', () => {
     })
   })
 
-  describe('035: Modificación corrige la categoría', () => {
+  describe('038: Modificación corrige la categoría', () => {
     const categoria = async (nombre: string): Promise<number> =>
       (await uno<{ id: number }>('SELECT id FROM categorias WHERE nombre = $1', [nombre])).id
     const solucionado = async (): Promise<number> => {

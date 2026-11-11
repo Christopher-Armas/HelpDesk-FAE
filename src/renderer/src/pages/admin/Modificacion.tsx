@@ -40,7 +40,7 @@ import LineaEquipo from '../../components/LineaEquipo'
 //   "Resultados", columna "Opciones" con iconos y la tabla centrada.
 // - En la orden (Christopher, migración 014): se corrige el "Trabajo realizado" (la solución) de los
 //   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo número y un motivo.
-// - De los SOLUCIONADOS también se corrige la categoría (Rosa, migración 035).
+// - De los SOLUCIONADOS también se corrige la categoría (Rosa, migración 038).
 
 // Lo que aún no tiene dato se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
@@ -61,7 +61,7 @@ function Modificacion(): React.JSX.Element {
   const [orden, setOrden] = useState<TicketConsulta | null>(null)
   const [eventos, setEventos] = useState<EventoHistorial[]>([])
   const [trabajo, setTrabajo] = useState('')
-  // Categoría de la orden y las vigentes para elegir (035)
+  // Categoría de la orden y las vigentes para elegir (038)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [guardando, setGuardando] = useState(false)
@@ -190,7 +190,7 @@ function Modificacion(): React.JSX.Element {
   function vistaOrden(o: TicketConsulta): React.JSX.Element {
     const n = numeroTicket(o)
     const solucionado = o.estadoId === ESTADOS.SOLUCIONADO
-    // Abierto: todavía no se soluciona; se le puede poner la categoría (035)
+    // Abierto: todavía no se soluciona; se le puede poner la categoría (038)
     const abierto = (
       [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]
     ).includes(o.estadoId)
@@ -428,7 +428,7 @@ function Modificacion(): React.JSX.Element {
               </Space>
             </>
           ) : abierto ? (
-            // Abierto: se pone o cambia la categoría antes de solucionarlo (Rosa, 035)
+            // Abierto: se pone o cambia la categoría antes de solucionarlo (Rosa, 038)
             <>
               <Form layout="vertical" style={{ marginTop: 24 }}>
                 <Form.Item

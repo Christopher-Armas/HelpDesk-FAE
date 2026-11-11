@@ -7,9 +7,16 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
-- **Al cierre del 2026-11-09 (PC de Rosa):** rama local `rosa-categorias-reportes` (4 commits sobre `main` `de95c53`), **todavía sin subir a GitHub** (Rosa pidió no subirla aún). Lleva la migración 035 (categorías Red, Soporte y Mantenimiento, Electrónica y Módems; categoría en Modificación para abiertos y solucionados), las firmas del técnico y del supervisor en los reportes PDF, el arreglo del Excel que no se guardaba si el anterior seguía abierto y los pasteles de porcentajes en los reportes. Detalle en el Historial.
+- **Al cierre del 2026-11-10 (PC de casa):** inventario desde cualquier Excel (035), con grado, reparto y directoría (036) y registro de equipos desde Altas (037). Altas muestra los equipos asignados al solicitante y deja elegir el equipo del problema (suyo, otro del inventario, uno nuevo o ninguno). Consulta de equipos lista todos al abrir. Filas alternadas en todas las tablas. La clave temporal se puede omitir. `Abrir HelpDesk.bat` abre el proyecto con doble clic.
+  - **Oficina:** aplicar 035, 036 y 037 en orden y después `usuario_app.sql` (la 034 ya la tiene). **Laptop de Rosa:** aplicar las que falten de la 030 a la 037 en orden y después `usuario_app.sql`.
+  - **Base de casa:** tiene cargado el inventario de la matriz JECIB (270 equipos) y 204 personas con su directoría completada. Siguen los tickets de prueba 016 a 028.
+  - **Pendiente:** ubicaciones sin directoría ("COMPRAS PUBLICAS", "ABASTOS", "ADMINISTRACIÓN CENTRAL"); datos del proveedor y la garantía (¿dónde?); traspaso con "Equipos disponibles" y estadísticas del parque (semana del 17 al 23); demo e informe técnico el 30 de noviembre. Los tickets se unen al equipo por el código del bien: falta unirlos por el número del equipo para los que no tienen código.
+
+- **2026-11-05 (PC de Rosa):** la hoja de trabajo nueva (formato de `OrdenTrabajo.docx`) está en la rama `rosa-orden-trabajo` de GitHub, **esperando la revisión de Christopher** antes de unirla a `main`.
+
+- **Al cierre del 2026-11-09 (PC de Rosa):** rama local `rosa-categorias-reportes`, **todavía sin subir a GitHub** (Rosa pidió no subirla aún). El 2026-11-11 se le unió `main` y su migración pasó de 035 a **038**. Lleva la migración 038 (categorías Red, Soporte y Mantenimiento, Electrónica y Módems; categoría en Modificación para abiertos y solucionados), las firmas del técnico y del supervisor en los reportes PDF, el arreglo del Excel que no se guardaba si el anterior seguía abierto y los pasteles de porcentajes en los reportes. Detalle en el Historial.
   - **Pendiente de Rosa:** decidir qué pasteles se quedan (por categoría, por estado, por técnico) y si van también en el PDF. Después, subir la rama para que Christopher la revise.
-  - **Laptop de Rosa:** la app usa la base `HelpDesk_prueba_respaldo` (migraciones 001 a 035). `HelpDesk` quedó con la 031 dañada y no se usa; no se borra nada sin que Rosa lo pida.
+  - **Laptop de Rosa:** la app usa la base `HelpDesk_prueba_respaldo` (migraciones 001 a 038 desde el 2026-11-11). `HelpDesk` quedó con la 031 dañada y no se usa; no se borra nada sin que Rosa lo pida.
 - La hoja de trabajo de Rosa (`rosa-orden-trabajo`) ya está unida a `main` (2026-11-05).
 
 - **Al cierre del 2026-11-03 (PC de casa):** menú con sección nueva **Reportes** (Reporte personalizado, Informe del mes e Informe del trimestre con Descargar PDF). WhatsApp quitado. Código del instalado comprimido y con fuses (`electron-builder.yml`). Todo subido a GitHub.
@@ -29,7 +36,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - **`respaldo.copiaEn`:** carpeta fuera del servidor donde va la copia de cada respaldo.
   - Esquema en `db/schema.sql`: `repartos` (38), `grados` (24), `personal` (8.113) con claves foráneas.
   - Migraciones en `db/migraciones/`: de `001_tablas_iniciales.sql` a `030_quitar_correo_y_hojas_firmadas.sql`, más `usuario_app.sql`. La 021 es "Actualizar escalafón", la 022 el código del equipo y la 023 el registro de ingresos y los plazos de conservación (2026-10-28). La 024 es la lista inicial de directorías, secciones y subsecciones (2026-10-30), la 025 la cédula de quien deja y retira el equipo, la 026 quita DIRLOG (2026-10-31), la 027 el correo y las hojas firmadas, la 028 la hoja escaneada y el correo del técnico, y la 029 el plazo por estado (2026-11-02). La 030 quita el correo y las hojas firmadas (2026-11-05).
-    - Aplicadas: oficina de la 001 a la 030 (2026-11-05, la 026 a la 030 con `usuario_app.sql`; respaldos antes en `D:\Respaldos_HelpDesk`). Casa: ver su entrada del 2026-10-31 y las siguientes; le falta la 030.
+    - Aplicadas: oficina de la 001 a la 030 (2026-11-05, la 026 a la 030 con `usuario_app.sql`; respaldos antes en `D:\Respaldos_HelpDesk`). Casa: de la 001 a la 033 (2026-11-08).
     - Pruebas: `npm run test:db` (93, todo dentro de una transacción que se deshace: no deja nada en la base).
   - Respaldo con datos: `D:\HelpDesk_TI\HelpDesk.backup`. Tiene datos personales y no se comparte.
 - **Instalar en otra PC:** `D:\HelpDesk_TI\LEEME - Como instalar en casa.txt`. Instaladores en `E:\HelpDesk-T\Instaladores`.
@@ -710,6 +717,100 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - main unido a la rama de categorías y reportes; la migración de Rosa pasa a 038
+- `main` traía 3 commits de Christopher (del 09 al 10-nov) con las migraciones 032 a 037: la 035 de Christopher (`035_inventario_flexible`) chocaba con la 035 de Rosa. La de Rosa pasa a **038** `038_categorias_y_corregir_categoria.sql` (archivo, `INSERT INTO migraciones`, `Requiere 001 a 037`, pruebas y comentarios del código).
+- Se revisó que sea compatible: de la 032 a la 037 ninguna cambia `tickets_antes` ni `tickets_despues`; la última versión es la de la 031, que es la base de la de Rosa.
+- Conflictos resueltos en `BITACORA.md` (se conservan las dos partes) y `migraciones.test.ts` (lista hasta la 038).
+- La rama sigue **sin subir a GitHub**, como pidió Rosa.
+
+### 2026-11-10 (PC de casa de Christopher) - Unión con la oficina y regla de sincronizar antes de trabajar
+- Al subir, GitHub tenía 9 commits de la oficina del 2026-11-09 (numeración por año 034, recuadros e iconos, Altas con equipos de la persona, respaldo cifrado). Se unieron con lo de casa:
+  - **Migraciones:** la oficina ya usaba la 034 (`034_numeracion_por_anio`). Las de casa pasaron a **035** `035_inventario_flexible`, **036** `036_directoria_del_equipo` y **037** `037_registrar_equipo` (archivos, `INSERT INTO migraciones`, pruebas, comentarios y bitácora). En la base de casa se cambió el nombre en la tabla `migraciones` y se aplicó la 034 de la oficina y `usuario_app.sql` (respaldo antes: `HelpDesk-antes-de-unir-034-oficina_2026-11-10_2226.dump`). Mientras faltaba la 034, la app mostraba "undefined/undefined" en el N.º del ticket.
+  - **Altas:** la oficina hizo una lista de los equipos de la persona (`EquiposDePersona.tsx`) y casa el selector "Equipo del problema". Queda el selector de casa (incluye esa lista y suma otro equipo, equipo nuevo y ninguno). El aviso de la oficina "el equipo X está a cargo de..." al escribir un código a mano pasó a `components/AvisoCodigo.tsx`, debajo de "Código del equipo"; `EquiposDePersona.tsx` se quitó. `equipos:por-codigo` de la oficina se conserva.
+  - **Consulta de equipos:** el estilo de la oficina (recuadros "Filtros de búsqueda" y "Resultados", icono en "Opciones") con lo de casa (todos al abrir, filtro de cédula vinculada, contador en el título de Resultados).
+- **Rosa:** todas sus ramas están unidas, menos `85f1eae` de `rosa-hoja-orden-trabajo`, que Christopher decidió no unir el 2026-11-09 (queda la hoja ya unida).
+- **Regla principal nueva** en `pruebas/CLAUDE.md` (pedido de Christopher): en cualquier PC, antes de trabajar, traer lo de GitHub, revisar lo que hicieron los demás y sus ramas (`git cherry`), unirlo o anotar por qué no, aplicar las migraciones que falten y elegir el número de migración siguiente al más alto de `main` y las ramas.
+- Pruebas después de unir: `npm test` 84 de 84, `npm run test:db` 111 de 111.
+
+### 2026-11-10 (PC de casa de Christopher) - Filas alternadas en todas las tablas
+- Christopher: "la misma lógica para todo el HelpDesk". Ahora es una sola regla en `main.css` para todas las tablas de la app (`.ant-table-tbody > tr:nth-child(even of .ant-table-row)`, cuenta solo las filas de datos): gris azulado #e8eef7 y al pasar el mouse #d6e2f3. Se quitó `filaAlterna` y `.fila-alterna`. Lo de abajo fue el primer paso, solo en Control de equipos.
+- Pedido de Christopher: en "Equipos sin responsable" las filas se mezclaban. Las tablas de Control de equipos (Consulta de equipos y los tickets de un equipo, Equipos sin responsable, y en Cargar inventario las columnas, los equipos y las filas con error) alternan una fila blanca y una gris azulada (#e8eef7; al pasar el mouse, #d6e2f3; primero se probó #f4f6fa, muy tenue). `filaAlterna` en `utils/formato.ts`, estilo `.fila-alterna` en `main.css`; se puede usar en cualquier otra tabla con `rowClassName={filaAlterna}`.
+
+### 2026-11-10 (PC de casa de Christopher) - Registrar un equipo desconocido desde Altas (migración 037)
+- Pedido de Christopher: si el PC no está en el inventario, un formulario rápido para registrarlo. En Altas, "Equipo del problema" tiene "Equipo nuevo (no está en el inventario): registrarlo", que abre `components/EquipoRapido.tsx`: casi todo con un clic entre los valores comunes y "Otro" para escribir.
+  - Orden según lo que más importa para el parque (obsolescencia, licencias, estadísticas i3/i5/i7): tipo (escritorio, laptop, todo en uno), propiedad (institucional o personal), procesador (Core i3 a i9, Ryzen 3/5/7, Pentium, Celeron, Core 2 Duo), memoria RAM (2, 4, 6, 8, 12, 16, 32 GB), disco (SSD o HDD y 120 GB a 2 TB), sistema (Windows 11, 10, 8.1, 7, XP, Linux), marca (HP, Dell, Lenovo, Asus, Acer, Clon), modelo, código del bien y serie (o "No tiene serie"); IP y MAC opcionales.
+  - Hace falta el procesador o la marca, y el código del bien, la serie o marcar que no tiene serie. Queda a nombre del solicitante, en su reparto y su directoría, con la nota "Registrado desde Altas" en su historial, y queda elegido para el ticket (se llena su código).
+- **Migración 037** `037_registrar_equipo.sql`: `equipos.tipo` y `equipos.propiedad` (los 5 marcados "Equipo: PERSONAL" en otros datos pasan al campo), función `registrar_equipo` (también para técnicos; no repite un código del bien). Aplicada en casa (respaldo `HelpDesk-antes-de-migracion-036_2026-11-10_2139.dump`). **Oficina y Rosa:** aplicar 035, 036 y 037 y después `usuario_app.sql`.
+- Ajuste de espacios (pedido de Christopher): el formulario rápido ya no usa un Form propio dentro del de Altas (dejaba espacios enormes entre la etiqueta y los botones). Cada dato es una fila con la etiqueta a la izquierda (130 px) y los botones a la derecha, separadas por una línea fina; botones y campos de tamaño normal para pulsarlos cómodo.
+- En todos los datos, "Otro" abre un cuadro para escribir con un ejemplo de qué poner ("Escriba el procesador (ej.: Core i5-7500)"); también en Tipo (Escritorio, Laptop, Todo en uno, Servidor u Otro). Por eso `equipos.tipo` es texto libre de hasta 30 letras, sin lista fija (cambiado en la 037; en casa se aplicó aparte).
+- Consulta de equipos muestra el tipo y la propiedad en la ficha del equipo. `npm run test:db` 109 de 109, `npm test` 83 de 83.
+
+### 2026-11-10 (PC de casa de Christopher) - Altas: elegir el equipo del problema
+- Pedido de Christopher: el PC asignado puede no ser el del problema, o la persona tiene dos. En el paso "Problema" de Altas hay siempre una lista "Equipo del problema": "Su equipo: ..." (cada equipo asignado; con uno solo se elige solo), "Otro equipo (buscar en el inventario)" y "No es de un equipo (red, cableado, impresora compartida…)". Con "Otro equipo" aparece un buscador en todo el inventario (código, serie, MAC, IP, nombre del equipo o del responsable; hasta 20, `equipos:buscar-para-ticket`, también para técnicos). Al elegir se muestran sus datos y se llena el código del bien; con "No es de un equipo" el código queda vacío.
+- Procesador: al elegir la familia (Core i3, Ryzen 5...) aparece debajo el cuadro "Modelo" (ej.: 6600U, 1165G7), porque la generación cambia mucho el equipo; se guarda junto ("Core i3 1165G7").
+- Marca: "Clon" pasa a "Genérico (clon)" y se agrega "No se sabe" (muchas PC de escritorio son ensambladas o tienen la marca tapada). (Se probó una nota con el consejo de abrir msinfo32 y Christopher pidió quitarla.)
+- Nombre del equipo (el de la red, como CG-FIN-PC01): la matriz de activos lo pide (columna NOMBRE) y es lo que trae OCS, así el equipo registrado se reconoce en la próxima carga. Lo que pide la matriz y no el formulario son los datos del proveedor y la garantía (EMPRESA, FECHA INICIO y FIN, CONTACTO, TELÉFONO, CORREO); la marca del disco no la pide (ALMACENAMIENTO es solo la capacidad).
+- Paso 1 de Altas: debajo del teléfono, "Equipos asignados" con cuántos tiene en el inventario y cuáles ("1 equipo: ESWM80160 · ULTRATECH"), o "Ninguno en el inventario".
+- Con "No es de un equipo" se ocultan el código del equipo y "La persona deja el equipo en TICs" (y se desmarca); vuelven al elegir otra opción.
+- La búsqueda del equipo nunca bloquea la cédula: si falla, Altas sigue y el código se escribe a mano (antes un error salía en rojo en la cédula cuando la app no se había reiniciado).
+
+### 2026-11-10 (PC de casa de Christopher) - Altas muestra el equipo del solicitante e inventario JECIB cargado en casa
+- Pedido de Christopher: al poner la cédula en Altas no salía el equipo ya vinculado. **Altas** ahora busca los equipos activos asignados al solicitante (`equipos:de-persona`, para cualquier sesión, también técnicos). Con uno, se elige solo, se muestra (código del bien, serie, marca y modelo, sistema, procesador, memoria, IP, MAC) y se llena el "Código del equipo"; con varios, se elige de una lista. Si el equipo no tiene código del bien, lo dice y el código se escribe a mano. Al marcar "deja el equipo en TICs", el modelo se llena con la marca y el modelo del inventario.
+- **Inventario cargado en la base de casa** con el mismo proceso de Cargar inventario (reparto COMG, formato guardado "Matriz de activos JECIB"): 270 equipos, 226 con cédula del responsable, 254 con directoría, 204 personas del escalafón con su directoría completada. Respaldo antes: `HelpDesk-antes-de-cargar-inventario-jecib_2026-11-10_2129.dump`. Para la demo; en la oficina se carga desde la pantalla.
+
+### 2026-11-10 (PC de casa de Christopher) - Copia de la matriz de activos con la cédula del responsable
+- Pedido de Christopher: la matriz de activos de la JECIB con la cédula de cada responsable que se pudo vincular. El original en `D:\Descargas` no se tocó; la copia está en `D:\Descargasctivos_de_informacion_jecib_con_cedula.xlsx`, junto al original (la carpeta Descargas de Windows está en D:) (tiene datos personales: no va al proyecto ni a git).
+- Columna nueva "CÉDULA RESPONSABLE" como segunda columna de la hoja "4. Equipos Informáticos" (entre ORD e ID EQUIPO, pedido de Christopher; las celdas combinadas de arriba, EQUIPO y SOPORTE, se corrieron una columna). Solo se pone cuando el cruce encontró una sola persona (nombre, grado y reparto COMG, igual que Cargar inventario): 264 de 319 filas con responsable; 2 coinciden con varias personas y 53 no se encontraron en el escalafón (quedan en blanco). Las 9 hojas y las celdas combinadas siguen igual.
+
+### 2026-11-10 (PC de casa de Christopher) - Consulta de equipos muestra todos al abrir
+- Pedido de Christopher: al entrar a Consulta de equipos se ve la lista de todos los equipos (antes había que buscar). El buscador, el reparto y el filtro nuevo "Todos / Con cédula vinculada / Sin responsable" vuelven a pedir la lista; arriba dice cuántos equipos hay y cuántos tienen la cédula de su responsable vinculada.
+- Columnas: código del bien, equipo, serie (o "No disponible"), directoría y sección (036; si no se reconoció, la ubicación del archivo en gris), responsable con su C.I. (o "Sin responsable" con el nombre como vino en el archivo), estado. Hasta 3.000 equipos, ordenados por directoría. El buscador también busca por cédula.
+- `buscarEquipos` (`datos/equipos.ts`) con el filtro del responsable y la directoría; `Equipo.directoria` y `seccion` en `tipos.ts`.
+
+### 2026-11-10 (PC de casa de Christopher) - El cambio de la clave temporal se puede omitir
+- Pedido de Christopher: la ventana "Cambie su clave temporal" ya no es obligatoria. Tiene el botón "Omitir por ahora" y el aviso dice que se recomienda cambiarla. No se cierra por accidente (clic afuera o Esc), solo con el botón. Si se omite, vuelve a salir en el próximo ingreso hasta que se cambie (`CambiarClave.tsx`, `App.tsx`). "Cambiar clave" de arriba sigue sirviendo para cambiarla cuando quiera.
+- ⚠️ Mientras no se cambie, el administrador sigue entrando con la clave temporal GENERAL, que conoce todo el equipo. Antes de la demo o de la oficina, cambiarla.
+
+### 2026-11-10 (PC de casa de Christopher) - Administrador de casa vuelve a la clave temporal
+- El administrador "general" de casa tenía una clave propia que ya no se recordaba ("Usuario o clave incorrectos"). Se volvió a la clave temporal GENERAL (marcada como temporal, sin intentos fallidos) directo en la base como postgres. Al entrar, la ventana "Cambie su clave temporal" obliga a crear una clave segura con las reglas de la 032 (8 caracteres, mayúscula, minúscula y número, sin espacios).
+
+### 2026-11-10 (PC de casa de Christopher) - Inventario con grado, reparto y directoría (migración 036)
+- Christopher pasó la matriz de activos de información de la JECIB (en `D:\Descargas`, no se copia al proyecto: tiene nombres). Sirve la hoja "4. Equipos Informáticos" (unas 360 filas); las demás hojas están casi vacías. En ella la columna NOMBRE trae al responsable (no el nombre del equipo) y el responsable viene como grado y nombre corto, con la directoría en UBICACIÓN y la sección en ÁREA ASIGNADA.
+- **Cruce del responsable:** además del nombre, el grado (con sus formas mal escritas: CABOP, SPRN, SP, SERVIDOR...) y el reparto del inventario. Con este archivo: solo nombre 123, con grado 159, con grado y reparto 172 sin dudosos.
+- **Directoría y sección del equipo:** se reconocen contra el catálogo aunque estén escritas de varias formas ("MANTENIMIENTO" es MANTO, "FINANZAS TESORERIA" es FINANZAS y TESORERIA, "DIRACE TRANSPORTACION", "ARCHIVO CENTRAL /SEGRAL"...). No se reconocen "COMPRAS PUBLICAS", "ABASTOS" ni "ADMINISTRACIÓN CENTRAL" (falta decidir a cuál van).
+- **Escalafón:** en casa solo 1 de 8.113 personas tenía directoría. Al aplicar una carga, a cada responsable encontrado sin directoría se le pone la de su equipo (y la sección si se reconoce). Nunca cambia una directoría que ya estaba.
+- **Otros arreglos con este archivo:** "NOMBRE" igual al responsable ya no se sugiere como nombre del equipo; la MAC acepta la letra O por el cero, la S por el 5 y comas; "PERSONAL" en el código, la serie o la MAC no es un dato: el equipo queda marcado "Equipo: PERSONAL" en otros datos (5 equipos), hasta que tenga su campo; la IP sirve como último recurso para reconocer el equipo (solo en el mismo reparto); una fila sin código que repite la serie, MAC, nombre o IP de otra cuenta como repetida.
+- **Resultado con el archivo (probado en una transacción que se deshace, no quedó cargado):** 270 equipos, 226 con responsable del escalafón, 254 con directoría, 204 personas a las que se les completa la directoría, 87 sin número de serie; 94 filas no se cargan (60 sin ningún dato del equipo, el resto repetidas o con una capacidad en el código). Cargado dos veces, la segunda da 0 nuevos y 270 sin cambios.
+- **Migración 036** `036_directoria_del_equipo.sql`: `equipos.directoria_id` y `seccion_id` (la sección tiene que ser de su directoría), los mismos en `inventario_nuevo`, `preparar_inventario` con la IP y la directoría, `clasificar_inventario` cuenta un cambio de directoría, `vista_previa_inventario` con `conDirectoria` y `completanDirectoria`, `aplicar_inventario` completa el escalafón. Aplicada en casa (respaldo `HelpDesk-antes-de-migracion-035_2026-11-10_2054.dump`). **En la oficina y en la laptop de Rosa:** aplicar 035 y 036 y después `usuario_app.sql`.
+- Pruebas: `npm test` 83 de 83, `npm run test:db` 108 de 108.
+
+### 2026-11-10 (PC de casa de Christopher) - Cargar inventario desde cualquier Excel (migración 035)
+- **Problema (reunión con el ingeniero y el Mayor):** el inventario llega de muchas formas (OCS Inventory, la matriz del COSIBER, la de activos de Pazmiño, hechas a mano), cada una con sus títulos, y OCS no trae el código del bien; en los equipos viejos (XP, 7, 8) muchas veces tampoco la serie. El cargador de la 033 solo aceptaba títulos fijos y exigía el ID EQUIPO. Plazo del proyecto: presentación y demo el 30 de noviembre.
+- **Cargar inventario ahora en 3 pasos:** 1 reparto y archivo; 2 **relacionar columnas** (cada columna del archivo con 3 ejemplos y una lista para elegir qué dato es, o "No es ninguno (va a otros datos)"); 3 revisar y aplicar.
+  - La app sugiere sola: con un **formato guardado** que encaje con los títulos, o por los títulos conocidos (plantilla de activos, OCS en español y sus nombres internos, y palabras clave dentro del título: "Serie PC", "Código Bien", "Cédula Custodio").
+  - La relación se puede **guardar como formato con un nombre** (por ejemplo "OCS Comando General"); la próxima vez se aplica sola.
+  - La fila de títulos se busca sola en cualquier hoja (se saltan portadas y títulos de arriba).
+- **Un equipo se reconoce** por el código del bien, si no la serie, si no la MAC y si no el nombre del equipo (este, solo dentro del mismo reparto). Ya no hace falta el código del bien.
+- **Cédula del responsable** como dato propio (el TAG de OCS): se une directo con el escalafón; si no viene, se busca por el nombre como antes.
+- **Serie no disponible:** las series de relleno ("To be filled by O.E.M.", "Default string", "System Serial Number", "S/N"...) no se toman; el equipo queda sin serie y se cuenta en "Sin número de serie". Lo mismo con la marca y el modelo de relleno. La MAC se guarda siempre con dos puntos.
+- **Lo que el archivo no trae no se borra:** una carga de OCS no quita la ubicación de la matriz ni el código puesto a mano. Las columnas sin relacionar se guardan en **otros datos** del equipo (se ven en Consulta de equipos), menos las que solo numeran filas ("N°", "ORD").
+- **Migración 035** `035_inventario_flexible.sql`: `equipos.id` como llave (el código del bien pasa a opcional y único; sigue uniendo los tickets), `equipos.otros`, `equipos_historial.equipo_id`, `inventario_nuevo` por fila, tabla `formatos_inventario` y `guardar_formato_inventario`; `asignar_responsable` recibe el número del equipo. Si dos filas resultan ser el mismo equipo, vale la primera y la otra cuenta como fila con error.
+- Código: `shared/inventario.ts` (sugerir, formatos, revisar), `main/tablaExcel.ts` (`leerHojas`), `main/inventarioExcel.ts`, `main/ipc/equipos.ts` (`equipos:abrir`, `equipos:preparar`), `datos/equipos.ts`, `CargarInventario.tsx`, y Consulta y Sin responsable por número de equipo.
+- Probado con dos archivos **inventados** en `Documents\HelpDesk-pruebas-inventario` (uno como OCS y una matriz con portada y otros títulos): el mismo PC se reconoce en los dos (por serie y por nombre), suma su código y MAC y conserva la marca de OCS. `npm test` 78 de 78, `npm run test:db` 107 de 107.
+- Aplicada en casa (respaldo antes: `HelpDesk-antes-de-migracion-034_2026-11-10_2020.dump`). **En la oficina y en la laptop de Rosa:** aplicar la 035 y después `usuario_app.sql`.
+- **Plan hasta el 30 de noviembre:** semana del 10 al 16, este cargador y los cambios del menú aprobados; del 17 al 23, traspaso con "Equipos disponibles", equipo personal o institucional y estadísticas del parque; del 24 al 30, sin funciones nuevas: datos de demo, ensayo, instalador e informe técnico para el Coronel Director.
+
+### 2026-11-10 (PC de casa de Christopher) - Archivo para abrir el proyecto con doble clic
+- Pedido de Christopher: abrir el proyecto sin tener que pedirlo. `Abrir HelpDesk.bat` en la raíz: enciende PostgreSQL si está apagado (si hace falta, Windows pide permiso de administrador), abre la carpeta, VS Code y la app con `npm run dev`. La ventana negra queda abierta mientras la app corre; al cerrarla se cierra la app.
+- Usa la carpeta donde está el archivo, así sirve en cualquier PC. Todavía no se sube a git.
+
+### 2026-11-09 (PC de la oficina) - Error al registrar ticket corregido; impresora de Resultados
+- **Error encontrado:** al registrar el ticket salió "El número de ticket 9 no está reservado o ya se usó". El 009/2026 sí se guardó.
+  - Causa: `guardarTicket` leía el año y el número del año en la misma consulta que registra el ticket, y en esa consulta la base todavía no ve la fila nueva. La app avisaba error y, al reintentar, el número ya estaba usado.
+  - Arreglo (`src/main/datos/tickets.ts`): primero se registra y luego el año y el número se leen en una consulta aparte.
+  - **Pendiente:** probar en Altas que el siguiente salga 010/2026 sin error.
+- Impresora de Resultados en Consulta: más ancha (64) y en azul simple, sin degradado oscuro, centrada sobre la columna Opciones.
+
 ### 2026-11-09 (PC de Rosa) - Categorías nuevas, categoría en Modificación y firmas en los reportes (migración 035)
 
 - **Pedido de Rosa:** rama `rosa-categorias-reportes`, para que Christopher la revise antes de unirla a `main`.
@@ -766,6 +867,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   5. Si en esa PC la clave de `helpdesk_app` es otra, volver a correr `usuario_app.sql` (el usuario de PostgreSQL y su clave no van en el respaldo).
   6. Borrar el `.backup` extraído: no debe quedar sin cifrar.
 - ⚠️ La clave del cifrado es débil (la eligió Christopher para el desarrollo). Antes de subir respaldos con la app en uso real, usar una clave larga.
+
+### 2026-11-08 (PC de casa de Christopher) - Casa al día con la oficina y migraciones 030 a 033
+- El proyecto en casa ahora está en `C:\Proyectos\HelpDesk-FAE` (se movió el 2026-11-07).
+- `git pull`: 18 commits de la oficina y de Rosa (hoja de trabajo con el formato de OrdenTrabajo, escalafón en CSV, quitar correo y hojas firmadas, cierre de año, control de claves, control de equipos fase 1).
+- PostgreSQL estaba apagado: se encendió el servicio `postgresql-x64-18`.
+- Respaldo antes: `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-migraciones-030-033_2026-11-08_2206.dump`. Aplicadas 030, 031, 032 y 033 y después `usuario_app.sql`.
+- Pruebas: `npm test` 66 de 66, `npm run test:db` 104 de 104. App abierta con `npm run dev`.
 
 ### 2026-11-06 (PC de la oficina) - Control de equipos, fase 1 (migración 033)
 

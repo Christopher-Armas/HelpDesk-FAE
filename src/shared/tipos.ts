@@ -31,9 +31,11 @@ export interface UsuarioTecnico {
   ultimoIngreso: string | null
 }
 
-// Control de equipos (migración 033)
+// Control de equipos (migraciones 033 y 035)
 export interface Equipo {
-  codigo: string
+  // Número del equipo en la base (035); el código del bien (sticker) puede faltar
+  id: number
+  codigo: string | null
   repartoId: number
   reparto: string
   responsableCedula: string | null
@@ -53,6 +55,14 @@ export interface Equipo {
   memoria: string | null
   ubicacion: string | null
   area: string | null
+  // Tipo (ESCRITORIO, LAPTOP...) y propiedad (INSTITUCIONAL o PERSONAL), desde la 037
+  tipo: string | null
+  propiedad: 'INSTITUCIONAL' | 'PERSONAL'
+  // Directoría y sección del equipo (036), por su nombre; null si no se reconocieron
+  directoria: string | null
+  seccion: string | null
+  // Columnas del archivo que no se relacionaron con ningún dato (035): {"título": "valor"}
+  otros: Record<string, string> | null
   estado: 'ACTIVO' | 'BAJA'
   actualizadoEn: string
 }
@@ -71,12 +81,22 @@ export interface VistaPreviaInventario {
   actualizados: number
   sinCambios: number
   sinResponsable: number
+  // Filas con error, contando las que resultaron ser un equipo repetido (035)
+  filasConError: number
+  // Equipos sin número de serie (equipos viejos o clones que no lo tienen grabado)
+  sinSerie: number
+  // Equipos con la directoría reconocida, y personas sin directoría en el escalafón a las que se
+  // les completa con la de su equipo (036)
+  conDirectoria: number
+  completanDirectoria: number
   // Equipos del reparto que ya estaban y no vienen en el archivo (no se tocan)
   noAparecen: number
 }
 
 export interface CambioInventario {
-  codigo: string
+  // La fila del archivo y cómo se reconoce el equipo (código, serie, MAC o nombre)
+  fila: number
+  equipo: string
   accion: 'NUEVO' | 'ACTUALIZADO' | 'SIN CAMBIOS'
   detalle: string | null
   responsableCedula: string | null
@@ -85,12 +105,47 @@ export interface CambioInventario {
 
 export interface ErrorInventario {
   fila: number
-  codigo: string
+  equipo: string
   motivo: string
+}
+
+// Un equipo que se registra desde Altas porque no está en el inventario (037). Todo opcional.
+export interface DatosEquipoNuevo {
+  codigo: string
+  serial: string
+  // Nombre del equipo en la red (el que trae OCS): así se reconoce en la próxima carga
+  nombre: string
+  tipo: string
+  propiedad: 'INSTITUCIONAL' | 'PERSONAL'
+  marca: string
+  modelo: string
+  procesador: string
+  memoria: string
+  almacenamiento: string
+  sistema: string
+  ip: string
+  mac: string
+}
+
+// El archivo del inventario recién leído, para relacionar sus columnas (035). El archivo queda en
+// el proceso principal hasta que se prepara la carga.
+export interface ArchivoInventario {
+  archivo: string
+  // Los títulos de las columnas; las que no tienen título se llaman "Columna N"
+  titulos: string[]
+  // Hasta 3 valores de ejemplo de cada columna
+  ejemplos: string[][]
+  filas: number
+  // A qué columna va cada dato: el del formato guardado que encaja, o el que se sugiere por títulos
+  mapeo: Partial<Record<string, number>>
+  // El nombre del formato guardado que se usó, o null si se sugirió por los títulos
+  formato: string | null
 }
 
 export interface CargaInventarioPreparada {
   archivo: string
+  // El formato que se guardó con esta carga, o null
+  formatoGuardado: string | null
   reparto: string
   vistaPrevia: VistaPreviaInventario
   cambios: CambioInventario[]
@@ -290,7 +345,7 @@ export interface AvisoCampana {
 
 // Ticket como se ve en Consulta (solo lectura): todo lo que tiene la orden de trabajo
 export interface TicketConsulta extends TicketAtencion {
-  // El id de la categoría, para corregirla en Modificación (035); null si todavía no tiene
+  // El id de la categoría, para corregirla en Modificación (038); null si todavía no tiene
   categoriaId: number | null
   categoria: string | null
   fallaEncontrada: string | null

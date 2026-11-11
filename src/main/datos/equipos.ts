@@ -2,8 +2,13 @@ import type { QueryResultRow } from 'pg'
 import { pool } from '../db'
 import {
   cruzarResponsable,
+  directoriaDe,
+  nombreDeEquipo,
   palabrasNombre,
+  type DatoEquipo,
+  type DirectoriaCatalogo,
   type FilaInventario,
+  type FormatoInventario,
   type PersonaParaCruce
 } from '../../shared/inventario'
 import type {
@@ -13,19 +18,23 @@ import type {
   VistaPreviaInventario
 } from '../../shared/tipos'
 
-// Control de equipos (migración 033)
+// Control de equipos (migraciones 033 y 035)
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
 const SELECCION = `
-  SELECT e.*, r.nombre AS reparto, g.nombre || ' ' || p.nombres AS responsable
+  SELECT e.*, r.nombre AS reparto, g.nombre || ' ' || p.nombres AS responsable,
+         d.nombre AS directoria, s.nombre AS seccion
   FROM equipos e
   JOIN repartos r ON r.id = e.reparto_id
   LEFT JOIN personal p ON p.cedula = e.responsable_cedula
-  LEFT JOIN grados g ON g.id = p.grado_id`
+  LEFT JOIN grados g ON g.id = p.grado_id
+  LEFT JOIN directorias d ON d.id = e.directoria_id
+  LEFT JOIN secciones s ON s.id = e.seccion_id`
 
 function aEquipo(f: QueryResultRow): Equipo {
   return {
+    id: f.id,
     codigo: f.codigo,
     repartoId: f.reparto_id,
     reparto: f.reparto,
@@ -44,40 +53,78 @@ function aEquipo(f: QueryResultRow): Equipo {
     memoria: f.memoria,
     ubicacion: f.ubicacion,
     area: f.area,
+    tipo: f.tipo,
+    propiedad: f.propiedad,
+    directoria: f.directoria,
+    seccion: f.seccion,
+    otros: f.otros,
     estado: f.estado,
     actualizadoEn: f.actualizado_en.toISOString()
   }
 }
 
-// Busca al responsable de cada equipo en el escalafón por su nombre. Si hay una sola persona, se
-// guarda su cédula; si hay varias o ninguna, queda sin responsable para asignarlo a mano.
+// El responsable de cada equipo: si el archivo trae la cédula (el TAG de OCS, 035), esa; si no, se
+// busca en el escalafón por su nombre. Si hay una sola persona, se guarda su cédula; si hay varias o
+// ninguna, queda sin responsable para asignarlo a mano.
+// Desde el 2026-11-10 el cruce por nombre también usa el grado y el reparto del inventario, y se
+// reconoce la directoría y la sección de cada equipo (036).
+export type FilaParaPreparar = FilaInventario & {
+  responsableCedula: string | null
+  directoriaId: number | null
+  seccionId: number | null
+}
+
 export async function cruzarResponsables(
-  filas: FilaInventario[]
-): Promise<(FilaInventario & { responsableCedula: string | null })[]> {
-  const [personal, grados] = await Promise.all([
-    pool.query<{ cedula: string; nombres: string }>('SELECT cedula, nombres FROM personal'),
-    pool.query<{ nombre: string }>('SELECT nombre FROM grados')
+  filas: FilaInventario[],
+  repartoId: number
+): Promise<FilaParaPreparar[]> {
+  const [personal, grados, directorias] = await Promise.all([
+    pool.query<{ cedula: string; nombres: string; grado: string; reparto_id: number }>(
+      `SELECT p.cedula, p.nombres, g.nombre AS grado, p.reparto_id
+       FROM personal p JOIN grados g ON g.id = p.grado_id`
+    ),
+    pool.query<{ nombre: string }>('SELECT nombre FROM grados'),
+    pool.query<DirectoriaCatalogo>(
+      `SELECT d.id, d.nombre,
+              coalesce(json_agg(json_build_object('id', s.id, 'nombre', s.nombre))
+                       FILTER (WHERE s.id IS NOT NULL), '[]') AS secciones
+       FROM directorias d LEFT JOIN secciones s ON s.directoria_id = d.id
+       GROUP BY d.id, d.nombre`
+    )
   ])
   const personas: PersonaParaCruce[] = personal.rows.map((p) => ({
     cedula: p.cedula,
-    palabras: new Set(palabrasNombre(p.nombres))
+    palabras: new Set(palabrasNombre(p.nombres)),
+    grado: p.grado,
+    repartoId: p.reparto_id
   }))
   const palabrasGrado = new Set(grados.rows.flatMap((g) => palabrasNombre(g.nombre)))
   return filas.map((f) => {
-    const cruce = f.responsable ? cruzarResponsable(f.responsable, personas, palabrasGrado) : null
-    return { ...f, responsableCedula: cruce && cruce !== 'varias' ? cruce : null }
+    const lugar = directoriaDe(f.ubicacion, f.area, directorias.rows)
+    const cruce = f.cedula
+      ? f.cedula
+      : f.responsable
+        ? cruzarResponsable(f.responsable, personas, palabrasGrado, repartoId)
+        : null
+    return {
+      ...f,
+      responsableCedula: cruce && cruce !== 'varias' ? cruce : null,
+      directoriaId: lugar?.directoriaId ?? null,
+      seccionId: lugar?.seccionId ?? null
+    }
   })
 }
 
 export async function prepararInventario(
   archivo: string,
   repartoId: number,
-  filas: (FilaInventario & { responsableCedula: string | null })[],
+  filas: FilaParaPreparar[],
   errores: number,
   admin: string,
   pc: string
 ): Promise<{ vistaPrevia: VistaPreviaInventario; cambios: CambioInventario[] }> {
   const datos = filas.map((f) => ({
+    fila: f.fila,
     codigo: f.codigo,
     responsable_cedula: f.responsableCedula,
     responsable_texto: f.responsable,
@@ -92,7 +139,10 @@ export async function prepararInventario(
     procesador: f.procesador,
     memoria: f.memoria,
     ubicacion: f.ubicacion,
-    area: f.area
+    area: f.area,
+    otros: f.otros,
+    directoria_id: f.directoriaId,
+    seccion_id: f.seccionId
   }))
   const { rows } = await pool.query<{ carga: number }>(
     'SELECT preparar_inventario($1, $2, $3, $4, $5, $6) AS carga',
@@ -102,15 +152,17 @@ export async function prepararInventario(
   const [vista, cambios] = await Promise.all([
     pool.query<{ v: VistaPreviaInventario }>('SELECT vista_previa_inventario($1) AS v', [carga]),
     pool.query(
-      `SELECT codigo, accion, detalle, responsable_cedula, responsable_texto
-       FROM clasificar_inventario($1) ORDER BY accion, codigo`,
+      `SELECT fila, codigo, serial, mac, nombre, accion, detalle, responsable_cedula,
+              responsable_texto
+       FROM clasificar_inventario($1) ORDER BY accion, fila`,
       [carga]
     )
   ])
   return {
     vistaPrevia: vista.rows[0].v,
     cambios: cambios.rows.map((f) => ({
-      codigo: f.codigo,
+      fila: f.fila,
+      equipo: nombreDeEquipo(f),
       accion: f.accion,
       detalle: f.detalle || null,
       responsableCedula: f.responsable_cedula,
@@ -131,24 +183,33 @@ export async function descartarInventario(carga: number): Promise<void> {
   await pool.query('SELECT descartar_inventario($1)', [carga])
 }
 
-// Consulta de equipos: por código, serial, MAC, IP, cédula o nombre del responsable, y por reparto.
-// Hasta 300, los más recientes primero.
-export async function buscarEquipos(texto: string, repartoId: number | null): Promise<Equipo[]> {
+// Consulta de equipos: por código, serial, MAC, IP, nombre del equipo, cédula o nombre del
+// responsable, y por reparto.
+// Sin texto trae todos (2026-11-10: la pantalla los muestra al abrir). responsable: 'con' solo los
+// que tienen la cédula de su responsable vinculada, 'sin' los que no. Hasta 3.000, por directoría.
+export async function buscarEquipos(
+  texto: string,
+  repartoId: number | null,
+  responsable: 'con' | 'sin' | null
+): Promise<Equipo[]> {
   const patron = texto ? `%${texto.toUpperCase()}%` : null
   const { rows } = await pool.query(
     `${SELECCION}
      WHERE ($1::text IS NULL OR e.codigo LIKE $1 OR upper(e.serial) LIKE $1
-            OR upper(e.mac) LIKE $1 OR e.ip LIKE $1 OR e.responsable_cedula LIKE $1
+            OR upper(e.mac) LIKE $1 OR e.ip LIKE $1 OR upper(e.nombre) LIKE $1
+            OR e.responsable_cedula LIKE $1
             OR upper(p.nombres) LIKE $1 OR upper(e.responsable_texto) LIKE $1)
        AND ($2::int IS NULL OR e.reparto_id = $2)
-     ORDER BY e.actualizado_en DESC, e.codigo
-     LIMIT 300`,
-    [patron, repartoId]
+       AND ($3::text IS NULL OR ($3 = 'con') = (e.responsable_cedula IS NOT NULL))
+     ORDER BY d.nombre NULLS LAST, s.nombre NULLS LAST, e.id
+     LIMIT 3000`,
+    [patron, repartoId, responsable]
   )
   return rows.map(aEquipo)
 }
 
-// Altas (fase 2): los equipos activos a cargo de una persona, para elegir el que trae
+// Altas (fase 2): los equipos activos a cargo de una persona, para elegir el que trae (desde el
+// 2026-11-10 se elige en "Equipo del problema" y se llena el código del bien solo)
 export async function equiposDePersona(cedula: string): Promise<Equipo[]> {
   const { rows } = await pool.query(
     `${SELECCION} WHERE e.responsable_cedula = $1 AND e.estado = 'ACTIVO' ORDER BY e.codigo`,
@@ -168,23 +229,28 @@ export async function equipoPorCodigo(codigo: string): Promise<Equipo | null> {
 export async function equiposSinResponsable(): Promise<Equipo[]> {
   const { rows } = await pool.query(
     `${SELECCION} WHERE e.responsable_cedula IS NULL AND e.estado = 'ACTIVO'
-     ORDER BY r.nombre, e.codigo`
+     ORDER BY r.nombre, e.codigo NULLS LAST, e.id`
   )
   return rows.map(aEquipo)
 }
 
-export async function asignarResponsable(
-  codigo: string,
-  cedula: string,
-  pc: string
-): Promise<void> {
-  await pool.query('SELECT asignar_responsable($1, $2, $3)', [codigo, cedula, pc])
+export async function asignarResponsable(id: number, cedula: string, pc: string): Promise<void> {
+  await pool.query('SELECT asignar_responsable($1, $2, $3)', [id, cedula, pc])
 }
 
-export async function historialEquipo(codigo: string): Promise<EventoEquipo[]> {
+// El código del bien de un equipo (para buscar sus tickets), o null si no lo tiene
+export async function codigoDeEquipo(id: number): Promise<string | null> {
+  const { rows } = await pool.query<{ codigo: string | null }>(
+    'SELECT codigo FROM equipos WHERE id = $1',
+    [id]
+  )
+  return rows[0]?.codigo ?? null
+}
+
+export async function historialEquipo(id: number): Promise<EventoEquipo[]> {
   const { rows } = await pool.query(
-    'SELECT fecha, nota, cambios, pc FROM equipos_historial WHERE codigo = $1 ORDER BY fecha DESC, id DESC',
-    [codigo]
+    'SELECT fecha, nota, cambios, pc FROM equipos_historial WHERE equipo_id = $1 ORDER BY fecha DESC, id DESC',
+    [id]
   )
   return rows.map((f) => ({
     fecha: iso(f.fecha) as string,
@@ -192,4 +258,50 @@ export async function historialEquipo(codigo: string): Promise<EventoEquipo[]> {
     cambios: f.cambios,
     pc: f.pc
   }))
+}
+
+// Formatos de archivo guardados (035): a qué título va cada dato
+export async function listarFormatos(): Promise<FormatoInventario[]> {
+  const { rows } = await pool.query<{ nombre: string; mapeo: Partial<Record<DatoEquipo, string>> }>(
+    'SELECT nombre, mapeo FROM formatos_inventario ORDER BY actualizado_en DESC'
+  )
+  return rows
+}
+
+export async function guardarFormato(
+  nombre: string,
+  mapeo: Partial<Record<DatoEquipo, string>>
+): Promise<void> {
+  await pool.query('SELECT guardar_formato_inventario($1, $2)', [nombre, JSON.stringify(mapeo)])
+}
+
+// Buscar otro equipo desde Altas (el asignado no es, o el problema es de otro PC): solo los
+// activos, por código, serie, MAC, IP, nombre del equipo o del responsable. Hasta 20.
+export async function buscarEquiposParaTicket(texto: string): Promise<Equipo[]> {
+  const patron = `%${texto.toUpperCase()}%`
+  const { rows } = await pool.query(
+    `${SELECCION}
+     WHERE e.estado = 'ACTIVO'
+       AND (e.codigo LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1 OR e.ip LIKE $1
+            OR upper(e.nombre) LIKE $1 OR upper(p.nombres) LIKE $1 OR upper(e.responsable_texto) LIKE $1)
+     ORDER BY e.codigo NULLS LAST, e.id
+     LIMIT 20`,
+    [patron]
+  )
+  return rows.map(aEquipo)
+}
+
+// Registra un equipo que no estaba en el inventario, a nombre del solicitante (Altas, 037)
+export async function registrarEquipo(
+  cedula: string,
+  datos: Record<string, string>,
+  pc: string
+): Promise<Equipo> {
+  const { rows } = await pool.query<{ id: number }>('SELECT registrar_equipo($1, $2, $3) AS id', [
+    cedula,
+    JSON.stringify(datos),
+    pc
+  ])
+  const equipo = await pool.query(`${SELECCION} WHERE e.id = $1`, [rows[0].id])
+  return aEquipo(equipo.rows[0])
 }

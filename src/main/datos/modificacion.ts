@@ -3,7 +3,7 @@ import { cambiar } from './atencion'
 
 // Corrige el "Trabajo realizado" (la solución) y la categoría de un ticket SOLUCIONADO. Es lo único
 // que se corrige de un ticket cerrado; la base lo deja en el historial con lo anterior y lo nuevo
-// (014 y 035). La categoría tiene que ser una de las vigentes (lo revisa la base).
+// (014 y 038). La categoría tiene que ser una de las vigentes (lo revisa la base).
 export function corregirTrabajo(
   pc: string,
   id: number,
@@ -17,7 +17,7 @@ export function corregirTrabajo(
 }
 
 // Pone o cambia la categoría de un ticket abierto (PENDIENTE, EN PROCESO o EN ESPERA), antes de
-// solucionarlo (Rosa, 035). La base exige que sea una de las vigentes y lo deja en el historial.
+// solucionarlo (Rosa, 038). La base exige que sea una de las vigentes y lo deja en el historial.
 export function ponerCategoria(pc: string, id: number, categoriaId: number): Promise<void> {
   return cambiar(
     pc,

@@ -452,23 +452,20 @@ body .ant-btn.opcion-equipo {
   --opcion-fondo: #e3f6f4;
 }
 
-/* Botón en el encabezado de un recuadro (la impresora de Resultados): mismo estilo que los iconos
-   de "Opciones", en el azul de los botones principales (mezcla del azul marino y el azul), y
-   centrado encima de la columna "Opciones" (110 px de ancho: su centro queda a 55 px del borde de
-   la tabla). Al pasar el mouse se llena con el degradado de los botones principales. */
+/* Botón en el encabezado de un recuadro (la impresora de Resultados): mismo estilo y mismo azul que
+   los iconos de "Opciones", sin el azul oscuro, y centrado encima de esa columna (110 px de ancho:
+   su centro queda a 55 px del borde de la tabla). */
 body .ant-btn.opcion-resultados {
-  --opcion: #0f4c8f;
-  --opcion-fondo: #e3edfc;
-}
-body .ant-btn.opcion-resultados:not(:disabled):hover {
-  background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%) !important;
+  --opcion: #1677ff;
+  --opcion-fondo: #e8f1ff;
 }
 body .ant-btn.boton-encabezado {
-  width: 40px;
+  width: 64px;
   height: 32px;
-  min-width: 40px;
+  min-width: 64px;
   padding: 0;
-  margin-right: 33px;
+  /* Centrado sobre "Opciones": 12 de relleno + 55 hasta el centro, menos la mitad del botón */
+  margin-right: 23px;
 }
 body .ant-btn.boton-encabezado .anticon {
   font-size: 17px;
@@ -811,6 +808,16 @@ body ::-webkit-scrollbar-corner {
   font-size: 8px;
   font-weight: 600;
   text-transform: uppercase;
+}
+
+/* Filas alternadas en todas las tablas del HelpDesk (2026-11-10, pedido de Christopher): una blanca
+   y una gris azulada, para que cada fila se lea aparte. "of .ant-table-row" cuenta solo las filas de
+   datos (no la fila invisible de medidas ni las filas desplegadas). */
+.ant-table-tbody > tr:nth-child(even of .ant-table-row) > td {
+  background: #e8eef7;
+}
+.ant-table-tbody > tr:nth-child(even of .ant-table-row):hover > td {
+  background: #d6e2f3 !important;
 }
 
 /* Atención técnica: qué hay en cada pestaña y qué plazo corre (2026-11-02) */
