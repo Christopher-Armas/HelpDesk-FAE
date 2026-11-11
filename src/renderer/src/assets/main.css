@@ -837,3 +837,24 @@ body ::-webkit-scrollbar-corner {
   color: #1677ff;
   margin-top: 3px;
 }
+
+/* Informe técnico: los tipos de informe se eligen en cuadros (pedido de Rosa, 2026-11-11) */
+.cuadro-informe {
+  text-align: center;
+  border-color: #d6e4ff;
+}
+.cuadro-informe:hover,
+.cuadro-informe:focus-visible {
+  border-color: #1677ff;
+  background: #f5f9ff;
+  outline: none;
+}
+.cuadro-informe-icono {
+  font-size: 36px;
+  color: #1677ff;
+  margin-bottom: 8px;
+}
+.cuadro-informe-nombre {
+  font-size: 15px;
+  font-weight: 600;
+}
