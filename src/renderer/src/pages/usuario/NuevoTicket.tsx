@@ -19,8 +19,11 @@ import { EditOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
+import EquipoRapido from '../../components/EquipoRapido'
 import { telefonoValido } from '../../../../shared/telefono'
+import { nombreDeEquipo } from '../../../../shared/inventario'
 import type {
+  Equipo,
   ItemEscalafon,
   Persona,
   Seccion,
@@ -84,6 +87,14 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [modelo, setModelo] = useState('')
   // Código del sticker del equipo (migración 022). Opcional: a veces el problema es de red o cableado.
   const [codigoEquipo, setCodigoEquipo] = useState('')
+  // El equipo del problema (Control de equipos, 2026-11-10): los asignados al solicitante en el
+  // inventario, "otro" (se busca en todo el inventario: el asignado no es o usa otro PC) o
+  // "ninguno" (red, cableado). Si tiene uno solo, se elige solo y se llena su código del bien.
+  const [equiposPersona, setEquiposPersona] = useState<Equipo[]>([])
+  const [eleccion, setEleccion] = useState<string>('')
+  const [equipo, setEquipo] = useState<Equipo | null>(null)
+  const [encontrados, setEncontrados] = useState<Equipo[]>([])
+  const [buscandoEquipo, setBuscandoEquipo] = useState(false)
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
   // Cambiar la clave vuelve a montar CampoCedula vacío
@@ -101,7 +112,70 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setConSubseccion(false)
     setEditando(false)
     setError('')
+    setEquiposPersona([])
+    setEleccion('')
+    setEquipo(null)
+    setEncontrados([])
+    if (!p) return
+    // Su equipo del inventario. Si falla (de cualquier forma), Altas sigue igual: el código se
+    // escribe a mano. Va dentro de una promesa para que ni un error inmediato llegue a la cédula.
+    Promise.resolve()
+      .then(() => window.api.equiposDePersona(p.cedula))
+      .then((lista) => {
+        setEquiposPersona(lista)
+        if (lista.length === 1) {
+          setEleccion(`p${lista[0].id}`)
+          setEquipo(lista[0])
+          if (lista[0].codigo) setCodigoEquipo(lista[0].codigo)
+        }
+      })
+      .catch(() => {})
   }, [])
+
+  // Elegir el equipo del problema llena el código del bien (si lo tiene). "otro" espera a que se
+  // busque y se elija; "ninguno" deja el código vacío.
+  function elegirEquipo(valor: string): void {
+    setEleccion(valor)
+    const e = equiposPersona.find((x) => `p${x.id}` === valor) ?? null
+    setEquipo(e)
+    setCodigoEquipo(e?.codigo ?? '')
+    if (valor !== 'otro') setEncontrados([])
+    // Sin equipo no se deja nada en TICs
+    if (valor === 'ninguno') {
+      setEquipoEnTics(false)
+      setEntregado(null)
+    }
+  }
+
+  function elegirEncontrado(id: number): void {
+    const e = encontrados.find((x) => x.id === id) ?? null
+    setEquipo(e)
+    setCodigoEquipo(e?.codigo ?? '')
+  }
+
+  // Busca en todo el inventario mientras se escribe (desde 2 letras o cifras)
+  function buscarOtroEquipo(texto: string): void {
+    if (texto.trim().length < 2) {
+      setEncontrados([])
+      return
+    }
+    setBuscandoEquipo(true)
+    Promise.resolve()
+      .then(() => window.api.buscarEquiposParaTicket(texto))
+      .then(setEncontrados)
+      .catch(() => setEncontrados([]))
+      .finally(() => setBuscandoEquipo(false))
+  }
+
+  // Cómo se ve un equipo en las listas: "FAE-0001 · HP ProDesk · SUBS JUAN PEREZ"
+  const etiquetaEquipo = (e: Equipo, conResponsable: boolean): string =>
+    [
+      nombreDeEquipo(e),
+      [e.marca, e.modelo].filter(Boolean).join(' '),
+      conResponsable ? (e.responsable ?? e.responsableTexto) : null
+    ]
+      .filter(Boolean)
+      .join(' · ')
 
   useEffect(() => {
     Promise.all([
@@ -572,6 +646,21 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               </Form.Item>
             )}
 
+            {/* Cuántos equipos tiene asignados según el inventario (Control de equipos): se ve
+                antes de generar el ticket; en el paso 2 se elige el del problema */}
+            {persona && (
+              <Form.Item label="Equipos asignados">
+                <Input
+                  disabled
+                  value={
+                    equiposPersona.length === 0
+                      ? 'Ninguno en el inventario'
+                      : `${equiposPersona.length} ${equiposPersona.length === 1 ? 'equipo' : 'equipos'}: ${equiposPersona.map((e) => etiquetaEquipo(e, false)).join('; ')}`
+                  }
+                />
+              </Form.Item>
+            )}
+
             {persona && (
               <Form.Item>
                 {editando ? (
@@ -645,77 +734,183 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               />
             </Form.Item>
 
-            {/* El lector de código de barras escribe aquí como un teclado */}
+            {/* El equipo del problema según el inventario (Control de equipos): sus equipos
+                asignados (con uno se elige solo), otro equipo del inventario o ninguno */}
             <Form.Item
-              label="Código del equipo"
-              extra="El código del sticker pegado al CPU. Puede escanearlo. Déjelo vacío si el problema no es de un equipo (red, cableado) o escriba S/N si no tiene sticker."
-            >
-              <Input
-                value={codigoEquipo}
-                onChange={(e) => setCodigoEquipo(e.target.value.toUpperCase())}
-                maxLength={30}
-                allowClear
-                autoComplete="off"
-                placeholder="Ej.: FAE-CPU-0123"
-                style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
-              />
-            </Form.Item>
-
-            {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}
-            <Form.Item
+              label="Equipo del problema"
               extra={
-                sinRecibirEquipos
-                  ? `En los últimos ${recepcion?.dias} días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.`
-                  : equipoEnTics
-                    ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
+                equipo && !equipo.codigo
+                  ? 'Este equipo no tiene código del bien en el inventario: si lo ve en el CPU, escríbalo abajo.'
+                  : equiposPersona.length === 0 && eleccion === ''
+                    ? 'No tiene un equipo asignado en el inventario. Si el problema es de un equipo, elija "Otro equipo" y búsquelo.'
                     : undefined
               }
             >
-              <Checkbox
-                checked={equipoEnTics && !sinRecibirEquipos}
-                disabled={sinRecibirEquipos}
-                onChange={(e) => {
-                  setEquipoEnTics(e.target.checked)
-                  if (!e.target.checked) setEntregado(null)
-                }}
-              >
-                La persona deja el equipo en TICs
-              </Checkbox>
+              <Select
+                placeholder="¿Con cuál equipo es el problema?"
+                value={eleccion || undefined}
+                onChange={elegirEquipo}
+                style={{ width: '100%', marginBottom: 8 }}
+                options={[
+                  ...equiposPersona.map((e) => ({
+                    value: `p${e.id}`,
+                    label: `Su equipo: ${etiquetaEquipo(e, false)}`
+                  })),
+                  { value: 'otro', label: 'Otro equipo (buscar en el inventario)' },
+                  { value: 'nuevo', label: 'Equipo nuevo (no está en el inventario): registrarlo' },
+                  {
+                    value: 'ninguno',
+                    label: 'No es de un equipo (red, cableado, impresora compartida…)'
+                  }
+                ]}
+              />
+              {eleccion === 'otro' && (
+                <Select
+                  showSearch
+                  filterOption={false}
+                  onSearch={buscarOtroEquipo}
+                  onChange={elegirEncontrado}
+                  value={equipo?.id}
+                  loading={buscandoEquipo}
+                  placeholder="Escriba el código, la serie, la IP, el nombre del equipo o del responsable"
+                  notFoundContent={
+                    buscandoEquipo ? 'Buscando…' : 'Escriba al menos 2 letras o cifras'
+                  }
+                  style={{ width: '100%', marginBottom: 8 }}
+                  options={encontrados.map((e) => ({
+                    value: e.id,
+                    label: etiquetaEquipo(e, true)
+                  }))}
+                />
+              )}
+              {/* Equipo que no está en el inventario: se registra aquí mismo a nombre del
+                  solicitante y queda elegido como uno de sus equipos (037) */}
+              {eleccion === 'nuevo' && persona && (
+                <EquipoRapido
+                  cedula={persona.cedula}
+                  alCancelar={() => elegirEquipo('')}
+                  alGuardar={(nuevo) => {
+                    setEquiposPersona((lista) => [...lista, nuevo])
+                    setEleccion(`p${nuevo.id}`)
+                    setEquipo(nuevo)
+                    setCodigoEquipo(nuevo.codigo ?? '')
+                    mensaje.success('Equipo registrado en el inventario')
+                  }}
+                />
+              )}
+              {equipo && (
+                <Descriptions size="small" bordered column={2}>
+                  <Descriptions.Item label="Tipo">
+                    {[equipo.tipo, equipo.propiedad === 'PERSONAL' ? 'PERSONAL' : null]
+                      .filter(Boolean)
+                      .join(' · ') || '-'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Código del bien">
+                    {equipo.codigo ?? '-'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Serie">
+                    {equipo.serial ?? 'No disponible'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Marca y modelo">
+                    {[equipo.marca, equipo.modelo].filter(Boolean).join(' ') || '-'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Sistema operativo">
+                    {equipo.sistema ?? '-'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Procesador">
+                    {equipo.procesador ?? '-'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Memoria">{equipo.memoria ?? '-'}</Descriptions.Item>
+                  <Descriptions.Item label="IP">{equipo.ip ?? '-'}</Descriptions.Item>
+                  <Descriptions.Item label="MAC">{equipo.mac ?? '-'}</Descriptions.Item>
+                </Descriptions>
+              )}
             </Form.Item>
 
-            {/* Datos del equipo: se despliegan aquí mismo al marcar la casilla, sin ventana aparte */}
-            {equipoEnTics && (
-              <div
-                style={{
-                  border: '1px solid #f0f0f0',
-                  borderRadius: 8,
-                  padding: '16px 16px 0',
-                  marginBottom: 24,
-                  background: '#fafafa'
-                }}
-              >
+            {/* Si el problema no es de un equipo (red, cableado...), no hay código ni equipo que
+                dejar en TICs: estos campos no se muestran */}
+            {eleccion !== 'ninguno' && (
+              <>
+                {/* El lector de código de barras escribe aquí como un teclado */}
                 <Form.Item
-                  label="¿Quién deja el equipo?"
-                  required
-                  extra="Casi siempre es el mismo solicitante. Si lo trae otra persona, escriba su cédula."
+                  label="Código del equipo"
+                  extra="El código del sticker pegado al CPU. Puede escanearlo. Déjelo vacío si el problema no es de un equipo (red, cableado) o escriba S/N si no tiene sticker."
                 >
-                  {/* Empieza con la cédula del solicitante: casi siempre lo deja él mismo */}
-                  <CampoPersonaEquipo
-                    key={persona.cedula}
-                    inicial={{ cedula: persona.cedula, nombre: '' }}
-                    solicitante={{ cedula: persona.cedula, nombre: `${grado} ${persona.nombres}` }}
-                    onChange={setEntregado}
-                  />
-                </Form.Item>
-                <Form.Item label="Modelo del equipo" required>
                   <Input
-                    value={modelo}
-                    onChange={(e) => setModelo(e.target.value)}
-                    maxLength={120}
-                    placeholder="Ej.: HP ProDesk 400 G6"
+                    value={codigoEquipo}
+                    onChange={(e) => setCodigoEquipo(e.target.value.toUpperCase())}
+                    maxLength={30}
+                    allowClear
+                    autoComplete="off"
+                    placeholder="Ej.: FAE-CPU-0123"
+                    style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
                   />
                 </Form.Item>
-              </div>
+
+                {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}
+                <Form.Item
+                  extra={
+                    sinRecibirEquipos
+                      ? `En los últimos ${recepcion?.dias} días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.`
+                      : equipoEnTics
+                        ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
+                        : undefined
+                  }
+                >
+                  <Checkbox
+                    checked={equipoEnTics && !sinRecibirEquipos}
+                    disabled={sinRecibirEquipos}
+                    onChange={(e) => {
+                      setEquipoEnTics(e.target.checked)
+                      if (!e.target.checked) setEntregado(null)
+                      // El modelo, del equipo del inventario si se sabe
+                      if (e.target.checked && !modelo.trim() && equipo) {
+                        setModelo([equipo.marca, equipo.modelo].filter(Boolean).join(' '))
+                      }
+                    }}
+                  >
+                    La persona deja el equipo en TICs
+                  </Checkbox>
+                </Form.Item>
+
+                {/* Datos del equipo: se despliegan aquí mismo al marcar la casilla, sin ventana aparte */}
+                {equipoEnTics && (
+                  <div
+                    style={{
+                      border: '1px solid #f0f0f0',
+                      borderRadius: 8,
+                      padding: '16px 16px 0',
+                      marginBottom: 24,
+                      background: '#fafafa'
+                    }}
+                  >
+                    <Form.Item
+                      label="¿Quién deja el equipo?"
+                      required
+                      extra="Casi siempre es el mismo solicitante. Si lo trae otra persona, escriba su cédula."
+                    >
+                      {/* Empieza con la cédula del solicitante: casi siempre lo deja él mismo */}
+                      <CampoPersonaEquipo
+                        key={persona.cedula}
+                        inicial={{ cedula: persona.cedula, nombre: '' }}
+                        solicitante={{
+                          cedula: persona.cedula,
+                          nombre: `${grado} ${persona.nombres}`
+                        }}
+                        onChange={setEntregado}
+                      />
+                    </Form.Item>
+                    <Form.Item label="Modelo del equipo" required>
+                      <Input
+                        value={modelo}
+                        onChange={(e) => setModelo(e.target.value)}
+                        maxLength={120}
+                        placeholder="Ej.: HP ProDesk 400 G6"
+                      />
+                    </Form.Item>
+                  </div>
+                )}
+              </>
             )}
 
             {error && <Alert type="error" showIcon title={error} />}

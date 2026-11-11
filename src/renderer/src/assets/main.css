@@ -727,6 +727,16 @@ body ::-webkit-scrollbar-corner {
   text-transform: uppercase;
 }
 
+/* Filas alternadas en todas las tablas del HelpDesk (2026-11-10, pedido de Christopher): una blanca
+   y una gris azulada, para que cada fila se lea aparte. "of .ant-table-row" cuenta solo las filas de
+   datos (no la fila invisible de medidas ni las filas desplegadas). */
+.ant-table-tbody > tr:nth-child(even of .ant-table-row) > td {
+  background: #e8eef7;
+}
+.ant-table-tbody > tr:nth-child(even of .ant-table-row):hover > td {
+  background: #d6e2f3 !important;
+}
+
 /* Atención técnica: qué hay en cada pestaña y qué plazo corre (2026-11-02) */
 .ayuda-pestana {
   display: flex;

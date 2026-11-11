@@ -5,12 +5,14 @@ import {
   Card,
   Descriptions,
   Input,
+  Segmented,
   Select,
   Space,
   Table,
   Tabs,
   Tag,
-  Timeline
+  Timeline,
+  Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type {
@@ -19,17 +21,20 @@ import type {
   ItemEscalafon,
   TicketConsulta
 } from '../../../../../shared/tipos'
+import { nombreDeEquipo } from '../../../../../shared/inventario'
 import OrdenConsulta from '../../../components/OrdenConsulta'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../../utils/formato'
 
-// Consulta de equipos (Control de equipos, migración 033): se busca por ID EQUIPO, serial, MAC, IP,
-// cédula o nombre del responsable. Al abrir un equipo se ven sus datos, sus tickets (los que
-// anotaron ese mismo código en Altas) y su historial. Solo lee.
+// Consulta de equipos (Control de equipos, migraciones 033 y 035): se busca por código del bien,
+// serie, MAC, IP, nombre del equipo, cédula o nombre del responsable. Al abrir un equipo se ven sus
+// datos, los otros datos que trajo el archivo, sus tickets (los que anotaron su código del bien en
+// Altas) y su historial. Solo lee. Desde la 035 un equipo puede no tener código del bien.
 
 const oGuion = (t: string | null): string => t || '-'
 
 const NOMBRE_DATO: Record<string, string> = {
-  serial: 'Serial',
+  codigo: 'Código del bien',
+  serial: 'Serie',
   marca: 'Marca',
   modelo: 'Modelo',
   nombre: 'Nombre',
@@ -44,8 +49,19 @@ const NOMBRE_DATO: Record<string, string> = {
   responsable_texto: 'Responsable en el archivo',
   responsable_cedula: 'Cédula del responsable',
   reparto: 'Reparto',
-  estado: 'Estado'
+  estado: 'Estado',
+  otros: 'Otros datos'
 }
+
+// Un valor del historial en palabras (los otros datos son una lista de título y valor)
+const valorHistorial = (v: unknown): string =>
+  v === null || v === undefined
+    ? '(vacío)'
+    : typeof v === 'object'
+      ? Object.entries(v as Record<string, unknown>)
+          .map(([k, x]) => `${k}: ${String(x)}`)
+          .join(', ')
+      : String(v)
 
 function FichaEquipo({
   equipo,
@@ -60,23 +76,20 @@ function FichaEquipo({
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([
-      window.api.ticketsDeEquipo(equipo.codigo),
-      window.api.historialEquipo(equipo.codigo)
-    ])
+    Promise.all([window.api.ticketsDeEquipo(equipo.id), window.api.historialEquipo(equipo.id)])
       .then(([t, h]) => {
         setTickets(t)
         setHistorial(h)
       })
       .catch((err) => setError(limpiarError(err)))
-  }, [equipo.codigo])
+  }, [equipo.id])
 
   if (abierto) {
     return (
       <OrdenConsulta
         ticket={abierto}
         alCerrar={() => setAbierto(null)}
-        textoVolver={`Volver al equipo ${equipo.codigo}`}
+        textoVolver={`Volver al equipo ${nombreDeEquipo(equipo)}`}
       />
     )
   }
@@ -106,7 +119,7 @@ function FichaEquipo({
 
   return (
     <Card
-      title={`Equipo ${equipo.codigo}`}
+      title={`Equipo ${nombreDeEquipo(equipo)}`}
       extra={<Button onClick={alCerrar}>Volver a la lista</Button>}
     >
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
@@ -129,7 +142,12 @@ function FichaEquipo({
         <Descriptions.Item label="Área">{oGuion(equipo.area)}</Descriptions.Item>
         <Descriptions.Item label="Marca">{oGuion(equipo.marca)}</Descriptions.Item>
         <Descriptions.Item label="Modelo">{oGuion(equipo.modelo)}</Descriptions.Item>
-        <Descriptions.Item label="Serial">{oGuion(equipo.serial)}</Descriptions.Item>
+        <Descriptions.Item label="Tipo">{oGuion(equipo.tipo)}</Descriptions.Item>
+        <Descriptions.Item label="Propiedad">
+          {equipo.propiedad === 'PERSONAL' ? <Tag color="orange">PERSONAL</Tag> : 'INSTITUCIONAL'}
+        </Descriptions.Item>
+        <Descriptions.Item label="Código del bien">{oGuion(equipo.codigo)}</Descriptions.Item>
+        <Descriptions.Item label="Serie">{equipo.serial ?? 'No disponible'}</Descriptions.Item>
         <Descriptions.Item label="Nombre">{oGuion(equipo.nombre)}</Descriptions.Item>
         <Descriptions.Item label="MAC">{oGuion(equipo.mac)}</Descriptions.Item>
         <Descriptions.Item label="IP">{oGuion(equipo.ip)}</Descriptions.Item>
@@ -140,6 +158,20 @@ function FichaEquipo({
           {oGuion(equipo.almacenamiento)}
         </Descriptions.Item>
       </Descriptions>
+      {equipo.otros && (
+        <Descriptions
+          title="Otros datos del archivo"
+          size="small"
+          bordered
+          column={2}
+          style={{ marginBottom: 16 }}
+          items={Object.entries(equipo.otros).map(([titulo, valor]) => ({
+            key: titulo,
+            label: titulo,
+            children: valor
+          }))}
+        />
+      )}
       <Tabs
         items={[
           {
@@ -153,7 +185,11 @@ function FichaEquipo({
                 dataSource={tickets ?? []}
                 columns={columnasTickets}
                 pagination={{ pageSize: 20, showSizeChanger: false }}
-                locale={{ emptyText: 'Este equipo no tiene tickets con su ID EQUIPO.' }}
+                locale={{
+                  emptyText: equipo.codigo
+                    ? 'Este equipo no tiene tickets con su código del bien.'
+                    : 'Sin código del bien no se pueden unir sus tickets.'
+                }}
               />
             )
           },
@@ -170,8 +206,8 @@ function FichaEquipo({
                       {h.cambios &&
                         Object.entries(h.cambios).map(([dato, c]) => (
                           <div key={dato} style={{ fontSize: 12, opacity: 0.8 }}>
-                            {NOMBRE_DATO[dato] ?? dato}: de {String(c.antes ?? '(vacío)')} a{' '}
-                            {String(c.despues ?? '(vacío)')}
+                            {NOMBRE_DATO[dato] ?? dato}: de {valorHistorial(c.antes)} a{' '}
+                            {valorHistorial(c.despues)}
                           </div>
                         ))}
                     </>
@@ -186,12 +222,18 @@ function FichaEquipo({
   )
 }
 
+// Filtro del responsable: todos, solo los que tienen la cédula vinculada o los que no
+type FiltroResponsable = 'todos' | 'con' | 'sin'
+
 function ConsultaEquipos(): React.JSX.Element {
   const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
   const [repartoId, setRepartoId] = useState<number | null>(null)
+  const [responsable, setResponsable] = useState<FiltroResponsable>('todos')
   const [texto, setTexto] = useState('')
   const [equipos, setEquipos] = useState<Equipo[] | null>(null)
-  const [cargando, setCargando] = useState(false)
+  // Al abrir la pantalla se ven todos los equipos; con el buscador, el reparto o el filtro se
+  // vuelven a pedir (pedido de Christopher, 2026-11-10)
+  const [cargando, setCargando] = useState(true)
   const [abierto, setAbierto] = useState<Equipo | null>(null)
   const [error, setError] = useState('')
 
@@ -200,13 +242,22 @@ function ConsultaEquipos(): React.JSX.Element {
       .listarRepartos()
       .then(setRepartos)
       .catch(() => {})
+    window.api
+      .buscarEquipos('', null, null)
+      .then(setEquipos)
+      .catch((err) => setError(limpiarError(err)))
+      .finally(() => setCargando(false))
   }, [])
 
-  async function buscar(valor = texto): Promise<void> {
+  async function buscar(
+    valor: string,
+    reparto: number | null,
+    filtro: FiltroResponsable
+  ): Promise<void> {
     setCargando(true)
     setError('')
     try {
-      setEquipos(await window.api.buscarEquipos(valor, repartoId))
+      setEquipos(await window.api.buscarEquipos(valor, reparto, filtro === 'todos' ? null : filtro))
     } catch (err) {
       setError(limpiarError(err))
     } finally {
@@ -216,19 +267,51 @@ function ConsultaEquipos(): React.JSX.Element {
 
   if (abierto) return <FichaEquipo equipo={abierto} alCerrar={() => setAbierto(null)} />
 
+  const lista = equipos ?? []
+  const conCedula = lista.filter((e) => e.responsableCedula).length
+
   const columnas: ColumnsType<Equipo> = [
-    { title: 'ID EQUIPO', dataIndex: 'codigo', width: 150 },
+    { title: 'Código del bien', dataIndex: 'codigo', width: 140, render: oGuion },
     {
       title: 'Equipo',
       key: 'equipo',
-      render: (_: unknown, e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '-'
+      render: (_: unknown, e) =>
+        [e.nombre, [e.marca, e.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' · ') ||
+        nombreDeEquipo(e)
     },
-    { title: 'Serial', dataIndex: 'serial', render: oGuion },
-    { title: 'Reparto', dataIndex: 'reparto', width: 120 },
+    {
+      title: 'Serie',
+      dataIndex: 'serial',
+      width: 150,
+      render: (s: string | null) => s ?? <span style={{ opacity: 0.6 }}>No disponible</span>
+    },
+    {
+      title: 'Directoría',
+      key: 'directoria',
+      width: 170,
+      render: (_: unknown, e) =>
+        e.directoria ? (
+          [e.directoria, e.seccion].filter(Boolean).join(' / ')
+        ) : (
+          <span style={{ opacity: 0.6 }}>{e.ubicacion ?? '-'}</span>
+        )
+    },
     {
       title: 'Responsable',
       key: 'responsable',
-      render: (_: unknown, e) => e.responsable ?? <Tag color="gold">Sin responsable</Tag>
+      render: (_: unknown, e) =>
+        e.responsableCedula ? (
+          <>
+            {e.responsable} <Tag style={{ marginLeft: 4 }}>C.I. {e.responsableCedula}</Tag>
+          </>
+        ) : (
+          <>
+            <Tag color="gold">Sin responsable</Tag>
+            {e.responsableTexto && (
+              <span style={{ opacity: 0.6, fontSize: 12 }}>{e.responsableTexto}</span>
+            )}
+          </>
+        )
     },
     {
       title: 'Estado',
@@ -250,40 +333,66 @@ function ConsultaEquipos(): React.JSX.Element {
 
   return (
     <Card title="Consulta de equipos">
-      <Space wrap style={{ marginBottom: 16 }}>
+      <Space wrap style={{ marginBottom: 12 }}>
         <Input.Search
           allowClear
           enterButton="Buscar"
-          placeholder="ID EQUIPO, serial, MAC, IP, cédula o nombre"
-          style={{ width: 380 }}
+          placeholder="Código, serie, MAC, IP, nombre del equipo, cédula o responsable"
+          style={{ width: 420 }}
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onSearch={(v) => buscar(v)}
+          onChange={(e) => {
+            setTexto(e.target.value)
+            // Al borrar el texto con la x vuelve la lista completa
+            if (!e.target.value) buscar('', repartoId, responsable)
+          }}
+          onSearch={(v) => buscar(v, repartoId, responsable)}
           loading={cargando}
         />
         <Select
           allowClear
           showSearch
           placeholder="Todos los repartos"
-          style={{ width: 220 }}
+          style={{ width: 200 }}
           optionFilterProp="label"
           value={repartoId ?? undefined}
-          onChange={(v) => setRepartoId(v ?? null)}
+          onChange={(v) => {
+            setRepartoId(v ?? null)
+            buscar(texto, v ?? null, responsable)
+          }}
           options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
         />
-      </Space>
-      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-      {equipos && (
-        <Table<Equipo>
-          rowKey="codigo"
-          size="small"
-          loading={cargando}
-          dataSource={equipos}
-          columns={columnas}
-          pagination={{ pageSize: 20, showSizeChanger: false }}
-          locale={{ emptyText: 'No se encontraron equipos.' }}
+        <Segmented<FiltroResponsable>
+          value={responsable}
+          onChange={(v) => {
+            setResponsable(v)
+            buscar(texto, repartoId, v)
+          }}
+          options={[
+            { value: 'todos', label: 'Todos' },
+            { value: 'con', label: 'Con cédula vinculada' },
+            { value: 'sin', label: 'Sin responsable' }
+          ]}
         />
-      )}
+      </Space>
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+        {cargando
+          ? 'Cargando…'
+          : `${lista.length} equipos; ${conCedula} con la cédula de su responsable vinculada.`}
+      </Typography.Paragraph>
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+      <Table<Equipo>
+        rowKey="id"
+        size="small"
+        loading={cargando}
+        dataSource={lista}
+        columns={columnas}
+        pagination={{ pageSize: 50, showSizeChanger: false }}
+        locale={{
+          emptyText: texto
+            ? 'No se encontraron equipos con esa búsqueda.'
+            : 'Todavía no hay equipos. Cárguelos en "Cargar inventario".'
+        }}
+      />
     </Card>
   )
 }

@@ -10,8 +10,9 @@ interface Props {
   // Se llama cuando la clave se cambió: con el código de recuperación nuevo del administrador, o
   // vacío si es un técnico (no tiene código)
   alCambiar: (codigo: string) => void
-  // Obligatoria: el administrador entró con una clave temporal (migración 032) y no puede usar el
-  // sistema hasta cambiarla. No se puede cerrar ni volver.
+  // Clave temporal: el administrador entró con una clave temporal (migración 032). Desde el
+  // 2026-11-10 (pedido de Christopher) se puede omitir con "Omitir por ahora"; la ventana vuelve a
+  // salir en cada ingreso hasta que se cambie.
   obligatoria?: boolean
   // Administrador: al guardar se le muestra un código de recuperación
   conCodigo?: boolean
@@ -42,7 +43,6 @@ function CambiarClave({
   }
 
   function cerrar(): void {
-    if (obligatoria) return
     limpiar()
     alCerrar()
   }
@@ -67,9 +67,9 @@ function CambiarClave({
       open={abierta}
       title={obligatoria ? 'Cambie su clave temporal' : 'Cambiar clave'}
       okText="Guardar"
-      cancelText="Volver"
+      cancelText={obligatoria ? 'Omitir por ahora' : 'Volver'}
       okButtonProps={{ disabled: !listo, loading: guardando }}
-      cancelButtonProps={{ style: obligatoria ? { display: 'none' } : undefined }}
+      // Con la clave temporal no se cierra por accidente (clic afuera o Esc): solo con el botón
       closable={!obligatoria}
       mask={{ closable: !obligatoria }}
       keyboard={!obligatoria}
@@ -81,7 +81,7 @@ function CambiarClave({
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          title="Entró con una clave temporal. Antes de usar el sistema tiene que poner una clave propia."
+          title="Entró con una clave temporal. Se recomienda poner una clave propia ahora; si la omite, este aviso saldrá cada vez que ingrese."
         />
       )}
       <Form layout="vertical">

@@ -107,6 +107,8 @@ interface PropsPrincipal {
 function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.JSX.Element {
   const { modal } = AntApp.useApp()
   const [cambiandoClave, setCambiandoClave] = useState(false)
+  // Omitió el cambio de la clave temporal en esta sesión
+  const [omitioClave, setOmitioClave] = useState(false)
   const esAdmin = sesion.rol === 'admin'
   const navegar = useNavigate()
   const ubicacion = useLocation()
@@ -237,13 +239,17 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
           </Space>
         </Header>
         <AvisoConexion />
-        {/* Clave temporal (GENERAL, o la que da "Usuarios y claves"): hay que cambiarla antes de
-            usar el sistema (migración 032). La ventana no se puede cerrar hasta cambiarla. */}
+        {/* Clave temporal (GENERAL, o la que da "Usuarios y claves", migración 032): sale al entrar.
+            Desde el 2026-11-10 se puede omitir; vuelve a salir en el próximo ingreso. */}
         <CambiarClave
-          abierta={cambiandoClave || sesion.claveTemporal === true}
+          abierta={cambiandoClave || (sesion.claveTemporal === true && !omitioClave)}
           obligatoria={sesion.claveTemporal === true}
           conCodigo={esAdmin}
-          alCerrar={() => setCambiandoClave(false)}
+          alCerrar={() => {
+            setCambiandoClave(false)
+            // Si la omitió, no vuelve a salir hasta el próximo ingreso
+            setOmitioClave(true)
+          }}
           alCambiar={(codigo) => {
             alCambiarSesion({ ...sesion, claveTemporal: false })
             if (codigo) mostrarCodigo(modal, codigo)

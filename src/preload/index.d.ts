@@ -6,6 +6,7 @@ import type {
   CargaPreparada,
   Categoria,
   DatosEquipo,
+  DatosEquipoNuevo,
   DatosInforme,
   DatosPersona,
   DatosReactivar,
@@ -30,6 +31,7 @@ import type {
   UsuarioAdministrador,
   UsuarioTecnico,
   VistaPreviaEscalafon,
+  ArchivoInventario,
   CargaInventarioPreparada,
   Equipo,
   EventoEquipo,
@@ -59,14 +61,26 @@ declare global {
       restablecerTecnico: (id: number) => Promise<void>
       activarTecnico: (id: number, activo: boolean) => Promise<void>
       desbloquearTecnico: (id: number) => Promise<void>
-      elegirInventario: (repartoId: number) => Promise<CargaInventarioPreparada | null>
+      abrirInventario: () => Promise<ArchivoInventario | null>
+      prepararInventario: (
+        repartoId: number,
+        mapeo: Partial<Record<string, number>>,
+        nombreFormato: string | null
+      ) => Promise<CargaInventarioPreparada>
       aplicarInventario: (carga: number) => Promise<VistaPreviaInventario>
       descartarInventario: (carga: number) => Promise<void>
-      buscarEquipos: (texto: string, repartoId: number | null) => Promise<Equipo[]>
+      buscarEquipos: (
+        texto: string,
+        repartoId: number | null,
+        responsable?: 'con' | 'sin' | null
+      ) => Promise<Equipo[]>
       equiposSinResponsable: () => Promise<Equipo[]>
-      asignarResponsable: (codigo: string, cedula: string) => Promise<void>
-      historialEquipo: (codigo: string) => Promise<EventoEquipo[]>
-      ticketsDeEquipo: (codigo: string) => Promise<TicketConsulta[]>
+      equiposDePersona: (cedula: string) => Promise<Equipo[]>
+      buscarEquiposParaTicket: (texto: string) => Promise<Equipo[]>
+      registrarEquipo: (cedula: string, datos: DatosEquipoNuevo) => Promise<Equipo>
+      asignarResponsable: (id: number, cedula: string) => Promise<void>
+      historialEquipo: (id: number) => Promise<EventoEquipo[]>
+      ticketsDeEquipo: (id: number) => Promise<TicketConsulta[]>
       buscarPersona: (cedula: string) => Promise<Persona | null>
       buscarPersonasPorNombre: (nombre: string) => Promise<PersonaEncontrada[]>
       listarGrados: () => Promise<ItemEscalafon[]>

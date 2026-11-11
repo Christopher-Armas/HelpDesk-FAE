@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, App, Button, Card, Input, Space, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { Equipo } from '../../../../../shared/tipos'
+import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { BuscarPorNombre } from '../../../components/CampoCedula'
 import { limpiarError } from '../../../utils/formato'
 
@@ -23,8 +24,8 @@ function Asignar({
   async function guardar(): Promise<void> {
     setGuardando(true)
     try {
-      await window.api.asignarResponsable(equipo.codigo, cedula.trim())
-      message.success(`Responsable asignado a ${equipo.codigo}`)
+      await window.api.asignarResponsable(equipo.id, cedula.trim())
+      message.success(`Responsable asignado a ${nombreDeEquipo(equipo)}`)
       alAsignar()
     } catch (err) {
       message.error(limpiarError(err))
@@ -80,17 +81,22 @@ function EquiposSinResponsable(): React.JSX.Element {
   const texto = filtro.trim().toUpperCase()
   const visibles = texto
     ? equipos.filter((e) =>
-        [e.codigo, e.serial, e.responsableTexto, e.reparto, e.ubicacion, e.area].some((v) =>
-          v?.toUpperCase().includes(texto)
+        [e.codigo, e.serial, e.nombre, e.responsableTexto, e.reparto, e.ubicacion, e.area].some(
+          (v) => v?.toUpperCase().includes(texto)
         )
       )
     : equipos
 
   const columnas: ColumnsType<Equipo> = [
-    { title: 'ID EQUIPO', dataIndex: 'codigo', width: 150 },
     {
       title: 'Equipo',
       key: 'equipo',
+      width: 170,
+      render: (_: unknown, e) => <b>{nombreDeEquipo(e)}</b>
+    },
+    {
+      title: 'Marca y modelo',
+      key: 'modelo',
       render: (_: unknown, e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '-'
     },
     { title: 'Reparto', dataIndex: 'reparto', width: 120 },
@@ -118,7 +124,7 @@ function EquiposSinResponsable(): React.JSX.Element {
       extra={
         <Input.Search
           allowClear
-          placeholder="Filtrar por ID, serial, nombre, reparto…"
+          placeholder="Filtrar por código, serie, nombre, reparto…"
           style={{ width: 300 }}
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}
@@ -131,7 +137,7 @@ function EquiposSinResponsable(): React.JSX.Element {
         coincide con varias personas). Escriba la cédula o búsquela por nombre.
       </Typography.Paragraph>
       <Table<Equipo>
-        rowKey="codigo"
+        rowKey="id"
         size="small"
         loading={cargando}
         dataSource={visibles}

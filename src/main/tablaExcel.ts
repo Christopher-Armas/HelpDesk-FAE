@@ -179,6 +179,59 @@ async function leerXlsx<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<Ho
   }
 }
 
+// Todas las hojas del archivo, cada una con sus filas como texto (2026-11-10, inventario desde
+// cualquier Excel): quien la usa decide cuál es la fila de títulos. Un CSV es una sola hoja.
+export async function leerHojas(ruta: string): Promise<{ archivo: string; hojas: string[][][] }> {
+  const extension = extname(ruta).slice(1).toLowerCase()
+  if (![...EXTENSIONES_TABLA, 'xls'].includes(extension)) {
+    throw new Error('El archivo debe ser un Excel (.xlsx) o un CSV (.csv).')
+  }
+  try {
+    const { size } = await stat(ruta)
+    if (size === 0) throw new Error('El archivo está vacío.')
+    if (size > TAMANO_MAXIMO) throw new Error('El archivo es demasiado grande (más de 30 MB).')
+    const tipo = await tipoPorContenido(ruta)
+    if (tipo === 'xls') {
+      throw new Error(
+        'Es un Excel antiguo (.xls). Ábralo en Excel y use "Guardar como" "Libro de Excel (.xlsx)" o "CSV".'
+      )
+    }
+    const hojas =
+      tipo === 'xlsx' ? await todasLasHojas(ruta) : [leerCsv(decodificarCsv(await readFile(ruta)))]
+    const filas = hojas.reduce((n, h) => n + h.length, 0)
+    if (filas > FILAS_MAXIMAS) throw new Error(`El archivo tiene más de ${FILAS_MAXIMAS} filas.`)
+    return { archivo: basename(ruta), hojas }
+  } catch (err) {
+    throw new Error(mensajeClaro(err))
+  }
+}
+
+async function todasLasHojas(ruta: string): Promise<string[][][]> {
+  const lector = new ExcelJS.stream.xlsx.WorkbookReader(ruta, {
+    sharedStrings: 'cache',
+    styles: 'ignore',
+    hyperlinks: 'ignore',
+    worksheets: 'emit'
+  })
+  // Igual que en leerXlsx: sin esto ExcelJS se cae con los .xlsx de LibreOffice o Google Sheets
+  const conModelo = lector as unknown as { model?: { sheets?: unknown[] } }
+  conModelo.model ??= { sheets: [] }
+  const hojas: string[][][] = []
+  let total = 0
+  for await (const hoja of lector) {
+    const filas: string[][] = []
+    for await (const fila of hoja) {
+      // Las filas que faltan en medio quedan vacías, para que los números de fila coincidan
+      while (filas.length < fila.number - 1) filas.push([])
+      filas.push(Array.from(fila.values as ExcelJS.CellValue[], textoCelda).slice(1))
+      if (++total > FILAS_MAXIMAS)
+        throw new Error(`El archivo tiene más de ${FILAS_MAXIMAS} filas.`)
+    }
+    hojas.push(filas)
+  }
+  return hojas
+}
+
 // Mensajes con palabras simples para los errores técnicos más comunes
 function mensajeClaro(err: unknown): string {
   const e = err as NodeJS.ErrnoException

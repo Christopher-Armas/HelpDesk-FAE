@@ -1,134 +1,271 @@
-// Lectura del inventario de equipos (Control de equipos, migración 033). Sirve para la hoja
-// "4. Equipos Informáticos" de la plantilla de activos de información y para lo que exporte OCS
-// Inventory: las columnas se buscan por su título, en cualquier orden y con más columnas.
-// El ID EQUIPO (código del bien, el sticker) identifica a cada equipo: es el mismo código que se
-// anota en los tickets (migración 022), así los tickets se unen con su equipo.
+// Lectura del inventario de equipos (Control de equipos, migraciones 033 y 035).
+// Desde la 035 (2026-11-10, pedido de Christopher) el Excel puede llegar de cualquier forma: OCS
+// Inventory, la matriz del COSIBER, la de activos de información o una hecha a mano, cada una con
+// sus propios títulos. Por eso:
+// - Se busca sola la fila de títulos (en cualquier hoja) y se sugiere a qué dato va cada columna.
+// - El administrador revisa y corrige esa relación en la pantalla; se guarda como un "formato" con
+//   nombre y la próxima vez que llegue un archivo con esos títulos se usa sola.
+// - Un equipo se reconoce con lo que traiga: el código del bien (sticker), si no el número de serie,
+//   si no la MAC, si no el nombre del equipo y si no la IP. Ya no hace falta el código del bien.
+// - La cédula del responsable puede venir en una columna propia (el TAG de OCS): así se une con el
+//   escalafón sin adivinar por el nombre.
+// - Las columnas que no se relacionan se guardan como "otros datos" del equipo: no se pierde nada.
+
+import { revisarCedula } from './cedula'
 
 export type DatoEquipo =
   | 'codigo'
   | 'serial'
+  | 'mac'
+  | 'nombre'
+  | 'cedula'
+  | 'responsable'
   | 'marca'
   | 'modelo'
-  | 'nombre'
-  | 'mac'
-  | 'ip'
-  | 'sistema'
-  | 'almacenamiento'
   | 'procesador'
   | 'memoria'
+  | 'almacenamiento'
+  | 'sistema'
+  | 'ip'
   | 'ubicacion'
   | 'area'
-  | 'responsable'
 
-export type ColumnasInventario = Partial<Record<DatoEquipo, number>>
+// Los datos que se pueden relacionar, en el orden en que se muestran, con su nombre para la pantalla.
+// Los cuatro primeros sirven para reconocer el equipo.
+export const DATOS_EQUIPO: { dato: DatoEquipo; etiqueta: string }[] = [
+  { dato: 'codigo', etiqueta: 'Código del bien (sticker)' },
+  { dato: 'serial', etiqueta: 'Número de serie' },
+  { dato: 'mac', etiqueta: 'MAC' },
+  { dato: 'nombre', etiqueta: 'Nombre del equipo' },
+  { dato: 'cedula', etiqueta: 'Cédula del responsable' },
+  { dato: 'responsable', etiqueta: 'Responsable (nombre)' },
+  { dato: 'marca', etiqueta: 'Marca' },
+  { dato: 'modelo', etiqueta: 'Modelo' },
+  { dato: 'procesador', etiqueta: 'Procesador' },
+  { dato: 'memoria', etiqueta: 'Memoria RAM' },
+  { dato: 'almacenamiento', etiqueta: 'Disco' },
+  { dato: 'sistema', etiqueta: 'Sistema operativo' },
+  { dato: 'ip', etiqueta: 'IP' },
+  { dato: 'ubicacion', etiqueta: 'Ubicación' },
+  { dato: 'area', etiqueta: 'Área' }
+]
+
+// Los datos que reconocen a un equipo, en orden de confianza. La IP va al final: puede cambiar, pero
+// en los inventarios hechos a mano a veces es lo único que hay (solo vale dentro del mismo reparto).
+export const IDENTIFICADORES: DatoEquipo[] = ['codigo', 'serial', 'mac', 'nombre', 'ip']
+
+// A qué columna del archivo (su número, desde 0) va cada dato
+export type MapeoInventario = Partial<Record<DatoEquipo, number>>
 
 export interface FilaInventario {
-  codigo: string
+  // La fila del archivo, como la ve el usuario
+  fila: number
+  codigo: string | null
   serial: string | null
-  marca: string | null
-  modelo: string | null
-  nombre: string | null
   mac: string | null
-  ip: string | null
-  sistema: string | null
-  almacenamiento: string | null
-  procesador: string | null
-  memoria: string | null
-  ubicacion: string | null
-  area: string | null
+  nombre: string | null
+  cedula: string | null
   // El responsable como viene en el archivo ("SUBS CARLOS TOAPANTA")
   responsable: string | null
+  marca: string | null
+  modelo: string | null
+  procesador: string | null
+  memoria: string | null
+  almacenamiento: string | null
+  sistema: string | null
+  ip: string | null
+  ubicacion: string | null
+  area: string | null
+  // Las columnas que no se relacionaron: {"título": "valor"}; null si no hay
+  otros: Record<string, string> | null
 }
 
 export interface ErrorFilaInventario {
   fila: number
-  codigo: string
+  // Cómo se reconoce el equipo en el archivo (código, serie, MAC o nombre), o vacío
+  equipo: string
   motivo: string
 }
 
 const sinTildes = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '')
-const titulo = (texto: string): string =>
-  sinTildes(texto)
+
+// Un título sin tildes, espacios ni signos, en MAYÚSCULAS: "Número de serie" queda "NUMERODESERIE"
+export const normalizarTitulo = (texto: string): string =>
+  sinTildes(String(texto ?? ''))
     .toUpperCase()
-    .replace(/[^A-Z]/g, '')
+    .replace(/[^A-Z0-9]/g, '')
 
-// Títulos aceptados, ya sin tildes, espacios ni signos. El orden importa: "DIRECCION IP" es la IP y
-// no la ubicación, por eso la IP se revisa antes.
-const TITULOS: [DatoEquipo, (t: string) => boolean][] = [
-  ['codigo', (t) => ['IDEQUIPO', 'CODIGO', 'CODIGODELBIEN', 'CODIGOEQUIPO', 'IDBIEN'].includes(t)],
-  ['serial', (t) => ['SERIAL', 'SERIE', 'NUMERODESERIE', 'NSERIE', 'SSN'].includes(t)],
-  ['marca', (t) => t === 'MARCA' || t === 'FABRICANTE' || t === 'SMANUFACTURER'],
-  ['modelo', (t) => t === 'MODELO' || t === 'SMODEL'],
-  ['mac', (t) => t === 'MAC' || t === 'DIRECCIONMAC' || t === 'MACADDR'],
-  ['ip', (t) => t === 'IP' || t === 'DIRECCIONIP' || t === 'IPADDR'],
-  ['nombre', (t) => ['NOMBRE', 'NOMBREDELEQUIPO', 'NOMBREEQUIPO', 'HOSTNAME', 'NAME'].includes(t)],
-  ['sistema', (t) => ['SISTEMAOPERATIVO', 'SO', 'OS', 'OSNAME'].includes(t)],
-  ['almacenamiento', (t) => ['ALMACENAMIENTO', 'DISCO', 'DISCODURO'].includes(t)],
-  ['procesador', (t) => ['PROCESADOR', 'CPU', 'PROCESSORT'].includes(t)],
-  ['memoria', (t) => ['MEMORIA', 'RAM', 'MEMORY', 'MEMORIARAM'].includes(t)],
-  ['ubicacion', (t) => ['UBICACION', 'DIRECTORIA', 'DIRECCION'].includes(t)],
-  ['area', (t) => ['AREAASIGNADA', 'AREA', 'SECCION', 'DEPARTAMENTO'].includes(t)],
-  ['responsable', (t) => ['RESPONSABLE', 'USUARIO', 'CUSTODIO', 'ASIGNADOA'].includes(t)]
+// Títulos conocidos, ya normalizados: los de la plantilla de activos, los de OCS Inventory (en
+// español y los nombres internos de sus columnas) y los más comunes hechos a mano. El orden importa:
+// "DIRECCION IP" es la IP y no la ubicación, por eso la IP se revisa antes.
+const TITULOS: [DatoEquipo, string[]][] = [
+  [
+    'codigo',
+    [
+      'IDEQUIPO',
+      'CODIGO',
+      'CODIGODELBIEN',
+      'CODIGOEQUIPO',
+      'IDBIEN',
+      'CODIGOBIEN',
+      'STICKER',
+      'ACTIVO'
+    ]
+  ],
+  [
+    'serial',
+    ['SERIAL', 'SERIE', 'NUMERODESERIE', 'NSERIE', 'NOSERIE', 'NRODESERIE', 'NROSERIE', 'SSN', 'SN']
+  ],
+  ['mac', ['MAC', 'DIRECCIONMAC', 'MACADDR', 'MACADDRESS']],
+  ['ip', ['IP', 'DIRECCIONIP', 'IPADDR', 'IPADDRESS']],
+  ['cedula', ['CEDULA', 'CI', 'CEDULADEIDENTIDAD', 'NUMERODECEDULA', 'CEDULARESPONSABLE', 'TAG']],
+  [
+    'nombre',
+    ['NOMBRE', 'NOMBREDELEQUIPO', 'NOMBREEQUIPO', 'HOSTNAME', 'NAME', 'EQUIPO', 'NOMBREDEEQUIPO']
+  ],
+  ['sistema', ['SISTEMAOPERATIVO', 'SO', 'OS', 'OSNAME', 'SISTEMA']],
+  ['almacenamiento', ['ALMACENAMIENTO', 'DISCO', 'DISCODURO', 'HDD', 'DISK', 'CAPACIDADDISCO']],
+  ['procesador', ['PROCESADOR', 'CPU', 'PROCESSORT', 'TIPODEPROCESADOR']],
+  ['memoria', ['MEMORIA', 'RAM', 'MEMORY', 'MEMORIARAM', 'RAMMB', 'MEMORIAMB']],
+  ['marca', ['MARCA', 'FABRICANTE', 'SMANUFACTURER', 'MANUFACTURER']],
+  ['modelo', ['MODELO', 'SMODEL', 'MODEL']],
+  ['ubicacion', ['UBICACION', 'DIRECTORIA', 'DIRECCION', 'REPARTO', 'EDIFICIO']],
+  ['area', ['AREAASIGNADA', 'AREA', 'SECCION', 'DEPARTAMENTO', 'OFICINA']],
+  [
+    'responsable',
+    ['RESPONSABLE', 'USUARIO', 'CUSTODIO', 'ASIGNADOA', 'USERID', 'NOMBRERESPONSABLE']
+  ]
 ]
 
-// Columnas de una fila de títulos. Si un título se repite (celdas unidas), vale la primera.
-export function columnasInventario(encabezado: string[]): ColumnasInventario {
-  const columnas: ColumnasInventario = {}
-  encabezado.forEach((texto, i) => {
-    const t = titulo(texto)
-    if (!t) return
-    for (const [dato, reconoce] of TITULOS) {
-      if (columnas[dato] === undefined && reconoce(t)) {
-        columnas[dato] = i
-        break
-      }
+// Si el título no es uno conocido, se busca una palabra clave dentro de él ("Serie PC", "Código
+// Bien Inventario", "Cédula Custodio"). La IP no: "TIPO" tiene "IP" adentro.
+const PALABRAS: [DatoEquipo, RegExp][] = [
+  ['cedula', /CEDULA/],
+  ['codigo', /CODIGO|STICKER/],
+  ['serial', /SERIE|SERIAL/],
+  ['mac', /^MAC|MAC$|DIRECCIONMAC/],
+  ['ip', /^IP|DIRECCIONIP/],
+  ['sistema', /SISTEMAOPERATIVO|WINDOWS/],
+  ['procesador', /PROCESADOR|CPU/],
+  ['memoria', /MEMORIA|RAM$/],
+  ['almacenamiento', /DISCO|ALMACENAMIENTO/],
+  ['nombre', /HOSTNAME|NOMBREDELEQUIPO|NOMBREEQUIPO|NOMBREPC/],
+  ['marca', /MARCA|FABRICANTE/],
+  ['modelo', /MODELO/],
+  ['ubicacion', /UBICACION|DIRECTORIA/],
+  ['area', /AREA|SECCION|DEPARTAMENTO/],
+  ['responsable', /RESPONSABLE|CUSTODIO|USUARIO/]
+]
+
+// El dato que corresponde a un título, o null si no se reconoce
+export function datoDeTitulo(texto: string): DatoEquipo | null {
+  const t = normalizarTitulo(texto)
+  if (!t) return null
+  return (
+    TITULOS.find(([, nombres]) => nombres.includes(t))?.[0] ??
+    PALABRAS.find(([, palabra]) => palabra.test(t))?.[0] ??
+    null
+  )
+}
+
+// Sugiere a qué dato va cada columna. Si un dato aparece en dos columnas (celdas unidas o títulos
+// repetidos), vale la primera.
+export function sugerirMapeo(titulos: string[]): MapeoInventario {
+  const mapeo: MapeoInventario = {}
+  titulos.forEach((texto, i) => {
+    const dato = datoDeTitulo(texto)
+    if (dato && mapeo[dato] === undefined) mapeo[dato] = i
+  })
+  return mapeo
+}
+
+// Un formato guardado: a qué título va cada dato ({"serial": "NUMERODESERIE"})
+export interface FormatoInventario {
+  nombre: string
+  mapeo: Partial<Record<DatoEquipo, string>>
+}
+
+// El mapeo de un formato guardado para estos títulos, si todos sus títulos están en el archivo. Si
+// sirven varios, el que relaciona más datos.
+export function aplicarFormato(
+  titulos: string[],
+  formatos: FormatoInventario[]
+): { formato: string; mapeo: MapeoInventario } | null {
+  const normalizados = titulos.map(normalizarTitulo)
+  let mejor: { formato: string; mapeo: MapeoInventario; cuantos: number } | null = null
+  for (const f of formatos) {
+    const pares = Object.entries(f.mapeo) as [DatoEquipo, string][]
+    if (pares.length === 0) continue
+    const mapeo: MapeoInventario = {}
+    const sirve = pares.every(([dato, titulo]) => {
+      const i = normalizados.indexOf(titulo)
+      if (i < 0) return false
+      mapeo[dato] = i
+      return true
+    })
+    if (sirve && (!mejor || pares.length > mejor.cuantos)) {
+      mejor = { formato: f.nombre, mapeo, cuantos: pares.length }
     }
-  })
-  return columnas
-}
-
-// Hace falta el ID EQUIPO y al menos el serial, la marca o el modelo: así no se toma por inventario
-// otra tabla que también tenga un "ID" (servicios, aplicaciones...)
-const completas = (c: ColumnasInventario): boolean =>
-  c.codigo !== undefined &&
-  (c.serial !== undefined || c.marca !== undefined || c.modelo !== undefined)
-
-const faltan = (c: ColumnasInventario): string[] => [
-  ...(c.codigo === undefined ? ['ID EQUIPO'] : []),
-  ...(c.serial === undefined && c.marca === undefined && c.modelo === undefined
-    ? ['SERIAL, MARCA o MODELO']
-    : [])
-]
-
-export type BusquedaInventario =
-  | { encontrada: true; columnas: ColumnasInventario; fila: number }
-  | { encontrada: false; fila: number | null; faltan: string[] }
-
-export function buscarTitulosInventario(filas: string[][], primerNumero = 1): BusquedaInventario {
-  let mejor: { fila: number; columnas: ColumnasInventario; cuantas: number } | null = null
-  filas.forEach((f, i) => {
-    const columnas = columnasInventario(f)
-    const cuantas = Object.keys(columnas).length
-    if (!mejor || cuantas > mejor.cuantas) mejor = { fila: primerNumero + i, columnas, cuantas }
-  })
-  const elegida = mejor as { fila: number; columnas: ColumnasInventario; cuantas: number } | null
-  if (elegida && completas(elegida.columnas)) {
-    return { encontrada: true, columnas: elegida.columnas, fila: elegida.fila }
   }
-  return elegida && elegida.cuantas > 0
-    ? { encontrada: false, fila: elegida.fila, faltan: faltan(elegida.columnas) }
-    : { encontrada: false, fila: null, faltan: faltan({}) }
+  return mejor && { formato: mejor.formato, mapeo: mejor.mapeo }
 }
 
-export function mensajeSinTitulosInventario(b: { fila: number | null; faltan: string[] }): string {
-  const lista = 'ID EQUIPO y al menos SERIAL, MARCA o MODELO (y, si hay, MAC, IP, RESPONSABLE…)'
-  return b.fila === null
-    ? `No se encontraron los títulos del inventario. Debe tener una fila de títulos con ${lista}.`
-    : `La fila ${b.fila} parece la de títulos, pero le falta: ${b.faltan.join(', ')}. Debe tener ${lista}.`
+// El mapeo como se guarda en un formato: por título y no por número de columna, así sirve aunque
+// las columnas cambien de orden
+export function formatoDeMapeo(
+  titulos: string[],
+  mapeo: MapeoInventario
+): Partial<Record<DatoEquipo, string>> {
+  const r: Partial<Record<DatoEquipo, string>> = {}
+  for (const [dato, i] of Object.entries(mapeo) as [DatoEquipo, number][]) {
+    const t = normalizarTitulo(titulos[i] ?? '')
+    if (t) r[dato] = t
+  }
+  return r
+}
+
+// Qué le falta a un mapeo para poder cargar: al menos un dato que reconozca al equipo, y cada
+// columna para un solo dato. null si está bien.
+export function problemaDeMapeo(mapeo: MapeoInventario, columnas: number): string | null {
+  const usadas = Object.values(mapeo).filter((i): i is number => i !== undefined)
+  if (usadas.some((i) => !Number.isInteger(i) || i < 0 || i >= columnas)) {
+    return 'Hay una columna que no existe en el archivo.'
+  }
+  if (new Set(usadas).size !== usadas.length) return 'Una columna está elegida para dos datos.'
+  if (!IDENTIFICADORES.some((d) => mapeo[d] !== undefined)) {
+    return 'Elija al menos una columna para reconocer el equipo: código del bien, número de serie, MAC, nombre del equipo o IP.'
+  }
+  return null
+}
+
+// Cuántas filas de arriba de cada hoja se revisan buscando los títulos
+export const FILAS_PARA_TITULOS = 30
+
+// Busca la fila de títulos en las hojas del archivo: la que más títulos conocidos tenga y, si
+// empatan, la que más celdas con texto tenga. Necesita al menos 2 celdas con texto.
+export function elegirTitulos(
+  hojas: string[][][]
+): { hoja: number; fila: number; titulos: string[] } | null {
+  let mejor: { hoja: number; fila: number; puntos: number } | null = null
+  hojas.forEach((filas, h) => {
+    filas.slice(0, FILAS_PARA_TITULOS).forEach((fila, f) => {
+      const textos = fila.filter((v) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(String(v ?? '')))
+      if (textos.length < 2) return
+      const conocidos = new Set(fila.map(datoDeTitulo).filter(Boolean)).size
+      const puntos = conocidos * 100 + textos.length
+      if (!mejor || puntos > mejor.puntos) mejor = { hoja: h, fila: f, puntos }
+    })
+  })
+  const elegida = mejor as { hoja: number; fila: number } | null
+  if (!elegida) return null
+  const titulos = hojas[elegida.hoja][elegida.fila].map((v) => String(v ?? '').trim())
+  return { hoja: elegida.hoja, fila: elegida.fila, titulos }
 }
 
 const limpio = (valor: string | undefined, maximo: number): string | null => {
-  const t = (valor ?? '').trim().replace(/\s+/g, ' ')
+  const t = String(valor ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
   return t ? t.slice(0, maximo) : null
 }
 
@@ -145,53 +282,184 @@ export function normalizarCodigo(valor: string): string {
 const SIN_CODIGO =
   /^(S\/?N|SN|N\/?A|NA|NINGUNO|SIN CODIGO|SIN CÓDIGO|EQ\.? NUEVO|NUEVO|PERSONAL|-+|\.+|X+|0+)$/
 
-// Revisa las filas de datos. numeroPrimeraFila: la fila del archivo donde empiezan, para que los
-// errores digan la fila que ve el usuario. Las filas vacías se saltan.
+// Lo que ponen los fabricantes cuando no grabaron el número de serie (muy común en equipos viejos
+// y clones). No es una serie: el equipo queda con "serie no disponible".
+const SIN_SERIE =
+  /^(PERSONAL|S\/?N|SN|N\/?A|NA|NONE|NINGUNO|0+|-+|\.+|X+|DEFAULT STRING|TO BE FILLED BY O\.?E\.?M\.?|SYSTEM SERIAL NUMBER|CHASSIS SERIAL NUMBER|SERIAL NUMBER|NOT SPECIFIED|NOT APPLICABLE|INVALID|123456789|1234567890|O\.?E\.?M\.?)$/
+
+// La MAC con dos puntos y en MAYÚSCULAS ("10-7c-61-4e-fa-8c" queda "10:7C:61:4E:FA:8C"), así la
+// misma MAC escrita de dos formas es una sola. Si vienen varias, la primera. Corrige los errores de
+// tipeo más comunes de los inventarios a mano: la letra O por el cero y la S por el 5.
+export function normalizarMac(valor: string): string | null {
+  const partes = String(valor ?? '')
+    .toUpperCase()
+    .split(/[\s;/|]+/)
+  for (const parte of partes) {
+    // Solo si tiene forma de MAC (seis grupos o doce cifras), no una IP ni una palabra
+    const forma =
+      /^[0-9A-Z]{1,2}([-:.,]+[0-9A-Z]{1,2}){5}$/.test(parte) || /^[0-9A-FOS]{12}$/.test(parte)
+    if (!forma) continue
+    const hex = parte
+      .replace(/O/g, '0')
+      .replace(/S/g, '5')
+      .replace(/[-:.,]/g, '')
+    if (!/^[0-9A-F]{12}$/.test(hex) || /^0+$/.test(hex) || /^F+$/.test(hex)) continue
+    return hex.match(/../g)!.join(':')
+  }
+  return null
+}
+
+// Lo mismo en la marca y el modelo: OCS los trae así de los equipos que no los tienen grabados
+const SIN_MARCA =
+  /^(TO BE FILLED BY O\.?E\.?M\.?|DEFAULT STRING|SYSTEM MANUFACTURER|SYSTEM PRODUCT NAME|NOT SPECIFIED|O\.?E\.?M\.?|N\/?A|NONE|-+)$/i
+
+const marcaOModelo = (valor: string, maximo: number): string | null => {
+  const t = limpio(valor, maximo)
+  return t && !SIN_MARCA.test(t) ? t : null
+}
+
+export function normalizarSerie(valor: string): string | null {
+  const t = limpio(valor, 80)?.toUpperCase() ?? null
+  return t && !SIN_SERIE.test(t) ? t : null
+}
+
+// Cómo se muestra un equipo: su código, si no la serie, la MAC, el nombre o la IP
+export const nombreDeEquipo = (e: {
+  codigo: string | null
+  serial: string | null
+  mac: string | null
+  nombre: string | null
+  ip?: string | null
+}): string =>
+  e.codigo
+    ? e.codigo
+    : e.serial
+      ? `Serie ${e.serial}`
+      : e.mac
+        ? `MAC ${e.mac}`
+        : e.nombre
+          ? e.nombre
+          : e.ip
+            ? `IP ${e.ip}`
+            : '-'
+
+// Columnas que solo numeran las filas ("N°", "ORD", "ITEM"): no son un dato del equipo
+const COLUMNA_DE_ORDEN = new Set([
+  'N',
+  'NO',
+  'NRO',
+  'NUM',
+  'NUMERO',
+  'ORD',
+  'ORDEN',
+  'ITEM',
+  'NUMERAL'
+])
+
+// Revisa las filas de datos con el mapeo elegido. titulos: la fila de títulos (para los "otros
+// datos"); numeroPrimeraFila: la fila del archivo donde empiezan los datos, para que los errores
+// digan la fila que ve el usuario. Las filas vacías se saltan.
 export function revisarInventario(
   filas: string[][],
-  columnas: ColumnasInventario,
+  mapeo: MapeoInventario,
+  titulos: string[],
   numeroPrimeraFila: number
 ): { validas: FilaInventario[]; errores: ErrorFilaInventario[] } {
   const validas: FilaInventario[] = []
   const errores: ErrorFilaInventario[] = []
   const vistos = new Map<string, number>()
+  const usadas = new Set(Object.values(mapeo))
   const celda = (fila: string[], dato: DatoEquipo): string => {
-    const i = columnas[dato]
-    return i === undefined ? '' : (fila[i] ?? '')
+    const i = mapeo[dato]
+    return i === undefined ? '' : String(fila[i] ?? '')
   }
 
   filas.forEach((fila, i) => {
     const numero = numeroPrimeraFila + i
     if (fila.every((v) => !String(v ?? '').trim())) return
-    const codigo = normalizarCodigo(celda(fila, 'codigo'))
+
+    let codigo: string | null = normalizarCodigo(celda(fila, 'codigo'))
+    if (!codigo || SIN_CODIGO.test(codigo)) codigo = null
+    const serial = normalizarSerie(celda(fila, 'serial'))
+    const mac = normalizarMac(celda(fila, 'mac'))
+    const nombre = limpio(celda(fila, 'nombre'), 120)?.toUpperCase() ?? null
+    const ip = limpio(celda(fila, 'ip'), 45)
+    const equipo = nombreDeEquipo({ codigo, serial, mac, nombre, ip })
     const error = (motivo: string): void => {
-      errores.push({ fila: numero, codigo, motivo })
+      errores.push({ fila: numero, equipo: equipo === '-' ? '' : equipo, motivo })
     }
-    if (!codigo) return error('Sin ID EQUIPO.')
-    if (SIN_CODIGO.test(codigo)) {
-      return error(`Sin ID EQUIPO (dice "${codigo}"): póngale el código del bien en el archivo.`)
+
+    if (codigo && /\d\s*[GMT]B$/.test(codigo)) {
+      return error('El código del bien parece una capacidad (GB): ¿columna corrida?')
     }
-    if (/\d\s*[GMT]B$/.test(codigo))
-      return error('El ID EQUIPO parece una capacidad (GB): ¿columna corrida?')
-    if (codigo.length > 30) return error('El ID EQUIPO tiene más de 30 caracteres.')
-    const anterior = vistos.get(codigo)
-    if (anterior !== undefined) return error(`ID EQUIPO repetido (ya está en la fila ${anterior}).`)
-    vistos.set(codigo, numero)
+    if (codigo && codigo.length > 30) return error('El código del bien tiene más de 30 caracteres.')
+    if (!codigo && !serial && !mac && !nombre && !ip) {
+      return error(
+        'No se puede reconocer el equipo: no tiene código del bien, serie, MAC, nombre ni IP.'
+      )
+    }
+    // Un mismo equipo dos veces en el archivo. Con código del bien, solo si se repite el código. Sin
+    // código, si su serie, MAC, nombre o IP ya están en otra fila: la base lo reconocería como ese
+    // otro equipo (así una segunda carga del mismo archivo no encuentra dos filas para un equipo).
+    const claves = codigo
+      ? [`C ${codigo}`]
+      : [
+          serial && `S ${serial}`,
+          mac && `M ${mac}`,
+          nombre && `N ${nombre}`,
+          ip && `I ${ip}`
+        ].filter((c): c is string => Boolean(c))
+    const anterior = claves.map((c) => vistos.get(c)).find((n) => n !== undefined)
+    if (anterior !== undefined) return error(`Repetido: ya está en la fila ${anterior}.`)
+    const todas = [
+      codigo && `C ${codigo}`,
+      serial && `S ${serial}`,
+      mac && `M ${mac}`,
+      nombre && `N ${nombre}`,
+      ip && `I ${ip}`
+    ].filter((c): c is string => Boolean(c))
+    for (const c of todas) if (!vistos.has(c)) vistos.set(c, numero)
+
+    // La cédula solo si es válida; si no, queda el nombre para buscarlo
+    const cedulaTexto = celda(fila, 'cedula').replace(/\D/g, '')
+    const cedulaCompleta = cedulaTexto.length === 9 ? `0${cedulaTexto}` : cedulaTexto
+    const cedula = revisarCedula(cedulaCompleta).valida ? cedulaCompleta : null
+
+    // Las columnas que no se relacionaron, con título y valor (menos el número de orden de la fila)
+    const otros: Record<string, string> = {}
+    // Equipo personal: lo escriben en el código, la serie o la MAC. Se guarda aquí hasta que el
+    // equipo tenga su propio campo de institucional o personal.
+    const dicePersonal = (['codigo', 'serial', 'mac'] as DatoEquipo[]).some((d) =>
+      /^PERSONAL$/i.test(celda(fila, d).trim())
+    )
+    if (dicePersonal) otros['Equipo'] = 'PERSONAL'
+    titulos.forEach((t, c) => {
+      const titulo = limpio(t, 60)
+      const valor = limpio(fila[c], 200)
+      if (usadas.has(c) || !titulo || !valor || COLUMNA_DE_ORDEN.has(normalizarTitulo(titulo)))
+        return
+      if (/^Columna \d+$/.test(titulo) || Object.keys(otros).length >= 40) return
+      otros[titulo] = valor
+    })
+
     validas.push({
+      fila: numero,
       codigo,
-      serial: limpio(celda(fila, 'serial'), 80)?.toUpperCase() ?? null,
-      marca: limpio(celda(fila, 'marca'), 80)?.toUpperCase() ?? null,
-      modelo: limpio(celda(fila, 'modelo'), 120),
-      nombre: limpio(celda(fila, 'nombre'), 120),
-      mac: limpio(celda(fila, 'mac'), 30)?.toUpperCase() ?? null,
-      ip: limpio(celda(fila, 'ip'), 45),
-      sistema: limpio(celda(fila, 'sistema'), 120),
-      almacenamiento: limpio(celda(fila, 'almacenamiento'), 60),
+      serial,
+      mac,
+      nombre,
+      cedula,
+      responsable: limpio(celda(fila, 'responsable'), 150)?.toUpperCase() ?? null,
+      marca: marcaOModelo(celda(fila, 'marca'), 80)?.toUpperCase() ?? null,
+      modelo: marcaOModelo(celda(fila, 'modelo'), 120),
       procesador: limpio(celda(fila, 'procesador'), 120),
       memoria: limpio(celda(fila, 'memoria'), 60),
+      almacenamiento: limpio(celda(fila, 'almacenamiento'), 60),
+      sistema: limpio(celda(fila, 'sistema'), 120),
+      ip,
       ubicacion: limpio(celda(fila, 'ubicacion'), 100)?.toUpperCase() ?? null,
       area: limpio(celda(fila, 'area'), 100)?.toUpperCase() ?? null,
-      responsable: limpio(celda(fila, 'responsable'), 150)?.toUpperCase() ?? null
+      otros: Object.keys(otros).length > 0 ? otros : null
     })
   })
   return { validas, errores }
@@ -210,19 +478,161 @@ export const palabrasNombre = (texto: string): string[] =>
 export interface PersonaParaCruce {
   cedula: string
   palabras: Set<string>
+  // Grado según el escalafón ("SUBS") y reparto (2026-11-10: ayudan cuando el nombre es corto)
+  grado?: string
+  repartoId?: number
 }
 
+// Cómo escriben el grado en los inventarios hechos a mano y a qué grados del escalafón corresponde.
+// "SP" o "SERVIDOR" es cualquier servidor público.
+const SERVIDOR = ['SPCO', 'SPNP', 'SPNR']
+const ALIAS_GRADO: Record<string, string[]> = {
+  CABOP: ['CBOP'],
+  COBP: ['CBOP'],
+  CBO: ['CBOP', 'CBOS'],
+  SBOP: ['SUBP'],
+  SBUP: ['SUBP'],
+  SBOS: ['SUBS'],
+  SPRN: ['SPNR'],
+  SNP: ['SPNP'],
+  SNPV: ['SPNP'],
+  CPTN: ['CAPT'],
+  CP: ['CAPT', 'CPTO'],
+  TC: ['TCRN'],
+  TNCRN: ['TCRN'],
+  TRP: ['TRBP'],
+  TRB: ['TRBP'],
+  SP: SERVIDOR,
+  SERP: SERVIDOR,
+  SVPR: SERVIDOR,
+  SERVIDOR: SERVIDOR,
+  SERVIDORA: SERVIDOR,
+  CIVIL: SERVIDOR
+}
+// Palabras que no son parte del nombre
+const NO_NOMBRE = new Set(['USUARIO', 'SR', 'SRA', 'SRTA', 'ING', 'LCDO', 'LCDA', 'DR', 'DRA'])
+
 // Busca al responsable en el escalafón por su nombre ("SUBS CARLOS TOAPANTA"): sin el grado, cada
-// palabra tiene que estar en los nombres de la persona. Devuelve la cédula si hay una sola persona,
-// 'varias' si hay más de una (hay que elegirla a mano) o null si no hay ninguna.
+// palabra tiene que estar en los nombres de la persona. Si coinciden varias, se queda con las del
+// mismo grado y después con las del reparto del inventario. Devuelve la cédula si queda una sola
+// persona, 'varias' si quedan más (hay que elegirla a mano) o null si no hay ninguna.
 export function cruzarResponsable(
   texto: string,
   personas: PersonaParaCruce[],
-  grados: Set<string>
+  grados: Set<string>,
+  repartoId?: number
 ): string | 'varias' | null {
-  const palabras = palabrasNombre(texto).filter((p) => !grados.has(p))
+  const todas = palabrasNombre(texto)
+  // Los grados que se nombran en el texto (con sus formas mal escritas)
+  const delTexto = new Set(todas.flatMap((p) => (grados.has(p) ? [p] : (ALIAS_GRADO[p] ?? []))))
+  const palabras = todas.filter((p) => !grados.has(p) && !ALIAS_GRADO[p] && !NO_NOMBRE.has(p))
   if (palabras.length < 2) return null
-  const encontradas = personas.filter((p) => palabras.every((w) => p.palabras.has(w)))
+  let encontradas = personas.filter((p) => palabras.every((w) => p.palabras.has(w)))
+  const afinar = (filtro: (p: PersonaParaCruce) => boolean): void => {
+    if (encontradas.length > 1 && encontradas.some(filtro)) encontradas = encontradas.filter(filtro)
+  }
+  if (delTexto.size > 0) afinar((p) => p.grado !== undefined && delTexto.has(p.grado))
+  if (repartoId !== undefined) afinar((p) => p.repartoId === repartoId)
   if (encontradas.length === 1) return encontradas[0].cedula
   return encontradas.length > 1 ? 'varias' : null
+}
+
+// Catálogo de directorías con sus secciones (migración 024)
+export interface DirectoriaCatalogo {
+  id: number
+  nombre: string
+  secciones: { id: number; nombre: string }[]
+}
+
+// Cómo escriben las directorías en los inventarios hechos a mano (ya sin espacios ni tildes)
+const ALIAS_DIRECTORIA: Record<string, string> = {
+  MANTENIMIENTO: 'MANTO',
+  INTELIGENCIA: 'INTELIG',
+  SECRETARIAGENERAL: 'SEGRAL',
+  ARCHIVOCENTRALSEGRAL: 'SEGRAL',
+  ESTADOMAYOR: 'ESTMAYOR',
+  COMUNICACIONSOCIAL: 'COMSOC',
+  COMUNICACIONESTRATEGICO: 'COMSOC',
+  INFRAESTRUCTURA: 'INFRA',
+  INFRAEXTRUCTURA: 'INFRA',
+  INSFRESTRUCTURA: 'INFRA',
+  DEFENSAAEREA: 'DEFAEREA',
+  DEFENSAAREA: 'DEFAEREA',
+  INSPECTORIA: 'INSPEC',
+  RINTERINSTITUCIONALES: 'RELINTER',
+  RELACIONESINTERINSTITUCIONALES: 'RELINTER',
+  COMANDANCIAGENERAL: 'COMGRAL',
+  CONTRATO: 'CONTRATOS',
+  RECURSOSHUMANOS: 'RRHH',
+  TALENTOHUMANO: 'RRHH'
+}
+const ALIAS_SECCION: Record<string, string> = {
+  ASESORIALEGAL: 'ASESLEGAL',
+  SEGURIDADOPERACIONAL: 'SEGOPERAC',
+  TRANSPORTACION: 'TRANSPORTE',
+  CONTROLBIENES: 'CONTBIENES',
+  TICS: 'TICS',
+  ARMAMAMENTO: 'ARMAMENTO'
+}
+
+// Una sección de la directoría por su nombre: igual, o uno empieza con el otro ("CONTABILIDAD" es
+// CONTABILID, "ABASTECIMIENTOS" es ABASTEC)
+function seccionDe(texto: string, d: DirectoriaCatalogo): number | null {
+  const t = ALIAS_SECCION[texto] ?? texto
+  if (t.length < 3) return null
+  const s = d.secciones.find((x) => {
+    const n = normalizarTitulo(x.nombre)
+    return n === t || (n.length >= 5 && t.startsWith(n)) || (t.length >= 5 && n.startsWith(t))
+  })
+  return s?.id ?? null
+}
+
+// La directoría y la sección de un equipo según la ubicación y el área del inventario. La ubicación
+// puede traer las dos ("FINANZAS TESORERIA", "DIRACE TRANSPORTACION"). null si no se reconoce.
+export function directoriaDe(
+  ubicacion: string | null,
+  area: string | null,
+  catalogo: DirectoriaCatalogo[]
+): { directoriaId: number; seccionId: number | null } | null {
+  if (!ubicacion) return null
+  const palabras = ubicacion
+    .split(/[\s/]+/)
+    .map(normalizarTitulo)
+    .filter(Boolean)
+  const porNombre = (t: string): DirectoriaCatalogo | undefined => {
+    const nombre = ALIAS_DIRECTORIA[t] ?? t
+    return catalogo.find((d) => normalizarTitulo(d.nombre) === nombre)
+  }
+  // Primero la ubicación completa; si no, sus primeras palabras y el resto es la sección
+  for (let n = palabras.length; n >= 1; n--) {
+    const d = porNombre(palabras.slice(0, n).join(''))
+    if (!d) continue
+    const resto = palabras.slice(n).join('')
+    const seccionId =
+      (resto ? seccionDe(resto, d) : null) ?? (area ? seccionDe(normalizarTitulo(area), d) : null)
+    return { directoriaId: d.id, seccionId }
+  }
+  // "ARCHIVO CENTRAL /SEGRAL": la directoría al final
+  for (const p of palabras) {
+    const d = porNombre(p)
+    if (d)
+      return { directoriaId: d.id, seccionId: area ? seccionDe(normalizarTitulo(area), d) : null }
+  }
+  return null
+}
+
+// Ajusta el mapeo sugerido: en la plantilla de activos la columna "NOMBRE" trae el nombre del
+// responsable y no el del equipo. Si casi todos sus valores son iguales a los del responsable, no
+// se usa como nombre del equipo.
+export function ajustarMapeo(mapeo: MapeoInventario, datos: string[][]): MapeoInventario {
+  const { nombre, responsable } = mapeo
+  if (nombre === undefined || responsable === undefined) return mapeo
+  const pares = datos
+    .map((f) => [String(f[nombre] ?? '').trim(), String(f[responsable] ?? '').trim()])
+    .filter(([a]) => a)
+  const iguales = pares.filter(([a, b]) => a.toUpperCase() === b.toUpperCase()).length
+  if (pares.length === 0 || iguales / pares.length < 0.6) return mapeo
+  const sinNombre = { ...mapeo }
+  delete sinNombre.nombre
+  return sinNombre
 }
