@@ -25,7 +25,7 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
             t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
             t.en_espera_desde, t.equipo_recibido_en, t.archivado_en, t.equipo_entregado_por,
             t.equipo_marca_modelo, t.equipo_codigo, t.equipo_entregado_cedula,
-            t.equipo_devuelto_en
+            t.equipo_devuelto_en, t.solucion
      FROM tickets t
      JOIN estados e ON e.id = t.estado_id
      JOIN personal p ON p.cedula = t.cedula
@@ -59,7 +59,8 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
     equipoModelo: f.equipo_marca_modelo,
     equipoCodigo: f.equipo_codigo,
     equipoEntregadoCedula: f.equipo_entregado_cedula,
-    equipoDevueltoEn: iso(f.equipo_devuelto_en)
+    equipoDevueltoEn: iso(f.equipo_devuelto_en),
+    solucion: f.solucion
   }))
   return { tickets, ...(await leerPlazos()) }
 }

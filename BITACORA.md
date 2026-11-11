@@ -720,6 +720,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (Laptop de Rosa) - Modificación anota el trabajo realizado de los tickets abiertos
+- **Pedido de Rosa:** en Modificación se debe poder escribir el trabajo realizado con un botón para guardarlo, también en los tickets abiertos (antes solo en los SOLUCIONADOS).
+- En PENDIENTE, EN PROCESO y EN ESPERA: sección "Trabajo realizado" (debajo de la categoría) con "Guardar trabajo", confirmación con lo de antes y lo de ahora, y "Cancelar". Vacío lo borra. Los SOLUCIONADOS siguen con su "Guardar cambios".
+- `datos/modificacion.ts` `anotarTrabajo` (columna `solucion`), canal `modificacion:trabajo` y `window.api.anotarTrabajo`. Sin migración: la base ya lo permite en los abiertos y el historial dice "Trabajo realizado corregido" (comprobado en los 3 estados, en una transacción que se deshizo).
+- **Atención técnica:** la bandeja trae `solucion` (`TicketAtencion.solucion`) y al solucionar el campo "Solución" empieza con lo anotado en Modificación, para no perderlo.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Rama `rosa-modificacion-equipo`.
+
 ### 2026-11-11 (Laptop de Rosa) - Modificación corrige si dejó o no el equipo en TICs (migración 039)
 - **Pedido de Rosa:** en Modificación, cambiar si la persona dejó o no el equipo en TICs. Rama `rosa-modificacion-equipo`, que sale de `rosa-categorias-reportes` (necesita la 038 y su Modificación).
 - **Solo en PENDIENTE o EN PROCESO** (EN ESPERA tiene su propio manejo del equipo). Sección "Equipo en TICs" debajo de la categoría: "¿Dejó el equipo en TICs?" Sí o No, con "Guardar equipo" y confirmación.

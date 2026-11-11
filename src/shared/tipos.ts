@@ -316,6 +316,9 @@ export interface TicketAtencion {
   equipoEntregadoCedula: string | null
   // Cuándo se devolvió el equipo sin solución (008); desde la 029 también EN ESPERA
   equipoDevueltoEn: string | null
+  // Trabajo realizado: el que se va anotando en Modificación mientras está abierto (Rosa,
+  // 2026-11-11); al solucionar en Atención, el campo empieza con él
+  solucion: string | null
 }
 
 // Lo que necesita la bandeja: los tickets abiertos y los plazos configurados

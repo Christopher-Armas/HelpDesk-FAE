@@ -1,6 +1,7 @@
 import { hostname } from 'os'
 import { ticketPorId } from '../datos/consulta'
 import {
+  anotarTrabajo,
   cambiarEquipoEnTics,
   corregirTrabajo,
   ponerCategoria,
@@ -41,6 +42,11 @@ export function registrarIpcModificacion(): void {
 
   manejar('modificacion:categoria', (_e, id: unknown, categoriaId: unknown) =>
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
+  )
+
+  // Trabajo realizado de un ticket abierto, antes de solucionarlo (vacío lo borra)
+  manejar('modificacion:trabajo', (_e, id: unknown, trabajo: unknown) =>
+    anotarTrabajo(hostname(), entero(id, 'el ticket'), String(trabajo ?? '').trim())
   )
 
   // Si dejó o no el equipo en TICs (039). equipo null: no lo dejó. Si lo dejó, quién lo deja (con

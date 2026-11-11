@@ -50,6 +50,19 @@ export function reactivar(pc: string, id: number, datos: DatosReactivar): Promis
   )
 }
 
+// Anota el trabajo realizado de un ticket abierto (PENDIENTE, EN PROCESO o EN ESPERA) antes de
+// solucionarlo (Rosa, 2026-11-11). Al solucionar en Atención, el campo empieza con él. Vacío lo borra.
+// La base lo deja en el historial ("Trabajo realizado corregido").
+export function anotarTrabajo(pc: string, id: number, trabajo: string): Promise<void> {
+  return cambiar(
+    pc,
+    id,
+    [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA],
+    "solucion = nullif(btrim($3), '')",
+    [trabajo]
+  )
+}
+
 // Corrige si la persona dejó o no el equipo en TICs (Rosa, 039). Solo en PENDIENTE o EN PROCESO.
 // - Con equipo: quién lo deja, su cédula y el modelo; la base pone la fecha de hoy y el plazo de 7
 //   días empieza ahora. No en los últimos días del año, igual que en Altas (031).

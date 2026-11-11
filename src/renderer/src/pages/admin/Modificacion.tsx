@@ -291,6 +291,42 @@ function Modificacion(): React.JSX.Element {
       })
     }
 
+    // Abierto: el trabajo realizado se va anotando antes de solucionar (Rosa, 2026-11-11)
+    function guardarTrabajoAbierto(): void {
+      modal.confirm({
+        title: `¿Guardar el trabajo realizado de la orden N.º ${n}?`,
+        width: 560,
+        content: (
+          <>
+            <p>
+              <b>Antes:</b> {o.solucion || 'sin anotar'}
+            </p>
+            <p>
+              <b>Ahora:</b> {trabajo.trim() || 'sin anotar (se borra)'}
+            </p>
+            <Typography.Text type="secondary">
+              El cambio queda en el historial. Al solucionar en Atención técnica, la solución
+              empieza con este texto.
+            </Typography.Text>
+          </>
+        ),
+        okText: 'Sí, guardar',
+        cancelText: 'Revisar',
+        onOk: async () => {
+          setGuardando(true)
+          try {
+            await window.api.anotarTrabajo(o.id, trabajo.trim())
+            aviso.success('Trabajo realizado guardado')
+          } catch (err) {
+            aviso.error(limpiarError(err))
+          } finally {
+            setGuardando(false)
+            await cargar(o.id).catch(() => {})
+          }
+        }
+      })
+    }
+
     function guardarEquipo(): void {
       modal.confirm({
         title: `¿Guardar el equipo de la orden N.º ${n}?`,
@@ -498,10 +534,7 @@ function Modificacion(): React.JSX.Element {
             // Abierto: se pone o cambia la categoría antes de solucionarlo (Rosa, 038)
             <>
               <Form layout="vertical" style={{ marginTop: 24 }}>
-                <Form.Item
-                  label="Categoría"
-                  extra="El trabajo realizado se escribe al solucionar el ticket en Atención técnica."
-                >
+                <Form.Item label="Categoría">
                   <Select
                     value={categoriaId}
                     onChange={setCategoriaId}
@@ -523,6 +556,31 @@ function Modificacion(): React.JSX.Element {
                   disabled={!categoriaCambio}
                   onClick={() => setCategoriaId(o.categoriaId ?? undefined)}
                 >
+                  Cancelar
+                </Button>
+              </Space>
+
+              <Divider titlePlacement="start">Trabajo realizado</Divider>
+              <Form layout="vertical">
+                <Form.Item extra="Se puede ir anotando mientras el ticket está abierto. Al solucionarlo en Atención técnica, la solución empieza con este texto.">
+                  <Input.TextArea
+                    value={trabajo}
+                    onChange={(e) => setTrabajo(e.target.value)}
+                    autoSize={{ minRows: 3 }}
+                    placeholder="Ej.: se revisó la fuente de poder; falta el repuesto"
+                  />
+                </Form.Item>
+              </Form>
+              <Space>
+                <Button
+                  type="primary"
+                  disabled={!trabajoCambio}
+                  loading={guardando}
+                  onClick={guardarTrabajoAbierto}
+                >
+                  Guardar trabajo
+                </Button>
+                <Button disabled={!trabajoCambio} onClick={() => setTrabajo(o.solucion ?? '')}>
                   Cancelar
                 </Button>
               </Space>
