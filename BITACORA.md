@@ -726,6 +726,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - Icono del título con su cuadrito de color en todas las pantallas
+- Rosa vio en Atención técnica el icono del título gris y sin cuadrito. `widget-icono` usaba `var(--widget)`, que solo existía en las tarjetas del informe (`.widget`); en las demás pantallas quedaba sin color. Ahora usa azul por defecto (`var(--widget, #1677ff)`), así sale igual en todas.
+- En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - Estilo de widgets también dentro de las pantallas
 - **Pedido de Rosa:** que el estilo se vea en todas las opciones, también adentro (Consulta, Control de equipos...).
 - **Cifras como widgets** con el componente nuevo `components/CifraWidget.tsx` (icono de color, título, número grande y, si hay, la explicación): **Cargar inventario** (9 cifras: equipos en el archivo, nuevos, que cambian, sin cambios, sin responsable, sin número de serie, con directoría, del reparto que no vienen y filas con error, esta en rojo si hay) y **Actualizar escalafón** (6 cifras de personas; las que pasan a no vigentes y las que se eliminan siguen con el número en color si son más de 0).

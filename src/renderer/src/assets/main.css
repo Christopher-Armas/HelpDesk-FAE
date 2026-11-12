@@ -971,8 +971,9 @@ body .ant-card.widget > .ant-card-head {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  color: var(--widget);
-  background: color-mix(in srgb, var(--widget) 12%, white);
+  /* Azul si la tarjeta no dice otro color: así sale bien en el título de cualquier pantalla */
+  color: var(--widget, #1677ff);
+  background: color-mix(in srgb, var(--widget, #1677ff) 12%, white);
   font-size: 15px;
 }
 body .ant-card.widget-cifra .ant-statistic-content {
