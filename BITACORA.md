@@ -734,6 +734,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ### 2026-11-12 (Laptop de Rosa) - "Atender" con icono en Atención técnica
 - **Pedido de Rosa:** a la última columna de Atención técnica le faltaba el icono que tienen las "Opciones" de las otras pantallas. El 2026-11-11 Christopher lo dejó como texto porque las guías de cada pestaña dicen "pulse Atender"; por eso quedó con **icono y texto**: herramienta azul y "Atender" (y en Equipos por devolver, flecha de regreso verde azulado y "Devolver"), con el mismo estilo de `boton-opcion` y la clase nueva `boton-opcion-texto` en `main.css`. La columna se llama "Opciones", como en las otras pantallas.
+- Rosa lo vio muy grueso: quedó más delgado (28 px de alto en vez de 36, menos relleno, borde más suave e icono de 14 px). La letra no cambió.
 - Typecheck sin errores y lint 0 errores. En `main`.
 
 ### 2026-11-12 (Laptop de Rosa) - Atención sin el año en el N.º y plazos en el menú de Consulta de incidencias

@@ -908,7 +908,16 @@ body ::-webkit-scrollbar-corner {
 
 /* Botón de "Opciones" con icono y texto: "Atender" y "Devolver" de Atención técnica (Rosa, 2026-11-12) */
 body .ant-btn.boton-opcion.boton-opcion-texto {
+  /* Más delgado que los cuadros de solo icono (Rosa, 2026-11-12): más bajo, menos relleno, borde
+     más suave e icono más chico. La letra queda igual. */
   width: auto;
-  padding: 0 12px;
+  height: 28px;
+  padding: 0 10px;
+  gap: 5px;
+  border-radius: 7px;
   font-weight: 500;
+  border-color: color-mix(in srgb, var(--opcion) 12%, transparent);
+}
+body .ant-btn.boton-opcion.boton-opcion-texto .anticon {
+  font-size: 14px;
 }
