@@ -993,3 +993,49 @@ body .ant-card.widget-cifra .ant-statistic-content-suffix {
 .widget-tabla .ant-table-thead > tr > th {
   background: #eef2f7;
 }
+
+/* Pestañas al estilo de los widgets (Rosa, 2026-11-12), en todas las pantallas: cada una es una
+   píldora gris claro con las esquinas redondeadas; la elegida queda blanca, con sombra suave y el
+   texto en azul noche. Sin la raya de abajo. En Atención técnica cada una lleva su icono y el
+   contador del color de su estado (pestana-widget). */
+body .ant-tabs-top > .ant-tabs-nav::before {
+  border-bottom: none;
+}
+body .ant-tabs .ant-tabs-ink-bar {
+  display: none;
+}
+body .ant-tabs .ant-tabs-tab {
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: #f5f7fa;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+body .ant-tabs .ant-tabs-tab + .ant-tabs-tab {
+  margin-left: 8px;
+}
+body .ant-tabs .ant-tabs-tab:hover {
+  background: #eef3fb;
+}
+body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active {
+  background: #ffffff;
+  border-color: rgba(22, 119, 255, 0.18);
+  box-shadow: 0 2px 8px rgba(15, 35, 70, 0.08);
+}
+body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #0b3a6e;
+  font-weight: 500;
+}
+.pestana-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pestana-widget .widget-icono {
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+  border-radius: 7px;
+}

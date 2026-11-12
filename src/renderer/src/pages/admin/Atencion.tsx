@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'antd'
-import { InfoCircleOutlined, RollbackOutlined, ToolOutlined } from '@ant-design/icons'
+import {
+  AppstoreOutlined,
+  ClockCircleOutlined,
+  InfoCircleOutlined,
+  PauseCircleOutlined,
+  RollbackOutlined,
+  ToolOutlined
+} from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import PanelTicket from '../../components/PanelTicket'
@@ -16,12 +23,43 @@ const RECARGAR_MS = 2 * 60 * 1000
 
 // "Todos": todos los tickets abiertos con su estado. Los cerrados (solucionados o dados de baja)
 // no están aquí: se ven en Consulta.
-const pestanas: { key: string; titulo: string; estado: number | null }[] = [
-  { key: 'todos', titulo: 'Todos', estado: null },
-  { key: 'pendientes', titulo: 'Esperando atención', estado: ESTADOS.PENDIENTE },
-  { key: 'proceso', titulo: 'Siendo atendidos', estado: ESTADOS.EN_PROCESO },
-  { key: 'espera', titulo: 'En espera', estado: ESTADOS.EN_ESPERA },
-  { key: 'devolver', titulo: 'Equipos por devolver', estado: ESTADOS.ARCHIVADO }
+// Cada pestaña con su icono y el color de su estado (Rosa, 2026-11-12, estilo de widgets)
+const pestanas: {
+  key: string
+  titulo: string
+  estado: number | null
+  icono: React.ReactNode
+  color: string
+}[] = [
+  { key: 'todos', titulo: 'Todos', estado: null, icono: <AppstoreOutlined />, color: '#1677ff' },
+  {
+    key: 'pendientes',
+    titulo: 'Esperando atención',
+    estado: ESTADOS.PENDIENTE,
+    icono: <ClockCircleOutlined />,
+    color: '#d48806'
+  },
+  {
+    key: 'proceso',
+    titulo: 'Siendo atendidos',
+    estado: ESTADOS.EN_PROCESO,
+    icono: <ToolOutlined />,
+    color: '#1677ff'
+  },
+  {
+    key: 'espera',
+    titulo: 'En espera',
+    estado: ESTADOS.EN_ESPERA,
+    icono: <PauseCircleOutlined />,
+    color: '#d46b08'
+  },
+  {
+    key: 'devolver',
+    titulo: 'Equipos por devolver',
+    estado: ESTADOS.ARCHIVADO,
+    icono: <RollbackOutlined />,
+    color: '#cf1322'
+  }
 ]
 
 // Atención técnica (antes "Atención de incidencias", 2026-11-02): la bandeja del técnico, con una pestaña por estado.
@@ -349,14 +387,19 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
           return {
             key: p.key,
             label: (
-              <Space>
+              // Icono y contador del color de la pestaña; el contador gris si está en 0
+              <span
+                className="pestana-widget"
+                style={{ '--widget': p.color } as React.CSSProperties}
+              >
+                <span className="widget-icono">{p.icono}</span>
                 {p.titulo}
                 <Badge
                   count={lista.length}
                   showZero
-                  color={p.key === 'devolver' && lista.length > 0 ? 'red' : '#8c8c8c'}
+                  color={lista.length > 0 ? p.color : '#bfbfbf'}
                 />
-              </Space>
+              </span>
             ),
             children: (
               <>

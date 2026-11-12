@@ -726,6 +726,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - Pestañas con estilo de widgets
+- **Pedido de Rosa:** las pestañas de Atención técnica, con el mismo estilo.
+- **Todas las pestañas de la app** (Atención, Esperando pieza, Usuarios, Consulta de equipos, Cargar inventario): píldoras gris claro redondeadas; la elegida, blanca con sombra suave y texto azul noche; sin la raya de abajo (`main.css`).
+- **Atención técnica:** cada pestaña con su icono y el color de su estado: Todos (cuadrícula, azul), Esperando atención (reloj, dorado), Siendo atendidos (herramienta, azul), En espera (pausa, naranja), Equipos por devolver (flecha de regreso, rojo). El contador va del color de la pestaña si hay tickets y gris si está en 0 (antes solo el de devolver se ponía rojo).
+- Typecheck y lint sin errores, `npm test` 84 de 84 (una corrida falló una vez y pasó en las 4 siguientes; el cambio no toca código con pruebas). En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - Icono del título con su cuadrito de color en todas las pantallas
 - Rosa vio en Atención técnica el icono del título gris y sin cuadrito. `widget-icono` usaba `var(--widget)`, que solo existía en las tarjetas del informe (`.widget`); en las demás pantallas quedaba sin color. Ahora usa azul por defecto (`var(--widget, #1677ff)`), así sale igual en todas.
 - En `main`.
