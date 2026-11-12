@@ -20,7 +20,14 @@ import {
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { FileTextOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  FileTextOutlined,
+  FilterOutlined,
+  PrinterOutlined,
+  SearchOutlined,
+  UnorderedListOutlined,
+  UserOutlined
+} from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -354,7 +361,12 @@ function Consulta(): React.JSX.Element {
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
         {/* 1. El solicitante: la cédula y sus datos */}
-        <Card type="inner" size="small" title="Solicitante" className="recuadro">
+        <Card
+          type="inner"
+          size="small"
+          title={<TituloWidget icono={<UserOutlined />}>Solicitante</TituloWidget>}
+          className="recuadro"
+        >
           <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
             <Form.Item label="Cédula del solicitante" style={{ marginBottom: persona ? 16 : 0 }}>
               <CampoCedula onPersona={alPersona} />
@@ -374,7 +386,12 @@ function Consulta(): React.JSX.Element {
         {persona && (
           <>
             {/* 2. Filtros de búsqueda, sobre los tickets de la persona */}
-            <Card type="inner" size="small" title="Filtros de búsqueda" className="recuadro">
+            <Card
+              type="inner"
+              size="small"
+              title={<TituloWidget icono={<FilterOutlined />}>Filtros de búsqueda</TituloWidget>}
+              className="recuadro"
+            >
               {/* Cuadrícula de todo el ancho; en pantallas angostas se acomoda en filas */}
               <Form layout="vertical">
                 <Row gutter={16} align="bottom">
@@ -433,7 +450,11 @@ function Consulta(): React.JSX.Element {
             <Card
               type="inner"
               size="small"
-              title={`Resultados (${tickets.length}${hayFiltros ? ` de ${todos.length}` : ''})`}
+              title={
+                <TituloWidget
+                  icono={<UnorderedListOutlined />}
+                >{`Resultados (${tickets.length}${hayFiltros ? ` de ${todos.length}` : ''})`}</TituloWidget>
+              }
               className="recuadro"
               // Imprime varias órdenes de esta lista: pregunta cuáles (todas o las que se marquen)
               extra={

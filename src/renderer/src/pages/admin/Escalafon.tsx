@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { TeamOutlined } from '@ant-design/icons'
+import {
+  CheckOutlined,
+  DeleteOutlined,
+  SyncOutlined,
+  TeamOutlined,
+  UserAddOutlined,
+  UserDeleteOutlined,
+  UserSwitchOutlined
+} from '@ant-design/icons'
 import {
   Alert,
   App,
@@ -12,7 +20,6 @@ import {
   Modal,
   Row,
   Space,
-  Statistic,
   Table,
   Tag,
   Typography
@@ -29,6 +36,7 @@ import type {
 } from '../../../../shared/tipos'
 import { fechaHora, limpiarError, soloFecha } from '../../utils/formato'
 import TituloWidget from '../../components/TituloWidget'
+import CifraWidget from '../../components/CifraWidget'
 
 // "Actualizar la base", opción "Actualizar escalafón" (solo administrador, migración 021).
 // El escalafón lo maneja Desarrollo de Software; aquí se carga el Excel que entreguen (unas 2 veces al
@@ -72,25 +80,54 @@ const columnasErrores: ColumnsType<ErrorEscalafon> = [
 // Los números del resumen, en el mismo orden antes y después de aplicar. Cada número en su casilla:
 // 6 por fila en pantalla ancha, 3 en una mediana y 2 en una angosta.
 function Resumen({ r }: { r: VistaPreviaEscalafon }): React.JSX.Element {
-  const datos: { titulo: string; valor: number; color?: string }[] = [
-    { titulo: 'Personas nuevas', valor: r.nuevos },
-    { titulo: 'Personas actualizadas', valor: r.actualizados },
-    { titulo: 'Personas reactivadas', valor: r.reactivados },
-    { titulo: 'Personas sin cambios', valor: r.sinCambios },
-    { titulo: 'Personas que pasan a no vigentes', valor: r.noVigentes, color: '#d46b08' },
-    { titulo: 'Personas que se eliminan', valor: r.eliminados, color: '#cf1322' }
+  // Cada cifra como un widget, con su icono y color (Rosa, 2026-11-12). Las dos últimas pintan el
+  // número si son más de 0, como antes.
+  const datos: {
+    titulo: string
+    valor: number
+    icono: React.ReactNode
+    color: string
+    destacar?: boolean
+  }[] = [
+    { titulo: 'Personas nuevas', valor: r.nuevos, icono: <UserAddOutlined />, color: '#389e0d' },
+    {
+      titulo: 'Personas actualizadas',
+      valor: r.actualizados,
+      icono: <SyncOutlined />,
+      color: '#1677ff'
+    },
+    {
+      titulo: 'Personas reactivadas',
+      valor: r.reactivados,
+      icono: <UserSwitchOutlined />,
+      color: '#08979c'
+    },
+    {
+      titulo: 'Personas sin cambios',
+      valor: r.sinCambios,
+      icono: <CheckOutlined />,
+      color: '#8c8c8c'
+    },
+    {
+      titulo: 'Personas que pasan a no vigentes',
+      valor: r.noVigentes,
+      icono: <UserDeleteOutlined />,
+      color: '#d46b08',
+      destacar: true
+    },
+    {
+      titulo: 'Personas que se eliminan',
+      valor: r.eliminados,
+      icono: <DeleteOutlined />,
+      color: '#cf1322',
+      destacar: true
+    }
   ]
   return (
     <Row gutter={[16, 16]}>
       {datos.map((d) => (
         <Col key={d.titulo} xs={12} md={8} xl={4}>
-          <Card size="small" style={{ height: '100%' }}>
-            <Statistic
-              title={d.titulo}
-              value={d.valor}
-              styles={d.color && d.valor > 0 ? { content: { color: d.color } } : undefined}
-            />
-          </Card>
+          <CifraWidget {...d} />
         </Col>
       ))}
     </Row>

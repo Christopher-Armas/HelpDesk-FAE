@@ -15,7 +15,13 @@ import {
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, FileTextOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons'
+import {
+  DeleteOutlined,
+  FileTextOutlined,
+  SearchOutlined,
+  StopOutlined,
+  UnorderedListOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -352,7 +358,12 @@ function Bajas(): React.JSX.Element {
       <div style={{ display: seleccionado ? 'none' : undefined }}>
         <Card title={<TituloWidget icono={<StopOutlined />}>Baja de tickets</TituloWidget>}>
           {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-          <Card type="inner" size="small" title="Buscar el ticket" className="recuadro">
+          <Card
+            type="inner"
+            size="small"
+            title={<TituloWidget icono={<SearchOutlined />}>Buscar el ticket</TituloWidget>}
+            className="recuadro"
+          >
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <Segmented<Modo>
                 value={modo}
@@ -437,7 +448,11 @@ function Bajas(): React.JSX.Element {
             <Card
               type="inner"
               size="small"
-              title={`Resultados: ${persona.grado} ${persona.nombres} (${tickets.length})`}
+              title={
+                <TituloWidget
+                  icono={<UnorderedListOutlined />}
+                >{`Resultados: ${persona.grado} ${persona.nombres} (${tickets.length})`}</TituloWidget>
+              }
               className="recuadro"
             >
               <Table

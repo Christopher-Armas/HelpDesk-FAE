@@ -1,18 +1,30 @@
 import { useEffect, useState } from 'react'
-import { UploadOutlined } from '@ant-design/icons'
+import {
+  ApartmentOutlined,
+  BarcodeOutlined,
+  CheckOutlined,
+  FileExcelOutlined,
+  PlusCircleOutlined,
+  QuestionCircleOutlined,
+  SyncOutlined,
+  UploadOutlined,
+  UserDeleteOutlined,
+  WarningOutlined
+} from '@ant-design/icons'
 import {
   Alert,
   App,
   Button,
   Card,
   Checkbox,
+  Col,
   Descriptions,
   Form,
   Input,
   Result,
+  Row,
   Select,
   Space,
-  Statistic,
   Steps,
   Table,
   Tabs,
@@ -37,6 +49,7 @@ import type {
 } from '../../../../../shared/tipos'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
+import CifraWidget from '../../../components/CifraWidget'
 
 // Cargar inventario (Control de equipos, migraciones 033 y 035). Desde la 035 sirve con cualquier
 // Excel o CSV (OCS Inventory, la matriz del COSIBER, la de activos de información o una hecha a mano):
@@ -59,17 +72,70 @@ const NO_USAR = ''
 
 function Cifras({ v }: { v: VistaPreviaInventario }): React.JSX.Element {
   return (
-    <Space wrap size="large" style={{ marginBottom: 16 }}>
-      <Statistic title="Equipos en el archivo" value={v.filasValidas} />
-      <Statistic title="Equipos nuevos" value={v.nuevos} />
-      <Statistic title="Equipos que cambian" value={v.actualizados} />
-      <Statistic title="Equipos sin cambios" value={v.sinCambios} />
-      <Statistic title="Equipos sin responsable" value={v.sinResponsable} />
-      <Statistic title="Equipos sin número de serie" value={v.sinSerie} />
-      <Statistic title="Equipos con directoría" value={v.conDirectoria} />
-      <Statistic title="Equipos del reparto que no vienen en el archivo" value={v.noAparecen} />
-      <Statistic title="Filas con error" value={v.filasConError} />
-    </Space>
+    // Cada cifra como un widget, con su icono y color (Rosa, 2026-11-12)
+    <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+      {[
+        {
+          titulo: 'Equipos en el archivo',
+          valor: v.filasValidas,
+          icono: <FileExcelOutlined />,
+          color: '#1677ff'
+        },
+        {
+          titulo: 'Equipos nuevos',
+          valor: v.nuevos,
+          icono: <PlusCircleOutlined />,
+          color: '#389e0d'
+        },
+        {
+          titulo: 'Equipos que cambian',
+          valor: v.actualizados,
+          icono: <SyncOutlined />,
+          color: '#1677ff'
+        },
+        {
+          titulo: 'Equipos sin cambios',
+          valor: v.sinCambios,
+          icono: <CheckOutlined />,
+          color: '#8c8c8c'
+        },
+        {
+          titulo: 'Equipos sin responsable',
+          valor: v.sinResponsable,
+          icono: <UserDeleteOutlined />,
+          color: '#d46b08'
+        },
+        {
+          titulo: 'Equipos sin número de serie',
+          valor: v.sinSerie,
+          icono: <BarcodeOutlined />,
+          color: '#d46b08'
+        },
+        {
+          titulo: 'Equipos con directoría',
+          valor: v.conDirectoria,
+          icono: <ApartmentOutlined />,
+          color: '#08979c'
+        },
+        {
+          titulo: 'Equipos del reparto que no vienen en el archivo',
+          valor: v.noAparecen,
+          icono: <QuestionCircleOutlined />,
+          color: '#d46b08'
+        },
+        {
+          titulo: 'Filas con error',
+          valor: v.filasConError,
+          icono: <WarningOutlined />,
+          color: '#cf1322',
+          destacar: true
+        }
+      ].map((c) => (
+        <Col key={c.titulo} xs={12} md={8} xl={6}>
+          <CifraWidget {...c} />
+        </Col>
+      ))}
+    </Row>
   )
 }
 

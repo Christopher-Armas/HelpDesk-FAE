@@ -18,7 +18,13 @@ import {
   Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { ArrowLeftOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons'
+import {
+  ArrowLeftOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  UnorderedListOutlined,
+  UserOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
@@ -701,7 +707,12 @@ function Modificacion(): React.JSX.Element {
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
         {/* Por cédula: los tickets de esa persona, para elegir cuál modificar */}
-        <Card type="inner" size="small" title="Solicitante" className="recuadro">
+        <Card
+          type="inner"
+          size="small"
+          title={<TituloWidget icono={<UserOutlined />}>Solicitante</TituloWidget>}
+          className="recuadro"
+        >
           <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
             <Form.Item label="Cédula del solicitante" style={{ marginBottom: persona ? 16 : 0 }}>
               <CampoCedula onPersona={alPersona} />
@@ -722,7 +733,11 @@ function Modificacion(): React.JSX.Element {
           <Card
             type="inner"
             size="small"
-            title={`Resultados (${tickets.length})`}
+            title={
+              <TituloWidget
+                icono={<UnorderedListOutlined />}
+              >{`Resultados (${tickets.length})`}</TituloWidget>
+            }
             className="recuadro"
           >
             <Table

@@ -726,6 +726,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - Estilo de widgets también dentro de las pantallas
+- **Pedido de Rosa:** que el estilo se vea en todas las opciones, también adentro (Consulta, Control de equipos...).
+- **Cifras como widgets** con el componente nuevo `components/CifraWidget.tsx` (icono de color, título, número grande y, si hay, la explicación): **Cargar inventario** (9 cifras: equipos en el archivo, nuevos, que cambian, sin cambios, sin responsable, sin número de serie, con directoría, del reparto que no vienen y filas con error, esta en rojo si hay) y **Actualizar escalafón** (6 cifras de personas; las que pasan a no vigentes y las que se eliminan siguen con el número en color si son más de 0).
+- **Recuadros internos con icono en el título:** Solicitante (persona), Filtros de búsqueda (embudo), Resultados (lista) y Buscar el ticket (lupa), en Consulta, Modificación, Bajas y Consulta de equipos.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - Cada cifra dice de qué es: tickets, personas o equipos
 - **Pedido de Rosa:** "Anulados", "Llegaron" o "Solucionados" solos no se entienden (¿llegaron qué?). Regla: **cada cifra dice de qué es**.
 - **Informe del mes y del trimestre** (pantalla y PDF): Tickets recibidos, Tickets solucionados (el % es sobre los tickets recibidos), Tickets abiertos, Tickets no solucionados, Tickets anulados y Tiempo promedio de solución, cada uno con su explicación debajo. Tablas y pasteles: Tickets por categoría, por estado, por técnico y mes a mes, con las mismas columnas.

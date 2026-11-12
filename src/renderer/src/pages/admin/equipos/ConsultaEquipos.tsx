@@ -15,7 +15,7 @@ import {
   Tooltip
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DesktopOutlined, FileTextOutlined } from '@ant-design/icons'
+import { DesktopOutlined, FileTextOutlined, FilterOutlined } from '@ant-design/icons'
 import type {
   Equipo,
   EventoEquipo,
@@ -356,7 +356,12 @@ function ConsultaEquipos(): React.JSX.Element {
   // búsqueda" y "Resultados", columna "Opciones" con iconos
   return (
     <Card title={<TituloWidget icono={<DesktopOutlined />}>Consulta de equipos</TituloWidget>}>
-      <Card type="inner" size="small" title="Filtros de búsqueda" className="recuadro">
+      <Card
+        type="inner"
+        size="small"
+        title={<TituloWidget icono={<FilterOutlined />}>Filtros de búsqueda</TituloWidget>}
+        className="recuadro"
+      >
         <Space wrap style={{ width: '100%', justifyContent: 'center' }}>
           <Input.Search
             allowClear
