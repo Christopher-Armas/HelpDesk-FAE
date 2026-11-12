@@ -7,6 +7,14 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Al cierre del 2026-11-12 (Laptop de Rosa):** todo en `main` (una sola rama). Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 040. Lo del día, con detalle en el Historial:
+  - **Estados:** PENDIENTE pasa a **ESPERANDO ATENCIÓN** y EN PROCESO a **SIENDO ATENDIDO** (migración 040; la oficina ya la tiene).
+  - **N.º del ticket sin el año** en todas las pantallas si es de este año ("011"); los de otros años, con el año. Los PDF, el Excel y los nombres de archivo siguen con el año.
+  - **Menú:** el plazo de cada etapa debajo de su nombre (7 días, 30 días, 3 meses), sacado de la configuración.
+  - **Cifras que dicen de qué son:** Tickets recibidos, Tickets solucionados, Personas nuevas, Equipos sin responsable... con su explicación debajo en los informes.
+  - **Estilo de widgets en toda la app:** tarjetas redondeadas con sombra suave, icono de color en el título de cada pantalla y de cada recuadro (`TituloWidget`), cifras como widgets (`CifraWidget`), recuadros internos gris claro y pestañas en píldoras (en Atención con el icono y el color de su estado). "Atender" con icono y más delgado.
+  - **Pendiente de Rosa:** decidir la revisión de nombres que quedó propuesta (EN ESPERA, ARCHIVADO, los menús "Incidencias del mes" y "Esperando pieza", la palabra "incidencias"); probar "Guardar cambios" de Modificación; los PDF de modelo del Informe técnico; ordenar la laptop (ramas viejas, respaldo en Descargas, la copia `C:\Users\rosys\HelpDesk-FAE`).
+  - **Casa:** aplicar la 040 con `PGCLIENTENCODING=UTF8` y después `usuario_app.sql` (la oficina ya la tiene).
 - **Al cierre del 2026-11-10 (PC de casa):** inventario desde cualquier Excel (035), con grado, reparto y directoría (036) y registro de equipos desde Altas (037). Altas muestra los equipos asignados al solicitante y deja elegir el equipo del problema (suyo, otro del inventario, uno nuevo o ninguno). Consulta de equipos lista todos al abrir. Filas alternadas en todas las tablas. La clave temporal se puede omitir. `Abrir HelpDesk.bat` abre el proyecto con doble clic.
   - **Oficina:** 035 a 038 aplicadas el 2026-11-11 y la 039 el 2026-11-12, cada vez con `usuario_app.sql` después (base 001-039). **Laptop de Rosa:** ya tiene hasta la 039 (ver sus entradas del 2026-11-11).
   - **Base de casa:** tiene cargado el inventario de la matriz JECIB (270 equipos) y 204 personas con su directoría completada. Siguen los tickets de prueba 016 a 028.
@@ -14,7 +22,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 - **2026-11-05 (PC de Rosa):** la hoja de trabajo nueva (formato de `OrdenTrabajo.docx`) está en la rama `rosa-orden-trabajo` de GitHub, **esperando la revisión de Christopher** antes de unirla a `main`.
 
-- **Al cierre del 2026-11-11 (PC de Rosa):** rama `rosa-modificacion-equipo` **subida a GitHub para que Christopher la revise** (no unida a `main`). Sale de `rosa-categorias-reportes` (necesita su migración 038), así que conviene revisar y unir primero esa. Lleva:
+- **Al cierre del 2026-11-11 (PC de Rosa):** rama `rosa-modificacion-equipo` (unida a `main` por Christopher el 2026-11-11; desde entonces se trabaja solo en `main`). Sale de `rosa-categorias-reportes` (necesita su migración 038), así que conviene revisar y unir primero esa. Lleva:
   - **Modificación de tickets abiertos** con un solo **"Guardar cambios"** al final: categoría, **trabajo realizado** (al solucionar en Atención, la solución empieza con él) y si **dejó o no el equipo en TICs** (solo PENDIENTE o EN PROCESO), todo en una transacción. **Migración 039** `039_corregir_equipo_en_tics.sql` (nota del historial al quitar el equipo).
   - **Informe técnico:** 7 tipos "Cambio o Daño de ..." (disco duro, tarjeta de red, fuente de poder, Mainboard, monitor, teclado y mouse) y el cuadro **"General"** para un solo informe con varios equipos, cada uno con su cambio.
   - Se probó y se quitó la opción "Encerar" (Rosa lo pidió; ver más abajo cómo sería el respaldo de fin de año si el ingeniero lo vuelve a pedir).
