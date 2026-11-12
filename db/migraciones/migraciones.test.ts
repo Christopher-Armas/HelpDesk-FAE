@@ -136,7 +136,8 @@ describe('migraciones', () => {
       '035_inventario_flexible',
       '036_directoria_del_equipo',
       '037_registrar_equipo',
-      '038_categorias_y_corregir_categoria'
+      '038_categorias_y_corregir_categoria',
+      '039_corregir_equipo_en_tics'
     ])
   })
 
@@ -2687,6 +2688,57 @@ describe('migraciones', () => {
         [id, await categoria('Red')],
         /ya está cerrado \(SOLUCIONADO\)/
       )
+    })
+  })
+
+  describe('039: Modificación corrige si dejó el equipo en TICs', () => {
+    const ultimaNota = async (id: number): Promise<string> =>
+      (
+        await uno<{ nota: string }>(
+          'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
+          [id]
+        )
+      ).nota
+
+    it('marca que sí dejó el equipo: la fecha la pone la base y queda en el historial', async () => {
+      const id = await nuevoTicket()
+      await db.query(
+        `UPDATE tickets SET equipo_recibido_en = '2000-01-01', equipo_entregado_por = 'PERSONA DE PRUEBA',
+                            equipo_marca_modelo = 'HP ProDesk'
+         WHERE id = $1`,
+        [id]
+      )
+      const { reciente } = await uno<{ reciente: boolean }>(
+        `SELECT equipo_recibido_en > now() - interval '1 minute' AS reciente FROM tickets WHERE id = $1`,
+        [id]
+      )
+      expect(reciente).toBe(true)
+      expect(await ultimaNota(id)).toBe('Equipo recibido en TICs')
+    })
+
+    it('quita el equipo marcado por error y el historial lo dice', async () => {
+      const id = await nuevoTicket()
+      await db.query(
+        `UPDATE tickets SET equipo_recibido_en = now(), equipo_entregado_por = 'PERSONA DE PRUEBA'
+         WHERE id = $1`,
+        [id]
+      )
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET equipo_recibido_en = NULL, equipo_entregado_por = NULL,
+                            equipo_entregado_cedula = NULL, equipo_marca_modelo = NULL
+         WHERE id = $1`,
+        [id]
+      )
+      const fila = await uno<{ equipo_recibido_en: Date | null; estado_id: number }>(
+        'SELECT equipo_recibido_en, estado_id FROM tickets WHERE id = $1',
+        [id]
+      )
+      expect(fila).toEqual({ equipo_recibido_en: null, estado_id: 2 })
+      expect(await ultimaNota(id)).toBe('Corregido: no dejó el equipo en TICs')
     })
   })
 })

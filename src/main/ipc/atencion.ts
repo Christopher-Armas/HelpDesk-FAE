@@ -3,6 +3,7 @@ import {
   agregarTecnico,
   archivarVencidos,
   equipoDevuelto,
+  leerPlazos,
   listarBandeja,
   listarAvisos,
   listarHistorial,
@@ -20,6 +21,7 @@ import type {
   DatosRetomar,
   DatosSolucion,
   EventoHistorial,
+  Plazos,
   Tecnico
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
@@ -41,6 +43,8 @@ function texto(valor: unknown, que: string): string {
 
 export function registrarIpcAtencion(): void {
   manejar('atencion:bandeja', (): Promise<BandejaAtencion> => listarBandeja())
+  // Los plazos de la configuración (029), para el menú de Consulta de incidencias
+  manejar('atencion:plazos', (): Promise<Plazos> => leerPlazos())
   // Avisos de la campana: equipos por devolver
   manejar('avisos:listar', (): Promise<AvisoCampana[]> => listarAvisos())
   manejar('atencion:historial', (_e, id: unknown): Promise<EventoHistorial[]> =>

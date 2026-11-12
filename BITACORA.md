@@ -8,16 +8,22 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 ## Estado actual (resumen rápido)
 
 - **Al cierre del 2026-11-10 (PC de casa):** inventario desde cualquier Excel (035), con grado, reparto y directoría (036) y registro de equipos desde Altas (037). Altas muestra los equipos asignados al solicitante y deja elegir el equipo del problema (suyo, otro del inventario, uno nuevo o ninguno). Consulta de equipos lista todos al abrir. Filas alternadas en todas las tablas. La clave temporal se puede omitir. `Abrir HelpDesk.bat` abre el proyecto con doble clic.
-  - **Oficina:** 035, 036, 037 y `usuario_app.sql` aplicadas el 2026-11-11 (base 001-037). **Laptop de Rosa:** aplicar las que falten de la 030 a la 037 en orden y después `usuario_app.sql`.
+  - **Oficina:** 035 a 038 aplicadas el 2026-11-11 y la 039 el 2026-11-12, cada vez con `usuario_app.sql` después (base 001-039). **Laptop de Rosa:** ya tiene hasta la 039 (ver sus entradas del 2026-11-11).
   - **Base de casa:** tiene cargado el inventario de la matriz JECIB (270 equipos) y 204 personas con su directoría completada. Siguen los tickets de prueba 016 a 028.
   - **Pendiente:** ubicaciones sin directoría ("COMPRAS PUBLICAS", "ABASTOS", "ADMINISTRACIÓN CENTRAL"); datos del proveedor y la garantía (¿dónde?); traspaso con "Equipos disponibles" y estadísticas del parque (semana del 17 al 23); demo e informe técnico el 30 de noviembre. Los tickets se unen al equipo por el código del bien: falta unirlos por el número del equipo para los que no tienen código.
 
 - **2026-11-05 (PC de Rosa):** la hoja de trabajo nueva (formato de `OrdenTrabajo.docx`) está en la rama `rosa-orden-trabajo` de GitHub, **esperando la revisión de Christopher** antes de unirla a `main`.
 
+- **Al cierre del 2026-11-11 (PC de Rosa):** rama `rosa-modificacion-equipo` **subida a GitHub para que Christopher la revise** (no unida a `main`). Sale de `rosa-categorias-reportes` (necesita su migración 038), así que conviene revisar y unir primero esa. Lleva:
+  - **Modificación de tickets abiertos** con un solo **"Guardar cambios"** al final: categoría, **trabajo realizado** (al solucionar en Atención, la solución empieza con él) y si **dejó o no el equipo en TICs** (solo PENDIENTE o EN PROCESO), todo en una transacción. **Migración 039** `039_corregir_equipo_en_tics.sql` (nota del historial al quitar el equipo).
+  - **Informe técnico:** 7 tipos "Cambio o Daño de ..." (disco duro, tarjeta de red, fuente de poder, Mainboard, monitor, teclado y mouse) y el cuadro **"General"** para un solo informe con varios equipos, cada uno con su cambio.
+  - Se probó y se quitó la opción "Encerar" (Rosa lo pidió; ver más abajo cómo sería el respaldo de fin de año si el ingeniero lo vuelve a pedir).
+  - **Pendiente de Rosa:** probar "Guardar cambios" en la app; (lo de "Equipos por devolver 7 días" se resolvió el 2026-11-12: el plazo sale en el menú).
+  - **En las otras bases:** aplicar la 038 y la 039 en orden y después `usuario_app.sql`.
 - **Al 2026-11-11 (PC de Rosa):** rama `rosa-categorias-reportes` **subida a GitHub el 2026-11-11 para que Christopher la revise** (no unida a `main`). Ese día se le unió `main` y su migración pasó de 035 a **038**. Lleva la migración 038 (categorías Red, Soporte y Mantenimiento, Electrónica y Módems; categoría en Modificación para abiertos y solucionados), las firmas del técnico y del supervisor en los reportes PDF, el arreglo del Excel que no se guardaba si el anterior seguía abierto y los pasteles de porcentajes en los reportes; del 2026-11-11: firmas de oficio con el jefe de departamento, meses en español y el Informe técnico en cuadros (sin los PDF de modelo todavía). Detalle en el Historial.
   - **Pendiente de Rosa:** decidir qué pasteles se quedan (por categoría, por estado, por técnico) y si van también en el PDF. Entregar los PDF de modelo de los 4 informes técnicos. Revisar la licencia de las 4 imágenes de los cuadros (parecen de un sitio de iconos que pide citar al autor).
-  - **Pendiente con Christopher:** `rosa-categorias-reportes` ya está unida a `main` (2026-11-11, oficina); falta decidir si el informe técnico de baja marca el equipo como BAJA y se guarda (migración nueva).
-  - **Laptop de Rosa:** la app usa la base `HelpDesk_prueba_respaldo` (migraciones 001 a 038 desde el 2026-11-11). `HelpDesk` quedó con la 031 dañada y no se usa; no se borra nada sin que Rosa lo pida.
+  - **Pendiente con Christopher:** `rosa-categorias-reportes` y `rosa-modificacion-equipo` ya están unidas a `main` (2026-11-11); falta decidir si el informe técnico de baja marca el equipo como BAJA y se guarda (migración nueva).
+  - **Laptop de Rosa:** la app usa la base `HelpDesk_prueba_respaldo` (migraciones 001 a 039 desde el 2026-11-11). `HelpDesk` quedó con la 031 dañada y no se usa; no se borra nada sin que Rosa lo pida.
   - **Laptop de Rosa, para ordenar (Rosa decide):** borrar `Descargas\HelpDesk_para_Rosa_2026-11-05.backup` (ya cargado, tiene datos personales) y la copia del proyecto `C:\Users\rosys\HelpDesk-FAE` (la carpeta de trabajo es `C:\Users\rosys\Proyectos\HelpDesk-FAE`; esa copia guarda la clave de postgres en su `config.json`). Cambiar la clave de `postgres` antes de usar datos reales. En `Proyectos`, git tiene el correo de la ESPE como local: quitarlo (`git config --unset user.email`) para que los commits salgan con el de la tabla.
   - **Pull requests:** el 1 (`rosa-hoja-orden-trabajo`) sigue abierto aunque Christopher ya unió esos cambios a `main` a mano: se puede cerrar. El 2 (`rosa-escalafon-csv`) ya está unido.
 - La hoja de trabajo de Rosa (`rosa-orden-trabajo`) ya está unida a `main` (2026-11-05).
@@ -720,6 +726,86 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (PC de la oficina) - Oficina al día con casa y Rosa
+- La oficina tenía 3 commits sin subir (la unión de `rosa-categorias-reportes` y 2 entradas de la bitácora) y le faltaban 16 de GitHub (lo de casa y de Rosa del 11 y 12 de noviembre). `git pull` con unión: choque solo en la bitácora, se conservaron las entradas de los dos lados.
+- Respaldo antes: `D:\Respaldos_HelpDesk\HelpDesk-antes-de-039_2026-11-12_0946.backup`. Aplicada la 039 con `PGCLIENTENCODING=UTF8` y después `db/migraciones/usuario_app.sql`. Base oficina de la 001 a la 039.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. `npm run test:db` no se corrió (necesita la sección `admin` de `config.json`).
+- Subido a GitHub: oficina, casa y Rosa en el mismo `main`.
+
+### 2026-11-12 (Laptop de Rosa) - "Atender" con icono en Atención técnica
+- **Pedido de Rosa:** a la última columna de Atención técnica le faltaba el icono que tienen las "Opciones" de las otras pantallas. El 2026-11-11 Christopher lo dejó como texto porque las guías de cada pestaña dicen "pulse Atender"; por eso quedó con **icono y texto**: herramienta azul y "Atender" (y en Equipos por devolver, flecha de regreso verde azulado y "Devolver"), con el mismo estilo de `boton-opcion` y la clase nueva `boton-opcion-texto` en `main.css`. La columna se llama "Opciones", como en las otras pantallas.
+- Typecheck sin errores y lint 0 errores. En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - Atención sin el año en el N.º y plazos en el menú de Consulta de incidencias
+- **N.º en Atención técnica sin el año** (pedido de Rosa): la tabla muestra "009" en vez de "009/2026". Solo en Atención: ahí casi todos son del año en curso (al cerrar el año los abiertos pasan a NO SOLUCIONADO, 031). Un equipo por devolver de un año ya cerrado sí lleva el año, para no confundirlo con el mismo número de este año (034). En la orden, las hojas, los PDF y Consulta el número sigue con el año.
+- **Plazos en el menú** (pedido de Rosa): debajo de "Equipos por devolver", "Incidencias del mes" y "Esperando pieza" sale su plazo en letra chica ("7 días", "30 días", "3 meses"). Salen de la configuración de la base (`dias_espera`, `dias_repuesto`, `meses_archivado`, 029) con el canal nuevo `atencion:plazos` (`leerPlazos`) y `window.api.plazos`; si cambian, el menú cambia solo. Mientras carga, los de siempre. Clases `opcion-con-plazo` y `plazo-menu` en `main.css`.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
+### 2026-11-11 (PC de casa de Christopher) - Una sola rama: main
+- Pedido de Christopher: tener todo en una sola rama. Revisado: las 9 ramas de GitHub (`rosa-...` y `rosita-...`) ya están dentro de `main`, menos el commit `85f1eae` de `rosa-hoja-orden-trabajo`, que no se unió por decisión del 2026-11-09. Ese commit se guardó en la etiqueta `archivo/rosa-hoja-orden-trabajo` (subida a GitHub) para no perderlo.
+- Regla nueva en `pruebas/CLAUDE.md`: se trabaja solo en `main` (pull antes, push después; si hay cambios nuevos, pull, probar y subir).
+- **Falta, con permiso de Christopher:** borrar las 9 ramas viejas de GitHub y cerrar el pull request 1 (de `rosa-hoja-orden-trabajo`), con el comentario de por qué. La herramienta pidió confirmación porque no se puede deshacer fácilmente.
+- Rosa: en su laptop, `git checkout main` y `git pull`; puede borrar sus ramas locales viejas con `git branch -d <rama>`.
+
+### 2026-11-11 (PC de casa de Christopher) - Unión de las ramas de Rosa del 9 y 11 de noviembre
+- Rosa subió `rosa-categorias-reportes` (14 commits) y `rosa-modificacion-equipo` (23; incluye la anterior). Las dos salían del `main` del 2026-11-10 y Rosa ya había pasado sus migraciones a 038 y 039, así que no chocaron números. Se unió `rosa-modificacion-equipo` a `main`:
+  - Categorías Red, Soporte, Mantenimiento, Electrónica y Módems (038), categoría en Modificación, Modificación corrige si dejó o no el equipo en TICs (039) y anota el trabajo realizado con un solo "Guardar cambios".
+  - Informe técnico de un equipo (disco duro, tarjeta de red, fuente de poder, mainboard y "General" con varios equipos), firmas en los reportes PDF, pasteles por categoría, estado y técnico, meses en español.
+- Choques: solo la bitácora (quedan las entradas de los dos) y el `Button` de "Esperando pieza", que casa había quitado y Rosa volvió a usar para "Informe técnico".
+- Base de casa: aplicadas 038 y 039 y `usuario_app.sql` (respaldo `HelpDesk-antes-de-038-039-rosa_2026-11-11_2103.dump`). Ya tiene de la 001 a la 039.
+- Queda sin unir solo `85f1eae` de `rosa-hoja-orden-trabajo` (decisión del 2026-11-09).
+- Pruebas: `npm test` 84 de 84, `npm run test:db` 116 de 116, typecheck y lint sin errores.
+- **Oficina:** aplicar 035, 036, 037, 038 y 039 en orden y después `usuario_app.sql`.
+
+### 2026-11-11 (PC de casa de Christopher) - Iconos de opciones en más pantallas y menú con más espacio
+- Pedido de Christopher: le gustaron los iconos de "Opciones" de la oficina (cuadro de color suave que se llena al pasar el mouse) y que se usen donde se pueda. Nuevo `components/BotonOpcion.tsx` (tipo ver, imprimir, editar, baja o equipo; el texto sale al pasar el mouse).
+  - "Ver" o "Ver detalle" pasan al icono de la orden de trabajo (azul) en Equipos por devolver ("Ya devueltos"), Incidencias del mes y Esperando pieza, y Reporte personalizado y Tickets anulados; la columna se llama "Opciones".
+  - Usuarios y claves: "Restablecer clave" (llave, ámbar), "Desbloquear" (candado abierto, azul), "Desactivar" (círculo tachado, rojo) y "Activar" (visto, verde azulado).
+  - "Atender" de Atención técnica queda como texto: es el botón principal y las guías de cada pestaña lo nombran.
+- Menú lateral con más espacio: 8 px entre secciones, secciones de 48 px de alto y opciones de 44 px con 4 px arriba y abajo (`main.css`).
+- Altas: mientras se llena "Equipo nuevo" no se muestra el "Código del equipo" de abajo (se repetía con su "Código del bien").
+
+### 2026-11-11 (Laptop de Rosa) - Informe técnico con 7 tipos: Cambio o Daño de cada pieza
+- **Pedido de Rosa:** los tipos pasan a "Cambio o Daño de ..." y se agregan monitor, teclado y mouse, con sus imágenes. Rosa escribió los tres últimos como "Daño o Cambio de ..."; quedaron todos como **"Cambio o Daño de ..."** para que se vean parejos (cambiarlo si prefiere el otro orden).
+- Tipos: Cambio o Daño de **Disco Duro**, de **Tarjeta de Red**, de **Fuente de Poder**, de **Mainboard**, de **Monitor**, de **Teclado** y de **Mouse**. Imágenes nuevas en `renderer/src/assets/informe/`: `monitor.png`, `teclado.png`, `mouse.png` (447 px, 11 KB cada una).
+- Los cuadros van **4 por fila** en pantallas anchas (2 en las medianas, 1 en las angostas) y **GENERAL** es un cuadro más, el octavo: primero llevaba las 7 imágenes chicas y Rosa pidió quitarlas; ahora solo dice **GENERAL** (grande, en azul) y abajo "Varios equipos con distintos cambios", centrado (clases `cuadro-informe-general`, `cuadro-informe-general-nombre` y `cuadro-informe-detalle`). Todos del mismo alto. En la lista de General también salen los 7 tipos.
+- No cambia la base. Typecheck sin errores y lint 0 errores. Se hizo en la rama `rosa-modificacion-equipo` sin subir y se pasó a `main` el 2026-11-12 (regla de una sola rama).
+
+### 2026-11-11 (Laptop de Rosa) - "Encerar": se puso la opción y se quitó; cómo sería el respaldo
+- El ingeniero habló de "encerar" cada año: sacar un respaldo, guardarlo y dejar los registros en cero. Se puso la opción en Actualizar la base y Rosa pidió quitarla (`42b55e1` y `9161cdf`). No queda nada en la app.
+- **Lo que ya hace la app** (031 y 034): al empezar el año los abiertos pasan a NO SOLUCIONADO, la numeración vuelve a 001 y el primer respaldo de enero se guarda como `HelpDesk_cierre_AAAA`, que no se borra nunca (`respaldo.ps1`).
+- **Respaldo del año, como se le explicó a Rosa:** en la PC servidor, `respaldo.ps1` (copia completa, cifrada) y `probar_restauracion.ps1`; copia afuera (disco externo u otra PC) con nombre `HelpDesk_cierre_AAAA`, bajo llave, y la frase anotada en papel. A mano: pgAdmin, Backup, formato Custom (sin cifrar). Para consultarlo: restaurar en otra base, nunca encima de la que se usa. En la oficina todavía falta configurar los respaldos cifrados (ver Pendientes).
+- **Falta preguntar al ingeniero** si "en cero" es que los reportes empiecen de cero (sin borrar) o borrar los tickets del año cerrado (no tiene vuelta atrás y choca con los plazos de conservación sin confirmar).
+
+### 2026-11-11 (Laptop de Rosa) - Informe técnico General: varios equipos en uno solo
+- **Pedido de Rosa:** hacer un solo informe con varios equipos (por ejemplo 5), cada uno con su cambio: unos de disco duro, otros de tarjeta de red, otros de fuente de poder. Rosa propuso un cuadro "Todos"; primero se llamó "Varios equipos" y Rosa lo cambió a **"General"**.
+- `reportes/InformeTecnico.tsx`: quinto cuadro a todo el ancho, con las 4 imágenes chicas juntas y solo el nombre (Rosa pidió quitar la frase de abajo; clase `cuadro-informe-varios` en `main.css`). Al elegirlo, una lista: en cada fila el equipo (código del bien o serie, escrito a mano, con sugerencias del inventario si lo hay) y su cambio (los 4 tipos). "Agregar equipo" suma una fila y la X la quita. Abajo dice cuántos equipos están listos o cuántos faltan; el documento sigue esperando los PDF de modelo.
+- Desde un ticket NO SOLUCIONADO, la primera fila empieza con el equipo del ticket.
+- No cambia la base. Typecheck sin errores y lint 0 errores. Rama `rosa-modificacion-equipo`.
+
+### 2026-11-11 (Laptop de Rosa) - Modificación: un solo "Guardar cambios" en los tickets abiertos
+- **Pedido de Rosa:** en vez de un botón para cada parte, uno solo al final. En un ticket abierto, la categoría, el trabajo realizado y el equipo en TICs se cambian y se guardan juntos con **"Guardar cambios"** (y "Cancelar" deshace lo escrito). La confirmación muestra solo lo que cambió, con lo de antes y lo de ahora.
+- **Todo junto:** `datos/modificacion.ts` `guardarAbierto` hace los cambios en una sola transacción (`enTransaccion`, ahora exportada de `datos/atencion.ts`): si una parte falla, no se guarda ninguna. Cada parte es un UPDATE aparte para que el historial tenga su propia nota. Canal `modificacion:guardar-abierto` (vuelve a validar la cédula y el modelo) y `window.api.guardarAbierto`, con el tipo `CambiosAbierto`. Reemplazan a `anotarTrabajo` y `cambiarEquipoEnTics`, que se hicieron el mismo día y ya no están.
+- La confirmación de los SOLUCIONADOS decía la categoría con una flecha: ahora "de ... a ..." (guía de estilo).
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Rama `rosa-modificacion-equipo`.
+
+### 2026-11-11 (Laptop de Rosa) - Modificación anota el trabajo realizado de los tickets abiertos
+- **Pedido de Rosa:** en Modificación se debe poder escribir el trabajo realizado con un botón para guardarlo, también en los tickets abiertos (antes solo en los SOLUCIONADOS).
+- En PENDIENTE, EN PROCESO y EN ESPERA: sección "Trabajo realizado" debajo de la categoría (primero con su botón "Guardar trabajo"; desde la entrada de arriba, con el "Guardar cambios" de todo). Vacío lo borra. Los SOLUCIONADOS siguen con su "Guardar cambios".
+- `datos/modificacion.ts` `anotarTrabajo` (columna `solucion`), canal `modificacion:trabajo` y `window.api.anotarTrabajo`. Sin migración: la base ya lo permite en los abiertos y el historial dice "Trabajo realizado corregido" (comprobado en los 3 estados, en una transacción que se deshizo).
+- **Atención técnica:** la bandeja trae `solucion` (`TicketAtencion.solucion`) y al solucionar el campo "Solución" empieza con lo anotado en Modificación, para no perderlo.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Rama `rosa-modificacion-equipo`.
+
+### 2026-11-11 (Laptop de Rosa) - Modificación corrige si dejó o no el equipo en TICs (migración 039)
+- **Pedido de Rosa:** en Modificación, cambiar si la persona dejó o no el equipo en TICs. Rama `rosa-modificacion-equipo`, que sale de `rosa-categorias-reportes` (necesita la 038 y su Modificación).
+- **Solo en PENDIENTE o EN PROCESO** (EN ESPERA tiene su propio manejo del equipo). Sección "Equipo en TICs" debajo del trabajo realizado: "¿Dejó el equipo en TICs?" Sí o No (primero con su botón "Guardar equipo"; desde la entrada de arriba, con el "Guardar cambios" de todo).
+  - **Sí:** quién lo deja (cédula y nombre, `CampoPersonaEquipo`, como en Altas) y el modelo, obligatorios. La base pone la fecha de hoy y el plazo de 7 días empieza ahora (`coalesce`: no reinicia el de un equipo ya recibido). En los últimos días del año no se puede (`recibe_equipos()`, 031), igual que en Altas.
+  - **No:** se borran la fecha, quién lo dejó, su cédula y el modelo.
+- `datos/modificacion.ts` `cambiarEquipoEnTics`, canal `modificacion:equipo` (vuelve a validar la cédula y el modelo) y `window.api.cambiarEquipoEnTics`.
+- **Migración 039** `039_corregir_equipo_en_tics.sql`: solo `tickets_despues` (copia de la 038). Al quitar el equipo, el historial decía "Equipo recibido en TICs"; ahora dice "Corregido: no dejó el equipo en TICs", con lo anterior en `cambios`. 2 pruebas nuevas.
+- Base de la laptop: respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-039_2026-11-11.dump`, aplicadas la 039 y `usuario_app.sql`. Verificación: typecheck sin errores, lint 0 errores, `npm test` 84 de 84, `npm run test:db` 116 de 116. Falta que Rosa lo pruebe en la app (hay 3 PENDIENTE y 1 EN PROCESO sin equipo).
+- **En las otras bases:** aplicar la 038 (si falta), la 039 y después `usuario_app.sql`.
+
 ### 2026-11-11 (PC de la oficina) - Oficina al día con casa
 - `git pull` hasta 1a7c532 (lo de casa del 2026-11-10).
 - Respaldo antes: `D:\Respaldos_HelpDesk\HelpDesk-antes-de-035-037_2026-11-11_0848.backup`. Aplicadas 035, 036 y 037 y después `usuario_app.sql`. Base oficina de la 001 a la 037.
@@ -782,6 +868,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Marca: "Clon" pasa a "Genérico (clon)" y se agrega "No se sabe" (muchas PC de escritorio son ensambladas o tienen la marca tapada). (Se probó una nota con el consejo de abrir msinfo32 y Christopher pidió quitarla.)
 - Nombre del equipo (el de la red, como CG-FIN-PC01): la matriz de activos lo pide (columna NOMBRE) y es lo que trae OCS, así el equipo registrado se reconoce en la próxima carga. Lo que pide la matriz y no el formulario son los datos del proveedor y la garantía (EMPRESA, FECHA INICIO y FIN, CONTACTO, TELÉFONO, CORREO); la marca del disco no la pide (ALMACENAMIENTO es solo la capacidad).
 - Paso 1 de Altas: debajo del teléfono, "Equipos asignados" con cuántos tiene en el inventario y cuáles ("1 equipo: ESWM80160 · ULTRATECH"), o "Ninguno en el inventario".
+- Mientras se llena "Equipo nuevo" no se muestra el "Código del equipo" de abajo (se repetía con su "Código del bien"); al guardar el equipo vuelve, ya lleno con su código.
 - Con "No es de un equipo" se ocultan el código del equipo y "La persona deja el equipo en TICs" (y se desmarca); vuelven al elegir otra opción.
 - La búsqueda del equipo nunca bloquea la cédula: si falla, Altas sigue y el código se escribe a mano (antes un error salía en rojo en la cédula cuando la app no se había reiniciado).
 

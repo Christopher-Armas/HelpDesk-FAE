@@ -834,22 +834,26 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 dejar en TICs: estos campos no se muestran */}
             {eleccion !== 'ninguno' && (
               <>
-                {/* El lector de código de barras escribe aquí como un teclado */}
-                <Form.Item
-                  label="Código del equipo"
-                  extra="El código del sticker pegado al CPU. Puede escanearlo. Déjelo vacío si el problema no es de un equipo (red, cableado) o escriba S/N si no tiene sticker."
-                >
-                  <Input
-                    value={codigoEquipo}
-                    onChange={(e) => setCodigoEquipo(e.target.value.toUpperCase())}
-                    maxLength={30}
-                    allowClear
-                    autoComplete="off"
-                    placeholder="Ej.: FAE-CPU-0123"
-                    style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
-                  />
-                  <AvisoCodigo codigo={codigoEquipo} codigoElegido={equipo?.codigo ?? null} />
-                </Form.Item>
+                {/* El lector de código de barras escribe aquí como un teclado. Mientras se llena
+                    "Equipo nuevo" no se muestra: el código va en su "Código del bien" y, al
+                    guardar, se llena aquí solo */}
+                {eleccion !== 'nuevo' && (
+                  <Form.Item
+                    label="Código del equipo"
+                    extra="El código del sticker pegado al CPU. Puede escanearlo. Déjelo vacío si el problema no es de un equipo (red, cableado) o escriba S/N si no tiene sticker."
+                  >
+                    <Input
+                      value={codigoEquipo}
+                      onChange={(e) => setCodigoEquipo(e.target.value.toUpperCase())}
+                      maxLength={30}
+                      allowClear
+                      autoComplete="off"
+                      placeholder="Ej.: FAE-CPU-0123"
+                      style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
+                    />
+                    <AvisoCodigo codigo={codigoEquipo} codigoElegido={equipo?.codigo ?? null} />
+                  </Form.Item>
+                )}
 
                 {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}
                 <Form.Item

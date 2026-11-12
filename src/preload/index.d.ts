@@ -5,6 +5,7 @@ import type {
   CargaEscalafon,
   CargaPreparada,
   Categoria,
+  CambiosAbierto,
   DatosEquipo,
   DatosEquipoNuevo,
   DatosInforme,
@@ -36,7 +37,8 @@ import type {
   Equipo,
   EventoEquipo,
   VistaPreviaInventario,
-  NumeroReservado
+  NumeroReservado,
+  Plazos
 } from '../shared/tipos'
 
 declare global {
@@ -108,6 +110,7 @@ declare global {
 
       // Atención técnica
       bandejaAtencion: () => Promise<BandejaAtencion>
+      plazos: () => Promise<Plazos>
       historialTicket: (id: number) => Promise<EventoHistorial[]>
       listarTecnicos: () => Promise<Tecnico[]>
       agregarTecnico: (nombres: string) => Promise<number>
@@ -124,6 +127,7 @@ declare global {
       obtenerOrden: (id: number) => Promise<TicketConsulta | null>
       corregirTrabajo: (id: number, trabajo: string, categoriaId: number) => Promise<void>
       ponerCategoria: (id: number, categoriaId: number) => Promise<void>
+      guardarAbierto: (id: number, cambios: CambiosAbierto) => Promise<void>
       reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
       // Consulta (solo lectura): un ticket por su número; null si no existe
       ticketPorNumero: (numero: number, anio: number) => Promise<TicketConsulta | null>

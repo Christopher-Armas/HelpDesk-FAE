@@ -6,6 +6,7 @@ import type {
   CargaEscalafon,
   CargaPreparada,
   Categoria,
+  CambiosAbierto,
   DatosEquipo,
   DatosEquipoNuevo,
   DatosInforme,
@@ -37,7 +38,8 @@ import type {
   Equipo,
   EventoEquipo,
   VistaPreviaInventario,
-  NumeroReservado
+  NumeroReservado,
+  Plazos
 } from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
@@ -157,6 +159,7 @@ const api = {
 
   // Atención técnica
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),
+  plazos: (): Promise<Plazos> => ipcRenderer.invoke('atencion:plazos'),
   historialTicket: (id: number): Promise<EventoHistorial[]> =>
     ipcRenderer.invoke('atencion:historial', id),
   listarTecnicos: (): Promise<Tecnico[]> => ipcRenderer.invoke('tecnicos:listar'),
@@ -218,6 +221,9 @@ const api = {
     ipcRenderer.invoke('modificacion:corregir', id, trabajo, categoriaId),
   ponerCategoria: (id: number, categoriaId: number): Promise<void> =>
     ipcRenderer.invoke('modificacion:categoria', id, categoriaId),
+  // Categoría, trabajo realizado y equipo en TICs de un ticket abierto, guardados juntos
+  guardarAbierto: (id: number, cambios: CambiosAbierto): Promise<void> =>
+    ipcRenderer.invoke('modificacion:guardar-abierto', id, cambios),
   reactivarTicket: (id: number, datos: DatosReactivar): Promise<void> =>
     ipcRenderer.invoke('modificacion:reactivar', id, datos),
 

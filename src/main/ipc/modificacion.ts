@@ -1,7 +1,12 @@
 import { hostname } from 'os'
 import { ticketPorId } from '../datos/consulta'
-import { corregirTrabajo, ponerCategoria, reactivar } from '../datos/modificacion'
-import type { DatosReactivar, TicketConsulta } from '../../shared/tipos'
+import { corregirTrabajo, guardarAbierto, ponerCategoria, reactivar } from '../datos/modificacion'
+import type {
+  CambiosAbierto,
+  DatosEquipo,
+  DatosReactivar,
+  TicketConsulta
+} from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
@@ -37,6 +42,32 @@ export function registrarIpcModificacion(): void {
   manejar('modificacion:categoria', (_e, id: unknown, categoriaId: unknown) =>
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
+
+  // Lo que se cambió de un ticket abierto, guardado junto (Rosa, 2026-11-11). Se vuelve a validar:
+  // si dejó el equipo, quién lo deja (con su cédula) y el modelo son obligatorios, como en Altas.
+  manejar('modificacion:guardar-abierto', (_e, id: unknown, cambios: unknown) => {
+    const c = (cambios ?? {}) as Partial<CambiosAbierto>
+    let equipo: CambiosAbierto['equipo'] = null
+    if (c.equipo?.dejo === true) {
+      const e = (c.equipo.datos ?? {}) as Partial<DatosEquipo>
+      const deja = personaEquipo(e.entregadoPor, e.entregadoCedula, 'quién deja el equipo')
+      equipo = {
+        dejo: true,
+        datos: {
+          entregadoPor: deja.nombre,
+          entregadoCedula: deja.cedula,
+          modelo: texto(e.modelo, 'el modelo del equipo')
+        }
+      }
+    } else if (c.equipo?.dejo === false) {
+      equipo = { dejo: false }
+    }
+    return guardarAbierto(hostname(), entero(id, 'el ticket'), {
+      categoriaId: c.categoriaId == null ? null : entero(c.categoriaId, 'la categoría'),
+      trabajo: c.trabajo == null ? null : String(c.trabajo).trim(),
+      equipo
+    })
+  })
 
   manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {
     // Si el equipo ya salió de TICs, quién lo trae de nuevo con su cédula (014 y 025)

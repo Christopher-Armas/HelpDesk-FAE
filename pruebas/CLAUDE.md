@@ -6,7 +6,7 @@
 - **Regla principal: sincronizar antes de trabajar, en cualquier PC (casa, oficina o laptop de Rosa)** (pedido de Christopher, 2026-11-10). Nadie trabaja sobre una copia vieja:
   1. `git fetch --all --prune` y `git status -sb`. Si `main` está atrás, actualizar (`git pull --ff-only`; si hay cambios locales sin subir, primero commit en una rama o `git stash`).
   2. Revisar qué trajeron los demás: `git log --oneline HEAD..origin/main` y leer sus entradas nuevas en la bitácora.
-  3. Revisar las ramas de los demás (por ejemplo las de Rosa, `rosa-...` o `rosita-...`) con `git cherry -v origin/main origin/<rama>`: las líneas con `+` son trabajo que todavía no está en `main`. Ver qué hace cada commit, probarlo y unirlo a `main` si sirve (resolviendo choques), o anotar en la bitácora por qué no se une. Algunos ya se decidió no unirlos: ver la bitácora antes (por ejemplo `85f1eae` de `rosa-hoja-orden-trabajo`, decisión del 2026-11-09).
+  3. Por si alguien dejó una rama aparte (desde el 2026-11-11 se trabaja solo en `main`), revisarla con `git cherry -v origin/main origin/<rama>`: las líneas con `+` son trabajo que todavía no está en `main`. Ver qué hace cada commit, probarlo y unirlo a `main` si sirve (resolviendo choques), o anotar en la bitácora por qué no se une. Algunos ya se decidió no unirlos: ver la bitácora antes (por ejemplo `85f1eae` de `rosa-hoja-orden-trabajo`, decisión del 2026-11-09).
   4. Migraciones nuevas: comparar `db/migraciones/` con la tabla `migraciones` de la base de esa PC y aplicar las que falten, en orden, con un respaldo antes, y después `usuario_app.sql`.
   5. **Números de migración:** antes de crear una migración, hacer el paso 1 y usar el número siguiente al más alto de `origin/main` y de las ramas abiertas. Si al unir dos PCs usaron el mismo número, la que todavía no se subió pasa al siguiente (su archivo, su `INSERT INTO migraciones`, la prueba de versiones y la bitácora) y en la base de esa PC se cambia el nombre en la tabla `migraciones`. Así se hizo el 2026-11-10: las de casa pasaron de 034, 035 y 036 a 035, 036 y 037 porque la oficina ya tenía la 034.
   6. Al terminar, subir (o dejar en una rama) para que las otras PCs no queden atrás.
@@ -36,7 +36,7 @@ Correo de git correcto en cada PC (GitHub atribuye el commit por el correo):
    - `git checkout main`
    - `git fetch --prune`
    - `git reset --hard origin/main`
-3. Recordarle que trabaje en ramas nuevas que salgan de `main` y que no las una a `main` sin que Christopher las revise.
+3. **Desde el 2026-11-11 hay una sola rama: `main`** (pedido de Christopher). Ya no se crean ramas aparte: todos trabajan en `main`. Antes de empezar, `git pull`; al terminar cada cambio, commit y `git push`. Si al subir GitHub dice que hay cambios nuevos, `git pull` (une lo de los demás), probar (`npm run typecheck`, `npm test`, `npm run test:db`) y volver a subir. El trabajo viejo que no se unió quedó en la etiqueta `archivo/rosa-hoja-orden-trabajo`.
 
 **Si es la PC de casa de Christopher**: lo mismo, con su correo de la tabla, y `git fetch --prune` + `git reset --hard origin/main` la primera vez después del 2026-10-19.
 

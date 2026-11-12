@@ -84,7 +84,8 @@ function PanelTicket({
   const [tecnicoId, setTecnicoId] = useState<number | undefined>(tecnicoPropuesto)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
   const [falla, setFalla] = useState('')
-  const [solucion, setSolucion] = useState('')
+  // Empieza con el trabajo realizado que se anotó en Modificación, si lo hay
+  const [solucion, setSolucion] = useState(ticket.solucion ?? '')
   // Quién se lleva el equipo al solucionar, con su cédula (migraciones 013 y 025):
   // casi siempre el mismo solicitante. null mientras falte la cédula o el nombre.
   const [retirado, setRetirado] = useState<PersonaEquipo | null>(null)
