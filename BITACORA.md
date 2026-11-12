@@ -726,6 +726,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - "Atender" con icono en Atención técnica
+- **Pedido de Rosa:** a la última columna de Atención técnica le faltaba el icono que tienen las "Opciones" de las otras pantallas. El 2026-11-11 Christopher lo dejó como texto porque las guías de cada pestaña dicen "pulse Atender"; por eso quedó con **icono y texto**: herramienta azul y "Atender" (y en Equipos por devolver, flecha de regreso verde azulado y "Devolver"), con el mismo estilo de `boton-opcion` y la clase nueva `boton-opcion-texto` en `main.css`. La columna se llama "Opciones", como en las otras pantallas.
+- Typecheck sin errores y lint 0 errores. En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - Atención sin el año en el N.º y plazos en el menú de Consulta de incidencias
 - **N.º en Atención técnica sin el año** (pedido de Rosa): la tabla muestra "009" en vez de "009/2026". Solo en Atención: ahí casi todos son del año en curso (al cerrar el año los abiertos pasan a NO SOLUCIONADO, 031). Un equipo por devolver de un año ya cerrado sí lleva el año, para no confundirlo con el mismo número de este año (034). En la orden, las hojas, los PDF y Consulta el número sigue con el año.
 - **Plazos en el menú** (pedido de Rosa): debajo de "Equipos por devolver", "Incidencias del mes" y "Esperando pieza" sale su plazo en letra chica ("7 días", "30 días", "3 meses"). Salen de la configuración de la base (`dias_espera`, `dias_repuesto`, `meses_archivado`, 029) con el canal nuevo `atencion:plazos` (`leerPlazos`) y `window.api.plazos`; si cambian, el menú cambia solo. Mientras carga, los de siempre. Clases `opcion-con-plazo` y `plazo-menu` en `main.css`.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'antd'
-import { InfoCircleOutlined } from '@ant-design/icons'
+import { InfoCircleOutlined, RollbackOutlined, ToolOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import PanelTicket from '../../components/PanelTicket'
@@ -208,12 +208,16 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
 
   // Última columna de todas las pestañas, como "Modificar" en la pantalla de Rosa
   const columnaAtender = {
-    title: '',
+    title: 'Opciones',
     key: 'accion',
-    width: 90,
+    width: 140,
+    // Con icono y texto (Rosa, 2026-11-12): el mismo estilo de "Opciones" de las otras pantallas,
+    // pero con la palabra, porque las guías de cada pestaña dicen "pulse Atender"
     render: (_: unknown, t: TicketAtencion) => (
       <Button
-        type="link"
+        className={`boton-opcion boton-opcion-texto ${soloDevolver ? 'opcion-equipo' : 'opcion-ver'}`}
+        type="text"
+        icon={soloDevolver ? <RollbackOutlined /> : <ToolOutlined />}
         onClick={() => {
           setSeleccionado(t.id)
           setUltimoAbierto(t)
