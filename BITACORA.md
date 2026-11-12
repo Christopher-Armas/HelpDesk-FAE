@@ -726,6 +726,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - N.º del ticket sin el año en todas las pantallas
+- **Pedido de Rosa:** lo que se hizo en Atención técnica ("011" en vez de "011/2026"), en todas las pantallas. Se cambió una sola vez en `numeroTicket` (`renderer/src/utils/formato.ts`): solo el número si el ticket es de este año, y con el año si es de otro ("011/2025"), porque la numeración vuelve a 001 cada año (034). Sale así en Consulta, Modificación, Bajas, Esperando pieza, Equipos por devolver, Reportes, la campana, Consulta de equipos, Altas y los títulos de la orden.
+- No cambian los documentos: el PDF de la orden, el Excel y los nombres de archivo los arma el proceso principal (`numeroDelTicket` de `shared/nombres.ts`) y siempre llevan el año. La columna "Fecha" sigue con la fecha completa.
+- Atención usa ahora el mismo `numeroTicket` (antes tenía su propia regla del 2026-11-12).
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - PENDIENTE pasa a ESPERANDO ATENCIÓN y EN PROCESO a SIENDO ATENDIDO (migración 040)
 - **Pedido de Rosa:** en vez de "pendiente", "esperando atención"; en vez de "en proceso", "está siendo atendido". Quedó **SIENDO ATENDIDO** (sin "está", porque las etiquetas son cortas; cambiarlo es una línea de la 040).
 - **Migración 040** `040_nombres_de_estados.sql`: solo cambia `estados.nombre` de los estados 1 y 2. La base decide todo por el número del estado (no usa el nombre en ninguna regla), y las pantallas, filtros, reportes, Excel, PDF e historial leen el nombre de esa tabla: sale el nombre nuevo en todas partes sin tocar los tickets. Los mensajes de error de la base también lo usan ("No se puede pasar de ESPERANDO ATENCIÓN a EN ESPERA").
