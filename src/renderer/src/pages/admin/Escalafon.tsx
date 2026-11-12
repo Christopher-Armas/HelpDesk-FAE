@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { TeamOutlined } from '@ant-design/icons'
 import {
   Alert,
   App,
@@ -27,6 +28,7 @@ import type {
   VistaPreviaEscalafon
 } from '../../../../shared/tipos'
 import { fechaHora, limpiarError, soloFecha } from '../../utils/formato'
+import TituloWidget from '../../components/TituloWidget'
 
 // "Actualizar la base", opción "Actualizar escalafón" (solo administrador, migración 021).
 // El escalafón lo maneja Desarrollo de Software; aquí se carga el Excel que entreguen (unas 2 veces al
@@ -234,7 +236,7 @@ function Escalafon(): React.JSX.Element {
 
   return (
     <Card
-      title="Actualizar escalafón"
+      title={<TituloWidget icono={<TeamOutlined />}>Actualizar escalafón</TituloWidget>}
       // Con un Excel en revisión, los botones van en la cabecera (guía de estilo), lejos del resumen
       extra={
         preparada && (

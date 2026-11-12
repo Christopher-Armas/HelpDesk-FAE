@@ -15,7 +15,7 @@ import {
   Steps,
   Tag
 } from 'antd'
-import { EditOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
+import { EditOutlined, PlusCircleOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
@@ -35,6 +35,7 @@ import type {
 import { limpiarError, numeroTicket } from '../../utils/formato'
 import SelectorAbreviado from '../../components/SelectorAbreviado'
 import { useSesion } from '../../utils/sesion'
+import TituloWidget from '../../components/TituloWidget'
 
 // Altas en dos pasos:
 // 1. Solicitante: cédula y datos bloqueados del escalafón. Con "Modificar datos" se pueden corregir
@@ -489,7 +490,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       {/* Paso 1: aquí todavía se puede cancelar, porque no se ha generado nada */}
       {paso === 0 && (
         <Card
-          title="Nuevo ticket"
+          title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
           style={{ maxWidth: 640, margin: '0 auto' }}
           extra={
             <Space>

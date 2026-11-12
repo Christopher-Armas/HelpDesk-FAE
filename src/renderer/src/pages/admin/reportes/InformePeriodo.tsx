@@ -14,6 +14,7 @@ import {
 } from 'antd'
 import {
   AppstoreOutlined,
+  BarChartOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   CloseCircleOutlined,
@@ -28,6 +29,7 @@ import { ESTADOS, type TicketConsulta } from '../../../../../shared/tipos'
 import { rangoTrimestre } from '../../../utils/fechas'
 import { limpiarError } from '../../../utils/formato'
 import PastelesReporte from './PastelesReporte'
+import TituloWidget from '../../../components/TituloWidget'
 
 // Informe del mes y del trimestre (pedido de Christopher, 2026-11-03): no es una lista de tickets
 // (eso es Reporte personalizado), son las cifras del periodo para el jefe. Cuenta los tickets
@@ -286,7 +288,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
   return (
     <Card
-      title={tituloInforme}
+      title={<TituloWidget icono={<BarChartOutlined />}>{tituloInforme}</TituloWidget>}
       extra={
         <Space>
           <DatePicker

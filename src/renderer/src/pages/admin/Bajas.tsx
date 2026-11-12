@@ -15,7 +15,7 @@ import {
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, FileTextOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, FileTextOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -24,6 +24,7 @@ import type { Persona, TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
+import TituloWidget from '../../components/TituloWidget'
 
 // Bajas: aquí van los tickets eliminados (pedido de Rosa, 2026-10-27).
 // Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
@@ -349,7 +350,7 @@ function Bajas(): React.JSX.Element {
       )}
 
       <div style={{ display: seleccionado ? 'none' : undefined }}>
-        <Card title="Baja de tickets">
+        <Card title={<TituloWidget icono={<StopOutlined />}>Baja de tickets</TituloWidget>}>
           {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
           <Card type="inner" size="small" title="Buscar el ticket" className="recuadro">
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
@@ -454,7 +455,10 @@ function Bajas(): React.JSX.Element {
           )}
         </Card>
 
-        <Card title="Tickets dados de baja" style={{ marginTop: 24 }}>
+        <Card
+          title={<TituloWidget icono={<StopOutlined />}>Tickets dados de baja</TituloWidget>}
+          style={{ marginTop: 24 }}
+        >
           <Table
             rowKey="id"
             size="middle"

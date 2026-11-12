@@ -7,7 +7,7 @@
 // Títulos simples (no en pregunta) y "Otro mes" para elegir un mes de la lista.
 import { useState } from 'react'
 import { Button, Card, Checkbox, DatePicker, Divider, Select, Space, Table, Typography } from 'antd'
-import { FileExcelOutlined, FilePdfOutlined } from '@ant-design/icons'
+import { FileExcelOutlined, FilePdfOutlined, FileTextOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {
   ESTADOS_LISTA,
@@ -21,6 +21,7 @@ import {
 } from './comun'
 import RangoFechas from './RangoFechas'
 import PastelesReporte from './PastelesReporte'
+import TituloWidget from '../../../components/TituloWidget'
 
 const paso: React.CSSProperties = {
   flex: '1 1 260px',
@@ -58,7 +59,10 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
   }
 
   return (
-    <Card title={p.titulo} extra={<Button onClick={limpiar}>Limpiar</Button>}>
+    <Card
+      title={<TituloWidget icono={<FileTextOutlined />}>{p.titulo}</TituloWidget>}
+      extra={<Button onClick={limpiar}>Limpiar</Button>}
+    >
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <div style={paso}>
           <Typography.Title level={5}>1. Estados</Typography.Title>

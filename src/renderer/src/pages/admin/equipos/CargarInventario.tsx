@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { UploadOutlined } from '@ant-design/icons'
 import {
   Alert,
   App,
@@ -35,6 +36,7 @@ import type {
   VistaPreviaInventario
 } from '../../../../../shared/tipos'
 import { limpiarError } from '../../../utils/formato'
+import TituloWidget from '../../../components/TituloWidget'
 
 // Cargar inventario (Control de equipos, migraciones 033 y 035). Desde la 035 sirve con cualquier
 // Excel o CSV (OCS Inventory, la matriz del COSIBER, la de activos de información o una hecha a mano):
@@ -288,7 +290,7 @@ function CargarInventario(): React.JSX.Element {
 
   return (
     <Card
-      title="Cargar inventario"
+      title={<TituloWidget icono={<UploadOutlined />}>Cargar inventario</TituloWidget>}
       extra={
         preparada ? (
           <Space>

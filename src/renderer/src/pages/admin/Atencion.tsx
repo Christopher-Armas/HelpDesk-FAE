@@ -9,6 +9,7 @@ import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../
 import { colorEstado, limpiarError, numeroTicket, semaforo, soloFecha } from '../../utils/formato'
 import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../../shared/etapas'
 import LineaEquipo from '../../components/LineaEquipo'
+import TituloWidget from '../../components/TituloWidget'
 
 // Cada cuánto se recarga la lista, además de con cada aviso de cambio
 const RECARGAR_MS = 2 * 60 * 1000
@@ -273,7 +274,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   // Equipos por devolver: solo los archivados con el equipo en TICs, sin pestañas
   if (soloDevolver) {
     return (
-      <Card title="Equipos por devolver">
+      <Card title={<TituloWidget icono={<RollbackOutlined />}>Equipos por devolver</TituloWidget>}>
         {contextoAviso}
         <p style={{ marginTop: 0 }}>
           Equipos que cumplieron {diasEspera} días en TICs sin solución: tickets archivados, o EN
@@ -331,7 +332,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   }
 
   return (
-    <Card title="Atención técnica">
+    <Card title={<TituloWidget icono={<ToolOutlined />}>Atención técnica</TituloWidget>}>
       {contextoAviso}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 

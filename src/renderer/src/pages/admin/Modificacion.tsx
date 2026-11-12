@@ -18,7 +18,7 @@ import {
   Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, EditOutlined, FileTextOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
@@ -33,6 +33,7 @@ import {
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
+import TituloWidget from '../../components/TituloWidget'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cédula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
@@ -401,7 +402,9 @@ function Modificacion(): React.JSX.Element {
     return (
       <>
         <Card
-          title={`Orden de trabajo N.º ${n}`}
+          title={
+            <TituloWidget icono={<FileTextOutlined />}>{`Orden de trabajo N.º ${n}`}</TituloWidget>
+          }
           extra={
             <Button icon={<ArrowLeftOutlined />} onClick={volver}>
               Buscar otra orden
@@ -690,7 +693,9 @@ function Modificacion(): React.JSX.Element {
       {contextoAviso}
       {orden && vistaOrden(orden)}
       <Card
-        title="Modificación de órdenes de trabajo"
+        title={
+          <TituloWidget icono={<EditOutlined />}>Modificación de órdenes de trabajo</TituloWidget>
+        }
         style={{ display: orden ? 'none' : undefined }}
       >
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}

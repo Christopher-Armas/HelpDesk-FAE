@@ -726,6 +726,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - Estilo de widgets en todas las pantallas
+- **Pedido de Rosa:** el diseño de widgets del informe, en todas las pantallas.
+- **Todas las tarjetas** (`body .ant-card` en `main.css`): esquinas de 16 px, borde casi invisible, sombra suave y un blanco que apenas se aclara hacia abajo. Antes: borde azul suave y sombra azul noche.
+- **Recuadros internos** de Christopher (`.recuadro`: Solicitante, Filtros de búsqueda, Resultados, Buscar el ticket): ahora son los cuadros gris claro de los widgets (`#f5f7fa`, esquinas de 12 px, sin sombra y con el título sin franja azul). Antes: fondo azul muy claro y título en franja azul.
+- **Icono de color junto al título** de cada pantalla, con el componente nuevo `components/TituloWidget.tsx`: Altas (más), Atención técnica (herramienta), Equipos por devolver (flecha de regreso), Modificación (lápiz), Consulta de tickets (lupa), Baja de tickets y Tickets dados de baja (prohibido), Incidencias del mes (reloj), Esperando pieza (bandeja), Reporte personalizado y la orden de trabajo (hoja), Tickets anulados (prohibido), Informe del mes y del trimestre (barras), Informe técnico (hoja con lupa), Consulta de equipos (pantalla), Equipos sin responsable (persona tachada), Cargar inventario (subir), Actualizar escalafón (grupo), Usuarios y claves (llave).
+- Solo cambia cómo se ve: los textos y lo que hace cada pantalla siguen igual. Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - Informes con diseño de widgets y los nombres de siempre
 - **Rosa aclaró** que no quería cambiar los nombres del todo (por ejemplo "Anulados"): vuelven **Llegaron, Solucionados, Siguen abiertos, No solucionados y Anulados**, con la explicación debajo de cada uno (en la pantalla y en el PDF). Solo queda cambiado **"Tiempo promedio de solución"**, que era lo que confundía. Las tablas también vuelven a Llegaron y Siguen abiertos.
 - **Diseño al estilo de los widgets de Windows** (Rosa mandó una captura): en el Informe del mes y del trimestre, las cifras, los pasteles y las tablas "Por categoría" y "Por técnico" son tarjetas blancas muy redondeadas (16 px) con sombra suave, un icono de color en un cuadrito junto al título, el número grande (30 px) y las tablas dentro de un cuadro gris claro. Cada cifra tiene su color: Llegaron azul, Solucionados verde, Siguen abiertos dorado, No solucionados naranja oscuro, Anulados rojo y Tiempo promedio morado. Clases `widget`, `widget-cifra`, `widget-titulo`, `widget-icono` y `widget-tabla` en `main.css` (se pueden usar en otras pantallas). El PDF no cambia de diseño.

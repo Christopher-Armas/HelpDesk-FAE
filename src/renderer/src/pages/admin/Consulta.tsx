@@ -20,13 +20,14 @@ import {
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { FileTextOutlined, PrinterOutlined } from '@ant-design/icons'
+import { FileTextOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import LineaEquipo from '../../components/LineaEquipo'
+import TituloWidget from '../../components/TituloWidget'
 
 // Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO se muestra "EN PROCESO"
 const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
@@ -239,7 +240,10 @@ function Consulta(): React.JSX.Element {
       )}
 
       {/* La búsqueda solo se oculta: al volver sigue lo que se escribió, con sus filtros */}
-      <Card title="Consulta de tickets" style={{ display: ticketAbierto ? 'none' : undefined }}>
+      <Card
+        title={<TituloWidget icono={<SearchOutlined />}>Consulta de tickets</TituloWidget>}
+        style={{ display: ticketAbierto ? 'none' : undefined }}
+      >
         <Modal
           title="¿Qué órdenes de trabajo desea imprimir?"
           open={eligiendo}

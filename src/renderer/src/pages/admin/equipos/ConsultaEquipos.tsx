@@ -25,6 +25,7 @@ import type {
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import OrdenConsulta from '../../../components/OrdenConsulta'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../../utils/formato'
+import TituloWidget from '../../../components/TituloWidget'
 
 // Consulta de equipos (Control de equipos, migraciones 033 y 035): se busca por código del bien,
 // serie, MAC, IP, nombre del equipo, cédula o nombre del responsable. Al abrir un equipo se ven sus
@@ -354,7 +355,7 @@ function ConsultaEquipos(): React.JSX.Element {
   // Mismo estilo que Consulta de tickets (ideas de Dennis, 2026-11-09): recuadros "Filtros de
   // búsqueda" y "Resultados", columna "Opciones" con iconos
   return (
-    <Card title="Consulta de equipos">
+    <Card title={<TituloWidget icono={<DesktopOutlined />}>Consulta de equipos</TituloWidget>}>
       <Card type="inner" size="small" title="Filtros de búsqueda" className="recuadro">
         <Space wrap style={{ width: '100%', justifyContent: 'center' }}>
           <Input.Search

@@ -13,7 +13,7 @@ import {
   Typography
 } from 'antd'
 import type { MessageInstance } from 'antd/es/message/interface'
-import { ArrowLeftOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {
   ESTADOS,
@@ -32,6 +32,7 @@ import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../shared/eta
 import SelectorTecnico from './SelectorTecnico'
 import CampoPersonaEquipo, { type PersonaEquipo } from './CampoPersonaEquipo'
 import { useSesion } from '../utils/sesion'
+import TituloWidget from './TituloWidget'
 
 // Las que siguen en una ventana aparte; tomar y solucionar se hacen en la hoja
 type Accion = 'espera' | 'devolver' | 'reabrir' | 'retomar'
@@ -317,7 +318,9 @@ function PanelTicket({
     <>
       {contextoModal}
       <Card
-        title={`Orden de trabajo N.º ${n}`}
+        title={
+          <TituloWidget icono={<FileTextOutlined />}>{`Orden de trabajo N.º ${n}`}</TituloWidget>
+        }
         extra={
           <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
             Volver a la lista

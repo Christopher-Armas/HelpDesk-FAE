@@ -3,10 +3,11 @@
 // ni cambia nada: anular se hace en Bajas.
 import { useState } from 'react'
 import { Button, Card, Dropdown, Input, Segmented, Select, Space, Table } from 'antd'
-import { DownloadOutlined } from '@ant-design/icons'
+import { DownloadOutlined, StopOutlined } from '@ant-design/icons'
 import { ESTADOS } from '../../../../../shared/tipos'
 import { TODOS, aplicar, lineaArchivo, opciones, type Filtro, type PropsVista } from './comun'
 import RangoFechas from './RangoFechas'
+import TituloWidget from '../../../components/TituloWidget'
 
 const OSCURO = '#051b38'
 const OTRO = 'Otro periodo'
@@ -35,7 +36,7 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
     .join(' · ')
 
   return (
-    <Card title={p.titulo}>
+    <Card title={<TituloWidget icono={<StopOutlined />}>{p.titulo}</TituloWidget>}>
       <p style={{ marginTop: 0 }}>
         Los tickets que se anularon en Bajas, con su motivo. Aquí solo se consultan y se exportan:
         no se cambia ningún ticket.
