@@ -20,6 +20,7 @@ import {
   type PropsVista
 } from './comun'
 import RangoFechas from './RangoFechas'
+import PastelesReporte from './PastelesReporte'
 
 const paso: React.CSSProperties = {
   flex: '1 1 260px',
@@ -181,6 +182,10 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
           </Space>
         </div>
       </div>
+
+      {/* Pasteles con los porcentajes de los tickets del reporte (Rosa, 2026-11-09) */}
+      <Divider titlePlacement="start">Porcentajes</Divider>
+      <PastelesReporte tickets={lista} />
 
       {/* De las referencias: la lista visible debajo, separada y con su título */}
       <Divider titlePlacement="start">Tickets del reporte ({lista.length})</Divider>

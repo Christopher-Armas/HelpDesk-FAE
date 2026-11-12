@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Badge, Card, Space, Table, Tabs, Tag } from 'antd'
+import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { useNavigate } from 'react-router'
 import OrdenConsulta from '../../components/OrdenConsulta'
+import type { DesdeTicket } from './reportes/InformeTecnico'
 import {
+  ESTADOS,
   type EtapaSinSolucion as Etapa,
   type TicketConsulta,
   type TicketsDeEtapa
@@ -174,6 +177,7 @@ function Lista({
 }
 
 function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
+  const navegar = useNavigate()
   const [abierto, setAbierto] = useState<TicketConsulta | null>(null)
   const [pestana, setPestana] = useState('archivados')
   const [cuantos, setCuantos] = useState<{ etapa: number | null; cerrados: number | null }>({
@@ -184,11 +188,23 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
   const contarCerrados = useCallback((n: number) => setCuantos((c) => ({ ...c, cerrados: n })), [])
 
   if (abierto) {
+    // Un NO SOLUCIONADO puede necesitar el informe técnico de su equipo (Rosa, 2026-11-11)
+    const desdeTicket: DesdeTicket = {
+      numeroTicket: numeroTicket(abierto),
+      equipoCodigo: abierto.equipoCodigo
+    }
     return (
       <OrdenConsulta
         ticket={abierto}
         alCerrar={() => setAbierto(null)}
         textoVolver="Volver a la lista"
+        acciones={
+          abierto.estadoId === ESTADOS.NO_SOLUCIONADO && (
+            <Button onClick={() => navegar('/informe-tecnico', { state: { desdeTicket } })}>
+              Informe técnico
+            </Button>
+          )
+        }
       />
     )
   }

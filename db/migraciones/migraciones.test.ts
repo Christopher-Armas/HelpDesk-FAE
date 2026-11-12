@@ -135,19 +135,22 @@ describe('migraciones', () => {
       '034_numeracion_por_anio',
       '035_inventario_flexible',
       '036_directoria_del_equipo',
-      '037_registrar_equipo'
+      '037_registrar_equipo',
+      '038_categorias_y_corregir_categoria',
+      '039_corregir_equipo_en_tics'
     ])
   })
 
-  it('012: solo Red, Soporte y Mantenimiento están activas; las viejas siguen para los tickets antiguos', async () => {
+  it('012 y 038: solo Red, Soporte y Mantenimiento, Electrónica y Módems están activas; las viejas siguen para los tickets antiguos', async () => {
     const { activas } = await uno<{ activas: string[] }>(
       'SELECT array_agg(nombre ORDER BY id) AS activas FROM categorias WHERE activa'
     )
-    expect(activas).toEqual(['Red', 'Soporte', 'Mantenimiento'])
+    expect(activas).toEqual(['Red', 'Soporte y Mantenimiento', 'Electrónica', 'Módems'])
     const { total } = await uno<{ total: number }>(
-      `SELECT count(*)::int AS total FROM categorias WHERE NOT activa AND nombre = 'Hardware'`
+      `SELECT count(*)::int AS total FROM categorias
+       WHERE NOT activa AND nombre IN ('Hardware', 'Mantenimiento')`
     )
-    expect(total).toBe(1)
+    expect(total).toBe(2)
   })
 
   it('el ticket nace PENDIENTE aunque la app mande otro estado, y queda en el historial', async () => {
@@ -2605,6 +2608,137 @@ describe('migraciones', () => {
         [id],
         /no se puede cambiar/
       )
+    })
+  })
+
+  describe('038: Modificación corrige la categoría', () => {
+    const categoria = async (nombre: string): Promise<number> =>
+      (await uno<{ id: number }>('SELECT id FROM categorias WHERE nombre = $1', [nombre])).id
+    const solucionado = async (): Promise<number> => {
+      const id = await nuevoTicket()
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET estado_id = 5, categoria_id = $2, falla_encontrada = 'Sin señal',
+                            solucion = 'Se reinició el módem'
+         WHERE id = $1`,
+        [id, await categoria('Red')]
+      )
+      return id
+    }
+
+    it('corrige la categoría de un solucionado y queda la anterior y la nueva en el historial', async () => {
+      const id = await solucionado()
+      const red = await categoria('Red')
+      const electronica = await categoria('Electrónica')
+      await db.query('UPDATE tickets SET categoria_id = $2 WHERE id = $1', [id, electronica])
+      const fila = await uno<{
+        categoria_id: number
+        nota: string
+        cambios: Record<string, { antes: number; despues: number }>
+      }>(
+        `SELECT t.categoria_id, h.nota, h.cambios
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+         WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+        [id]
+      )
+      expect(fila.categoria_id).toBe(electronica)
+      expect(fila.nota).toBe('Categoría corregida')
+      expect(fila.cambios.categoria_id).toEqual({ antes: red, despues: electronica })
+    })
+
+    it('a un ticket abierto se le pone la categoría, pero solo una vigente', async () => {
+      const id = await nuevoTicket()
+      const modems = await categoria('Módems')
+      await debeFallar(
+        'UPDATE tickets SET categoria_id = $2 WHERE id = $1',
+        [id, await categoria('Mantenimiento')],
+        /categorías vigentes/
+      )
+      await db.query('UPDATE tickets SET categoria_id = $2 WHERE id = $1', [id, modems])
+      const fila = await uno<{ estado_id: number; categoria_id: number; nota: string }>(
+        `SELECT t.estado_id, t.categoria_id, h.nota
+         FROM tickets t JOIN ticket_historial h ON h.ticket_id = t.id
+         WHERE t.id = $1 ORDER BY h.id DESC LIMIT 1`,
+        [id]
+      )
+      expect(fila).toEqual({ estado_id: 1, categoria_id: modems, nota: 'Categoría corregida' })
+    })
+
+    it('corrige la categoría y el trabajo a la vez, pero no deja una categoría desactivada', async () => {
+      const id = await solucionado()
+      await db.query(
+        `UPDATE tickets SET categoria_id = $2, solucion = 'Se cambió el módem' WHERE id = $1`,
+        [id, await categoria('Soporte y Mantenimiento')]
+      )
+      const { nota } = await uno<{ nota: string }>(
+        'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
+        [id]
+      )
+      expect(nota).toBe('Trabajo realizado y categoría corregidos')
+      await debeFallar(
+        'UPDATE tickets SET categoria_id = $2 WHERE id = $1',
+        [id, await categoria('Mantenimiento')],
+        /categorías vigentes/
+      )
+      await debeFallar(
+        `UPDATE tickets SET categoria_id = $2, falla_encontrada = 'Otra' WHERE id = $1`,
+        [id, await categoria('Red')],
+        /ya está cerrado \(SOLUCIONADO\)/
+      )
+    })
+  })
+
+  describe('039: Modificación corrige si dejó el equipo en TICs', () => {
+    const ultimaNota = async (id: number): Promise<string> =>
+      (
+        await uno<{ nota: string }>(
+          'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
+          [id]
+        )
+      ).nota
+
+    it('marca que sí dejó el equipo: la fecha la pone la base y queda en el historial', async () => {
+      const id = await nuevoTicket()
+      await db.query(
+        `UPDATE tickets SET equipo_recibido_en = '2000-01-01', equipo_entregado_por = 'PERSONA DE PRUEBA',
+                            equipo_marca_modelo = 'HP ProDesk'
+         WHERE id = $1`,
+        [id]
+      )
+      const { reciente } = await uno<{ reciente: boolean }>(
+        `SELECT equipo_recibido_en > now() - interval '1 minute' AS reciente FROM tickets WHERE id = $1`,
+        [id]
+      )
+      expect(reciente).toBe(true)
+      expect(await ultimaNota(id)).toBe('Equipo recibido en TICs')
+    })
+
+    it('quita el equipo marcado por error y el historial lo dice', async () => {
+      const id = await nuevoTicket()
+      await db.query(
+        `UPDATE tickets SET equipo_recibido_en = now(), equipo_entregado_por = 'PERSONA DE PRUEBA'
+         WHERE id = $1`,
+        [id]
+      )
+      await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [
+        id,
+        tecnico
+      ])
+      await db.query(
+        `UPDATE tickets SET equipo_recibido_en = NULL, equipo_entregado_por = NULL,
+                            equipo_entregado_cedula = NULL, equipo_marca_modelo = NULL
+         WHERE id = $1`,
+        [id]
+      )
+      const fila = await uno<{ equipo_recibido_en: Date | null; estado_id: number }>(
+        'SELECT equipo_recibido_en, estado_id FROM tickets WHERE id = $1',
+        [id]
+      )
+      expect(fila).toEqual({ equipo_recibido_en: null, estado_id: 2 })
+      expect(await ultimaNota(id)).toBe('Corregido: no dejó el equipo en TICs')
     })
   })
 })

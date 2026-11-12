@@ -5,6 +5,7 @@ import type {
   CargaEscalafon,
   CargaPreparada,
   Categoria,
+  CambiosAbierto,
   DatosEquipo,
   DatosEquipoNuevo,
   DatosInforme,
@@ -122,7 +123,9 @@ declare global {
       ticketsDePersona: (cedula: string) => Promise<TicketConsulta[]>
       // Modificación (014)
       obtenerOrden: (id: number) => Promise<TicketConsulta | null>
-      corregirTrabajo: (id: number, trabajo: string) => Promise<void>
+      corregirTrabajo: (id: number, trabajo: string, categoriaId: number) => Promise<void>
+      ponerCategoria: (id: number, categoriaId: number) => Promise<void>
+      guardarAbierto: (id: number, cambios: CambiosAbierto) => Promise<void>
       reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
       // Consulta (solo lectura): un ticket por su número; null si no existe
       ticketPorNumero: (numero: number, anio: number) => Promise<TicketConsulta | null>

@@ -9,6 +9,8 @@ import {
   Input,
   message,
   Modal,
+  Radio,
+  Select,
   Space,
   Table,
   Tag,
@@ -23,6 +25,7 @@ import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPe
 import SelectorTecnico from '../../components/SelectorTecnico'
 import {
   ESTADOS,
+  type Categoria,
   type EventoHistorial,
   type Persona,
   type TicketConsulta
@@ -38,6 +41,7 @@ import LineaEquipo from '../../components/LineaEquipo'
 //   "Resultados", columna "Opciones" con iconos y la tabla centrada.
 // - En la orden (Christopher, migración 014): se corrige el "Trabajo realizado" (la solución) de los
 //   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo número y un motivo.
+// - De los SOLUCIONADOS también se corrige la categoría (Rosa, migración 038).
 
 // Lo que aún no tiene dato se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
@@ -58,6 +62,9 @@ function Modificacion(): React.JSX.Element {
   const [orden, setOrden] = useState<TicketConsulta | null>(null)
   const [eventos, setEventos] = useState<EventoHistorial[]>([])
   const [trabajo, setTrabajo] = useState('')
+  // Categoría de la orden y las vigentes para elegir (038)
+  const [categoriaId, setCategoriaId] = useState<number | undefined>()
+  const [categorias, setCategorias] = useState<Categoria[]>([])
   const [guardando, setGuardando] = useState(false)
   // Ventana Reactivar
   const [reactivando, setReactivando] = useState(false)
@@ -67,6 +74,11 @@ function Modificacion(): React.JSX.Element {
   const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
   const [modelo, setModelo] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Si dejó o no el equipo en TICs (039): lo elegido, quién lo deja y el modelo
+  const [dejoEquipo, setDejoEquipo] = useState(false)
+  const [dejaEquipo, setDejaEquipo] = useState<PersonaEquipo | null>(null)
+  const [modeloEquipo, setModeloEquipo] = useState('')
+  const [recibe, setRecibe] = useState<{ permitido: boolean; dias: number } | null>(null)
 
   // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
@@ -94,6 +106,22 @@ function Modificacion(): React.JSX.Element {
     }
   }, [cedula])
 
+  // Si hoy se reciben equipos: en los últimos días del año no (031), igual que en Altas
+  useEffect(() => {
+    window.api
+      .recibeEquipos()
+      .then(setRecibe)
+      .catch(() => setRecibe(null))
+  }, [])
+
+  // Las categorías vigentes, para corregir la de un solucionado
+  useEffect(() => {
+    window.api
+      .listarCategorias()
+      .then(setCategorias)
+      .catch(() => setCategorias([]))
+  }, [])
+
   const tickets = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
@@ -102,6 +130,10 @@ function Modificacion(): React.JSX.Element {
     const encontrada = await window.api.obtenerOrden(id)
     setOrden(encontrada)
     setTrabajo(encontrada?.solucion ?? '')
+    setCategoriaId(encontrada?.categoriaId ?? undefined)
+    setDejoEquipo(!!encontrada?.equipoRecibidoEn)
+    setDejaEquipo(null)
+    setModeloEquipo('')
     setEventos(encontrada ? await window.api.historialTicket(id) : [])
   }, [])
 
@@ -175,11 +207,37 @@ function Modificacion(): React.JSX.Element {
   function vistaOrden(o: TicketConsulta): React.JSX.Element {
     const n = numeroTicket(o)
     const solucionado = o.estadoId === ESTADOS.SOLUCIONADO
+    // Abierto: todavía no se soluciona; se le puede poner la categoría (038)
+    const abierto = (
+      [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]
+    ).includes(o.estadoId)
     const sePuedeReactivar = solucionado || o.estadoId === ESTADOS.ARCHIVADO
+    // Si dejó o no el equipo en TICs se corrige solo en PENDIENTE o EN PROCESO (039)
+    const corrigeEquipo = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO] as number[]).includes(o.estadoId)
+    const teniaEquipo = !!o.equipoRecibidoEn
+    const equipoCambio = dejoEquipo !== teniaEquipo
+    const equipoCompleto = !dejoEquipo || (!!dejaEquipo && modeloEquipo.trim() !== '')
     // El equipo ya salió de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
     const equipoAfuera = !!o.equipoRecibidoEn && !!o.equipoDevueltoEn
     const sinTecnico = o.tecnicoId === null
     const trabajoCambio = trabajo.trim() !== (o.solucion ?? '').trim()
+    const categoriaCambio = categoriaId !== (o.categoriaId ?? undefined)
+    const hayCambio = trabajoCambio || categoriaCambio
+    // Abierto: lo que cambió entre categoría, trabajo y equipo, y si está listo para guardar
+    const hayCambioAbierto = categoriaCambio || trabajoCambio || (corrigeEquipo && equipoCambio)
+    const cambioAbiertoCompleto =
+      (!categoriaCambio || categorias.some((c) => c.id === categoriaId)) &&
+      (!equipoCambio || equipoCompleto)
+    const nombreCategoria = (id: number | undefined): string =>
+      categorias.find((c) => c.id === id)?.nombre ?? o.categoria ?? '-'
+    // Las vigentes; si la orden tiene una que ya no se usa (como Mantenimiento), se muestra aparte
+    // y no se puede volver a elegir
+    const opcionesCategoria = [
+      ...categorias.map((c) => ({ value: c.id, label: c.nombre })),
+      ...(o.categoriaId && !categorias.some((c) => c.id === o.categoriaId)
+        ? [{ value: o.categoriaId, label: `${o.categoria} (ya no se usa)`, disabled: true }]
+        : [])
+    ]
     // Inicio: la primera vez que el técnico lo tomó; culminación: la última vez que se cerró
     const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
     const culminacion =
@@ -190,18 +248,28 @@ function Modificacion(): React.JSX.Element {
 
     function guardarTrabajo(): void {
       modal.confirm({
-        title: `¿Corregir el trabajo realizado de la orden N.º ${n}?`,
+        title: `¿Guardar los cambios de la orden N.º ${n}?`,
         width: 560,
         content: (
           <>
-            <p>
-              <b>Antes:</b> {o.solucion}
-            </p>
-            <p>
-              <b>Después:</b> {trabajo.trim()}
-            </p>
+            {categoriaCambio && (
+              <p>
+                <b>Categoría:</b> de {nombreCategoria(o.categoriaId ?? undefined)} a{' '}
+                {nombreCategoria(categoriaId)}
+              </p>
+            )}
+            {trabajoCambio && (
+              <>
+                <p>
+                  <b>Trabajo realizado antes:</b> {o.solucion}
+                </p>
+                <p>
+                  <b>Trabajo realizado después:</b> {trabajo.trim()}
+                </p>
+              </>
+            )}
             <Typography.Text type="secondary">
-              La corrección queda en el historial con el texto anterior y el nuevo.
+              La corrección queda en el historial con lo anterior y lo nuevo.
             </Typography.Text>
           </>
         ),
@@ -210,8 +278,86 @@ function Modificacion(): React.JSX.Element {
         onOk: async () => {
           setGuardando(true)
           try {
-            await window.api.corregirTrabajo(o.id, trabajo)
-            aviso.success('Trabajo realizado corregido')
+            await window.api.corregirTrabajo(o.id, trabajo, categoriaId as number)
+            aviso.success(
+              trabajoCambio && categoriaCambio
+                ? 'Trabajo realizado y categoría corregidos'
+                : categoriaCambio
+                  ? 'Categoría corregida'
+                  : 'Trabajo realizado corregido'
+            )
+          } catch (err) {
+            aviso.error(limpiarError(err))
+          } finally {
+            setGuardando(false)
+            await cargar(o.id).catch(() => {})
+          }
+        }
+      })
+    }
+
+    // Abierto: un solo "Guardar cambios" para la categoría, el trabajo realizado y el equipo en TICs
+    // (Rosa, 2026-11-11). Se guarda todo junto: si una parte falla, no se guarda ninguna.
+    function guardarAbierto(): void {
+      modal.confirm({
+        title: `¿Guardar los cambios de la orden N.º ${n}?`,
+        width: 580,
+        content: (
+          <>
+            {categoriaCambio && (
+              <p>
+                <b>Categoría:</b> de{' '}
+                {o.categoriaId ? nombreCategoria(o.categoriaId) : 'sin categoría todavía'} a{' '}
+                {nombreCategoria(categoriaId)}
+              </p>
+            )}
+            {trabajoCambio && (
+              <>
+                <p>
+                  <b>Trabajo realizado antes:</b> {o.solucion || 'sin anotar'}
+                </p>
+                <p>
+                  <b>Trabajo realizado ahora:</b> {trabajo.trim() || 'sin anotar (se borra)'}
+                </p>
+              </>
+            )}
+            {equipoCambio && (
+              <p>
+                <b>Equipo en TICs:</b> de {teniaEquipo ? 'Sí' : 'No'} a {dejoEquipo ? 'Sí' : 'No'}.{' '}
+                {dejoEquipo
+                  ? `Lo deja ${dejaEquipo?.nombre} (C.I. ${dejaEquipo?.cedula}), modelo ${modeloEquipo.trim()}. El plazo de ${recibe?.dias ?? 7} días para solucionarlo empieza ahora.`
+                  : 'Se borran quién dejó el equipo, su cédula y el modelo.'}
+              </p>
+            )}
+            <Typography.Text type="secondary">
+              Los cambios quedan en el historial.
+              {trabajoCambio &&
+                ' Al solucionar en Atención técnica, la solución empieza con este texto.'}
+            </Typography.Text>
+          </>
+        ),
+        okText: 'Sí, guardar',
+        cancelText: 'Revisar',
+        onOk: async () => {
+          setGuardando(true)
+          try {
+            await window.api.guardarAbierto(o.id, {
+              categoriaId: categoriaCambio ? (categoriaId ?? null) : null,
+              trabajo: trabajoCambio ? trabajo.trim() : null,
+              equipo: !equipoCambio
+                ? null
+                : dejoEquipo && dejaEquipo
+                  ? {
+                      dejo: true,
+                      datos: {
+                        entregadoPor: dejaEquipo.nombre,
+                        entregadoCedula: dejaEquipo.cedula,
+                        modelo: modeloEquipo.trim()
+                      }
+                    }
+                  : { dejo: false }
+            })
+            aviso.success('Cambios guardados')
           } catch (err) {
             aviso.error(limpiarError(err))
           } finally {
@@ -305,10 +451,18 @@ function Modificacion(): React.JSX.Element {
             </Descriptions.Item>
           </Descriptions>
 
-          {/* Trabajo realizado: se corrige solo en los solucionados */}
+          {/* Categoría y trabajo realizado: se corrigen solo en los solucionados */}
           {solucionado ? (
             <>
               <Form layout="vertical" style={{ marginTop: 24 }}>
+                <Form.Item label="Categoría" required>
+                  <Select
+                    value={categoriaId}
+                    onChange={setCategoriaId}
+                    placeholder="¿De qué tipo fue el problema?"
+                    options={opcionesCategoria}
+                  />
+                </Form.Item>
                 <Form.Item label="Trabajo realizado" required>
                   <Input.TextArea
                     value={trabajo}
@@ -321,13 +475,117 @@ function Modificacion(): React.JSX.Element {
               <Space>
                 <Button
                   type="primary"
-                  disabled={!trabajoCambio || !trabajo.trim()}
+                  disabled={
+                    !hayCambio || !trabajo.trim() || !categorias.some((c) => c.id === categoriaId)
+                  }
                   loading={guardando}
                   onClick={guardarTrabajo}
                 >
                   Guardar cambios
                 </Button>
-                <Button disabled={!trabajoCambio} onClick={() => setTrabajo(o.solucion ?? '')}>
+                <Button
+                  disabled={!hayCambio}
+                  onClick={() => {
+                    setTrabajo(o.solucion ?? '')
+                    setCategoriaId(o.categoriaId ?? undefined)
+                  }}
+                >
+                  Cancelar
+                </Button>
+              </Space>
+            </>
+          ) : abierto ? (
+            // Abierto: se pone o cambia la categoría antes de solucionarlo (Rosa, 038)
+            <>
+              <Form layout="vertical" style={{ marginTop: 24 }}>
+                <Form.Item label="Categoría">
+                  <Select
+                    value={categoriaId}
+                    onChange={setCategoriaId}
+                    placeholder="¿De qué tipo es el problema?"
+                    options={opcionesCategoria}
+                  />
+                </Form.Item>
+              </Form>
+
+              <Divider titlePlacement="start">Trabajo realizado</Divider>
+              <Form layout="vertical">
+                <Form.Item extra="Se puede ir anotando mientras el ticket está abierto. Al solucionarlo en Atención técnica, la solución empieza con este texto.">
+                  <Input.TextArea
+                    value={trabajo}
+                    onChange={(e) => setTrabajo(e.target.value)}
+                    autoSize={{ minRows: 3 }}
+                    placeholder="Ej.: se revisó la fuente de poder; falta el repuesto"
+                  />
+                </Form.Item>
+              </Form>
+
+              {corrigeEquipo && (
+                <>
+                  <Divider titlePlacement="start">Equipo en TICs</Divider>
+                  <Form layout="vertical">
+                    <Form.Item
+                      label="¿Dejó el equipo en TICs?"
+                      extra={
+                        recibe && !recibe.permitido && !teniaEquipo
+                          ? `En los últimos ${recibe.dias} días del año no se reciben equipos.`
+                          : undefined
+                      }
+                    >
+                      <Radio.Group
+                        value={dejoEquipo}
+                        onChange={(e) => setDejoEquipo(e.target.value)}
+                        options={[
+                          {
+                            value: true,
+                            label: 'Sí, lo dejó',
+                            disabled: !teniaEquipo && recibe?.permitido === false
+                          },
+                          { value: false, label: 'No lo dejó' }
+                        ]}
+                      />
+                    </Form.Item>
+                    {dejoEquipo && !teniaEquipo && (
+                      <>
+                        <Form.Item label="Quién deja el equipo" required>
+                          <CampoPersonaEquipo
+                            solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
+                            onChange={setDejaEquipo}
+                          />
+                        </Form.Item>
+                        <Form.Item label="Modelo del equipo" required>
+                          <Input
+                            value={modeloEquipo}
+                            onChange={(e) => setModeloEquipo(e.target.value)}
+                            placeholder="Por ejemplo: HP ProDesk 400"
+                            maxLength={120}
+                          />
+                        </Form.Item>
+                      </>
+                    )}
+                  </Form>
+                </>
+              )}
+
+              {/* Un solo botón para todo lo que se cambió (Rosa, 2026-11-11) */}
+              <Divider />
+              <Space>
+                <Button
+                  type="primary"
+                  disabled={!hayCambioAbierto || !cambioAbiertoCompleto}
+                  loading={guardando}
+                  onClick={guardarAbierto}
+                >
+                  Guardar cambios
+                </Button>
+                <Button
+                  disabled={!hayCambioAbierto}
+                  onClick={() => {
+                    setCategoriaId(o.categoriaId ?? undefined)
+                    setTrabajo(o.solucion ?? '')
+                    setDejoEquipo(teniaEquipo)
+                  }}
+                >
                   Cancelar
                 </Button>
               </Space>
@@ -337,7 +595,7 @@ function Modificacion(): React.JSX.Element {
               type="info"
               showIcon
               style={{ marginTop: 24 }}
-              title="El trabajo realizado se escribe al solucionar el ticket en Atención técnica. Aquí solo se corrige el de los tickets solucionados."
+              title="La categoría y el trabajo realizado se corrigen en los tickets solucionados, y la categoría también en los abiertos."
             />
           )}
 
