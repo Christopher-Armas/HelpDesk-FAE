@@ -9,6 +9,8 @@ import type { TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 // Trimestre calendario: vive en utils/fechas.ts (compartido con su prueba)
 import { rangoTrimestre } from '../../utils/fechas'
+import { FileTextOutlined } from '@ant-design/icons'
+import BotonOpcion from '../../components/BotonOpcion'
 
 // Reportes: los tickets registrados en un rango de fechas, que se guardan en Excel o en PDF.
 // Desde el 2026-11-02 (elegido por Christopher entre varios prototipos) cada vista dice en
@@ -188,13 +190,17 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
         ]
       : []),
     {
-      title: 'Detalle',
-      key: 'detalle',
-      width: 110,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center' as const,
       render: (_: unknown, ticket: TicketConsulta) => (
-        <Button type="link" onClick={() => setSeleccionado(ticket.id)}>
-          Ver detalle
-        </Button>
+        <BotonOpcion
+          tipo="ver"
+          titulo="Ver la orden de trabajo"
+          icono={<FileTextOutlined />}
+          onClick={() => setSeleccionado(ticket.id)}
+        />
       )
     }
   ]

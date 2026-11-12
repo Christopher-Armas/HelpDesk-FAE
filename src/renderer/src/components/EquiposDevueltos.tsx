@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Table, Tag } from 'antd'
+import { Alert, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import OrdenConsulta from './OrdenConsulta'
 import type { TicketConsulta } from '../../../shared/tipos'
 import { fechaHora, limpiarError, numeroTicket, soloFecha } from '../utils/formato'
+import { FileTextOutlined } from '@ant-design/icons'
+import BotonOpcion from './BotonOpcion'
 
 interface Props {
   // Avisa cuántos hay, para el número del botón "Ya devueltos"
@@ -85,13 +87,17 @@ function EquiposDevueltos({ alContar }: Props): React.JSX.Element {
       render: (nombre: string | null) => nombre || '-'
     },
     {
-      title: '',
-      key: 'ver',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center' as const,
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => setAbierto(t)}>
-          Ver
-        </Button>
+        <BotonOpcion
+          tipo="ver"
+          titulo="Ver la orden de trabajo"
+          icono={<FileTextOutlined />}
+          onClick={() => setAbierto(t)}
+        />
       )
     }
   ]

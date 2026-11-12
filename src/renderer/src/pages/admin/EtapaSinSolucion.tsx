@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag } from 'antd'
+import { Alert, Badge, Card, Space, Table, Tabs, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import {
@@ -15,6 +15,8 @@ import {
   situacionEquipo,
   soloFecha
 } from '../../utils/formato'
+import { FileTextOutlined } from '@ant-design/icons'
+import BotonOpcion from '../../components/BotonOpcion'
 
 // Consulta de incidencias (explicación de Christopher, 2026-11-02, migración 029): un plazo para
 // cada estado de un ticket que no se soluciona.
@@ -131,13 +133,17 @@ function Lista({
         ]
       : []),
     {
-      title: '',
-      key: 'ver',
-      width: 70,
+      title: 'Opciones',
+      key: 'opciones',
+      width: 100,
+      align: 'center' as const,
       render: (_: unknown, t: TicketConsulta) => (
-        <Button type="link" onClick={() => alVer(t)}>
-          Ver
-        </Button>
+        <BotonOpcion
+          tipo="ver"
+          titulo="Ver la orden de trabajo"
+          icono={<FileTextOutlined />}
+          onClick={() => alVer(t)}
+        />
       )
     }
   ]

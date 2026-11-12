@@ -712,6 +712,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (PC de casa de Christopher) - Iconos de opciones en más pantallas y menú con más espacio
+- Pedido de Christopher: le gustaron los iconos de "Opciones" de la oficina (cuadro de color suave que se llena al pasar el mouse) y que se usen donde se pueda. Nuevo `components/BotonOpcion.tsx` (tipo ver, imprimir, editar, baja o equipo; el texto sale al pasar el mouse).
+  - "Ver" o "Ver detalle" pasan al icono de la orden de trabajo (azul) en Equipos por devolver ("Ya devueltos"), Incidencias del mes y Esperando pieza, y Reporte personalizado y Tickets anulados; la columna se llama "Opciones".
+  - Usuarios y claves: "Restablecer clave" (llave, ámbar), "Desbloquear" (candado abierto, azul), "Desactivar" (círculo tachado, rojo) y "Activar" (visto, verde azulado).
+  - "Atender" de Atención técnica queda como texto: es el botón principal y las guías de cada pestaña lo nombran.
+- Menú lateral con más espacio: 8 px entre secciones, secciones de 48 px de alto y opciones de 44 px con 4 px arriba y abajo (`main.css`).
+- Altas: mientras se llena "Equipo nuevo" no se muestra el "Código del equipo" de abajo (se repetía con su "Código del bien").
+
 ### 2026-11-10 (PC de casa de Christopher) - Unión con la oficina y regla de sincronizar antes de trabajar
 - Al subir, GitHub tenía 9 commits de la oficina del 2026-11-09 (numeración por año 034, recuadros e iconos, Altas con equipos de la persona, respaldo cifrado). Se unieron con lo de casa:
   - **Migraciones:** la oficina ya usaba la 034 (`034_numeracion_por_anio`). Las de casa pasaron a **035** `035_inventario_flexible`, **036** `036_directoria_del_equipo` y **037** `037_registrar_equipo` (archivos, `INSERT INTO migraciones`, pruebas, comentarios y bitácora). En la base de casa se cambió el nombre en la tabla `migraciones` y se aplicó la 034 de la oficina y `usuario_app.sql` (respaldo antes: `HelpDesk-antes-de-unir-034-oficina_2026-11-10_2226.dump`). Mientras faltaba la 034, la app mostraba "undefined/undefined" en el N.º del ticket.
@@ -740,6 +748,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Marca: "Clon" pasa a "Genérico (clon)" y se agrega "No se sabe" (muchas PC de escritorio son ensambladas o tienen la marca tapada). (Se probó una nota con el consejo de abrir msinfo32 y Christopher pidió quitarla.)
 - Nombre del equipo (el de la red, como CG-FIN-PC01): la matriz de activos lo pide (columna NOMBRE) y es lo que trae OCS, así el equipo registrado se reconoce en la próxima carga. Lo que pide la matriz y no el formulario son los datos del proveedor y la garantía (EMPRESA, FECHA INICIO y FIN, CONTACTO, TELÉFONO, CORREO); la marca del disco no la pide (ALMACENAMIENTO es solo la capacidad).
 - Paso 1 de Altas: debajo del teléfono, "Equipos asignados" con cuántos tiene en el inventario y cuáles ("1 equipo: ESWM80160 · ULTRATECH"), o "Ninguno en el inventario".
+- Mientras se llena "Equipo nuevo" no se muestra el "Código del equipo" de abajo (se repetía con su "Código del bien"); al guardar el equipo vuelve, ya lleno con su código.
 - Con "No es de un equipo" se ocultan el código del equipo y "La persona deja el equipo en TICs" (y se desmarca); vuelven al elegir otra opción.
 - La búsqueda del equipo nunca bloquea la cédula: si falla, Altas sigue y el código se escribe a mano (antes un error salía en rojo en la cédula cuando la app no se había reiniciado).
 

@@ -14,7 +14,14 @@ import {
   Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { PlusOutlined } from '@ant-design/icons'
+import {
+  CheckCircleOutlined,
+  KeyOutlined,
+  PlusOutlined,
+  StopOutlined,
+  UnlockOutlined
+} from '@ant-design/icons'
+import BotonOpcion from '../../components/BotonOpcion'
 import type { UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/tipos'
 import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
@@ -166,36 +173,39 @@ function Usuarios(): React.JSX.Element {
       render: (f: string | null) => ultimo(f)
     },
     {
+      title: 'Opciones',
       key: 'acciones',
-      width: 320,
+      width: 170,
       render: (_: unknown, a) => (
-        <Space size={0} wrap>
-          <Button type="link" onClick={() => restablecerAdmin(a)}>
-            Restablecer clave
-          </Button>
+        <Space size={8} wrap>
+          <BotonOpcion
+            tipo="editar"
+            titulo="Restablecer la clave"
+            icono={<KeyOutlined />}
+            onClick={() => restablecerAdmin(a)}
+          />
           {a.bloqueado && (
-            <Button
-              type="link"
+            <BotonOpcion
+              tipo="ver"
+              titulo="Desbloquear"
+              icono={<UnlockOutlined />}
               onClick={() =>
                 hacer(() => window.api.desbloquearAdministrador(a.id), `${a.nombre} desbloqueado`)
               }
-            >
-              Desbloquear
-            </Button>
+            />
           )}
           {a.id !== sesion?.id && (
-            <Button
-              type="link"
-              danger={a.activo}
+            <BotonOpcion
+              tipo={a.activo ? 'baja' : 'equipo'}
+              titulo={a.activo ? 'Desactivar' : 'Activar'}
+              icono={a.activo ? <StopOutlined /> : <CheckCircleOutlined />}
               onClick={() =>
                 hacer(
                   () => window.api.activarAdministrador(a.id, !a.activo),
                   a.activo ? `${a.nombre} desactivado` : `${a.nombre} activado`
                 )
               }
-            >
-              {a.activo ? 'Desactivar' : 'Activar'}
-            </Button>
+            />
           )}
         </Space>
       )
@@ -223,37 +233,40 @@ function Usuarios(): React.JSX.Element {
       render: (f: string | null) => ultimo(f)
     },
     {
+      title: 'Opciones',
       key: 'acciones',
-      width: 320,
+      width: 170,
       render: (_: unknown, t) => (
-        <Space size={0} wrap>
+        <Space size={8} wrap>
           {t.tieneClave && (
-            <Button type="link" onClick={() => restablecerTecnico(t)}>
-              Restablecer clave
-            </Button>
+            <BotonOpcion
+              tipo="editar"
+              titulo="Restablecer la clave"
+              icono={<KeyOutlined />}
+              onClick={() => restablecerTecnico(t)}
+            />
           )}
           {t.bloqueado && (
-            <Button
-              type="link"
+            <BotonOpcion
+              tipo="ver"
+              titulo="Desbloquear"
+              icono={<UnlockOutlined />}
               onClick={() =>
                 hacer(() => window.api.desbloquearTecnico(t.id), `${t.nombres} desbloqueado`)
               }
-            >
-              Desbloquear
-            </Button>
+            />
           )}
-          <Button
-            type="link"
-            danger={t.activo}
+          <BotonOpcion
+            tipo={t.activo ? 'baja' : 'equipo'}
+            titulo={t.activo ? 'Desactivar' : 'Activar'}
+            icono={t.activo ? <StopOutlined /> : <CheckCircleOutlined />}
             onClick={() =>
               hacer(
                 () => window.api.activarTecnico(t.id, !t.activo),
                 t.activo ? `${t.nombres} desactivado` : `${t.nombres} activado`
               )
             }
-          >
-            {t.activo ? 'Desactivar' : 'Activar'}
-          </Button>
+          />
         </Space>
       )
     }

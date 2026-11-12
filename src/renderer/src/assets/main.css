@@ -177,6 +177,21 @@ body .ant-notification {
 .menu-lateral .ant-menu-dark > .ant-menu-submenu-selected > .ant-menu-submenu-title {
   background: rgba(255, 255, 255, 0.08);
 }
+/* Más espacio entre las secciones del menú y entre sus opciones (pedido de Christopher, 2026-11-11):
+   cada una se lee aparte */
+.menu-lateral .ant-menu-dark.ant-menu-inline > .ant-menu-submenu {
+  margin-bottom: 8px;
+}
+.menu-lateral .ant-menu-dark.ant-menu-inline > .ant-menu-submenu > .ant-menu-submenu-title {
+  height: 48px;
+  line-height: 48px;
+}
+.menu-lateral .ant-menu-dark .ant-menu-sub .ant-menu-item {
+  height: 44px;
+  line-height: 44px;
+  margin-block: 4px;
+}
+
 /* La opción elegida del menú lleva el degradado del ingreso, como la opción elegida de las listas */
 .menu-lateral .ant-menu-dark .ant-menu-item {
   border-radius: 9px;
