@@ -726,6 +726,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - Informe del mes y del trimestre con cifras que dicen qué cuentan
+- **Pedido de Rosa:** "Tiempo promedio" o "Llegaron" solos confundían. Cada cifra tiene ahora un nombre claro y, debajo del valor, una línea que dice qué cuenta (en la pantalla y en el PDF, campo nuevo opcional `ayuda` en `DatosInforme.cifras`):
+  - **Tickets registrados** (antes Llegaron): todos los que se generaron en el mes o el trimestre.
+  - **Solucionados:** el % es sobre los registrados.
+  - **Todavía abiertos** (antes Siguen abiertos): esperando atención, siendo atendidos, en espera o archivados.
+  - **Cerrados sin solución** (antes No solucionados): pasaron todos los plazos sin arreglo (NO SOLUCIONADO).
+  - **Dados de baja** (antes Anulados): anulados en Bajas.
+  - **Tiempo promedio de solución** (antes Tiempo promedio): desde que se registró hasta que se solucionó. Ahora dice "1 hora" o "5 horas" en vez de "1 h".
+- Las tablas "Por categoría" y "Por técnico" (pantalla y PDF) usan los mismos nombres: Registrados, Solucionados, Todavía abiertos, Tiempo promedio de solución. La frase de arriba queda solo "Tickets registrados en ...".
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - N.º del ticket sin el año en todas las pantallas
 - **Pedido de Rosa:** lo que se hizo en Atención técnica ("011" en vez de "011/2026"), en todas las pantallas. Se cambió una sola vez en `numeroTicket` (`renderer/src/utils/formato.ts`): solo el número si el ticket es de este año, y con el año si es de otro ("011/2025"), porque la numeración vuelve a 001 cada año (034). Sale así en Consulta, Modificación, Bajas, Esperando pieza, Equipos por devolver, Reportes, la campana, Consulta de equipos, Altas y los títulos de la orden.
 - No cambian los documentos: el PDF de la orden, el Excel y los nombres de archivo los arma el proceso principal (`numeroDelTicket` de `shared/nombres.ts`) y siempre llevan el año. La columna "Fecha" sigue con la fecha completa.

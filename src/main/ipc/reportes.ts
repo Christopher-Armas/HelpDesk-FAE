@@ -36,7 +36,7 @@ function informeValido(datos: DatosInforme): DatosInforme {
     periodo: texto(datos.periodo),
     cifras: datos.cifras
       .slice(0, 20)
-      .map((c) => ({ titulo: texto(c?.titulo), valor: texto(c?.valor) })),
+      .map((c) => ({ titulo: texto(c?.titulo), valor: texto(c?.valor), ayuda: texto(c?.ayuda) })),
     tablas: datos.tablas.slice(0, 10).map((t) => ({
       titulo: texto(t?.titulo),
       columnas: (Array.isArray(t?.columnas) ? t.columnas : []).slice(0, 10).map(texto),

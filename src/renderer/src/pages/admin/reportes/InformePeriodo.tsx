@@ -43,7 +43,10 @@ function promedio(lista: TicketConsulta[]): string {
   const valores = lista.map(horas).filter((h): h is number => h !== null)
   if (valores.length === 0) return 'Sin datos'
   const h = valores.reduce((a, b) => a + b, 0) / valores.length
-  if (h < 24) return `${Math.max(1, Math.round(h))} h`
+  if (h < 24) {
+    const n = Math.max(1, Math.round(h))
+    return `${n} ${n === 1 ? 'hora' : 'horas'}`
+  }
   const d = Math.round((h / 24) * 10) / 10
   return `${d.toLocaleString('es-EC')} ${d === 1 ? 'día' : 'días'}`
 }
@@ -127,7 +130,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
   const columnasGrupo = (titulo: string): object[] => [
     { title: titulo, dataIndex: 'nombre' },
-    { title: 'Llegaron', dataIndex: 'llegaron', width: 100, align: 'right' },
+    { title: 'Registrados', dataIndex: 'llegaron', width: 110, align: 'right' },
     {
       title: 'Solucionados',
       key: 'sol',
@@ -135,8 +138,8 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       align: 'right',
       render: (_: unknown, f: Cifras) => `${f.solucionados}${porciento(f.solucionados, f.llegaron)}`
     },
-    { title: 'Siguen abiertos', dataIndex: 'abiertos', width: 130, align: 'right' },
-    { title: 'Tiempo promedio', dataIndex: 'promedio', width: 140, align: 'right' }
+    { title: 'Todavía abiertos', dataIndex: 'abiertos', width: 140, align: 'right' },
+    { title: 'Tiempo promedio de solución', dataIndex: 'promedio', width: 200, align: 'right' }
   ]
 
   // Trimestre: sus 3 meses, uno al lado del otro
@@ -163,17 +166,41 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       filas: agrupar(lista, (t) => t.tecnico ?? 'Sin asignar')
     }
   ]
-  const tarjetas: { titulo: string; valor: string | number; sufijo?: string }[] = [
-    { titulo: 'Llegaron', valor: total.llegaron },
+  // Cada cifra con un nombre claro y una línea que dice qué cuenta (Rosa, 2026-11-12): solo
+  // "Tiempo promedio" o "Llegaron" no decían de qué. Salen igual en la pantalla y en el PDF.
+  const periodo = unidad === 'mes' ? 'el mes' : 'el trimestre'
+  const tarjetas: { titulo: string; valor: string | number; sufijo?: string; ayuda: string }[] = [
+    {
+      titulo: 'Tickets registrados',
+      valor: total.llegaron,
+      ayuda: `Todos los que se generaron en ${periodo}`
+    },
     {
       titulo: 'Solucionados',
       valor: total.solucionados,
-      sufijo: porciento(total.solucionados, total.llegaron)
+      sufijo: porciento(total.solucionados, total.llegaron),
+      ayuda: 'El % es sobre los registrados'
     },
-    { titulo: 'Siguen abiertos', valor: total.abiertos },
-    { titulo: 'No solucionados', valor: total.noSolucionados },
-    { titulo: 'Anulados', valor: total.anulados },
-    { titulo: 'Tiempo promedio', valor: total.promedio }
+    {
+      titulo: 'Todavía abiertos',
+      valor: total.abiertos,
+      ayuda: 'Esperando atención, siendo atendidos, en espera o archivados'
+    },
+    {
+      titulo: 'Cerrados sin solución',
+      valor: total.noSolucionados,
+      ayuda: 'Pasaron todos los plazos sin arreglo (NO SOLUCIONADO)'
+    },
+    {
+      titulo: 'Dados de baja',
+      valor: total.anulados,
+      ayuda: 'Anulados en Bajas'
+    },
+    {
+      titulo: 'Tiempo promedio de solución',
+      valor: total.promedio,
+      ayuda: 'Desde que se registró hasta que se solucionó'
+    }
   ]
   const tituloInforme = unidad === 'mes' ? 'Informe del mes' : 'Informe del trimestre'
 
@@ -183,10 +210,20 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       const ruta = await window.api.informePdf({
         titulo: tituloInforme,
         periodo: nombrePeriodo,
-        cifras: tarjetas.map((c) => ({ titulo: c.titulo, valor: `${c.valor}${c.sufijo ?? ''}` })),
+        cifras: tarjetas.map((c) => ({
+          titulo: c.titulo,
+          valor: `${c.valor}${c.sufijo ?? ''}`,
+          ayuda: c.ayuda
+        })),
         tablas: tablas.map((t) => ({
           titulo: t.titulo,
-          columnas: [t.columna, 'Llegaron', 'Solucionados', 'Siguen abiertos', 'Tiempo promedio'],
+          columnas: [
+            t.columna,
+            'Registrados',
+            'Solucionados',
+            'Todavía abiertos',
+            'Tiempo promedio de solución'
+          ],
           filas: t.filas.map((f) => [
             f.nombre,
             String(f.llegaron),
@@ -251,16 +288,14 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     >
       <Space direction="vertical" size={20} style={{ width: '100%' }}>
         {error && <Alert type="error" showIcon title={error} />}
-        <Typography.Text type="secondary">
-          Tickets registrados en {nombrePeriodo}. El tiempo promedio va desde que se registró hasta
-          que se solucionó.
-        </Typography.Text>
+        <Typography.Text type="secondary">Tickets registrados en {nombrePeriodo}.</Typography.Text>
 
         <Row gutter={[16, 16]}>
           {tarjetas.map((c) => (
             <Col key={c.titulo} xs={12} md={8} xl={4}>
               <Card size="small" loading={tickets === null}>
                 <Statistic title={c.titulo} value={c.valor} suffix={c.sufijo} />
+                <div className="ayuda-cifra">{c.ayuda}</div>
               </Card>
             </Col>
           ))}
