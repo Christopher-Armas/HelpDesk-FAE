@@ -462,7 +462,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       <Result
         status="success"
         title={`Ticket N.º ${numeroTicket(registrado)} registrado`}
-        subTitle={`Fecha y hora: ${dayjs(registrado.creadoEn).format('DD/MM/YYYY HH:mm')} · Estado: PENDIENTE`}
+        subTitle={`Fecha y hora: ${dayjs(registrado.creadoEn).format('DD/MM/YYYY HH:mm')} · Estado: ESPERANDO ATENCIÓN`}
         extra={
           <Button type="primary" onClick={limpiar}>
             Registrar otro ticket
@@ -698,7 +698,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           title={
             <Space>
               <span style={{ fontSize: 20 }}>Ticket N.º {numeroTicket(numero)}</span>
-              <Tag color="blue">PENDIENTE</Tag>
+              <Tag color="blue">ESPERANDO ATENCIÓN</Tag>
             </Space>
           }
           style={{ maxWidth: 640, margin: '0 auto' }}

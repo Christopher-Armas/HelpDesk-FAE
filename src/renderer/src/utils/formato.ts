@@ -60,8 +60,9 @@ export function situacionEquipo(ticket: TicketAtencion, diasEspera = 7): Situaci
 
 // Color de la etiqueta de cada estado. Es el mismo en todas las pantallas.
 const COLOR_ESTADO: Record<string, string> = {
-  PENDIENTE: 'gold',
-  'EN PROCESO': 'blue',
+  // Nombres desde la 040 (antes PENDIENTE y EN PROCESO)
+  'ESPERANDO ATENCIÓN': 'gold',
+  'SIENDO ATENDIDO': 'blue',
   'EN ESPERA': 'orange',
   ARCHIVADO: 'default',
   SOLUCIONADO: 'green',

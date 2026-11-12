@@ -75,7 +75,7 @@ function OrdenConsulta({
 
   const eventos = historial?.id === ticket.id ? historial.eventos : []
   // Fecha de inicio: cuando el técnico lo tomó por primera vez; culminación: cuando se cerró
-  const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
+  const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
   const culminacion = eventos.find(
     (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO' || e.estado === 'NO SOLUCIONADO'
   )?.fecha

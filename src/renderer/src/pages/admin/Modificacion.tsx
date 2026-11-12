@@ -239,7 +239,7 @@ function Modificacion(): React.JSX.Element {
         : [])
     ]
     // Inicio: la primera vez que el técnico lo tomó; culminación: la última vez que se cerró
-    const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
+    const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
     const culminacion =
       solucionado || o.estadoId === ESTADOS.ANULADO
         ? [...eventos].reverse().find((e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO')
@@ -388,7 +388,7 @@ function Modificacion(): React.JSX.Element {
           entregadoCedula: equipoAfuera ? (entregado?.cedula ?? null) : null,
           modelo: equipoAfuera ? modelo : null
         })
-        aviso.success(`Orden N.º ${n} reactivada: ahora está EN PROCESO en Atención`)
+        aviso.success(`Orden N.º ${n} reactivada: ahora está SIENDO ATENDIDO en Atención`)
         setReactivando(false)
       } catch (err) {
         aviso.error(limpiarError(err))
@@ -604,8 +604,8 @@ function Modificacion(): React.JSX.Element {
               <Divider titlePlacement="start">Reactivar</Divider>
               <Typography.Paragraph type="secondary">
                 {solucionado
-                  ? 'Si el problema volvió a aparecer, el ticket vuelve a EN PROCESO con el mismo número.'
-                  : 'El ticket archivado vuelve a EN PROCESO con el mismo número.'}
+                  ? 'Si el problema volvió a aparecer, el ticket vuelve a SIENDO ATENDIDO con el mismo número.'
+                  : 'El ticket archivado vuelve a SIENDO ATENDIDO con el mismo número.'}
               </Typography.Paragraph>
               <Button onClick={abrirReactivar}>Reactivar orden</Button>
             </>

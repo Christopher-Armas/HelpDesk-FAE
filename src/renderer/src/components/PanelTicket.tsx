@@ -195,7 +195,7 @@ function PanelTicket({
   const sinTecnico = ticket.tecnicoId === null
   const eventos = historial?.id === ticket.id ? historial.eventos : []
   // Fecha de inicio: cuando el técnico lo tomó por primera vez (sale del historial)
-  const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
+  const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
 
   // PENDIENTE o EN PROCESO: el técnico llena la hoja directamente (sin ventanas aparte)
   const abierto = pendiente || ticket.estadoId === ESTADOS.EN_PROCESO
@@ -275,8 +275,8 @@ function PanelTicket({
                 : confirmar(
                     `¿Llegó el repuesto del ticket N.º ${n}?`,
                     equipoEnTics
-                      ? 'El ticket vuelve a EN PROCESO con el mismo técnico. Los días del equipo en TICs siguen contando desde que se recibió.'
-                      : 'El ticket vuelve a EN PROCESO con el mismo técnico.',
+                      ? 'El ticket vuelve a SIENDO ATENDIDO con el mismo técnico. Los días del equipo en TICs siguen contando desde que se recibió.'
+                      : 'El ticket vuelve a SIENDO ATENDIDO con el mismo técnico.',
                     () => window.api.retomarTicket(ticket.id),
                     `Ticket N.º ${n} en proceso otra vez`
                   )
@@ -574,8 +574,8 @@ function PanelTicket({
             </p>
           )}
           <Typography.Text type="secondary">
-            Llegó el repuesto: el ticket vuelve a EN PROCESO con el mismo número. El equipo sigue en
-            TICs, así que el plazo de {diasEspera} días empieza de nuevo desde ahora.
+            Llegó el repuesto: el ticket vuelve a SIENDO ATENDIDO con el mismo número. El equipo
+            sigue en TICs, así que el plazo de {diasEspera} días empieza de nuevo desde ahora.
           </Typography.Text>
         </Form>
       </Modal>
@@ -669,8 +669,8 @@ function PanelTicket({
             <Input value={modeloNuevo} onChange={(e) => setModeloNuevo(e.target.value)} />
           </Form.Item>
           <Typography.Text type="secondary">
-            El equipo se había devuelto mientras esperaba el repuesto. El ticket vuelve a EN PROCESO
-            y los {diasEspera} días del equipo en TICs empiezan de nuevo desde ahora.
+            El equipo se había devuelto mientras esperaba el repuesto. El ticket vuelve a SIENDO
+            ATENDIDO y los {diasEspera} días del equipo en TICs empiezan de nuevo desde ahora.
           </Typography.Text>
         </Form>
       </Modal>

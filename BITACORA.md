@@ -726,6 +726,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - PENDIENTE pasa a ESPERANDO ATENCIÓN y EN PROCESO a SIENDO ATENDIDO (migración 040)
+- **Pedido de Rosa:** en vez de "pendiente", "esperando atención"; en vez de "en proceso", "está siendo atendido". Quedó **SIENDO ATENDIDO** (sin "está", porque las etiquetas son cortas; cambiarlo es una línea de la 040).
+- **Migración 040** `040_nombres_de_estados.sql`: solo cambia `estados.nombre` de los estados 1 y 2. La base decide todo por el número del estado (no usa el nombre en ninguna regla), y las pantallas, filtros, reportes, Excel, PDF e historial leen el nombre de esa tabla: sale el nombre nuevo en todas partes sin tocar los tickets. Los mensajes de error de la base también lo usan ("No se puede pasar de ESPERANDO ATENCIÓN a EN ESPERA").
+- **Código** que dependía del nombre: la fecha de inicio (cuando el historial pasa a SIENDO ATENDIDO) en `ordenTrabajo.ts`, `OrdenConsulta.tsx`, `PanelTicket.tsx` y `Modificacion.tsx`; los colores (`colorEstado` en `formato.ts` y `PastelesReporte.tsx`); textos de pantalla (Altas, Bajas, Modificación, la orden de Atención). Las constantes `ESTADOS.PENDIENTE` y `ESTADOS.EN_PROCESO` siguen igual (son los números).
+- **Pestañas de Atención técnica:** "Esperando atención" y "Siendo atendidos".
+- Pruebas: las 3 que esperaban el mensaje con el nombre viejo, y 1 nueva de la 040. Base de la laptop: respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-040_2026-11-12.dump`, aplicadas la 040 y `usuario_app.sql`. `npm test` 84 de 84, `npm run test:db` 117 de 117, typecheck y lint sin errores. En `main`.
+- **En las otras bases (casa y oficina):** aplicar la 040 con `PGCLIENTENCODING=UTF8` (tiene tildes) y después `usuario_app.sql`. **Sin la 040, el código nuevo no encuentra la fecha de inicio** (busca SIENDO ATENDIDO en el historial).
+
 ### 2026-11-12 (PC de la oficina) - Oficina al día con casa y Rosa
 - La oficina tenía 3 commits sin subir (la unión de `rosa-categorias-reportes` y 2 entradas de la bitácora) y le faltaban 16 de GitHub (lo de casa y de Rosa del 11 y 12 de noviembre). `git pull` con unión: choque solo en la bitácora, se conservaron las entradas de los dos lados.
 - Respaldo antes: `D:\Respaldos_HelpDesk\HelpDesk-antes-de-039_2026-11-12_0946.backup`. Aplicada la 039 con `PGCLIENTENCODING=UTF8` y después `db/migraciones/usuario_app.sql`. Base oficina de la 001 a la 039.

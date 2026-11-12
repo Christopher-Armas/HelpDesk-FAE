@@ -294,7 +294,7 @@ function Bajas(): React.JSX.Element {
           type="warning"
           showIcon
           title={`No se puede dar de baja: el ticket está ${ticket.estado}.`}
-          description="Solo se dan de baja los tickets PENDIENTE o EN PROCESO."
+          description="Solo se dan de baja los tickets ESPERANDO ATENCIÓN o SIENDO ATENDIDO."
           style={{ marginTop: 24 }}
         />
       )

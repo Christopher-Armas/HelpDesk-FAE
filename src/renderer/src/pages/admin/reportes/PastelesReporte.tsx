@@ -29,8 +29,8 @@ const ORDEN_CATEGORIAS = ['Red', 'Soporte y Mantenimiento', 'Electrónica', 'Mó
 
 // Cada estado con su color, en el orden de la vida del ticket
 const COLOR_ESTADO: [string, string][] = [
-  ['PENDIENTE', '#eda100'],
-  ['EN PROCESO', '#2a78d6'],
+  ['ESPERANDO ATENCIÓN', '#eda100'],
+  ['SIENDO ATENDIDO', '#2a78d6'],
   ['EN ESPERA', '#eb6834'],
   ['ARCHIVADO', '#6250d6'],
   ['SOLUCIONADO', '#008300'],

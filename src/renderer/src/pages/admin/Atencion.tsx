@@ -17,8 +17,8 @@ const RECARGAR_MS = 2 * 60 * 1000
 // no están aquí: se ven en Consulta.
 const pestanas: { key: string; titulo: string; estado: number | null }[] = [
   { key: 'todos', titulo: 'Todos', estado: null },
-  { key: 'pendientes', titulo: 'Pendientes', estado: ESTADOS.PENDIENTE },
-  { key: 'proceso', titulo: 'En proceso', estado: ESTADOS.EN_PROCESO },
+  { key: 'pendientes', titulo: 'Esperando atención', estado: ESTADOS.PENDIENTE },
+  { key: 'proceso', titulo: 'Siendo atendidos', estado: ESTADOS.EN_PROCESO },
   { key: 'espera', titulo: 'En espera', estado: ESTADOS.EN_ESPERA },
   { key: 'devolver', titulo: 'Equipos por devolver', estado: ESTADOS.ARCHIVADO }
 ]
