@@ -364,6 +364,10 @@ export interface TicketConsulta extends TicketAtencion {
   // Cuándo pasó a SOLUCIONADO, del historial (el último, si se reabrió); null si no se solucionó.
   // Lo usa el informe del mes y del trimestre para el tiempo promedio
   solucionadoEn: string | null
+  // Cuándo se empezó a atender: la primera vez que dejó PENDIENTE sin anularse (a EN PROCESO, EN
+  // ESPERA o directo a SOLUCIONADO), del historial; null si nunca se atendió. Para el informe
+  // del mes y del trimestre (pedido de Christopher, 2026-11-12)
+  atendidoEn: string | null
   // Para la hoja de trabajo impresa (OrdenTrabajo.docx): dónde trabaja la persona (015) y la cédula
   // del técnico. "Correo:" sale en blanco: el correo se quitó en la migración 030
   directoria: string | null

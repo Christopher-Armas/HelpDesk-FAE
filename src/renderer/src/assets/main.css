@@ -921,3 +921,19 @@ body .ant-btn.boton-opcion.boton-opcion-texto {
 body .ant-btn.boton-opcion.boton-opcion-texto .anticon {
   font-size: 14px;
 }
+
+/* Tiempo promedio del informe del mes y del trimestre: 2 tiempos en el mismo recuadro (2026-11-12) */
+.tiempos-promedio > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.tiempos-promedio span {
+  font-size: 12px;
+  opacity: 0.65;
+}
+.tiempos-promedio b {
+  font-size: 17px;
+  font-weight: 500;
+}

@@ -726,6 +726,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (PC de la oficina) - Informe del mes y del trimestre con 2 tiempos promedio
+- **Pedido de Christopher:** "Tiempo promedio" solo no se entendía. Ahora el mismo recuadro tiene 2 líneas: **Hasta atender** (desde que se registró hasta que dejó PENDIENTE: a EN PROCESO, EN ESPERA o directo a SOLUCIONADO; no cuenta si se anuló) y **Hasta solucionar** (como antes, desde que se registró hasta que quedó SOLUCIONADO). Las tablas por mes, categoría y técnico y el PDF llevan las 2 columnas.
+- "Hasta atender" promedia todos los tickets del periodo que ya se empezaron a atender; "Hasta solucionar", solo los solucionados. Menos de una hora sale en minutos ("3 min").
+- `datos/consulta.ts` trae `atendido_en` del historial (`TicketConsulta.atendidoEn`); clase `tiempos-promedio` en `main.css`. Sin migración.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Sin commit todavía.
+
 ### 2026-11-12 (PC de la oficina) - Oficina al día con casa y Rosa
 - La oficina tenía 3 commits sin subir (la unión de `rosa-categorias-reportes` y 2 entradas de la bitácora) y le faltaban 16 de GitHub (lo de casa y de Rosa del 11 y 12 de noviembre). `git pull` con unión: choque solo en la bitácora, se conservaron las entradas de los dos lados.
 - Respaldo antes: `D:\Respaldos_HelpDesk\HelpDesk-antes-de-039_2026-11-12_0946.backup`. Aplicada la 039 con `PGCLIENTENCODING=UTF8` y después `db/migraciones/usuario_app.sql`. Base oficina de la 001 a la 039.

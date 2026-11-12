@@ -232,7 +232,7 @@ export async function informePdf(
     .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .cifra { border: 1px solid #999; border-radius: 6px; padding: 6px 8px; }
     .cifra span { display: block; font-size: 10px; color: #333; }
-    .cifra b { font-size: 16px; }
+    .cifra b { font-size: 16px; white-space: pre-line; }
     table { width: 100%; border-collapse: collapse; }
     th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
     th { background: #d9e2f3; }
