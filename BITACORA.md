@@ -731,7 +731,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - "Hasta atender" promedia todos los tickets del periodo que ya se empezaron a atender; "Hasta solucionar", solo los solucionados. Menos de una hora sale en minutos ("3 min").
 - `datos/consulta.ts` trae `atendido_en` del historial (`TicketConsulta.atendidoEn`); clase `tiempos-promedio` en `main.css`. Sin migración.
 - Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Al unir con lo de Rosa del 2026-11-12, el recuadro quedó con su diseño de widgets y su línea de ayuda; los nombres de las columnas, "Tiempo hasta atender" y "Tiempo hasta solucionar".
-- Base oficina: respaldo `D:Respaldos_HelpDeskHelpDesk-antes-de-040_2026-11-12_1039.backup`, aplicada la 040 de Rosa con `PGCLIENTENCODING=UTF8` (tildes bien) y después `usuario_app.sql`. Base oficina de la 001 a la 040.
+- Base oficina: respaldo `D:\Respaldos_HelpDesk\HelpDesk-antes-de-040_2026-11-12_1039.backup`, aplicada la 040 de Rosa con `PGCLIENTENCODING=UTF8` (tildes bien) y después `usuario_app.sql`. Base oficina de la 001 a la 040.
 
 ### 2026-11-12 (Laptop de Rosa) - Pestañas con estilo de widgets
 - **Pedido de Rosa:** las pestañas de Atención técnica, con el mismo estilo.
