@@ -726,6 +726,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-11 (PC de casa de Christopher) - Una sola rama: main
+- Pedido de Christopher: tener todo en una sola rama. Revisado: las 9 ramas de GitHub (`rosa-...` y `rosita-...`) ya están dentro de `main`, menos el commit `85f1eae` de `rosa-hoja-orden-trabajo`, que no se unió por decisión del 2026-11-09. Ese commit se guardó en la etiqueta `archivo/rosa-hoja-orden-trabajo` (subida a GitHub) para no perderlo.
+- Regla nueva en `pruebas/CLAUDE.md`: se trabaja solo en `main` (pull antes, push después; si hay cambios nuevos, pull, probar y subir).
+- **Falta, con permiso de Christopher:** borrar las 9 ramas viejas de GitHub y cerrar el pull request 1 (de `rosa-hoja-orden-trabajo`), con el comentario de por qué. La herramienta pidió confirmación porque no se puede deshacer fácilmente.
+- Rosa: en su laptop, `git checkout main` y `git pull`; puede borrar sus ramas locales viejas con `git branch -d <rama>`.
+
 ### 2026-11-11 (PC de casa de Christopher) - Unión de las ramas de Rosa del 9 y 11 de noviembre
 - Rosa subió `rosa-categorias-reportes` (14 commits) y `rosa-modificacion-equipo` (23; incluye la anterior). Las dos salían del `main` del 2026-11-10 y Rosa ya había pasado sus migraciones a 038 y 039, así que no chocaron números. Se unió `rosa-modificacion-equipo` a `main`:
   - Categorías Red, Soporte, Mantenimiento, Electrónica y Módems (038), categoría en Modificación, Modificación corrige si dejó o no el equipo en TICs (039) y anota el trabajo realizado con un solo "Guardar cambios".
