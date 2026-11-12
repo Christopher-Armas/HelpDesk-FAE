@@ -726,6 +726,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - Cada cifra dice de qué es: tickets, personas o equipos
+- **Pedido de Rosa:** "Anulados", "Llegaron" o "Solucionados" solos no se entienden (¿llegaron qué?). Regla: **cada cifra dice de qué es**.
+- **Informe del mes y del trimestre** (pantalla y PDF): Tickets recibidos, Tickets solucionados (el % es sobre los tickets recibidos), Tickets abiertos, Tickets no solucionados, Tickets anulados y Tiempo promedio de solución, cada uno con su explicación debajo. Tablas y pasteles: Tickets por categoría, por estado, por técnico y mes a mes, con las mismas columnas.
+- **Actualizar escalafón:** Personas nuevas, actualizadas, reactivadas, sin cambios, que pasan a no vigentes y que se eliminan.
+- **Cargar inventario:** Equipos nuevos, que cambian, sin cambios, sin responsable, sin número de serie, con directoría y del reparto que no vienen en el archivo.
+- Las columnas de las tablas (Estado, Fecha, Solicitante...) no cambian: se entienden porque están en una tabla de tickets.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - Estilo de widgets en todas las pantallas
 - **Pedido de Rosa:** el diseño de widgets del informe, en todas las pantallas.
 - **Todas las tarjetas** (`body .ant-card` en `main.css`): esquinas de 16 px, borde casi invisible, sombra suave y un blanco que apenas se aclara hacia abajo. Antes: borde azul suave y sombra azul noche.

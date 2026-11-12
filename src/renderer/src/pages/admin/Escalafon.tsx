@@ -73,12 +73,12 @@ const columnasErrores: ColumnsType<ErrorEscalafon> = [
 // 6 por fila en pantalla ancha, 3 en una mediana y 2 en una angosta.
 function Resumen({ r }: { r: VistaPreviaEscalafon }): React.JSX.Element {
   const datos: { titulo: string; valor: number; color?: string }[] = [
-    { titulo: 'Nuevos', valor: r.nuevos },
-    { titulo: 'Actualizados', valor: r.actualizados },
-    { titulo: 'Reactivados', valor: r.reactivados },
-    { titulo: 'Sin cambios', valor: r.sinCambios },
-    { titulo: 'Pasan a no vigentes', valor: r.noVigentes, color: '#d46b08' },
-    { titulo: 'Se eliminan', valor: r.eliminados, color: '#cf1322' }
+    { titulo: 'Personas nuevas', valor: r.nuevos },
+    { titulo: 'Personas actualizadas', valor: r.actualizados },
+    { titulo: 'Personas reactivadas', valor: r.reactivados },
+    { titulo: 'Personas sin cambios', valor: r.sinCambios },
+    { titulo: 'Personas que pasan a no vigentes', valor: r.noVigentes, color: '#d46b08' },
+    { titulo: 'Personas que se eliminan', valor: r.eliminados, color: '#cf1322' }
   ]
   return (
     <Row gutter={[16, 16]}>

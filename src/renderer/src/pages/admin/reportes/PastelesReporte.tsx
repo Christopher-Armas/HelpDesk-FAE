@@ -177,12 +177,12 @@ function Pastel({
 function PastelesReporte({ tickets }: { tickets: TicketConsulta[] }): React.JSX.Element {
   const pasteles = [
     {
-      titulo: 'Por categoría',
+      titulo: 'Tickets por categoría',
       porciones: contar(tickets, (t) => t.categoria, ORDEN_CATEGORIAS, 'Sin categoría todavía')
     },
-    { titulo: 'Por estado', porciones: porEstado(tickets) },
+    { titulo: 'Tickets por estado', porciones: porEstado(tickets) },
     {
-      titulo: 'Por técnico',
+      titulo: 'Tickets por técnico',
       porciones: contar(tickets, (t) => t.tecnico, [], 'Sin técnico asignado')
     }
   ]

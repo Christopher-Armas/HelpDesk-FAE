@@ -142,15 +142,15 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
   const columnasGrupo = (titulo: string): object[] => [
     { title: titulo, dataIndex: 'nombre' },
-    { title: 'Llegaron', dataIndex: 'llegaron', width: 100, align: 'right' },
+    { title: 'Tickets recibidos', dataIndex: 'llegaron', width: 140, align: 'right' },
     {
-      title: 'Solucionados',
+      title: 'Tickets solucionados',
       key: 'sol',
       width: 140,
       align: 'right',
       render: (_: unknown, f: Cifras) => `${f.solucionados}${porciento(f.solucionados, f.llegaron)}`
     },
-    { title: 'Siguen abiertos', dataIndex: 'abiertos', width: 130, align: 'right' },
+    { title: 'Tickets abiertos', dataIndex: 'abiertos', width: 140, align: 'right' },
     { title: 'Tiempo promedio de solución', dataIndex: 'promedio', width: 200, align: 'right' }
   ]
 
@@ -166,21 +166,22 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
   // Las tablas del informe: las mismas en la pantalla y en el PDF
   const tablas = [
-    ...(unidad === 'trimestre' ? [{ titulo: 'Mes a mes', columna: 'Mes', filas: meses }] : []),
+    ...(unidad === 'trimestre'
+      ? [{ titulo: 'Tickets mes a mes', columna: 'Mes', filas: meses }]
+      : []),
     {
-      titulo: 'Por categoría',
+      titulo: 'Tickets por categoría',
       columna: 'Categoría',
       filas: agrupar(lista, (t) => t.categoria ?? 'Sin categoría todavía')
     },
     {
-      titulo: 'Por técnico',
+      titulo: 'Tickets por técnico',
       columna: 'Técnico',
       filas: agrupar(lista, (t) => t.tecnico ?? 'Sin asignar')
     }
   ]
-  // Cada cifra con una línea debajo que dice qué cuenta (Rosa, 2026-11-12). Los nombres son los de
-  // siempre (Rosa pidió no cambiarlos del todo), salvo "Tiempo promedio de solución", que solo
-  // "Tiempo promedio" confundía. Cada una con su icono y color, como los widgets de Windows que le
+  // Cada cifra dice de qué es ("Tickets anulados", no solo "Anulados") y debajo qué cuenta (Rosa,
+  // 2026-11-12: "Llegaron" o "Solucionados" solos no se entendían). Cada una con su icono y color, como los widgets de Windows que le
   // gustaron. Salen igual en la pantalla y en el PDF (sin los iconos).
   const periodo = unidad === 'mes' ? 'el mes' : 'el trimestre'
   const tarjetas: {
@@ -192,36 +193,36 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     color: string
   }[] = [
     {
-      titulo: 'Llegaron',
+      titulo: 'Tickets recibidos',
       valor: total.llegaron,
       ayuda: `Tickets registrados en ${periodo}`,
       icono: <InboxOutlined />,
       color: '#1677ff'
     },
     {
-      titulo: 'Solucionados',
+      titulo: 'Tickets solucionados',
       valor: total.solucionados,
       sufijo: porciento(total.solucionados, total.llegaron),
-      ayuda: 'El % es sobre los que llegaron',
+      ayuda: 'El % es sobre los tickets recibidos',
       icono: <CheckCircleOutlined />,
       color: '#389e0d'
     },
     {
-      titulo: 'Siguen abiertos',
+      titulo: 'Tickets abiertos',
       valor: total.abiertos,
       ayuda: 'Esperando atención, siendo atendidos, en espera o archivados',
       icono: <ClockCircleOutlined />,
       color: '#d48806'
     },
     {
-      titulo: 'No solucionados',
+      titulo: 'Tickets no solucionados',
       valor: total.noSolucionados,
       ayuda: 'Se cerraron al pasar todos los plazos sin arreglo',
       icono: <CloseCircleOutlined />,
       color: '#d4380d'
     },
     {
-      titulo: 'Anulados',
+      titulo: 'Tickets anulados',
       valor: total.anulados,
       ayuda: 'Dados de baja en Bajas',
       icono: <StopOutlined />,
@@ -252,9 +253,9 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
           titulo: t.titulo,
           columnas: [
             t.columna,
-            'Llegaron',
-            'Solucionados',
-            'Siguen abiertos',
+            'Tickets recibidos',
+            'Tickets solucionados',
+            'Tickets abiertos',
             'Tiempo promedio de solución'
           ],
           filas: t.filas.map((f) => [

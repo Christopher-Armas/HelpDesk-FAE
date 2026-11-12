@@ -61,13 +61,13 @@ function Cifras({ v }: { v: VistaPreviaInventario }): React.JSX.Element {
   return (
     <Space wrap size="large" style={{ marginBottom: 16 }}>
       <Statistic title="Equipos en el archivo" value={v.filasValidas} />
-      <Statistic title="Nuevos" value={v.nuevos} />
-      <Statistic title="Cambian" value={v.actualizados} />
-      <Statistic title="Sin cambios" value={v.sinCambios} />
-      <Statistic title="Sin responsable" value={v.sinResponsable} />
-      <Statistic title="Sin número de serie" value={v.sinSerie} />
-      <Statistic title="Con directoría" value={v.conDirectoria} />
-      <Statistic title="Del reparto que no vienen" value={v.noAparecen} />
+      <Statistic title="Equipos nuevos" value={v.nuevos} />
+      <Statistic title="Equipos que cambian" value={v.actualizados} />
+      <Statistic title="Equipos sin cambios" value={v.sinCambios} />
+      <Statistic title="Equipos sin responsable" value={v.sinResponsable} />
+      <Statistic title="Equipos sin número de serie" value={v.sinSerie} />
+      <Statistic title="Equipos con directoría" value={v.conDirectoria} />
+      <Statistic title="Equipos del reparto que no vienen en el archivo" value={v.noAparecen} />
       <Statistic title="Filas con error" value={v.filasConError} />
     </Space>
   )
