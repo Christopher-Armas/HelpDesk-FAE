@@ -38,7 +38,8 @@ import type {
   Equipo,
   EventoEquipo,
   VistaPreviaInventario,
-  NumeroReservado
+  NumeroReservado,
+  Plazos
 } from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
@@ -158,6 +159,7 @@ const api = {
 
   // Atención técnica
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),
+  plazos: (): Promise<Plazos> => ipcRenderer.invoke('atencion:plazos'),
   historialTicket: (id: number): Promise<EventoHistorial[]> =>
     ipcRenderer.invoke('atencion:historial', id),
   listarTecnicos: (): Promise<Tecnico[]> => ipcRenderer.invoke('tecnicos:listar'),

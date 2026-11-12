@@ -18,7 +18,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - **Modificación de tickets abiertos** con un solo **"Guardar cambios"** al final: categoría, **trabajo realizado** (al solucionar en Atención, la solución empieza con él) y si **dejó o no el equipo en TICs** (solo PENDIENTE o EN PROCESO), todo en una transacción. **Migración 039** `039_corregir_equipo_en_tics.sql` (nota del historial al quitar el equipo).
   - **Informe técnico:** 7 tipos "Cambio o Daño de ..." (disco duro, tarjeta de red, fuente de poder, Mainboard, monitor, teclado y mouse) y el cuadro **"General"** para un solo informe con varios equipos, cada uno con su cambio.
   - Se probó y se quitó la opción "Encerar" (Rosa lo pidió; ver más abajo cómo sería el respaldo de fin de año si el ingeniero lo vuelve a pedir).
-  - **Pendiente de Rosa:** probar "Guardar cambios" en la app; decir qué se cambia de "Equipos por devolver 7 días" (los 7 días son `dias_espera` de la tabla `configuracion`).
+  - **Pendiente de Rosa:** probar "Guardar cambios" en la app; (lo de "Equipos por devolver 7 días" se resolvió el 2026-11-12: el plazo sale en el menú).
   - **En las otras bases:** aplicar la 038 y la 039 en orden y después `usuario_app.sql`.
 - **Al 2026-11-11 (PC de Rosa):** rama `rosa-categorias-reportes` **subida a GitHub el 2026-11-11 para que Christopher la revise** (no unida a `main`). Ese día se le unió `main` y su migración pasó de 035 a **038**. Lleva la migración 038 (categorías Red, Soporte y Mantenimiento, Electrónica y Módems; categoría en Modificación para abiertos y solucionados), las firmas del técnico y del supervisor en los reportes PDF, el arreglo del Excel que no se guardaba si el anterior seguía abierto y los pasteles de porcentajes en los reportes; del 2026-11-11: firmas de oficio con el jefe de departamento, meses en español y el Informe técnico en cuadros (sin los PDF de modelo todavía). Detalle en el Historial.
   - **Pendiente de Rosa:** decidir qué pasteles se quedan (por categoría, por estado, por técnico) y si van también en el PDF. Entregar los PDF de modelo de los 4 informes técnicos. Revisar la licencia de las 4 imágenes de los cuadros (parecen de un sitio de iconos que pide citar al autor).
@@ -725,6 +725,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-12 (Laptop de Rosa) - Atención sin el año en el N.º y plazos en el menú de Consulta de incidencias
+- **N.º en Atención técnica sin el año** (pedido de Rosa): la tabla muestra "009" en vez de "009/2026". Solo en Atención: ahí casi todos son del año en curso (al cerrar el año los abiertos pasan a NO SOLUCIONADO, 031). Un equipo por devolver de un año ya cerrado sí lleva el año, para no confundirlo con el mismo número de este año (034). En la orden, las hojas, los PDF y Consulta el número sigue con el año.
+- **Plazos en el menú** (pedido de Rosa): debajo de "Equipos por devolver", "Incidencias del mes" y "Esperando pieza" sale su plazo en letra chica ("7 días", "30 días", "3 meses"). Salen de la configuración de la base (`dias_espera`, `dias_repuesto`, `meses_archivado`, 029) con el canal nuevo `atencion:plazos` (`leerPlazos`) y `window.api.plazos`; si cambian, el menú cambia solo. Mientras carga, los de siempre. Clases `opcion-con-plazo` y `plazo-menu` en `main.css`.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
 
 ### 2026-11-11 (PC de casa de Christopher) - Una sola rama: main
 - Pedido de Christopher: tener todo en una sola rama. Revisado: las 9 ramas de GitHub (`rosa-...` y `rosita-...`) ya están dentro de `main`, menos el commit `85f1eae` de `rosa-hoja-orden-trabajo`, que no se unió por decisión del 2026-11-09. Ese commit se guardó en la etiqueta `archivo/rosa-hoja-orden-trabajo` (subida a GitHub) para no perderlo.

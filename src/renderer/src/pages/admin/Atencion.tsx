@@ -117,8 +117,18 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     {
       title: 'N.º',
       dataIndex: 'id',
-      width: 110,
-      render: (_: number, t) => <b>{numeroTicket(t)}</b>
+      width: 90,
+      // Solo el número, sin el año (pedido de Rosa, 2026-11-12): casi todos son del año en curso,
+      // porque al cerrar el año los abiertos pasan a NO SOLUCIONADO (031). Un equipo por devolver
+      // de un año ya cerrado sí lleva el año, para no confundir su 001 con el 001 de este año (034).
+      // El año sigue en la orden, las hojas y Consulta.
+      render: (_: number, t) => (
+        <b>
+          {t.anio === new Date().getFullYear()
+            ? String(t.numero).padStart(3, '0')
+            : numeroTicket(t)}
+        </b>
+      )
     },
     {
       // Fecha en que se registró el ticket en Altas (sin la hora)

@@ -892,3 +892,16 @@ body ::-webkit-scrollbar-corner {
   color: rgba(0, 0, 0, 0.55);
   margin-top: 6px;
 }
+
+/* Menú: el plazo de cada etapa debajo de su nombre, más chico (Rosa, 2026-11-12) */
+.menu-lateral .opcion-con-plazo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  line-height: 1.25;
+}
+.menu-lateral .plazo-menu {
+  font-size: 11.5px;
+  opacity: 0.65;
+}

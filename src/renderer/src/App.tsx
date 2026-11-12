@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { App as AntApp, Badge, Button, ConfigProvider, Layout, Menu, Space, Typography } from 'antd'
 import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
-import type { RecordatorioEscalafon, Sesion } from '../../shared/tipos'
+import type { Plazos, RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
@@ -58,6 +58,7 @@ const secciones = [
     label: 'Consulta de incidencias',
     soloAdmin: true,
     opciones: [
+      // Con su plazo debajo (Rosa, 2026-11-12): lo pone itemsConPlazo con la configuración
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
       { key: '/incidencias-del-mes', label: 'Incidencias del mes' },
       { key: '/esperando-pieza', label: 'Esperando pieza' },
@@ -143,6 +144,17 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       .catch(() => setEscalafon(null))
   }, [esAdmin, pathname])
 
+  // Los plazos de la configuración, para mostrarlos en el menú (Consulta de incidencias es del
+  // administrador). Se vuelven a leer al cambiar de pantalla, por si se cambió la configuración.
+  const [plazos, setPlazos] = useState<Plazos | null>(null)
+  useEffect(() => {
+    if (!esAdmin) return
+    window.api
+      .plazos()
+      .then(setPlazos)
+      .catch(() => setPlazos(null))
+  }, [esAdmin, pathname])
+
   const alCambiarEnCurso = useCallback((numero: string | null) => {
     setEnCurso(numero)
     // El proceso principal pregunta antes de cerrar la app si queda un ticket a medias
@@ -169,6 +181,26 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     })
   }
 
+  // Plazo de cada etapa debajo de su nombre en el menú (Rosa, 2026-11-12): sale de la configuración
+  // de la base (029); mientras carga o si falla, los de siempre
+  const textoPlazo: Record<string, string> = {
+    '/equipos-por-devolver': `${plazos?.diasEspera ?? 7} días`,
+    '/incidencias-del-mes': `${plazos?.diasRepuesto ?? 30} días`,
+    '/esperando-pieza': `${plazos?.mesesArchivado ?? 3} meses`
+  }
+  const conPlazo = (o: { key: string; label: string }): { key: string; label: React.ReactNode } =>
+    textoPlazo[o.key]
+      ? {
+          key: o.key,
+          label: (
+            <span className="opcion-con-plazo">
+              <span>{o.label}</span>
+              <span className="plazo-menu">{textoPlazo[o.key]}</span>
+            </span>
+          )
+        }
+      : o
+
   // Cada sección es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
   const items = secciones
     .filter((s) => esAdmin || !s.soloAdmin)
@@ -188,7 +220,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 </span>
               )
             }
-          : o
+          : conPlazo(o)
       )
     }))
 

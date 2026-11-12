@@ -37,7 +37,8 @@ import type {
   Equipo,
   EventoEquipo,
   VistaPreviaInventario,
-  NumeroReservado
+  NumeroReservado,
+  Plazos
 } from '../shared/tipos'
 
 declare global {
@@ -109,6 +110,7 @@ declare global {
 
       // Atención técnica
       bandejaAtencion: () => Promise<BandejaAtencion>
+      plazos: () => Promise<Plazos>
       historialTicket: (id: number) => Promise<EventoHistorial[]>
       listarTecnicos: () => Promise<Tecnico[]>
       agregarTecnico: (nombres: string) => Promise<number>
