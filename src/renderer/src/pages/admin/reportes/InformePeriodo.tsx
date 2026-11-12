@@ -12,12 +12,24 @@ import {
   Table,
   Typography
 } from 'antd'
-import { FilePdfOutlined } from '@ant-design/icons'
+import {
+  AppstoreOutlined,
+  BarChartOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  FieldTimeOutlined,
+  FilePdfOutlined,
+  InboxOutlined,
+  StopOutlined,
+  UserOutlined
+} from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { ESTADOS, type TicketConsulta } from '../../../../../shared/tipos'
 import { rangoTrimestre } from '../../../utils/fechas'
 import { limpiarError } from '../../../utils/formato'
 import PastelesReporte from './PastelesReporte'
+import TituloWidget from '../../../components/TituloWidget'
 
 // Informe del mes y del trimestre (pedido de Christopher, 2026-11-03): no es una lista de tickets
 // (eso es Reporte personalizado), son las cifras del periodo para el jefe. Cuenta los tickets
@@ -49,7 +61,10 @@ function promedio(lista: TicketConsulta[], hasta: Hasta): string {
   if (valores.length === 0) return 'Sin datos'
   const h = valores.reduce((a, b) => a + b, 0) / valores.length
   if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`
-  if (h < 24) return `${Math.round(h)} h`
+  if (h < 24) {
+    const n = Math.round(h)
+    return `${n} ${n === 1 ? 'hora' : 'horas'}`
+  }
   const d = Math.round((h / 24) * 10) / 10
   return `${d.toLocaleString('es-EC')} ${d === 1 ? 'día' : 'días'}`
 }
@@ -135,17 +150,17 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
   const columnasGrupo = (titulo: string): object[] => [
     { title: titulo, dataIndex: 'nombre' },
-    { title: 'Llegaron', dataIndex: 'llegaron', width: 100, align: 'right' },
+    { title: 'Tickets recibidos', dataIndex: 'llegaron', width: 140, align: 'right' },
     {
-      title: 'Solucionados',
+      title: 'Tickets solucionados',
       key: 'sol',
       width: 140,
       align: 'right',
       render: (_: unknown, f: Cifras) => `${f.solucionados}${porciento(f.solucionados, f.llegaron)}`
     },
-    { title: 'Siguen abiertos', dataIndex: 'abiertos', width: 130, align: 'right' },
-    { title: 'Hasta atender', dataIndex: 'hastaAtender', width: 120, align: 'right' },
-    { title: 'Hasta solucionar', dataIndex: 'hastaSolucionar', width: 130, align: 'right' }
+    { title: 'Tickets abiertos', dataIndex: 'abiertos', width: 140, align: 'right' },
+    { title: 'Tiempo hasta atender', dataIndex: 'hastaAtender', width: 170, align: 'right' },
+    { title: 'Tiempo hasta solucionar', dataIndex: 'hastaSolucionar', width: 180, align: 'right' }
   ]
 
   // Trimestre: sus 3 meses, uno al lado del otro
@@ -160,14 +175,16 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
   // Las tablas del informe: las mismas en la pantalla y en el PDF
   const tablas = [
-    ...(unidad === 'trimestre' ? [{ titulo: 'Mes a mes', columna: 'Mes', filas: meses }] : []),
+    ...(unidad === 'trimestre'
+      ? [{ titulo: 'Tickets mes a mes', columna: 'Mes', filas: meses }]
+      : []),
     {
-      titulo: 'Por categoría',
+      titulo: 'Tickets por categoría',
       columna: 'Categoría',
       filas: agrupar(lista, (t) => t.categoria ?? 'Sin categoría todavía')
     },
     {
-      titulo: 'Por técnico',
+      titulo: 'Tickets por técnico',
       columna: 'Técnico',
       filas: agrupar(lista, (t) => t.tecnico ?? 'Sin asignar')
     }
@@ -177,17 +194,61 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     ['Hasta atender', total.hastaAtender],
     ['Hasta solucionar', total.hastaSolucionar]
   ]
-  const tarjetas: { titulo: string; valor: string | number; sufijo?: string }[] = [
-    { titulo: 'Llegaron', valor: total.llegaron },
+  // Cada cifra dice de qué es ("Tickets anulados", no solo "Anulados") y debajo qué cuenta (Rosa,
+  // 2026-11-12: "Llegaron" o "Solucionados" solos no se entendían). Cada una con su icono y color, como los widgets de Windows que le
+  // gustaron. Salen igual en la pantalla y en el PDF (sin los iconos).
+  const periodo = unidad === 'mes' ? 'el mes' : 'el trimestre'
+  const tarjetas: {
+    titulo: string
+    valor: string | number
+    sufijo?: string
+    ayuda: string
+    icono: React.ReactNode
+    color: string
+  }[] = [
     {
-      titulo: 'Solucionados',
-      valor: total.solucionados,
-      sufijo: porciento(total.solucionados, total.llegaron)
+      titulo: 'Tickets recibidos',
+      valor: total.llegaron,
+      ayuda: `Tickets registrados en ${periodo}`,
+      icono: <InboxOutlined />,
+      color: '#1677ff'
     },
-    { titulo: 'Siguen abiertos', valor: total.abiertos },
-    { titulo: 'No solucionados', valor: total.noSolucionados },
-    { titulo: 'Anulados', valor: total.anulados },
-    { titulo: 'Tiempo promedio', valor: tiempos.map(([t, v]) => `${t}: ${v}`).join('\n') }
+    {
+      titulo: 'Tickets solucionados',
+      valor: total.solucionados,
+      sufijo: porciento(total.solucionados, total.llegaron),
+      ayuda: 'El % es sobre los tickets recibidos',
+      icono: <CheckCircleOutlined />,
+      color: '#389e0d'
+    },
+    {
+      titulo: 'Tickets abiertos',
+      valor: total.abiertos,
+      ayuda: 'Esperando atención, siendo atendidos, en espera o archivados',
+      icono: <ClockCircleOutlined />,
+      color: '#d48806'
+    },
+    {
+      titulo: 'Tickets no solucionados',
+      valor: total.noSolucionados,
+      ayuda: 'Se cerraron al pasar todos los plazos sin arreglo',
+      icono: <CloseCircleOutlined />,
+      color: '#d4380d'
+    },
+    {
+      titulo: 'Tickets anulados',
+      valor: total.anulados,
+      ayuda: 'Dados de baja en Bajas',
+      icono: <StopOutlined />,
+      color: '#cf1322'
+    },
+    {
+      titulo: 'Tiempo promedio',
+      valor: tiempos.map(([t, v]) => `${t}: ${v}`).join('\n'),
+      ayuda: 'Desde que se registró el ticket hasta que lo empezaron a atender y hasta que se solucionó',
+      icono: <FieldTimeOutlined />,
+      color: '#722ed1'
+    }
   ]
   const tituloInforme = unidad === 'mes' ? 'Informe del mes' : 'Informe del trimestre'
 
@@ -197,16 +258,20 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       const ruta = await window.api.informePdf({
         titulo: tituloInforme,
         periodo: nombrePeriodo,
-        cifras: tarjetas.map((c) => ({ titulo: c.titulo, valor: `${c.valor}${c.sufijo ?? ''}` })),
+        cifras: tarjetas.map((c) => ({
+          titulo: c.titulo,
+          valor: `${c.valor}${c.sufijo ?? ''}`,
+          ayuda: c.ayuda
+        })),
         tablas: tablas.map((t) => ({
           titulo: t.titulo,
           columnas: [
             t.columna,
-            'Llegaron',
-            'Solucionados',
-            'Siguen abiertos',
-            'Hasta atender',
-            'Hasta solucionar'
+            'Tickets recibidos',
+            'Tickets solucionados',
+            'Tickets abiertos',
+            'Tiempo hasta atender',
+            'Tiempo hasta solucionar'
           ],
           filas: t.filas.map((f) => [
             f.nombre,
@@ -240,7 +305,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
   return (
     <Card
-      title={tituloInforme}
+      title={<TituloWidget icono={<BarChartOutlined />}>{tituloInforme}</TituloWidget>}
       extra={
         <Space>
           <DatePicker
@@ -273,33 +338,34 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     >
       <Space direction="vertical" size={20} style={{ width: '100%' }}>
         {error && <Alert type="error" showIcon title={error} />}
-        <Typography.Text type="secondary">
-          Tickets registrados en {nombrePeriodo}. Tiempo promedio desde que se registró el ticket:
-          hasta que un técnico lo empezó a atender y hasta que quedó solucionado.
-        </Typography.Text>
+        <Typography.Text type="secondary">Tickets registrados en {nombrePeriodo}.</Typography.Text>
 
         <Row gutter={[16, 16]}>
           {tarjetas.map((c) => (
             <Col key={c.titulo} xs={12} md={8} xl={4}>
-              <Card size="small" loading={tickets === null} style={{ height: '100%' }}>
+              <Card
+                size="small"
+                className="widget widget-cifra"
+                loading={tickets === null}
+                style={{ '--widget': c.color } as React.CSSProperties}
+              >
+                <div className="widget-titulo">
+                  <span className="widget-icono">{c.icono}</span>
+                  {c.titulo}
+                </div>
                 {c.titulo === 'Tiempo promedio' ? (
-                  <Statistic
-                    title={c.titulo}
-                    value={c.valor}
-                    valueRender={() => (
-                      <div className="tiempos-promedio">
-                        {tiempos.map(([t, v]) => (
-                          <div key={t}>
-                            <span>{t}</span>
-                            <b>{v}</b>
-                          </div>
-                        ))}
+                  <div className="tiempos-promedio">
+                    {tiempos.map(([t, v]) => (
+                      <div key={t}>
+                        <span>{t}</span>
+                        <b>{v}</b>
                       </div>
-                    )}
-                  />
+                    ))}
+                  </div>
                 ) : (
-                  <Statistic title={c.titulo} value={c.valor} suffix={c.sufijo} />
+                  <Statistic value={c.valor} suffix={c.sufijo} />
                 )}
+                <div className="ayuda-cifra">{c.ayuda}</div>
               </Card>
             </Col>
           ))}
@@ -309,9 +375,21 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
         {tickets !== null && <PastelesReporte tickets={lista} />}
 
         {tablas.map((t) => (
-          <div key={t.titulo}>
-            <Typography.Title level={5}>{t.titulo}</Typography.Title>
+          <Card
+            key={t.titulo}
+            className="widget"
+            size="small"
+            title={
+              <span className="widget-titulo">
+                <span className="widget-icono">
+                  {t.columna === 'Técnico' ? <UserOutlined /> : <AppstoreOutlined />}
+                </span>
+                {t.titulo}
+              </span>
+            }
+          >
             <Table
+              className="widget-tabla"
               size="small"
               rowKey="nombre"
               pagination={false}
@@ -319,7 +397,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
               dataSource={t.filas}
               columns={columnasGrupo(t.columna)}
             />
-          </div>
+          </Card>
         ))}
       </Space>
     </Card>

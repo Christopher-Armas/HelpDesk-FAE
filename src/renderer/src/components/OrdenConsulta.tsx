@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Descriptions, Space, Tag } from 'antd'
-import { ArrowLeftOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {
   ESTADOS,
@@ -9,6 +9,7 @@ import {
   type TicketConsulta
 } from '../../../shared/tipos'
 import { colorEstado, fechaHora as fecha, numeroTicket, situacionEquipo } from '../utils/formato'
+import TituloWidget from './TituloWidget'
 
 interface Props {
   ticket: TicketConsulta
@@ -75,7 +76,7 @@ function OrdenConsulta({
 
   const eventos = historial?.id === ticket.id ? historial.eventos : []
   // Fecha de inicio: cuando el técnico lo tomó por primera vez; culminación: cuando se cerró
-  const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
+  const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
   const culminacion = eventos.find(
     (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO' || e.estado === 'NO SOLUCIONADO'
   )?.fecha
@@ -93,7 +94,11 @@ function OrdenConsulta({
       </div>
       <Card
         className="hoja-trabajo-consulta"
-        title={`Orden de trabajo N.º ${numeroTicket(ticket)}`}
+        title={
+          <TituloWidget
+            icono={<FileTextOutlined />}
+          >{`Orden de trabajo N.º ${numeroTicket(ticket)}`}</TituloWidget>
+        }
       >
         {logos?.marcaAgua && (
           <div className="fondo-hoja-trabajo" aria-hidden="true">

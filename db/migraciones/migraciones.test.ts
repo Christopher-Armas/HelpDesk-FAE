@@ -137,7 +137,8 @@ describe('migraciones', () => {
       '036_directoria_del_equipo',
       '037_registrar_equipo',
       '038_categorias_y_corregir_categoria',
-      '039_corregir_equipo_en_tics'
+      '039_corregir_equipo_en_tics',
+      '040_nombres_de_estados'
     ])
   })
 
@@ -212,7 +213,7 @@ describe('migraciones', () => {
     await debeFallar(
       'UPDATE tickets SET estado_id = 3 WHERE id = $1',
       [id],
-      /No se puede pasar de PENDIENTE a EN ESPERA/
+      /No se puede pasar de ESPERANDO ATENCIÓN a EN ESPERA/
     )
     await debeFallar('UPDATE tickets SET estado_id = 2 WHERE id = $1', [id], /tecnico_obligatorio/)
     await db.query('UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1', [id, tecnico])
@@ -774,7 +775,7 @@ describe('migraciones', () => {
       await debeFallar(
         `UPDATE tickets SET estado_id = 2, tecnico_id = $2, motivo_reactivacion = 'Error' WHERE id = $1`,
         [id, tecnico],
-        /No se puede pasar de ANULADO a EN PROCESO/
+        /No se puede pasar de ANULADO a SIENDO ATENDIDO/
       )
     })
   })
@@ -1938,7 +1939,7 @@ describe('migraciones', () => {
       await debeFallar(
         'UPDATE tickets SET estado_id = 2, tecnico_id = $2 WHERE id = $1',
         [id, tecnico],
-        /No se puede pasar de NO SOLUCIONADO a EN PROCESO/
+        /No se puede pasar de NO SOLUCIONADO a SIENDO ATENDIDO/
       )
       await debeFallar(
         `UPDATE tickets SET descripcion = 'Otra' WHERE id = $1`,
@@ -2740,5 +2741,12 @@ describe('migraciones', () => {
       expect(fila).toEqual({ equipo_recibido_en: null, estado_id: 2 })
       expect(await ultimaNota(id)).toBe('Corregido: no dejó el equipo en TICs')
     })
+  })
+
+  it('040: PENDIENTE se llama ESPERANDO ATENCIÓN y EN PROCESO se llama SIENDO ATENDIDO', async () => {
+    const { nombres } = await uno<{ nombres: string[] }>(
+      'SELECT array_agg(nombre ORDER BY id) AS nombres FROM estados WHERE id IN (1, 2)'
+    )
+    expect(nombres).toEqual(['ESPERANDO ATENCIÓN', 'SIENDO ATENDIDO'])
   })
 })

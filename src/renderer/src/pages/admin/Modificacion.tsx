@@ -18,7 +18,13 @@ import {
   Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons'
+import {
+  ArrowLeftOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  UnorderedListOutlined,
+  UserOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
@@ -33,6 +39,7 @@ import {
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
+import TituloWidget from '../../components/TituloWidget'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cédula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
@@ -239,7 +246,7 @@ function Modificacion(): React.JSX.Element {
         : [])
     ]
     // Inicio: la primera vez que el técnico lo tomó; culminación: la última vez que se cerró
-    const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
+    const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
     const culminacion =
       solucionado || o.estadoId === ESTADOS.ANULADO
         ? [...eventos].reverse().find((e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO')
@@ -388,7 +395,7 @@ function Modificacion(): React.JSX.Element {
           entregadoCedula: equipoAfuera ? (entregado?.cedula ?? null) : null,
           modelo: equipoAfuera ? modelo : null
         })
-        aviso.success(`Orden N.º ${n} reactivada: ahora está EN PROCESO en Atención`)
+        aviso.success(`Orden N.º ${n} reactivada: ahora está SIENDO ATENDIDO en Atención`)
         setReactivando(false)
       } catch (err) {
         aviso.error(limpiarError(err))
@@ -401,7 +408,9 @@ function Modificacion(): React.JSX.Element {
     return (
       <>
         <Card
-          title={`Orden de trabajo N.º ${n}`}
+          title={
+            <TituloWidget icono={<FileTextOutlined />}>{`Orden de trabajo N.º ${n}`}</TituloWidget>
+          }
           extra={
             <Button icon={<ArrowLeftOutlined />} onClick={volver}>
               Buscar otra orden
@@ -604,8 +613,8 @@ function Modificacion(): React.JSX.Element {
               <Divider titlePlacement="start">Reactivar</Divider>
               <Typography.Paragraph type="secondary">
                 {solucionado
-                  ? 'Si el problema volvió a aparecer, el ticket vuelve a EN PROCESO con el mismo número.'
-                  : 'El ticket archivado vuelve a EN PROCESO con el mismo número.'}
+                  ? 'Si el problema volvió a aparecer, el ticket vuelve a SIENDO ATENDIDO con el mismo número.'
+                  : 'El ticket archivado vuelve a SIENDO ATENDIDO con el mismo número.'}
               </Typography.Paragraph>
               <Button onClick={abrirReactivar}>Reactivar orden</Button>
             </>
@@ -690,13 +699,20 @@ function Modificacion(): React.JSX.Element {
       {contextoAviso}
       {orden && vistaOrden(orden)}
       <Card
-        title="Modificación de órdenes de trabajo"
+        title={
+          <TituloWidget icono={<EditOutlined />}>Modificación de órdenes de trabajo</TituloWidget>
+        }
         style={{ display: orden ? 'none' : undefined }}
       >
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
         {/* Por cédula: los tickets de esa persona, para elegir cuál modificar */}
-        <Card type="inner" size="small" title="Solicitante" className="recuadro">
+        <Card
+          type="inner"
+          size="small"
+          title={<TituloWidget icono={<UserOutlined />}>Solicitante</TituloWidget>}
+          className="recuadro"
+        >
           <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
             <Form.Item label="Cédula del solicitante" style={{ marginBottom: persona ? 16 : 0 }}>
               <CampoCedula onPersona={alPersona} />
@@ -717,7 +733,11 @@ function Modificacion(): React.JSX.Element {
           <Card
             type="inner"
             size="small"
-            title={`Resultados (${tickets.length})`}
+            title={
+              <TituloWidget
+                icono={<UnorderedListOutlined />}
+              >{`Resultados (${tickets.length})`}</TituloWidget>
+            }
             className="recuadro"
           >
             <Table

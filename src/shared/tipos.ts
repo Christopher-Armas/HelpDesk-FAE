@@ -427,7 +427,8 @@ export interface DatosReporte {
 export interface DatosInforme {
   titulo: string
   periodo: string
-  cifras: { titulo: string; valor: string }[]
+  // ayuda: qué cuenta la cifra, en una línea (Rosa, 2026-11-12)
+  cifras: { titulo: string; valor: string; ayuda?: string }[]
   tablas: { titulo: string; columnas: string[]; filas: string[][] }[]
 }
 

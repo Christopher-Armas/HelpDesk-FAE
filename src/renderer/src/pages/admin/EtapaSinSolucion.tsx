@@ -18,8 +18,9 @@ import {
   situacionEquipo,
   soloFecha
 } from '../../utils/formato'
-import { FileTextOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, FileTextOutlined, InboxOutlined } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
+import TituloWidget from '../../components/TituloWidget'
 
 // Consulta de incidencias (explicación de Christopher, 2026-11-02, migración 029): un plazo para
 // cada estado de un ticket que no se soluciona.
@@ -211,7 +212,9 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
 
   if (etapa === 'espera') {
     return (
-      <Card title="Incidencias del mes">
+      <Card
+        title={<TituloWidget icono={<ClockCircleOutlined />}>Incidencias del mes</TituloWidget>}
+      >
         <p style={{ marginTop: 0 }}>
           Tickets <b>EN ESPERA</b> porque falta el repuesto. Tienen 30 días desde que entraron en
           espera; si el repuesto no llega, se archivan solos. Si dejaron el equipo, a los 7 días se
@@ -224,7 +227,7 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
   }
 
   return (
-    <Card title="Esperando pieza">
+    <Card title={<TituloWidget icono={<InboxOutlined />}>Esperando pieza</TituloWidget>}>
       <p style={{ marginTop: 0 }}>
         Tickets <b>ARCHIVADOS</b>: tienen 3 meses para reabrirse en <b>Modificación</b>, con el
         mismo número, si llega la pieza. Al cumplir los 3 meses se cierran solos como{' '}

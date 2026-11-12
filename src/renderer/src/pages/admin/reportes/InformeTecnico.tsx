@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Alert, AutoComplete, Button, Card, Col, Descriptions, Row, Select, Space } from 'antd'
-import { ArrowLeftOutlined, CloseOutlined, PlusOutlined } from '@ant-design/icons'
+import {
+  ArrowLeftOutlined,
+  CloseOutlined,
+  FileSearchOutlined,
+  PlusOutlined
+} from '@ant-design/icons'
 import discoDuro from '../../../assets/informe/disco_duro.png'
 import tarjetaDeRed from '../../../assets/informe/tarjeta_de_red.png'
 import fuenteDePoder from '../../../assets/informe/fuente_de_poder.png'
@@ -12,6 +17,7 @@ import mouse from '../../../assets/informe/mouse.png'
 import type { Equipo } from '../../../../../shared/tipos'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
+import TituloWidget from '../../../components/TituloWidget'
 
 // Informe técnico de un equipo (pedido de Rosa, 2026-11-11): cuando a un equipo se le cambia una
 // pieza o se le daña. Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza),
@@ -168,7 +174,11 @@ function InformeTecnico(): React.JSX.Element {
 
   return (
     <Card
-      title={tipo ? `Informe técnico - ${tipo}` : 'Informe técnico'}
+      title={
+        <TituloWidget icono={<FileSearchOutlined />}>
+          {tipo ? `Informe técnico - ${tipo}` : 'Informe técnico'}
+        </TituloWidget>
+      }
       extra={
         tipo && (
           <Button icon={<ArrowLeftOutlined />} onClick={() => setTipo(null)}>

@@ -25,6 +25,7 @@ import BotonOpcion from '../../components/BotonOpcion'
 import type { UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/tipos'
 import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
+import TituloWidget from '../../components/TituloWidget'
 
 // "Usuarios y claves" (migración 032, solo administrador): administradores y técnicos.
 // - Administrador nuevo o restablecido: la base genera una clave temporal que se muestra UNA vez;
@@ -276,7 +277,7 @@ function Usuarios(): React.JSX.Element {
   const nuevoListo = !!nombre.trim() && (nuevo === 'tecnico' || usuarioValido)
 
   return (
-    <Card title="Usuarios y claves">
+    <Card title={<TituloWidget icono={<KeyOutlined />}>Usuarios y claves</TituloWidget>}>
       <Alert
         type="info"
         showIcon

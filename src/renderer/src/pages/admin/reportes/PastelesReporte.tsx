@@ -1,4 +1,5 @@
 import { Card, Col, Empty, Row } from 'antd'
+import { PieChartOutlined } from '@ant-design/icons'
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { TicketConsulta } from '../../../../../shared/tipos'
 
@@ -29,8 +30,8 @@ const ORDEN_CATEGORIAS = ['Red', 'Soporte y Mantenimiento', 'Electrónica', 'Mó
 
 // Cada estado con su color, en el orden de la vida del ticket
 const COLOR_ESTADO: [string, string][] = [
-  ['PENDIENTE', '#eda100'],
-  ['EN PROCESO', '#2a78d6'],
+  ['ESPERANDO ATENCIÓN', '#eda100'],
+  ['SIENDO ATENDIDO', '#2a78d6'],
   ['EN ESPERA', '#eb6834'],
   ['ARCHIVADO', '#6250d6'],
   ['SOLUCIONADO', '#008300'],
@@ -93,7 +94,18 @@ function Pastel({
 }): React.JSX.Element {
   const total = porciones.reduce((suma, p) => suma + p.valor, 0)
   return (
-    <Card size="small" title={titulo}>
+    <Card
+      size="small"
+      className="widget"
+      title={
+        <span className="widget-titulo">
+          <span className="widget-icono">
+            <PieChartOutlined />
+          </span>
+          {titulo}
+        </span>
+      }
+    >
       {total === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Sin tickets" />
       ) : (
@@ -165,12 +177,12 @@ function Pastel({
 function PastelesReporte({ tickets }: { tickets: TicketConsulta[] }): React.JSX.Element {
   const pasteles = [
     {
-      titulo: 'Por categoría',
+      titulo: 'Tickets por categoría',
       porciones: contar(tickets, (t) => t.categoria, ORDEN_CATEGORIAS, 'Sin categoría todavía')
     },
-    { titulo: 'Por estado', porciones: porEstado(tickets) },
+    { titulo: 'Tickets por estado', porciones: porEstado(tickets) },
     {
-      titulo: 'Por técnico',
+      titulo: 'Tickets por técnico',
       porciones: contar(tickets, (t) => t.tecnico, [], 'Sin técnico asignado')
     }
   ]

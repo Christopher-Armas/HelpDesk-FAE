@@ -210,7 +210,8 @@ export async function informePdf(
     `<${etiqueta}${i > 0 ? ' class="num"' : ''}>${escapar(v)}</${etiqueta}>`
   const cifras = datos.cifras
     .map(
-      (c) => `<div class="cifra"><span>${escapar(c.titulo)}</span><b>${escapar(c.valor)}</b></div>`
+      (c) =>
+        `<div class="cifra"><span>${escapar(c.titulo)}</span><b>${escapar(c.valor)}</b>${c.ayuda ? `<small>${escapar(c.ayuda)}</small>` : ''}</div>`
     )
     .join('')
   const tablas = datos.tablas
@@ -233,6 +234,7 @@ export async function informePdf(
     .cifra { border: 1px solid #999; border-radius: 6px; padding: 6px 8px; }
     .cifra span { display: block; font-size: 10px; color: #333; }
     .cifra b { font-size: 16px; white-space: pre-line; }
+    .cifra small { display: block; font-size: 8.5px; color: #555; margin-top: 2px; }
     table { width: 100%; border-collapse: collapse; }
     th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
     th { background: #d9e2f3; }
@@ -241,7 +243,7 @@ export async function informePdf(
   </style></head><body>
     <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
       <h1>${escapar(datos.titulo)} - HelpDesk TIC DIRACE</h1>
-      <p>Tickets registrados en ${escapar(datos.periodo)}. El tiempo promedio va desde que se registró hasta que se solucionó.</p>
+      <p>Tickets registrados en ${escapar(datos.periodo)}.</p>
       <p>Generado el ${fecha(new Date())}</p>
     </div></header>
     <div class="cifras">${cifras}</div>

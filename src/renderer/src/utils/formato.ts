@@ -60,8 +60,9 @@ export function situacionEquipo(ticket: TicketAtencion, diasEspera = 7): Situaci
 
 // Color de la etiqueta de cada estado. Es el mismo en todas las pantallas.
 const COLOR_ESTADO: Record<string, string> = {
-  PENDIENTE: 'gold',
-  'EN PROCESO': 'blue',
+  // Nombres desde la 040 (antes PENDIENTE y EN PROCESO)
+  'ESPERANDO ATENCIÓN': 'gold',
+  'SIENDO ATENDIDO': 'blue',
   'EN ESPERA': 'orange',
   ARCHIVADO: 'default',
   SOLUCIONADO: 'green',
@@ -75,8 +76,11 @@ export const colorEstado = (estado: string): string => COLOR_ESTADO[estado] ?? '
 export const fechaHora = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY HH:mm')
 export const soloFecha = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY')
 
-// N.º del ticket con su año (migración 034): el 1 de 2027 se muestra 001/2027
-export const numeroTicket = (t: { numero: number; anio: number }): string => numeroDelTicket(t)
+// N.º del ticket en pantalla (pedido de Rosa, 2026-11-12): solo el número si es de este año ("011"),
+// y con el año si es de otro ("011/2025"), porque la numeración vuelve a 001 cada año (034). Los PDF,
+// el Excel y los nombres de archivo los arma el proceso principal y siempre llevan el año.
+export const numeroTicket = (t: { numero: number; anio: number }): string =>
+  t.anio === new Date().getFullYear() ? String(t.numero).padStart(3, '0') : numeroDelTicket(t)
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
 export const limpiarError = (err: unknown): string =>

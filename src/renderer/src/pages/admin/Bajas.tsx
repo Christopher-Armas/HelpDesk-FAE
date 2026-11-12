@@ -15,7 +15,13 @@ import {
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { DeleteOutlined, FileTextOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  DeleteOutlined,
+  FileTextOutlined,
+  SearchOutlined,
+  StopOutlined,
+  UnorderedListOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -24,6 +30,7 @@ import type { Persona, TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
+import TituloWidget from '../../components/TituloWidget'
 
 // Bajas: aquí van los tickets eliminados (pedido de Rosa, 2026-10-27).
 // Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
@@ -294,7 +301,7 @@ function Bajas(): React.JSX.Element {
           type="warning"
           showIcon
           title={`No se puede dar de baja: el ticket está ${ticket.estado}.`}
-          description="Solo se dan de baja los tickets PENDIENTE o EN PROCESO."
+          description="Solo se dan de baja los tickets ESPERANDO ATENCIÓN o SIENDO ATENDIDO."
           style={{ marginTop: 24 }}
         />
       )
@@ -349,9 +356,14 @@ function Bajas(): React.JSX.Element {
       )}
 
       <div style={{ display: seleccionado ? 'none' : undefined }}>
-        <Card title="Baja de tickets">
+        <Card title={<TituloWidget icono={<StopOutlined />}>Baja de tickets</TituloWidget>}>
           {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-          <Card type="inner" size="small" title="Buscar el ticket" className="recuadro">
+          <Card
+            type="inner"
+            size="small"
+            title={<TituloWidget icono={<SearchOutlined />}>Buscar el ticket</TituloWidget>}
+            className="recuadro"
+          >
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <Segmented<Modo>
                 value={modo}
@@ -436,7 +448,11 @@ function Bajas(): React.JSX.Element {
             <Card
               type="inner"
               size="small"
-              title={`Resultados: ${persona.grado} ${persona.nombres} (${tickets.length})`}
+              title={
+                <TituloWidget
+                  icono={<UnorderedListOutlined />}
+                >{`Resultados: ${persona.grado} ${persona.nombres} (${tickets.length})`}</TituloWidget>
+              }
               className="recuadro"
             >
               <Table
@@ -454,7 +470,10 @@ function Bajas(): React.JSX.Element {
           )}
         </Card>
 
-        <Card title="Tickets dados de baja" style={{ marginTop: 24 }}>
+        <Card
+          title={<TituloWidget icono={<StopOutlined />}>Tickets dados de baja</TituloWidget>}
+          style={{ marginTop: 24 }}
+        >
           <Table
             rowKey="id"
             size="middle"

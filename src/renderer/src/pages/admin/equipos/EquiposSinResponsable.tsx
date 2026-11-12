@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { UserDeleteOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Card, Input, Space, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { Equipo } from '../../../../../shared/tipos'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { BuscarPorNombre } from '../../../components/CampoCedula'
 import { limpiarError } from '../../../utils/formato'
+import TituloWidget from '../../../components/TituloWidget'
 
 // Equipos sin responsable (Control de equipos, migración 033): los que al cargar el inventario no
 // se encontraron en el escalafón o coincidían con varias personas. Se asigna la cédula a mano, o se
@@ -120,7 +122,7 @@ function EquiposSinResponsable(): React.JSX.Element {
 
   return (
     <Card
-      title="Equipos sin responsable"
+      title={<TituloWidget icono={<UserDeleteOutlined />}>Equipos sin responsable</TituloWidget>}
       extra={
         <Input.Search
           allowClear

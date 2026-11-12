@@ -25,7 +25,7 @@ const dato = (etiqueta: string, valor: string): string =>
 
 function hoja({ ticket: t, eventos }: Orden): string {
   // Inicio: cuando el técnico lo tomó por primera vez; fin: cuando se cerró
-  const inicio = eventos.find((e) => e.estado === 'EN PROCESO')?.fecha
+  const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
   const fin = eventos.find(
     (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO' || e.estado === 'NO SOLUCIONADO'
   )?.fecha

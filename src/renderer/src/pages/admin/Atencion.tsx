@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'antd'
-import { InfoCircleOutlined, RollbackOutlined, ToolOutlined } from '@ant-design/icons'
+import {
+  AppstoreOutlined,
+  ClockCircleOutlined,
+  InfoCircleOutlined,
+  PauseCircleOutlined,
+  RollbackOutlined,
+  ToolOutlined
+} from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import PanelTicket from '../../components/PanelTicket'
@@ -9,18 +16,50 @@ import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../
 import { colorEstado, limpiarError, numeroTicket, semaforo, soloFecha } from '../../utils/formato'
 import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../../shared/etapas'
 import LineaEquipo from '../../components/LineaEquipo'
+import TituloWidget from '../../components/TituloWidget'
 
 // Cada cuánto se recarga la lista, además de con cada aviso de cambio
 const RECARGAR_MS = 2 * 60 * 1000
 
 // "Todos": todos los tickets abiertos con su estado. Los cerrados (solucionados o dados de baja)
 // no están aquí: se ven en Consulta.
-const pestanas: { key: string; titulo: string; estado: number | null }[] = [
-  { key: 'todos', titulo: 'Todos', estado: null },
-  { key: 'pendientes', titulo: 'Pendientes', estado: ESTADOS.PENDIENTE },
-  { key: 'proceso', titulo: 'En proceso', estado: ESTADOS.EN_PROCESO },
-  { key: 'espera', titulo: 'En espera', estado: ESTADOS.EN_ESPERA },
-  { key: 'devolver', titulo: 'Equipos por devolver', estado: ESTADOS.ARCHIVADO }
+// Cada pestaña con su icono y el color de su estado (Rosa, 2026-11-12, estilo de widgets)
+const pestanas: {
+  key: string
+  titulo: string
+  estado: number | null
+  icono: React.ReactNode
+  color: string
+}[] = [
+  { key: 'todos', titulo: 'Todos', estado: null, icono: <AppstoreOutlined />, color: '#1677ff' },
+  {
+    key: 'pendientes',
+    titulo: 'Esperando atención',
+    estado: ESTADOS.PENDIENTE,
+    icono: <ClockCircleOutlined />,
+    color: '#d48806'
+  },
+  {
+    key: 'proceso',
+    titulo: 'Siendo atendidos',
+    estado: ESTADOS.EN_PROCESO,
+    icono: <ToolOutlined />,
+    color: '#1677ff'
+  },
+  {
+    key: 'espera',
+    titulo: 'En espera',
+    estado: ESTADOS.EN_ESPERA,
+    icono: <PauseCircleOutlined />,
+    color: '#d46b08'
+  },
+  {
+    key: 'devolver',
+    titulo: 'Equipos por devolver',
+    estado: ESTADOS.ARCHIVADO,
+    icono: <RollbackOutlined />,
+    color: '#cf1322'
+  }
 ]
 
 // Atención técnica (antes "Atención de incidencias", 2026-11-02): la bandeja del técnico, con una pestaña por estado.
@@ -118,17 +157,8 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       title: 'N.º',
       dataIndex: 'id',
       width: 90,
-      // Solo el número, sin el año (pedido de Rosa, 2026-11-12): casi todos son del año en curso,
-      // porque al cerrar el año los abiertos pasan a NO SOLUCIONADO (031). Un equipo por devolver
-      // de un año ya cerrado sí lleva el año, para no confundir su 001 con el 001 de este año (034).
-      // El año sigue en la orden, las hojas y Consulta.
-      render: (_: number, t) => (
-        <b>
-          {t.anio === new Date().getFullYear()
-            ? String(t.numero).padStart(3, '0')
-            : numeroTicket(t)}
-        </b>
-      )
+      // Sin el año si es de este año, como en todas las pantallas (numeroTicket, Rosa 2026-11-12)
+      render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
       // Fecha en que se registró el ticket en Altas (sin la hora)
@@ -282,7 +312,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   // Equipos por devolver: solo los archivados con el equipo en TICs, sin pestañas
   if (soloDevolver) {
     return (
-      <Card title="Equipos por devolver">
+      <Card title={<TituloWidget icono={<RollbackOutlined />}>Equipos por devolver</TituloWidget>}>
         {contextoAviso}
         <p style={{ marginTop: 0 }}>
           Equipos que cumplieron {diasEspera} días en TICs sin solución: tickets archivados, o EN
@@ -340,7 +370,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   }
 
   return (
-    <Card title="Atención técnica">
+    <Card title={<TituloWidget icono={<ToolOutlined />}>Atención técnica</TituloWidget>}>
       {contextoAviso}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
@@ -357,14 +387,19 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
           return {
             key: p.key,
             label: (
-              <Space>
+              // Icono y contador del color de la pestaña; el contador gris si está en 0
+              <span
+                className="pestana-widget"
+                style={{ '--widget': p.color } as React.CSSProperties}
+              >
+                <span className="widget-icono">{p.icono}</span>
                 {p.titulo}
                 <Badge
                   count={lista.length}
                   showZero
-                  color={p.key === 'devolver' && lista.length > 0 ? 'red' : '#8c8c8c'}
+                  color={lista.length > 0 ? p.color : '#bfbfbf'}
                 />
-              </Space>
+              </span>
             ),
             children: (
               <>

@@ -727,10 +727,72 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ## Historial
 
 ### 2026-11-12 (PC de la oficina) - Informe del mes y del trimestre con 2 tiempos promedio
-- **Pedido de Christopher:** "Tiempo promedio" solo no se entendía. Ahora el mismo recuadro tiene 2 líneas: **Hasta atender** (desde que se registró hasta que dejó PENDIENTE: a EN PROCESO, EN ESPERA o directo a SOLUCIONADO; no cuenta si se anuló) y **Hasta solucionar** (como antes, desde que se registró hasta que quedó SOLUCIONADO). Las tablas por mes, categoría y técnico y el PDF llevan las 2 columnas.
+- **Pedido de Christopher:** "Tiempo promedio" solo no se entendía. Ahora el mismo recuadro tiene 2 líneas: **Hasta atender** (desde que se registró hasta que dejó ESPERANDO ATENCIÓN: a SIENDO ATENDIDO, EN ESPERA o directo a SOLUCIONADO; no cuenta si se anuló) y **Hasta solucionar** (como antes, desde que se registró hasta que quedó SOLUCIONADO). Las tablas por mes, categoría y técnico y el PDF llevan las 2 columnas.
 - "Hasta atender" promedia todos los tickets del periodo que ya se empezaron a atender; "Hasta solucionar", solo los solucionados. Menos de una hora sale en minutos ("3 min").
 - `datos/consulta.ts` trae `atendido_en` del historial (`TicketConsulta.atendidoEn`); clase `tiempos-promedio` en `main.css`. Sin migración.
-- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Sin commit todavía.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. Al unir con lo de Rosa del 2026-11-12, el recuadro quedó con su diseño de widgets y su línea de ayuda; los nombres de las columnas, "Tiempo hasta atender" y "Tiempo hasta solucionar".
+- Base oficina: respaldo `D:Respaldos_HelpDeskHelpDesk-antes-de-040_2026-11-12_1039.backup`, aplicada la 040 de Rosa con `PGCLIENTENCODING=UTF8` (tildes bien) y después `usuario_app.sql`. Base oficina de la 001 a la 040.
+
+### 2026-11-12 (Laptop de Rosa) - Pestañas con estilo de widgets
+- **Pedido de Rosa:** las pestañas de Atención técnica, con el mismo estilo.
+- **Todas las pestañas de la app** (Atención, Esperando pieza, Usuarios, Consulta de equipos, Cargar inventario): píldoras gris claro redondeadas; la elegida, blanca con sombra suave y texto azul noche; sin la raya de abajo (`main.css`).
+- **Atención técnica:** cada pestaña con su icono y el color de su estado: Todos (cuadrícula, azul), Esperando atención (reloj, dorado), Siendo atendidos (herramienta, azul), En espera (pausa, naranja), Equipos por devolver (flecha de regreso, rojo). El contador va del color de la pestaña si hay tickets y gris si está en 0 (antes solo el de devolver se ponía rojo).
+- Typecheck y lint sin errores, `npm test` 84 de 84 (una corrida falló una vez y pasó en las 4 siguientes; el cambio no toca código con pruebas). En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - Icono del título con su cuadrito de color en todas las pantallas
+- Rosa vio en Atención técnica el icono del título gris y sin cuadrito. `widget-icono` usaba `var(--widget)`, que solo existía en las tarjetas del informe (`.widget`); en las demás pantallas quedaba sin color. Ahora usa azul por defecto (`var(--widget, #1677ff)`), así sale igual en todas.
+- En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - Estilo de widgets también dentro de las pantallas
+- **Pedido de Rosa:** que el estilo se vea en todas las opciones, también adentro (Consulta, Control de equipos...).
+- **Cifras como widgets** con el componente nuevo `components/CifraWidget.tsx` (icono de color, título, número grande y, si hay, la explicación): **Cargar inventario** (9 cifras: equipos en el archivo, nuevos, que cambian, sin cambios, sin responsable, sin número de serie, con directoría, del reparto que no vienen y filas con error, esta en rojo si hay) y **Actualizar escalafón** (6 cifras de personas; las que pasan a no vigentes y las que se eliminan siguen con el número en color si son más de 0).
+- **Recuadros internos con icono en el título:** Solicitante (persona), Filtros de búsqueda (embudo), Resultados (lista) y Buscar el ticket (lupa), en Consulta, Modificación, Bajas y Consulta de equipos.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - Cada cifra dice de qué es: tickets, personas o equipos
+- **Pedido de Rosa:** "Anulados", "Llegaron" o "Solucionados" solos no se entienden (¿llegaron qué?). Regla: **cada cifra dice de qué es**.
+- **Informe del mes y del trimestre** (pantalla y PDF): Tickets recibidos, Tickets solucionados (el % es sobre los tickets recibidos), Tickets abiertos, Tickets no solucionados, Tickets anulados y Tiempo promedio de solución, cada uno con su explicación debajo. Tablas y pasteles: Tickets por categoría, por estado, por técnico y mes a mes, con las mismas columnas.
+- **Actualizar escalafón:** Personas nuevas, actualizadas, reactivadas, sin cambios, que pasan a no vigentes y que se eliminan.
+- **Cargar inventario:** Equipos nuevos, que cambian, sin cambios, sin responsable, sin número de serie, con directoría y del reparto que no vienen en el archivo.
+- Las columnas de las tablas (Estado, Fecha, Solicitante...) no cambian: se entienden porque están en una tabla de tickets.
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - Estilo de widgets en todas las pantallas
+- **Pedido de Rosa:** el diseño de widgets del informe, en todas las pantallas.
+- **Todas las tarjetas** (`body .ant-card` en `main.css`): esquinas de 16 px, borde casi invisible, sombra suave y un blanco que apenas se aclara hacia abajo. Antes: borde azul suave y sombra azul noche.
+- **Recuadros internos** de Christopher (`.recuadro`: Solicitante, Filtros de búsqueda, Resultados, Buscar el ticket): ahora son los cuadros gris claro de los widgets (`#f5f7fa`, esquinas de 12 px, sin sombra y con el título sin franja azul). Antes: fondo azul muy claro y título en franja azul.
+- **Icono de color junto al título** de cada pantalla, con el componente nuevo `components/TituloWidget.tsx`: Altas (más), Atención técnica (herramienta), Equipos por devolver (flecha de regreso), Modificación (lápiz), Consulta de tickets (lupa), Baja de tickets y Tickets dados de baja (prohibido), Incidencias del mes (reloj), Esperando pieza (bandeja), Reporte personalizado y la orden de trabajo (hoja), Tickets anulados (prohibido), Informe del mes y del trimestre (barras), Informe técnico (hoja con lupa), Consulta de equipos (pantalla), Equipos sin responsable (persona tachada), Cargar inventario (subir), Actualizar escalafón (grupo), Usuarios y claves (llave).
+- Solo cambia cómo se ve: los textos y lo que hace cada pantalla siguen igual. Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - Informes con diseño de widgets y los nombres de siempre
+- **Rosa aclaró** que no quería cambiar los nombres del todo (por ejemplo "Anulados"): vuelven **Llegaron, Solucionados, Siguen abiertos, No solucionados y Anulados**, con la explicación debajo de cada uno (en la pantalla y en el PDF). Solo queda cambiado **"Tiempo promedio de solución"**, que era lo que confundía. Las tablas también vuelven a Llegaron y Siguen abiertos.
+- **Diseño al estilo de los widgets de Windows** (Rosa mandó una captura): en el Informe del mes y del trimestre, las cifras, los pasteles y las tablas "Por categoría" y "Por técnico" son tarjetas blancas muy redondeadas (16 px) con sombra suave, un icono de color en un cuadrito junto al título, el número grande (30 px) y las tablas dentro de un cuadro gris claro. Cada cifra tiene su color: Llegaron azul, Solucionados verde, Siguen abiertos dorado, No solucionados naranja oscuro, Anulados rojo y Tiempo promedio morado. Clases `widget`, `widget-cifra`, `widget-titulo`, `widget-icono` y `widget-tabla` en `main.css` (se pueden usar en otras pantallas). El PDF no cambia de diseño.
+- Typecheck sin errores y lint 0 errores. En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - Informe del mes y del trimestre con cifras que dicen qué cuentan
+- **Pedido de Rosa:** "Tiempo promedio" o "Llegaron" solos confundían. Cada cifra tiene ahora un nombre claro y, debajo del valor, una línea que dice qué cuenta (en la pantalla y en el PDF, campo nuevo opcional `ayuda` en `DatosInforme.cifras`):
+  - **Tickets registrados** (antes Llegaron): todos los que se generaron en el mes o el trimestre.
+  - **Solucionados:** el % es sobre los registrados.
+  - **Todavía abiertos** (antes Siguen abiertos): esperando atención, siendo atendidos, en espera o archivados.
+  - **Cerrados sin solución** (antes No solucionados): pasaron todos los plazos sin arreglo (NO SOLUCIONADO).
+  - **Dados de baja** (antes Anulados): anulados en Bajas.
+  - **Tiempo promedio de solución** (antes Tiempo promedio): desde que se registró hasta que se solucionó. Ahora dice "1 hora" o "5 horas" en vez de "1 h".
+- Las tablas "Por categoría" y "Por técnico" (pantalla y PDF) usan los mismos nombres: Registrados, Solucionados, Todavía abiertos, Tiempo promedio de solución. La frase de arriba queda solo "Tickets registrados en ...".
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - N.º del ticket sin el año en todas las pantallas
+- **Pedido de Rosa:** lo que se hizo en Atención técnica ("011" en vez de "011/2026"), en todas las pantallas. Se cambió una sola vez en `numeroTicket` (`renderer/src/utils/formato.ts`): solo el número si el ticket es de este año, y con el año si es de otro ("011/2025"), porque la numeración vuelve a 001 cada año (034). Sale así en Consulta, Modificación, Bajas, Esperando pieza, Equipos por devolver, Reportes, la campana, Consulta de equipos, Altas y los títulos de la orden.
+- No cambian los documentos: el PDF de la orden, el Excel y los nombres de archivo los arma el proceso principal (`numeroDelTicket` de `shared/nombres.ts`) y siempre llevan el año. La columna "Fecha" sigue con la fecha completa.
+- Atención usa ahora el mismo `numeroTicket` (antes tenía su propia regla del 2026-11-12).
+- Typecheck sin errores, lint 0 errores, `npm test` 84 de 84. En `main`.
+
+### 2026-11-12 (Laptop de Rosa) - PENDIENTE pasa a ESPERANDO ATENCIÓN y EN PROCESO a SIENDO ATENDIDO (migración 040)
+- **Pedido de Rosa:** en vez de "pendiente", "esperando atención"; en vez de "en proceso", "está siendo atendido". Quedó **SIENDO ATENDIDO** (sin "está", porque las etiquetas son cortas; cambiarlo es una línea de la 040).
+- **Migración 040** `040_nombres_de_estados.sql`: solo cambia `estados.nombre` de los estados 1 y 2. La base decide todo por el número del estado (no usa el nombre en ninguna regla), y las pantallas, filtros, reportes, Excel, PDF e historial leen el nombre de esa tabla: sale el nombre nuevo en todas partes sin tocar los tickets. Los mensajes de error de la base también lo usan ("No se puede pasar de ESPERANDO ATENCIÓN a EN ESPERA").
+- **Código** que dependía del nombre: la fecha de inicio (cuando el historial pasa a SIENDO ATENDIDO) en `ordenTrabajo.ts`, `OrdenConsulta.tsx`, `PanelTicket.tsx` y `Modificacion.tsx`; los colores (`colorEstado` en `formato.ts` y `PastelesReporte.tsx`); textos de pantalla (Altas, Bajas, Modificación, la orden de Atención). Las constantes `ESTADOS.PENDIENTE` y `ESTADOS.EN_PROCESO` siguen igual (son los números).
+- **Pestañas de Atención técnica:** "Esperando atención" y "Siendo atendidos".
+- Pruebas: las 3 que esperaban el mensaje con el nombre viejo, y 1 nueva de la 040. Base de la laptop: respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-040_2026-11-12.dump`, aplicadas la 040 y `usuario_app.sql`. `npm test` 84 de 84, `npm run test:db` 117 de 117, typecheck y lint sin errores. En `main`.
+- **En las otras bases (casa y oficina):** aplicar la 040 con `PGCLIENTENCODING=UTF8` (tiene tildes) y después `usuario_app.sql`. **Sin la 040, el código nuevo no encuentra la fecha de inicio** (busca SIENDO ATENDIDO en el historial).
 
 ### 2026-11-12 (PC de la oficina) - Oficina al día con casa y Rosa
 - La oficina tenía 3 commits sin subir (la unión de `rosa-categorias-reportes` y 2 entradas de la bitácora) y le faltaban 16 de GitHub (lo de casa y de Rosa del 11 y 12 de noviembre). `git pull` con unión: choque solo en la bitácora, se conservaron las entradas de los dos lados.
