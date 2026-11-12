@@ -726,6 +726,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-12 (Laptop de Rosa) - Informes con diseño de widgets y los nombres de siempre
+- **Rosa aclaró** que no quería cambiar los nombres del todo (por ejemplo "Anulados"): vuelven **Llegaron, Solucionados, Siguen abiertos, No solucionados y Anulados**, con la explicación debajo de cada uno (en la pantalla y en el PDF). Solo queda cambiado **"Tiempo promedio de solución"**, que era lo que confundía. Las tablas también vuelven a Llegaron y Siguen abiertos.
+- **Diseño al estilo de los widgets de Windows** (Rosa mandó una captura): en el Informe del mes y del trimestre, las cifras, los pasteles y las tablas "Por categoría" y "Por técnico" son tarjetas blancas muy redondeadas (16 px) con sombra suave, un icono de color en un cuadrito junto al título, el número grande (30 px) y las tablas dentro de un cuadro gris claro. Cada cifra tiene su color: Llegaron azul, Solucionados verde, Siguen abiertos dorado, No solucionados naranja oscuro, Anulados rojo y Tiempo promedio morado. Clases `widget`, `widget-cifra`, `widget-titulo`, `widget-icono` y `widget-tabla` en `main.css` (se pueden usar en otras pantallas). El PDF no cambia de diseño.
+- Typecheck sin errores y lint 0 errores. En `main`.
+
 ### 2026-11-12 (Laptop de Rosa) - Informe del mes y del trimestre con cifras que dicen qué cuentan
 - **Pedido de Rosa:** "Tiempo promedio" o "Llegaron" solos confundían. Cada cifra tiene ahora un nombre claro y, debajo del valor, una línea que dice qué cuenta (en la pantalla y en el PDF, campo nuevo opcional `ayuda` en `DatosInforme.cifras`):
   - **Tickets registrados** (antes Llegaron): todos los que se generaron en el mes o el trimestre.

@@ -1,4 +1,5 @@
 import { Card, Col, Empty, Row } from 'antd'
+import { PieChartOutlined } from '@ant-design/icons'
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { TicketConsulta } from '../../../../../shared/tipos'
 
@@ -93,7 +94,18 @@ function Pastel({
 }): React.JSX.Element {
   const total = porciones.reduce((suma, p) => suma + p.valor, 0)
   return (
-    <Card size="small" title={titulo}>
+    <Card
+      size="small"
+      className="widget"
+      title={
+        <span className="widget-titulo">
+          <span className="widget-icono">
+            <PieChartOutlined />
+          </span>
+          {titulo}
+        </span>
+      }
+    >
       {total === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Sin tickets" />
       ) : (
