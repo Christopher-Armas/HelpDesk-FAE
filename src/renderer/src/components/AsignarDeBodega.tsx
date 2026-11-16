@@ -3,6 +3,7 @@ import { Alert, App as AntApp, Input, Modal, Table } from 'antd'
 import type { Equipo } from '../../../shared/tipos'
 import { nombreDeEquipo } from '../../../shared/inventario'
 import { limpiarError } from '../utils/formato'
+import { avisoGuardado } from '../utils/avisoGuardado'
 
 // Asignar al solicitante un equipo de la bodega desde Altas (2026-11-16): TICs compra, guarda en
 // BODEGA TICS y después entrega al personal. Se elige el equipo y queda a nombre de la persona como
@@ -62,7 +63,7 @@ function AsignarDeBodega({
         onOk: async () => {
           try {
             const ruta = await window.api.imprimirActa(n)
-            if (ruta) message.success(`Acta guardada en ${ruta}`)
+            if (ruta) avisoGuardado(message, 'Acta', ruta)
           } catch (err) {
             message.error(limpiarError(err))
           }

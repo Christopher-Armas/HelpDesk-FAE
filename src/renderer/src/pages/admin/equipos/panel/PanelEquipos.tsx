@@ -47,6 +47,7 @@ import TituloWidget from '../../../../components/TituloWidget'
 import BotonOpcion from '../../../../components/BotonOpcion'
 import { fechaHora, limpiarError } from '../../../../utils/formato'
 import { useSesion } from '../../../../utils/sesion'
+import { avisoGuardado } from '../../../../utils/avisoGuardado'
 import FormularioEquipo from './FormularioEquipo'
 import MovimientoEquipo from './MovimientoEquipo'
 
@@ -307,7 +308,7 @@ function PanelEquipos(): React.JSX.Element {
     setExportando(true)
     try {
       const ruta = await window.api.equiposExcel(texto, filtro === 'TODOS' ? null : filtro)
-      if (ruta) message.success(`Informe guardado en ${ruta}`)
+      if (ruta) avisoGuardado(message, 'Informe', ruta)
     } catch (err) {
       message.error(limpiarError(err))
     } finally {
@@ -319,7 +320,7 @@ function PanelEquipos(): React.JSX.Element {
   async function imprimirActa(n: number): Promise<void> {
     try {
       const ruta = await window.api.imprimirActa(n)
-      if (ruta) message.success(`Acta guardada en ${ruta}`)
+      if (ruta) avisoGuardado(message, 'Acta', ruta)
     } catch (err) {
       message.error(limpiarError(err))
     }
