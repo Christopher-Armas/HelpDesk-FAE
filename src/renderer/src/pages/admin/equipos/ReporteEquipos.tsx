@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Alert,
   Button,
@@ -69,8 +69,6 @@ const SIN_FILTROS: Filtros = {
 }
 
 const SIN_DATO = '(sin dato)'
-const opciones = (valores: string[]): { value: string; label: string }[] =>
-  valores.map((v) => ({ value: v, label: v }))
 
 // La línea que dice qué lleva el reporte, en palabras
 function lineaDe(f: Filtros): string {
@@ -103,38 +101,89 @@ function ReporteEquipos(): React.JSX.Element {
       .catch((err) => setError(`No se pudieron cargar los equipos: ${limpiarError(err)}`))
   }, [])
 
-  const lista = useMemo(() => {
-    const t = f.texto.trim().toUpperCase()
-    return (todos ?? []).filter(
-      (e) =>
-        f.situaciones.includes(e.situacion) &&
-        (!f.repartos.length || f.repartos.includes(e.reparto)) &&
-        (!f.directorias.length || f.directorias.includes(e.directoria ?? SIN_DATO)) &&
-        (!f.tipos.length || f.tipos.includes(e.tipo ?? SIN_DATO)) &&
-        (!f.propiedad || e.propiedad === f.propiedad) &&
-        (!f.conexion || (e.conexion ?? SIN_DATO) === f.conexion) &&
-        (!f.directorioActivo || (e.directorioActivo ?? SIN_DATO) === f.directorioActivo) &&
-        (!t ||
-          [
-            e.codigoTic,
-            e.codigo,
-            e.serial,
-            e.custodio,
-            e.responsableCedula,
-            e.marca,
-            e.modelo,
-            e.procesador,
-            e.sistema,
-            e.ip,
-            e.nombre,
-            e.usuario
-          ].some((x) => (x ?? '').toUpperCase().includes(t)))
-    )
-  }, [todos, f])
+  // Cada filtro, por separado (para encadenarlos: las opciones de un filtro se cuentan con los
+  // demás filtros puestos, así no se arman combinaciones sin equipos; 2026-11-16)
+  type Campo =
+    | 'situaciones'
+    | 'repartos'
+    | 'directorias'
+    | 'tipos'
+    | 'propiedad'
+    | 'conexion'
+    | 'directorioActivo'
+    | 'texto'
+  const DATO: Record<Exclude<Campo, 'texto'>, (e: Equipo) => string> = {
+    situaciones: (e) => e.situacion,
+    repartos: (e) => e.reparto,
+    directorias: (e) => e.directoria ?? SIN_DATO,
+    tipos: (e) => e.tipo ?? SIN_DATO,
+    propiedad: (e) => e.propiedad,
+    conexion: (e) => e.conexion ?? SIN_DATO,
+    directorioActivo: (e) => e.directorioActivo ?? SIN_DATO
+  }
+  const cumple = (e: Equipo, campo: Campo): boolean => {
+    if (campo === 'texto') {
+      const t = f.texto.trim().toUpperCase()
+      return (
+        !t ||
+        [
+          e.codigoTic,
+          e.codigo,
+          e.serial,
+          e.custodio,
+          e.responsableCedula,
+          e.marca,
+          e.modelo,
+          e.procesador,
+          e.sistema,
+          e.ip,
+          e.nombre,
+          e.usuario
+        ].some((x) => (x ?? '').toUpperCase().includes(t))
+      )
+    }
+    const elegido = f[campo]
+    const v = DATO[campo](e)
+    return Array.isArray(elegido)
+      ? !elegido.length || elegido.includes(v as never)
+      : !elegido || elegido === v
+  }
+  const CAMPOS: Campo[] = [
+    'situaciones',
+    'repartos',
+    'directorias',
+    'tipos',
+    'propiedad',
+    'conexion',
+    'directorioActivo',
+    'texto'
+  ]
+  const cumpleSalvo = (e: Equipo, salvo: Campo | null): boolean =>
+    CAMPOS.every((c) => c === salvo || cumple(e, c))
 
-  // Los valores que existen, para las listas de los filtros
-  const valores = (dato: (e: Equipo) => string | null): string[] =>
-    [...new Set((todos ?? []).map((e) => dato(e) ?? SIN_DATO))].sort()
+  const lista = (todos ?? []).filter((e) => cumpleSalvo(e, null))
+
+  // Las opciones de un filtro: los valores que hay con los demás filtros puestos, con cuántos
+  // equipos tiene cada uno ("COMGRAL (3)"). Lo ya elegido se muestra aunque quede en 0.
+  const opcionesDe = (
+    campo: Exclude<Campo, 'texto'>,
+    fijos: string[] = []
+  ): { value: string; label: string }[] => {
+    const cuenta = new Map<string, number>()
+    for (const e of todos ?? []) {
+      if (!cumpleSalvo(e, campo)) continue
+      const v = DATO[campo](e)
+      cuenta.set(v, (cuenta.get(v) ?? 0) + 1)
+    }
+    const elegido = f[campo]
+    const elegidos = Array.isArray(elegido) ? (elegido as string[]) : elegido ? [elegido] : []
+    const todosLosValores = [
+      ...new Set([...cuenta.keys(), ...elegidos, ...fijos.filter((x) => cuenta.has(x))])
+    ]
+    return todosLosValores
+      .sort((a, b) => (cuenta.get(b) ?? 0) - (cuenta.get(a) ?? 0) || a.localeCompare(b))
+      .map((v) => ({ value: v, label: `${v} (${cuenta.get(v) ?? 0})` }))
+  }
 
   const cuenta = (s: SituacionEquipo): number => lista.filter((e) => e.situacion === s).length
 
@@ -222,7 +271,7 @@ function ReporteEquipos(): React.JSX.Element {
                   mode="multiple"
                   value={f.situaciones}
                   onChange={(v) => cambiar('situaciones', v)}
-                  options={opciones(SITUACIONES_EQUIPO)}
+                  options={opcionesDe('situaciones')}
                   placeholder="Elija al menos una"
                 />
               </Form.Item>
@@ -244,7 +293,7 @@ function ReporteEquipos(): React.JSX.Element {
                   allowClear
                   value={f.repartos}
                   onChange={(v) => cambiar('repartos', v)}
-                  options={opciones(valores((e) => e.reparto))}
+                  options={opcionesDe('repartos')}
                   placeholder="Todos"
                 />
               </Form.Item>
@@ -256,7 +305,7 @@ function ReporteEquipos(): React.JSX.Element {
                   allowClear
                   value={f.directorias}
                   onChange={(v) => cambiar('directorias', v)}
-                  options={opciones(valores((e) => e.directoria))}
+                  options={opcionesDe('directorias')}
                   placeholder="Todas"
                 />
               </Form.Item>
@@ -268,7 +317,7 @@ function ReporteEquipos(): React.JSX.Element {
                   allowClear
                   value={f.tipos}
                   onChange={(v) => cambiar('tipos', v)}
-                  options={opciones([...new Set([...TIPOS_EQUIPO, ...valores((e) => e.tipo)])])}
+                  options={opcionesDe('tipos', TIPOS_EQUIPO)}
                   placeholder="Todos"
                 />
               </Form.Item>
@@ -279,7 +328,7 @@ function ReporteEquipos(): React.JSX.Element {
                   allowClear
                   value={f.propiedad ?? undefined}
                   onChange={(v) => cambiar('propiedad', v ?? null)}
-                  options={opciones(['INSTITUCIONAL', 'PERSONAL'])}
+                  options={opcionesDe('propiedad')}
                   placeholder="Todas"
                 />
               </Form.Item>
@@ -290,7 +339,7 @@ function ReporteEquipos(): React.JSX.Element {
                   allowClear
                   value={f.conexion ?? undefined}
                   onChange={(v) => cambiar('conexion', v ?? null)}
-                  options={opciones(['CABLE', 'WIFI', 'SIN RED', SIN_DATO])}
+                  options={opcionesDe('conexion')}
                   placeholder="Todas"
                 />
               </Form.Item>
@@ -301,7 +350,7 @@ function ReporteEquipos(): React.JSX.Element {
                   allowClear
                   value={f.directorioActivo ?? undefined}
                   onChange={(v) => cambiar('directorioActivo', v ?? null)}
-                  options={opciones(['AGREGADO', 'PENDIENTE', SIN_DATO])}
+                  options={opcionesDe('directorioActivo')}
                   placeholder="Todos"
                 />
               </Form.Item>
