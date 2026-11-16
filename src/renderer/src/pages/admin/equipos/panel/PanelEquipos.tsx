@@ -1,0 +1,500 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Alert,
+  App as AntApp,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Drawer,
+  Empty,
+  Input,
+  Row,
+  Segmented,
+  Space,
+  Table,
+  Tag,
+  Timeline
+} from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import {
+  DatabaseOutlined,
+  DeleteOutlined,
+  DesktopOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  FilterOutlined,
+  InboxOutlined,
+  PlusOutlined,
+  QuestionCircleOutlined,
+  SwapOutlined,
+  ToolOutlined,
+  UserOutlined,
+  CheckOutlined
+} from '@ant-design/icons'
+import type {
+  Equipo,
+  MovimientoEquipo as Movimiento,
+  ResumenEquipos,
+  SituacionEquipo,
+  TipoMovimiento
+} from '../../../../../../shared/tipos'
+import { nombreDeEquipo } from '../../../../../../shared/inventario'
+import CifraWidget from '../../../../components/CifraWidget'
+import TituloWidget from '../../../../components/TituloWidget'
+import BotonOpcion from '../../../../components/BotonOpcion'
+import { fechaHora, limpiarError } from '../../../../utils/formato'
+import { useSesion } from '../../../../utils/sesion'
+import FormularioEquipo from './FormularioEquipo'
+import MovimientoEquipo from './MovimientoEquipo'
+
+// Panel de equipos (migraciones 041 y 042, pedido de Christopher, 2026-11-16). Reemplaza depender
+// del escalafón y de los Excel de cada reparto: aquí se ingresa un equipo con un formulario corto y
+// se lo mueve (cambiar de custodio, a la bodega, a reparación, de baja) con un clic, como en
+// Snipe-IT. Lo usan técnicos y administradores; dar de baja, solo el administrador.
+
+const COLOR: Record<SituacionEquipo, string> = {
+  ASIGNADO: 'green',
+  'EN BODEGA': 'blue',
+  'EN REPARACIÓN': 'orange',
+  'SIN CUSTODIO': 'gold',
+  BAJA: 'red'
+}
+
+type Filtro = SituacionEquipo | 'TODOS'
+type Mover = Exclude<TipoMovimiento, 'INGRESO'>
+
+const oGuion = (t: string | null): string => t || '-'
+
+// Lo que dice cada movimiento en la ficha, con palabras ("de X a Y")
+function textoMovimiento(m: Movimiento): string {
+  switch (m.tipo) {
+    case 'INGRESO':
+      return `Ingresado a cargo de ${m.aCustodio ?? 'nadie'}`
+    case 'CAMBIO DE CUSTODIO':
+      return `Custodio cambiado de ${m.deCustodio ?? 'nadie'} a ${m.aCustodio ?? 'nadie'}`
+    case 'A BODEGA':
+      return `Enviado a ${m.aCustodio} (lo tenía ${m.deCustodio ?? 'nadie'})`
+    case 'A REPARACIÓN':
+      return 'Enviado a reparación'
+    case 'REPARADO':
+      return 'Reparado'
+    case 'BAJA':
+      return 'Dado de baja'
+  }
+}
+
+function FichaDelPanel({
+  equipo,
+  version,
+  esAdmin,
+  alCerrar,
+  alEditar,
+  alMover
+}: {
+  equipo: Equipo | null
+  // Cambia cada vez que el equipo se mueve o se corrige, para volver a pedir sus movimientos
+  version: number
+  esAdmin: boolean
+  alCerrar: () => void
+  alEditar: (e: Equipo) => void
+  alMover: (e: Equipo, tipo: Mover) => void
+}): React.JSX.Element {
+  // Los movimientos se guardan con el equipo y la versión que se pidieron: si no coinciden con los
+  // de ahora, todavía se están cargando
+  const [leidos, setLeidos] = useState<{ clave: string; lista: Movimiento[] } | null>(null)
+  const [error, setError] = useState('')
+  const clave = equipo ? `${equipo.id}-${version}` : ''
+  const movimientos = leidos && leidos.clave === clave ? leidos.lista : null
+
+  useEffect(() => {
+    if (!equipo) return
+    window.api
+      .movimientosEquipo(equipo.id)
+      .then((lista) => setLeidos({ clave: `${equipo.id}-${version}`, lista }))
+      .catch((err) => setError(limpiarError(err)))
+  }, [equipo, version])
+
+  const activo = equipo && equipo.situacion !== 'BAJA'
+  return (
+    <Drawer
+      open={!!equipo}
+      onClose={alCerrar}
+      size="large"
+      title={equipo ? `Equipo ${nombreDeEquipo(equipo)}` : ''}
+      extra={equipo && <Tag color={COLOR[equipo.situacion]}>{equipo.situacion}</Tag>}
+    >
+      {equipo && (
+        <>
+          {activo && (
+            <Space wrap style={{ marginBottom: 16 }}>
+              {!equipo.enReparacion && (
+                <Button
+                  type="primary"
+                  icon={<SwapOutlined />}
+                  onClick={() => alMover(equipo, 'CAMBIO DE CUSTODIO')}
+                >
+                  Cambiar custodio
+                </Button>
+              )}
+              {!equipo.enReparacion && equipo.situacion !== 'EN BODEGA' && (
+                <Button icon={<InboxOutlined />} onClick={() => alMover(equipo, 'A BODEGA')}>
+                  A la bodega
+                </Button>
+              )}
+              {equipo.enReparacion ? (
+                <Button icon={<CheckOutlined />} onClick={() => alMover(equipo, 'REPARADO')}>
+                  Reparado
+                </Button>
+              ) : (
+                <Button icon={<ToolOutlined />} onClick={() => alMover(equipo, 'A REPARACIÓN')}>
+                  A reparación
+                </Button>
+              )}
+              <Button icon={<EditOutlined />} onClick={() => alEditar(equipo)}>
+                Corregir datos
+              </Button>
+              {esAdmin && (
+                <Button danger icon={<DeleteOutlined />} onClick={() => alMover(equipo, 'BAJA')}>
+                  Dar de baja
+                </Button>
+              )}
+            </Space>
+          )}
+          <Descriptions size="small" bordered column={2} style={{ marginBottom: 16 }}>
+            <Descriptions.Item label="Custodio" span={2}>
+              {equipo.custodio ?? <Tag color="gold">Sin custodio</Tag>}
+              {equipo.responsableCedula && (
+                <Tag style={{ marginLeft: 6 }}>C.I. {equipo.responsableCedula}</Tag>
+              )}
+            </Descriptions.Item>
+            <Descriptions.Item label="Usuario">{oGuion(equipo.usuario)}</Descriptions.Item>
+            <Descriptions.Item label="Correo">{oGuion(equipo.correo)}</Descriptions.Item>
+            <Descriptions.Item label="Código del bien">{oGuion(equipo.codigo)}</Descriptions.Item>
+            <Descriptions.Item label="Serie">{oGuion(equipo.serial)}</Descriptions.Item>
+            <Descriptions.Item label="Nombre del dispositivo">
+              {oGuion(equipo.nombre)}
+            </Descriptions.Item>
+            <Descriptions.Item label="Tipo">{oGuion(equipo.tipo)}</Descriptions.Item>
+            <Descriptions.Item label="Marca">{oGuion(equipo.marca)}</Descriptions.Item>
+            <Descriptions.Item label="Modelo">{oGuion(equipo.modelo)}</Descriptions.Item>
+            <Descriptions.Item label="Procesador">{oGuion(equipo.procesador)}</Descriptions.Item>
+            <Descriptions.Item label="RAM">{oGuion(equipo.memoria)}</Descriptions.Item>
+            <Descriptions.Item label="Disco">{oGuion(equipo.almacenamiento)}</Descriptions.Item>
+            <Descriptions.Item label="Sistema operativo">
+              {oGuion(equipo.sistema)}
+            </Descriptions.Item>
+            <Descriptions.Item label="IP">{oGuion(equipo.ip)}</Descriptions.Item>
+            <Descriptions.Item label="MAC">{oGuion(equipo.mac)}</Descriptions.Item>
+            <Descriptions.Item label="Reparto">{equipo.reparto}</Descriptions.Item>
+            <Descriptions.Item label="Directoría y sección">
+              {[equipo.directoria, equipo.seccion].filter(Boolean).join(' / ') || '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="Propiedad" span={2}>
+              {equipo.propiedad === 'PERSONAL' ? (
+                <Tag color="orange">PERSONAL</Tag>
+              ) : (
+                'INSTITUCIONAL'
+              )}
+            </Descriptions.Item>
+          </Descriptions>
+          <Card type="inner" size="small" className="recuadro" title="Movimientos">
+            {error && <Alert type="error" showIcon title={error} />}
+            {movimientos && movimientos.length === 0 ? (
+              <Empty description="Este equipo todavía no tiene movimientos." />
+            ) : (
+              <Timeline
+                items={(movimientos ?? []).map((m) => ({
+                  children: (
+                    <>
+                      <b>{fechaHora(m.fecha)}</b> {textoMovimiento(m)}
+                      {m.motivo && <div style={{ fontSize: 12 }}>Motivo: {m.motivo}</div>}
+                      <div style={{ fontSize: 12, opacity: 0.6 }}>
+                        Movimiento N.º {m.id}, por {m.usuario}
+                        {m.pc ? ` en la PC ${m.pc}` : ''}
+                      </div>
+                    </>
+                  )
+                }))}
+              />
+            )}
+          </Card>
+        </>
+      )}
+    </Drawer>
+  )
+}
+
+function PanelEquipos(): React.JSX.Element {
+  const { message } = AntApp.useApp()
+  const esAdmin = useSesion()?.rol === 'admin'
+  const [resumen, setResumen] = useState<ResumenEquipos | null>(null)
+  const [equipos, setEquipos] = useState<Equipo[] | null>(null)
+  const [texto, setTexto] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('TODOS')
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+  const [abierto, setAbierto] = useState<Equipo | null>(null)
+  const [version, setVersion] = useState(0)
+  // Formulario: undefined cerrado, null ingresar uno nuevo, un equipo para corregirlo
+  const [formulario, setFormulario] = useState<Equipo | null | undefined>(undefined)
+  const [movimiento, setMovimiento] = useState<{ equipo: Equipo; tipo: Mover } | null>(null)
+
+  const cargar = useCallback(async (busqueda: string, f: Filtro): Promise<void> => {
+    setCargando(true)
+    setError('')
+    try {
+      const [lista, r] = await Promise.all([
+        window.api.equiposDelPanel(busqueda, f === 'TODOS' ? null : f),
+        window.api.resumenEquipos()
+      ])
+      setEquipos(lista)
+      setResumen(r)
+    } catch (err) {
+      setError(limpiarError(err))
+    } finally {
+      setCargando(false)
+    }
+  }, [])
+
+  // Al abrir, todos los equipos (los setState van dentro de la promesa, como en las otras pantallas)
+  useEffect(() => {
+    Promise.all([window.api.equiposDelPanel('', null), window.api.resumenEquipos()])
+      .then(([lista, r]) => {
+        setEquipos(lista)
+        setResumen(r)
+      })
+      .catch((err) => setError(limpiarError(err)))
+      .finally(() => setCargando(false))
+  }, [])
+
+  // Después de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al día
+  async function refrescar(id: number): Promise<void> {
+    await cargar(texto, filtro)
+    try {
+      const e = await window.api.equipoDelPanel(id)
+      setAbierto((a) => (a && a.id === id ? e : a))
+    } catch {
+      // Si no se puede leer, la ficha queda como estaba
+    }
+    setVersion((v) => v + 1)
+  }
+
+  function filtrar(f: Filtro): void {
+    setFiltro(f)
+    cargar(texto, f)
+  }
+
+  const cifras: { titulo: string; filtro: Filtro; icono: React.ReactNode; color: string }[] = [
+    { titulo: 'Equipos en uso', filtro: 'TODOS', icono: <DatabaseOutlined />, color: '#1677ff' },
+    { titulo: 'Asignados', filtro: 'ASIGNADO', icono: <UserOutlined />, color: '#389e0d' },
+    { titulo: 'En la bodega', filtro: 'EN BODEGA', icono: <InboxOutlined />, color: '#0958d9' },
+    {
+      titulo: 'En reparación',
+      filtro: 'EN REPARACIÓN',
+      icono: <ToolOutlined />,
+      color: '#d46b08'
+    },
+    {
+      titulo: 'Sin custodio',
+      filtro: 'SIN CUSTODIO',
+      icono: <QuestionCircleOutlined />,
+      color: '#d4b106'
+    }
+  ]
+
+  const columnas: ColumnsType<Equipo> = [
+    { title: 'Código del bien', dataIndex: 'codigo', width: 140, render: oGuion },
+    {
+      title: 'Equipo',
+      key: 'equipo',
+      render: (_: unknown, e) =>
+        [e.nombre, [e.tipo, e.marca, e.modelo].filter(Boolean).join(' ')]
+          .filter(Boolean)
+          .join(' · ') || nombreDeEquipo(e)
+    },
+    { title: 'Usuario', dataIndex: 'usuario', width: 130, render: oGuion },
+    {
+      title: 'Custodio',
+      key: 'custodio',
+      render: (_: unknown, e) => e.custodio ?? <span style={{ opacity: 0.6 }}>Sin custodio</span>
+    },
+    {
+      title: 'Directoría',
+      key: 'directoria',
+      width: 150,
+      render: (_: unknown, e) => [e.directoria, e.seccion].filter(Boolean).join(' / ') || '-'
+    },
+    {
+      title: 'Situación',
+      dataIndex: 'situacion',
+      width: 140,
+      render: (s: SituacionEquipo) => <Tag color={COLOR[s]}>{s}</Tag>
+    },
+    {
+      title: 'Opciones',
+      key: 'opciones',
+      width: 150,
+      align: 'center',
+      render: (_: unknown, e) => (
+        <Space size={4}>
+          <BotonOpcion
+            tipo="ver"
+            titulo="Ver la ficha y sus movimientos"
+            icono={<FileTextOutlined />}
+            onClick={() => setAbierto(e)}
+          />
+          <BotonOpcion
+            tipo="equipo"
+            titulo="Cambiar de custodio"
+            icono={<SwapOutlined />}
+            disabled={e.situacion === 'BAJA' || e.enReparacion}
+            onClick={() => setMovimiento({ equipo: e, tipo: 'CAMBIO DE CUSTODIO' })}
+          />
+          <BotonOpcion
+            tipo="editar"
+            titulo="Corregir los datos"
+            icono={<EditOutlined />}
+            disabled={e.situacion === 'BAJA'}
+            onClick={() => setFormulario(e)}
+          />
+        </Space>
+      )
+    }
+  ]
+
+  return (
+    <Card
+      title={<TituloWidget icono={<DesktopOutlined />}>Panel de equipos</TituloWidget>}
+      extra={
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario(null)}>
+          Ingresar equipo
+        </Button>
+      }
+    >
+      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+        {cifras.map((c) => (
+          <Col key={c.titulo} xs={12} md={8} xl={4} style={{ flex: '1 1 0' }}>
+            <div
+              role="button"
+              tabIndex={0}
+              className={`cifra-filtro${filtro === c.filtro ? ' cifra-elegida' : ''}`}
+              onClick={() => filtrar(c.filtro)}
+              onKeyDown={(ev) => ev.key === 'Enter' && filtrar(c.filtro)}
+            >
+              <CifraWidget
+                titulo={c.titulo}
+                icono={c.icono}
+                color={c.color}
+                cargando={resumen === null}
+                valor={resumen ? (c.filtro === 'TODOS' ? resumen.total : resumen[c.filtro]) : 0}
+              />
+            </div>
+          </Col>
+        ))}
+      </Row>
+      <Card
+        type="inner"
+        size="small"
+        className="recuadro"
+        title={<TituloWidget icono={<FilterOutlined />}>Buscar</TituloWidget>}
+      >
+        <Space wrap style={{ width: '100%', justifyContent: 'center' }}>
+          <Input.Search
+            allowClear
+            enterButton="Buscar"
+            placeholder="Código, serie, nombre del dispositivo, usuario, correo, IP, MAC o custodio"
+            style={{ width: 460 }}
+            value={texto}
+            onChange={(e) => {
+              setTexto(e.target.value)
+              if (!e.target.value) cargar('', filtro)
+            }}
+            onSearch={(v) => cargar(v, filtro)}
+            loading={cargando}
+          />
+          <Segmented<Filtro>
+            value={filtro}
+            onChange={filtrar}
+            options={[
+              { value: 'TODOS', label: 'En uso' },
+              { value: 'ASIGNADO', label: 'Asignados' },
+              { value: 'EN BODEGA', label: 'Bodega' },
+              { value: 'EN REPARACIÓN', label: 'Reparación' },
+              { value: 'SIN CUSTODIO', label: 'Sin custodio' },
+              { value: 'BAJA', label: `De baja (${resumen?.BAJA ?? 0})` }
+            ]}
+          />
+        </Space>
+        {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
+      </Card>
+      <Card
+        type="inner"
+        size="small"
+        className="recuadro"
+        title={cargando ? 'Equipos' : `Equipos (${(equipos ?? []).length})`}
+      >
+        <Table<Equipo>
+          rowKey="id"
+          size="small"
+          loading={cargando}
+          dataSource={
+            // "En uso" son todos menos los de baja
+            filtro === 'TODOS'
+              ? (equipos ?? []).filter((e) => e.situacion !== 'BAJA')
+              : (equipos ?? [])
+          }
+          columns={columnas}
+          pagination={{ pageSize: 50, showSizeChanger: false }}
+          locale={{
+            emptyText: texto
+              ? 'No se encontraron equipos con esa búsqueda.'
+              : 'Todavía no hay equipos. Use "Ingresar equipo".'
+          }}
+        />
+      </Card>
+
+      <FichaDelPanel
+        equipo={abierto}
+        version={version}
+        esAdmin={esAdmin}
+        alCerrar={() => setAbierto(null)}
+        alEditar={(e) => setFormulario(e)}
+        alMover={(e, tipo) => setMovimiento({ equipo: e, tipo })}
+      />
+      {/* Se crean al abrirse (key), así cada vez empiezan limpios */}
+      {formulario !== undefined && (
+        <FormularioEquipo
+          key={formulario?.id ?? 'nuevo'}
+          equipo={formulario}
+          abierto
+          alCerrar={() => setFormulario(undefined)}
+          alGuardar={(e) => {
+            const nuevo = formulario === null
+            setFormulario(undefined)
+            message.success(
+              nuevo ? `Equipo ${nombreDeEquipo(e)} ingresado.` : 'Datos del equipo guardados.'
+            )
+            refrescar(e.id)
+          }}
+        />
+      )}
+      {movimiento && (
+        <MovimientoEquipo
+          key={`${movimiento.equipo.id}-${movimiento.tipo}`}
+          equipo={movimiento.equipo}
+          tipo={movimiento.tipo}
+          alCerrar={() => setMovimiento(null)}
+          alMover={(n) => {
+            const id = movimiento?.equipo.id
+            setMovimiento(null)
+            message.success(`Movimiento N.º ${n} registrado.`)
+            if (id) refrescar(id)
+          }}
+        />
+      )}
+    </Card>
+  )
+}
+
+export default PanelEquipos

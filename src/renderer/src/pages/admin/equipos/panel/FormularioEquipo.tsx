@@ -1,0 +1,298 @@
+import { useEffect, useState } from 'react'
+import { Alert, Col, Divider, Form, Input, Modal, Row, Select } from 'antd'
+import type {
+  CustodioNuevo,
+  Equipo,
+  FichaEquipoDatos,
+  ItemEscalafon,
+  Persona,
+  Seccion
+} from '../../../../../../shared/tipos'
+import { limpiarError } from '../../../../utils/formato'
+import SelectorCustodio from './SelectorCustodio'
+
+// Ingresar un equipo o corregir su ficha (panel de equipos, 041 y 042). Los datos son los que pidió
+// TICs: nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco, RAM,
+// procesador, y reparto, directoría y sección. Al ingresar se elige también el custodio; al
+// corregir no, porque cambiar de custodio es un movimiento aparte. El panel la vuelve a crear cada
+// vez que se abre (key), así empieza limpia.
+
+const TIPOS = ['ESCRITORIO', 'LAPTOP', 'TODO EN UNO', 'SERVIDOR', 'IMPRESORA', 'OTRO']
+
+const vacia: FichaEquipoDatos = {
+  codigo: '',
+  serial: '',
+  nombre: '',
+  usuario: '',
+  correo: '',
+  tipo: '',
+  propiedad: 'INSTITUCIONAL',
+  marca: '',
+  modelo: '',
+  mac: '',
+  ip: '',
+  almacenamiento: '',
+  memoria: '',
+  procesador: '',
+  sistema: '',
+  repartoId: null,
+  directoriaId: null,
+  seccionId: null
+}
+
+const fichaDe = (e: Equipo): FichaEquipoDatos => ({
+  codigo: e.codigo ?? '',
+  serial: e.serial ?? '',
+  nombre: e.nombre ?? '',
+  usuario: e.usuario ?? '',
+  correo: e.correo ?? '',
+  tipo: e.tipo ?? '',
+  propiedad: e.propiedad,
+  marca: e.marca ?? '',
+  modelo: e.modelo ?? '',
+  mac: e.mac ?? '',
+  ip: e.ip ?? '',
+  almacenamiento: e.almacenamiento ?? '',
+  memoria: e.memoria ?? '',
+  procesador: e.procesador ?? '',
+  sistema: e.sistema ?? '',
+  repartoId: e.repartoId,
+  directoriaId: e.directoriaId,
+  seccionId: e.seccionId
+})
+
+function FormularioEquipo({
+  equipo,
+  abierto,
+  alCerrar,
+  alGuardar
+}: {
+  // null: ingresar uno nuevo
+  equipo: Equipo | null
+  abierto: boolean
+  alCerrar: () => void
+  alGuardar: (equipo: Equipo) => void
+}): React.JSX.Element {
+  const [form] = Form.useForm<FichaEquipoDatos>()
+  const [custodio, setCustodio] = useState<CustodioNuevo | null>(null)
+  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
+  const [directorias, setDirectorias] = useState<ItemEscalafon[]>([])
+  const [secciones, setSecciones] = useState<Seccion[]>([])
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const directoriaId = Form.useWatch('directoriaId', form)
+
+  useEffect(() => {
+    Promise.all([
+      window.api.listarRepartos(),
+      window.api.listarDirectorias(),
+      window.api.listarSecciones()
+    ])
+      .then(([r, d, s]) => {
+        setRepartos(r)
+        setDirectorias(d)
+        setSecciones(s)
+      })
+      .catch((err) => setError(limpiarError(err)))
+  }, [])
+
+  // La persona del escalafón trae su reparto, su directoría y su sección (se pueden cambiar)
+  function alPersona(p: Persona | null): void {
+    if (!p) return
+    form.setFieldsValue({
+      repartoId: p.repartoId,
+      directoriaId: p.directoriaId ?? form.getFieldValue('directoriaId'),
+      seccionId: p.directoriaId ? p.seccionId : form.getFieldValue('seccionId')
+    })
+  }
+
+  async function guardar(): Promise<void> {
+    let ficha: FichaEquipoDatos
+    try {
+      ficha = { ...vacia, ...(await form.validateFields()) }
+    } catch {
+      return
+    }
+    if (!ficha.codigo.trim() && !ficha.serial.trim()) {
+      setError(
+        'Escriba el código del bien o la serie: sin ninguno no se puede reconocer el equipo.'
+      )
+      return
+    }
+    if (!equipo && !custodio) {
+      setError('Elija el custodio del equipo.')
+      return
+    }
+    setGuardando(true)
+    setError('')
+    try {
+      const guardado = equipo
+        ? await window.api.editarEquipo(equipo.id, ficha)
+        : await window.api.ingresarEquipo(ficha, custodio as CustodioNuevo)
+      alGuardar(guardado)
+    } catch (err) {
+      setError(limpiarError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const texto = (
+    name: keyof FichaEquipoDatos,
+    label: string,
+    max: number,
+    ayuda?: string
+  ): React.JSX.Element => (
+    <Form.Item name={name} label={label} extra={ayuda}>
+      <Input maxLength={max} allowClear />
+    </Form.Item>
+  )
+
+  return (
+    <Modal
+      open={abierto}
+      title={equipo ? 'Corregir los datos del equipo' : 'Ingresar un equipo'}
+      okText={equipo ? 'Guardar cambios' : 'Ingresar equipo'}
+      cancelText="Cancelar"
+      onOk={guardar}
+      onCancel={alCerrar}
+      okButtonProps={{ loading: guardando }}
+      width={860}
+      destroyOnHidden
+      maskClosable={false}
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        size="middle"
+        initialValues={equipo ? fichaDe(equipo) : vacia}
+      >
+        {!equipo && (
+          <>
+            <Divider titlePlacement="start">Custodio (quién está a cargo)</Divider>
+            <SelectorCustodio onCambio={setCustodio} onPersona={alPersona} />
+          </>
+        )}
+        <Divider titlePlacement="start">Identificación</Divider>
+        <Row gutter={16}>
+          <Col xs={24} md={8}>
+            {texto('codigo', 'Código del bien', 30, 'El del sticker')}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('serial', 'Serie', 80)}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('nombre', 'Nombre del dispositivo', 120, 'Como se ve en la red')}
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item name="tipo" label="Tipo">
+              <Select
+                allowClear
+                placeholder="Elija el tipo"
+                options={TIPOS.map((t) => ({ value: t, label: t }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item name="propiedad" label="Propiedad">
+              <Select
+                options={[
+                  { value: 'INSTITUCIONAL', label: 'INSTITUCIONAL' },
+                  { value: 'PERSONAL', label: 'PERSONAL (equipo propio)' }
+                ]}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Divider titlePlacement="start">Quién lo usa</Divider>
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            {texto('usuario', 'Nombre de usuario', 100, 'Con el que se entra a Windows')}
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="correo"
+              label="Correo electrónico"
+              rules={[{ type: 'email', message: 'Escriba un correo válido.' }]}
+            >
+              <Input maxLength={150} allowClear placeholder="nombre@dominio.gob.ec" />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Divider titlePlacement="start">Características</Divider>
+        <Row gutter={16}>
+          <Col xs={24} md={8}>
+            {texto('marca', 'Marca', 80)}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('modelo', 'Modelo', 120)}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('procesador', 'Procesador', 120)}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('memoria', 'RAM', 60, 'Por ejemplo 8 GB')}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('almacenamiento', 'Disco', 60, 'Por ejemplo 500 GB')}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('sistema', 'Sistema operativo', 120)}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('ip', 'IP', 45)}
+          </Col>
+          <Col xs={24} md={8}>
+            {texto('mac', 'MAC', 30)}
+          </Col>
+        </Row>
+        <Divider titlePlacement="start">Dónde está</Divider>
+        <Row gutter={16}>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="repartoId"
+              label="Reparto"
+              rules={[{ required: true, message: 'Elija el reparto.' }]}
+            >
+              <Select
+                showSearch
+                optionFilterProp="label"
+                placeholder="Elija el reparto"
+                options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item name="directoriaId" label="Directoría">
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="Elija la directoría"
+                onChange={() => form.setFieldValue('seccionId', null)}
+                options={directorias.map((d) => ({ value: d.id, label: d.nombre }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item name="seccionId" label="Sección">
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                disabled={!directoriaId}
+                placeholder={directoriaId ? 'Elija la sección' : 'Primero la directoría'}
+                options={secciones
+                  .filter((s) => s.directoriaId === directoriaId)
+                  .map((s) => ({ value: s.id, label: s.nombre }))}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+      {error && <Alert type="error" showIcon title={error} />}
+    </Modal>
+  )
+}
+
+export default FormularioEquipo

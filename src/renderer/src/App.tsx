@@ -21,6 +21,7 @@ import Usuarios from './pages/admin/Usuarios'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
+import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -39,8 +40,14 @@ const { Sider, Header, Content } = Layout
 // 3. Reportes: la lista de tickets para descargar (personalizado) y el informe con las cifras
 //    del mes o del trimestre.
 // 4. Actualizar la base: el escalafón cambia seguido porque el personal se mueve mucho.
-// El técnico ve solo "Ingreso de tickets"; el administrador, todo (migración 017).
-const secciones = [
+// El técnico ve solo "Ingreso de tickets" y el Panel de equipos; el administrador, todo (migración
+// 017). Una opción con soloAdmin se esconde al técnico aunque su sección se vea.
+const secciones: {
+  key: string
+  label: string
+  soloAdmin: boolean
+  opciones: { key: string; label: string; soloAdmin?: boolean }[]
+}[] = [
   {
     key: 'ingreso',
     label: 'Ingreso de tickets',
@@ -77,14 +84,16 @@ const secciones = [
     ]
   },
   {
-    // Control de equipos, fase 1 (migración 033): inventario por reparto y tickets de cada equipo
+    // Control de equipos, fase 1 (migración 033): inventario por reparto y tickets de cada equipo.
+    // Desde la 041 el Panel de equipos (ingresar y mover equipos) lo usan también los técnicos.
     key: 'equipos',
     label: 'Control de equipos',
-    soloAdmin: true,
+    soloAdmin: false,
     opciones: [
-      { key: '/consulta-equipos', label: 'Consulta de equipos' },
-      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable' },
-      { key: '/cargar-inventario', label: 'Cargar inventario' }
+      { key: '/panel-equipos', label: 'Panel de equipos' },
+      { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
+      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true },
+      { key: '/cargar-inventario', label: 'Cargar inventario', soloAdmin: true }
     ]
   },
   {
@@ -207,21 +216,24 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     .map((s) => ({
       key: s.key,
       label: s.label,
-      children: s.opciones.map((o) =>
-        o.key === '/altas' && enCurso !== null
-          ? {
-              ...o,
-              // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
-              // defecto y en el menú azul marino casi no se veía (2026-11-06)
-              label: (
-                <span title={`Ticket N.º ${enCurso} sin registrar`}>
-                  Altas
-                  <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
-                </span>
-              )
-            }
-          : conPlazo(o)
-      )
+      children: s.opciones
+        .filter((o) => esAdmin || !o.soloAdmin)
+        .map(({ key, label }) => ({ key, label }))
+        .map((o) =>
+          o.key === '/altas' && enCurso !== null
+            ? {
+                ...o,
+                // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
+                // defecto y en el menú azul marino casi no se veía (2026-11-06)
+                label: (
+                  <span title={`Ticket N.º ${enCurso} sin registrar`}>
+                    Altas
+                    <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
+                  </span>
+                )
+              }
+            : conPlazo(o)
+        )
     }))
 
   return (
@@ -383,6 +395,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                   </RutaProtegida>
                 }
               />
+              <Route path="/panel-equipos" element={<PanelEquipos />} />
               <Route
                 path="/consulta-equipos"
                 element={

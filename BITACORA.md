@@ -738,6 +738,20 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 2: la pantalla
+- **Control de equipos, Panel de equipos** (`pages/admin/equipos/panel/`): también lo ven los técnicos. Las otras opciones de Control de equipos siguen siendo del administrador (el menú acepta `soloAdmin` por opción).
+- **Cifras arriba:** en uso, asignados, en la bodega, en reparación y sin custodio. Al hacer clic se filtra la lista.
+- **Búsqueda** por código, serie, nombre del dispositivo, usuario, correo, IP, MAC o custodio, y filtro por situación (incluye los de baja).
+- **Ingresar equipo** (`FormularioEquipo`):
+  - El custodio con `SelectorCustodio`: persona del escalafón (llena el reparto y la directoría), persona que no está en el escalafón o un lugar (se puede agregar uno nuevo ahí mismo).
+  - La ficha con los datos que pidió TICs, en 4 grupos: identificación, quién lo usa, características y dónde está.
+- **Ficha del equipo** (Drawer):
+  - Datos del equipo y sus movimientos.
+  - Botones: cambiar custodio, a la bodega, a reparación o reparado, y corregir datos.
+  - Dar de baja solo el administrador (se revisa también en el proceso principal).
+- **IPC `panel-equipos:*`** con `exigirSesion`; la baja con `exigirAdministrador`. Cada movimiento lleva el nombre de quien entró.
+- Typecheck y lint sin errores; `npm test` 84 de 84; `test:db` 124 de 124.
+
 ### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 1: base de datos (migraciones 041 y 042)
 - **Por qué:** el control de equipos dependía del escalafón (el responsable solo podía ser una cédula del escalafón) y de entender cualquier Excel de los repartos, que trae muchos errores. Ahora **ellos se adaptan a nosotros**: el panel permite ingresar y mover equipos con formularios cortos, y la carga masiva será con una plantilla propia de columnas fijas.
 - **Casos parecidos revisados:** Snipe-IT (entregar y recibir equipos de una persona o un lugar, con historial), GLPI (usuario del sistema o escrito a mano, más ubicación; importación con plantilla fija) y el Reglamento de bienes de la Contraloría, Acuerdo 067-CG-2018 (custodio y acta de entrega-recepción).

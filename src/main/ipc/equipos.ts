@@ -15,7 +15,15 @@ import {
 } from '../../shared/inventario'
 import {
   MAX_ERRORES_ESCALAFON,
+  SITUACIONES_EQUIPO,
   type ArchivoInventario,
+  type CustodioNuevo,
+  type FichaEquipoDatos,
+  type ItemEscalafon,
+  type MovimientoEquipo,
+  type ResumenEquipos,
+  type SituacionEquipo,
+  type TipoMovimiento,
   type CargaInventarioPreparada,
   type Equipo,
   type EventoEquipo,
@@ -37,7 +45,16 @@ import {
   guardarFormato,
   historialEquipo,
   listarFormatos,
-  prepararInventario
+  prepararInventario,
+  agregarUbicacion,
+  editarEquipo,
+  equipoPorId,
+  equiposDelPanel,
+  ingresarEquipo,
+  listarUbicaciones,
+  moverEquipo,
+  movimientosEquipo,
+  resumenEquipos
 } from '../datos/equipos'
 import { ticketsDeEquipo } from '../datos/consulta'
 import { leerArchivoInventario, type LecturaInventario } from '../inventarioExcel'
@@ -80,7 +97,128 @@ function mapeoValido(valor: unknown, columnas: number): MapeoInventario {
   return mapeo
 }
 
+// Panel de equipos (041 y 042): quién lo hizo, como se anota en cada movimiento
+function quienEs(): string {
+  const sesion = obtenerSesion()
+  return sesion?.nombre || sesion?.usuario || 'SIN NOMBRE'
+}
+
+const texto = (valor: unknown, maximo: number): string =>
+  String(valor ?? '')
+    .trim()
+    .slice(0, maximo)
+
+const enteroONulo = (valor: unknown, que: string): number | null =>
+  valor === null || valor === undefined || valor === '' ? null : entero(valor, que)
+
+// La ficha como llega de la pantalla: solo texto corto y números
+function fichaValida(valor: unknown): FichaEquipoDatos {
+  const f = (valor && typeof valor === 'object' ? valor : {}) as Record<string, unknown>
+  const propiedad = texto(f.propiedad, 13) || 'INSTITUCIONAL'
+  if (propiedad !== 'INSTITUCIONAL' && propiedad !== 'PERSONAL') {
+    throw new Error('Propiedad no válida.')
+  }
+  return {
+    codigo: texto(f.codigo, 30),
+    serial: texto(f.serial, 80),
+    nombre: texto(f.nombre, 120),
+    usuario: texto(f.usuario, 100),
+    correo: texto(f.correo, 150),
+    tipo: texto(f.tipo, 30),
+    propiedad,
+    marca: texto(f.marca, 80),
+    modelo: texto(f.modelo, 120),
+    mac: texto(f.mac, 30),
+    ip: texto(f.ip, 45),
+    almacenamiento: texto(f.almacenamiento, 60),
+    memoria: texto(f.memoria, 60),
+    procesador: texto(f.procesador, 120),
+    sistema: texto(f.sistema, 120),
+    repartoId: enteroONulo(f.repartoId, 'el reparto'),
+    directoriaId: enteroONulo(f.directoriaId, 'la directoría'),
+    seccionId: enteroONulo(f.seccionId, 'la sección')
+  }
+}
+
+function custodioValido(valor: unknown): CustodioNuevo {
+  const c = (valor && typeof valor === 'object' ? valor : {}) as Record<string, unknown>
+  if (c.cedula !== undefined) {
+    const cedula = texto(c.cedula, 10)
+    const revision = revisarCedula(cedula)
+    if (!revision.valida) throw new Error(revision.motivo)
+    return { cedula }
+  }
+  if (c.ubicacionId !== undefined) return { ubicacionId: entero(c.ubicacionId, 'el lugar') }
+  const nombre = texto(c.nombre, 150)
+  if (!nombre) throw new Error('Elija el custodio del equipo.')
+  return { nombre, repartoId: enteroONulo(c.repartoId, 'el reparto') }
+}
+
+const MOVIMIENTOS: TipoMovimiento[] = [
+  'CAMBIO DE CUSTODIO',
+  'A BODEGA',
+  'A REPARACIÓN',
+  'REPARADO',
+  'BAJA'
+]
+
 export function registrarIpcEquipos(): void {
+  // Panel de equipos: lo usan técnicos y administradores (basta con haber entrado)
+  manejar(
+    'panel-equipos:listar',
+    (_e, busqueda: unknown, situacion: unknown): Promise<Equipo[]> => {
+      exigirSesion()
+      const s = SITUACIONES_EQUIPO.includes(situacion as SituacionEquipo)
+        ? (situacion as SituacionEquipo)
+        : null
+      return equiposDelPanel(texto(busqueda, 100), s)
+    }
+  )
+  manejar('panel-equipos:resumen', (): Promise<ResumenEquipos> => {
+    exigirSesion()
+    return resumenEquipos()
+  })
+  manejar('panel-equipos:equipo', (_e, id: unknown): Promise<Equipo> => {
+    exigirSesion()
+    return equipoPorId(entero(id, 'el equipo'))
+  })
+  manejar('panel-equipos:ubicaciones', (): Promise<ItemEscalafon[]> => {
+    exigirSesion()
+    return listarUbicaciones()
+  })
+  manejar('panel-equipos:agregar-ubicacion', (_e, nombre: unknown): Promise<number> => {
+    exigirSesion()
+    return agregarUbicacion(texto(nombre, 80))
+  })
+  manejar('panel-equipos:ingresar', (_e, ficha: unknown, custodio: unknown): Promise<Equipo> => {
+    exigirSesion()
+    return ingresarEquipo(fichaValida(ficha), custodioValido(custodio), quienEs(), hostname())
+  })
+  manejar('panel-equipos:editar', (_e, id: unknown, ficha: unknown): Promise<Equipo> => {
+    exigirSesion()
+    return editarEquipo(entero(id, 'el equipo'), fichaValida(ficha), quienEs(), hostname())
+  })
+  manejar(
+    'panel-equipos:mover',
+    (_e, id: unknown, tipo: unknown, custodio: unknown, motivo: unknown): Promise<number> => {
+      if (!MOVIMIENTOS.includes(tipo as TipoMovimiento)) throw new Error('Movimiento no válido.')
+      // Dar de baja, solo el administrador (decisión de Christopher, 2026-11-16)
+      if (tipo === 'BAJA') exigirAdministrador()
+      else exigirSesion()
+      return moverEquipo(
+        entero(id, 'el equipo'),
+        tipo as TipoMovimiento,
+        tipo === 'CAMBIO DE CUSTODIO' ? custodioValido(custodio) : null,
+        texto(motivo, 500),
+        quienEs(),
+        hostname()
+      )
+    }
+  )
+  manejar('panel-equipos:movimientos', (_e, id: unknown): Promise<MovimientoEquipo[]> => {
+    exigirSesion()
+    return movimientosEquipo(entero(id, 'el equipo'))
+  })
   // Elegir el archivo del inventario y leerlo. Devuelve sus columnas con ejemplos y la relación
   // sugerida (la de un formato guardado que encaje, o por los títulos). null si se cancela.
   manejar('equipos:abrir', async (e): Promise<ArchivoInventario | null> => {

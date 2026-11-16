@@ -65,6 +65,71 @@ export interface Equipo {
   otros: Record<string, string> | null
   estado: 'ACTIVO' | 'BAJA'
   actualizadoEn: string
+  // Panel de equipos (041 y 042): usuario de Windows y correo de quien lo usa, el lugar si el
+  // custodio es un lugar, si está en reparación, el custodio en palabras y la situación calculada
+  usuario: string | null
+  correo: string | null
+  ubicacionId: number | null
+  enReparacion: boolean
+  custodio: string | null
+  situacion: SituacionEquipo
+  directoriaId: number | null
+  seccionId: number | null
+}
+
+// Panel de equipos (migración 041)
+export type SituacionEquipo = 'ASIGNADO' | 'EN BODEGA' | 'EN REPARACIÓN' | 'SIN CUSTODIO' | 'BAJA'
+export const SITUACIONES_EQUIPO: SituacionEquipo[] = [
+  'ASIGNADO',
+  'EN BODEGA',
+  'EN REPARACIÓN',
+  'SIN CUSTODIO',
+  'BAJA'
+]
+
+export type TipoMovimiento =
+  'INGRESO' | 'CAMBIO DE CUSTODIO' | 'A BODEGA' | 'A REPARACIÓN' | 'REPARADO' | 'BAJA'
+
+// El custodio de un equipo: una persona del escalafón, una escrita a mano o un lugar
+export type CustodioNuevo =
+  { cedula: string } | { nombre: string; repartoId?: number | null } | { ubicacionId: number }
+
+export interface MovimientoEquipo {
+  id: number
+  fecha: string
+  tipo: TipoMovimiento
+  deCustodio: string | null
+  deCedula: string | null
+  aCustodio: string | null
+  aCedula: string | null
+  motivo: string | null
+  usuario: string
+  pc: string | null
+}
+
+// Cuántos equipos hay en cada situación (las cifras de arriba del panel)
+export type ResumenEquipos = Record<SituacionEquipo, number> & { total: number }
+
+// La ficha del equipo como se escribe en el formulario (042)
+export interface FichaEquipoDatos {
+  codigo: string
+  serial: string
+  nombre: string
+  usuario: string
+  correo: string
+  tipo: string
+  propiedad: 'INSTITUCIONAL' | 'PERSONAL'
+  marca: string
+  modelo: string
+  mac: string
+  ip: string
+  almacenamiento: string
+  memoria: string
+  procesador: string
+  sistema: string
+  repartoId: number | null
+  directoriaId: number | null
+  seccionId: number | null
 }
 
 export interface EventoEquipo {

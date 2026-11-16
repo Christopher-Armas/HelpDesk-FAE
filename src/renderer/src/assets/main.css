@@ -995,6 +995,20 @@ body .ant-card.widget > .ant-card-head {
   background: color-mix(in srgb, var(--widget, #1677ff) 12%, white);
   font-size: 15px;
 }
+/* Panel de equipos: cada cifra filtra la lista al hacer clic; la elegida lleva un borde */
+.cifra-filtro {
+  cursor: pointer;
+  border-radius: 12px;
+  height: 100%;
+}
+.cifra-filtro > .ant-card {
+  height: 100%;
+}
+.cifra-filtro.cifra-elegida {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}
+
 body .ant-card.widget-cifra .ant-statistic-content {
   font-size: 30px;
   font-weight: 600;

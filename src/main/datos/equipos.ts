@@ -13,8 +13,15 @@ import {
 } from '../../shared/inventario'
 import type {
   CambioInventario,
+  CustodioNuevo,
   Equipo,
   EventoEquipo,
+  FichaEquipoDatos,
+  ItemEscalafon,
+  MovimientoEquipo,
+  ResumenEquipos,
+  SituacionEquipo,
+  TipoMovimiento,
   VistaPreviaInventario
 } from '../../shared/tipos'
 
@@ -24,7 +31,8 @@ const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() 
 
 const SELECCION = `
   SELECT e.*, r.nombre AS reparto, g.nombre || ' ' || p.nombres AS responsable,
-         d.nombre AS directoria, s.nombre AS seccion
+         d.nombre AS directoria, s.nombre AS seccion,
+         custodio_equipo(e) AS custodio, situacion_equipo(e) AS situacion
   FROM equipos e
   JOIN repartos r ON r.id = e.reparto_id
   LEFT JOIN personal p ON p.cedula = e.responsable_cedula
@@ -59,7 +67,15 @@ function aEquipo(f: QueryResultRow): Equipo {
     seccion: f.seccion,
     otros: f.otros,
     estado: f.estado,
-    actualizadoEn: f.actualizado_en.toISOString()
+    actualizadoEn: f.actualizado_en.toISOString(),
+    usuario: f.usuario,
+    correo: f.correo,
+    ubicacionId: f.ubicacion_id,
+    enReparacion: f.en_reparacion,
+    custodio: f.custodio,
+    situacion: f.situacion,
+    directoriaId: f.directoria_id,
+    seccionId: f.seccion_id
   }
 }
 
@@ -304,4 +320,157 @@ export async function registrarEquipo(
   ])
   const equipo = await pool.query(`${SELECCION} WHERE e.id = $1`, [rows[0].id])
   return aEquipo(equipo.rows[0])
+}
+
+// Panel de equipos (migraciones 041 y 042): técnicos y administradores
+
+// La lista del panel: por código, serie, MAC, IP, nombre del equipo, usuario, correo o custodio, y
+// por situación. Hasta 3000.
+export async function equiposDelPanel(
+  texto: string,
+  situacion: SituacionEquipo | null
+): Promise<Equipo[]> {
+  const patron = `%${texto.toUpperCase()}%`
+  const { rows } = await pool.query(
+    `${SELECCION}
+     WHERE ($1 = '%%' OR e.codigo LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1
+            OR e.ip LIKE $1 OR upper(e.nombre) LIKE $1 OR upper(e.usuario) LIKE $1
+            OR upper(e.correo) LIKE $1 OR upper(custodio_equipo(e)) LIKE $1
+            OR e.responsable_cedula LIKE $1)
+       AND ($2::text IS NULL OR situacion_equipo(e) = $2)
+     ORDER BY e.actualizado_en DESC, e.id DESC
+     LIMIT 3000`,
+    [patron, situacion]
+  )
+  return rows.map(aEquipo)
+}
+
+export async function resumenEquipos(): Promise<ResumenEquipos> {
+  const { rows } = await pool.query<{ situacion: SituacionEquipo; n: number }>(
+    'SELECT situacion_equipo(e) AS situacion, count(*)::int AS n FROM equipos e GROUP BY 1'
+  )
+  const resumen: ResumenEquipos = {
+    total: 0,
+    ASIGNADO: 0,
+    'EN BODEGA': 0,
+    'EN REPARACIÓN': 0,
+    'SIN CUSTODIO': 0,
+    BAJA: 0
+  }
+  for (const f of rows) {
+    resumen[f.situacion] = f.n
+    if (f.situacion !== 'BAJA') resumen.total += f.n
+  }
+  return resumen
+}
+
+export async function equipoPorId(id: number): Promise<Equipo> {
+  const { rows } = await pool.query(`${SELECCION} WHERE e.id = $1`, [id])
+  if (!rows[0]) throw new Error('No existe ese equipo.')
+  return aEquipo(rows[0])
+}
+
+export async function listarUbicaciones(): Promise<ItemEscalafon[]> {
+  const { rows } = await pool.query<ItemEscalafon>(
+    'SELECT id, nombre FROM ubicaciones WHERE activa ORDER BY nombre'
+  )
+  return rows
+}
+
+export async function agregarUbicacion(nombre: string): Promise<number> {
+  const { rows } = await pool.query<{ id: number }>('SELECT agregar_ubicacion($1) AS id', [nombre])
+  return rows[0].id
+}
+
+// La ficha como la esperan ingresar_equipo y editar_equipo
+function fichaParaBase(f: FichaEquipoDatos): Record<string, unknown> {
+  return {
+    codigo: f.codigo,
+    serial: f.serial,
+    nombre: f.nombre,
+    usuario: f.usuario,
+    correo: f.correo,
+    tipo: f.tipo,
+    propiedad: f.propiedad,
+    marca: f.marca,
+    modelo: f.modelo,
+    mac: f.mac,
+    ip: f.ip,
+    almacenamiento: f.almacenamiento,
+    memoria: f.memoria,
+    procesador: f.procesador,
+    sistema: f.sistema,
+    reparto_id: f.repartoId,
+    directoria_id: f.directoriaId,
+    seccion_id: f.seccionId
+  }
+}
+
+function custodioParaBase(c: CustodioNuevo): Record<string, unknown> {
+  if ('cedula' in c) return { cedula: c.cedula }
+  if ('ubicacionId' in c) return { ubicacion_id: c.ubicacionId }
+  return { nombre: c.nombre, reparto_id: c.repartoId ?? null }
+}
+
+export async function ingresarEquipo(
+  ficha: FichaEquipoDatos,
+  custodio: CustodioNuevo,
+  usuario: string,
+  pc: string
+): Promise<Equipo> {
+  const { rows } = await pool.query<{ id: number }>(
+    'SELECT ingresar_equipo($1, $2, NULL, $3, $4) AS id',
+    [JSON.stringify(fichaParaBase(ficha)), JSON.stringify(custodioParaBase(custodio)), usuario, pc]
+  )
+  return equipoPorId(rows[0].id)
+}
+
+export async function editarEquipo(
+  id: number,
+  ficha: FichaEquipoDatos,
+  usuario: string,
+  pc: string
+): Promise<Equipo> {
+  await pool.query('SELECT editar_equipo($1, $2, $3, $4)', [
+    id,
+    JSON.stringify(fichaParaBase(ficha)),
+    usuario,
+    pc
+  ])
+  return equipoPorId(id)
+}
+
+// Devuelve el número del movimiento (el del acta)
+export async function moverEquipo(
+  id: number,
+  tipo: TipoMovimiento,
+  custodio: CustodioNuevo | null,
+  motivo: string,
+  usuario: string,
+  pc: string
+): Promise<number> {
+  const { rows } = await pool.query<{ mov: number }>(
+    'SELECT mover_equipo($1, $2, $3, $4, $5, $6) AS mov',
+    [id, tipo, custodio ? JSON.stringify(custodioParaBase(custodio)) : null, motivo, usuario, pc]
+  )
+  return rows[0].mov
+}
+
+export async function movimientosEquipo(id: number): Promise<MovimientoEquipo[]> {
+  const { rows } = await pool.query(
+    'SELECT * FROM equipos_movimientos WHERE equipo_id = $1 ORDER BY fecha DESC, id DESC',
+    [id]
+  )
+  return rows.map((f) => ({
+    id: f.id,
+    fecha: f.fecha.toISOString(),
+    tipo: f.tipo,
+    deCustodio: f.de_custodio,
+    deCedula: f.de_cedula,
+    aCustodio: f.a_custodio,
+    aCedula: f.a_cedula,
+    motivo: f.motivo,
+    usuario: f.usuario,
+    pc: f.pc
+  }))
 }

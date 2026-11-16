@@ -39,7 +39,13 @@ import type {
   EventoEquipo,
   VistaPreviaInventario,
   NumeroReservado,
-  Plazos
+  Plazos,
+  CustodioNuevo,
+  FichaEquipoDatos,
+  MovimientoEquipo,
+  ResumenEquipos,
+  SituacionEquipo,
+  TipoMovimiento
 } from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
@@ -120,6 +126,27 @@ const api = {
   // De quién es un código escrito a mano en Altas (de la oficina, 2026-11-09)
   equipoPorCodigo: (codigo: string): Promise<Equipo | null> =>
     ipcRenderer.invoke('equipos:por-codigo', codigo),
+  // Panel de equipos (041 y 042): técnicos y administradores; dar de baja, solo el administrador
+  equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null): Promise<Equipo[]> =>
+    ipcRenderer.invoke('panel-equipos:listar', busqueda, situacion),
+  resumenEquipos: (): Promise<ResumenEquipos> => ipcRenderer.invoke('panel-equipos:resumen'),
+  equipoDelPanel: (id: number): Promise<Equipo> => ipcRenderer.invoke('panel-equipos:equipo', id),
+  listarUbicaciones: (): Promise<ItemEscalafon[]> =>
+    ipcRenderer.invoke('panel-equipos:ubicaciones'),
+  agregarUbicacion: (nombre: string): Promise<number> =>
+    ipcRenderer.invoke('panel-equipos:agregar-ubicacion', nombre),
+  ingresarEquipo: (ficha: FichaEquipoDatos, custodio: CustodioNuevo): Promise<Equipo> =>
+    ipcRenderer.invoke('panel-equipos:ingresar', ficha, custodio),
+  editarEquipo: (id: number, ficha: FichaEquipoDatos): Promise<Equipo> =>
+    ipcRenderer.invoke('panel-equipos:editar', id, ficha),
+  moverEquipo: (
+    id: number,
+    tipo: TipoMovimiento,
+    custodio: CustodioNuevo | null,
+    motivo: string
+  ): Promise<number> => ipcRenderer.invoke('panel-equipos:mover', id, tipo, custodio, motivo),
+  movimientosEquipo: (id: number): Promise<MovimientoEquipo[]> =>
+    ipcRenderer.invoke('panel-equipos:movimientos', id),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
