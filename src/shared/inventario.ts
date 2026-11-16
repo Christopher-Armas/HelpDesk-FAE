@@ -279,7 +279,7 @@ export function normalizarCodigo(valor: string): string {
 
 // Lo que se escribe en la columna del código cuando el equipo no tiene sticker ("S/N", "N/A",
 // "EQ. NUEVO", "PERSONAL"...). No es un código: si se tomara, todos esos equipos serían uno solo.
-const SIN_CODIGO =
+export const SIN_CODIGO =
   /^(S\/?N|SN|N\/?A|NA|NINGUNO|SIN CODIGO|SIN CÓDIGO|EQ\.? NUEVO|NUEVO|PERSONAL|-+|\.+|X+|0+)$/
 
 // Lo que ponen los fabricantes cuando no grabaron el número de serie (muy común en equipos viejos

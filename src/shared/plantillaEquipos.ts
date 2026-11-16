@@ -1,0 +1,331 @@
+import { revisarCedula } from './cedula'
+import {
+  normalizarCodigo,
+  normalizarMac,
+  normalizarSerie,
+  normalizarTitulo,
+  SIN_CODIGO
+} from './inventario'
+import type { CustodioNuevo, FichaEquipoDatos } from './tipos'
+
+// Plantilla de equipos del HelpDesk (panel de equipos, paso 3, 2026-11-16). En vez de entender
+// cualquier Excel de los repartos (que trae muchos errores), la app entrega su propia plantilla con
+// columnas fijas y listas desplegables, y solo acepta esa: "ellos se adaptan a nosotros". Si una
+// fila tiene un error, no se carga nada hasta corregirlo.
+
+export const TIPOS_EQUIPO = ['ESCRITORIO', 'LAPTOP', 'TODO EN UNO', 'SERVIDOR', 'IMPRESORA', 'OTRO']
+export const PROPIEDADES = ['INSTITUCIONAL', 'PERSONAL']
+
+export type ClavePlantilla =
+  | 'codigo'
+  | 'serial'
+  | 'nombre'
+  | 'tipo'
+  | 'propiedad'
+  | 'marca'
+  | 'modelo'
+  | 'procesador'
+  | 'memoria'
+  | 'almacenamiento'
+  | 'sistema'
+  | 'ip'
+  | 'mac'
+  | 'usuario'
+  | 'correo'
+  | 'reparto'
+  | 'directoria'
+  | 'seccion'
+  | 'cedula'
+  | 'custodio'
+  | 'lugar'
+
+// Las columnas, en este orden. ayuda: la nota de la celda del título en el Excel.
+export const COLUMNAS_PLANTILLA: {
+  clave: ClavePlantilla
+  titulo: string
+  ancho: number
+  ayuda: string
+}[] = [
+  {
+    clave: 'codigo',
+    titulo: 'CÓDIGO DEL BIEN',
+    ancho: 18,
+    ayuda: 'El del sticker. Si no tiene, déjelo vacío y escriba la serie.'
+  },
+  {
+    clave: 'serial',
+    titulo: 'SERIE',
+    ancho: 18,
+    ayuda: 'Número de serie. Hace falta el código del bien o la serie.'
+  },
+  {
+    clave: 'nombre',
+    titulo: 'NOMBRE DEL DISPOSITIVO',
+    ancho: 22,
+    ayuda: 'Como se ve en la red, por ejemplo PC-FINANZAS-01.'
+  },
+  { clave: 'tipo', titulo: 'TIPO', ancho: 14, ayuda: 'Elija de la lista.' },
+  {
+    clave: 'propiedad',
+    titulo: 'PROPIEDAD',
+    ancho: 15,
+    ayuda: 'INSTITUCIONAL o PERSONAL (equipo propio). Vacío es INSTITUCIONAL.'
+  },
+  { clave: 'marca', titulo: 'MARCA', ancho: 12, ayuda: '' },
+  { clave: 'modelo', titulo: 'MODELO', ancho: 16, ayuda: '' },
+  { clave: 'procesador', titulo: 'PROCESADOR', ancho: 18, ayuda: '' },
+  { clave: 'memoria', titulo: 'RAM', ancho: 8, ayuda: 'Por ejemplo 8 GB.' },
+  { clave: 'almacenamiento', titulo: 'DISCO', ancho: 10, ayuda: 'Por ejemplo 500 GB.' },
+  { clave: 'sistema', titulo: 'SISTEMA OPERATIVO', ancho: 18, ayuda: '' },
+  { clave: 'ip', titulo: 'IP', ancho: 14, ayuda: 'Por ejemplo 10.160.10.25.' },
+  { clave: 'mac', titulo: 'MAC', ancho: 18, ayuda: 'Por ejemplo 10:7C:61:4E:FA:8C.' },
+  {
+    clave: 'usuario',
+    titulo: 'USUARIO',
+    ancho: 14,
+    ayuda: 'Con el que se entra a Windows en ese equipo.'
+  },
+  { clave: 'correo', titulo: 'CORREO', ancho: 24, ayuda: 'Correo de quien usa el equipo.' },
+  { clave: 'reparto', titulo: 'REPARTO', ancho: 14, ayuda: 'Obligatorio. Elija de la lista.' },
+  { clave: 'directoria', titulo: 'DIRECTORÍA', ancho: 13, ayuda: 'Elija de la lista.' },
+  {
+    clave: 'seccion',
+    titulo: 'SECCIÓN',
+    ancho: 13,
+    ayuda: 'Una sección de esa directoría (hoja Listas).'
+  },
+  {
+    clave: 'cedula',
+    titulo: 'CÉDULA DEL CUSTODIO',
+    ancho: 14,
+    ayuda:
+      'Custodio: llene SOLO UNA de las 3 últimas columnas. Aquí, la cédula de una persona del escalafón.'
+  },
+  {
+    clave: 'custodio',
+    titulo: 'CUSTODIO SIN CÉDULA',
+    ancho: 26,
+    ayuda: 'Grado y nombres de una persona que no está en el escalafón.'
+  },
+  {
+    clave: 'lugar',
+    titulo: 'LUGAR',
+    ancho: 18,
+    ayuda: 'Si el custodio es un lugar (por ejemplo BODEGA TICS). Elija de la lista.'
+  }
+]
+
+// La fila de títulos es la de la plantilla si tiene exactamente estos títulos, en este orden
+export const TITULOS_PLANTILLA = COLUMNAS_PLANTILLA.map((c) => normalizarTitulo(c.titulo))
+
+export function esTituloDePlantilla(fila: string[]): boolean {
+  const t = fila.map(normalizarTitulo)
+  return TITULOS_PLANTILLA.every((titulo, i) => t[i] === titulo)
+}
+
+// Lo que la revisión necesita saber de la base
+export interface CatalogosPlantilla {
+  repartos: { id: number; nombre: string }[]
+  directorias: { id: number; nombre: string; secciones: { id: number; nombre: string }[] }[]
+  ubicaciones: { id: number; nombre: string }[]
+  // Cédulas del escalafón
+  cedulas: Set<string>
+  // Códigos y series que ya tienen otros equipos
+  codigos: Set<string>
+  series: Set<string>
+}
+
+export interface FilaPlantilla {
+  // Número de fila como la ve el usuario en Excel
+  fila: number
+  ficha: FichaEquipoDatos
+  custodio: CustodioNuevo
+  // Para la vista previa
+  reparto: string
+  custodioTexto: string
+}
+
+export interface ErrorPlantilla {
+  fila: number
+  motivo: string
+}
+
+const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const IP = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
+
+const porNombre = <T extends { nombre: string }>(lista: T[], valor: string): T | undefined => {
+  const n = normalizarTitulo(valor)
+  return lista.find((x) => normalizarTitulo(x.nombre) === n)
+}
+
+// Revisa todas las filas de debajo de los títulos. Una fila vacía se salta. Cada error dice la fila
+// y qué corregir; una fila con varios errores los dice todos juntos.
+export function revisarPlantilla(
+  datos: string[][],
+  primeraFila: number,
+  cat: CatalogosPlantilla
+): { validas: FilaPlantilla[]; errores: ErrorPlantilla[] } {
+  const validas: FilaPlantilla[] = []
+  const errores: ErrorPlantilla[] = []
+  // Para no repetir un código o una serie dentro del mismo archivo: en qué fila apareció primero
+  const codigosArchivo = new Map<string, number>()
+  const seriesArchivo = new Map<string, number>()
+
+  datos.forEach((celdas, i) => {
+    const fila = primeraFila + i
+    const v = Object.fromEntries(
+      COLUMNAS_PLANTILLA.map((c, j) => [
+        c.clave,
+        String(celdas[j] ?? '')
+          .trim()
+          .replace(/\s+/g, ' ')
+      ])
+    ) as Record<ClavePlantilla, string>
+    if (Object.values(v).every((x) => !x)) return
+
+    const problemas: string[] = []
+
+    // Código del bien y serie
+    let codigo = v.codigo ? normalizarCodigo(v.codigo) : ''
+    if (codigo && SIN_CODIGO.test(codigo)) {
+      problemas.push(
+        `"${v.codigo}" no es un código del bien: deje la celda vacía y escriba la serie`
+      )
+      codigo = ''
+    } else if (codigo.length > 30) {
+      problemas.push('el código del bien es muy largo (máximo 30)')
+    }
+    let serie = ''
+    if (v.serial) {
+      serie = normalizarSerie(v.serial) ?? ''
+      if (!serie) problemas.push(`"${v.serial}" no es una serie: deje la celda vacía`)
+    }
+    if (!codigo && !serie && !v.codigo && !v.serial) {
+      problemas.push('falta el código del bien o la serie')
+    }
+    if (codigo) {
+      if (cat.codigos.has(codigo)) problemas.push(`el código ${codigo} ya está en el panel`)
+      else if (codigosArchivo.has(codigo))
+        problemas.push(
+          `el código ${codigo} se repite (ya está en la fila ${codigosArchivo.get(codigo)})`
+        )
+      else codigosArchivo.set(codigo, fila)
+    }
+    if (serie) {
+      if (cat.series.has(serie)) problemas.push(`la serie ${serie} ya está en el panel`)
+      else if (seriesArchivo.has(serie))
+        problemas.push(
+          `la serie ${serie} se repite (ya está en la fila ${seriesArchivo.get(serie)})`
+        )
+      else seriesArchivo.set(serie, fila)
+    }
+
+    // Listas
+    const tipo = v.tipo.toUpperCase()
+    if (tipo && !TIPOS_EQUIPO.includes(tipo)) {
+      problemas.push(`el tipo "${v.tipo}" no es de la lista (${TIPOS_EQUIPO.join(', ')})`)
+    }
+    const propiedad = v.propiedad.toUpperCase() || 'INSTITUCIONAL'
+    if (!PROPIEDADES.includes(propiedad)) {
+      problemas.push(`la propiedad "${v.propiedad}" debe ser INSTITUCIONAL o PERSONAL`)
+    }
+
+    // Red y correo
+    let mac = ''
+    if (v.mac) {
+      mac = normalizarMac(v.mac) ?? ''
+      if (!mac) problemas.push(`la MAC "${v.mac}" no es válida`)
+    }
+    if (v.ip && !IP.test(v.ip)) problemas.push(`la IP "${v.ip}" no es válida`)
+    const correo = v.correo.toLowerCase()
+    if (correo && !CORREO.test(correo)) problemas.push(`el correo "${v.correo}" no es válido`)
+
+    // Dónde está
+    const reparto = v.reparto ? porNombre(cat.repartos, v.reparto) : undefined
+    if (!v.reparto) problemas.push('falta el reparto')
+    else if (!reparto) problemas.push(`el reparto "${v.reparto}" no es de la lista`)
+    const directoria = v.directoria ? porNombre(cat.directorias, v.directoria) : undefined
+    if (v.directoria && !directoria)
+      problemas.push(`la directoría "${v.directoria}" no es de la lista`)
+    let seccionId: number | null = null
+    if (v.seccion) {
+      if (!v.directoria) problemas.push('la sección necesita su directoría')
+      else if (directoria) {
+        const s = porNombre(directoria.secciones, v.seccion)
+        if (s) seccionId = s.id
+        else problemas.push(`la sección "${v.seccion}" no es de la directoría ${directoria.nombre}`)
+      }
+    }
+
+    // Custodio: una sola de las 3 columnas
+    let custodio: CustodioNuevo | null = null
+    let custodioTexto = ''
+    const llenas = [v.cedula, v.custodio, v.lugar].filter(Boolean).length
+    if (llenas !== 1) {
+      problemas.push(
+        llenas === 0
+          ? 'falta el custodio: llene la cédula, el custodio sin cédula o el lugar'
+          : 'el custodio va en una sola columna: cédula, custodio sin cédula o lugar'
+      )
+    } else if (v.cedula) {
+      // Excel quita el cero de adelante a las cédulas guardadas como número
+      const cedula = /^\d{9}$/.test(v.cedula) ? `0${v.cedula}` : v.cedula
+      const revision = revisarCedula(cedula)
+      if (!revision.valida) problemas.push(`la cédula ${v.cedula} no es válida: ${revision.motivo}`)
+      else if (!cat.cedulas.has(cedula))
+        problemas.push(
+          `la cédula ${cedula} no consta en el escalafón: escriba el nombre en CUSTODIO SIN CÉDULA`
+        )
+      else {
+        custodio = { cedula }
+        custodioTexto = `C.I. ${cedula}`
+      }
+    } else if (v.custodio) {
+      if (v.custodio.length > 150)
+        problemas.push('el custodio sin cédula es muy largo (máximo 150)')
+      else {
+        custodio = { nombre: v.custodio.toUpperCase(), repartoId: reparto?.id ?? null }
+        custodioTexto = v.custodio.toUpperCase()
+      }
+    } else {
+      const lugar = porNombre(cat.ubicaciones, v.lugar)
+      if (!lugar) problemas.push(`el lugar "${v.lugar}" no es de la lista`)
+      else {
+        custodio = { ubicacionId: lugar.id }
+        custodioTexto = lugar.nombre
+      }
+    }
+
+    if (problemas.length > 0 || !custodio || !reparto) {
+      errores.push({ fila, motivo: problemas.join('; ') })
+      return
+    }
+    validas.push({
+      fila,
+      custodio,
+      custodioTexto,
+      reparto: reparto.nombre,
+      ficha: {
+        codigo,
+        serial: serie,
+        nombre: v.nombre.toUpperCase(),
+        usuario: v.usuario,
+        correo,
+        tipo,
+        propiedad: propiedad as FichaEquipoDatos['propiedad'],
+        marca: v.marca.toUpperCase(),
+        modelo: v.modelo,
+        mac,
+        ip: v.ip,
+        almacenamiento: v.almacenamiento,
+        memoria: v.memoria,
+        procesador: v.procesador,
+        sistema: v.sistema,
+        repartoId: reparto.id,
+        directoriaId: directoria?.id ?? null,
+        seccionId
+      }
+    })
+  })
+  return { validas, errores }
+}

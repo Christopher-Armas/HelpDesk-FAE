@@ -8,6 +8,7 @@ import type {
   Persona,
   Seccion
 } from '../../../../../../shared/tipos'
+import { TIPOS_EQUIPO } from '../../../../../../shared/plantillaEquipos'
 import { limpiarError } from '../../../../utils/formato'
 import SelectorCustodio from './SelectorCustodio'
 
@@ -16,8 +17,6 @@ import SelectorCustodio from './SelectorCustodio'
 // procesador, y reparto, directoría y sección. Al ingresar se elige también el custodio; al
 // corregir no, porque cambiar de custodio es un movimiento aparte. El panel la vuelve a crear cada
 // vez que se abre (key), así empieza limpia.
-
-const TIPOS = ['ESCRITORIO', 'LAPTOP', 'TODO EN UNO', 'SERVIDOR', 'IMPRESORA', 'OTRO']
 
 const vacia: FichaEquipoDatos = {
   codigo: '',
@@ -189,7 +188,7 @@ function FormularioEquipo({
               <Select
                 allowClear
                 placeholder="Elija el tipo"
-                options={TIPOS.map((t) => ({ value: t, label: t }))}
+                options={TIPOS_EQUIPO.map((t) => ({ value: t, label: t }))}
               />
             </Form.Item>
           </Col>

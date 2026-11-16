@@ -1,0 +1,84 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import ExcelJS from 'exceljs'
+import { mkdtemp, rm } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { generarPlantilla, leerPlantilla } from './plantillaEquiposExcel'
+import { COLUMNAS_PLANTILLA, revisarPlantilla } from '../shared/plantillaEquipos'
+
+// La plantilla de equipos de ida y vuelta: la app la genera, alguien la llena y la app la lee
+let carpeta: string
+const ruta = (nombre: string): string => join(carpeta, nombre)
+
+beforeAll(async () => {
+  carpeta = await mkdtemp(join(tmpdir(), 'plantilla-'))
+})
+afterAll(async () => {
+  await rm(carpeta, { recursive: true, force: true })
+})
+
+const listas = {
+  repartos: ['COMACO', 'ALA 11'],
+  directorias: [{ nombre: 'DIRTIC', secciones: ['REDES', 'SOPORTE'] }],
+  ubicaciones: ['BODEGA TICS']
+}
+
+describe('plantilla de equipos en Excel', () => {
+  it('genera la plantilla con sus 3 hojas y las listas desplegables', async () => {
+    await generarPlantilla(ruta('vacia.xlsx'), listas)
+    const libro = new ExcelJS.Workbook()
+    await libro.xlsx.readFile(ruta('vacia.xlsx'))
+    expect(libro.worksheets.map((h) => h.name)).toEqual(['Equipos', 'Instrucciones', 'Listas'])
+    const equipos = libro.getWorksheet('Equipos')!
+    expect(equipos.getCell('A1').value).toBe('CÓDIGO DEL BIEN')
+    // Reparto (columna P) con la lista de la hoja Listas
+    expect(equipos.getCell('P2').dataValidation).toMatchObject({
+      type: 'list',
+      formulae: ['Listas!$C$2:$C$3']
+    })
+    expect(libro.getWorksheet('Listas')!.getCell('H3').value).toBe('SOPORTE')
+  })
+
+  it('lee la plantilla llenada y sus filas pasan la revisión', async () => {
+    // El archivo llenado se arma aquí con los títulos de la plantilla. (Abrir la plantilla con
+    // ExcelJS y volver a guardarla agrega entradas de carpeta al ZIP con las que el lector por
+    // partes no encuentra los textos; un archivo guardado por Excel se leyó bien, probado el
+    // 2026-11-16 en la PC de la oficina.)
+    const libro = new ExcelJS.Workbook()
+    const hoja = libro.addWorksheet('Equipos')
+    hoja.addRow(COLUMNAS_PLANTILLA.map((c) => c.titulo))
+    // Código, serie, ..., reparto (16), directoría, sección, cédula, custodio, lugar (21)
+    hoja.getRow(2).values = ['FAE-1', '', 'PC-01', 'LAPTOP']
+    hoja.getCell(2, 16).value = 'ALA 11'
+    hoja.getCell(2, 21).value = 'BODEGA TICS'
+    await libro.xlsx.writeFile(ruta('llena.xlsx'))
+
+    const tabla = await leerPlantilla(ruta('llena.xlsx'))
+    expect(tabla.primeraFilaDatos).toBe(2)
+    const { validas, errores } = revisarPlantilla(tabla.datos, tabla.primeraFilaDatos, {
+      repartos: [
+        { id: 1, nombre: 'COMACO' },
+        { id: 2, nombre: 'ALA 11' }
+      ],
+      directorias: [],
+      ubicaciones: [{ id: 7, nombre: 'BODEGA TICS' }],
+      cedulas: new Set(),
+      codigos: new Set(),
+      series: new Set()
+    })
+    expect(errores).toEqual([])
+    expect(validas).toHaveLength(1)
+    expect(validas[0]).toMatchObject({
+      fila: 2,
+      custodio: { ubicacionId: 7 },
+      ficha: { codigo: 'FAE-1', nombre: 'PC-01', tipo: 'LAPTOP', repartoId: 2 }
+    })
+  })
+
+  it('no acepta un Excel que no es la plantilla', async () => {
+    const libro = new ExcelJS.Workbook()
+    libro.addWorksheet('Inventario').addRow(['ID EQUIPO', 'SERIE', 'RESPONSABLE'])
+    await libro.xlsx.writeFile(ruta('otro.xlsx'))
+    await expect(leerPlantilla(ruta('otro.xlsx'))).rejects.toThrow(/no es la plantilla/)
+  })
+})

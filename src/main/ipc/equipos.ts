@@ -24,6 +24,7 @@ import {
   type ResumenEquipos,
   type SituacionEquipo,
   type TipoMovimiento,
+  type VistaPreviaPlantilla,
   type CargaInventarioPreparada,
   type Equipo,
   type EventoEquipo,
@@ -54,8 +55,12 @@ import {
   listarUbicaciones,
   moverEquipo,
   movimientosEquipo,
-  resumenEquipos
+  resumenEquipos,
+  catalogosPlantilla,
+  cargarPlantilla
 } from '../datos/equipos'
+import { generarPlantilla, leerPlantilla } from '../plantillaEquiposExcel'
+import { revisarPlantilla, type FilaPlantilla } from '../../shared/plantillaEquipos'
 import { ticketsDeEquipo } from '../datos/consulta'
 import { leerArchivoInventario, type LecturaInventario } from '../inventarioExcel'
 import { EXTENSIONES_TABLA } from '../tablaExcel'
@@ -162,7 +167,104 @@ const MOVIMIENTOS: TipoMovimiento[] = [
   'BAJA'
 ]
 
+// La plantilla revisada sin errores queda aquí hasta que el administrador la carga
+let plantillaRevisada: { archivo: string; filas: FilaPlantilla[] } | null = null
+
 export function registrarIpcEquipos(): void {
+  // Plantilla de equipos (paso 3): solo el administrador. Descargar la plantilla vacía, con las
+  // listas de la base; devuelve dónde se guardó, o null si se cancela.
+  manejar('plantilla-equipos:descargar', async (e): Promise<string | null> => {
+    exigirAdministrador()
+    const opciones: Electron.SaveDialogOptions = {
+      title: 'Guardar la plantilla de equipos',
+      defaultPath: 'Plantilla de equipos HelpDesk.xlsx',
+      filters: [{ name: 'Excel', extensions: ['xlsx'] }]
+    }
+    const ventana = BrowserWindow.fromWebContents(e.sender)
+    const { canceled, filePath } = ventana
+      ? await dialog.showSaveDialog(ventana, opciones)
+      : await dialog.showSaveDialog(opciones)
+    if (canceled || !filePath) return null
+    const cat = await catalogosPlantilla()
+    try {
+      await generarPlantilla(filePath, {
+        repartos: cat.repartos.map((r) => r.nombre),
+        directorias: cat.directorias.map((d) => ({
+          nombre: d.nombre,
+          secciones: d.secciones.map((s) => s.nombre)
+        })),
+        ubicaciones: cat.ubicaciones.map((u) => u.nombre)
+      })
+    } catch (err) {
+      const codigo = (err as NodeJS.ErrnoException).code
+      if (codigo === 'EBUSY' || codigo === 'EPERM' || codigo === 'EACCES') {
+        throw new Error(
+          'No se pudo guardar: ese archivo está abierto en Excel. Ciérrelo o guarde con otro nombre.'
+        )
+      }
+      throw err
+    }
+    return filePath
+  })
+
+  // Elegir la plantilla llenada y revisarla toda. Si hay errores, no queda nada para cargar.
+  // null si se cancela.
+  manejar('plantilla-equipos:revisar', async (e): Promise<VistaPreviaPlantilla | null> => {
+    exigirAdministrador()
+    plantillaRevisada = null
+    const opciones: Electron.OpenDialogOptions = {
+      title: 'Elegir la plantilla de equipos llenada',
+      filters: [{ name: 'Excel', extensions: ['xlsx'] }],
+      properties: ['openFile']
+    }
+    const ventana = BrowserWindow.fromWebContents(e.sender)
+    const eleccion = ventana
+      ? await dialog.showOpenDialog(ventana, opciones)
+      : await dialog.showOpenDialog(opciones)
+    if (eleccion.canceled || !eleccion.filePaths[0]) return null
+
+    const tabla = await leerPlantilla(eleccion.filePaths[0])
+    const { validas, errores } = revisarPlantilla(
+      tabla.datos,
+      tabla.primeraFilaDatos,
+      await catalogosPlantilla()
+    )
+    if (validas.length === 0 && errores.length === 0) {
+      throw new Error(
+        'La plantilla no tiene equipos: llene al menos una fila debajo de los títulos.'
+      )
+    }
+    if (errores.length === 0) plantillaRevisada = { archivo: tabla.archivo, filas: validas }
+    const porReparto = new Map<string, number>()
+    for (const f of validas) porReparto.set(f.reparto, (porReparto.get(f.reparto) ?? 0) + 1)
+    return {
+      archivo: tabla.archivo,
+      total: errores.length === 0 ? validas.length : 0,
+      porReparto: [...porReparto].map(([reparto, equipos]) => ({ reparto, equipos })),
+      muestra: validas.slice(0, 100).map((f) => ({
+        fila: f.fila,
+        codigo: f.ficha.codigo,
+        serial: f.ficha.serial,
+        nombre: f.ficha.nombre,
+        tipo: f.ficha.tipo,
+        reparto: f.reparto,
+        custodio: f.custodioTexto
+      })),
+      errores: errores.slice(0, MAX_ERRORES_ESCALAFON),
+      totalErrores: errores.length
+    }
+  })
+
+  // Cargar la plantilla revisada: todo o nada. Devuelve cuántos equipos se ingresaron.
+  manejar('plantilla-equipos:cargar', async (): Promise<number> => {
+    exigirAdministrador()
+    if (!plantillaRevisada) throw new Error('Vuelva a elegir la plantilla.')
+    const { archivo, filas } = plantillaRevisada
+    const n = await cargarPlantilla(filas, archivo, quienEs(), hostname())
+    plantillaRevisada = null
+    return n
+  })
+
   // Panel de equipos: lo usan técnicos y administradores (basta con haber entrado)
   manejar(
     'panel-equipos:listar',

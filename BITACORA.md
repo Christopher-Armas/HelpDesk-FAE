@@ -738,6 +738,21 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 3: plantilla Excel propia
+- **Control de equipos, Cargar plantilla** (solo administrador) reemplaza en el menú a "Cargar inventario". Su pantalla y su código se conservan, con la ruta `/cargar-inventario`.
+- **La plantilla** (`main/plantillaEquiposExcel.ts`) tiene 3 hojas:
+  - **Equipos:** 21 columnas fijas (`shared/plantillaEquipos.ts`, `COLUMNAS_PLANTILLA`) con una nota de ayuda en cada título. Listas desplegables para tipo, propiedad, reparto, directoría y lugar, tomadas de la base. Código, serie, cédula, IP y MAC como texto.
+  - **Instrucciones.**
+  - **Listas:** incluye qué sección es de cada directoría.
+- **Al cargarla** solo se acepta esa plantilla (los mismos títulos). `revisarPlantilla` revisa todas las filas:
+  - El código o la serie, sin repetirse en el archivo ni con los del panel; "S/N" y parecidos no son códigos.
+  - Tipo, propiedad, MAC, IP y correo.
+  - Reparto, directoría y sección.
+  - El custodio en una sola columna (la cédula debe estar en el escalafón; se le devuelve el cero de adelante).
+- Con un solo error **no se carga nada** y se muestra la fila y qué corregir. Sin errores hay vista previa y se carga en una sola transacción (`cargarPlantilla`), con el movimiento de ingreso "Cargado con la plantilla (archivo)".
+- **Probado con Excel de verdad:** la plantilla llenada y guardada con Excel se lee bien, incluso la cédula con 0 adelante. Si se abre y se vuelve a guardar con ExcelJS, el ZIP queda con entradas de carpeta y el lector por partes no ve los textos. Por eso la prueba arma el archivo llenado directamente.
+- `npm test` 92 de 92 (8 nuevas); typecheck y lint sin errores.
+
 ### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 2: la pantalla
 - **Control de equipos, Panel de equipos** (`pages/admin/equipos/panel/`): también lo ven los técnicos. Las otras opciones de Control de equipos siguen siendo del administrador (el menú acepta `soloAdmin` por opción).
 - **Cifras arriba:** en uso, asignados, en la bodega, en reparación y sin custodio. Al hacer clic se filtra la lista.

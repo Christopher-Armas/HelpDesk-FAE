@@ -45,7 +45,8 @@ import type {
   MovimientoEquipo,
   ResumenEquipos,
   SituacionEquipo,
-  TipoMovimiento
+  TipoMovimiento,
+  VistaPreviaPlantilla
 } from '../shared/tipos'
 
 // Funciones que la pantalla puede llamar en el proceso principal
@@ -147,6 +148,12 @@ const api = {
   ): Promise<number> => ipcRenderer.invoke('panel-equipos:mover', id, tipo, custodio, motivo),
   movimientosEquipo: (id: number): Promise<MovimientoEquipo[]> =>
     ipcRenderer.invoke('panel-equipos:movimientos', id),
+  // Plantilla de equipos (paso 3): solo el administrador
+  descargarPlantillaEquipos: (): Promise<string | null> =>
+    ipcRenderer.invoke('plantilla-equipos:descargar'),
+  revisarPlantillaEquipos: (): Promise<VistaPreviaPlantilla | null> =>
+    ipcRenderer.invoke('plantilla-equipos:revisar'),
+  cargarPlantillaEquipos: (): Promise<number> => ipcRenderer.invoke('plantilla-equipos:cargar'),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),

@@ -425,7 +425,7 @@ function ConsultaEquipos(): React.JSX.Element {
           locale={{
             emptyText: texto
               ? 'No se encontraron equipos con esa búsqueda.'
-              : 'Todavía no hay equipos. Cárguelos en "Cargar inventario".'
+              : 'Todavía no hay equipos. Ingréselos en el Panel de equipos o con "Cargar plantilla".'
           }}
         />
       </Card>
