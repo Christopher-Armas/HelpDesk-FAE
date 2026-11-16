@@ -55,9 +55,10 @@ import {
   moverEquipo,
   movimientosEquipo,
   resumenEquipos,
-  movimientoPorId
+  movimientoPorId,
+  equiposPorIds
 } from '../datos/equipos'
-import { actaPdf, equiposExcel } from '../reportes'
+import { actaPdf, equiposExcel, equiposPdf } from '../reportes'
 import { ticketsDeEquipo } from '../datos/consulta'
 import { leerArchivoInventario, type LecturaInventario } from '../inventarioExcel'
 import { EXTENSIONES_TABLA } from '../tablaExcel'
@@ -248,6 +249,25 @@ export function registrarIpcEquipos(): void {
     const { movimiento: m, equipoId } = await movimientoPorId(entero(movimiento, 'el movimiento'))
     return actaPdf(BrowserWindow.fromWebContents(e.sender), m, await equipoPorId(equipoId))
   })
+  // Reporte de equipos (Control de equipos): la pantalla filtra y manda los números de los equipos
+  // y la línea que dice qué lleva. Solo el administrador, como los demás reportes.
+  const idsValidos = (valor: unknown): number[] => {
+    if (!Array.isArray(valor) || valor.length > 20000)
+      throw new Error('Lista de equipos no válida.')
+    return valor.map((v) => entero(v, 'el equipo'))
+  }
+  manejar(
+    'reportes:equipos',
+    async (e, formato: unknown, ids: unknown, linea: unknown): Promise<string | null> => {
+      exigirAdministrador()
+      const equipos = await equiposPorIds(idsValidos(ids))
+      const ventana = BrowserWindow.fromWebContents(e.sender)
+      const filtro = texto(linea, 300)
+      return formato === 'pdf'
+        ? equiposPdf(ventana, equipos, filtro)
+        : equiposExcel(ventana, equipos, filtro)
+    }
+  )
   manejar('panel-equipos:movimientos', (_e, id: unknown): Promise<MovimientoEquipo[]> => {
     exigirSesion()
     return movimientosEquipo(entero(id, 'el equipo'))

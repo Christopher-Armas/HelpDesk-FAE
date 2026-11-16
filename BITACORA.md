@@ -738,6 +738,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Reporte de equipos
+- **Control de equipos, Reporte de equipos** (`pages/admin/equipos/ReporteEquipos.tsx`, solo administrador), como "Reporte personalizado" de tickets:
+  1. **Qué equipos:** filtros por situación (por defecto, los que están en uso), reparto, directoría, tipo, propiedad, conexión, Directorio Activo y búsqueda libre.
+  2. **Lo que lleva:** la línea en palabras, las cifras por situación y la lista.
+  3. **Descargar:** en Excel (`equiposExcel`, con todos los datos y la hoja Resumen) o en PDF (`equiposPdf`, A4 horizontal con el sello, las columnas principales y las firmas).
+- IPC `reportes:equipos`: la pantalla manda los números de los equipos filtrados y la línea que dice qué lleva.
+
 ### 2026-11-16 (PC de la oficina) - Carga única de los equipos del edificio; informe en Excel
 - **Equipos de prueba borrados** (PRUEBA-001 a 003 y uno ingresado a mano, con sus movimientos y su historial). Respaldo antes: `antes_borrar_equipos_prueba_...`. Como no se había pegado ningún código TIC, la numeración volvió a empezar.
 - **Carga única de la matriz** (respaldo antes: `antes_carga_matriz_...`): `Descargas\Plantilla equipos - desde la matriz.xlsx` se cargó por el mismo camino que la plantilla (revisión y `ingresar_equipo`, en una sola transacción), con el usuario "CARGA INICIAL (matriz del edificio)".

@@ -434,3 +434,75 @@ export async function equiposExcel(
   await guardarArchivo(ruta, () => libro.xlsx.writeFile(ruta))
   return ruta
 }
+
+// Reporte de equipos en PDF (Control de equipos, Reporte de equipos, 2026-11-16): A4 horizontal con
+// el sello, la línea de qué lleva, el total por situación, las columnas principales y las firmas,
+// como el reporte de tickets.
+export async function equiposPdf(
+  ventana: BrowserWindow | null,
+  equipos: Equipo[],
+  filtro: string
+): Promise<string | null> {
+  const hoy = new Date()
+  const ruta = await preguntarRuta(
+    ventana,
+    'pdf',
+    'PDF',
+    `Equipos HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())} ${dos(hoy.getHours())}h${dos(hoy.getMinutes())}`
+  )
+  if (!ruta) return null
+  const sello = await imagen('sello_fae')
+  const e = (t: string | null | undefined): string => escapar(t ?? '')
+  const columnas: [string, (x: Equipo) => string][] = [
+    ['Código TIC', (x) => x.codigoTic],
+    ['Código del bien', (x) => x.codigo ?? ''],
+    ['Tipo', (x) => x.tipo ?? ''],
+    ['Marca y modelo', (x) => [x.marca, x.modelo].filter(Boolean).join(' ')],
+    [
+      'Procesador, RAM y disco',
+      (x) => [x.procesador, x.memoria, x.almacenamiento].filter(Boolean).join(', ')
+    ],
+    ['IP', (x) => x.ip ?? ''],
+    ['Custodio', (x) => x.custodio ?? ''],
+    ['Directoría', (x) => [x.directoria, x.seccion].filter(Boolean).join(' / ')],
+    ['Situación', (x) => x.situacion]
+  ]
+  const cuenta = new Map<string, number>()
+  for (const x of equipos) cuenta.set(x.situacion, (cuenta.get(x.situacion) ?? 0) + 1)
+  const resumen = [...cuenta].map(([s, n]) => `<span>${escapar(s)}: <b>${n}</b></span>`).join('')
+  const filas = equipos
+    .map((x) => `<tr>${columnas.map(([, v]) => `<td>${e(v(x))}</td>`).join('')}</tr>`)
+    .join('')
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body { font-family: Arial, sans-serif; font-size: 9.5px; color: #000; margin: 0; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    header img { height: 56px; }
+    h1 { font-size: 15px; margin: 0 0 4px; }
+    p { margin: 2px 0; }
+    .resumen { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #999; padding: 3px 4px; text-align: left; vertical-align: top; }
+    th { background: #d9e2f3; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }${FIRMAS_CSS}
+  </style></head><body>
+    <header>${sello ? `<img src="${sello}" alt="">` : ''}<div>
+      <h1>HelpDesk TI - Reporte de equipos</h1>
+      <p>${escapar(filtro)}</p>
+      <p>Generado el ${fecha(hoy)}</p>
+    </div></header>
+    <div class="resumen"><span>Total: <b>${equipos.length}</b></span>${resumen}</div>
+    <table><thead><tr>${columnas.map(([t]) => `<th>${t}</th>`).join('')}</tr></thead>
+    <tbody>${filas || `<tr><td colspan="${columnas.length}">Sin equipos.</td></tr>`}</tbody></table>
+    ${FIRMAS_HTML}
+  </body></html>`
+  await guardarPdf(ruta, html, {
+    landscape: true,
+    margins: { top: 0.4, bottom: 0.5, left: 0.4, right: 0.4 },
+    displayHeaderFooter: true,
+    headerTemplate: '<span></span>',
+    footerTemplate:
+      '<div style="font-size:8px;width:100%;text-align:center">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>'
+  })
+  return ruta
+}

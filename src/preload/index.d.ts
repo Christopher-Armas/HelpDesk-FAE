@@ -103,6 +103,11 @@ declare global {
       movimientosEquipo: (id: number) => Promise<MovimientoEquipo[]>
       imprimirActa: (movimiento: number) => Promise<string | null>
       equiposExcel: (busqueda: string, situacion: SituacionEquipo | null) => Promise<string | null>
+      reporteEquipos: (
+        formato: 'excel' | 'pdf',
+        ids: number[],
+        linea: string
+      ) => Promise<string | null>
       asignarResponsable: (id: number, cedula: string) => Promise<void>
       historialEquipo: (id: number) => Promise<EventoEquipo[]>
       ticketsDeEquipo: (id: number) => Promise<TicketConsulta[]>

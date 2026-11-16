@@ -22,6 +22,7 @@ import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
+import ReporteEquipos from './pages/admin/equipos/ReporteEquipos'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -92,7 +93,9 @@ const secciones: {
     opciones: [
       { key: '/panel-equipos', label: 'Panel de equipos' },
       { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
-      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true }
+      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true },
+      // Como "Reporte personalizado" de tickets, pero de equipos (Excel o PDF)
+      { key: '/reporte-equipos', label: 'Reporte de equipos', soloAdmin: true }
       // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
       // Desde entonces se ingresan y se corrigen a mano en el Panel de equipos y en Altas; no hay
       // cargas de actualización (decisión de Christopher). El informe en Excel está en el panel.
@@ -398,6 +401,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 }
               />
               <Route path="/panel-equipos" element={<PanelEquipos />} />
+              <Route
+                path="/reporte-equipos"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <ReporteEquipos />
+                  </RutaProtegida>
+                }
+              />
               <Route
                 path="/consulta-equipos"
                 element={

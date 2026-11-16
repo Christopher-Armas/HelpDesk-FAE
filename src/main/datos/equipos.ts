@@ -376,6 +376,13 @@ export async function equipoPorId(id: number): Promise<Equipo> {
   return aEquipo(rows[0])
 }
 
+// Los equipos de una lista de números, en ese orden (para los reportes)
+export async function equiposPorIds(ids: number[]): Promise<Equipo[]> {
+  const { rows } = await pool.query(`${SELECCION} WHERE e.id = ANY($1)`, [ids])
+  const porId = new Map(rows.map((f) => [f.id as number, aEquipo(f)]))
+  return ids.flatMap((id) => porId.get(id) ?? [])
+}
+
 export async function listarUbicaciones(): Promise<ItemEscalafon[]> {
   const { rows } = await pool.query<ItemEscalafon>(
     'SELECT id, nombre FROM ubicaciones WHERE activa ORDER BY nombre'

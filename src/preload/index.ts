@@ -149,6 +149,12 @@ const api = {
     ipcRenderer.invoke('panel-equipos:movimientos', id),
   imprimirActa: (movimiento: number): Promise<string | null> =>
     ipcRenderer.invoke('panel-equipos:acta', movimiento),
+  // Reporte de equipos en Excel o PDF de los equipos elegidos: solo el administrador
+  reporteEquipos: (
+    formato: 'excel' | 'pdf',
+    ids: number[],
+    linea: string
+  ): Promise<string | null> => ipcRenderer.invoke('reportes:equipos', formato, ids, linea),
   // Informe de equipos en Excel: solo el administrador
   equiposExcel: (busqueda: string, situacion: SituacionEquipo | null): Promise<string | null> =>
     ipcRenderer.invoke('panel-equipos:excel', busqueda, situacion),
