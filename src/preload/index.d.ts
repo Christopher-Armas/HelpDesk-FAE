@@ -44,8 +44,7 @@ import type {
   MovimientoEquipo,
   ResumenEquipos,
   SituacionEquipo,
-  TipoMovimiento,
-  VistaPreviaPlantilla
+  TipoMovimiento
 } from '../shared/tipos'
 
 declare global {
@@ -103,9 +102,7 @@ declare global {
       ) => Promise<number>
       movimientosEquipo: (id: number) => Promise<MovimientoEquipo[]>
       imprimirActa: (movimiento: number) => Promise<string | null>
-      descargarPlantillaEquipos: () => Promise<string | null>
-      revisarPlantillaEquipos: () => Promise<VistaPreviaPlantilla | null>
-      cargarPlantillaEquipos: () => Promise<number>
+      equiposExcel: (busqueda: string, situacion: SituacionEquipo | null) => Promise<string | null>
       asignarResponsable: (id: number, cedula: string) => Promise<void>
       historialEquipo: (id: number) => Promise<EventoEquipo[]>
       ticketsDeEquipo: (id: number) => Promise<TicketConsulta[]>

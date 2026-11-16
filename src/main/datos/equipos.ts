@@ -11,7 +11,6 @@ import {
   type FormatoInventario,
   type PersonaParaCruce
 } from '../../shared/inventario'
-import type { CatalogosPlantilla, FilaPlantilla } from '../../shared/plantillaEquipos'
 import type {
   CambioInventario,
   CustodioNuevo,
@@ -494,68 +493,5 @@ function aMovimiento(f: QueryResultRow): MovimientoEquipo {
     motivo: f.motivo,
     usuario: f.usuario,
     pc: f.pc
-  }
-}
-
-// Plantilla de equipos (paso 3): lo que la revisión necesita saber de la base
-export async function catalogosPlantilla(): Promise<CatalogosPlantilla> {
-  const [repartos, directorias, ubicaciones, cedulas, ya] = await Promise.all([
-    pool.query<{ id: number; nombre: string }>('SELECT id, nombre FROM repartos ORDER BY nombre'),
-    pool.query<{ id: number; nombre: string; secciones: { id: number; nombre: string }[] }>(
-      `SELECT d.id, d.nombre,
-              coalesce(json_agg(json_build_object('id', s.id, 'nombre', s.nombre) ORDER BY s.nombre)
-                       FILTER (WHERE s.id IS NOT NULL), '[]') AS secciones
-       FROM directorias d LEFT JOIN secciones s ON s.directoria_id = d.id
-       GROUP BY d.id, d.nombre ORDER BY d.nombre`
-    ),
-    pool.query<{ id: number; nombre: string }>(
-      'SELECT id, nombre FROM ubicaciones WHERE activa ORDER BY nombre'
-    ),
-    pool.query<{ cedula: string }>('SELECT cedula FROM personal'),
-    pool.query<{ codigo: string | null; serial: string | null }>(
-      'SELECT codigo, serial FROM equipos'
-    )
-  ])
-  return {
-    repartos: repartos.rows,
-    directorias: directorias.rows,
-    ubicaciones: ubicaciones.rows,
-    cedulas: new Set(cedulas.rows.map((f) => f.cedula)),
-    codigos: new Set(ya.rows.flatMap((f) => (f.codigo ? [f.codigo] : []))),
-    series: new Set(ya.rows.flatMap((f) => (f.serial ? [f.serial] : [])))
-  }
-}
-
-// Carga todas las filas revisadas en una sola transacción: si una falla, no queda ninguna.
-// Devuelve cuántos equipos se ingresaron.
-export async function cargarPlantilla(
-  filas: FilaPlantilla[],
-  archivo: string,
-  usuario: string,
-  pc: string
-): Promise<number> {
-  const cliente = await pool.connect()
-  try {
-    await cliente.query('BEGIN')
-    for (const f of filas) {
-      try {
-        await cliente.query('SELECT ingresar_equipo($1, $2, $3, $4, $5)', [
-          JSON.stringify(fichaParaBase(f.ficha)),
-          JSON.stringify(custodioParaBase(f.custodio)),
-          `Cargado con la plantilla ${archivo}`,
-          usuario,
-          pc
-        ])
-      } catch (err) {
-        throw new Error(`Fila ${f.fila}: ${err instanceof Error ? err.message : err}`)
-      }
-    }
-    await cliente.query('COMMIT')
-    return filas.length
-  } catch (err) {
-    await cliente.query('ROLLBACK')
-    throw err
-  } finally {
-    cliente.release()
   }
 }

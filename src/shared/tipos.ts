@@ -114,26 +114,6 @@ export interface MovimientoEquipo {
 // Cuántos equipos hay en cada situación (las cifras de arriba del panel)
 export type ResumenEquipos = Record<SituacionEquipo, number> & { total: number }
 
-// Plantilla de equipos (paso 3): lo que se va a cargar, o los errores que hay que corregir antes
-export interface VistaPreviaPlantilla {
-  archivo: string
-  // Equipos listos para cargar (0 si hay errores: no se carga ninguno)
-  total: number
-  porReparto: { reparto: string; equipos: number }[]
-  // Las primeras filas, para ver que se leyeron bien
-  muestra: {
-    fila: number
-    codigo: string
-    serial: string
-    nombre: string
-    tipo: string
-    reparto: string
-    custodio: string
-  }[]
-  errores: { fila: number; motivo: string }[]
-  totalErrores: number
-}
-
 // La ficha del equipo como se escribe en el formulario (042)
 export interface FichaEquipoDatos {
   codigo: string

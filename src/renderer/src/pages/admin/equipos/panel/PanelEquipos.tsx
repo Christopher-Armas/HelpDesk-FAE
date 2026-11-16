@@ -22,6 +22,7 @@ import {
   DeleteOutlined,
   DesktopOutlined,
   EditOutlined,
+  FileExcelOutlined,
   FileTextOutlined,
   FilterOutlined,
   InboxOutlined,
@@ -300,6 +301,20 @@ function PanelEquipos(): React.JSX.Element {
     setVersion((v) => v + 1)
   }
 
+  // Informe en Excel de los equipos que se ven (con la búsqueda y el filtro de situación)
+  const [exportando, setExportando] = useState(false)
+  async function descargarExcel(): Promise<void> {
+    setExportando(true)
+    try {
+      const ruta = await window.api.equiposExcel(texto, filtro === 'TODOS' ? null : filtro)
+      if (ruta) message.success(`Informe guardado en ${ruta}`)
+    } catch (err) {
+      message.error(limpiarError(err))
+    } finally {
+      setExportando(false)
+    }
+  }
+
   // El acta de entrega-recepción en PDF (paso 4), para imprimirla y firmarla
   async function imprimirActa(n: number): Promise<void> {
     try {
@@ -403,9 +418,16 @@ function PanelEquipos(): React.JSX.Element {
     <Card
       title={<TituloWidget icono={<DesktopOutlined />}>Panel de equipos</TituloWidget>}
       extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario(null)}>
-          Ingresar equipo
-        </Button>
+        <Space>
+          {esAdmin && (
+            <Button icon={<FileExcelOutlined />} loading={exportando} onClick={descargarExcel}>
+              Descargar en Excel
+            </Button>
+          )}
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario(null)}>
+            Ingresar equipo
+          </Button>
+        </Space>
       }
     >
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>

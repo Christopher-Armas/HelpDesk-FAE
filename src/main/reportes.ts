@@ -342,3 +342,95 @@ export async function actaPdf(
   })
   return ruta
 }
+
+// Informe de equipos en Excel (Panel de equipos, 2026-11-16): los equipos que se ven en el panel
+// (todos o los del filtro), con todos sus datos, y una hoja Resumen con cuántos hay por situación,
+// directoría, tipo, sistema operativo y RAM. Reemplaza a "Cargar plantilla": los equipos ya se
+// cargaron una vez y desde ahora se ingresan y se corrigen a mano.
+export async function equiposExcel(
+  ventana: BrowserWindow | null,
+  equipos: Equipo[],
+  filtro: string
+): Promise<string | null> {
+  const hoy = new Date()
+  const ruta = await preguntarRuta(
+    ventana,
+    'xlsx',
+    'Excel',
+    `Equipos HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())} ${dos(hoy.getHours())}h${dos(hoy.getMinutes())}`
+  )
+  if (!ruta) return null
+
+  const columnas: { titulo: string; ancho: number; valor: (e: Equipo) => string | null }[] = [
+    { titulo: 'Código TIC', ancho: 12, valor: (e) => e.codigoTic },
+    { titulo: 'Código del bien', ancho: 18, valor: (e) => e.codigo },
+    { titulo: 'Serie', ancho: 16, valor: (e) => e.serial },
+    { titulo: 'Situación', ancho: 14, valor: (e) => e.situacion },
+    { titulo: 'Custodio', ancho: 34, valor: (e) => e.custodio },
+    { titulo: 'Cédula del custodio', ancho: 14, valor: (e) => e.responsableCedula },
+    { titulo: 'Tipo', ancho: 13, valor: (e) => e.tipo },
+    { titulo: 'Propiedad', ancho: 14, valor: (e) => e.propiedad },
+    { titulo: 'Marca', ancho: 12, valor: (e) => e.marca },
+    { titulo: 'Modelo', ancho: 16, valor: (e) => e.modelo },
+    { titulo: 'Dispositivo', ancho: 18, valor: (e) => e.nombre },
+    { titulo: 'Usuario', ancho: 14, valor: (e) => e.usuario },
+    { titulo: 'Correo', ancho: 26, valor: (e) => e.correo },
+    { titulo: 'Procesador', ancho: 26, valor: (e) => e.procesador },
+    { titulo: 'RAM', ancho: 8, valor: (e) => e.memoria },
+    { titulo: 'Disco', ancho: 13, valor: (e) => e.almacenamiento },
+    { titulo: 'Sistema operativo', ancho: 22, valor: (e) => e.sistema },
+    { titulo: 'IP', ancho: 14, valor: (e) => e.ip },
+    { titulo: 'MAC', ancho: 18, valor: (e) => e.mac },
+    { titulo: 'Conexión', ancho: 10, valor: (e) => e.conexion },
+    { titulo: 'Directorio Activo', ancho: 13, valor: (e) => e.directorioActivo },
+    { titulo: 'Reparto', ancho: 10, valor: (e) => e.reparto },
+    { titulo: 'Directoría', ancho: 12, valor: (e) => e.directoria },
+    { titulo: 'Sección', ancho: 12, valor: (e) => e.seccion }
+  ]
+
+  const libro = new ExcelJS.Workbook()
+  const hoja = libro.addWorksheet('Equipos')
+  hoja.addRow(['HelpDesk TI - Equipos']).font = { bold: true, size: 14 }
+  hoja.addRow([filtro])
+  hoja.addRow([`Total: ${equipos.length} equipos. Generado el ${fecha(hoy)}`])
+  hoja.addRow([])
+  const encabezado = hoja.addRow(columnas.map((c) => c.titulo))
+  encabezado.font = { bold: true }
+  encabezado.eachCell((celda) => {
+    celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E2F3' } }
+    celda.border = { bottom: { style: 'thin' } }
+  })
+  for (const e of equipos) hoja.addRow(columnas.map((c) => c.valor(e) ?? ''))
+  columnas.forEach((c, i) => {
+    hoja.getColumn(i + 1).width = c.ancho
+  })
+  hoja.views = [{ state: 'frozen', ySplit: 5, xSplit: 1 }]
+  hoja.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: columnas.length } }
+
+  // Resumen: cuántos hay de cada cosa, de mayor a menor
+  const resumen = libro.addWorksheet('Resumen')
+  resumen.getColumn(1).width = 30
+  resumen.getColumn(2).width = 10
+  const bloque = (titulo: string, valor: (e: Equipo) => string | null): void => {
+    const cuenta = new Map<string, number>()
+    for (const e of equipos) {
+      const v = valor(e) || '(sin dato)'
+      cuenta.set(v, (cuenta.get(v) ?? 0) + 1)
+    }
+    resumen.addRow([titulo, 'Equipos']).font = { bold: true }
+    for (const [v, n] of [...cuenta].sort((a, b) => b[1] - a[1])) resumen.addRow([v, n])
+    resumen.addRow([])
+  }
+  bloque('Situación', (e) => e.situacion)
+  bloque('Directoría', (e) => e.directoria)
+  bloque('Tipo', (e) => e.tipo)
+  bloque('Propiedad', (e) => e.propiedad)
+  bloque('Sistema operativo', (e) => e.sistema)
+  bloque('RAM', (e) => e.memoria)
+  bloque('Conexión', (e) => e.conexion)
+  bloque('Directorio Activo', (e) => e.directorioActivo)
+  resumen.addRow(['Total', equipos.length]).font = { bold: true }
+
+  await guardarArchivo(ruta, () => libro.xlsx.writeFile(ruta))
+  return ruta
+}

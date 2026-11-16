@@ -738,6 +738,20 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Carga única de los equipos del edificio; informe en Excel
+- **Equipos de prueba borrados** (PRUEBA-001 a 003 y uno ingresado a mano, con sus movimientos y su historial). Respaldo antes: `antes_borrar_equipos_prueba_...`. Como no se había pegado ningún código TIC, la numeración volvió a empezar.
+- **Carga única de la matriz** (respaldo antes: `antes_carga_matriz_...`): `Descargas\Plantilla equipos - desde la matriz.xlsx` se cargó por el mismo camino que la plantilla (revisión y `ingresar_equipo`, en una sola transacción), con el usuario "CARGA INICIAL (matriz del edificio)".
+  - **316 equipos, de TIC-00001 a TIC-00316:** 315 asignados y 1 en la bodega.
+  - 182 con código del bien, 307 con directoría, 281 con conexión y 224 con Directorio Activo.
+- **Decisión de Christopher: no habrá más cargas de equipos.** Los equipos nuevos y los cambios se hacen a mano: Panel de equipos (ingresar, corregir, movimientos) y Altas (registrar uno nuevo o asignar de la bodega).
+  - Se quitaron la pantalla "Cargar plantilla", su ruta y los canales para descargar, revisar y cargar la plantilla.
+  - Quedan `shared/plantillaEquipos.ts` (lista de tipos y la revisión, con sus pruebas) y `main/plantillaEquiposExcel.ts`, como registro de esa carga.
+  - El escalafón del personal **sigue** actualizándose con su Excel.
+- **Informe de equipos en Excel** (Panel de equipos, botón "Descargar en Excel", solo administrador; `equiposExcel` en `reportes.ts`, IPC `panel-equipos:excel`):
+  - Hoja Equipos: los equipos con la búsqueda y el filtro que se ven, con todos sus datos, títulos fijos y filtros de Excel.
+  - Hoja Resumen: cuántos hay por situación, directoría, tipo, propiedad, sistema operativo, RAM, conexión y Directorio Activo.
+- **Pendiente:** a qué directoría van ABASTOS (4 equipos) y "COMPRAS PUBLICAS" (3 equipos). Se corrigen a mano en el panel.
+
 ### 2026-11-16 (PC de la oficina) - Código TIC (migración 043) y la matriz de equipos del edificio
 - **Matriz recibida** (`Descargas\matriz_principal_COMPLETA.xlsx`, con datos personales: **no va a git**). Hoja "MATRIZ ENTREGAR": 321 equipos, títulos en las filas 7 y 8.
   - Cédulas que están en el escalafón: 315.

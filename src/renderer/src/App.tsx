@@ -22,7 +22,6 @@ import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
-import CargarPlantilla from './pages/admin/equipos/CargarPlantilla'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -93,10 +92,10 @@ const secciones: {
     opciones: [
       { key: '/panel-equipos', label: 'Panel de equipos' },
       { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
-      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true },
-      // Desde el paso 3 (2026-11-16) se carga con la plantilla del HelpDesk. "Cargar inventario"
-      // (cualquier Excel) sale del menú; su pantalla y su código se conservan.
-      { key: '/cargar-plantilla', label: 'Cargar plantilla', soloAdmin: true }
+      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true }
+      // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
+      // Desde entonces se ingresan y se corrigen a mano en el Panel de equipos y en Altas; no hay
+      // cargas de actualización (decisión de Christopher). El informe en Excel está en el panel.
     ]
   },
   {
@@ -412,14 +411,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 element={
                   <RutaProtegida permitido={esAdmin}>
                     <EquiposSinResponsable />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/cargar-plantilla"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <CargarPlantilla />
                   </RutaProtegida>
                 }
               />
