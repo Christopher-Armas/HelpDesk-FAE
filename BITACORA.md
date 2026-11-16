@@ -7,6 +7,25 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Al cierre del 2026-11-16 (PC de la oficina):** todo subido a `main`. Base de la oficina de la 001 a la 043, con los **316 equipos del edificio** cargados (TIC-00001 a TIC-00316). Lo del día, con detalle en el Historial:
+  - **Panel de equipos** (041 a 043):
+    - Custodio que puede ser una persona del escalafón, una escrita a mano o un lugar; movimientos con acta en PDF.
+    - Ficha con usuario, correo, conexión y Directorio Activo.
+    - **Código TIC** generado por el sistema.
+    - Los equipos se ingresan y se corrigen **a mano**: no hay más cargas de equipos.
+  - **Reporte de equipos** con filtros encadenados, en Excel o PDF.
+  - **Altas:** panel deslizable con las tarjetas de los equipos de la persona, entrega desde la bodega, y los botones Generar y Registrar al final.
+  - **Para seguir en la PC de casa:**
+    1. `git pull`.
+    2. Aplicar en orden la **041, la 042 y la 043**, cada una con `PGCLIENTENCODING=UTF8`, y después `usuario_app.sql`. Sacar un respaldo antes.
+    3. La base de casa **no tiene los 316 equipos** (se cargaron solo en la oficina). Para tenerlos, restaurar un respaldo de la oficina; el último está en `D:\Respaldos_HelpDesk` y se lleva cifrado, como el del 2026-11-09. Sin eso, el panel de casa sale vacío y se pueden ingresar equipos de prueba.
+    4. Probar `Abrir HelpDesk.bat`: ahora corre `npm install` si falta `node_modules`.
+  - **Pendientes:**
+    - A qué directoría van ABASTOS (4 equipos) y "COMPRAS PUBLICAS" (3).
+    - Decidir si quedan "Consulta de equipos" y "Equipos sin responsable", que el panel ya cubre.
+    - Los instaladores (servidor y cliente).
+    - Actualizar el SRS con el panel de equipos.
+
 - **Al cierre del 2026-11-12 (Laptop de Rosa):** todo en `main` (una sola rama). Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 040. Lo del día, con detalle en el Historial:
   - **Estados:** PENDIENTE pasa a **ESPERANDO ATENCIÓN** y EN PROCESO a **SIENDO ATENDIDO** (migración 040; la oficina ya la tiene).
   - **N.º del ticket sin el año** en todas las pantallas si es de este año ("011"); los de otros años, con el año. Los PDF, el Excel y los nombres de archivo siguen con el año.
