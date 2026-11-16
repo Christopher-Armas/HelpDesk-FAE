@@ -748,7 +748,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Altas:** "Generar ticket" y "Cancelar" pasan al final del formulario; arriba no se veían al bajar.
 - **`Abrir HelpDesk.bat`:** ahora también cierra una app que haya quedado abierta (falta memoria en la oficina) y corre `npm install` si no está `node_modules`.
 - **Datos de prueba en la base de la oficina** (borrarlos antes del uso real): equipos PRUEBA-001 y PRUEBA-002 a nombre de una persona del escalafón, y PRUEBA-003 en la bodega, con sus movimientos.
-- **Pendiente:** "Registrar ticket" del paso 2 sigue arriba (preguntado a Christopher si se baja).
+- "Registrar ticket" del paso 2 también pasó al final del formulario (pedido de Christopher).
 
 ### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 4: acta de entrega-recepción
 - **`main/actaEntrega.ts`:** el acta de un movimiento del panel, en PDF A4 (`actaPdf` en `reportes.ts`). Tiene el mismo encabezado y la misma marca de agua que la orden de trabajo, el N.º del acta (el del movimiento), un párrafo con la fecha y quién entrega y quién recibe (con su cédula si la tiene), una tabla con los datos del equipo y el motivo, y las firmas de entrega, recibe y técnico de TIC.
@@ -1194,7 +1194,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **En casa y en la laptop de Rosa:** aplicar la 031 y después `usuario_app.sql`.
 
 ### 2026-11-05 (Laptop de Rosa) - Laptop nueva de Rosa: base con datos, LocalSend y escalafón en CSV
-- **Laptop nueva** (usuario de Windows `rosys`): el proyecto de trabajo está en `C:UsersosysProyectosHelpDesk-FAE`. Ese día se clonó por error una segunda copia en `C:UsersosysHelpDesk-FAE` (desde ahí salieron la plantilla `OrdenTrabajo.docx` y el pull request 1). Su `config.json` tiene la clave de postgres: borrar esa copia cuando Rosa lo decida.
+- **Laptop nueva** (usuario de Windows `rosys`): el proyecto de trabajo está en `C:Users
+osysProyectosHelpDesk-FAE`. Ese día se clonó por error una segunda copia en `C:Users
+osysHelpDesk-FAE` (desde ahí salieron la plantilla `OrdenTrabajo.docx` y el pull request 1). Su `config.json` tiene la clave de postgres: borrar esa copia cuando Rosa lo decida.
 - **La base `HelpDesk` de la laptop estaba vacía:** tenía las 29 migraciones, pero 0 personas, grados, repartos y tickets (nunca se cargó el escalafón). El respaldo que había en la laptop (`HelpDesk-antes-de-migraciones-024-029_2026-11-03.dump`) también estaba vacío. Los datos no van por GitHub (datos personales, LOPDP): se descartó subir un respaldo temporal a una rama, porque borrar la rama no lo borra del historial.
 - **Respaldo de Christopher por LocalSend** (red local, cifrado, sin nube; instalado con `winget install LocalSend.LocalSend`): `HelpDesk_para_Rosa_2026-11-05.backup`, con la 030. Se guardó la base anterior (`HelpDesk-antes-de-cargar-respaldo-de-Christopher_2026-11-05.dump`) y se restauró: 8.113 personas, 24 grados, 38 repartos, 6 tickets. **Ojo:** el archivo sigue en Descargas y tiene datos personales.
 - La carpeta `Proyectos` se puso en `main` y la app se abrió con su `config.json` (la clave de `helpdesk_app` ya estaba cifrada ahí).

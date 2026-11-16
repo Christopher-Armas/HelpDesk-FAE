@@ -797,15 +797,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             </Space>
           }
           style={{ maxWidth: 640, margin: '0 auto' }}
-          extra={
-            <Button
-              type="primary"
-              disabled={!descripcion.trim() || (equipoEnTics && !datosEquipoCompletos)}
-              onClick={confirmar}
-            >
-              Registrar ticket
-            </Button>
-          }
         >
           {pasos}
           <Descriptions size="small" bordered column={1} style={{ marginBottom: 24 }}>
@@ -1018,6 +1009,16 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
 
             {error && <Alert type="error" showIcon title={error} />}
           </Form>
+          {/* Al final, como Generar ticket en el paso 1: arriba no se veía al bajar (2026-11-16) */}
+          <div className="acciones-final">
+            <Button
+              type="primary"
+              disabled={!descripcion.trim() || (equipoEnTics && !datosEquipoCompletos)}
+              onClick={confirmar}
+            >
+              Registrar ticket
+            </Button>
+          </div>
         </Card>
       )}
     </>
