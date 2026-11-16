@@ -18,7 +18,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
   - **Para seguir en la PC de casa:**
     1. `git pull`.
     2. Aplicar en orden la **041, la 042 y la 043**, cada una con `PGCLIENTENCODING=UTF8`, y después `usuario_app.sql`. Sacar un respaldo antes.
-    3. La base de casa **no tiene los 316 equipos** (se cargaron solo en la oficina). Para tenerlos, restaurar un respaldo de la oficina; el último está en `D:\Respaldos_HelpDesk` y se lleva cifrado, como el del 2026-11-09. Sin eso, el panel de casa sale vacío y se pueden ingresar equipos de prueba.
+    3. La base de casa **no tiene los 316 equipos** (se cargaron solo en la oficina). Para tenerlos, en lugar del paso 2 restaurar el **respaldo cifrado `respaldo-2026-11-16`** (Release de GitHub; ya trae de la 001 a la 043): `gh release download respaldo-2026-11-16 -D D:\Respaldos_HelpDesk`, extraerlo con 7-Zip (la clave se entrega en persona) y restaurarlo con `pg_restore` como el del 2026-11-09. Después correr `usuario_app.sql`.
     4. Probar `Abrir HelpDesk.bat`: ahora corre `npm install` si falta `node_modules`.
   - **Pendientes:**
     - A qué directoría van ABASTOS (4 equipos) y "COMPRAS PUBLICAS" (3).
@@ -756,6 +756,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-16 (PC de la oficina) - Respaldo cifrado para la PC de casa
+- `pg_dump` de la oficina (de la 001 a la 043, con los 316 equipos), cifrado con 7-Zip en **AES-256 con los nombres cifrados** (`HelpDesk_2026-11-16.7z`). La clave la escribió Christopher en la ventana de PowerShell; no se anota en ningún lado.
+- Subido como **Release** `respaldo-2026-11-16` del repositorio privado, no al historial de git. La copia sin cifrar se borró.
+- Se borraron también los archivos temporales con cédulas que se usaron para cruzar la matriz.
 
 ### 2026-11-16 (PC de la oficina) - Reporte de equipos
 - **Control de equipos, Reporte de equipos** (`pages/admin/equipos/ReporteEquipos.tsx`, solo administrador), como "Reporte personalizado" de tickets:
