@@ -102,6 +102,7 @@ declare global {
         motivo: string
       ) => Promise<number>
       movimientosEquipo: (id: number) => Promise<MovimientoEquipo[]>
+      imprimirActa: (movimiento: number) => Promise<string | null>
       descargarPlantillaEquipos: () => Promise<string | null>
       revisarPlantillaEquipos: () => Promise<VistaPreviaPlantilla | null>
       cargarPlantillaEquipos: () => Promise<number>

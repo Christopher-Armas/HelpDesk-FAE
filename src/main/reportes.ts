@@ -7,7 +7,15 @@ import ExcelJS from 'exceljs'
 import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
-import type { DatosInforme, DatosReporte, TicketConsulta } from '../shared/tipos'
+import { htmlActa } from './actaEntrega'
+import type {
+  DatosInforme,
+  DatosReporte,
+  Equipo,
+  MovimientoEquipo,
+  TicketConsulta
+} from '../shared/tipos'
+import { nombreDeEquipo } from '../shared/inventario'
 import { nombreHoja, numeroDelTicket } from '../shared/nombres'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
@@ -315,5 +323,22 @@ export async function ordenesPdf(
   const { logo, marcaAgua } = await logosOrden()
   const html = htmlOrdenes(ordenes, logo, marcaAgua)
   await guardarPdf(ruta, html, { margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } })
+  return ruta
+}
+
+// Acta de entrega-recepción de un movimiento del panel de equipos (paso 4), en PDF A4 con el mismo
+// encabezado que la orden de trabajo. El nombre del archivo lleva el número y el equipo.
+export async function actaPdf(
+  ventana: BrowserWindow | null,
+  movimiento: MovimientoEquipo,
+  equipo: Equipo
+): Promise<string | null> {
+  const nombre = `Acta ${movimiento.id} ${nombreDeEquipo(equipo)}`.replace(/[\\/:*?"<>|]/g, '-')
+  const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombre)
+  if (!ruta) return null
+  const { logo, marcaAgua } = await logosOrden()
+  await guardarPdf(ruta, htmlActa(movimiento, equipo, logo, marcaAgua), {
+    margins: { top: 0.6, bottom: 0.6, left: 0.8, right: 0.8 }
+  })
   return ruta
 }

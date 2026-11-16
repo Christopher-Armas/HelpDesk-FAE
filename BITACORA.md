@@ -738,6 +738,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 4: acta de entrega-recepción
+- **`main/actaEntrega.ts`:** el acta de un movimiento del panel, en PDF A4 (`actaPdf` en `reportes.ts`). Tiene el mismo encabezado y la misma marca de agua que la orden de trabajo, el N.º del acta (el del movimiento), un párrafo con la fecha y quién entrega y quién recibe (con su cédula si la tiene), una tabla con los datos del equipo y el motivo, y las firmas de entrega, recibe y técnico de TIC.
+- **Título y partes según el movimiento** (`partesDelActa`):
+  - Ingreso: entrega el Departamento de TIC.
+  - A reparación y baja: recibe TIC.
+  - Reparado: TIC devuelve el equipo.
+- **En el panel:**
+  - Después de cada movimiento se ofrece imprimir el acta. Es opcional (decisión de Christopher).
+  - En la ficha, cada movimiento tiene "Imprimir acta".
+  - IPC `panel-equipos:acta`, con `exigirSesion`.
+- `npm test` 94 de 94 (2 nuevas). Se revisó un acta de muestra en A4.
+- **Con esto quedan hechos los 4 pasos del panel de equipos.** Pendiente: que Christopher lo pruebe con equipos reales y decida qué pasa con "Consulta de equipos" y "Equipos sin responsable", que el panel ya cubre.
+
 ### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 3: plantilla Excel propia
 - **Control de equipos, Cargar plantilla** (solo administrador) reemplaza en el menú a "Cargar inventario". Su pantalla y su código se conservan, con la ruta `/cargar-inventario`.
 - **La plantilla** (`main/plantillaEquiposExcel.ts`) tiene 3 hojas:

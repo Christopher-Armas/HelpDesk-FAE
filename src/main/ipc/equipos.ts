@@ -57,8 +57,10 @@ import {
   movimientosEquipo,
   resumenEquipos,
   catalogosPlantilla,
-  cargarPlantilla
+  cargarPlantilla,
+  movimientoPorId
 } from '../datos/equipos'
+import { actaPdf } from '../reportes'
 import { generarPlantilla, leerPlantilla } from '../plantillaEquiposExcel'
 import { revisarPlantilla, type FilaPlantilla } from '../../shared/plantillaEquipos'
 import { ticketsDeEquipo } from '../datos/consulta'
@@ -317,6 +319,12 @@ export function registrarIpcEquipos(): void {
       )
     }
   )
+  // Acta de entrega-recepción de un movimiento (paso 4): devuelve dónde se guardó el PDF, o null
+  manejar('panel-equipos:acta', async (e, movimiento: unknown): Promise<string | null> => {
+    exigirSesion()
+    const { movimiento: m, equipoId } = await movimientoPorId(entero(movimiento, 'el movimiento'))
+    return actaPdf(BrowserWindow.fromWebContents(e.sender), m, await equipoPorId(equipoId))
+  })
   manejar('panel-equipos:movimientos', (_e, id: unknown): Promise<MovimientoEquipo[]> => {
     exigirSesion()
     return movimientosEquipo(entero(id, 'el equipo'))

@@ -26,6 +26,7 @@ import {
   FilterOutlined,
   InboxOutlined,
   PlusOutlined,
+  PrinterOutlined,
   QuestionCircleOutlined,
   SwapOutlined,
   ToolOutlined,
@@ -90,7 +91,8 @@ function FichaDelPanel({
   esAdmin,
   alCerrar,
   alEditar,
-  alMover
+  alMover,
+  alActa
 }: {
   equipo: Equipo | null
   // Cambia cada vez que el equipo se mueve o se corrige, para volver a pedir sus movimientos
@@ -99,6 +101,8 @@ function FichaDelPanel({
   alCerrar: () => void
   alEditar: (e: Equipo) => void
   alMover: (e: Equipo, tipo: Mover) => void
+  // Acta de entrega-recepción de un movimiento (paso 4)
+  alActa: (movimiento: number) => void
 }): React.JSX.Element {
   // Los movimientos se guardan con el equipo y la versión que se pidieron: si no coinciden con los
   // de ahora, todavía se están cargando
@@ -213,6 +217,15 @@ function FichaDelPanel({
                         Movimiento N.º {m.id}, por {m.usuario}
                         {m.pc ? ` en la PC ${m.pc}` : ''}
                       </div>
+                      <Button
+                        size="small"
+                        type="link"
+                        icon={<PrinterOutlined />}
+                        style={{ paddingInline: 0 }}
+                        onClick={() => alActa(m.id)}
+                      >
+                        Imprimir acta
+                      </Button>
                     </>
                   )
                 }))}
@@ -226,7 +239,7 @@ function FichaDelPanel({
 }
 
 function PanelEquipos(): React.JSX.Element {
-  const { message } = AntApp.useApp()
+  const { message, modal } = AntApp.useApp()
   const esAdmin = useSesion()?.rol === 'admin'
   const [resumen, setResumen] = useState<ResumenEquipos | null>(null)
   const [equipos, setEquipos] = useState<Equipo[] | null>(null)
@@ -278,6 +291,16 @@ function PanelEquipos(): React.JSX.Element {
       // Si no se puede leer, la ficha queda como estaba
     }
     setVersion((v) => v + 1)
+  }
+
+  // El acta de entrega-recepción en PDF (paso 4), para imprimirla y firmarla
+  async function imprimirActa(n: number): Promise<void> {
+    try {
+      const ruta = await window.api.imprimirActa(n)
+      if (ruta) message.success(`Acta guardada en ${ruta}`)
+    } catch (err) {
+      message.error(limpiarError(err))
+    }
   }
 
   function filtrar(f: Filtro): void {
@@ -461,6 +484,7 @@ function PanelEquipos(): React.JSX.Element {
         alCerrar={() => setAbierto(null)}
         alEditar={(e) => setFormulario(e)}
         alMover={(e, tipo) => setMovimiento({ equipo: e, tipo })}
+        alActa={imprimirActa}
       />
       {/* Se crean al abrirse (key), así cada vez empiezan limpios */}
       {formulario !== undefined && (
@@ -488,8 +512,16 @@ function PanelEquipos(): React.JSX.Element {
           alMover={(n) => {
             const id = movimiento?.equipo.id
             setMovimiento(null)
-            message.success(`Movimiento N.º ${n} registrado.`)
             if (id) refrescar(id)
+            // El acta es opcional (decisión de Christopher, 2026-11-16): se ofrece y se puede sacar
+            // después desde la ficha del equipo
+            modal.confirm({
+              title: `Movimiento N.º ${n} registrado`,
+              content: '¿Desea el acta de entrega-recepción para imprimirla y firmarla?',
+              okText: 'Imprimir acta',
+              cancelText: 'Ahora no',
+              onOk: () => imprimirActa(n)
+            })
           }}
         />
       )}

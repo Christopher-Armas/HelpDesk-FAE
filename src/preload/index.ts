@@ -148,6 +148,8 @@ const api = {
   ): Promise<number> => ipcRenderer.invoke('panel-equipos:mover', id, tipo, custodio, motivo),
   movimientosEquipo: (id: number): Promise<MovimientoEquipo[]> =>
     ipcRenderer.invoke('panel-equipos:movimientos', id),
+  imprimirActa: (movimiento: number): Promise<string | null> =>
+    ipcRenderer.invoke('panel-equipos:acta', movimiento),
   // Plantilla de equipos (paso 3): solo el administrador
   descargarPlantillaEquipos: (): Promise<string | null> =>
     ipcRenderer.invoke('plantilla-equipos:descargar'),

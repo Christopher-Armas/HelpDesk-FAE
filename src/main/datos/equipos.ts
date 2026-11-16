@@ -457,12 +457,25 @@ export async function moverEquipo(
   return rows[0].mov
 }
 
+// Un movimiento con su equipo (para el acta)
+export async function movimientoPorId(
+  id: number
+): Promise<{ movimiento: MovimientoEquipo; equipoId: number }> {
+  const { rows } = await pool.query('SELECT * FROM equipos_movimientos WHERE id = $1', [id])
+  if (!rows[0]) throw new Error('No existe ese movimiento.')
+  return { movimiento: aMovimiento(rows[0]), equipoId: rows[0].equipo_id }
+}
+
 export async function movimientosEquipo(id: number): Promise<MovimientoEquipo[]> {
   const { rows } = await pool.query(
     'SELECT * FROM equipos_movimientos WHERE equipo_id = $1 ORDER BY fecha DESC, id DESC',
     [id]
   )
-  return rows.map((f) => ({
+  return rows.map(aMovimiento)
+}
+
+function aMovimiento(f: QueryResultRow): MovimientoEquipo {
+  return {
     id: f.id,
     fecha: f.fecha.toISOString(),
     tipo: f.tipo,
@@ -473,7 +486,7 @@ export async function movimientosEquipo(id: number): Promise<MovimientoEquipo[]>
     motivo: f.motivo,
     usuario: f.usuario,
     pc: f.pc
-  }))
+  }
 }
 
 // Plantilla de equipos (paso 3): lo que la revisión necesita saber de la base
