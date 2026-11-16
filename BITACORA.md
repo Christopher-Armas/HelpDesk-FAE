@@ -738,6 +738,27 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 1: base de datos (migraciones 041 y 042)
+- **Por qué:** el control de equipos dependía del escalafón (el responsable solo podía ser una cédula del escalafón) y de entender cualquier Excel de los repartos, que trae muchos errores. Ahora **ellos se adaptan a nosotros**: el panel permite ingresar y mover equipos con formularios cortos, y la carga masiva será con una plantilla propia de columnas fijas.
+- **Casos parecidos revisados:** Snipe-IT (entregar y recibir equipos de una persona o un lugar, con historial), GLPI (usuario del sistema o escrito a mano, más ubicación; importación con plantilla fija) y el Reglamento de bienes de la Contraloría, Acuerdo 067-CG-2018 (custodio y acta de entrega-recepción).
+- **Decisiones de Christopher:**
+  - El custodio puede ser una persona del escalafón, una persona escrita a mano o un lugar.
+  - "Cargar inventario" (cualquier Excel) se reemplaza por una plantilla propia.
+  - Ingresan y mueven equipos los técnicos y los administradores; dar de baja, solo el administrador.
+  - Acta de entrega-recepción opcional en cada movimiento.
+- **041 `041_panel_de_equipos.sql`:**
+  - Tabla `ubicaciones`; BODEGA TICS viene de inicio.
+  - En `equipos`, `ubicacion_id` y `en_reparacion`.
+  - Tabla `equipos_movimientos`: INGRESO, CAMBIO DE CUSTODIO, A BODEGA, A REPARACIÓN, REPARADO y BAJA, con el custodio de antes y el de después como estaban ese día.
+  - Funciones: `ingresar_equipo`, `mover_equipo`, `agregar_ubicacion`, `custodio_equipo` y `situacion_equipo` (ASIGNADO, EN BODEGA, EN REPARACIÓN, SIN CUSTODIO o BAJA, calculada).
+  - `asignar_responsable` y `registrar_equipo` también anotan su movimiento.
+- **042 `042_ficha_del_equipo.sql`:** ficha con los datos que pidió TICs (nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco, RAM, procesador, reparto, directoría y sección). En `equipos`, `usuario` y `correo`. `editar_equipo` corrige la ficha y anota el antes y el después.
+- **Pruebas:** `test:db` 124 de 124.
+- **Base de la oficina:** de la 001 a la 042, cada una con `usuario_app.sql` después. Respaldos antes de cada migración en `D:\Respaldos_HelpDesk` (`antes_041_...` y `antes_042_...`).
+- `config.json` de la oficina tiene ahora la sección `admin` (postgres) **sin clave**: la toma de `pgpass.conf`, como el respaldo diario. Así corren `test:db` y `psql` sin descifrar nada con Electron.
+- **Casa y Rosa:** aplicar la 041 y la 042 en orden, con `PGCLIENTENCODING=UTF8`, y después `usuario_app.sql`.
+- **Sigue:** paso 2, la pantalla del panel; paso 3, la plantilla Excel propia; paso 4, el acta impresa.
+
 ### 2026-11-12 (PC de la oficina) - Informe del mes y del trimestre con 2 tiempos promedio
 - **Pedido de Christopher:** "Tiempo promedio" solo no se entendía. Ahora el mismo recuadro tiene 2 líneas: **Hasta atender** (desde que se registró hasta que dejó ESPERANDO ATENCIÓN: a SIENDO ATENDIDO, EN ESPERA o directo a SOLUCIONADO; no cuenta si se anuló) y **Hasta solucionar** (como antes, desde que se registró hasta que quedó SOLUCIONADO). Las tablas por mes, categoría y técnico y el PDF llevan las 2 columnas.
 - "Hasta atender" promedia todos los tickets del periodo que ya se empezaron a atender; "Hasta solucionar", solo los solucionados. Menos de una hora sale en minutos ("3 min").

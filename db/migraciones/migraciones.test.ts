@@ -138,7 +138,9 @@ describe('migraciones', () => {
       '037_registrar_equipo',
       '038_categorias_y_corregir_categoria',
       '039_corregir_equipo_en_tics',
-      '040_nombres_de_estados'
+      '040_nombres_de_estados',
+      '041_panel_de_equipos',
+      '042_ficha_del_equipo'
     ])
   })
 
@@ -2406,7 +2408,8 @@ describe('migraciones', () => {
         `SELECT h.nota FROM equipos_historial h JOIN equipos e ON e.id = h.equipo_id
          WHERE e.codigo = 'EQ-2' ORDER BY h.id DESC LIMIT 1`
       )
-      expect(nota).toMatch(/^Responsable asignado: /)
+      // Desde la 041 la asignación es un cambio de custodio, con el de antes y el de después
+      expect(nota).toMatch(/^Custodio cambiado: de .+ a .+: Asignado en Equipos sin responsable$/)
     })
 
     it('035: sin código del bien se reconoce por la serie y lo que el archivo no trae se conserva', async () => {
@@ -2748,5 +2751,272 @@ describe('migraciones', () => {
       'SELECT array_agg(nombre ORDER BY id) AS nombres FROM estados WHERE id IN (1, 2)'
     )
     expect(nombres).toEqual(['ESPERANDO ATENCIÓN', 'SIENDO ATENDIDO'])
+  })
+
+  describe('041: panel de equipos', () => {
+    const reparto = async (): Promise<number> =>
+      (await uno<{ id: number }>('SELECT id FROM repartos ORDER BY id LIMIT 1')).id
+    const ver = async (id: number): Promise<{ custodio: string | null; situacion: string }> =>
+      uno(
+        `SELECT custodio_equipo(e) AS custodio, situacion_equipo(e) AS situacion
+         FROM equipos e WHERE e.id = $1`,
+        [id]
+      )
+    const mover = (
+      id: number,
+      tipo: string,
+      custodio: unknown,
+      motivo: string | null
+    ): Promise<{ mov: number }> =>
+      uno<{ mov: number }>(`SELECT mover_equipo($1, $2, $3, $4, 'TÉCNICO UNO', 'PC-1') AS mov`, [
+        id,
+        tipo,
+        custodio === null ? null : JSON.stringify(custodio),
+        motivo
+      ])
+
+    it('ingresa un equipo a cargo de una persona escrita a mano, sin escalafón', async () => {
+      const { id } = await uno<{ id: number }>(
+        `SELECT ingresar_equipo($1, '{"nombre": " sgos.  perez juan "}', NULL, 'TÉCNICO UNO', 'PC-1') AS id`,
+        [JSON.stringify({ codigo: 'PANEL-1', tipo: 'laptop', reparto_id: await reparto() })]
+      )
+      expect(await ver(id)).toEqual({ custodio: 'SGOS. PEREZ JUAN', situacion: 'ASIGNADO' })
+      const mov = await uno<Record<string, unknown>>(
+        `SELECT tipo, de_custodio, a_custodio, usuario FROM equipos_movimientos WHERE equipo_id = $1`,
+        [id]
+      )
+      expect(mov).toEqual({
+        tipo: 'INGRESO',
+        de_custodio: null,
+        a_custodio: 'SGOS. PEREZ JUAN',
+        usuario: 'TÉCNICO UNO'
+      })
+    })
+
+    it('pide código o serie, reparto si el custodio no es del escalafón, y no repite código ni serie', async () => {
+      const r = await reparto()
+      await debeFallar(
+        `SELECT ingresar_equipo('{"tipo": "LAPTOP"}', '{"nombre": "X"}', NULL, 'T', 'PC')`,
+        [],
+        /código del bien o la serie/
+      )
+      await debeFallar(
+        `SELECT ingresar_equipo('{"serial": "S-SIN-REPARTO"}', '{"nombre": "X"}', NULL, 'T', 'PC')`,
+        [],
+        /reparto/
+      )
+      await db.query(`SELECT ingresar_equipo($1, '{"nombre": "X"}', NULL, 'T', 'PC')`, [
+        JSON.stringify({ codigo: 'PANEL-2', serial: 's-panel-2', reparto_id: r })
+      ])
+      await debeFallar(
+        `SELECT ingresar_equipo($1, '{"nombre": "X"}', NULL, 'T', 'PC')`,
+        [JSON.stringify({ codigo: 'panel-2', reparto_id: r })],
+        /ya es de otro equipo/
+      )
+      await debeFallar(
+        `SELECT ingresar_equipo($1, '{"nombre": "X"}', NULL, 'T', 'PC')`,
+        [JSON.stringify({ serial: 'S-PANEL-2', reparto_id: r })],
+        /serie S-PANEL-2 ya es de otro/
+      )
+      await debeFallar(
+        `SELECT ingresar_equipo($1, '{"nombre": "X", "ubicacion_id": 1}', NULL, 'T', 'PC')`,
+        [JSON.stringify({ codigo: 'PANEL-3', reparto_id: r })],
+        /un solo custodio/
+      )
+    })
+
+    it('cambia de custodio a una persona del escalafón, a la bodega y a otro lugar, con el custodio de antes', async () => {
+      const { id } = await uno<{ id: number }>(
+        `SELECT ingresar_equipo($1, '{"nombre": "CABO LOPEZ"}', NULL, 'T', 'PC') AS id`,
+        [JSON.stringify({ codigo: 'PANEL-4', reparto_id: await reparto() })]
+      )
+      await debeFallar(
+        `SELECT mover_equipo($1, 'CAMBIO DE CUSTODIO', $2, NULL, 'T', 'PC')`,
+        [id, JSON.stringify({ cedula: cedulaConTelefono })],
+        /motivo/
+      )
+      await mover(id, 'CAMBIO DE CUSTODIO', { cedula: cedulaConTelefono }, 'Pase de unidad')
+      const eq = await uno<{ responsable_cedula: string; mismo_reparto: boolean }>(
+        `SELECT e.responsable_cedula, e.reparto_id = p.reparto_id AS mismo_reparto
+         FROM equipos e JOIN personal p ON p.cedula = e.responsable_cedula WHERE e.id = $1`,
+        [id]
+      )
+      expect(eq).toEqual({ responsable_cedula: cedulaConTelefono, mismo_reparto: true })
+      await debeFallar(
+        `SELECT mover_equipo($1, 'CAMBIO DE CUSTODIO', $2, 'otra vez', 'T', 'PC')`,
+        [id, JSON.stringify({ cedula: cedulaConTelefono })],
+        /ya es el custodio/
+      )
+
+      await mover(id, 'A BODEGA', null, null)
+      expect(await ver(id)).toEqual({ custodio: 'BODEGA TICS', situacion: 'EN BODEGA' })
+      await debeFallar(
+        `SELECT mover_equipo($1, 'A BODEGA', NULL, NULL, 'T', 'PC')`,
+        [id],
+        /ya está en la bodega/
+      )
+
+      const { lugar } = await uno<{ lugar: number }>(
+        `SELECT agregar_ubicacion(' sala  de reuniones ') AS lugar`
+      )
+      expect(await uno(`SELECT agregar_ubicacion('SALA DE REUNIONES') AS lugar`)).toEqual({ lugar })
+      await mover(id, 'CAMBIO DE CUSTODIO', { ubicacion_id: lugar }, 'Equipo de la sala')
+      expect(await ver(id)).toEqual({ custodio: 'SALA DE REUNIONES', situacion: 'ASIGNADO' })
+
+      const movs = await db.query(
+        `SELECT tipo, de_cedula, a_custodio FROM equipos_movimientos WHERE equipo_id = $1 ORDER BY id`,
+        [id]
+      )
+      expect(movs.rows.map((m) => [m.tipo, m.de_cedula, m.a_custodio])).toEqual([
+        ['INGRESO', null, 'CABO LOPEZ'],
+        ['CAMBIO DE CUSTODIO', null, expect.stringContaining(' ')],
+        ['A BODEGA', cedulaConTelefono, 'BODEGA TICS'],
+        ['CAMBIO DE CUSTODIO', null, 'SALA DE REUNIONES']
+      ])
+      const { notas } = await uno<{ notas: number }>(
+        'SELECT count(*)::int AS notas FROM equipos_historial WHERE equipo_id = $1',
+        [id]
+      )
+      expect(notas).toBe(4)
+    })
+
+    it('reparación y baja: en reparación no cambia de custodio; dado de baja ya no se mueve', async () => {
+      const { id } = await uno<{ id: number }>(
+        `SELECT ingresar_equipo($1, '{"nombre": "CABO RUIZ"}', NULL, 'T', 'PC') AS id`,
+        [JSON.stringify({ codigo: 'PANEL-5', reparto_id: await reparto() })]
+      )
+      await mover(id, 'A REPARACIÓN', null, 'No enciende')
+      expect(await ver(id)).toEqual({ custodio: 'CABO RUIZ', situacion: 'EN REPARACIÓN' })
+      await debeFallar(
+        `SELECT mover_equipo($1, 'CAMBIO DE CUSTODIO', '{"nombre": "OTRO"}', 'x', 'T', 'PC')`,
+        [id],
+        /en reparación/
+      )
+      await mover(id, 'REPARADO', null, null)
+      expect(await ver(id)).toEqual({ custodio: 'CABO RUIZ', situacion: 'ASIGNADO' })
+      await debeFallar(
+        `SELECT mover_equipo($1, 'BAJA', NULL, ' ', 'T', 'PC')`,
+        [id],
+        /motivo de la baja/
+      )
+      await mover(id, 'BAJA', null, 'Placa quemada')
+      expect((await ver(id)).situacion).toBe('BAJA')
+      await debeFallar(
+        `SELECT mover_equipo($1, 'A BODEGA', NULL, NULL, 'T', 'PC')`,
+        [id],
+        /dado de baja/
+      )
+    })
+
+    it('Equipos sin responsable y Altas también anotan su movimiento', async () => {
+      const { id } = await uno<{ id: number }>(
+        `SELECT registrar_equipo($1, '{"codigo": "PANEL-ALTAS"}', 'PC-1') AS id`,
+        [cedulaConTelefono]
+      )
+      const mov = await uno<Record<string, unknown>>(
+        `SELECT tipo, a_cedula, usuario FROM equipos_movimientos WHERE equipo_id = $1`,
+        [id]
+      )
+      expect(mov).toEqual({ tipo: 'INGRESO', a_cedula: cedulaConTelefono, usuario: 'ALTAS' })
+
+      const { otro } = await uno<{ otro: number }>(
+        `SELECT ingresar_equipo($1, '{"nombre": "SIN ESCALAFON"}', NULL, 'T', 'PC') AS otro`,
+        [JSON.stringify({ codigo: 'PANEL-6', reparto_id: await reparto() })]
+      )
+      await db.query(`SELECT asignar_responsable($1, $2, 'PC-1')`, [otro, cedulaConTelefono])
+      const asignado = await uno<Record<string, unknown>>(
+        `SELECT tipo, de_custodio, a_cedula FROM equipos_movimientos
+         WHERE equipo_id = $1 ORDER BY id DESC LIMIT 1`,
+        [otro]
+      )
+      expect(asignado).toEqual({
+        tipo: 'CAMBIO DE CUSTODIO',
+        de_custodio: 'SIN ESCALAFON',
+        a_cedula: cedulaConTelefono
+      })
+    })
+  })
+
+  describe('042: ficha del equipo', () => {
+    let id: number
+    const ficha = (extra: Record<string, unknown> = {}): string =>
+      JSON.stringify({
+        codigo: 'FICHA-1',
+        nombre: 'pc-finanzas-01',
+        usuario: 'jperez',
+        correo: ' JPerez@FAE.mil.ec ',
+        marca: 'hp',
+        mac: 'aa:bb:cc:dd:ee:ff',
+        ip: '10.0.0.5',
+        almacenamiento: '500 GB',
+        memoria: '8 GB',
+        procesador: 'Core i5',
+        ...extra
+      })
+
+    it('ingresa el equipo con usuario y correo; el correo debe ser válido', async () => {
+      const r = (await uno<{ id: number }>('SELECT id FROM repartos ORDER BY id LIMIT 1')).id
+      id = (
+        await uno<{ id: number }>(
+          `SELECT ingresar_equipo($1, '{"nombre": "CABO SOLIS"}', NULL, 'T', 'PC') AS id`,
+          [ficha({ reparto_id: r })]
+        )
+      ).id
+      const eq = await uno<Record<string, unknown>>(
+        'SELECT nombre, usuario, correo, marca, mac FROM equipos WHERE id = $1',
+        [id]
+      )
+      expect(eq).toEqual({
+        nombre: 'PC-FINANZAS-01',
+        usuario: 'jperez',
+        correo: 'jperez@fae.mil.ec',
+        marca: 'HP',
+        mac: 'AA:BB:CC:DD:EE:FF'
+      })
+      await debeFallar(
+        `SELECT ingresar_equipo($1, '{"nombre": "X"}', NULL, 'T', 'PC')`,
+        [ficha({ codigo: 'FICHA-2', correo: 'no es correo', reparto_id: r })],
+        /correo no es correo no es válido/
+      )
+    })
+
+    it('corrige la ficha y anota el antes y el después; sin cambios no anota nada', async () => {
+      const r = (
+        await uno<{ reparto_id: number }>('SELECT reparto_id FROM equipos WHERE id = $1', [id])
+      ).reparto_id
+      const notas = async (): Promise<number> =>
+        (
+          await uno<{ n: number }>(
+            'SELECT count(*)::int AS n FROM equipos_historial WHERE equipo_id = $1',
+            [id]
+          )
+        ).n
+      const antes = await notas()
+      await db.query(`SELECT editar_equipo($1, $2, 'TÉCNICO UNO', 'PC-1')`, [
+        id,
+        ficha({ reparto_id: r, ip: '10.0.0.9', memoria: '16 GB' })
+      ])
+      const h = await uno<{ nota: string; cambios: Record<string, unknown> }>(
+        'SELECT nota, cambios FROM equipos_historial WHERE equipo_id = $1 ORDER BY id DESC LIMIT 1',
+        [id]
+      )
+      expect(h).toEqual({
+        nota: 'Datos corregidos por TÉCNICO UNO: ip, memoria',
+        cambios: {
+          ip: { antes: '10.0.0.5', despues: '10.0.0.9' },
+          memoria: { antes: '8 GB', despues: '16 GB' }
+        }
+      })
+      await db.query(`SELECT editar_equipo($1, $2, 'TÉCNICO UNO', 'PC-1')`, [
+        id,
+        ficha({ reparto_id: r, ip: '10.0.0.9', memoria: '16 GB' })
+      ])
+      expect(await notas()).toBe(antes + 1)
+      await debeFallar(
+        `SELECT editar_equipo($1, $2, 'T', 'PC')`,
+        [id, ficha({ reparto_id: r, codigo: null, serial: null })],
+        /código del bien o la serie/
+      )
+    })
   })
 })

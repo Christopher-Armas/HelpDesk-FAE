@@ -75,11 +75,19 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   -- Desde la 035: el equipo por su número y los formatos de archivo
   asignar_responsable(INT, TEXT, TEXT), guardar_formato_inventario(TEXT, JSONB),
   -- Registrar un equipo desde Altas (037): también los técnicos
-  registrar_equipo(TEXT, JSONB, TEXT)
+  registrar_equipo(TEXT, JSONB, TEXT),
+  -- Panel de equipos (041): técnicos y administradores. Dar de baja, la app solo lo deja al
+  -- administrador.
+  agregar_ubicacion(TEXT), ingresar_equipo(JSONB, JSONB, TEXT, TEXT, TEXT),
+  mover_equipo(INT, TEXT, JSONB, TEXT, TEXT, TEXT),
+  -- Corregir la ficha del equipo (042): técnicos y administradores
+  editar_equipo(INT, JSONB, TEXT, TEXT)
   TO helpdesk_app;
 
 -- Control de equipos (033): solo lectura. Se escriben con las funciones de arriba.
 GRANT SELECT ON equipos, equipos_historial, cargas_inventario, formatos_inventario TO helpdesk_app;
+-- Panel de equipos (041): solo lectura; se escriben con las funciones de arriba
+GRANT SELECT ON ubicaciones, equipos_movimientos TO helpdesk_app;
 REVOKE ALL ON inventario_nuevo FROM helpdesk_app;
 
 -- Cierre de año (031): qué años están cerrados, solo lectura. Los cierra cerrar_anios_pendientes(),
