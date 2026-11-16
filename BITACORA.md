@@ -738,6 +738,34 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Código TIC (migración 043) y la matriz de equipos del edificio
+- **Matriz recibida** (`Descargas\matriz_principal_COMPLETA.xlsx`, con datos personales: **no va a git**). Hoja "MATRIZ ENTREGAR": 321 equipos, títulos en las filas 7 y 8.
+  - Cédulas que están en el escalafón: 315.
+  - CPU con código del bien: 201. Sin código ni serie: 117.
+  - Monitor, mouse y teclado con su propio código.
+  - Se revisaron solo títulos y conteos.
+- **Decisiones de Christopher:**
+  - TICs quiere su propio código para controlar los equipos: el sistema genera el **código TIC**, en formato `TIC-00001`.
+  - Solo se registra el PC, sin periféricos.
+  - Los códigos repetidos se quitan y se revisan.
+- **043 `043_codigo_tic.sql`:**
+  - `equipos.codigo_tic`: correlativo, único y que no se puede cambiar (disparador). Los equipos que ya existían lo recibieron en orden.
+  - Ingresar y corregir ya no exigen el código del bien ni la serie; si se escriben, siguen sin repetirse.
+  - `equipos.conexion` (CABLE, WIFI o SIN RED) y `equipos.directorio_activo` (AGREGADO o PENDIENTE).
+- **App:**
+  - El código TIC se ve en el panel (columna y ficha), en las tarjetas de Altas y en el acta. Se busca por él.
+  - Los tickets se unen al equipo por el código del bien o por el TIC (Altas anota el TIC si no hay código del bien).
+  - Formulario y plantilla con Conexión y Directorio Activo (la plantilla ahora tiene 23 columnas).
+- **Convertidor de la matriz** (script de Python fuera del repositorio, en la carpeta temporal de la sesión): pasa la matriz a nuestra plantilla, normalizada.
+  - **Custodio:** la cédula como custodio y el reparto del escalafón; si la cédula no consta, el nombre y COMG (el reparto más común).
+  - **Normalización:** RAM "4 GB", disco "SSD 480 GB", procesador sin (R)/(TM), MAC con dos puntos, propiedad corregida.
+  - **Directoría y sección:** la dirección se lleva a la abreviatura del catálogo y la sección se reconoce por el comienzo de la palabra. ABASTOS y "COMPRAS PUBLICAS" sola quedan sin directoría, para que decida Christopher.
+  - **Repetidos:** el mismo equipo anotado varias veces (misma persona, código e IP) se carga una sola vez (5 filas). Los códigos o series repetidos entre personas distintas se quitan y van a la hoja "Para revisar".
+  - **Resultado:** `Descargas\Plantilla equipos - desde la matriz.xlsx` con **316 equipos**. Pasó la revisión de la app con 0 errores; 132 quedan solo con el código TIC. **Todavía no se cargó.**
+- **Base de la oficina:** de la 001 a la 043 (respaldo antes en `antes_043_...`).
+- `test:db` 126 de 126; `npm test` 95 de 95.
+- **Casa y Rosa:** aplicar la 041, la 042 y la 043 en orden y después `usuario_app.sql`.
+
 ### 2026-11-16 (PC de la oficina) - Altas: equipos de la persona en un panel deslizable; entrega desde la bodega
 - **Equipos asignados en Altas** (`components/EquiposAsignados.tsx`):
   - En el formulario hay un aviso con cuántos equipos tiene ("2 equipos asignados" o "No tiene equipos asignados"), el botón "Ver y elegir el equipo" y el enlace "Asignar o registrar otro equipo".
