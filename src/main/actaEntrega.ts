@@ -135,6 +135,7 @@ export function htmlActa(
       estado en que se encuentra.
     </div>
     <table>
+      ${fila('Código TIC', equipo.codigoTic)}
       ${fila('Código del bien', equipo.codigo)}
       ${fila('Serie', equipo.serial)}
       ${fila('Tipo', equipo.tipo)}

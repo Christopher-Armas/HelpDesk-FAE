@@ -34,6 +34,8 @@ const vacia: FichaEquipoDatos = {
   memoria: '',
   procesador: '',
   sistema: '',
+  conexion: '',
+  directorioActivo: '',
   repartoId: null,
   directoriaId: null,
   seccionId: null
@@ -55,6 +57,8 @@ const fichaDe = (e: Equipo): FichaEquipoDatos => ({
   memoria: e.memoria ?? '',
   procesador: e.procesador ?? '',
   sistema: e.sistema ?? '',
+  conexion: e.conexion ?? '',
+  directorioActivo: e.directorioActivo ?? '',
   repartoId: e.repartoId,
   directoriaId: e.directoriaId,
   seccionId: e.seccionId
@@ -112,12 +116,6 @@ function FormularioEquipo({
     } catch {
       return
     }
-    if (!ficha.codigo.trim() && !ficha.serial.trim()) {
-      setError(
-        'Escriba el código del bien o la serie: sin ninguno no se puede reconocer el equipo.'
-      )
-      return
-    }
     if (!equipo && !custodio) {
       setError('Elija el custodio del equipo.')
       return
@@ -150,7 +148,11 @@ function FormularioEquipo({
   return (
     <Modal
       open={abierto}
-      title={equipo ? 'Corregir los datos del equipo' : 'Ingresar un equipo'}
+      title={
+        equipo
+          ? `Corregir los datos del equipo ${equipo.codigoTic}`
+          : 'Ingresar un equipo (el código TIC se genera solo)'
+      }
       okText={equipo ? 'Guardar cambios' : 'Ingresar equipo'}
       cancelText="Cancelar"
       onOk={guardar}
@@ -175,7 +177,7 @@ function FormularioEquipo({
         <Divider titlePlacement="start">Identificación</Divider>
         <Row gutter={16}>
           <Col xs={24} md={8}>
-            {texto('codigo', 'Código del bien', 30, 'El del sticker')}
+            {texto('codigo', 'Código del bien', 30, 'El de Contraloría, si lo tiene')}
           </Col>
           <Col xs={24} md={8}>
             {texto('serial', 'Serie', 80)}
@@ -243,6 +245,24 @@ function FormularioEquipo({
           </Col>
           <Col xs={24} md={8}>
             {texto('mac', 'MAC', 30)}
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item name="conexion" label="Conexión">
+              <Select
+                allowClear
+                placeholder="Cable, wifi o sin red"
+                options={['CABLE', 'WIFI', 'SIN RED'].map((v) => ({ value: v, label: v }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item name="directorioActivo" label="Directorio Activo">
+              <Select
+                allowClear
+                placeholder="¿Está en el dominio?"
+                options={['AGREGADO', 'PENDIENTE'].map((v) => ({ value: v, label: v }))}
+              />
+            </Form.Item>
           </Col>
         </Row>
         <Divider titlePlacement="start">Dónde está</Divider>

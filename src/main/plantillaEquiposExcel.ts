@@ -3,6 +3,8 @@ import { leerTabla, FILAS_PARA_BUSCAR_TITULOS, type Tabla } from './tablaExcel'
 import {
   COLUMNAS_PLANTILLA,
   PROPIEDADES,
+  CONEXIONES,
+  DIRECTORIO_ACTIVO,
   TIPOS_EQUIPO,
   esTituloDePlantilla
 } from '../shared/plantillaEquipos'
@@ -39,9 +41,7 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     celda.font = { bold: true, color: { argb: 'FFFFFFFF' } }
     celda.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
     // Obligatorios en otro color: reparto y el custodio (una de las 3 columnas)
-    const destacada = ['reparto', 'cedula', 'custodio', 'lugar', 'codigo', 'serial'].includes(
-      columna.clave
-    )
+    const destacada = ['reparto', 'cedula', 'custodio', 'lugar'].includes(columna.clave)
     celda.fill = {
       type: 'pattern',
       pattern: 'solid',
@@ -62,7 +62,9 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     ['PROPIEDAD', PROPIEDADES],
     ['REPARTO', listas.repartos],
     ['DIRECTORÍA', listas.directorias.map((d) => d.nombre)],
-    ['LUGAR', listas.ubicaciones]
+    ['LUGAR', listas.ubicaciones],
+    ['CONEXIÓN', CONEXIONES],
+    ['DIRECTORIO ACTIVO', DIRECTORIO_ACTIVO]
   ]
   columnasListas.forEach(([titulo, valores], i) => {
     const col = hojaListas.getColumn(i + 1)
@@ -72,17 +74,17 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     valores.forEach((v, j) => (hojaListas.getCell(j + 2, i + 1).value = v))
   })
   // Directoría y sección juntas, para buscar la sección de cada directoría
-  hojaListas.getCell(1, 7).value = 'DIRECTORÍA'
-  hojaListas.getCell(1, 8).value = 'SECCIÓN'
-  hojaListas.getCell(1, 7).font = { bold: true }
-  hojaListas.getCell(1, 8).font = { bold: true }
-  hojaListas.getColumn(7).width = 16
-  hojaListas.getColumn(8).width = 22
+  hojaListas.getCell(1, 9).value = 'DIRECTORÍA'
+  hojaListas.getCell(1, 10).value = 'SECCIÓN'
+  hojaListas.getCell(1, 9).font = { bold: true }
+  hojaListas.getCell(1, 10).font = { bold: true }
+  hojaListas.getColumn(9).width = 16
+  hojaListas.getColumn(10).width = 22
   let filaSeccion = 2
   for (const d of listas.directorias) {
     for (const s of d.secciones) {
-      hojaListas.getCell(filaSeccion, 7).value = d.nombre
-      hojaListas.getCell(filaSeccion, 8).value = s
+      hojaListas.getCell(filaSeccion, 9).value = d.nombre
+      hojaListas.getCell(filaSeccion, 10).value = s
       filaSeccion++
     }
   }
@@ -95,7 +97,9 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     ['propiedad', rango(1, PROPIEDADES.length), 'Elija INSTITUCIONAL o PERSONAL.'],
     ['reparto', rango(2, listas.repartos.length), 'Elija un reparto de la lista.'],
     ['directoria', rango(3, listas.directorias.length), 'Elija una directoría de la lista.'],
-    ['lugar', rango(4, listas.ubicaciones.length), 'Elija un lugar de la lista.']
+    ['lugar', rango(4, listas.ubicaciones.length), 'Elija un lugar de la lista.'],
+    ['conexion', rango(5, CONEXIONES.length), 'Elija CABLE, WIFI o SIN RED.'],
+    ['directorioActivo', rango(6, DIRECTORIO_ACTIVO.length), 'Elija AGREGADO o PENDIENTE.']
   ]
   for (const [clave, formula, error] of desplegables) {
     const n = COLUMNAS_PLANTILLA.findIndex((c) => c.clave === clave) + 1
@@ -118,8 +122,8 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     '',
     'Cómo llenarla:',
     '1. Un equipo por fila, en la hoja "Equipos". No cambie ni mueva los títulos de la fila 1.',
-    '2. Escriba el CÓDIGO DEL BIEN (el del sticker) o la SERIE. Si no tiene código, deje esa celda vacía (no escriba S/N).',
-    '3. El REPARTO es obligatorio. TIPO, PROPIEDAD, REPARTO, DIRECTORÍA y LUGAR se eligen de la lista.',
+    '2. El CÓDIGO TIC lo pone el sistema al cargar. El CÓDIGO DEL BIEN y la SERIE se escriben solo si se tienen (no escriba S/N: deje la celda vacía).',
+    '3. El REPARTO es obligatorio. TIPO, PROPIEDAD, CONEXIÓN, DIRECTORIO ACTIVO, REPARTO, DIRECTORÍA y LUGAR se eligen de la lista.',
     '4. La SECCIÓN debe ser de la directoría elegida (vea la hoja "Listas", columnas DIRECTORÍA y SECCIÓN).',
     '5. El custodio va en UNA SOLA de las 3 últimas columnas:',
     '   - CÉDULA DEL CUSTODIO: si la persona está en el escalafón.',
@@ -128,7 +132,7 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     '6. Si una fila tiene un error, el HelpDesk no carga nada y dice qué corregir en cada fila.',
     '',
     'Ejemplo de una fila:',
-    'FAE-0001 | 5CG1234XYZ | PC-FINANZAS-01 | ESCRITORIO | INSTITUCIONAL | HP | PRODESK 400 | Core i5 | 8 GB | 500 GB | Windows 11 | 10.160.10.25 | 10:7C:61:4E:FA:8C | jperez | jperez@dominio.gob.ec | (reparto) | (directoría) | (sección) | 1712345678 | (vacío) | (vacío)'
+    'FAE-0001 | 5CG1234XYZ | PC-FINANZAS-01 | ESCRITORIO | INSTITUCIONAL | HP | PRODESK 400 | Core i5 | 8 GB | SSD 480 GB | Windows 11 | 10.160.10.25 | 10:7C:61:4E:FA:8C | CABLE | AGREGADO | jperez | jperez@dominio.gob.ec | (reparto) | (directoría) | (sección) | 1712345678 | (vacío) | (vacío)'
   ]
   lineas.forEach((t, i) => {
     const celda = ayuda.getCell(i + 1, 1)

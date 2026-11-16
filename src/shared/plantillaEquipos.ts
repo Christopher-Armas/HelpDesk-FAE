@@ -15,6 +15,9 @@ import type { CustodioNuevo, FichaEquipoDatos } from './tipos'
 
 export const TIPOS_EQUIPO = ['ESCRITORIO', 'LAPTOP', 'TODO EN UNO', 'SERVIDOR', 'IMPRESORA', 'OTRO']
 export const PROPIEDADES = ['INSTITUCIONAL', 'PERSONAL']
+// Conexión y Directorio Activo (043)
+export const CONEXIONES = ['CABLE', 'WIFI', 'SIN RED']
+export const DIRECTORIO_ACTIVO = ['AGREGADO', 'PENDIENTE']
 
 export type ClavePlantilla =
   | 'codigo'
@@ -30,6 +33,8 @@ export type ClavePlantilla =
   | 'sistema'
   | 'ip'
   | 'mac'
+  | 'conexion'
+  | 'directorioActivo'
   | 'usuario'
   | 'correo'
   | 'reparto'
@@ -56,7 +61,7 @@ export const COLUMNAS_PLANTILLA: {
     clave: 'serial',
     titulo: 'SERIE',
     ancho: 18,
-    ayuda: 'Número de serie. Hace falta el código del bien o la serie.'
+    ayuda: 'Número de serie, si se ve. El código TIC lo pone el sistema.'
   },
   {
     clave: 'nombre',
@@ -79,6 +84,13 @@ export const COLUMNAS_PLANTILLA: {
   { clave: 'sistema', titulo: 'SISTEMA OPERATIVO', ancho: 18, ayuda: '' },
   { clave: 'ip', titulo: 'IP', ancho: 14, ayuda: 'Por ejemplo 10.160.10.25.' },
   { clave: 'mac', titulo: 'MAC', ancho: 18, ayuda: 'Por ejemplo 10:7C:61:4E:FA:8C.' },
+  { clave: 'conexion', titulo: 'CONEXIÓN', ancho: 11, ayuda: 'CABLE, WIFI o SIN RED.' },
+  {
+    clave: 'directorioActivo',
+    titulo: 'DIRECTORIO ACTIVO',
+    ancho: 13,
+    ayuda: 'AGREGADO o PENDIENTE: si el equipo está en el dominio.'
+  },
   {
     clave: 'usuario',
     titulo: 'USUARIO',
@@ -200,9 +212,7 @@ export function revisarPlantilla(
       serie = normalizarSerie(v.serial) ?? ''
       if (!serie) problemas.push(`"${v.serial}" no es una serie: deje la celda vacía`)
     }
-    if (!codigo && !serie && !v.codigo && !v.serial) {
-      problemas.push('falta el código del bien o la serie')
-    }
+    // Desde la 043 no hace falta el código del bien ni la serie: el sistema pone el código TIC
     if (codigo) {
       if (cat.codigos.has(codigo)) problemas.push(`el código ${codigo} ya está en el panel`)
       else if (codigosArchivo.has(codigo))
@@ -237,6 +247,14 @@ export function revisarPlantilla(
       if (!mac) problemas.push(`la MAC "${v.mac}" no es válida`)
     }
     if (v.ip && !IP.test(v.ip)) problemas.push(`la IP "${v.ip}" no es válida`)
+    const conexion = v.conexion.toUpperCase().replace('WI-FI', 'WIFI')
+    if (conexion && !CONEXIONES.includes(conexion)) {
+      problemas.push(`la conexión "${v.conexion}" debe ser ${CONEXIONES.join(', ')}`)
+    }
+    const directorioActivo = v.directorioActivo.toUpperCase()
+    if (directorioActivo && !DIRECTORIO_ACTIVO.includes(directorioActivo)) {
+      problemas.push(`el Directorio Activo "${v.directorioActivo}" debe ser AGREGADO o PENDIENTE`)
+    }
     const correo = v.correo.toLowerCase()
     if (correo && !CORREO.test(correo)) problemas.push(`el correo "${v.correo}" no es válido`)
 
@@ -316,6 +334,8 @@ export function revisarPlantilla(
         marca: v.marca.toUpperCase(),
         modelo: v.modelo,
         mac,
+        conexion,
+        directorioActivo,
         ip: v.ip,
         almacenamiento: v.almacenamiento,
         memoria: v.memoria,

@@ -75,6 +75,10 @@ export interface Equipo {
   situacion: SituacionEquipo
   directoriaId: number | null
   seccionId: number | null
+  // Código que genera el sistema para cada equipo, "TIC-00001" (043); conexión y Directorio Activo
+  codigoTic: string
+  conexion: 'CABLE' | 'WIFI' | 'SIN RED' | null
+  directorioActivo: 'AGREGADO' | 'PENDIENTE' | null
 }
 
 // Panel de equipos (migración 041)
@@ -147,6 +151,9 @@ export interface FichaEquipoDatos {
   memoria: string
   procesador: string
   sistema: string
+  // CABLE, WIFI, SIN RED o vacío; AGREGADO, PENDIENTE o vacío (043)
+  conexion: string
+  directorioActivo: string
   repartoId: number | null
   directoriaId: number | null
   seccionId: number | null

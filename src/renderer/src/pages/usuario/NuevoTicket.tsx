@@ -142,7 +142,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         if (lista.length === 1) {
           setEleccion(`p${lista[0].id}`)
           setEquipo(lista[0])
-          if (lista[0].codigo) setCodigoEquipo(lista[0].codigo)
+          setCodigoEquipo(lista[0].codigo ?? lista[0].codigoTic)
         }
       })
       .catch(() => {})
@@ -154,7 +154,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setEleccion(valor)
     const e = equiposPersona.find((x) => `p${x.id}` === valor) ?? null
     setEquipo(e)
-    setCodigoEquipo(e?.codigo ?? '')
+    setCodigoEquipo(e ? (e.codigo ?? e.codigoTic) : '')
     if (valor !== 'otro') setEncontrados([])
     // Sin equipo no se deja nada en TICs
     if (valor === 'ninguno') {
@@ -190,7 +190,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   function elegirEncontrado(id: number): void {
     const e = encontrados.find((x) => x.id === id) ?? null
     setEquipo(e)
-    setCodigoEquipo(e?.codigo ?? '')
+    setCodigoEquipo(e ? (e.codigo ?? e.codigoTic) : '')
   }
 
   // Busca en todo el inventario mientras se escribe (desde 2 letras o cifras)
@@ -769,7 +769,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 )
                 if (equipo?.id === corregido.id) {
                   setEquipo(corregido)
-                  setCodigoEquipo(corregido.codigo ?? '')
+                  setCodigoEquipo(corregido.codigo ?? corregido.codigoTic)
                 }
                 mensaje.success('Datos del equipo guardados')
               }}
@@ -777,7 +777,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 setEquiposPersona((lista) => [...lista.filter((x) => x.id !== nuevo.id), nuevo])
                 setEleccion(`p${nuevo.id}`)
                 setEquipo(nuevo)
-                setCodigoEquipo(nuevo.codigo ?? '')
+                setCodigoEquipo(nuevo.codigo ?? nuevo.codigoTic)
                 if (!sinRecibirEquipos) setEquipoEnTics(true)
                 setModelo([nuevo.marca, nuevo.modelo].filter(Boolean).join(' '))
                 setVerEquipos(false)
@@ -882,7 +882,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     setEquiposPersona((lista) => [...lista, nuevo])
                     setEleccion(`p${nuevo.id}`)
                     setEquipo(nuevo)
-                    setCodigoEquipo(nuevo.codigo ?? '')
+                    setCodigoEquipo(nuevo.codigo ?? nuevo.codigoTic)
                     mensaje.success('Equipo registrado en el inventario')
                   }}
                 />
@@ -937,7 +937,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                       placeholder="Ej.: FAE-CPU-0123"
                       style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
                     />
-                    <AvisoCodigo codigo={codigoEquipo} codigoElegido={equipo?.codigo ?? null} />
+                    <AvisoCodigo
+                      codigo={codigoEquipo}
+                      codigoElegido={equipo ? (equipo.codigo ?? equipo.codigoTic) : null}
+                    />
                   </Form.Item>
                 )}
 

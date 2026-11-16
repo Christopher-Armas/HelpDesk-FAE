@@ -35,7 +35,7 @@ import {
   aplicarInventario,
   asignarResponsable,
   buscarEquipos,
-  codigoDeEquipo,
+  codigosDeEquipo,
   cruzarResponsables,
   descartarInventario,
   buscarEquiposParaTicket,
@@ -141,6 +141,8 @@ function fichaValida(valor: unknown): FichaEquipoDatos {
     memoria: texto(f.memoria, 60),
     procesador: texto(f.procesador, 120),
     sistema: texto(f.sistema, 120),
+    conexion: texto(f.conexion, 7),
+    directorioActivo: texto(f.directorioActivo, 9),
     repartoId: enteroONulo(f.repartoId, 'el reparto'),
     directoriaId: enteroONulo(f.directoriaId, 'la directoría'),
     seccionId: enteroONulo(f.seccionId, 'la sección')
@@ -521,7 +523,7 @@ export function registrarIpcEquipos(): void {
   // Los tickets se unen con el equipo por su código del bien (022): sin código, no hay tickets
   manejar('equipos:tickets', async (_e, equipo: unknown): Promise<TicketConsulta[]> => {
     exigirAdministrador()
-    const codigo = await codigoDeEquipo(entero(equipo, 'el equipo'))
-    return codigo ? ticketsDeEquipo(codigo) : []
+    const codigos = await codigosDeEquipo(entero(equipo, 'el equipo'))
+    return codigos.length ? ticketsDeEquipo(codigos) : []
   })
 }

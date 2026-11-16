@@ -31,12 +31,12 @@ describe('plantilla de equipos en Excel', () => {
     expect(libro.worksheets.map((h) => h.name)).toEqual(['Equipos', 'Instrucciones', 'Listas'])
     const equipos = libro.getWorksheet('Equipos')!
     expect(equipos.getCell('A1').value).toBe('CÓDIGO DEL BIEN')
-    // Reparto (columna P) con la lista de la hoja Listas
-    expect(equipos.getCell('P2').dataValidation).toMatchObject({
+    // Reparto (columna R) con la lista de la hoja Listas
+    expect(equipos.getCell('R2').dataValidation).toMatchObject({
       type: 'list',
       formulae: ['Listas!$C$2:$C$3']
     })
-    expect(libro.getWorksheet('Listas')!.getCell('H3').value).toBe('SOPORTE')
+    expect(libro.getWorksheet('Listas')!.getCell('J3').value).toBe('SOPORTE')
   })
 
   it('lee la plantilla llenada y sus filas pasan la revisión', async () => {
@@ -47,10 +47,10 @@ describe('plantilla de equipos en Excel', () => {
     const libro = new ExcelJS.Workbook()
     const hoja = libro.addWorksheet('Equipos')
     hoja.addRow(COLUMNAS_PLANTILLA.map((c) => c.titulo))
-    // Código, serie, ..., reparto (16), directoría, sección, cédula, custodio, lugar (21)
+    // Código, serie, ..., reparto (18), directoría, sección, cédula, custodio, lugar (23)
     hoja.getRow(2).values = ['FAE-1', '', 'PC-01', 'LAPTOP']
-    hoja.getCell(2, 16).value = 'ALA 11'
-    hoja.getCell(2, 21).value = 'BODEGA TICS'
+    hoja.getCell(2, 18).value = 'ALA 11'
+    hoja.getCell(2, 23).value = 'BODEGA TICS'
     await libro.xlsx.writeFile(ruta('llena.xlsx'))
 
     const tabla = await leerPlantilla(ruta('llena.xlsx'))

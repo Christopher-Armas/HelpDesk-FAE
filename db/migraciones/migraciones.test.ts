@@ -140,7 +140,8 @@ describe('migraciones', () => {
       '039_corregir_equipo_en_tics',
       '040_nombres_de_estados',
       '041_panel_de_equipos',
-      '042_ficha_del_equipo'
+      '042_ficha_del_equipo',
+      '043_codigo_tic'
     ])
   })
 
@@ -2793,13 +2794,9 @@ describe('migraciones', () => {
       })
     })
 
-    it('pide código o serie, reparto si el custodio no es del escalafón, y no repite código ni serie', async () => {
+    // Desde la 043 ya no se pide código o serie: todo equipo tiene su código TIC
+    it('pide reparto si el custodio no es del escalafón, y no repite código ni serie', async () => {
       const r = await reparto()
-      await debeFallar(
-        `SELECT ingresar_equipo('{"tipo": "LAPTOP"}', '{"nombre": "X"}', NULL, 'T', 'PC')`,
-        [],
-        /código del bien o la serie/
-      )
       await debeFallar(
         `SELECT ingresar_equipo('{"serial": "S-SIN-REPARTO"}', '{"nombre": "X"}', NULL, 'T', 'PC')`,
         [],
@@ -3012,11 +3009,57 @@ describe('migraciones', () => {
         ficha({ reparto_id: r, ip: '10.0.0.9', memoria: '16 GB' })
       ])
       expect(await notas()).toBe(antes + 1)
-      await debeFallar(
-        `SELECT editar_equipo($1, $2, 'T', 'PC')`,
-        [id, ficha({ reparto_id: r, codigo: null, serial: null })],
-        /código del bien o la serie/
+    })
+  })
+
+  describe('043: código TIC, conexión y Directorio Activo', () => {
+    const reparto = async (): Promise<number> =>
+      (await uno<{ id: number }>('SELECT id FROM repartos ORDER BY id LIMIT 1')).id
+
+    it('cada equipo recibe su código TIC correlativo, sin código del bien ni serie', async () => {
+      const r = await reparto()
+      const ingresar = async (datos: Record<string, unknown>): Promise<string> => {
+        const { id } = await uno<{ id: number }>(
+          `SELECT ingresar_equipo($1, '{"nombre": "CABO TIC"}', NULL, 'T', 'PC') AS id`,
+          [JSON.stringify({ reparto_id: r, ...datos })]
+        )
+        return (await uno<{ c: string }>('SELECT codigo_tic AS c FROM equipos WHERE id = $1', [id]))
+          .c
+      }
+      const a = await ingresar({ tipo: 'ESCRITORIO' })
+      const b = await ingresar({ conexion: 'wifi', directorio_activo: 'agregado' })
+      expect(a).toMatch(/^TIC-\d{5}$/)
+      expect(Number(b.slice(4))).toBe(Number(a.slice(4)) + 1)
+      const eq = await uno<Record<string, unknown>>(
+        'SELECT codigo, serial, conexion, directorio_activo FROM equipos WHERE codigo_tic = $1',
+        [b]
       )
+      expect(eq).toEqual({
+        codigo: null,
+        serial: null,
+        conexion: 'WIFI',
+        directorio_activo: 'AGREGADO'
+      })
+      await debeFallar(
+        `SELECT ingresar_equipo($1, '{"nombre": "X"}', NULL, 'T', 'PC')`,
+        [JSON.stringify({ reparto_id: r, conexion: 'FIBRA' })],
+        /La conexión debe ser CABLE, WIFI, SIN RED/
+      )
+    })
+
+    it('el código TIC no se puede cambiar ni repetir', async () => {
+      const { codigo_tic: c } = await uno<{ codigo_tic: string }>(
+        'SELECT codigo_tic FROM equipos ORDER BY id LIMIT 1'
+      )
+      await debeFallar(
+        `UPDATE equipos SET codigo_tic = 'TIC-99999' WHERE codigo_tic = $1`,
+        [c],
+        /no se puede cambiar/
+      )
+      const { n } = await uno<{ n: number }>(
+        'SELECT count(*)::int - count(DISTINCT codigo_tic)::int AS n FROM equipos'
+      )
+      expect(n).toBe(0)
     })
   })
 })

@@ -60,6 +60,22 @@ describe('plantilla de equipos', () => {
     })
   })
 
+  it('043: acepta un equipo sin código ni serie, con conexión y Directorio Activo', () => {
+    const { validas, errores } = revisar({
+      reparto: 'COMACO',
+      lugar: 'BODEGA TICS',
+      conexion: 'wi-fi',
+      directorioActivo: 'agregado'
+    })
+    expect(errores).toEqual([])
+    expect(validas[0].ficha).toMatchObject({
+      codigo: '',
+      serial: '',
+      conexion: 'WIFI',
+      directorioActivo: 'AGREGADO'
+    })
+  })
+
   it('acepta un custodio sin cédula o un lugar, y salta las filas vacías', () => {
     const { validas, errores } = revisar(
       { serial: 'abc123', reparto: 'COMACO', custodio: 'sgos perez' },
@@ -75,7 +91,7 @@ describe('plantilla de equipos', () => {
 
   it('rechaza con la fila y el motivo; no deja pasar ninguna fila con error', () => {
     const { validas, errores } = revisar(
-      { codigo: 'S/N', reparto: 'COMACO', lugar: 'BODEGA TICS' },
+      { codigo: 'S/N', reparto: 'COMACO', lugar: 'BODEGA TICS', conexion: 'FIBRA' },
       { codigo: 'FAE-YA', reparto: 'OTRO', cedula: '1712345675', lugar: 'BODEGA TICS' },
       {
         serial: 'X1',
@@ -90,7 +106,7 @@ describe('plantilla de equipos', () => {
     )
     expect(validas).toEqual([])
     expect(errores.map((e) => e.fila)).toEqual([2, 3, 4, 5, 6])
-    expect(errores[0].motivo).toMatch(/no es un código del bien/)
+    expect(errores[0].motivo).toMatch(/no es un código del bien.*conexión "FIBRA"/)
     expect(errores[1].motivo).toMatch(/ya está en el panel.*no es de la lista.*una sola columna/)
     expect(errores[2].motivo).toMatch(/tipo.*MAC.*IP.*correo.*falta el custodio/)
     expect(errores[3].motivo).toMatch(/no consta en el escalafón/)

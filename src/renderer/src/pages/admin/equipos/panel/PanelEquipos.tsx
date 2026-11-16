@@ -174,6 +174,9 @@ function FichaDelPanel({
             </Descriptions.Item>
             <Descriptions.Item label="Usuario">{oGuion(equipo.usuario)}</Descriptions.Item>
             <Descriptions.Item label="Correo">{oGuion(equipo.correo)}</Descriptions.Item>
+            <Descriptions.Item label="Código TIC">
+              <b>{equipo.codigoTic}</b>
+            </Descriptions.Item>
             <Descriptions.Item label="Código del bien">{oGuion(equipo.codigo)}</Descriptions.Item>
             <Descriptions.Item label="Serie">{oGuion(equipo.serial)}</Descriptions.Item>
             <Descriptions.Item label="Nombre del dispositivo">
@@ -190,6 +193,10 @@ function FichaDelPanel({
             </Descriptions.Item>
             <Descriptions.Item label="IP">{oGuion(equipo.ip)}</Descriptions.Item>
             <Descriptions.Item label="MAC">{oGuion(equipo.mac)}</Descriptions.Item>
+            <Descriptions.Item label="Conexión">{oGuion(equipo.conexion)}</Descriptions.Item>
+            <Descriptions.Item label="Directorio Activo">
+              {oGuion(equipo.directorioActivo)}
+            </Descriptions.Item>
             <Descriptions.Item label="Reparto">{equipo.reparto}</Descriptions.Item>
             <Descriptions.Item label="Directoría y sección">
               {[equipo.directoria, equipo.seccion].filter(Boolean).join(' / ') || '-'}
@@ -327,6 +334,12 @@ function PanelEquipos(): React.JSX.Element {
   ]
 
   const columnas: ColumnsType<Equipo> = [
+    {
+      title: 'Código TIC',
+      dataIndex: 'codigoTic',
+      width: 110,
+      render: (c: string) => <b>{c}</b>
+    },
     { title: 'Código del bien', dataIndex: 'codigo', width: 140, render: oGuion },
     {
       title: 'Equipo',
@@ -426,7 +439,7 @@ function PanelEquipos(): React.JSX.Element {
           <Input.Search
             allowClear
             enterButton="Buscar"
-            placeholder="Código, serie, nombre del dispositivo, usuario, correo, IP, MAC o custodio"
+            placeholder="Código TIC, código del bien, serie, dispositivo, usuario, correo, IP, MAC o custodio"
             style={{ width: 460 }}
             value={texto}
             onChange={(e) => {

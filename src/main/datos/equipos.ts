@@ -76,7 +76,10 @@ function aEquipo(f: QueryResultRow): Equipo {
     custodio: f.custodio,
     situacion: f.situacion,
     directoriaId: f.directoria_id,
-    seccionId: f.seccion_id
+    seccionId: f.seccion_id,
+    codigoTic: f.codigo_tic,
+    conexion: f.conexion,
+    directorioActivo: f.directorio_activo
   }
 }
 
@@ -212,7 +215,7 @@ export async function buscarEquipos(
   const patron = texto ? `%${texto.toUpperCase()}%` : null
   const { rows } = await pool.query(
     `${SELECCION}
-     WHERE ($1::text IS NULL OR e.codigo LIKE $1 OR upper(e.serial) LIKE $1
+     WHERE ($1::text IS NULL OR e.codigo LIKE $1 OR e.codigo_tic LIKE $1 OR upper(e.serial) LIKE $1
             OR upper(e.mac) LIKE $1 OR e.ip LIKE $1 OR upper(e.nombre) LIKE $1
             OR e.responsable_cedula LIKE $1
             OR upper(p.nombres) LIKE $1 OR upper(e.responsable_texto) LIKE $1)
@@ -238,7 +241,10 @@ export async function equiposDePersona(cedula: string): Promise<Equipo[]> {
 // Altas: el equipo de un código escrito a mano o escaneado (para decir de quién es); null si no
 // está en el inventario
 export async function equipoPorCodigo(codigo: string): Promise<Equipo | null> {
-  const { rows } = await pool.query(`${SELECCION} WHERE e.codigo = $1`, [codigo])
+  // El código del bien o el código TIC (043)
+  const { rows } = await pool.query(`${SELECCION} WHERE e.codigo = $1 OR e.codigo_tic = $1`, [
+    codigo
+  ])
   return rows[0] ? aEquipo(rows[0]) : null
 }
 
@@ -255,13 +261,13 @@ export async function asignarResponsable(id: number, cedula: string, pc: string)
   await pool.query('SELECT asignar_responsable($1, $2, $3)', [id, cedula, pc])
 }
 
-// El código del bien de un equipo (para buscar sus tickets), o null si no lo tiene
-export async function codigoDeEquipo(id: number): Promise<string | null> {
-  const { rows } = await pool.query<{ codigo: string | null }>(
-    'SELECT codigo FROM equipos WHERE id = $1',
+// Los códigos de un equipo para buscar sus tickets: el del bien (si lo tiene) y el TIC (043)
+export async function codigosDeEquipo(id: number): Promise<string[]> {
+  const { rows } = await pool.query<{ codigo: string | null; codigo_tic: string }>(
+    'SELECT codigo, codigo_tic FROM equipos WHERE id = $1',
     [id]
   )
-  return rows[0]?.codigo ?? null
+  return rows[0] ? [rows[0].codigo_tic, ...(rows[0].codigo ? [rows[0].codigo] : [])] : []
 }
 
 export async function historialEquipo(id: number): Promise<EventoEquipo[]> {
@@ -299,7 +305,7 @@ export async function buscarEquiposParaTicket(texto: string): Promise<Equipo[]> 
   const { rows } = await pool.query(
     `${SELECCION}
      WHERE e.estado = 'ACTIVO'
-       AND (e.codigo LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1 OR e.ip LIKE $1
+       AND (e.codigo LIKE $1 OR e.codigo_tic LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1 OR e.ip LIKE $1
             OR upper(e.nombre) LIKE $1 OR upper(p.nombres) LIKE $1 OR upper(e.responsable_texto) LIKE $1)
      ORDER BY e.codigo NULLS LAST, e.id
      LIMIT 20`,
@@ -334,7 +340,7 @@ export async function equiposDelPanel(
   const patron = `%${texto.toUpperCase()}%`
   const { rows } = await pool.query(
     `${SELECCION}
-     WHERE ($1 = '%%' OR e.codigo LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1
+     WHERE ($1 = '%%' OR e.codigo LIKE $1 OR e.codigo_tic LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1
             OR e.ip LIKE $1 OR upper(e.nombre) LIKE $1 OR upper(e.usuario) LIKE $1
             OR upper(e.correo) LIKE $1 OR upper(custodio_equipo(e)) LIKE $1
             OR e.responsable_cedula LIKE $1)
@@ -401,6 +407,8 @@ function fichaParaBase(f: FichaEquipoDatos): Record<string, unknown> {
     memoria: f.memoria,
     procesador: f.procesador,
     sistema: f.sistema,
+    conexion: f.conexion,
+    directorio_activo: f.directorioActivo,
     reparto_id: f.repartoId,
     directoria_id: f.directoriaId,
     seccion_id: f.seccionId

@@ -54,7 +54,9 @@ const DATOS: [string, (e: Equipo) => string | null][] = [
   ['Disco', (e) => e.almacenamiento],
   ['Sistema operativo', (e) => e.sistema],
   ['IP', (e) => e.ip],
-  ['MAC', (e) => e.mac]
+  ['MAC', (e) => e.mac],
+  ['Conexión', (e) => e.conexion],
+  ['Directorio Activo', (e) => e.directorioActivo]
 ]
 
 function EquiposAsignados({

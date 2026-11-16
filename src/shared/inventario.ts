@@ -323,25 +323,31 @@ export function normalizarSerie(valor: string): string | null {
   return t && !SIN_SERIE.test(t) ? t : null
 }
 
-// Cómo se muestra un equipo: su código, si no la serie, la MAC, el nombre o la IP
+// Cómo se muestra un equipo: su código TIC (043) con el código del bien si lo tiene; sin código TIC
+// (filas de un archivo), su código, si no la serie, la MAC, el nombre o la IP
 export const nombreDeEquipo = (e: {
   codigo: string | null
   serial: string | null
   mac: string | null
   nombre: string | null
   ip?: string | null
+  codigoTic?: string | null
 }): string =>
-  e.codigo
+  e.codigoTic
     ? e.codigo
-    : e.serial
-      ? `Serie ${e.serial}`
-      : e.mac
-        ? `MAC ${e.mac}`
-        : e.nombre
-          ? e.nombre
-          : e.ip
-            ? `IP ${e.ip}`
-            : '-'
+      ? `${e.codigoTic} (${e.codigo})`
+      : e.codigoTic
+    : e.codigo
+      ? e.codigo
+      : e.serial
+        ? `Serie ${e.serial}`
+        : e.mac
+          ? `MAC ${e.mac}`
+          : e.nombre
+            ? e.nombre
+            : e.ip
+              ? `IP ${e.ip}`
+              : '-'
 
 // Columnas que solo numeran las filas ("N°", "ORD", "ITEM"): no son un dato del equipo
 const COLUMNA_DE_ORDEN = new Set([

@@ -119,10 +119,11 @@ export async function ticketsPorNumeros(numeros: number[]): Promise<TicketConsul
 
 // Los tickets de un equipo, por su código (el sticker, 022), del más nuevo al más viejo. Control
 // de equipos (033). Solo lee.
-export async function ticketsDeEquipo(codigo: string): Promise<TicketConsulta[]> {
+// Los tickets de un equipo por cualquiera de sus códigos: el del bien o el TIC (043)
+export async function ticketsDeEquipo(codigos: string[]): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(
-    `${SELECCION} WHERE t.equipo_codigo = $1 ORDER BY t.creado_en DESC, t.id DESC`,
-    [codigo]
+    `${SELECCION} WHERE t.equipo_codigo = ANY($1) ORDER BY t.creado_en DESC, t.id DESC`,
+    [codigos]
   )
   return rows.map(aTicket)
 }
