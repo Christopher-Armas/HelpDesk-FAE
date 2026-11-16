@@ -25,6 +25,15 @@ rem 2. La carpeta del proyecto y VS Code
 start "" explorer "%~dp0"
 where code >nul 2>&1 && start "" code "%~dp0"
 
-rem 3. La app. Esta ventana queda abierta mientras la app corre; al cerrarla se cierra la app.
+rem 3. Si quedo abierta una app de antes, se cierra: en la PC de la oficina falta memoria
+taskkill /im electron.exe /f >nul 2>&1
+
+rem 4. Si faltan las dependencias (por ejemplo, despues de clonar el proyecto), se instalan
+if not exist "node_modules\" (
+  echo Instalando dependencias, la primera vez tarda unos minutos...
+  call npm install
+)
+
+rem 5. La app. Esta ventana queda abierta mientras la app corre; al cerrarla se cierra la app.
 echo Abriendo la app...
 call npm run dev

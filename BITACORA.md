@@ -738,6 +738,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (PC de la oficina) - Altas: equipos de la persona en un panel deslizable; entrega desde la bodega
+- **Equipos asignados en Altas** (`components/EquiposAsignados.tsx`):
+  - En el formulario hay un aviso con cuántos equipos tiene ("2 equipos asignados" o "No tiene equipos asignados"), el botón "Ver y elegir el equipo" y el enlace "Asignar o registrar otro equipo".
+  - Los equipos se ven en un **panel que se desliza desde la derecha encima de Altas**, sin cambiar la pantalla del ticket. Es flotante, de 520 o 620 px, con esquinas redondeadas y botón Regresar. Se abre solo si la persona tiene equipos y cada vez vuelve a leer la lista.
+  - Una tarjeta por equipo con todos sus datos; lo que falta sale con "Falta". **Se hace clic en la tarjeta para seleccionarla** y en el pie aparecen "Ingresar este equipo a TICs" y "Corregir datos" (el formulario del Panel de equipos). Al ingresarlo, en el paso 2 sale elegido y marcado que deja el equipo (salvo los últimos días del año).
+  - Otras opciones: otro equipo del inventario, ninguno, **asignarle uno de la bodega** (`AsignarDeBodega.tsx`: cambio de custodio desde BODEGA TICS, con acta) o registrarle uno nuevo (`EquipoRapido`).
+- **CampoCedula:** mientras se busca por nombre, el campo de la cédula se esconde. Al elegir a la persona vuelve con su cédula.
+- **Altas:** "Generar ticket" y "Cancelar" pasan al final del formulario; arriba no se veían al bajar.
+- **`Abrir HelpDesk.bat`:** ahora también cierra una app que haya quedado abierta (falta memoria en la oficina) y corre `npm install` si no está `node_modules`.
+- **Datos de prueba en la base de la oficina** (borrarlos antes del uso real): equipos PRUEBA-001 y PRUEBA-002 a nombre de una persona del escalafón, y PRUEBA-003 en la bodega, con sus movimientos.
+- **Pendiente:** "Registrar ticket" del paso 2 sigue arriba (preguntado a Christopher si se baja).
+
 ### 2026-11-16 (PC de la oficina) - Panel de equipos, paso 4: acta de entrega-recepción
 - **`main/actaEntrega.ts`:** el acta de un movimiento del panel, en PDF A4 (`actaPdf` en `reportes.ts`). Tiene el mismo encabezado y la misma marca de agua que la orden de trabajo, el N.º del acta (el del movimiento), un párrafo con la fecha y quién entrega y quién recibe (con su cédula si la tiene), una tabla con los datos del equipo y el motivo, y las firmas de entrega, recibe y técnico de TIC.
 - **Título y partes según el movimiento** (`partesDelActa`):

@@ -39,9 +39,12 @@ function limpiarError(err: unknown): string {
 // trae el equipo de otra persona y no sabe su cédula. Se abre aquí mismo, sin ventana: se escribe
 // nombre y apellido, se elige a la persona y su cédula pasa al campo de arriba.
 export function BuscarPorNombre({
-  alElegir
+  alElegir,
+  alAbrir
 }: {
   alElegir: (cedula: string) => void
+  // Avisa cuando se abre o se cierra (CampoCedula esconde el campo de la cédula mientras tanto)
+  alAbrir?: (abierto: boolean) => void
 }): React.JSX.Element {
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState('')
@@ -70,6 +73,7 @@ export function BuscarPorNombre({
 
   function cerrar(): void {
     setAbierto(false)
+    alAbrir?.(false)
     setTexto('')
     setResultado(null)
     setError('')
@@ -81,7 +85,10 @@ export function BuscarPorNombre({
         type="link"
         icon={<SearchOutlined />}
         style={{ paddingInline: 0, marginTop: 4 }}
-        onClick={() => setAbierto(true)}
+        onClick={() => {
+          setAbierto(true)
+          alAbrir?.(true)
+        }}
       >
         ¿No sabe la cédula? Buscar por nombre
       </Button>
@@ -181,6 +188,7 @@ export function BuscarPorNombre({
 // y, si la cédula es válida, busca a la persona en el escalafón.
 function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Element {
   const [cedula, setCedula] = useState('')
+  const [porNombre, setPorNombre] = useState(false)
   // Respuesta de la base, guardada junto a la cédula que se consultó
   const [busqueda, setBusqueda] = useState<{ cedula: string; estado: Estado } | null>(null)
 
@@ -261,35 +269,41 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
     }
   }[estado.tipo] as { texto: string; tipo: 'secondary' | 'danger' | 'success' | 'warning' }
 
+  // Mientras se busca por nombre, el campo de la cédula se esconde (pedido de Christopher,
+  // 2026-11-16): se usa una cosa o la otra. Al elegir a la persona o cerrar, vuelve con su cédula.
   return (
     <div>
-      <Input
-        size="large"
-        value={cedula}
-        onChange={(e) => alEscribir(e.target.value)}
-        placeholder="0000000000"
-        inputMode="numeric"
-        autoComplete="off"
-        autoFocus
-        allowClear
-        suffix={icono}
-        status={
-          estado.tipo === 'invalida' || estado.tipo === 'error' || estado.tipo === 'no-vigente'
-            ? 'error'
-            : undefined
-        }
-        style={{
-          fontFamily: 'Consolas, "Courier New", monospace',
-          fontSize: 24,
-          letterSpacing: '0.35em'
-        }}
-      />
-      <Typography.Text type={mensaje.tipo} style={{ display: 'block', marginTop: 6 }}>
-        {mensaje.texto}
-      </Typography.Text>
+      {!porNombre && (
+        <>
+          <Input
+            size="large"
+            value={cedula}
+            onChange={(e) => alEscribir(e.target.value)}
+            placeholder="0000000000"
+            inputMode="numeric"
+            autoComplete="off"
+            autoFocus
+            allowClear
+            suffix={icono}
+            status={
+              estado.tipo === 'invalida' || estado.tipo === 'error' || estado.tipo === 'no-vigente'
+                ? 'error'
+                : undefined
+            }
+            style={{
+              fontFamily: 'Consolas, "Courier New", monospace',
+              fontSize: 24,
+              letterSpacing: '0.35em'
+            }}
+          />
+          <Typography.Text type={mensaje.tipo} style={{ display: 'block', marginTop: 6 }}>
+            {mensaje.texto}
+          </Typography.Text>
+        </>
+      )}
       {/* Se oculta en cuanto hay una cédula válida que consta (o se está buscando): ya no hace falta */}
       {!['buscando', 'encontrada', 'encontrada-no-vigente'].includes(estado.tipo) && (
-        <BuscarPorNombre alElegir={alEscribir} />
+        <BuscarPorNombre alElegir={alEscribir} alAbrir={setPorNombre} />
       )}
     </div>
   )

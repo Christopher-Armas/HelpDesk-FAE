@@ -13,13 +13,21 @@ import {
   Select,
   Space,
   Steps,
-  Tag
+  Tag,
+  Typography
 } from 'antd'
-import { EditOutlined, PlusCircleOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
+import {
+  DesktopOutlined,
+  EditOutlined,
+  PlusCircleOutlined,
+  PlusOutlined,
+  SaveOutlined
+} from '@ant-design/icons'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import EquipoRapido from '../../components/EquipoRapido'
+import EquiposAsignados from '../../components/EquiposAsignados'
 import AvisoCodigo from '../../components/AvisoCodigo'
 import { telefonoValido } from '../../../../shared/telefono'
 import { nombreDeEquipo } from '../../../../shared/inventario'
@@ -95,6 +103,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // inventario, "otro" (se busca en todo el inventario: el asignado no es o usa otro PC) o
   // "ninguno" (red, cableado). Si tiene uno solo, se elige solo y se llena su código del bien.
   const [equiposPersona, setEquiposPersona] = useState<Equipo[]>([])
+  // El panel deslizable de equipos (EquiposAsignados) abierto
+  const [verEquipos, setVerEquipos] = useState(false)
   const [eleccion, setEleccion] = useState<string>('')
   const [equipo, setEquipo] = useState<Equipo | null>(null)
   const [encontrados, setEncontrados] = useState<Equipo[]>([])
@@ -117,6 +127,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setEditando(false)
     setError('')
     setEquiposPersona([])
+    setVerEquipos(false)
     setEleccion('')
     setEquipo(null)
     setEncontrados([])
@@ -127,6 +138,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       .then(() => window.api.equiposDePersona(p.cedula))
       .then((lista) => {
         setEquiposPersona(lista)
+        setVerEquipos(lista.length > 0)
         if (lista.length === 1) {
           setEleccion(`p${lista[0].id}`)
           setEquipo(lista[0])
@@ -148,6 +160,30 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     if (valor === 'ninguno') {
       setEquipoEnTics(false)
       setEntregado(null)
+    }
+  }
+
+  // Abre el panel de equipos leyendo otra vez la lista: pudo cambiar desde que se buscó a la
+  // persona (por ejemplo, se le asignó un equipo en el Panel de equipos)
+  function abrirEquipos(): void {
+    setVerEquipos(true)
+    if (!persona) return
+    const cedula = persona.cedula
+    Promise.resolve()
+      .then(() => window.api.equiposDePersona(cedula))
+      .then(setEquiposPersona)
+      .catch(() => {})
+  }
+
+  // Desde el recuadro de equipos asignados del paso 1: el equipo elegido "entra a TICs", así que
+  // en el paso 2 ya sale marcado que la persona lo deja (si en estos días se reciben equipos)
+  function elegirDesdeAsignados(valor: string): void {
+    elegirEquipo(valor)
+    setVerEquipos(false)
+    const e = equiposPersona.find((x) => `p${x.id}` === valor)
+    if (e && !sinRecibirEquipos) {
+      setEquipoEnTics(true)
+      setModelo([e.marca, e.modelo].filter(Boolean).join(' '))
     }
   }
 
@@ -489,11 +525,223 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
 
       {/* Paso 1: aquí todavía se puede cancelar, porque no se ha generado nada */}
       {paso === 0 && (
-        <Card
-          title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
-          style={{ maxWidth: 640, margin: '0 auto' }}
-          extra={
-            <Space>
+        <>
+          <Card
+            title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
+            style={{ maxWidth: 640, margin: '0 auto' }}
+          >
+            {pasos}
+            <Form layout="vertical">
+              <Form.Item label="Cédula del solicitante" required>
+                <CampoCedula key={formulario} onPersona={alCambiarPersona} soloVigentes />
+              </Form.Item>
+              {/* Datos del escalafón: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
+                el grado, el reparto y el teléfono; los nombres no se cambian */}
+              <Form.Item label="Nombres">
+                <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
+              </Form.Item>
+              <Form.Item label="Grado">
+                <Select
+                  value={gradoId}
+                  onChange={setGradoId}
+                  options={grados.map((g) => ({ value: g.id, label: g.nombre }))}
+                  showSearch
+                  optionFilterProp="label"
+                  disabled={!editando}
+                />
+              </Form.Item>
+              <Form.Item label="Reparto">
+                <Select
+                  value={repartoId}
+                  onChange={setRepartoId}
+                  options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                  showSearch
+                  optionFilterProp="label"
+                  disabled={!editando}
+                />
+              </Form.Item>
+
+              {/* Directoría, sección (015) y subsección (020): abreviadas, en MAYÚSCULAS y sin
+                números. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}
+              {persona && (
+                <Space.Compact block style={{ marginBottom: 24, gap: 16 }}>
+                  <Form.Item label="Directoría" style={{ flex: 1, marginBottom: 0 }}>
+                    <SelectorAbreviado
+                      puedeAgregar={esAdmin}
+                      value={directoriaId}
+                      opciones={directorias}
+                      onChange={(id) => {
+                        if (id !== directoriaId) {
+                          setSeccionId(null)
+                          setSubseccionId(null)
+                        }
+                        setDirectoriaId(id)
+                      }}
+                      onAgregar={agregarDirectoria}
+                      que="directoría"
+                      disabled={!editando}
+                      alError={(m) => mensaje.error(limpiarError(m))}
+                    />
+                  </Form.Item>
+                  <Form.Item label="Sección" style={{ flex: 1, marginBottom: 0 }}>
+                    <SelectorAbreviado
+                      puedeAgregar={esAdmin}
+                      value={seccionId}
+                      opciones={seccionesDeDirectoria}
+                      onChange={(id) => {
+                        if (id !== seccionId) setSubseccionId(null)
+                        setSeccionId(id)
+                      }}
+                      onAgregar={agregarSeccion}
+                      que="sección"
+                      disabled={!editando || directoriaId === null}
+                      alError={(m) => mensaje.error(limpiarError(m))}
+                    />
+                  </Form.Item>
+                </Space.Compact>
+              )}
+
+              {/* Subsección (020), opcional: solo se muestra si la persona ya tiene una o si se
+                pulsa "Agregar subsección" */}
+              {persona &&
+                (verSubseccion ? (
+                  <Form.Item
+                    label="Subsección"
+                    extra={
+                      editando && persona.subseccionId === null ? (
+                        <Button
+                          type="link"
+                          size="small"
+                          style={{ padding: 0 }}
+                          onClick={() => {
+                            setSubseccionId(null)
+                            setConSubseccion(false)
+                          }}
+                        >
+                          Quitar subsección
+                        </Button>
+                      ) : undefined
+                    }
+                  >
+                    <SelectorAbreviado
+                      puedeAgregar={esAdmin}
+                      value={subseccionId}
+                      opciones={subseccionesDeSeccion}
+                      onChange={setSubseccionId}
+                      onAgregar={agregarSubseccion}
+                      que="subsección"
+                      disabled={!editando || seccionId === null}
+                      alError={(m) => mensaje.error(limpiarError(m))}
+                    />
+                  </Form.Item>
+                ) : (
+                  editando &&
+                  seccionId !== null && (
+                    <Form.Item>
+                      <Button
+                        type="dashed"
+                        icon={<PlusOutlined />}
+                        onClick={() => setConSubseccion(true)}
+                      >
+                        Agregar subsección
+                      </Button>
+                    </Form.Item>
+                  )
+                ))}
+
+              {/* Teléfono: obligatorio si el escalafón no lo tiene; si lo tiene, se cambia con Modificar */}
+              {persona && (
+                <Form.Item
+                  label={persona.telefono ? 'Teléfono' : 'Teléfono de contacto'}
+                  required
+                  validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
+                  help={
+                    telefono && !telefonoCorrecto
+                      ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
+                      : persona.telefono
+                        ? undefined
+                        : 'No consta en el escalafón: es obligatorio registrarlo'
+                  }
+                >
+                  <Input
+                    value={telefono}
+                    onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
+                    maxLength={10}
+                    inputMode="numeric"
+                    placeholder="Ej.: 0991234567"
+                    disabled={!!persona.telefono && !editando}
+                  />
+                </Form.Item>
+              )}
+
+              {/* Los equipos se ven en un panel que se desliza encima (EquiposAsignados), sin
+                    cambiar esta pantalla. Aquí: cuántos tiene (o que no tiene), el botón para
+                    verlos y elegir el que entra a TICs, y debajo asignar o registrar uno. */}
+              {persona && (
+                <Form.Item label="Equipos asignados">
+                  <div className="aviso-equipos">
+                    <Typography.Text
+                      strong
+                      type={equiposPersona.length === 0 ? 'secondary' : undefined}
+                    >
+                      <DesktopOutlined />{' '}
+                      {equiposPersona.length === 0
+                        ? 'No tiene equipos asignados'
+                        : `${equiposPersona.length} ${equiposPersona.length === 1 ? 'equipo asignado' : 'equipos asignados'}`}
+                    </Typography.Text>
+                    {equiposPersona.length > 0 && (
+                      <Button type="primary" ghost onClick={abrirEquipos}>
+                        Ver y elegir el equipo
+                      </Button>
+                    )}
+                  </div>
+                  {equipo && eleccion.startsWith('p') && (
+                    <Typography.Text type="success" style={{ display: 'block', marginTop: 6 }}>
+                      Entra a TICs: {etiquetaEquipo(equipo, false)}
+                    </Typography.Text>
+                  )}
+                  <Button
+                    type="link"
+                    icon={<PlusOutlined />}
+                    style={{ paddingInline: 0, marginTop: 4 }}
+                    onClick={abrirEquipos}
+                  >
+                    {equiposPersona.length === 0
+                      ? 'Asignar o registrar un equipo'
+                      : 'Asignar o registrar otro equipo'}
+                  </Button>
+                </Form.Item>
+              )}
+
+              {persona && (
+                <Form.Item>
+                  {editando ? (
+                    <Space>
+                      <Button
+                        type="primary"
+                        icon={<SaveOutlined />}
+                        loading={guardando}
+                        disabled={!telefonoCorrecto}
+                        onClick={actualizarDatos}
+                      >
+                        Actualizar datos
+                      </Button>
+                      <Button onClick={cancelarEdicion}>Cancelar</Button>
+                    </Space>
+                  ) : (
+                    <Button icon={<EditOutlined />} onClick={() => setEditando(true)}>
+                      Modificar datos
+                    </Button>
+                  )}
+                </Form.Item>
+              )}
+
+              {error && <Alert type="error" showIcon title={error} />}
+            </Form>
+            {/* Generar y Cancelar al final, donde termina de llenarse el formulario: arriba, en el
+                encabezado, no se veían al bajar (pedido de Christopher, 2026-11-16) */}
+            <div className="acciones-final">
+              <Button onClick={limpiar}>Cancelar</Button>
               <Button
                 type="primary"
                 disabled={!persona || !telefonoCorrecto || editando}
@@ -502,195 +750,41 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               >
                 Generar ticket
               </Button>
-              <Button onClick={limpiar}>Cancelar</Button>
-            </Space>
-          }
-        >
-          {pasos}
-          <Form layout="vertical">
-            <Form.Item label="Cédula del solicitante" required>
-              <CampoCedula key={formulario} onPersona={alCambiarPersona} soloVigentes />
-            </Form.Item>
-            {/* Datos del escalafón: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
-                el grado, el reparto y el teléfono; los nombres no se cambian */}
-            <Form.Item label="Nombres">
-              <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
-            </Form.Item>
-            <Form.Item label="Grado">
-              <Select
-                value={gradoId}
-                onChange={setGradoId}
-                options={grados.map((g) => ({ value: g.id, label: g.nombre }))}
-                showSearch
-                optionFilterProp="label"
-                disabled={!editando}
-              />
-            </Form.Item>
-            <Form.Item label="Reparto">
-              <Select
-                value={repartoId}
-                onChange={setRepartoId}
-                options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-                showSearch
-                optionFilterProp="label"
-                disabled={!editando}
-              />
-            </Form.Item>
-
-            {/* Directoría, sección (015) y subsección (020): abreviadas, en MAYÚSCULAS y sin
-                números. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}
-            {persona && (
-              <Space.Compact block style={{ marginBottom: 24, gap: 16 }}>
-                <Form.Item label="Directoría" style={{ flex: 1, marginBottom: 0 }}>
-                  <SelectorAbreviado
-                    puedeAgregar={esAdmin}
-                    value={directoriaId}
-                    opciones={directorias}
-                    onChange={(id) => {
-                      if (id !== directoriaId) {
-                        setSeccionId(null)
-                        setSubseccionId(null)
-                      }
-                      setDirectoriaId(id)
-                    }}
-                    onAgregar={agregarDirectoria}
-                    que="directoría"
-                    disabled={!editando}
-                    alError={(m) => mensaje.error(limpiarError(m))}
-                  />
-                </Form.Item>
-                <Form.Item label="Sección" style={{ flex: 1, marginBottom: 0 }}>
-                  <SelectorAbreviado
-                    puedeAgregar={esAdmin}
-                    value={seccionId}
-                    opciones={seccionesDeDirectoria}
-                    onChange={(id) => {
-                      if (id !== seccionId) setSubseccionId(null)
-                      setSeccionId(id)
-                    }}
-                    onAgregar={agregarSeccion}
-                    que="sección"
-                    disabled={!editando || directoriaId === null}
-                    alError={(m) => mensaje.error(limpiarError(m))}
-                  />
-                </Form.Item>
-              </Space.Compact>
-            )}
-
-            {/* Subsección (020), opcional: solo se muestra si la persona ya tiene una o si se
-                pulsa "Agregar subsección" */}
-            {persona &&
-              (verSubseccion ? (
-                <Form.Item
-                  label="Subsección"
-                  extra={
-                    editando && persona.subseccionId === null ? (
-                      <Button
-                        type="link"
-                        size="small"
-                        style={{ padding: 0 }}
-                        onClick={() => {
-                          setSubseccionId(null)
-                          setConSubseccion(false)
-                        }}
-                      >
-                        Quitar subsección
-                      </Button>
-                    ) : undefined
-                  }
-                >
-                  <SelectorAbreviado
-                    puedeAgregar={esAdmin}
-                    value={subseccionId}
-                    opciones={subseccionesDeSeccion}
-                    onChange={setSubseccionId}
-                    onAgregar={agregarSubseccion}
-                    que="subsección"
-                    disabled={!editando || seccionId === null}
-                    alError={(m) => mensaje.error(limpiarError(m))}
-                  />
-                </Form.Item>
-              ) : (
-                editando &&
-                seccionId !== null && (
-                  <Form.Item>
-                    <Button
-                      type="dashed"
-                      icon={<PlusOutlined />}
-                      onClick={() => setConSubseccion(true)}
-                    >
-                      Agregar subsección
-                    </Button>
-                  </Form.Item>
+            </div>
+          </Card>
+          {/* Panel deslizable con los equipos: se abre solo si tiene equipos, o con el botón */}
+          {persona && (
+            <EquiposAsignados
+              key={persona.cedula}
+              abierto={verEquipos}
+              alCerrar={() => setVerEquipos(false)}
+              cedula={persona.cedula}
+              nombre={`${grado} ${persona.nombres}`}
+              equipos={equiposPersona}
+              eleccion={eleccion}
+              alElegir={elegirDesdeAsignados}
+              alCorregir={(corregido) => {
+                setEquiposPersona((lista) =>
+                  lista.map((x) => (x.id === corregido.id ? corregido : x))
                 )
-              ))}
-
-            {/* Teléfono: obligatorio si el escalafón no lo tiene; si lo tiene, se cambia con Modificar */}
-            {persona && (
-              <Form.Item
-                label={persona.telefono ? 'Teléfono' : 'Teléfono de contacto'}
-                required
-                validateStatus={telefono && !telefonoCorrecto ? 'error' : undefined}
-                help={
-                  telefono && !telefonoCorrecto
-                    ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
-                    : persona.telefono
-                      ? undefined
-                      : 'No consta en el escalafón: es obligatorio registrarlo'
+                if (equipo?.id === corregido.id) {
+                  setEquipo(corregido)
+                  setCodigoEquipo(corregido.codigo ?? '')
                 }
-              >
-                <Input
-                  value={telefono}
-                  onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
-                  maxLength={10}
-                  inputMode="numeric"
-                  placeholder="Ej.: 0991234567"
-                  disabled={!!persona.telefono && !editando}
-                />
-              </Form.Item>
-            )}
-
-            {/* Cuántos equipos tiene asignados según el inventario (Control de equipos): se ve
-                antes de generar el ticket; en el paso 2 se elige el del problema */}
-            {persona && (
-              <Form.Item label="Equipos asignados">
-                <Input
-                  disabled
-                  value={
-                    equiposPersona.length === 0
-                      ? 'Ninguno en el inventario'
-                      : `${equiposPersona.length} ${equiposPersona.length === 1 ? 'equipo' : 'equipos'}: ${equiposPersona.map((e) => etiquetaEquipo(e, false)).join('; ')}`
-                  }
-                />
-              </Form.Item>
-            )}
-
-            {persona && (
-              <Form.Item>
-                {editando ? (
-                  <Space>
-                    <Button
-                      type="primary"
-                      icon={<SaveOutlined />}
-                      loading={guardando}
-                      disabled={!telefonoCorrecto}
-                      onClick={actualizarDatos}
-                    >
-                      Actualizar datos
-                    </Button>
-                    <Button onClick={cancelarEdicion}>Cancelar</Button>
-                  </Space>
-                ) : (
-                  <Button icon={<EditOutlined />} onClick={() => setEditando(true)}>
-                    Modificar datos
-                  </Button>
-                )}
-              </Form.Item>
-            )}
-
-            {error && <Alert type="error" showIcon title={error} />}
-          </Form>
-        </Card>
+                mensaje.success('Datos del equipo guardados')
+              }}
+              alNuevo={(nuevo) => {
+                setEquiposPersona((lista) => [...lista.filter((x) => x.id !== nuevo.id), nuevo])
+                setEleccion(`p${nuevo.id}`)
+                setEquipo(nuevo)
+                setCodigoEquipo(nuevo.codigo ?? '')
+                if (!sinRecibirEquipos) setEquipoEnTics(true)
+                setModelo([nuevo.marca, nuevo.modelo].filter(Boolean).join(' '))
+                setVerEquipos(false)
+              }}
+            />
+          )}
+        </>
       )}
 
       {/* Paso 2: el número del ticket se ve desde el principio. Ya no hay marcha atrás. */}
