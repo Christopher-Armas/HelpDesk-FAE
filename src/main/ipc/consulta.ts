@@ -2,15 +2,22 @@ import {
   equiposDevueltos,
   ticketPorNumero,
   ticketsDeEtapa,
-  ticketsDePersona
+  ticketsDePersona,
+  ticketsRecientes
 } from '../datos/consulta'
 import { validarCedula } from '../../shared/cedula'
 import type { TicketConsulta, TicketsDeEtapa } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { exigirSesion } from '../sesion'
 
 export function registrarIpcConsulta(): void {
   // Solo lectura: Consulta no cambia ningún ticket.
   // La cédula y el número se vuelven a validar aquí: no se confía solo en la pantalla.
+  // Los 10 últimos tickets, para abrir uno sin escribir la cédula (técnicos y administrador)
+  manejar('consulta:recientes', (): Promise<TicketConsulta[]> => {
+    exigirSesion()
+    return ticketsRecientes(10)
+  })
   manejar('consulta:persona', (_e, cedula: unknown): Promise<TicketConsulta[]> => {
     const texto = String(cedula ?? '').trim()
     if (!validarCedula(texto)) throw new Error('La cédula no es válida.')

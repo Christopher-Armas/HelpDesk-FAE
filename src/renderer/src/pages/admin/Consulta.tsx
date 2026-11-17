@@ -30,6 +30,7 @@ import {
 } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
+import TicketsRecientes from '../../components/TicketsRecientes'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
@@ -63,6 +64,8 @@ function Consulta(): React.JSX.Element {
   const [estadoId, setEstadoId] = useState<number | undefined>()
   const [numero, setNumero] = useState('')
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
+  // Un ticket abierto desde "Tickets recientes", sin buscar a la persona (2026-11-17)
+  const [reciente, setReciente] = useState<TicketConsulta | null>(null)
   // Impresión de órdenes de trabajo: la impresora de Resultados abre una ventana para elegir cuáles
   const [aviso, contextoAviso] = message.useMessage()
   const [eligiendo, setEligiendo] = useState(false)
@@ -124,10 +127,11 @@ function Consulta(): React.JSX.Element {
       }, new Map<string, number>())
   ).map(([estado, total]) => ({ estado, total }))
   // La orden abierta: la elegida en la lista de la persona
-  const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? null
+  const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? reciente
 
   function cerrarOrden(): void {
     setSeleccionado(null)
+    setReciente(null)
   }
 
   // Ventana "¿Qué órdenes desea imprimir?": empieza con todas las de la lista marcadas
@@ -382,6 +386,9 @@ function Consulta(): React.JSX.Element {
             </Descriptions>
           )}
         </Card>
+
+        {/* Mientras no se busca a nadie: los últimos tickets, para abrir uno sin la cédula */}
+        {!persona && <TicketsRecientes accion="ver" alElegir={setReciente} />}
 
         {persona && (
           <>

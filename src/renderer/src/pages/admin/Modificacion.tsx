@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import TicketsRecientes from '../../components/TicketsRecientes'
 import {
   Alert,
   Button,
@@ -728,6 +729,10 @@ function Modificacion(): React.JSX.Element {
             </Descriptions>
           )}
         </Card>
+
+        {/* Mientras no se busca a nadie: los últimos tickets, para modificar uno sin la cédula
+            (2026-11-17) */}
+        {!persona && <TicketsRecientes accion="modificar" alElegir={(t) => abrirOrden(t.id)} />}
 
         {persona && (
           <Card

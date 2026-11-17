@@ -161,6 +161,7 @@ declare global {
       // Consulta (solo lectura): un ticket por su número; null si no existe
       ticketPorNumero: (numero: number, anio: number) => Promise<TicketConsulta | null>
       equiposDevueltos: () => Promise<TicketConsulta[]>
+      ticketsRecientes: () => Promise<TicketConsulta[]>
       ticketsDeEtapa: (etapa: EtapaSinSolucion) => Promise<TicketsDeEtapa>
       // Bajas
       ticketsAnulados: () => Promise<TicketConsulta[]>

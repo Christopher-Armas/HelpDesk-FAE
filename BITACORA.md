@@ -762,8 +762,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (PC de la oficina) - Tickets recientes en Consulta y Modificación
+- **Pedido de Christopher:** que aparezcan los recientes para no tener que buscar siempre por cédula.
+- **`components/TicketsRecientes.tsx`:** los 10 últimos tickets registrados (N.º, fecha, solicitante, estado y problema). Se ve mientras no se buscó a nadie y se actualiza cuando cualquier PC registra o cambia un ticket.
+  - En **Consulta**, "Ver" abre la orden de trabajo.
+  - En **Modificación**, "Modificar" abre la orden para modificarla.
+  - El doble clic en la fila hace lo mismo.
+- IPC nuevo `consulta:recientes` (`ticketsRecientes` en `datos/consulta.ts`), con `exigirSesion`: lo usan técnicos y administradores. `reportes:tickets` es solo del administrador y los técnicos habrían visto la lista vacía.
+
 ### 2026-11-17 (Laptop de Rosa) - Laptop con la base de la oficina y los 316 equipos
-- Se bajó el Release `respaldo-2026-11-16` (`HelpDesk_2026-11-16.7z`) a `DocumentosHelpDesk respaldosespaldo-oficina-2026-11-16` y se instaló 7-Zip (`winget install 7zip.7zip`). La extracción se abrió con la ventana de 7-Zip, donde Rosa escribió la clave (no pasó por el chat ni quedó anotada).
+- Se bajó el Release `respaldo-2026-11-16` (`HelpDesk_2026-11-16.7z`) a `DocumentosHelpDesk respaldos
+espaldo-oficina-2026-11-16` y se instaló 7-Zip (`winget install 7zip.7zip`). La extracción se abrió con la ventana de 7-Zip, donde Rosa escribió la clave (no pasó por el chat ni quedó anotada).
 - Respaldo antes: `HelpDesk_prueba_respaldo-antes-de-restaurar-oficina_2026-11-17.dump`. Se restauró en `HelpDesk_prueba_respaldo` (la que usa la app) y se corrió `usuario_app.sql`: **8.113 personas, 316 equipos, 9 tickets**, de la 001 a la 043. Los tickets de prueba que tenía la laptop se reemplazaron por los de la oficina.
 - El `.backup` sin cifrar se borró; queda solo el `.7z` cifrado.
 - `npm test` 99 de 99, `npm run test:db` 126 de 126.

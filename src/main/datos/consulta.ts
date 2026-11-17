@@ -81,6 +81,15 @@ export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]
   return rows.map(aTicket)
 }
 
+// Los últimos tickets registrados, de cualquier persona ("Tickets recientes" de Consulta y
+// Modificación, 2026-11-17). Solo lee.
+export async function ticketsRecientes(cuantos: number): Promise<TicketConsulta[]> {
+  const { rows } = await pool.query(`${SELECCION} ORDER BY t.creado_en DESC, t.id DESC LIMIT $1`, [
+    cuantos
+  ])
+  return rows.map(aTicket)
+}
+
 // Un ticket por su id interno, de cualquier estado. null si no existe. Solo lee.
 // Lo usan Modificación y Bajas (para volver a traer la orden después de cambiarla).
 export async function ticketPorId(id: number): Promise<TicketConsulta | null> {

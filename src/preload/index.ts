@@ -229,6 +229,7 @@ const api = {
     ipcRenderer.invoke('consulta:numero', numero, anio),
   // Equipos por devolver: los archivados cuyo equipo ya se devolvió
   equiposDevueltos: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:devueltos'),
+  ticketsRecientes: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:recientes'),
   ticketsDeEtapa: (etapa: EtapaSinSolucion): Promise<TicketsDeEtapa> =>
     ipcRenderer.invoke('consulta:etapa', etapa),
 
