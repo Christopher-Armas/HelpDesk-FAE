@@ -777,7 +777,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Antes eran píxeles (12 px el cuerpo, unos 9 pt). Sangrías un poco más anchas para el texto más grande. `shared/informeTecnico.ts`; las 4 pruebas siguen pasando. Muestra en PDF revisada. En `main`.
 
 ### 2026-11-16 (Laptop de Rosa) - Informe técnico sin textos de ejemplo y con todos los campos obligatorios
-- **Pedido de Rosa:** quitar las letras grises de ejemplo y que todos los campos se llenen. Se quitaron los textos de ejemplo de dentro de los campos y las ayudas de abajo. El cuadro de debajo de la tabla tiene ahora el título "Revisión del equipo (va debajo de la tabla)".
+- **Pedido de Rosa:** quitar las letras grises de ejemplo y que todos los campos se llenen. Se quitaron los textos de ejemplo de dentro de los campos y las ayudas de abajo. El cuadro de debajo de la tabla tiene ahora el título "Revisión del equipo" (primero decía también "(va debajo de la tabla)"; Rosa pidió quitarlo el 2026-11-17).
 - **Todos obligatorios:** número, ciudad, fecha, PARA (nombre y cargo), asunto, antecedente, desarrollo, cada fila de la tabla (código, equipo, marca y modelo, novedad), la revisión, la conclusión, la recomendación y la firma (nombre, grado y cargo). "Descargar PDF" no se activa hasta que estén todos y abajo dice cuáles faltan. El proceso principal también lo revisa ("Llene todos los campos del informe y de la tabla").
 - Typecheck y lint sin errores, `npm test` 99 de 99. En `main`.
 

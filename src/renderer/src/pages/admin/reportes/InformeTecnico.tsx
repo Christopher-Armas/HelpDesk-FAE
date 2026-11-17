@@ -382,7 +382,7 @@ function FormularioInforme({
           Agregar equipo
         </Button>
       </Form.Item>
-      <Form.Item label="Revisión del equipo (va debajo de la tabla)" required>
+      <Form.Item label="Revisión del equipo" required>
         {texto(analisis, setAnalisis)}
       </Form.Item>
 
