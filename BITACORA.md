@@ -761,6 +761,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (PC de la oficina) - Formato del Excel de equipos
+- **Pedido de Christopher:** el texto se tapaba y las celdas no tenían el ancho correcto.
+- **Hoja Equipos:**
+  - Cada columna tiene el ancho de su texto más largo (tope de 60, y lo que pasa se ajusta en varias líneas).
+  - El título, los filtros y el total van combinados sobre el ancho de la tabla.
+  - Bordes finos en toda la tabla, encabezado en negrita y centrado.
+  - Al imprimir, horizontal y del ancho de la hoja.
+- **Hoja Resumen:** el mismo formato.
+- Se revisó en el Excel de la oficina con un archivo de muestra con datos inventados.
+
 ### 2026-11-17 (PC de la oficina) - La situación ASIGNADO se llama CON RESPONSABLE (migración 044)
 - **Pedido de Christopher.** La **044 `044_con_responsable.sql`** solo cambia el nombre que devuelve `situacion_equipo`. La situación se calcula y no se guarda, así que no hay datos que convertir.
 - La app (tipos, Panel de equipos, Reporte de equipos, Excel y PDF) dice "CON RESPONSABLE" y la cifra se llama "Con responsable".

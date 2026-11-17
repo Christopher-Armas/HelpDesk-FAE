@@ -399,35 +399,85 @@ export async function equiposExcel(
 
   const libro = new ExcelJS.Workbook()
   const hoja = libro.addWorksheet('Equipos')
-  hoja.addRow(['HelpDesk TI - Equipos']).font = { bold: true, size: 14 }
-  hoja.addRow([filtro])
-  hoja.addRow([`Total: ${equipos.length} equipos. Generado el ${fecha(hoy)}`])
+  const n = columnas.length
+  // Título, qué lleva y el total: cada uno combinado sobre el ancho de la tabla, con el texto
+  // ajustado, así no se sale de la hoja (2026-11-17)
+  const cabecera = (texto: string, fuente: Partial<ExcelJS.Font>, alto: number): void => {
+    const fila = hoja.addRow([texto])
+    if (n > 1) hoja.mergeCells(fila.number, 1, fila.number, n)
+    fila.getCell(1).font = fuente
+    fila.getCell(1).alignment = { wrapText: true, vertical: 'middle' }
+    fila.height = alto
+  }
+  cabecera('HelpDesk TI - Reporte de equipos', { bold: true, size: 14 }, 22)
+  // Alto según cuánto texto lleva la línea de los filtros
+  const anchoTotal = columnas.reduce((a, c) => a + c.ancho, 0)
+  cabecera(
+    filtro,
+    { size: 10 },
+    Math.max(15, Math.ceil(filtro.length / Math.max(anchoTotal, 30)) * 15)
+  )
+  cabecera(`Total: ${equipos.length} equipos. Generado el ${fecha(hoy)}`, { size: 10 }, 15)
   hoja.addRow([])
+
+  const borde: Partial<ExcelJS.Borders> = {
+    top: { style: 'thin', color: { argb: 'FFB7C3D6' } },
+    left: { style: 'thin', color: { argb: 'FFB7C3D6' } },
+    bottom: { style: 'thin', color: { argb: 'FFB7C3D6' } },
+    right: { style: 'thin', color: { argb: 'FFB7C3D6' } }
+  }
   const encabezado = hoja.addRow(columnas.map((c) => c.titulo))
-  encabezado.font = { bold: true }
+  encabezado.height = 20
   encabezado.eachCell((celda) => {
+    celda.font = { bold: true }
     celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E2F3' } }
-    celda.border = { bottom: { style: 'thin' } }
+    celda.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
+    celda.border = borde
   })
-  for (const e of equipos) hoja.addRow(columnas.map((c) => c.valor(e)))
+  for (const e of equipos) {
+    const fila = hoja.addRow(columnas.map((c) => c.valor(e)))
+    fila.eachCell({ includeEmpty: true }, (celda) => {
+      celda.border = borde
+      celda.alignment = { vertical: 'top' }
+    })
+  }
+  // Cada columna del ancho de su texto más largo (con un tope), para que nada se corte
   columnas.forEach((c, i) => {
-    hoja.getColumn(i + 1).width = c.ancho
+    const largo = Math.max(c.titulo.length, ...equipos.map((e) => c.valor(e).length))
+    hoja.getColumn(i + 1).width = Math.min(Math.max(largo + 2, 8), 60)
+  })
+  // Lo que pasa del tope se ajusta en varias líneas en vez de taparse con la celda de al lado
+  hoja.eachRow((fila, numero) => {
+    if (numero <= 5) return
+    fila.eachCell((celda, col) => {
+      if (String(celda.value ?? '').length + 2 > 60 && col <= n) {
+        celda.alignment = { vertical: 'top', wrapText: true }
+      }
+    })
   })
   hoja.views = [{ state: 'frozen', ySplit: 5, xSplit: 1 }]
-  hoja.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: columnas.length } }
+  hoja.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: n } }
+  hoja.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
 
-  // Resumen: cuántos hay de cada cosa, de mayor a menor
+  // Resumen: cuántos hay de cada cosa, de mayor a menor, con el mismo formato
   const resumen = libro.addWorksheet('Resumen')
-  resumen.getColumn(1).width = 30
-  resumen.getColumn(2).width = 10
+  let anchoResumen = 12
   const bloque = (titulo: string, valor: (e: Equipo) => string | null): void => {
     const cuenta = new Map<string, number>()
     for (const e of equipos) {
       const v = valor(e) || '(sin dato)'
       cuenta.set(v, (cuenta.get(v) ?? 0) + 1)
     }
-    resumen.addRow([titulo, 'Equipos']).font = { bold: true }
-    for (const [v, n] of [...cuenta].sort((a, b) => b[1] - a[1])) resumen.addRow([v, n])
+    const cab = resumen.addRow([titulo, 'Equipos'])
+    cab.eachCell((celda) => {
+      celda.font = { bold: true }
+      celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E2F3' } }
+      celda.border = borde
+    })
+    for (const [v, cantidad] of [...cuenta].sort((a, b) => b[1] - a[1])) {
+      resumen.addRow([v, cantidad]).eachCell((celda) => (celda.border = borde))
+      anchoResumen = Math.max(anchoResumen, v.length + 2)
+    }
     resumen.addRow([])
   }
   // Un bloque por cada columna elegida que se puede contar (RAM, disco, procesador, directoría...);
@@ -437,6 +487,8 @@ export async function equiposExcel(
     bloque(c.titulo, c.valor)
   }
   resumen.addRow(['Total', equipos.length]).font = { bold: true }
+  resumen.getColumn(1).width = Math.min(anchoResumen, 60)
+  resumen.getColumn(2).width = 10
 
   await guardarArchivo(ruta, () => libro.xlsx.writeFile(ruta))
   return ruta
