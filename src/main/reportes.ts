@@ -289,7 +289,8 @@ export async function informeTecnicoPdf(
     displayHeaderFooter: true,
     headerTemplate: '<div></div>',
     footerTemplate:
-      '<div style="font-size:9px;width:100%;text-align:center;font-family:Arial">' +
+      // Número de página en Arial 11, como el documento de Word (Rosa, 2026-11-17)
+      '<div style="font-size:11pt;width:100%;text-align:center;font-family:Arial">' +
       '<span class="pageNumber"></span> de <span class="totalPages"></span></div>',
     // Márgenes del documento de Word de TICs (Rosa, 2026-11-17): 2,5 cm arriba y abajo, 3 cm a
     // los lados. Electron los pide en pulgadas (1 cm = 0,3937 pulgadas).

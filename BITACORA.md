@@ -757,6 +757,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (Laptop de Rosa) - Número de página del informe técnico en Arial 11
+- **Pedido de Rosa:** el "1 de 2" de abajo va en **Arial 11**, como el documento de Word (antes Arial de 9 px). En el `footerTemplate` de `informeTecnicoPdf` (`main/reportes.ts`). Comprobado con un PDF hecho con el mismo Electron de la app: sale centrado abajo, del tamaño del cuerpo, en cada hoja. En `main`.
+
 ### 2026-11-17 (Laptop de Rosa) - Interlineado sencillo en el informe técnico
 - **Pedido de Rosa:** interlineado 1,0, como en el Word de TICs. En Word, el sencillo con Times New Roman equivale a una altura de línea de 1,15 veces la letra (Word suma el espacio de la fuente); con 1,0 exacto quedaría más apretado que el documento. Queda `line-height: 1.15` para todo el informe (antes 1,35 en los párrafos y 1,3 en la firma). `shared/informeTecnico.ts`. Muestra en PDF revisada; las 4 pruebas pasan. En `main`.
 
