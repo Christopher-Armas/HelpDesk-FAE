@@ -757,6 +757,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (Laptop de Rosa) - Informe técnico: Cambio o Daño de Memoria RAM
+- **Pedido de Rosa:** un tipo más, **Cambio o Daño de Memoria RAM**, con su imagen (`renderer/src/assets/informe/memoria_ram.png`, 148 x 148 px). Va después de Mainboard, con las otras piezas internas; en la tabla la pieza es MEMORIA RAM, y en GENERAL también se puede elegir.
+- Ahora son 8 tipos y GENERAL: los cuadros van **3 por fila** en pantallas anchas (antes 4), así quedan 3 filas completas. Typecheck y lint sin errores. En `main`.
+
 ### 2026-11-17 (Laptop de Rosa) - Número de página del informe técnico en Arial 11
 - **Pedido de Rosa:** el "1 de 2" de abajo va en **Arial 11**, como el documento de Word (antes Arial de 9 px). En el `footerTemplate` de `informeTecnicoPdf` (`main/reportes.ts`). Comprobado con un PDF hecho con el mismo Electron de la app: sale centrado abajo, del tamaño del cuerpo, en cada hoja. En `main`.
 

@@ -28,6 +28,7 @@ import discoDuro from '../../../assets/informe/disco_duro.png'
 import tarjetaDeRed from '../../../assets/informe/tarjeta_de_red.png'
 import fuenteDePoder from '../../../assets/informe/fuente_de_poder.png'
 import mainboard from '../../../assets/informe/mainboard.png'
+import memoriaRam from '../../../assets/informe/memoria_ram.png'
 import monitor from '../../../assets/informe/monitor.png'
 import teclado from '../../../assets/informe/teclado.png'
 import mouse from '../../../assets/informe/mouse.png'
@@ -51,6 +52,8 @@ const TIPOS_INFORME = [
   { nombre: 'Cambio o Daño de Tarjeta de Red', pieza: 'Tarjeta de Red', imagen: tarjetaDeRed },
   { nombre: 'Cambio o Daño de Fuente de Poder', pieza: 'Fuente de Poder', imagen: fuenteDePoder },
   { nombre: 'Cambio o Daño de Mainboard', pieza: 'Mainboard', imagen: mainboard },
+  // Agregada el 2026-11-17 (Rosa)
+  { nombre: 'Cambio o Daño de Memoria RAM', pieza: 'Memoria RAM', imagen: memoriaRam },
   { nombre: 'Cambio o Daño de Monitor', pieza: 'Monitor', imagen: monitor },
   { nombre: 'Cambio o Daño de Teclado', pieza: 'Teclado', imagen: teclado },
   { nombre: 'Cambio o Daño de Mouse', pieza: 'Mouse', imagen: mouse }
@@ -492,7 +495,7 @@ function InformeTecnico(): React.JSX.Element {
       ) : (
         <Row gutter={[16, 16]}>
           {TIPOS_INFORME.map((t) => (
-            <Col key={t.nombre} xs={24} sm={12} lg={6}>
+            <Col key={t.nombre} xs={24} sm={12} lg={8}>
               <Card
                 hoverable
                 className="cuadro-informe"
@@ -507,7 +510,7 @@ function InformeTecnico(): React.JSX.Element {
             </Col>
           ))}
           {/* Último cuadro: un solo informe con varios equipos y piezas distintas */}
-          <Col xs={24} sm={12} lg={6}>
+          <Col xs={24} sm={12} lg={8}>
             <Card
               hoverable
               className="cuadro-informe cuadro-informe-general"
