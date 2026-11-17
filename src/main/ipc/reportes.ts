@@ -39,6 +39,28 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
     throw new Error('Agregue al menos un equipo a la tabla.')
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t(d.fecha))) throw new Error('Falta la fecha del informe.')
+  // Todos los campos son obligatorios (Rosa, 2026-11-16)
+  const campos = [
+    d.numero,
+    d.ciudad,
+    d.paraNombre,
+    d.paraCargo,
+    d.asunto,
+    d.antecedente,
+    d.desarrollo,
+    d.analisis,
+    d.conclusion,
+    d.recomendacion,
+    d.firmaNombre,
+    d.firmaGrado,
+    d.firmaCargo
+  ]
+  const filasVacias = d.equipos.some((e) =>
+    [e?.codigo, e?.equipo, e?.marcaModelo, e?.novedad].some((v) => !t(v))
+  )
+  if (campos.some((v) => !t(v)) || filasVacias) {
+    throw new Error('Llene todos los campos del informe y de la tabla.')
+  }
   return {
     numero: t(d.numero, 60),
     fecha: t(d.fecha, 10),

@@ -757,6 +757,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (Laptop de Rosa) - Informe técnico sin textos de ejemplo y con todos los campos obligatorios
+- **Pedido de Rosa:** quitar las letras grises de ejemplo y que todos los campos se llenen. Se quitaron los textos de ejemplo de dentro de los campos y las ayudas de abajo. El cuadro de debajo de la tabla tiene ahora el título "Revisión del equipo (va debajo de la tabla)".
+- **Todos obligatorios:** número, ciudad, fecha, PARA (nombre y cargo), asunto, antecedente, desarrollo, cada fila de la tabla (código, equipo, marca y modelo, novedad), la revisión, la conclusión, la recomendación y la firma (nombre, grado y cargo). "Descargar PDF" no se activa hasta que estén todos y abajo dice cuáles faltan. El proceso principal también lo revisa ("Llene todos los campos del informe y de la tabla").
+- Typecheck y lint sin errores, `npm test` 99 de 99. En `main`.
+
 ### 2026-11-16 (Laptop de Rosa) - Informe técnico con el diseño del modelo de TICs, en PDF
 - **Pedido de Rosa:** el informe técnico con el diseño del modelo que usa TICs (Rosa lo tiene como "Informe Tecnico.pdf", con nombres reales: no se copiaron al repo). El mismo diseño para los 7 tipos y para GENERAL, que lleva la tabla con todos los equipos.
 - **Partes del PDF**, como el modelo: sello de la FAE, "FUERZA AÉREA", "DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL", INFORME subrayado, "Nro. ...", "Quito D.M., 20 de octubre del 2026", PARA (nombre y cargo en mayúsculas), ASUNTO ("... . -"), 1. ANTECEDENTE (viñetas), 2. DESARROLLO (párrafo, **Tabla nro. 1** con ORD., CÓDIGO DEL BIEN, EQUIPO, MARCA / MODELO y NOVEDAD, y el párrafo de la revisión), 3. CONCLUSIÓN, 4. RECOMENDACIÓN, la firma (nombre, grado y cargo) y "1 de 2" abajo. Letra Times, A4.

@@ -171,7 +171,6 @@ function FormularioInforme({
             const e = encontrados.current.get(v)
             if (e && !f.marcaModelo) cambiarFila(f.clave, { marcaModelo: marcaModeloDe(e) })
           }}
-          placeholder="Código o serie"
         />
       )
     },
@@ -187,7 +186,6 @@ function FormularioInforme({
             style={{ width: '100%' }}
             value={f.equipo || undefined}
             onChange={(v) => cambiarFila(f.clave, { equipo: v })}
-            placeholder="Pieza"
             options={TIPOS_INFORME.map((t) => ({ value: t.pieza, label: t.pieza }))}
           />
         )
@@ -200,7 +198,6 @@ function FormularioInforme({
         <Input
           value={f.marcaModelo}
           onChange={(e) => cambiarFila(f.clave, { marcaModelo: e.target.value })}
-          placeholder="Modelo / Marca"
         />
       )
     },
@@ -212,7 +209,6 @@ function FormularioInforme({
           value={f.novedad}
           onChange={(e) => cambiarFila(f.clave, { novedad: e.target.value })}
           autoSize={{ minRows: 1, maxRows: 4 }}
-          placeholder="Qué falla tiene"
         />
       )
     },
@@ -232,14 +228,24 @@ function FormularioInforme({
     }
   ]
 
-  // Lo que falta para poder descargar
+  // Lo que falta para poder descargar: todos los campos son obligatorios (Rosa, 2026-11-16)
+  const vacio = (v: string): boolean => !v.trim()
   const faltan = [
-    !numero.trim() && 'el número del informe',
-    !paraNombre.trim() && 'a quién va (PARA)',
-    !asunto.trim() && 'el asunto',
-    filas.some((f) => !f.codigo.trim() || !f.equipo.trim() || !f.novedad.trim()) &&
-      'el código, el equipo y la novedad de cada fila de la tabla',
-    !firmaNombre.trim() && 'el nombre de quien firma'
+    vacio(numero) && 'el número del informe',
+    vacio(ciudad) && 'la ciudad',
+    vacio(paraNombre) && 'el nombre de PARA',
+    vacio(paraCargo) && 'el cargo de PARA',
+    vacio(asunto) && 'el asunto',
+    vacio(antecedente) && 'el antecedente',
+    vacio(desarrollo) && 'el desarrollo',
+    filas.some((f) => [f.codigo, f.equipo, f.marcaModelo, f.novedad].some(vacio)) &&
+      'el código, el equipo, la marca y modelo y la novedad de cada fila de la tabla',
+    vacio(analisis) && 'el párrafo de debajo de la tabla',
+    vacio(conclusion) && 'la conclusión',
+    vacio(recomendacion) && 'la recomendación',
+    vacio(firmaNombre) && 'el nombre de quien firma',
+    vacio(firmaGrado) && 'el grado de quien firma',
+    vacio(firmaCargo) && 'el cargo de quien firma'
   ].filter(Boolean) as string[]
 
   async function descargar(): Promise<void> {
@@ -296,17 +302,11 @@ function FormularioInforme({
     }
   }
 
-  const texto = (
-    valor: string,
-    cambiar: (v: string) => void,
-    ejemplo: string,
-    filasMin = 3
-  ): React.JSX.Element => (
+  const texto = (valor: string, cambiar: (v: string) => void, filasMin = 3): React.JSX.Element => (
     <Input.TextArea
       value={valor}
       onChange={(e) => cambiar(e.target.value)}
       autoSize={{ minRows: filasMin }}
-      placeholder={ejemplo}
     />
   )
 
@@ -316,20 +316,16 @@ function FormularioInforme({
       <Row gutter={16}>
         <Col xs={24} md={10}>
           <Form.Item label="Número del informe" required>
-            <Input
-              value={numero}
-              onChange={(e) => setNumero(e.target.value)}
-              placeholder="Ej.: FA-JI-H-2026-0105-O"
-            />
+            <Input value={numero} onChange={(e) => setNumero(e.target.value)} />
           </Form.Item>
         </Col>
         <Col xs={12} md={7}>
-          <Form.Item label="Ciudad">
+          <Form.Item label="Ciudad" required>
             <Input value={ciudad} onChange={(e) => setCiudad(e.target.value)} />
           </Form.Item>
         </Col>
         <Col xs={12} md={7}>
-          <Form.Item label="Fecha">
+          <Form.Item label="Fecha" required>
             <DatePicker
               style={{ width: '100%' }}
               value={fecha}
@@ -341,15 +337,11 @@ function FormularioInforme({
         </Col>
         <Col xs={24} md={12}>
           <Form.Item label="PARA: nombre" required>
-            <Input
-              value={paraNombre}
-              onChange={(e) => setParaNombre(e.target.value)}
-              placeholder="Grado y nombre de quien recibe el informe"
-            />
+            <Input value={paraNombre} onChange={(e) => setParaNombre(e.target.value)} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item label="PARA: cargo">
+          <Form.Item label="PARA: cargo" required>
             <Input value={paraCargo} onChange={(e) => setParaCargo(e.target.value)} />
           </Form.Item>
         </Col>
@@ -361,24 +353,10 @@ function FormularioInforme({
       </Row>
 
       <Divider titlePlacement="start">1. Antecedente</Divider>
-      <Form.Item extra="Cada línea sale como una viñeta.">
-        {texto(
-          antecedente,
-          setAntecedente,
-          'Ej.: Memorando Nro. ... de fecha ..., el mismo que solicita se realice el informe técnico de ...',
-          2
-        )}
-      </Form.Item>
+      <Form.Item required>{texto(antecedente, setAntecedente, 2)}</Form.Item>
 
       <Divider titlePlacement="start">2. Desarrollo</Divider>
-      <Form.Item>
-        {texto(
-          desarrollo,
-          setDesarrollo,
-          'Ej.: Se procedió a la revisión técnico-funcional del equipo informático ... marca ... con código ...',
-          2
-        )}
-      </Form.Item>
+      <Form.Item required>{texto(desarrollo, setDesarrollo, 2)}</Form.Item>
       <Form.Item label="Tabla nro. 1" required>
         <Table
           className="widget-tabla"
@@ -404,27 +382,15 @@ function FormularioInforme({
           Agregar equipo
         </Button>
       </Form.Item>
-      <Form.Item extra="Va debajo de la tabla. Una línea en blanco separa los párrafos.">
-        {texto(
-          analisis,
-          setAnalisis,
-          'Ej.: Durante la revisión técnica se identificaron ... Estas anomalías afectan ...'
-        )}
+      <Form.Item label="Revisión del equipo (va debajo de la tabla)" required>
+        {texto(analisis, setAnalisis)}
       </Form.Item>
 
       <Divider titlePlacement="start">3. Conclusión</Divider>
-      <Form.Item>
-        {texto(conclusion, setConclusion, 'Ej.: El equipo presenta fallas técnicas en ...')}
-      </Form.Item>
+      <Form.Item required>{texto(conclusion, setConclusion)}</Form.Item>
 
       <Divider titlePlacement="start">4. Recomendación</Divider>
-      <Form.Item>
-        {texto(
-          recomendacion,
-          setRecomendacion,
-          'Ej.: Se recomienda continuar con el trámite administrativo para la baja del bien ...'
-        )}
-      </Form.Item>
+      <Form.Item required>{texto(recomendacion, setRecomendacion)}</Form.Item>
 
       <Divider titlePlacement="start">Firma</Divider>
       <Row gutter={16}>
@@ -434,16 +400,12 @@ function FormularioInforme({
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label="Grado">
-            <Input
-              value={firmaGrado}
-              onChange={(e) => setFirmaGrado(e.target.value)}
-              placeholder="Ej.: Sargento Primero Téc. Avc"
-            />
+          <Form.Item label="Grado" required>
+            <Input value={firmaGrado} onChange={(e) => setFirmaGrado(e.target.value)} />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label="Cargo">
+          <Form.Item label="Cargo" required>
             <Input value={firmaCargo} onChange={(e) => setFirmaCargo(e.target.value)} />
           </Form.Item>
         </Col>
