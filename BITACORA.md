@@ -757,6 +757,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (Laptop de Rosa) - Laptop al día con la 041, 042 y 043
+- `git pull` con lo de la oficina del 16-nov (panel de equipos, código TIC, reporte de equipos, Altas con panel deslizable).
+- Base de la laptop (`HelpDesk_prueba_respaldo`): respaldo `HelpDesk_prueba_respaldo-antes-de-migraciones-041-a-043_2026-11-16.dump`; aplicadas la 041, la 042 y la 043 con `PGCLIENTENCODING=UTF8` y después `usuario_app.sql`. Queda de la 001 a la 043, con sus 8.113 personas y **sin los 316 equipos** de la oficina (para tenerlos: el respaldo cifrado `respaldo-2026-11-16` del Release, que necesita 7-Zip y la clave de Christopher).
+- Typecheck sin errores, `npm test` 95 de 95, `npm run test:db` 126 de 126.
+
 ### 2026-11-16 (PC de la oficina) - Respaldo cifrado para la PC de casa
 - `pg_dump` de la oficina (de la 001 a la 043, con los 316 equipos), cifrado con 7-Zip en **AES-256 con los nombres cifrados** (`HelpDesk_2026-11-16.7z`). La clave la escribió Christopher en la ventana de PowerShell; no se anota en ningún lado.
 - Subido como **Release** `respaldo-2026-11-16` del repositorio privado, no al historial de git. La copia sin cifrar se borró.
