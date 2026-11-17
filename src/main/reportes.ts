@@ -291,7 +291,9 @@ export async function informeTecnicoPdf(
     footerTemplate:
       '<div style="font-size:9px;width:100%;text-align:center;font-family:Arial">' +
       '<span class="pageNumber"></span> de <span class="totalPages"></span></div>',
-    margins: { top: 0.85, bottom: 0.8, left: 0.85, right: 0.85 }
+    // Márgenes del documento de Word de TICs (Rosa, 2026-11-17): 2,5 cm arriba y abajo, 3 cm a
+    // los lados. Electron los pide en pulgadas (1 cm = 0,3937 pulgadas).
+    margins: { top: 2.5 / 2.54, bottom: 2.5 / 2.54, left: 3 / 2.54, right: 3 / 2.54 }
   })
   return ruta
 }

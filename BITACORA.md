@@ -757,6 +757,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (Laptop de Rosa) - Márgenes del informe técnico como en Word
+- **Pedido de Rosa:** los márgenes del documento de Word de TICs: **2,5 cm arriba y abajo, 3 cm a la izquierda y a la derecha**. En `informeTecnicoPdf` (`main/reportes.ts`, en pulgadas: cm / 2,54) y en el `@page` del HTML (`shared/informeTecnico.ts`).
+- Con la muestra se vio que el título "4. RECOMENDACIÓN" quedaba solo al final de la hoja 1 y su texto en la 2: ahora un título de sección (y "Tabla nro. 1") nunca queda separado de lo que sigue (`break-after: avoid`).
+- Muestra en PDF revisada. Typecheck sin errores y las 4 pruebas del informe pasan. En `main`.
+
 ### 2026-11-17 (Laptop de Rosa) - Logo propio de los informes técnicos
 - **Pedido de Rosa:** el informe técnico lleva el logo que usa TICs en esos informes (FAE con alas y la bandera, en el círculo dorado), no el sello de los otros reportes. Archivo `resources/logo_informe_tecnico.png` (primero una versión de 159 x 174 px; Rosa mandó después la definitiva, que se recortó al contorno del logo: 136 x 134 px), que va dentro del programa instalado (`?asset`, como los logos de la orden de trabajo). Solo lo usa `informeTecnicoPdf` en `main/reportes.ts`; los demás reportes siguen con el sello de la base.
 - Muestra revisada. Typecheck y lint sin errores. En `main`.

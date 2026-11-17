@@ -95,7 +95,7 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     )
     .join('')
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-    @page { margin: 22mm 22mm 20mm 22mm; }
+    @page { margin: 25mm 30mm 25mm 30mm; }
     /* Tamaños en puntos, como el documento de Word de TICs (Rosa, 2026-11-17): "FUERZA AÉREA" 19 y "DIRECCIÓN DE LA
        ADMINISTRACIÓN CENTRAL" 14; el resto del encabezado 12, el cuerpo 11 y la tabla 10, en Times New Roman. */
     body { font-family: "Times New Roman", Times, serif; font-size: 11pt; color: #000; margin: 0; }
@@ -108,7 +108,9 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     .fecha { text-align: right; font-weight: bold; font-size: 12pt; margin: 0 0 22px; }
     .para { display: grid; grid-template-columns: 110px 1fr; row-gap: 14px; margin: 0 0 18px 18px; }
     .para b.etiqueta { font-size: 11pt; }
-    h3 { font-size: 11pt; margin: 16px 0 8px; }
+    /* Un título nunca queda solo al final de una hoja: pasa con su texto a la siguiente */
+    h3 { font-size: 11pt; margin: 16px 0 8px; break-after: avoid; page-break-after: avoid; }
+    .tabla-titulo { break-after: avoid; page-break-after: avoid; }
     h3 span { display: inline-block; width: 28px; }
     .seccion { margin-left: 28px; text-align: justify; line-height: 1.35; }
     .seccion p { margin: 0 0 8px; }
