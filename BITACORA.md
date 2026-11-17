@@ -757,6 +757,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (Laptop de Rosa) - Informe técnico con los tamaños de letra del documento de Word
+- **Pedido de Rosa:** la letra del informe técnico impreso se veía pequeña. Con las capturas del documento de Word de TICs, en Times New Roman y en puntos: encabezado (DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL, INFORME, Nro. y fecha) **12**; PARA, ASUNTO, títulos de sección, párrafos y firma **11**; tabla de equipos **10**. "FUERZA AÉREA" queda en 14, porque en la captura se ve un poco más grande que la línea de abajo (Rosa dijo 12 para el encabezado: cambiar si lo quiere igual).
+- Antes eran píxeles (12 px el cuerpo, unos 9 pt). Sangrías un poco más anchas para el texto más grande. `shared/informeTecnico.ts`; las 4 pruebas siguen pasando. Muestra en PDF revisada. En `main`.
+
 ### 2026-11-16 (Laptop de Rosa) - Informe técnico sin textos de ejemplo y con todos los campos obligatorios
 - **Pedido de Rosa:** quitar las letras grises de ejemplo y que todos los campos se llenen. Se quitaron los textos de ejemplo de dentro de los campos y las ayudas de abajo. El cuadro de debajo de la tabla tiene ahora el título "Revisión del equipo (va debajo de la tabla)".
 - **Todos obligatorios:** número, ciudad, fecha, PARA (nombre y cargo), asunto, antecedente, desarrollo, cada fila de la tabla (código, equipo, marca y modelo, novedad), la revisión, la conclusión, la recomendación y la firma (nombre, grado y cargo). "Descargar PDF" no se activa hasta que estén todos y abajo dice cuáles faltan. El proceso principal también lo revisa ("Llene todos los campos del informe y de la tabla").

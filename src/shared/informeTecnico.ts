@@ -96,28 +96,30 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     .join('')
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     @page { margin: 22mm 22mm 20mm 22mm; }
-    body { font-family: "Times New Roman", Times, serif; font-size: 12px; color: #000; margin: 0; }
+    /* Tamaños en puntos, como el documento de Word de TICs (Rosa, 2026-11-17): encabezado 12, cuerpo 11
+       y tabla 10, en Times New Roman. "FUERZA AÉREA" un poco más grande, como en el modelo. */
+    body { font-family: "Times New Roman", Times, serif; font-size: 11pt; color: #000; margin: 0; }
     .cabecera { text-align: center; }
     .cabecera img { height: 78px; }
-    .cabecera h1 { font-size: 17px; margin: 6px 0 0; }
-    .cabecera h2 { font-size: 15px; margin: 0; }
-    .cabecera .informe { font-size: 13px; font-weight: bold; text-decoration: underline; margin: 16px 0; }
-    .numero { text-align: center; font-weight: bold; font-size: 13px; margin: 18px 0; }
-    .fecha { text-align: right; font-weight: bold; font-size: 13px; margin: 0 0 22px; }
-    .para { display: grid; grid-template-columns: 95px 1fr; row-gap: 14px; margin: 0 0 18px 18px; }
-    .para b.etiqueta { font-size: 12.5px; }
-    h3 { font-size: 12.5px; margin: 16px 0 8px; }
-    h3 span { display: inline-block; width: 22px; }
-    .seccion { margin-left: 22px; text-align: justify; line-height: 1.35; }
+    .cabecera h1 { font-size: 14pt; margin: 6px 0 0; }
+    .cabecera h2 { font-size: 12pt; margin: 0; }
+    .cabecera .informe { font-size: 12pt; font-weight: bold; text-decoration: underline; margin: 16px 0; }
+    .numero { text-align: center; font-weight: bold; font-size: 12pt; margin: 18px 0; }
+    .fecha { text-align: right; font-weight: bold; font-size: 12pt; margin: 0 0 22px; }
+    .para { display: grid; grid-template-columns: 110px 1fr; row-gap: 14px; margin: 0 0 18px 18px; }
+    .para b.etiqueta { font-size: 11pt; }
+    h3 { font-size: 11pt; margin: 16px 0 8px; }
+    h3 span { display: inline-block; width: 28px; }
+    .seccion { margin-left: 28px; text-align: justify; line-height: 1.35; }
     .seccion p { margin: 0 0 8px; }
     .seccion ul { margin: 0 0 8px; padding-left: 26px; }
     .tabla-titulo { font-weight: bold; margin: 10px 0 4px; }
     table { width: 100%; border-collapse: collapse; margin: 0 0 12px; page-break-inside: auto; }
-    th, td { border: 1px solid #000; padding: 3px 5px; font-size: 11px; vertical-align: middle; }
+    th, td { border: 1px solid #000; padding: 3px 5px; font-size: 10pt; vertical-align: middle; }
     th { font-weight: bold; text-align: center; }
     td.centro { text-align: center; }
     tr { page-break-inside: avoid; }
-    .firma { margin: 70px 0 0 22px; line-height: 1.3; page-break-inside: avoid; }
+    .firma { margin: 70px 0 0 28px; line-height: 1.3; page-break-inside: avoid; }
   </style></head><body>
     <div class="cabecera">
       ${sello ? `<img src="${sello}" alt="">` : ''}
