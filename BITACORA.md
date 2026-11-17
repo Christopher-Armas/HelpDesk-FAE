@@ -7,7 +7,7 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
-- **Al cierre del 2026-11-17 (Laptop de Rosa):** todo en `main`. Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 043. Lo del 16 y 17, con detalle en el Historial:
+- **Al cierre del 2026-11-17 (Laptop de Rosa):** todo en `main`. Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 044. Lo del 16 y 17, con detalle en el Historial:
   - **Informe técnico con el diseño del modelo de TICs, en PDF:** sello propio de los informes técnicos (`resources/logo_informe_tecnico.png`), FUERZA AÉREA 19, DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL 14, resto del encabezado 12, cuerpo 11, tabla 10 (Times New Roman), interlineado sencillo, márgenes de Word (2,5 cm arriba y abajo, 3 cm a los lados), "1 de 2" en Arial 11 y títulos que no quedan solos al final de la hoja.
   - **Formulario:** todos los campos obligatorios y sin textos de ejemplo; la Tabla nro. 1 con la pieza de cada tipo o, en GENERAL, una pieza por fila. **8 tipos** (se agregó Memoria RAM) y GENERAL, en cuadros de 3 por fila.
   - **Base de la laptop con los 316 equipos de la oficina** desde el 2026-11-17 (restaurado el `respaldo-2026-11-16`).
@@ -767,6 +767,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Respaldo antes: `HelpDesk_prueba_respaldo-antes-de-restaurar-oficina_2026-11-17.dump`. Se restauró en `HelpDesk_prueba_respaldo` (la que usa la app) y se corrió `usuario_app.sql`: **8.113 personas, 316 equipos, 9 tickets**, de la 001 a la 043. Los tickets de prueba que tenía la laptop se reemplazaron por los de la oficina.
 - El `.backup` sin cifrar se borró; queda solo el `.7z` cifrado.
 - `npm test` 99 de 99, `npm run test:db` 126 de 126.
+- Después llegó la **044** de Christopher (`044_con_responsable`): respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-044_2026-11-17.dump`, aplicada con `usuario_app.sql`. La laptop queda de la 001 a la 044; `npm test` 103 de 103 y `npm run test:db` 126 de 126.
 
 ### 2026-11-17 (PC de la oficina) - Formato del Excel de equipos
 - **Pedido de Christopher:** el texto se tapaba y las celdas no tenían el ancho correcto.
