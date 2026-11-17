@@ -400,24 +400,14 @@ export async function equiposExcel(
   const libro = new ExcelJS.Workbook()
   const hoja = libro.addWorksheet('Equipos')
   const n = columnas.length
-  // Título, qué lleva y el total: cada uno combinado sobre el ancho de la tabla, con el texto
-  // ajustado, así no se sale de la hoja (2026-11-17)
-  const cabecera = (texto: string, fuente: Partial<ExcelJS.Font>, alto: number): void => {
-    const fila = hoja.addRow([texto])
-    if (n > 1) hoja.mergeCells(fila.number, 1, fila.number, n)
-    fila.getCell(1).font = fuente
-    fila.getCell(1).alignment = { wrapText: true, vertical: 'middle' }
-    fila.height = alto
+  // Título, qué lleva y el total, cada uno en una sola celda y sin ajustar: el texto se extiende
+  // hacia la derecha como en cualquier Excel. (Combinados sobre el ancho de la tabla, con pocas
+  // columnas el texto quedaba más ancho que las celdas y se veía cruzado por la cuadrícula.)
+  hoja.addRow(['HelpDesk TI - Reporte de equipos']).getCell(1).font = { bold: true, size: 14 }
+  hoja.addRow([filtro]).getCell(1).font = { size: 10 }
+  hoja.addRow([`Total: ${equipos.length} equipos. Generado el ${fecha(hoy)}`]).getCell(1).font = {
+    size: 10
   }
-  cabecera('HelpDesk TI - Reporte de equipos', { bold: true, size: 14 }, 22)
-  // Alto según cuánto texto lleva la línea de los filtros
-  const anchoTotal = columnas.reduce((a, c) => a + c.ancho, 0)
-  cabecera(
-    filtro,
-    { size: 10 },
-    Math.max(15, Math.ceil(filtro.length / Math.max(anchoTotal, 30)) * 15)
-  )
-  cabecera(`Total: ${equipos.length} equipos. Generado el ${fecha(hoy)}`, { size: 10 }, 15)
   hoja.addRow([])
 
   const borde: Partial<ExcelJS.Borders> = {

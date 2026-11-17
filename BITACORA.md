@@ -773,7 +773,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Pedido de Christopher:** el texto se tapaba y las celdas no tenían el ancho correcto.
 - **Hoja Equipos:**
   - Cada columna tiene el ancho de su texto más largo (tope de 60, y lo que pasa se ajusta en varias líneas).
-  - El título, los filtros y el total van combinados sobre el ancho de la tabla.
+  - El título, los filtros y el total van cada uno en una sola celda, sin ajustar, y se extienden hacia la derecha. Combinados sobre el ancho de la tabla, con pocas columnas se veían cruzados por la cuadrícula (lo vio Christopher en el Excel de DIRACE).
   - Bordes finos en toda la tabla, encabezado en negrita y centrado.
   - Al imprimir, horizontal y del ancho de la hoja.
 - **Hoja Resumen:** el mismo formato.
