@@ -46,6 +46,7 @@ import type {
   SituacionEquipo,
   TipoMovimiento
 } from '../shared/tipos'
+import type { DatosInformeTecnico } from '../shared/informeTecnico'
 
 declare global {
   interface Window {
@@ -168,6 +169,7 @@ declare global {
       reporteExcel: (datos: DatosReporte) => Promise<string | null>
       reportePdf: (datos: DatosReporte) => Promise<string | null>
       informePdf: (datos: DatosInforme) => Promise<string | null>
+      informeTecnicoPdf: (datos: DatosInformeTecnico) => Promise<string | null>
       ordenesPdf: (ids: number[]) => Promise<string | null>
       logosOrden: () => Promise<LogosOrden>
       abrirArchivo: (ruta: string) => Promise<string>

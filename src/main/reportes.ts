@@ -17,6 +17,11 @@ import type {
 } from '../shared/tipos'
 import { nombreDeEquipo } from '../shared/inventario'
 import { nombreHoja, numeroDelTicket } from '../shared/nombres'
+import {
+  htmlInformeTecnico,
+  nombreInformeTecnico,
+  type DatosInformeTecnico
+} from '../shared/informeTecnico'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
 // Cada uno pregunta dónde guardar; devuelve la ruta, o null si se canceló.
@@ -264,6 +269,26 @@ export async function informePdf(
     headerTemplate: '<span></span>',
     footerTemplate:
       '<div style="font-size:8px;width:100%;text-align:center">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>'
+  })
+  return ruta
+}
+
+// Informe técnico de equipos con el diseño del modelo de TICs (Rosa, 2026-11-16): el sello de la
+// FAE arriba y "1 de 2" abajo, como el modelo. null si se canceló.
+export async function informeTecnicoPdf(
+  ventana: BrowserWindow | null,
+  datos: DatosInformeTecnico
+): Promise<string | null> {
+  const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombreInformeTecnico(datos))
+  if (!ruta) return null
+  const sello = await imagen('sello_fae')
+  await guardarPdf(ruta, htmlInformeTecnico(datos, sello), {
+    displayHeaderFooter: true,
+    headerTemplate: '<div></div>',
+    footerTemplate:
+      '<div style="font-size:9px;width:100%;text-align:center;font-family:Arial">' +
+      '<span class="pageNumber"></span> de <span class="totalPages"></span></div>',
+    margins: { top: 0.85, bottom: 0.8, left: 0.85, right: 0.85 }
   })
   return ruta
 }

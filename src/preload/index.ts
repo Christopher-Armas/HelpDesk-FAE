@@ -47,6 +47,7 @@ import type {
   SituacionEquipo,
   TipoMovimiento
 } from '../shared/tipos'
+import type { DatosInformeTecnico } from '../shared/informeTecnico'
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
@@ -244,6 +245,9 @@ const api = {
   // Informe del mes o del trimestre en PDF (null si se cancela)
   informePdf: (datos: DatosInforme): Promise<string | null> =>
     ipcRenderer.invoke('reportes:informe', datos),
+  // Informe técnico de equipos en PDF; null si se cancela
+  informeTecnicoPdf: (datos: DatosInformeTecnico): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:informe-tecnico', datos),
   // Órdenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
   ordenesPdf: (ids: number[]): Promise<string | null> =>

@@ -1,12 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { Alert, AutoComplete, Button, Card, Col, Descriptions, Row, Select, Space } from 'antd'
+import {
+  Alert,
+  AutoComplete,
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Divider,
+  Form,
+  Input,
+  message,
+  Row,
+  Select,
+  Table
+} from 'antd'
+import type { ColumnsType } from 'antd/es/table'
 import {
   ArrowLeftOutlined,
   CloseOutlined,
+  FilePdfOutlined,
   FileSearchOutlined,
   PlusOutlined
 } from '@ant-design/icons'
+import dayjs, { type Dayjs } from 'dayjs'
 import discoDuro from '../../../assets/informe/disco_duro.png'
 import tarjetaDeRed from '../../../assets/informe/tarjeta_de_red.png'
 import fuenteDePoder from '../../../assets/informe/fuente_de_poder.png'
@@ -15,131 +32,32 @@ import monitor from '../../../assets/informe/monitor.png'
 import teclado from '../../../assets/informe/teclado.png'
 import mouse from '../../../assets/informe/mouse.png'
 import type { Equipo } from '../../../../../shared/tipos'
+import type { DatosInformeTecnico } from '../../../../../shared/informeTecnico'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 
-// Informe técnico de un equipo (pedido de Rosa, 2026-11-11): cuando a un equipo se le cambia una
-// pieza o se le daña. Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza),
-// que trae su equipo. Los tipos se eligen en cuadros, en el orden de Rosa; el último, "General",
-// junta en un solo informe varios equipos con su cambio cada uno. El documento de cada tipo
-// sale de un PDF de modelo que Rosa va a entregar; por ahora solo se elige. No cambia la base.
+// Informe técnico de equipos (pedido de Rosa, 2026-11-11; con el modelo de TICs desde el
+// 2026-11-16). Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que
+// trae su equipo. Se elige el tipo en un cuadro y se llena el informe con las partes del modelo
+// ("Informe Tecnico.pdf"): número, fecha, PARA, ASUNTO, antecedente, desarrollo con la Tabla nro. 1
+// de equipos, conclusión, recomendación y firma. Los tipos de una pieza ponen esa pieza en la
+// tabla; GENERAL junta varios equipos con su pieza cada uno. El PDF lo arma el proceso principal
+// (shared/informeTecnico.ts). No cambia la base.
 
-// Cada tipo con la imagen que eligió Rosa
+// Cada tipo con la imagen que eligió Rosa y la pieza que va en la tabla
 const TIPOS_INFORME = [
-  { nombre: 'Cambio o Daño de Disco Duro', imagen: discoDuro },
-  { nombre: 'Cambio o Daño de Tarjeta de Red', imagen: tarjetaDeRed },
-  { nombre: 'Cambio o Daño de Fuente de Poder', imagen: fuenteDePoder },
-  { nombre: 'Cambio o Daño de Mainboard', imagen: mainboard },
-  { nombre: 'Cambio o Daño de Monitor', imagen: monitor },
-  { nombre: 'Cambio o Daño de Teclado', imagen: teclado },
-  { nombre: 'Cambio o Daño de Mouse', imagen: mouse }
+  { nombre: 'Cambio o Daño de Disco Duro', pieza: 'Disco Duro', imagen: discoDuro },
+  { nombre: 'Cambio o Daño de Tarjeta de Red', pieza: 'Tarjeta de Red', imagen: tarjetaDeRed },
+  { nombre: 'Cambio o Daño de Fuente de Poder', pieza: 'Fuente de Poder', imagen: fuenteDePoder },
+  { nombre: 'Cambio o Daño de Mainboard', pieza: 'Mainboard', imagen: mainboard },
+  { nombre: 'Cambio o Daño de Monitor', pieza: 'Monitor', imagen: monitor },
+  { nombre: 'Cambio o Daño de Teclado', pieza: 'Teclado', imagen: teclado },
+  { nombre: 'Cambio o Daño de Mouse', pieza: 'Mouse', imagen: mouse }
 ]
 
-// Un solo informe con varios equipos, cada uno con su cambio (Rosa, 2026-11-11): por ejemplo 5
-// equipos, unos con cambio de disco duro, otros de tarjeta de red y otros de fuente de poder
+// Un solo informe con varios equipos, cada uno con su pieza (Rosa, 2026-11-11)
 const VARIOS = 'GENERAL'
-
-interface FilaVarios {
-  clave: number
-  // Código del bien o serie, como se escribió (con sugerencias del inventario)
-  equipo: string
-  cambio: string | undefined
-}
-
-// Lista de equipos del informe de varios equipos: cada fila, el equipo y su cambio
-function ListaVarios({ inicial }: { inicial: string | null }): React.JSX.Element {
-  const siguiente = useRef(2)
-  const [filas, setFilas] = useState<FilaVarios[]>([
-    { clave: 1, equipo: inicial ?? '', cambio: undefined }
-  ])
-  const [sugerencias, setSugerencias] = useState<{ value: string; label: string }[]>([])
-
-  const cambiarFila = (clave: number, cambios: Partial<FilaVarios>): void =>
-    setFilas((f) => f.map((fila) => (fila.clave === clave ? { ...fila, ...cambios } : fila)))
-
-  // Sugerencias del inventario mientras se escribe (código, serie o responsable)
-  const sugerir = (texto: string): void => {
-    if (texto.trim().length < 2) {
-      setSugerencias([])
-      return
-    }
-    window.api
-      .buscarEquiposParaTicket(texto.trim())
-      .then((equipos) =>
-        setSugerencias(
-          equipos.slice(0, 10).map((e) => ({
-            value: nombreDeEquipo(e),
-            label: [nombreDeEquipo(e), [e.marca, e.modelo].filter(Boolean).join(' ')]
-              .filter(Boolean)
-              .join(' - ')
-          }))
-        )
-      )
-      .catch(() => setSugerencias([]))
-  }
-
-  const completas = filas.filter((f) => f.equipo.trim() && f.cambio).length
-  const listo = completas === filas.length
-
-  return (
-    <>
-      <p>Agregue cada equipo del informe y elija el cambio que se le hizo.</p>
-      {filas.map((fila, i) => (
-        <Space key={fila.clave} wrap style={{ display: 'flex', marginBottom: 8 }}>
-          <b style={{ width: 24, display: 'inline-block' }}>{i + 1}.</b>
-          <AutoComplete
-            style={{ width: 280 }}
-            value={fila.equipo}
-            options={sugerencias}
-            onSearch={sugerir}
-            onChange={(v) => cambiarFila(fila.clave, { equipo: v })}
-            placeholder="Código del bien o serie"
-          />
-          <Select
-            style={{ width: 280 }}
-            value={fila.cambio}
-            onChange={(v) => cambiarFila(fila.clave, { cambio: v })}
-            placeholder="Cambio que se hizo"
-            options={TIPOS_INFORME.map((t) => ({ value: t.nombre, label: t.nombre }))}
-          />
-          <Button
-            icon={<CloseOutlined />}
-            aria-label="Quitar este equipo"
-            disabled={filas.length === 1}
-            onClick={() => setFilas((f) => f.filter((x) => x.clave !== fila.clave))}
-          />
-        </Space>
-      ))}
-      <Button
-        icon={<PlusOutlined />}
-        style={{ marginTop: 8 }}
-        onClick={() => {
-          const clave = siguiente.current++
-          setFilas((f) => [...f, { clave, equipo: '', cambio: undefined }])
-        }}
-      >
-        Agregar equipo
-      </Button>
-
-      <Alert
-        style={{ marginTop: 24 }}
-        type={listo ? 'warning' : 'info'}
-        showIcon
-        message={
-          listo
-            ? `${filas.length} ${filas.length === 1 ? 'equipo listo' : 'equipos listos'}. Todavía no están cargados los PDF de modelo del informe.`
-            : `Faltan datos: ${filas.length - completas} de ${filas.length} equipos sin el código o sin el cambio.`
-        }
-        description={
-          listo
-            ? 'Cuando se suban los modelos, aquí se podrá llenar un solo informe con todos estos equipos y descargarlo para firmar.'
-            : undefined
-        }
-      />
-    </>
-  )
-}
 
 // Lo que manda el ticket NO SOLUCIONADO al abrir el informe
 export interface DesdeTicket {
@@ -147,7 +65,410 @@ export interface DesdeTicket {
   equipoCodigo: string | null
 }
 
-const oGuion = (texto: string | null | undefined): string => texto || '-'
+interface Fila {
+  clave: number
+  codigo: string
+  equipo: string
+  marcaModelo: string
+  novedad: string
+}
+
+// Lo que se recuerda en esta PC para el próximo informe (no son datos de la base)
+const RECORDAR = ['paraNombre', 'paraCargo', 'firmaNombre', 'firmaGrado', 'firmaCargo'] as const
+type Recordado = Partial<Record<(typeof RECORDAR)[number], string>>
+const leerRecordado = (): Recordado => {
+  try {
+    return JSON.parse(localStorage.getItem('informeTecnico') ?? '{}') as Recordado
+  } catch {
+    return {}
+  }
+}
+
+// Marca y modelo como en la tabla del modelo: "modelo / marca"
+const marcaModeloDe = (e: Equipo): string => [e.modelo, e.marca].filter(Boolean).join(' / ')
+
+function FormularioInforme({
+  pieza,
+  equipoInicial
+}: {
+  // La pieza del tipo elegido, o null en GENERAL
+  pieza: string | null
+  equipoInicial: Equipo | null
+}): React.JSX.Element {
+  const recordado = leerRecordado()
+  const siguiente = useRef(2)
+  const [numero, setNumero] = useState('')
+  const [fecha, setFecha] = useState<Dayjs>(dayjs())
+  const [ciudad, setCiudad] = useState('Quito D.M.')
+  const [paraNombre, setParaNombre] = useState(recordado.paraNombre ?? '')
+  const [paraCargo, setParaCargo] = useState(
+    recordado.paraCargo ?? 'Director de la Administración Central FAE'
+  )
+  const [asunto, setAsunto] = useState(
+    pieza ? `Informe técnico ${pieza}` : 'Informe técnico de equipos'
+  )
+  const [antecedente, setAntecedente] = useState('')
+  const [desarrollo, setDesarrollo] = useState('')
+  const [filas, setFilas] = useState<Fila[]>([
+    {
+      clave: 1,
+      codigo: equipoInicial ? (equipoInicial.codigo ?? nombreDeEquipo(equipoInicial)) : '',
+      equipo: pieza ?? '',
+      marcaModelo: equipoInicial ? marcaModeloDe(equipoInicial) : '',
+      novedad: ''
+    }
+  ])
+  const [analisis, setAnalisis] = useState('')
+  const [conclusion, setConclusion] = useState('')
+  const [recomendacion, setRecomendacion] = useState('')
+  const [firmaNombre, setFirmaNombre] = useState(recordado.firmaNombre ?? '')
+  const [firmaGrado, setFirmaGrado] = useState(recordado.firmaGrado ?? '')
+  const [firmaCargo, setFirmaCargo] = useState(recordado.firmaCargo ?? 'Técnico Dpto. TIC DIRACE.')
+  const [sugerencias, setSugerencias] = useState<{ value: string; label: string }[]>([])
+  const encontrados = useRef(new Map<string, Equipo>())
+  const [guardando, setGuardando] = useState(false)
+  const [aviso, contextoAviso] = message.useMessage()
+
+  const cambiarFila = (clave: number, cambios: Partial<Fila>): void =>
+    setFilas((f) => f.map((fila) => (fila.clave === clave ? { ...fila, ...cambios } : fila)))
+
+  // Sugerencias del inventario mientras se escribe el código; al elegir una, se llena la marca
+  const sugerir = (texto: string): void => {
+    if (texto.trim().length < 2) {
+      setSugerencias([])
+      return
+    }
+    window.api
+      .buscarEquiposParaTicket(texto.trim())
+      .then((equipos) => {
+        encontrados.current = new Map(equipos.map((e) => [e.codigo ?? nombreDeEquipo(e), e]))
+        setSugerencias(
+          equipos.slice(0, 10).map((e) => ({
+            value: e.codigo ?? nombreDeEquipo(e),
+            label: [nombreDeEquipo(e), [e.marca, e.modelo].filter(Boolean).join(' ')]
+              .filter(Boolean)
+              .join(' - ')
+          }))
+        )
+      })
+      .catch(() => setSugerencias([]))
+  }
+
+  const columnas: ColumnsType<Fila> = [
+    { title: 'ORD.', key: 'ord', width: 60, render: (_: unknown, __: Fila, i) => i + 1 },
+    {
+      title: 'CÓDIGO DEL BIEN',
+      key: 'codigo',
+      width: 190,
+      render: (_: unknown, f) => (
+        <AutoComplete
+          style={{ width: '100%' }}
+          value={f.codigo}
+          options={sugerencias}
+          onSearch={sugerir}
+          onChange={(v) => cambiarFila(f.clave, { codigo: v })}
+          onSelect={(v: string) => {
+            const e = encontrados.current.get(v)
+            if (e && !f.marcaModelo) cambiarFila(f.clave, { marcaModelo: marcaModeloDe(e) })
+          }}
+          placeholder="Código o serie"
+        />
+      )
+    },
+    {
+      title: 'EQUIPO',
+      key: 'equipo',
+      width: 190,
+      render: (_: unknown, f) =>
+        pieza ? (
+          <b>{pieza.toUpperCase()}</b>
+        ) : (
+          <Select
+            style={{ width: '100%' }}
+            value={f.equipo || undefined}
+            onChange={(v) => cambiarFila(f.clave, { equipo: v })}
+            placeholder="Pieza"
+            options={TIPOS_INFORME.map((t) => ({ value: t.pieza, label: t.pieza }))}
+          />
+        )
+    },
+    {
+      title: 'MARCA / MODELO',
+      key: 'marca',
+      width: 190,
+      render: (_: unknown, f) => (
+        <Input
+          value={f.marcaModelo}
+          onChange={(e) => cambiarFila(f.clave, { marcaModelo: e.target.value })}
+          placeholder="Modelo / Marca"
+        />
+      )
+    },
+    {
+      title: 'NOVEDAD',
+      key: 'novedad',
+      render: (_: unknown, f) => (
+        <Input.TextArea
+          value={f.novedad}
+          onChange={(e) => cambiarFila(f.clave, { novedad: e.target.value })}
+          autoSize={{ minRows: 1, maxRows: 4 }}
+          placeholder="Qué falla tiene"
+        />
+      )
+    },
+    {
+      title: '',
+      key: 'quitar',
+      width: 50,
+      render: (_: unknown, f) => (
+        <Button
+          type="text"
+          icon={<CloseOutlined />}
+          aria-label="Quitar este equipo"
+          disabled={filas.length === 1}
+          onClick={() => setFilas((x) => x.filter((y) => y.clave !== f.clave))}
+        />
+      )
+    }
+  ]
+
+  // Lo que falta para poder descargar
+  const faltan = [
+    !numero.trim() && 'el número del informe',
+    !paraNombre.trim() && 'a quién va (PARA)',
+    !asunto.trim() && 'el asunto',
+    filas.some((f) => !f.codigo.trim() || !f.equipo.trim() || !f.novedad.trim()) &&
+      'el código, el equipo y la novedad de cada fila de la tabla',
+    !firmaNombre.trim() && 'el nombre de quien firma'
+  ].filter(Boolean) as string[]
+
+  async function descargar(): Promise<void> {
+    const datos: DatosInformeTecnico = {
+      numero: numero.trim(),
+      fecha: fecha.format('YYYY-MM-DD'),
+      ciudad: ciudad.trim(),
+      paraNombre: paraNombre.trim(),
+      paraCargo: paraCargo.trim(),
+      asunto: asunto.trim(),
+      antecedente,
+      desarrollo,
+      equipos: filas.map(({ codigo, equipo, marcaModelo, novedad }) => ({
+        codigo: codigo.trim(),
+        equipo: equipo.trim(),
+        marcaModelo: marcaModelo.trim(),
+        novedad: novedad.trim()
+      })),
+      analisis,
+      conclusion,
+      recomendacion,
+      firmaNombre: firmaNombre.trim(),
+      firmaGrado: firmaGrado.trim(),
+      firmaCargo: firmaCargo.trim()
+    }
+    setGuardando(true)
+    try {
+      const ruta = await window.api.informeTecnicoPdf(datos)
+      if (!ruta) return
+      // Se recuerdan PARA y la firma para el próximo informe, solo en esta PC
+      try {
+        localStorage.setItem(
+          'informeTecnico',
+          JSON.stringify(Object.fromEntries(RECORDAR.map((k) => [k, datos[k]])))
+        )
+      } catch {
+        // Si no se puede guardar, solo no se recuerda
+      }
+      aviso.success({
+        content: (
+          <>
+            Informe guardado.{' '}
+            <Button type="link" size="small" onClick={() => window.api.abrirArchivo(ruta)}>
+              Abrir
+            </Button>
+          </>
+        ),
+        duration: 8
+      })
+    } catch (err) {
+      aviso.error(`No se pudo guardar el informe: ${limpiarError(err)}`)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const texto = (
+    valor: string,
+    cambiar: (v: string) => void,
+    ejemplo: string,
+    filasMin = 3
+  ): React.JSX.Element => (
+    <Input.TextArea
+      value={valor}
+      onChange={(e) => cambiar(e.target.value)}
+      autoSize={{ minRows: filasMin }}
+      placeholder={ejemplo}
+    />
+  )
+
+  return (
+    <Form layout="vertical">
+      {contextoAviso}
+      <Row gutter={16}>
+        <Col xs={24} md={10}>
+          <Form.Item label="Número del informe" required>
+            <Input
+              value={numero}
+              onChange={(e) => setNumero(e.target.value)}
+              placeholder="Ej.: FA-JI-H-2026-0105-O"
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={7}>
+          <Form.Item label="Ciudad">
+            <Input value={ciudad} onChange={(e) => setCiudad(e.target.value)} />
+          </Form.Item>
+        </Col>
+        <Col xs={12} md={7}>
+          <Form.Item label="Fecha">
+            <DatePicker
+              style={{ width: '100%' }}
+              value={fecha}
+              onChange={(f) => f && setFecha(f)}
+              allowClear={false}
+              format="DD/MM/YYYY"
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12}>
+          <Form.Item label="PARA: nombre" required>
+            <Input
+              value={paraNombre}
+              onChange={(e) => setParaNombre(e.target.value)}
+              placeholder="Grado y nombre de quien recibe el informe"
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12}>
+          <Form.Item label="PARA: cargo">
+            <Input value={paraCargo} onChange={(e) => setParaCargo(e.target.value)} />
+          </Form.Item>
+        </Col>
+        <Col xs={24}>
+          <Form.Item label="ASUNTO" required>
+            <Input value={asunto} onChange={(e) => setAsunto(e.target.value)} />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      <Divider titlePlacement="start">1. Antecedente</Divider>
+      <Form.Item extra="Cada línea sale como una viñeta.">
+        {texto(
+          antecedente,
+          setAntecedente,
+          'Ej.: Memorando Nro. ... de fecha ..., el mismo que solicita se realice el informe técnico de ...',
+          2
+        )}
+      </Form.Item>
+
+      <Divider titlePlacement="start">2. Desarrollo</Divider>
+      <Form.Item>
+        {texto(
+          desarrollo,
+          setDesarrollo,
+          'Ej.: Se procedió a la revisión técnico-funcional del equipo informático ... marca ... con código ...',
+          2
+        )}
+      </Form.Item>
+      <Form.Item label="Tabla nro. 1" required>
+        <Table
+          className="widget-tabla"
+          size="small"
+          rowKey="clave"
+          pagination={false}
+          tableLayout="fixed"
+          dataSource={filas}
+          columns={columnas}
+          scroll={{ x: 900 }}
+        />
+        <Button
+          icon={<PlusOutlined />}
+          style={{ marginTop: 8 }}
+          onClick={() => {
+            const clave = siguiente.current++
+            setFilas((f) => [
+              ...f,
+              { clave, codigo: '', equipo: pieza ?? '', marcaModelo: '', novedad: '' }
+            ])
+          }}
+        >
+          Agregar equipo
+        </Button>
+      </Form.Item>
+      <Form.Item extra="Va debajo de la tabla. Una línea en blanco separa los párrafos.">
+        {texto(
+          analisis,
+          setAnalisis,
+          'Ej.: Durante la revisión técnica se identificaron ... Estas anomalías afectan ...'
+        )}
+      </Form.Item>
+
+      <Divider titlePlacement="start">3. Conclusión</Divider>
+      <Form.Item>
+        {texto(conclusion, setConclusion, 'Ej.: El equipo presenta fallas técnicas en ...')}
+      </Form.Item>
+
+      <Divider titlePlacement="start">4. Recomendación</Divider>
+      <Form.Item>
+        {texto(
+          recomendacion,
+          setRecomendacion,
+          'Ej.: Se recomienda continuar con el trámite administrativo para la baja del bien ...'
+        )}
+      </Form.Item>
+
+      <Divider titlePlacement="start">Firma</Divider>
+      <Row gutter={16}>
+        <Col xs={24} md={8}>
+          <Form.Item label="Nombre" required>
+            <Input value={firmaNombre} onChange={(e) => setFirmaNombre(e.target.value)} />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={8}>
+          <Form.Item label="Grado">
+            <Input
+              value={firmaGrado}
+              onChange={(e) => setFirmaGrado(e.target.value)}
+              placeholder="Ej.: Sargento Primero Téc. Avc"
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={8}>
+          <Form.Item label="Cargo">
+            <Input value={firmaCargo} onChange={(e) => setFirmaCargo(e.target.value)} />
+          </Form.Item>
+        </Col>
+      </Row>
+
+      {faltan.length > 0 && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={`Para descargar falta: ${faltan.join(', ')}.`}
+        />
+      )}
+      <Button
+        type="primary"
+        icon={<FilePdfOutlined />}
+        loading={guardando}
+        disabled={faltan.length > 0}
+        onClick={descargar}
+      >
+        Descargar PDF
+      </Button>
+    </Form>
+  )
+}
 
 function InformeTecnico(): React.JSX.Element {
   const desde = (useLocation().state as { desdeTicket?: DesdeTicket } | null)?.desdeTicket ?? null
@@ -172,6 +493,8 @@ function InformeTecnico(): React.JSX.Element {
     }
   }, [desde?.equipoCodigo])
 
+  const elegido = TIPOS_INFORME.find((t) => t.nombre === tipo)
+
   return (
     <Card
       title={
@@ -192,38 +515,17 @@ function InformeTecnico(): React.JSX.Element {
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          message={`Informe del ticket N.º ${desde.numeroTicket} (no solucionado).`}
+          message={`Informe del ticket N.º ${desde.numeroTicket} (no solucionado): su equipo ya está en la tabla.`}
         />
       )}
       {error && <Alert type="error" showIcon style={{ marginBottom: 16 }} message={error} />}
 
-      {equipo && (
-        <Descriptions
-          title="Equipo del ticket"
-          bordered
-          size="small"
-          column={{ xs: 1, sm: 2 }}
-          style={{ marginBottom: 24 }}
-        >
-          <Descriptions.Item label="Equipo">{nombreDeEquipo(equipo)}</Descriptions.Item>
-          <Descriptions.Item label="Tipo">{oGuion(equipo.tipo)}</Descriptions.Item>
-          <Descriptions.Item label="Marca">{oGuion(equipo.marca)}</Descriptions.Item>
-          <Descriptions.Item label="Modelo">{oGuion(equipo.modelo)}</Descriptions.Item>
-          <Descriptions.Item label="Serie">{oGuion(equipo.serial)}</Descriptions.Item>
-          <Descriptions.Item label="Responsable">
-            {oGuion(equipo.responsable ?? equipo.responsableTexto)}
-          </Descriptions.Item>
-        </Descriptions>
-      )}
-
-      {tipo === VARIOS ? (
-        <ListaVarios inicial={equipo ? nombreDeEquipo(equipo) : (desde?.equipoCodigo ?? null)} />
-      ) : tipo ? (
-        <Alert
-          type="warning"
-          showIcon
-          message={`Todavía no está cargado el PDF de modelo del informe "${tipo}".`}
-          description="Cuando se suba el modelo, aquí se podrá llenar y descargar para firmar."
+      {tipo ? (
+        // key: al cambiar de tipo el formulario empieza de nuevo
+        <FormularioInforme
+          key={tipo}
+          pieza={tipo === VARIOS ? null : (elegido?.pieza ?? null)}
+          equipoInicial={equipo}
         />
       ) : (
         <Row gutter={[16, 16]}>
@@ -242,7 +544,7 @@ function InformeTecnico(): React.JSX.Element {
               </Card>
             </Col>
           ))}
-          {/* Último cuadro: un solo informe con varios equipos y cambios distintos */}
+          {/* Último cuadro: un solo informe con varios equipos y piezas distintas */}
           <Col xs={24} sm={12} lg={6}>
             <Card
               hoverable

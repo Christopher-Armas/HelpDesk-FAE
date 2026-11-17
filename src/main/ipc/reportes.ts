@@ -1,7 +1,8 @@
 import { BrowserWindow, shell } from 'electron'
 import { historialDeVarios } from '../datos/atencion'
 import { ticketsEntreFechas, ticketsPorNumeros } from '../datos/consulta'
-import { informePdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
+import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
+import type { DatosInformeTecnico } from '../../shared/informeTecnico'
 import { logosOrden } from '../logos'
 import { exigirAdministrador } from '../sesion'
 import {
@@ -27,6 +28,41 @@ function datosValidos(datos: DatosReporte): DatosReporte {
 
 // El informe llega como textos: se revisa que tenga la forma esperada y un tamaño razonable
 const texto = (valor: unknown): string => String(valor ?? '').slice(0, 200)
+// El informe técnico llega como textos: se recortan a un tamaño razonable y se exige lo mínimo
+function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
+  const t = (v: unknown, max = 300): string =>
+    String(v ?? '')
+      .trim()
+      .slice(0, max)
+  const largo = (v: unknown): string => t(v, 4000)
+  if (!d || !Array.isArray(d.equipos) || d.equipos.length === 0) {
+    throw new Error('Agregue al menos un equipo a la tabla.')
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t(d.fecha))) throw new Error('Falta la fecha del informe.')
+  return {
+    numero: t(d.numero, 60),
+    fecha: t(d.fecha, 10),
+    ciudad: t(d.ciudad, 60),
+    paraNombre: t(d.paraNombre),
+    paraCargo: t(d.paraCargo),
+    asunto: t(d.asunto),
+    antecedente: largo(d.antecedente),
+    desarrollo: largo(d.desarrollo),
+    equipos: d.equipos.slice(0, 100).map((e) => ({
+      codigo: t(e?.codigo, 60),
+      equipo: t(e?.equipo, 80),
+      marcaModelo: t(e?.marcaModelo, 120),
+      novedad: t(e?.novedad, 600)
+    })),
+    analisis: largo(d.analisis),
+    conclusion: largo(d.conclusion),
+    recomendacion: largo(d.recomendacion),
+    firmaNombre: t(d.firmaNombre),
+    firmaGrado: t(d.firmaGrado),
+    firmaCargo: t(d.firmaCargo)
+  }
+}
+
 function informeValido(datos: DatosInforme): DatosInforme {
   if (!datos || !Array.isArray(datos.cifras) || !Array.isArray(datos.tablas)) {
     throw new Error('No hay datos para el informe.')
@@ -66,6 +102,11 @@ export function registrarIpcReportes(): void {
   manejar('reportes:informe', (e, datos: DatosInforme) => {
     exigirAdministrador()
     return informePdf(BrowserWindow.fromWebContents(e.sender), informeValido(datos))
+  })
+  // Informe técnico de equipos (Rosa, 2026-11-16): solo el administrador, como los demás informes
+  manejar('reportes:informe-tecnico', (e, datos: DatosInformeTecnico) => {
+    exigirAdministrador()
+    return informeTecnicoPdf(BrowserWindow.fromWebContents(e.sender), informeTecnicoValido(datos))
   })
   // Órdenes de trabajo de uno o varios tickets (los de un mes, un año o los elegidos), en un solo
   // PDF con el formato de la hoja impresa. null si se canceló.

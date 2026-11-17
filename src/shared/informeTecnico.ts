@@ -1,0 +1,167 @@
+// Informe técnico de equipos (pedido de Rosa, 2026-11-16): el mismo diseño del modelo que usa TICs
+// ("Informe Tecnico.pdf"), para los 7 tipos de cambio o daño y para el GENERAL con varios equipos.
+// Solo arma el HTML de la hoja A4: no toca la base. Lo usa el proceso principal para el PDF y tiene
+// pruebas. Los nombres de las personas los escribe el técnico: aquí no hay ninguno.
+
+export interface EquipoInforme {
+  codigo: string
+  // La pieza o el equipo, por ejemplo "FUENTE DE PODER"
+  equipo: string
+  marcaModelo: string
+  novedad: string
+}
+
+export interface DatosInformeTecnico {
+  // Por ejemplo FA-JI-H-2026-0105-O
+  numero: string
+  // AAAA-MM-DD
+  fecha: string
+  ciudad: string
+  paraNombre: string
+  paraCargo: string
+  asunto: string
+  antecedente: string
+  desarrollo: string
+  equipos: EquipoInforme[]
+  // El párrafo que va después de la tabla
+  analisis: string
+  conclusion: string
+  recomendacion: string
+  firmaNombre: string
+  firmaGrado: string
+  firmaCargo: string
+}
+
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre'
+]
+
+// "2026-10-20" pasa a "20 de octubre del 2026", como en el modelo
+export function fechaInforme(fecha: string): string {
+  const [a, m, d] = fecha.split('-').map(Number)
+  if (!a || !m || !d || m < 1 || m > 12) return fecha
+  return `${d} de ${MESES[m - 1]} del ${a}`
+}
+
+const escapar = (texto: string): string =>
+  texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+// Un texto con sus saltos de línea: cada línea en blanco separa un párrafo
+const parrafos = (texto: string): string =>
+  texto
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escapar(p).replace(/\n/g, '<br>')}</p>`)
+    .join('')
+
+// El antecedente va como viñetas: una por línea
+const vinetas = (texto: string): string => {
+  const lineas = texto
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  return lineas.length ? `<ul>${lineas.map((l) => `<li>${escapar(l)}</li>`).join('')}</ul>` : ''
+}
+
+// La marca y el modelo en dos líneas, como en el modelo ("ATX875W" y "ALTEK")
+const marcaModelo = (texto: string): string =>
+  escapar(texto)
+    .split(/\s*\/\s*|\n/)
+    .filter(Boolean)
+    .join('<br>')
+
+export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): string {
+  const filas = d.equipos
+    .map(
+      (e, i) => `<tr>
+        <td class="centro">${i + 1}</td>
+        <td class="centro">${escapar(e.codigo)}</td>
+        <td class="centro">${escapar(e.equipo.toUpperCase())}</td>
+        <td class="centro">${marcaModelo(e.marcaModelo)}</td>
+        <td class="centro">${escapar(e.novedad)}</td>
+      </tr>`
+    )
+    .join('')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    @page { margin: 22mm 22mm 20mm 22mm; }
+    body { font-family: "Times New Roman", Times, serif; font-size: 12px; color: #000; margin: 0; }
+    .cabecera { text-align: center; }
+    .cabecera img { height: 78px; }
+    .cabecera h1 { font-size: 17px; margin: 6px 0 0; }
+    .cabecera h2 { font-size: 15px; margin: 0; }
+    .cabecera .informe { font-size: 13px; font-weight: bold; text-decoration: underline; margin: 16px 0; }
+    .numero { text-align: center; font-weight: bold; font-size: 13px; margin: 18px 0; }
+    .fecha { text-align: right; font-weight: bold; font-size: 13px; margin: 0 0 22px; }
+    .para { display: grid; grid-template-columns: 95px 1fr; row-gap: 14px; margin: 0 0 18px 18px; }
+    .para b.etiqueta { font-size: 12.5px; }
+    h3 { font-size: 12.5px; margin: 16px 0 8px; }
+    h3 span { display: inline-block; width: 22px; }
+    .seccion { margin-left: 22px; text-align: justify; line-height: 1.35; }
+    .seccion p { margin: 0 0 8px; }
+    .seccion ul { margin: 0 0 8px; padding-left: 26px; }
+    .tabla-titulo { font-weight: bold; margin: 10px 0 4px; }
+    table { width: 100%; border-collapse: collapse; margin: 0 0 12px; page-break-inside: auto; }
+    th, td { border: 1px solid #000; padding: 3px 5px; font-size: 11px; vertical-align: middle; }
+    th { font-weight: bold; text-align: center; }
+    td.centro { text-align: center; }
+    tr { page-break-inside: avoid; }
+    .firma { margin: 70px 0 0 22px; line-height: 1.3; page-break-inside: avoid; }
+  </style></head><body>
+    <div class="cabecera">
+      ${sello ? `<img src="${sello}" alt="">` : ''}
+      <h1>FUERZA AÉREA</h1>
+      <h2>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL</h2>
+      <div class="informe">INFORME</div>
+    </div>
+    <div class="numero">Nro. ${escapar(d.numero)}</div>
+    <div class="fecha">${escapar(d.ciudad)}, ${escapar(fechaInforme(d.fecha))}</div>
+    <div class="para">
+      <b class="etiqueta">PARA:</b>
+      <div>${escapar(d.paraNombre)}<br><b>${escapar(d.paraCargo.toUpperCase())}</b></div>
+      <b class="etiqueta">ASUNTO:</b>
+      <div>${escapar(d.asunto)}. -</div>
+    </div>
+
+    <h3><span>1.</span>ANTECEDENTE</h3>
+    <div class="seccion">${vinetas(d.antecedente)}</div>
+
+    <h3><span>2.</span>DESARROLLO</h3>
+    <div class="seccion">
+      ${parrafos(d.desarrollo)}
+      <div class="tabla-titulo">Tabla nro. 1</div>
+    </div>
+    <table>
+      <colgroup><col style="width:7%"><col style="width:22%"><col style="width:26%">
+        <col style="width:20%"><col style="width:25%"></colgroup>
+      <thead><tr><th>ORD.</th><th>CÓDIGO DEL BIEN</th><th>EQUIPO</th><th>MARCA / MODELO</th><th>NOVEDAD</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+    <div class="seccion">${parrafos(d.analisis)}</div>
+
+    <h3><span>3.</span>CONCLUSIÓN</h3>
+    <div class="seccion">${parrafos(d.conclusion)}</div>
+
+    <h3><span>4.</span>RECOMENDACIÓN</h3>
+    <div class="seccion">${parrafos(d.recomendacion)}</div>
+
+    <div class="firma">
+      ${escapar(d.firmaNombre)}<br>${escapar(d.firmaGrado)}<br><b>${escapar(d.firmaCargo.toUpperCase())}</b>
+    </div>
+  </body></html>`
+}
+
+// Nombre del archivo: "Informe técnico FA-JI-H-2026-0105-O", sin lo que Windows no acepta
+export const nombreInformeTecnico = (d: DatosInformeTecnico): string =>
+  `Informe técnico ${d.numero || d.asunto}`.replace(/[\\/:*?"<>|]/g, '-').trim()

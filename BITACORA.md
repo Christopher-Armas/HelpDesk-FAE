@@ -757,6 +757,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-16 (Laptop de Rosa) - Informe técnico con el diseño del modelo de TICs, en PDF
+- **Pedido de Rosa:** el informe técnico con el diseño del modelo que usa TICs (Rosa lo tiene como "Informe Tecnico.pdf", con nombres reales: no se copiaron al repo). El mismo diseño para los 7 tipos y para GENERAL, que lleva la tabla con todos los equipos.
+- **Partes del PDF**, como el modelo: sello de la FAE, "FUERZA AÉREA", "DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL", INFORME subrayado, "Nro. ...", "Quito D.M., 20 de octubre del 2026", PARA (nombre y cargo en mayúsculas), ASUNTO ("... . -"), 1. ANTECEDENTE (viñetas), 2. DESARROLLO (párrafo, **Tabla nro. 1** con ORD., CÓDIGO DEL BIEN, EQUIPO, MARCA / MODELO y NOVEDAD, y el párrafo de la revisión), 3. CONCLUSIÓN, 4. RECOMENDACIÓN, la firma (nombre, grado y cargo) y "1 de 2" abajo. Letra Times, A4.
+- **`shared/informeTecnico.ts`** arma el HTML (con 4 pruebas: fecha en palabras, filas numeradas, partes del modelo y texto escapado, nombre del archivo). `main/reportes.ts` `informeTecnicoPdf`, canal `reportes:informe-tecnico` (solo administrador; los textos se revisan y recortan en el proceso principal) y `window.api.informeTecnicoPdf`.
+- **Pantalla** (`reportes/InformeTecnico.tsx`): al elegir un cuadro aparece el formulario con esas partes. En los 7 tipos, la columna EQUIPO ya dice la pieza (FUENTE DE PODER, DISCO DURO...); en GENERAL cada fila elige su pieza. "Agregar equipo" suma filas. El código sugiere equipos del inventario y al elegir uno llena la marca y el modelo. Desde un ticket NO SOLUCIONADO, la primera fila ya trae su equipo. "Descargar PDF" se activa cuando están el número, PARA, el asunto, cada fila con código, equipo y novedad, y quién firma; abajo dice qué falta. PARA y la firma se recuerdan en esa PC (`localStorage`) para el próximo informe.
+- No cambia la base. Typecheck sin errores, lint 0 errores, `npm test` 99 de 99.
+- **Para Christopher:** `src/main/plantillaEquiposExcel.test.ts` ("lee la plantilla llenada y sus filas pasan la revisión") falla a veces en la laptop de Rosa (1 de cada 5 corridas): "Este archivo no es la plantilla de equipos del HelpDesk". No tiene que ver con el informe.
+
 ### 2026-11-16 (Laptop de Rosa) - Laptop al día con la 041, 042 y 043
 - `git pull` con lo de la oficina del 16-nov (panel de equipos, código TIC, reporte de equipos, Altas con panel deslizable).
 - Base de la laptop (`HelpDesk_prueba_respaldo`): respaldo `HelpDesk_prueba_respaldo-antes-de-migraciones-041-a-043_2026-11-16.dump`; aplicadas la 041, la 042 y la 043 con `PGCLIENTENCODING=UTF8` y después `usuario_app.sql`. Queda de la 001 a la 043, con sus 8.113 personas y **sin los 316 equipos** de la oficina (para tenerlos: el respaldo cifrado `respaldo-2026-11-16` del Release, que necesita 7-Zip y la clave de Christopher).
