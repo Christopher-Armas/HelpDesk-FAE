@@ -757,6 +757,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (Laptop de Rosa) - Logo propio de los informes técnicos
+- **Pedido de Rosa:** el informe técnico lleva el logo que usa TICs en esos informes (FAE con alas y la bandera, en el círculo dorado), no el sello de los otros reportes. Archivo `resources/logo_informe_tecnico.png` (159 x 174 px, 10 KB), que va dentro del programa instalado (`?asset`, como los logos de la orden de trabajo). Solo lo usa `informeTecnicoPdf` en `main/reportes.ts`; los demás reportes siguen con el sello de la base.
+- Muestra revisada. Typecheck y lint sin errores. En `main`.
+
 ### 2026-11-17 (Laptop de Rosa) - Informe técnico con los tamaños de letra del documento de Word
 - **Pedido de Rosa:** la letra del informe técnico impreso se veía pequeña. Con las capturas del documento de Word de TICs, en Times New Roman y en puntos: encabezado (DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL, INFORME, Nro. y fecha) **12**; PARA, ASUNTO, títulos de sección, párrafos y firma **11**; tabla de equipos **10**. "FUERZA AÉREA" queda en 14, porque en la captura se ve un poco más grande que la línea de abajo (Rosa dijo 12 para el encabezado: cambiar si lo quiere igual).
 - Antes eran píxeles (12 px el cuerpo, unos 9 pt). Sangrías un poco más anchas para el texto más grande. `shared/informeTecnico.ts`; las 4 pruebas siguen pasando. Muestra en PDF revisada. En `main`.

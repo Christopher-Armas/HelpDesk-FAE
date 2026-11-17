@@ -1,12 +1,14 @@
 import { BrowserWindow, dialog } from 'electron'
 import { randomUUID } from 'crypto'
-import { rm, writeFile } from 'fs/promises'
+import { readFile, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { basename, join } from 'path'
 import ExcelJS from 'exceljs'
 import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
+// Logo de los informes técnicos que usa TICs (Rosa, 2026-11-17); va dentro del programa instalado
+import logoInformeTecnico from '../../resources/logo_informe_tecnico.png?asset'
 import { htmlActa } from './actaEntrega'
 import type {
   DatosInforme,
@@ -273,16 +275,17 @@ export async function informePdf(
   return ruta
 }
 
-// Informe técnico de equipos con el diseño del modelo de TICs (Rosa, 2026-11-16): el sello de la
-// FAE arriba y "1 de 2" abajo, como el modelo. null si se canceló.
+// Informe técnico de equipos con el diseño del modelo de TICs (Rosa, 2026-11-16): el logo de los
+// informes técnicos arriba y "1 de 2" abajo, como el modelo. null si se canceló.
 export async function informeTecnicoPdf(
   ventana: BrowserWindow | null,
   datos: DatosInformeTecnico
 ): Promise<string | null> {
   const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombreInformeTecnico(datos))
   if (!ruta) return null
-  const sello = await imagen('sello_fae')
-  await guardarPdf(ruta, htmlInformeTecnico(datos, sello), {
+  // El logo de los informes técnicos de TICs (no el sello de los otros reportes)
+  const logo = `data:image/png;base64,${(await readFile(logoInformeTecnico)).toString('base64')}`
+  await guardarPdf(ruta, htmlInformeTecnico(datos, logo), {
     displayHeaderFooter: true,
     headerTemplate: '<div></div>',
     footerTemplate:
