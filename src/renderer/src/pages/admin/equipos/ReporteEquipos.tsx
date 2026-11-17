@@ -66,8 +66,8 @@ interface Filtros {
 }
 
 const SIN_FILTROS: Filtros = {
-  // Por defecto, los equipos en uso: todos menos los de baja
-  situaciones: ['ASIGNADO', 'EN BODEGA', 'EN REPARACIÓN', 'SIN CUSTODIO'],
+  // Nada viene marcado (pedido de Christopher, 2026-11-17): vacío es todas las situaciones
+  situaciones: [],
   repartos: [],
   directorias: [],
   tipos: [],
@@ -82,7 +82,7 @@ const SIN_DATO = '(sin dato)'
 // La línea que dice qué lleva el reporte, en palabras
 function lineaDe(f: Filtros): string {
   const partes = [
-    f.situaciones.length === SITUACIONES_EQUIPO.length
+    f.situaciones.length === 0 || f.situaciones.length === SITUACIONES_EQUIPO.length
       ? 'Todas las situaciones'
       : `Situación: ${f.situaciones.join(', ')}`,
     f.repartos.length && `Reparto: ${f.repartos.join(', ')}`,
@@ -276,7 +276,8 @@ function ReporteEquipos(): React.JSX.Element {
                   value={f.situaciones}
                   onChange={(v) => cambiar('situaciones', v)}
                   options={opcionesDe('situaciones')}
-                  placeholder="Elija al menos una"
+                  placeholder="Todas"
+                  allowClear
                 />
               </Form.Item>
             </Col>
@@ -401,14 +402,6 @@ function ReporteEquipos(): React.JSX.Element {
             </Col>
           ))}
         </Row>
-        {sinColumnas && (
-          <Alert
-            type="info"
-            showIcon
-            style={{ marginTop: 8 }}
-            title="Marque las columnas que quiere en el reporte (por ejemplo Procesador, RAM y Disco)."
-          />
-        )}
       </Card>
 
       <Card

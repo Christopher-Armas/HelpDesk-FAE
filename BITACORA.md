@@ -770,6 +770,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - La hoja Resumen del Excel cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, RAM: 4 GB, 8 GB...).
   - En el PDF la letra baja si hay muchas columnas.
 - `npm test` 103 de 103.
+- **Ajustes del mismo día:**
+  - **Nada viene marcado:** ni las columnas ni la situación (vacío es todas). Se quitó el aviso azul de las columnas.
+  - **Se borró TIC-00316** (respaldo antes: `antes_borrar_TIC-00316_...`). No era un equipo: era la fila de nota "280 EQUIPOS INFORMADOS DESDE LA DIRACE" de la matriz, sin ningún dato.
+  - Quedan **315 equipos**. El siguiente código TIC es el TIC-00317, porque los códigos no se reutilizan.
 
 ### 2026-11-17 (Laptop de Rosa) - Informe técnico: Cambio o Daño de Memoria RAM
 - **Pedido de Rosa:** un tipo más, **Cambio o Daño de Memoria RAM**, con su imagen (`renderer/src/assets/informe/memoria_ram.png`, 148 x 148 px). Va después de Mainboard, con las otras piezas internas; en la tabla la pieza es MEMORIA RAM, y en GENERAL también se puede elegir.
