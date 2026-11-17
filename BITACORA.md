@@ -761,6 +761,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (PC de la oficina) - La situación ASIGNADO se llama CON RESPONSABLE (migración 044)
+- **Pedido de Christopher.** La **044 `044_con_responsable.sql`** solo cambia el nombre que devuelve `situacion_equipo`. La situación se calcula y no se guarda, así que no hay datos que convertir.
+- La app (tipos, Panel de equipos, Reporte de equipos, Excel y PDF) dice "CON RESPONSABLE" y la cifra se llama "Con responsable".
+- **Base de la oficina:** de la 001 a la 044 (respaldo antes: `antes_044_...`). Casa y Rosa: aplicar la 044 y después `usuario_app.sql`.
+- **Prueba intermitente arreglada:** `plantillaEquiposExcel.test.ts` fallaba de vez en cuando porque, en Windows, leía el Excel antes de que `xlsx.writeFile` terminara de escribirlo. Ahora escribe el archivo completo con `writeBuffer` (7 corridas seguidas sin fallas).
+- `test:db` 126 de 126; `npm test` 103 de 103.
+
 ### 2026-11-17 (PC de la oficina) - Reporte de equipos: elegir las columnas
 - **Pedido de Christopher:** sacar, por ejemplo, la directoría y los equipos con solo la RAM, solo el disco, solo el procesador o los 3.
 - **`shared/columnasEquipo.ts`:** las 23 columnas posibles, en 5 grupos (Identificación, Características, Red, Quién lo tiene, Dónde está). Las usan la pantalla y el proceso principal, así la vista previa y el archivo no se desfasan.

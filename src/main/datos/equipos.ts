@@ -357,7 +357,7 @@ export async function resumenEquipos(): Promise<ResumenEquipos> {
   )
   const resumen: ResumenEquipos = {
     total: 0,
-    ASIGNADO: 0,
+    'CON RESPONSABLE': 0,
     'EN BODEGA': 0,
     'EN REPARACIÓN': 0,
     'SIN CUSTODIO': 0,

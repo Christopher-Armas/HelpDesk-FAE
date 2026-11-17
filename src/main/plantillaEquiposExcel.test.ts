@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import ExcelJS from 'exceljs'
-import { mkdtemp, rm } from 'fs/promises'
+import { mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { generarPlantilla, leerPlantilla } from './plantillaEquiposExcel'
@@ -51,7 +51,9 @@ describe('plantilla de equipos en Excel', () => {
     hoja.getRow(2).values = ['FAE-1', '', 'PC-01', 'LAPTOP']
     hoja.getCell(2, 18).value = 'ALA 11'
     hoja.getCell(2, 23).value = 'BODEGA TICS'
-    await libro.xlsx.writeFile(ruta('llena.xlsx'))
+    // Con el contenido completo de una vez: con xlsx.writeFile, en Windows a veces se leía el
+    // archivo antes de que terminara de escribirse y la prueba fallaba de vez en cuando
+    await writeFile(ruta('llena.xlsx'), Buffer.from(await libro.xlsx.writeBuffer()))
 
     const tabla = await leerPlantilla(ruta('llena.xlsx'))
     expect(tabla.primeraFilaDatos).toBe(2)
@@ -78,7 +80,7 @@ describe('plantilla de equipos en Excel', () => {
   it('no acepta un Excel que no es la plantilla', async () => {
     const libro = new ExcelJS.Workbook()
     libro.addWorksheet('Inventario').addRow(['ID EQUIPO', 'SERIE', 'RESPONSABLE'])
-    await libro.xlsx.writeFile(ruta('otro.xlsx'))
+    await writeFile(ruta('otro.xlsx'), Buffer.from(await libro.xlsx.writeBuffer()))
     await expect(leerPlantilla(ruta('otro.xlsx'))).rejects.toThrow(/no es la plantilla/)
   })
 })

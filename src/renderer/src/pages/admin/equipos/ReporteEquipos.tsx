@@ -47,7 +47,7 @@ const GRUPOS = [...new Set(COLUMNAS_EQUIPO.map((c) => c.grupo))]
 // administrador.
 
 const COLOR: Record<SituacionEquipo, string> = {
-  ASIGNADO: 'green',
+  'CON RESPONSABLE': 'green',
   'EN BODEGA': 'blue',
   'EN REPARACIÓN': 'orange',
   'SIN CUSTODIO': 'gold',
@@ -424,8 +424,8 @@ function ReporteEquipos(): React.JSX.Element {
               color: '#1677ff'
             },
             {
-              titulo: 'Asignados',
-              valor: cuenta('ASIGNADO'),
+              titulo: 'Con responsable',
+              valor: cuenta('CON RESPONSABLE'),
               icono: <UserOutlined />,
               color: '#389e0d'
             },
