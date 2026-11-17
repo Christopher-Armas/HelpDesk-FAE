@@ -7,6 +7,10 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Al cierre del 2026-11-17 (Laptop de Rosa):** todo en `main`. Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 043. Lo del 16 y 17, con detalle en el Historial:
+  - **Informe técnico con el diseño del modelo de TICs, en PDF:** sello propio de los informes técnicos (`resources/logo_informe_tecnico.png`), FUERZA AÉREA 19, DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL 14, resto del encabezado 12, cuerpo 11, tabla 10 (Times New Roman), interlineado sencillo, márgenes de Word (2,5 cm arriba y abajo, 3 cm a los lados), "1 de 2" en Arial 11 y títulos que no quedan solos al final de la hoja.
+  - **Formulario:** todos los campos obligatorios y sin textos de ejemplo; la Tabla nro. 1 con la pieza de cada tipo o, en GENERAL, una pieza por fila. **8 tipos** (se agregó Memoria RAM) y GENERAL, en cuadros de 3 por fila.
+  - **Pendiente de Rosa:** restaurar en la laptop el respaldo de la oficina con los 316 equipos (`respaldo-2026-11-16`, necesita 7-Zip y la clave que entrega Christopher); la revisión de nombres propuesta el 2026-11-12; probar "Guardar cambios" de Modificación.
 - **Al cierre del 2026-11-16 (PC de la oficina):** todo subido a `main`. Base de la oficina de la 001 a la 043, con los **316 equipos del edificio** cargados (TIC-00001 a TIC-00316). Lo del día, con detalle en el Historial:
   - **Panel de equipos** (041 a 043):
     - Custodio que puede ser una persona del escalafón, una escrita a mano o un lugar; movimientos con acta en PDF.
