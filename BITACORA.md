@@ -764,7 +764,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ### 2026-11-17 (PC de la oficina) - Reporte de equipos: elegir las columnas
 - **Pedido de Christopher:** sacar, por ejemplo, la directoría y los equipos con solo la RAM, solo el disco, solo el procesador o los 3.
 - **`shared/columnasEquipo.ts`:** las 23 columnas posibles, en 5 grupos (Identificación, Características, Red, Quién lo tiene, Dónde está). Las usan la pantalla y el proceso principal, así la vista previa y el archivo no se desfasan.
-- **Reporte de equipos:** recuadro nuevo "2. Qué columnas", con casillas por grupo y los atajos Todas, Básico y Solo hardware. La elección se recuerda en esa PC.
+- **Reporte de equipos:** recuadro nuevo "2. Qué columnas", con casillas por grupo y los atajos Todas, Básico y Solo hardware. **Empieza sin ninguna marcada** y no recuerda la vez anterior (Christopher: quien imprime marca solo lo que quiere, por ejemplo DIRACE con procesador, disco y RAM). Sin columnas no se descarga.
   - La vista previa muestra solo esas columnas.
   - El Excel y el PDF salen con ellas.
   - La hoja Resumen del Excel cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, RAM: 4 GB, 8 GB...).

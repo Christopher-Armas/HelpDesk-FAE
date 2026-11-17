@@ -36,22 +36,9 @@ import { limpiarError } from '../../../utils/formato'
 import {
   ATAJOS_COLUMNAS,
   COLUMNAS_EQUIPO,
-  columnasElegidas,
   type ClaveColumna
 } from '../../../../../shared/columnasEquipo'
 
-// Las columnas elegidas se recuerdan en esta PC para la próxima vez (si el navegador lo permite)
-const GUARDADAS = 'reporte-equipos-columnas'
-const BASICO = ATAJOS_COLUMNAS.find((a) => a.nombre === 'Básico')!.claves
-function columnasGuardadas(): ClaveColumna[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(GUARDADAS) ?? 'null')
-    if (Array.isArray(v) && v.length) return columnasElegidas(v).map((c) => c.clave)
-  } catch {
-    // Sin almacenamiento o con algo dañado: las básicas
-  }
-  return BASICO
-}
 const GRUPOS = [...new Set(COLUMNAS_EQUIPO.map((c) => c.grupo))]
 
 // Reporte de equipos (Control de equipos, pedido de Christopher, 2026-11-16): como "Reporte
@@ -114,19 +101,15 @@ function ReporteEquipos(): React.JSX.Element {
   const [todos, setTodos] = useState<Equipo[] | null>(null)
   const [f, setF] = useState<Filtros>(SIN_FILTROS)
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
-  // Columnas del reporte (2026-11-17): por ejemplo la directoría con solo la RAM, el disco o el
-  // procesador
-  const [elegidas, setElegidas] = useState<ClaveColumna[]>(columnasGuardadas)
+  // Columnas del reporte (2026-11-17): por ejemplo, los de DIRACE con solo el procesador, el disco
+  // y la RAM. Empieza sin ninguna marcada: quien imprime marca solo lo que quiere (pedido de
+  // Christopher, no se elige nada por él).
+  const [elegidas, setElegidas] = useState<ClaveColumna[]>([])
   function elegirColumnas(claves: ClaveColumna[]): void {
     // En el orden de la lista, sin repetir
-    const ordenadas = COLUMNAS_EQUIPO.map((c) => c.clave).filter((c) => claves.includes(c))
-    setElegidas(ordenadas)
-    try {
-      localStorage.setItem(GUARDADAS, JSON.stringify(ordenadas))
-    } catch {
-      // Si no se puede guardar, solo no se recuerda
-    }
+    setElegidas(COLUMNAS_EQUIPO.map((c) => c.clave).filter((c) => claves.includes(c)))
   }
+  const sinColumnas = elegidas.length === 0
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -254,7 +237,9 @@ function ReporteEquipos(): React.JSX.Element {
     setF((x) => ({ ...x, [clave]: valor }))
 
   // La vista previa con las mismas columnas que lleva el archivo
-  const columnas: ColumnsType<Equipo> = columnasElegidas(elegidas).map((c) => ({
+  const columnas: ColumnsType<Equipo> = COLUMNAS_EQUIPO.filter((c) =>
+    elegidas.includes(c.clave)
+  ).map((c) => ({
     title: c.titulo,
     key: c.clave,
     width: Math.max(90, c.ancho * 8),
@@ -416,12 +401,12 @@ function ReporteEquipos(): React.JSX.Element {
             </Col>
           ))}
         </Row>
-        {elegidas.length === 0 && (
+        {sinColumnas && (
           <Alert
-            type="warning"
+            type="info"
             showIcon
             style={{ marginTop: 8 }}
-            title="Elija al menos una columna (sin ninguna, el archivo lleva todas)."
+            title="Marque las columnas que quiere en el reporte (por ejemplo Procesador, RAM y Disco)."
           />
         )}
       </Card>
@@ -432,7 +417,7 @@ function ReporteEquipos(): React.JSX.Element {
         className="recuadro"
         title={
           <TituloWidget icono={<DatabaseOutlined />}>
-            {`3. Lo que lleva el reporte (${lista.length} equipos, ${columnasElegidas(elegidas).length} columnas)`}
+            {`3. Lo que lleva el reporte (${lista.length} equipos, ${elegidas.length} columnas)`}
           </TituloWidget>
         }
       >
@@ -479,11 +464,15 @@ function ReporteEquipos(): React.JSX.Element {
           rowKey="id"
           size="small"
           loading={todos === null && !error}
-          dataSource={lista}
+          dataSource={sinColumnas ? [] : lista}
           columns={columnas}
           scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
-          locale={{ emptyText: 'No hay equipos con esos filtros.' }}
+          locale={{
+            emptyText: sinColumnas
+              ? 'Marque las columnas que quiere en el reporte.'
+              : 'No hay equipos con esos filtros.'
+          }}
         />
       </Card>
 
@@ -497,7 +486,7 @@ function ReporteEquipos(): React.JSX.Element {
           <Button
             type="primary"
             icon={<FileExcelOutlined />}
-            disabled={lista.length === 0}
+            disabled={lista.length === 0 || sinColumnas}
             loading={guardando === 'excel'}
             onClick={() => exportar('excel')}
           >
@@ -505,7 +494,7 @@ function ReporteEquipos(): React.JSX.Element {
           </Button>
           <Button
             icon={<FilePdfOutlined />}
-            disabled={lista.length === 0}
+            disabled={lista.length === 0 || sinColumnas}
             loading={guardando === 'pdf'}
             onClick={() => exportar('pdf')}
           >
