@@ -1006,6 +1006,18 @@ body .ant-card.widget > .ant-card-head {
   border-top: 1px solid #eef2f7;
 }
 
+/* Reporte de equipos: las casillas de las columnas, una debajo de otra en cada grupo */
+.grupo-columnas {
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #1f3a5f;
+}
+.casillas-columnas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 /* Altas: cuántos equipos tiene la persona y el botón para verlos, en una línea */
 .aviso-equipos {
   display: flex;

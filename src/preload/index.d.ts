@@ -107,7 +107,8 @@ declare global {
       reporteEquipos: (
         formato: 'excel' | 'pdf',
         ids: number[],
-        linea: string
+        linea: string,
+        columnas: string[]
       ) => Promise<string | null>
       asignarResponsable: (id: number, cedula: string) => Promise<void>
       historialEquipo: (id: number) => Promise<EventoEquipo[]>

@@ -258,14 +258,24 @@ export function registrarIpcEquipos(): void {
   }
   manejar(
     'reportes:equipos',
-    async (e, formato: unknown, ids: unknown, linea: unknown): Promise<string | null> => {
+    async (
+      e,
+      formato: unknown,
+      ids: unknown,
+      linea: unknown,
+      columnas: unknown
+    ): Promise<string | null> => {
       exigirAdministrador()
       const equipos = await equiposPorIds(idsValidos(ids))
       const ventana = BrowserWindow.fromWebContents(e.sender)
       const filtro = texto(linea, 300)
+      // Las columnas elegidas (2026-11-17): columnasElegidas ignora lo que no es una columna
+      const claves = Array.isArray(columnas)
+        ? columnas.slice(0, 40).map((c) => texto(c, 30))
+        : undefined
       return formato === 'pdf'
-        ? equiposPdf(ventana, equipos, filtro)
-        : equiposExcel(ventana, equipos, filtro)
+        ? equiposPdf(ventana, equipos, filtro, claves)
+        : equiposExcel(ventana, equipos, filtro, claves)
     }
   )
   manejar('panel-equipos:movimientos', (_e, id: unknown): Promise<MovimientoEquipo[]> => {
