@@ -142,7 +142,8 @@ describe('migraciones', () => {
       '041_panel_de_equipos',
       '042_ficha_del_equipo',
       '043_codigo_tic',
-      '044_con_responsable'
+      '044_con_responsable',
+      '045_tag_y_correo'
     ])
   })
 
@@ -1779,18 +1780,12 @@ describe('migraciones', () => {
            AND table_name IN ('hojas_firmadas', 'notificaciones')`
       )
       expect(tablas).toBe(0)
-      const { columnas } = await uno<{ columnas: number }>(
-        `SELECT count(*)::int AS columnas FROM information_schema.columns
-         WHERE table_schema = 'verif_migraciones' AND table_name = 'personal'
-           AND column_name = 'correo'`
-      )
-      expect(columnas).toBe(0)
+      // El correo de la persona y guardar_correo volvieron en la 045, solo como dato (sin avisos)
       const { funciones } = await uno<{ funciones: number }>(
         `SELECT count(*)::int AS funciones FROM pg_proc p
          JOIN pg_namespace n ON n.oid = p.pronamespace
          WHERE n.nspname = 'verif_migraciones'
-           AND p.proname IN ('guardar_correo', 'adjuntar_hoja_firmada', 'marcar_aviso_enviado',
-                             'tickets_notificar')`
+           AND p.proname IN ('adjuntar_hoja_firmada', 'marcar_aviso_enviado', 'tickets_notificar')`
       )
       expect(funciones).toBe(0)
       // Registrar y solucionar un ticket sigue funcionando sin los avisos
@@ -3061,6 +3056,54 @@ describe('migraciones', () => {
         'SELECT count(*)::int - count(DISTINCT codigo_tic)::int AS n FROM equipos'
       )
       expect(n).toBe(0)
+    })
+  })
+
+  describe('045: TAG del OCS Inventory y correo de la persona', () => {
+    it('guarda el TAG como cédula (le devuelve el cero de adelante) y rechaza lo que no es', async () => {
+      const r = (await uno<{ id: number }>('SELECT id FROM repartos ORDER BY id LIMIT 1')).id
+      const { id } = await uno<{ id: number }>(
+        `SELECT ingresar_equipo($1, '{"nombre": "CABO TAG"}', NULL, 'T', 'PC') AS id`,
+        [JSON.stringify({ reparto_id: r, tag: ' 912345675 ' })]
+      )
+      expect(
+        await uno<{ tag_ocs: string }>('SELECT tag_ocs FROM equipos WHERE id = $1', [id])
+      ).toEqual({ tag_ocs: '0912345675' })
+      await debeFallar(
+        `SELECT ingresar_equipo($1, '{"nombre": "X"}', NULL, 'T', 'PC')`,
+        [JSON.stringify({ reparto_id: r, tag: 'PC-01' })],
+        /TAG PC-01 no es una cédula/
+      )
+    })
+
+    it('el correo de la persona se guarda en minúsculas, se anota y rechaza uno mal escrito', async () => {
+      expect(
+        await uno<{ cambio: boolean }>(
+          `SELECT guardar_correo($1, ' Persona.Prueba@FAE.mil.ec ', 'PC-1') AS cambio`,
+          [cedulaConTelefono]
+        )
+      ).toEqual({ cambio: true })
+      expect(
+        await uno<{ correo: string }>('SELECT correo FROM personal WHERE cedula = $1', [
+          cedulaConTelefono
+        ])
+      ).toEqual({ correo: 'persona.prueba@fae.mil.ec' })
+      expect(
+        await uno<{ cambio: boolean }>(
+          `SELECT guardar_correo($1, 'persona.prueba@fae.mil.ec', 'PC-1') AS cambio`,
+          [cedulaConTelefono]
+        )
+      ).toEqual({ cambio: false })
+      const { n } = await uno<{ n: number }>(
+        `SELECT count(*)::int AS n FROM personal_historial WHERE cedula = $1 AND dato = 'correo'`,
+        [cedulaConTelefono]
+      )
+      expect(n).toBe(1)
+      await debeFallar(
+        `SELECT guardar_correo($1, 'no es correo', 'PC-1')`,
+        [cedulaConTelefono],
+        /no es válido/
+      )
     })
   })
 })

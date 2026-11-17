@@ -762,6 +762,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (PC de la oficina) - Migración 045: TAG del OCS Inventory y correo de la persona (solo la base)
+- **TAG del OCS Inventory:** es la cédula de quien usa el equipo. En los 200 PC que ya tienen el agente se olvidaron de ponerlo, así que desde ahora se pide al ingresar un equipo.
+  - `equipos.tag_ocs` guarda 10 cifras (`tag_de_equipo` le devuelve el cero de adelante).
+  - `ingresar_equipo` y `editar_equipo` lo guardan, y `ficha_equipo` lo compara para el historial.
+- **`personal.correo` vuelve, solo como dato:** sin avisos ni envíos (se había quitado en la 030).
+  - Se llenó con los correos de la ficha de los equipos (la matriz).
+  - Se cambia con `guardar_correo()`, que lo anota en `personal_historial`.
+- `test:db` 128 de 128. **Base de la oficina:** de la 001 a la 045 (respaldo antes: `antes_045_...`). Casa y Rosa: aplicar la 045 y después `usuario_app.sql`.
+- **PENDIENTE en la app (no se hizo):**
+  - Campo "TAG (OCS Inventory)" en el formulario del equipo: obligatorio si el custodio es una persona, con su cédula ya puesta. Mostrarlo en la ficha, en el panel y en el Reporte de equipos (columna nueva en `columnasEquipo.ts`).
+  - Correo de la persona en Altas: `Persona.correo` en `buscarPersonaPorCedula`, campo en el formulario y guardado con `guardar_correo` en "Actualizar datos".
+
 ### 2026-11-17 (PC de la oficina) - Tickets recientes en Consulta y Modificación
 - **Pedido de Christopher:** que aparezcan los recientes para no tener que buscar siempre por cédula.
 - **`components/TicketsRecientes.tsx`:** los 10 últimos tickets registrados (N.º, fecha, solicitante, estado y problema). Se ve mientras no se buscó a nadie y se actualiza cuando cualquier PC registra o cambia un ticket.

@@ -17,7 +17,7 @@ GRANT USAGE ON SCHEMA public TO helpdesk_app;
 
 -- Escalafón: solo lectura y sin columnas de más
 GRANT SELECT (cedula, nombres, telefono, grado_id, reparto_id, directoria_id, seccion_id,
-  subseccion_id, origen, vigente, no_vigente_desde) ON personal TO helpdesk_app;
+  subseccion_id, origen, vigente, no_vigente_desde, correo) ON personal TO helpdesk_app;
 GRANT SELECT ON grados, repartos TO helpdesk_app;
 
 -- Directorías, secciones (015) y subsecciones (020): solo lectura. Se agregan con
@@ -81,7 +81,9 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   agregar_ubicacion(TEXT), ingresar_equipo(JSONB, JSONB, TEXT, TEXT, TEXT),
   mover_equipo(INT, TEXT, JSONB, TEXT, TEXT, TEXT),
   -- Corregir la ficha del equipo (042): técnicos y administradores
-  editar_equipo(INT, JSONB, TEXT, TEXT)
+  editar_equipo(INT, JSONB, TEXT, TEXT),
+  -- El correo de la persona en Altas (045)
+  guardar_correo(TEXT, TEXT, TEXT)
   TO helpdesk_app;
 
 -- Control de equipos (033): solo lectura. Se escriben con las funciones de arriba.
