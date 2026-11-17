@@ -758,7 +758,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ## Historial
 
 ### 2026-11-17 (Laptop de Rosa) - Logo propio de los informes técnicos
-- **Pedido de Rosa:** el informe técnico lleva el logo que usa TICs en esos informes (FAE con alas y la bandera, en el círculo dorado), no el sello de los otros reportes. Archivo `resources/logo_informe_tecnico.png` (159 x 174 px, 10 KB), que va dentro del programa instalado (`?asset`, como los logos de la orden de trabajo). Solo lo usa `informeTecnicoPdf` en `main/reportes.ts`; los demás reportes siguen con el sello de la base.
+- **Pedido de Rosa:** el informe técnico lleva el logo que usa TICs en esos informes (FAE con alas y la bandera, en el círculo dorado), no el sello de los otros reportes. Archivo `resources/logo_informe_tecnico.png` (primero una versión de 159 x 174 px; Rosa mandó después la definitiva, que se recortó al contorno del logo: 136 x 134 px), que va dentro del programa instalado (`?asset`, como los logos de la orden de trabajo). Solo lo usa `informeTecnicoPdf` en `main/reportes.ts`; los demás reportes siguen con el sello de la base.
 - Muestra revisada. Typecheck y lint sin errores. En `main`.
 
 ### 2026-11-17 (Laptop de Rosa) - Informe técnico con los tamaños de letra del documento de Word
