@@ -82,9 +82,10 @@ export interface Equipo {
 }
 
 // Panel de equipos (migración 041)
-export type SituacionEquipo = 'ASIGNADO' | 'EN BODEGA' | 'EN REPARACIÓN' | 'SIN CUSTODIO' | 'BAJA'
+export type SituacionEquipo =
+  'CON RESPONSABLE' | 'EN BODEGA' | 'EN REPARACIÓN' | 'SIN CUSTODIO' | 'BAJA'
 export const SITUACIONES_EQUIPO: SituacionEquipo[] = [
-  'ASIGNADO',
+  'CON RESPONSABLE',
   'EN BODEGA',
   'EN REPARACIÓN',
   'SIN CUSTODIO',

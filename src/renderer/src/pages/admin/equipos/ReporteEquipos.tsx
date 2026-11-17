@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Col,
   Form,
   Input,
@@ -16,6 +17,7 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import {
   BarChartOutlined,
+  ColumnWidthOutlined,
   DatabaseOutlined,
   FileExcelOutlined,
   FilePdfOutlined,
@@ -31,6 +33,13 @@ import { TIPOS_EQUIPO } from '../../../../../shared/plantillaEquipos'
 import TituloWidget from '../../../components/TituloWidget'
 import CifraWidget from '../../../components/CifraWidget'
 import { limpiarError } from '../../../utils/formato'
+import {
+  ATAJOS_COLUMNAS,
+  COLUMNAS_EQUIPO,
+  type ClaveColumna
+} from '../../../../../shared/columnasEquipo'
+
+const GRUPOS = [...new Set(COLUMNAS_EQUIPO.map((c) => c.grupo))]
 
 // Reporte de equipos (Control de equipos, pedido de Christopher, 2026-11-16): como "Reporte
 // personalizado" de tickets, pero de los equipos. Se eligen los filtros, se ve la lista con sus
@@ -38,7 +47,7 @@ import { limpiarError } from '../../../utils/formato'
 // administrador.
 
 const COLOR: Record<SituacionEquipo, string> = {
-  ASIGNADO: 'green',
+  'CON RESPONSABLE': 'green',
   'EN BODEGA': 'blue',
   'EN REPARACIÓN': 'orange',
   'SIN CUSTODIO': 'gold',
@@ -57,8 +66,8 @@ interface Filtros {
 }
 
 const SIN_FILTROS: Filtros = {
-  // Por defecto, los equipos en uso: todos menos los de baja
-  situaciones: ['ASIGNADO', 'EN BODEGA', 'EN REPARACIÓN', 'SIN CUSTODIO'],
+  // Nada viene marcado (pedido de Christopher, 2026-11-17): vacío es todas las situaciones
+  situaciones: [],
   repartos: [],
   directorias: [],
   tipos: [],
@@ -73,7 +82,7 @@ const SIN_DATO = '(sin dato)'
 // La línea que dice qué lleva el reporte, en palabras
 function lineaDe(f: Filtros): string {
   const partes = [
-    f.situaciones.length === SITUACIONES_EQUIPO.length
+    f.situaciones.length === 0 || f.situaciones.length === SITUACIONES_EQUIPO.length
       ? 'Todas las situaciones'
       : `Situación: ${f.situaciones.join(', ')}`,
     f.repartos.length && `Reparto: ${f.repartos.join(', ')}`,
@@ -92,6 +101,15 @@ function ReporteEquipos(): React.JSX.Element {
   const [todos, setTodos] = useState<Equipo[] | null>(null)
   const [f, setF] = useState<Filtros>(SIN_FILTROS)
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
+  // Columnas del reporte (2026-11-17): por ejemplo, los de DIRACE con solo el procesador, el disco
+  // y la RAM. Empieza sin ninguna marcada: quien imprime marca solo lo que quiere (pedido de
+  // Christopher, no se elige nada por él).
+  const [elegidas, setElegidas] = useState<ClaveColumna[]>([])
+  function elegirColumnas(claves: ClaveColumna[]): void {
+    // En el orden de la lista, sin repetir
+    setElegidas(COLUMNAS_EQUIPO.map((c) => c.clave).filter((c) => claves.includes(c)))
+  }
+  const sinColumnas = elegidas.length === 0
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -193,7 +211,8 @@ function ReporteEquipos(): React.JSX.Element {
       const ruta = await window.api.reporteEquipos(
         formato,
         lista.map((e) => e.id),
-        lineaDe(f)
+        lineaDe(f),
+        elegidas
       )
       if (!ruta) return
       aviso.success({
@@ -217,35 +236,20 @@ function ReporteEquipos(): React.JSX.Element {
   const cambiar = <K extends keyof Filtros>(clave: K, valor: Filtros[K]): void =>
     setF((x) => ({ ...x, [clave]: valor }))
 
-  const columnas: ColumnsType<Equipo> = [
-    {
-      title: 'Código TIC',
-      dataIndex: 'codigoTic',
-      width: 105,
-      render: (c: string) => <b>{c}</b>
-    },
-    { title: 'Código del bien', dataIndex: 'codigo', width: 150, render: (c) => c || '-' },
-    { title: 'Tipo', dataIndex: 'tipo', width: 110, render: (c) => c || '-' },
-    {
-      title: 'Características',
-      key: 'carac',
-      render: (_: unknown, e) =>
-        [e.procesador, e.memoria, e.almacenamiento].filter(Boolean).join(', ') || '-'
-    },
-    { title: 'Custodio', dataIndex: 'custodio', render: (c) => c || '-' },
-    {
-      title: 'Directoría',
-      key: 'directoria',
-      width: 140,
-      render: (_: unknown, e) => [e.directoria, e.seccion].filter(Boolean).join(' / ') || '-'
-    },
-    {
-      title: 'Situación',
-      dataIndex: 'situacion',
-      width: 130,
-      render: (s: SituacionEquipo) => <Tag color={COLOR[s]}>{s}</Tag>
+  // La vista previa con las mismas columnas que lleva el archivo
+  const columnas: ColumnsType<Equipo> = COLUMNAS_EQUIPO.filter((c) =>
+    elegidas.includes(c.clave)
+  ).map((c) => ({
+    title: c.titulo,
+    key: c.clave,
+    width: Math.max(90, c.ancho * 8),
+    render: (_: unknown, e: Equipo) => {
+      const v = c.valor(e)
+      if (c.clave === 'codigoTic') return <b>{v}</b>
+      if (c.clave === 'situacion') return <Tag color={COLOR[e.situacion]}>{v}</Tag>
+      return v || '-'
     }
-  ]
+  }))
 
   return (
     <Card title={<TituloWidget icono={<BarChartOutlined />}>Reporte de equipos</TituloWidget>}>
@@ -272,7 +276,8 @@ function ReporteEquipos(): React.JSX.Element {
                   value={f.situaciones}
                   onChange={(v) => cambiar('situaciones', v)}
                   options={opcionesDe('situaciones')}
-                  placeholder="Elija al menos una"
+                  placeholder="Todas"
+                  allowClear
                 />
               </Form.Item>
             </Col>
@@ -363,9 +368,49 @@ function ReporteEquipos(): React.JSX.Element {
         type="inner"
         size="small"
         className="recuadro"
+        title={<TituloWidget icono={<ColumnWidthOutlined />}>2. Qué columnas</TituloWidget>}
+        extra={
+          <Space size={4} wrap>
+            {ATAJOS_COLUMNAS.map((a) => (
+              <Button key={a.nombre} size="small" onClick={() => elegirColumnas(a.claves)}>
+                {a.nombre}
+              </Button>
+            ))}
+          </Space>
+        }
+      >
+        <Row gutter={[16, 8]}>
+          {GRUPOS.map((g) => (
+            <Col key={g} xs={24} sm={12} lg={8} xl={Math.floor(24 / GRUPOS.length)}>
+              <div className="grupo-columnas">{g}</div>
+              <Checkbox.Group
+                className="casillas-columnas"
+                value={elegidas}
+                onChange={(v) =>
+                  elegirColumnas([
+                    ...elegidas.filter(
+                      (c) => COLUMNAS_EQUIPO.find((x) => x.clave === c)?.grupo !== g
+                    ),
+                    ...(v as ClaveColumna[])
+                  ])
+                }
+                options={COLUMNAS_EQUIPO.filter((c) => c.grupo === g).map((c) => ({
+                  value: c.clave,
+                  label: c.titulo
+                }))}
+              />
+            </Col>
+          ))}
+        </Row>
+      </Card>
+
+      <Card
+        type="inner"
+        size="small"
+        className="recuadro"
         title={
           <TituloWidget icono={<DatabaseOutlined />}>
-            {`2. Lo que lleva el reporte (${lista.length} equipos)`}
+            {`3. Lo que lleva el reporte (${lista.length} equipos, ${elegidas.length} columnas)`}
           </TituloWidget>
         }
       >
@@ -379,8 +424,8 @@ function ReporteEquipos(): React.JSX.Element {
               color: '#1677ff'
             },
             {
-              titulo: 'Asignados',
-              valor: cuenta('ASIGNADO'),
+              titulo: 'Con responsable',
+              valor: cuenta('CON RESPONSABLE'),
               icono: <UserOutlined />,
               color: '#389e0d'
             },
@@ -412,10 +457,15 @@ function ReporteEquipos(): React.JSX.Element {
           rowKey="id"
           size="small"
           loading={todos === null && !error}
-          dataSource={lista}
+          dataSource={sinColumnas ? [] : lista}
           columns={columnas}
+          scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 20, showSizeChanger: false }}
-          locale={{ emptyText: 'No hay equipos con esos filtros.' }}
+          locale={{
+            emptyText: sinColumnas
+              ? 'Marque las columnas que quiere en el reporte.'
+              : 'No hay equipos con esos filtros.'
+          }}
         />
       </Card>
 
@@ -423,13 +473,13 @@ function ReporteEquipos(): React.JSX.Element {
         type="inner"
         size="small"
         className="recuadro"
-        title={<TituloWidget icono={<FileExcelOutlined />}>3. Descargar</TituloWidget>}
+        title={<TituloWidget icono={<FileExcelOutlined />}>4. Descargar</TituloWidget>}
       >
         <Space wrap>
           <Button
             type="primary"
             icon={<FileExcelOutlined />}
-            disabled={lista.length === 0}
+            disabled={lista.length === 0 || sinColumnas}
             loading={guardando === 'excel'}
             onClick={() => exportar('excel')}
           >
@@ -437,7 +487,7 @@ function ReporteEquipos(): React.JSX.Element {
           </Button>
           <Button
             icon={<FilePdfOutlined />}
-            disabled={lista.length === 0}
+            disabled={lista.length === 0 || sinColumnas}
             loading={guardando === 'pdf'}
             onClick={() => exportar('pdf')}
           >
@@ -445,9 +495,9 @@ function ReporteEquipos(): React.JSX.Element {
           </Button>
         </Space>
         <div style={{ marginTop: 8, opacity: 0.7, fontSize: 12 }}>
-          El Excel lleva todos los datos de cada equipo y una hoja de resumen (por situación,
-          directoría, tipo, sistema operativo, RAM, conexión y Directorio Activo). El PDF lleva las
-          columnas principales y las firmas.
+          El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen
+          que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos
+          tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas.
         </div>
       </Card>
     </Card>

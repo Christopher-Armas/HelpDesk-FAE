@@ -141,7 +141,8 @@ describe('migraciones', () => {
       '040_nombres_de_estados',
       '041_panel_de_equipos',
       '042_ficha_del_equipo',
-      '043_codigo_tic'
+      '043_codigo_tic',
+      '044_con_responsable'
     ])
   })
 
@@ -2781,7 +2782,7 @@ describe('migraciones', () => {
         `SELECT ingresar_equipo($1, '{"nombre": " sgos.  perez juan "}', NULL, 'TÉCNICO UNO', 'PC-1') AS id`,
         [JSON.stringify({ codigo: 'PANEL-1', tipo: 'laptop', reparto_id: await reparto() })]
       )
-      expect(await ver(id)).toEqual({ custodio: 'SGOS. PEREZ JUAN', situacion: 'ASIGNADO' })
+      expect(await ver(id)).toEqual({ custodio: 'SGOS. PEREZ JUAN', situacion: 'CON RESPONSABLE' })
       const mov = await uno<Record<string, unknown>>(
         `SELECT tipo, de_custodio, a_custodio, usuario FROM equipos_movimientos WHERE equipo_id = $1`,
         [id]
@@ -2858,7 +2859,7 @@ describe('migraciones', () => {
       )
       expect(await uno(`SELECT agregar_ubicacion('SALA DE REUNIONES') AS lugar`)).toEqual({ lugar })
       await mover(id, 'CAMBIO DE CUSTODIO', { ubicacion_id: lugar }, 'Equipo de la sala')
-      expect(await ver(id)).toEqual({ custodio: 'SALA DE REUNIONES', situacion: 'ASIGNADO' })
+      expect(await ver(id)).toEqual({ custodio: 'SALA DE REUNIONES', situacion: 'CON RESPONSABLE' })
 
       const movs = await db.query(
         `SELECT tipo, de_cedula, a_custodio FROM equipos_movimientos WHERE equipo_id = $1 ORDER BY id`,
@@ -2890,7 +2891,7 @@ describe('migraciones', () => {
         /en reparación/
       )
       await mover(id, 'REPARADO', null, null)
-      expect(await ver(id)).toEqual({ custodio: 'CABO RUIZ', situacion: 'ASIGNADO' })
+      expect(await ver(id)).toEqual({ custodio: 'CABO RUIZ', situacion: 'CON RESPONSABLE' })
       await debeFallar(
         `SELECT mover_equipo($1, 'BAJA', NULL, ' ', 'T', 'PC')`,
         [id],

@@ -768,6 +768,37 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - El `.backup` sin cifrar se borró; queda solo el `.7z` cifrado.
 - `npm test` 99 de 99, `npm run test:db` 126 de 126.
 
+### 2026-11-17 (PC de la oficina) - Formato del Excel de equipos
+- **Pedido de Christopher:** el texto se tapaba y las celdas no tenían el ancho correcto.
+- **Hoja Equipos:**
+  - Cada columna tiene el ancho de su texto más largo (tope de 60, y lo que pasa se ajusta en varias líneas).
+  - El título, los filtros y el total van combinados sobre el ancho de la tabla.
+  - Bordes finos en toda la tabla, encabezado en negrita y centrado.
+  - Al imprimir, horizontal y del ancho de la hoja.
+- **Hoja Resumen:** el mismo formato.
+- Se revisó en el Excel de la oficina con un archivo de muestra con datos inventados.
+
+### 2026-11-17 (PC de la oficina) - La situación ASIGNADO se llama CON RESPONSABLE (migración 044)
+- **Pedido de Christopher.** La **044 `044_con_responsable.sql`** solo cambia el nombre que devuelve `situacion_equipo`. La situación se calcula y no se guarda, así que no hay datos que convertir.
+- La app (tipos, Panel de equipos, Reporte de equipos, Excel y PDF) dice "CON RESPONSABLE" y la cifra se llama "Con responsable".
+- **Base de la oficina:** de la 001 a la 044 (respaldo antes: `antes_044_...`). Casa y Rosa: aplicar la 044 y después `usuario_app.sql`.
+- **Prueba intermitente arreglada:** `plantillaEquiposExcel.test.ts` fallaba de vez en cuando porque, en Windows, leía el Excel antes de que `xlsx.writeFile` terminara de escribirlo. Ahora escribe el archivo completo con `writeBuffer` (7 corridas seguidas sin fallas).
+- `test:db` 126 de 126; `npm test` 103 de 103.
+
+### 2026-11-17 (PC de la oficina) - Reporte de equipos: elegir las columnas
+- **Pedido de Christopher:** sacar, por ejemplo, la directoría y los equipos con solo la RAM, solo el disco, solo el procesador o los 3.
+- **`shared/columnasEquipo.ts`:** las 23 columnas posibles, en 5 grupos (Identificación, Características, Red, Quién lo tiene, Dónde está). Las usan la pantalla y el proceso principal, así la vista previa y el archivo no se desfasan.
+- **Reporte de equipos:** recuadro nuevo "2. Qué columnas", con casillas por grupo y los atajos Todas, Básico y Solo hardware. **Empieza sin ninguna marcada** y no recuerda la vez anterior (Christopher: quien imprime marca solo lo que quiere, por ejemplo DIRACE con procesador, disco y RAM). Sin columnas no se descarga.
+  - La vista previa muestra solo esas columnas.
+  - El Excel y el PDF salen con ellas.
+  - La hoja Resumen del Excel cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, RAM: 4 GB, 8 GB...).
+  - En el PDF la letra baja si hay muchas columnas.
+- `npm test` 103 de 103.
+- **Ajustes del mismo día:**
+  - **Nada viene marcado:** ni las columnas ni la situación (vacío es todas). Se quitó el aviso azul de las columnas.
+  - **Se borró TIC-00316** (respaldo antes: `antes_borrar_TIC-00316_...`). No era un equipo: era la fila de nota "280 EQUIPOS INFORMADOS DESDE LA DIRACE" de la matriz, sin ningún dato.
+  - Quedan **315 equipos**. El siguiente código TIC es el TIC-00317, porque los códigos no se reutilizan.
+
 ### 2026-11-17 (Laptop de Rosa) - Informe técnico: Cambio o Daño de Memoria RAM
 - **Pedido de Rosa:** un tipo más, **Cambio o Daño de Memoria RAM**, con su imagen (`renderer/src/assets/informe/memoria_ram.png`, 148 x 148 px). Va después de Mainboard, con las otras piezas internas; en la tabla la pieza es MEMORIA RAM, y en GENERAL también se puede elegir.
 - Ahora son 8 tipos y GENERAL: los cuadros van **3 por fila** en pantallas anchas (antes 4), así quedan 3 filas completas. Typecheck y lint sin errores. En `main`.

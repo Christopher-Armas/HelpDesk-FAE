@@ -57,7 +57,7 @@ import MovimientoEquipo from './MovimientoEquipo'
 // Snipe-IT. Lo usan técnicos y administradores; dar de baja, solo el administrador.
 
 const COLOR: Record<SituacionEquipo, string> = {
-  ASIGNADO: 'green',
+  'CON RESPONSABLE': 'green',
   'EN BODEGA': 'blue',
   'EN REPARACIÓN': 'orange',
   'SIN CUSTODIO': 'gold',
@@ -333,7 +333,12 @@ function PanelEquipos(): React.JSX.Element {
 
   const cifras: { titulo: string; filtro: Filtro; icono: React.ReactNode; color: string }[] = [
     { titulo: 'Equipos en uso', filtro: 'TODOS', icono: <DatabaseOutlined />, color: '#1677ff' },
-    { titulo: 'Asignados', filtro: 'ASIGNADO', icono: <UserOutlined />, color: '#389e0d' },
+    {
+      titulo: 'Con responsable',
+      filtro: 'CON RESPONSABLE',
+      icono: <UserOutlined />,
+      color: '#389e0d'
+    },
     { titulo: 'En la bodega', filtro: 'EN BODEGA', icono: <InboxOutlined />, color: '#0958d9' },
     {
       titulo: 'En reparación',
@@ -477,7 +482,7 @@ function PanelEquipos(): React.JSX.Element {
             onChange={filtrar}
             options={[
               { value: 'TODOS', label: 'En uso' },
-              { value: 'ASIGNADO', label: 'Asignados' },
+              { value: 'CON RESPONSABLE', label: 'Con responsable' },
               { value: 'EN BODEGA', label: 'Bodega' },
               { value: 'EN REPARACIÓN', label: 'Reparación' },
               { value: 'SIN CUSTODIO', label: 'Sin custodio' },
