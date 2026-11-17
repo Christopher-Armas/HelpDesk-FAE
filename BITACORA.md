@@ -762,7 +762,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Muestra revisada. Typecheck y lint sin errores. En `main`.
 
 ### 2026-11-17 (Laptop de Rosa) - Informe técnico con los tamaños de letra del documento de Word
-- **Pedido de Rosa:** la letra del informe técnico impreso se veía pequeña. Con las capturas del documento de Word de TICs, en Times New Roman y en puntos: encabezado (DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL, INFORME, Nro. y fecha) **12**; PARA, ASUNTO, títulos de sección, párrafos y firma **11**; tabla de equipos **10**. "FUERZA AÉREA" queda en 14, porque en la captura se ve un poco más grande que la línea de abajo (Rosa dijo 12 para el encabezado: cambiar si lo quiere igual).
+- **Pedido de Rosa:** la letra del informe técnico impreso se veía pequeña. Con las capturas del documento de Word de TICs, en Times New Roman y en puntos: encabezado (DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL, INFORME, Nro. y fecha) **12**; PARA, ASUNTO, títulos de sección, párrafos y firma **11**; tabla de equipos **10**. Después Rosa pasó los tamaños exactos de las dos primeras líneas: **"FUERZA AÉREA" 19** y **"DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL" 14**; el resto del encabezado (INFORME, Nro. y fecha) sigue en 12.
 - Antes eran píxeles (12 px el cuerpo, unos 9 pt). Sangrías un poco más anchas para el texto más grande. `shared/informeTecnico.ts`; las 4 pruebas siguen pasando. Muestra en PDF revisada. En `main`.
 
 ### 2026-11-16 (Laptop de Rosa) - Informe técnico sin textos de ejemplo y con todos los campos obligatorios
