@@ -757,6 +757,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-17 (Laptop de Rosa) - Interlineado sencillo en el informe técnico
+- **Pedido de Rosa:** interlineado 1,0, como en el Word de TICs. En Word, el sencillo con Times New Roman equivale a una altura de línea de 1,15 veces la letra (Word suma el espacio de la fuente); con 1,0 exacto quedaría más apretado que el documento. Queda `line-height: 1.15` para todo el informe (antes 1,35 en los párrafos y 1,3 en la firma). `shared/informeTecnico.ts`. Muestra en PDF revisada; las 4 pruebas pasan. En `main`.
+
 ### 2026-11-17 (Laptop de Rosa) - Márgenes del informe técnico como en Word
 - **Pedido de Rosa:** los márgenes del documento de Word de TICs: **2,5 cm arriba y abajo, 3 cm a la izquierda y a la derecha**. En `informeTecnicoPdf` (`main/reportes.ts`, en pulgadas: cm / 2,54) y en el `@page` del HTML (`shared/informeTecnico.ts`).
 - Con la muestra se vio que el título "4. RECOMENDACIÓN" quedaba solo al final de la hoja 1 y su texto en la 2: ahora un título de sección (y "Tabla nro. 1") nunca queda separado de lo que sigue (`break-after: avoid`).

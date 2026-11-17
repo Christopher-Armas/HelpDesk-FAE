@@ -98,7 +98,8 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     @page { margin: 25mm 30mm 25mm 30mm; }
     /* Tamaños en puntos, como el documento de Word de TICs (Rosa, 2026-11-17): "FUERZA AÉREA" 19 y "DIRECCIÓN DE LA
        ADMINISTRACIÓN CENTRAL" 14; el resto del encabezado 12, el cuerpo 11 y la tabla 10, en Times New Roman. */
-    body { font-family: "Times New Roman", Times, serif; font-size: 11pt; color: #000; margin: 0; }
+    /* Interlineado sencillo (1,0 en Word, Rosa 2026-11-17): con Times New Roman equivale a 1,15 */
+    body { font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.15; color: #000; margin: 0; }
     .cabecera { text-align: center; }
     .cabecera img { height: 78px; }
     .cabecera h1 { font-size: 19pt; margin: 6px 0 0; }
@@ -112,7 +113,7 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     h3 { font-size: 11pt; margin: 16px 0 8px; break-after: avoid; page-break-after: avoid; }
     .tabla-titulo { break-after: avoid; page-break-after: avoid; }
     h3 span { display: inline-block; width: 28px; }
-    .seccion { margin-left: 28px; text-align: justify; line-height: 1.35; }
+    .seccion { margin-left: 28px; text-align: justify; }
     .seccion p { margin: 0 0 8px; }
     .seccion ul { margin: 0 0 8px; padding-left: 26px; }
     .tabla-titulo { font-weight: bold; margin: 10px 0 4px; }
@@ -121,7 +122,7 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     th { font-weight: bold; text-align: center; }
     td.centro { text-align: center; }
     tr { page-break-inside: avoid; }
-    .firma { margin: 70px 0 0 28px; line-height: 1.3; page-break-inside: avoid; }
+    .firma { margin: 70px 0 0 28px; page-break-inside: avoid; }
   </style></head><body>
     <div class="cabecera">
       ${sello ? `<img src="${sello}" alt="">` : ''}
