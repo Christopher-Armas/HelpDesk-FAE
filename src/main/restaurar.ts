@@ -34,23 +34,41 @@ export interface RespaldoDisponible {
   megas: number
 }
 
-// Abre un script de db/respaldos aparte de la app y espera a que arranque de verdad: si Windows no
-// lo puede abrir, la pantalla lo dice. Sin windowsHide: Windows aplica "oculto" a la PRIMERA ventana
-// del programa y el script quedaba abierto pero invisible (2026-11-18); la consola de PowerShell la
-// esconde -WindowStyle Hidden.
+// Abre un script de db/respaldos aparte de la app. Lo abre un PowerShell corto con Start-Process,
+// que deja el script como un programa independiente y termina; si ese PowerShell corto no termina
+// bien, la pantalla lo dice. Así se abre porque (2026-11-18, probado en la PC de la oficina):
+// - con "detached", PowerShell se cerraba solo al instante y no aparecía ninguna ventana;
+// - con windowsHide, Windows aplica "oculto" a la PRIMERA ventana del script y quedaba invisible.
+// Los argumentos van en -EncodedCommand para que las comillas de las rutas lleguen enteras.
 function abrirScript(script: string, extra: string[]): Promise<void> {
-  const argumentos = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden']
+  const comillas = (t: string): string => `'${t.replace(/'/g, "''")}'`
+  const argumentos = [
+    '-NoProfile',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-WindowStyle',
+    'Hidden',
+    '-File',
+    `"${script}"`,
+    ...extra
+  ].join(' ')
+  const orden = `Start-Process -FilePath powershell.exe -ArgumentList ${comillas(argumentos)}`
   return new Promise((resolver, rechazar) => {
-    const proceso = spawn('powershell.exe', [...argumentos, '-File', script, ...extra], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: false
-    })
-    proceso.once('error', (err) => rechazar(new Error(`No se pudo abrir: ${err.message}`)))
-    proceso.once('spawn', () => {
-      proceso.unref()
-      resolver()
-    })
+    const lanzador = spawn(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-EncodedCommand',
+        Buffer.from(orden, 'utf16le').toString('base64')
+      ],
+      { stdio: 'ignore', windowsHide: true }
+    )
+    lanzador.once('error', (err) => rechazar(new Error(`No se pudo abrir: ${err.message}`)))
+    lanzador.once('exit', (codigo) =>
+      codigo === 0 ? resolver() : rechazar(new Error(`No se pudo abrir (código ${codigo}).`))
+    )
   })
 }
 

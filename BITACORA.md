@@ -762,6 +762,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (PC de la oficina) - Las ventanas de backup y restauración no se abrían desde la app (arreglado)
+- **Problema:** al pulsar "Sacar un respaldo y copiarlo a la USB", la app avisaba que se estaba haciendo, pero no aparecía nada y no se sacaba ningún respaldo.
+- **Causa:** con `spawn(..., { detached: true })`, PowerShell se cerraba solo al instante en esta PC.
+  - Se probó con un script mínimo: con `detached` (con y sin ventana oculta) murió las 3 veces; sin `detached` quedó vivo.
+- **Arreglo (`abrirScript` en `main/restaurar.ts`):** un PowerShell corto, sin ventana, corre `Start-Process` (con los argumentos en `-EncodedCommand`). Ese deja el script como programa independiente y termina; si no termina con código 0, la pantalla lo dice.
+- **Probado lanzándolo igual que la app:** "Copiar respaldos a la USB" y "Restaurar el HelpDesk" aparecieron VISIBLES a los 3 segundos, y salió el respaldo `HelpDesk_2026-11-18_0946`.
+
 ### 2026-11-18 (PC de la oficina) - Backup y restauración en una sola opción
 - **Pedido de Christopher:** "Respaldo en USB o disco" pasó a llamarse **Hacer Backup externo** y se unió con Restaurar sistema en una sola opción del menú, **Actualizar la base, Backup y restauración** (`pages/admin/BackupYRestauracion.tsx`, ruta `/backup`).
   - Arriba va Hacer Backup externo (lo de cada semana) y abajo Restaurar sistema (solo si algo falla), cada una con su botón al principio.
