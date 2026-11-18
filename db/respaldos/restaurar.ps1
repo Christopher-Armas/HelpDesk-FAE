@@ -19,7 +19,8 @@ if ($Base -eq 'HelpDesk') { throw 'No se restaura sobre la base en uso. Elija ot
 
 $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $db = if ($todo.admin) { $todo.admin } else { $todo.db }
-if (-not $db.password) { throw 'Falta la seccion admin (usuario postgres con su clave) en config.json.' }
+# La clave de postgres esta en config.json o, desde el 2026-11-09, en pgpass.conf (-w la lee sola).
+# Para una persona que no sabe de bases de datos esta el asistente: Restaurar HelpDesk.bat
 $bin = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin' -Directory |
   Sort-Object { [int]$_.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
 
@@ -39,7 +40,7 @@ try {
     $origen = $temporal
   }
 
-  $env:PGPASSWORD = $db.password
+  if ($db.password) { $env:PGPASSWORD = $db.password }
   & (Join-Path $bin 'createdb.exe') -w -h $db.host -p $db.port -U $db.user $Base
   if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la base $Base (puede que ya exista)." }
   & (Join-Path $bin 'pg_restore.exe') -w -h $db.host -p $db.port -U $db.user -d $Base $origen

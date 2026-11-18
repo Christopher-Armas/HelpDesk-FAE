@@ -2,7 +2,8 @@
 # servidor, con el mismo usuario que corrio guardar_clave_respaldo.ps1:
 #   powershell -ExecutionPolicy Bypass -File db\respaldos\programar_respaldo.ps1
 # Crea dos tareas:
-# - "HelpDesk - Respaldo diario": todos los dias a las 13:30 (antes de la salida).
+# - "HelpDesk - Respaldo diario": todos los dias a las 10:00 y a las 13:30 (dos veces al dia desde el
+#   2026-11-18: ante una falla se pierde a lo mas media manana de trabajo).
 # - "HelpDesk - Prueba de restauracion": cada 4 semanas, el lunes a las 14:00
 #   (probar_restauracion.ps1).
 # Si a esa hora la PC esta apagada, corren apenas se encienda.
@@ -12,7 +13,7 @@
 # Sin tildes: el PowerShell de Windows las lee mal.
 
 param(
-  [string]$Hora = '13:30',
+  [string[]]$Horas = @('10:00', '13:30'),
   [string]$HoraPrueba = '14:00'
 )
 
@@ -26,8 +27,8 @@ function Programar([string]$Nombre, [string]$Script, $Cuando, [string]$Descripci
 }
 
 Programar 'HelpDesk - Respaldo diario' (Join-Path $PSScriptRoot 'respaldo.ps1') `
-  (New-ScheduledTaskTrigger -Daily -At $Hora) `
-  'Respaldo diario cifrado de la base HelpDesk (db\respaldos\respaldo.ps1)'
+  @($Horas | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }) `
+  'Respaldo cifrado de la base HelpDesk, dos veces al dia (db\respaldos\respaldo.ps1)'
 Programar 'HelpDesk - Prueba de restauracion' (Join-Path $PSScriptRoot 'probar_restauracion.ps1') `
   (New-ScheduledTaskTrigger -Weekly -WeeksInterval 4 -DaysOfWeek Monday -At $HoraPrueba) `
   'Prueba que el ultimo respaldo se puede restaurar (db\respaldos\probar_restauracion.ps1)'

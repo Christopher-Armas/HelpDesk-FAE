@@ -762,6 +762,28 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (PC de la oficina) - Plan de respaldos con un solo disco; restaurar sin saber de bases de datos
+- **Situación:** la PC servidor tiene un solo disco y los respaldos estaban en el mismo D:. Un disco dañado, un virus o un robo se llevarían la base y los respaldos juntos. Plan **3-2-1**: la copia local, una copia automática en otra PC de la red (`respaldo.copiaEn`, **pendiente: que TICs diga qué carpeta compartida usar**) y una copia semanal en USB que no queda conectada.
+- **Respaldo dos veces al día:** a las 10:00 y a las 13:30 (`programar_respaldo.ps1`, ya registrado en la oficina). Si la PC está apagada, se hace al encenderla.
+  - Se registró también la **prueba de restauración** automática cada 4 semanas (estaba en el plan del 2026-10-28, pero no estaba registrada en esta PC). La primera es el lunes 23/11 a las 14:00.
+- **`Restaurar HelpDesk.bat`** (`db/respaldos/asistente_restaurar.ps1`): asistente con ventanas para alguien que no sabe de bases de datos.
+  1. Elegir el respaldo de una lista con la fecha en palabras, o buscarlo en otra carpeta o USB.
+  2. La frase: la guardada en la PC o, si no hay, se pide.
+  3. Se restaura aparte y se muestra qué trae (tickets, equipos, personas y el último ticket).
+  4. Al confirmar: se cierra la app, se cortan las conexiones, la base en uso **se guarda** como `HelpDesk_antes_restaurar_FECHA` (bloqueada para conexiones) y la restaurada pasa a ser `HelpDesk`.
+  5. Se corre `usuario_app.sql`. Si el usuario de la app no existe (PC nueva), se pide su clave.
+  6. Queda anotado en `respaldos.log`.
+- **Probado con el respaldo real** en bases descartables: descifrado, `pg_restore --no-owner --no-acl`, permisos y cambio de nombres. La prueba encontró dos fallas, ya corregidas:
+  - El PowerShell de Windows quita las comillas dobles al pasar argumentos: "HelpDesk" llegaba como helpdesk, que es otra base. Se escapan con `\"`.
+  - Los avisos de PostgreSQL por la salida de errores cortaban el script con `ErrorActionPreference Stop`.
+- **`Copiar respaldos a USB.bat`** (`db/respaldos/copiar_a_usb.ps1`): copia a `<USB>\Respaldos_HelpDesk` los respaldos que faltan, comprueba cada copia con su huella (hash), deja 90 días y lo anota. No se probó con una USB de verdad.
+- `restaurar.ps1` ya no exige la clave en `config.json`: usa `pgpass.conf`.
+- **Pendiente:**
+  - La carpeta compartida para `copiaEn`.
+  - Un aviso en la app para el administrador si el último respaldo es viejo o si falló la copia.
+  - La guía impresa de restauración para TICs.
+  - Ensayar una restauración completa en otra PC.
+
 ### 2026-11-18 (Laptop de Rosa) - Laptop con la 045
 - `git pull` con lo de Christopher del 17-nov (tickets recientes en Consulta y Modificación; migración 045, TAG del OCS Inventory y correo de la persona). Respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-045_2026-11-18.dump`; aplicadas la 045 y `usuario_app.sql`. La laptop queda de la 001 a la 045. Typecheck sin errores, `npm test` 103 de 103, `npm run test:db` 128 de 128.
 
