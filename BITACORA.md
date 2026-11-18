@@ -779,6 +779,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - La app espera el evento `spawn` y muestra el error si no arranca.
   - El asistente anota "ASISTENTE Se abrió..." en `respaldos.log`.
   - El botón pasó arriba de la página.
+- **Segunda corrección (seguía sin verse):** la app lanzaba PowerShell con `windowsHide: true`. Windows aplica "oculto" a la primera ventana del programa, que es la lista de respaldos, así que el asistente quedaba abierto pero invisible. Ahora va con `windowsHide: false` (la consola la esconde `-WindowStyle Hidden`).
+  - Comprobado buscando la ventana con `EnumWindows`: "Restaurar el HelpDesk" aparece VISIBLE a los 3 segundos.
+  - Antes se había comprobado mal: se miraba el título de la consola y no el de la ventana del asistente.
 
 ### 2026-11-18 (PC de la oficina) - Plan de respaldos con un solo disco; restaurar sin saber de bases de datos
 - **Situación:** la PC servidor tiene un solo disco y los respaldos estaban en el mismo D:. Un disco dañado, un virus o un robo se llevarían la base y los respaldos juntos. Plan **3-2-1**: la copia local, una copia automática en otra PC de la red (`respaldo.copiaEn`, **pendiente: que TICs diga qué carpeta compartida usar**) y una copia semanal en USB que no queda conectada.
