@@ -77,10 +77,13 @@ export function registrarIpcRestaurar(): void {
     // Aparte de la app: el asistente la cierra antes de cambiar la base. Se espera a que arranque de
     // verdad: si Windows no lo puede abrir, la pantalla lo dice (antes no se enteraba, 2026-11-18).
     return new Promise((resolver, rechazar) => {
+      // Sin windowsHide: Windows aplica "oculto" a la PRIMERA ventana del programa, que es la lista
+      // de respaldos, y el asistente quedaba abierto pero invisible (2026-11-18). La consola de
+      // PowerShell la esconde -WindowStyle Hidden.
       const proceso = spawn('powershell.exe', argumentos, {
         detached: true,
         stdio: 'ignore',
-        windowsHide: true
+        windowsHide: false
       })
       proceso.once('error', (err) =>
         rechazar(new Error(`No se pudo abrir el asistente: ${err.message}`))
