@@ -769,6 +769,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Pantalla:** "Número del informe" pasa a **"Código"** (en mayúsculas, se recuerda en la PC como PARA y la firma) y debajo dice "Número del informe: FA-JI-H-2026-0001-O", que se actualiza al cambiar el código o el año de la fecha y después de guardar.
 - Base de la laptop: respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-046_2026-11-18.dump`; aplicadas la 046 y `usuario_app.sql` (001 a 046). Comprobado como `helpdesk_app` en una transacción deshecha (próximo 1, emite 1 y 2, próximo 3). Typecheck y lint sin errores, `npm test` 104 de 104, `npm run test:db` 130 de 130. En `main`.
 - **En la oficina y en casa:** aplicar la 046 con `PGCLIENTENCODING=UTF8` y después `usuario_app.sql`. Sin la 046 no se puede descargar el informe técnico.
+- **Para Christopher:** `plantillaEquiposExcel.test.ts` ("lee la plantilla llenada y sus filas pasan la revisión") sigue fallando a veces en la laptop de Rosa después del arreglo del 17-nov (1 de cada 4 corridas).
 
 ### 2026-11-18 (PC de la oficina) - Restaurar sistema desde la app
 - **Pedido de Christopher:** que quien se quede con el sistema, sin ser técnico, pueda recuperar el último respaldo desde la app, como "Actualizar escalafón".
