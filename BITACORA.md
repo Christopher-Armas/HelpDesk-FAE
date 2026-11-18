@@ -762,6 +762,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (PC de la oficina) - Respaldo en USB o disco desde la app
+- **Actualizar la base, Respaldo en USB o disco** (`pages/admin/RespaldoUsb.tsx`, solo administrador y solo en la PC servidor): un botón saca un respaldo en ese momento y lo copia, con los que falten, a la memoria o disco conectado.
+- **`copiar_a_usb.ps1`** (el de `Copiar respaldos a USB.bat`):
+  - `-RespaldarAntes` corre `respaldo.ps1` y comprueba que salió un archivo nuevo.
+  - Sus ventanas salen adelante (`TopMost` y una ventana dueña invisible).
+- **`main/restaurar.ts`:** `abrirScript` común para el asistente de restauración y este (sin `windowsHide`, espera el evento `spawn`). IPC `respaldo:usb` con `exigirAdministrador`.
+- **Probado:** la ventana "Copiar respaldos a la USB" aparece VISIBLE a los 3 segundos y salió el respaldo `HelpDesk_2026-11-18_0923`. Sin USB conectada pide elegir la carpeta; no se probó con una USB real.
+
 ### 2026-11-18 (Laptop de Rosa) - Número automático de los informes técnicos (migración 046)
 - **Pedido del ingeniero (por Rosa):** el número del informe es automático y seguido; el código de antes es manual. Con el número del modelo, FA-JI-H-2026-0105-O, Rosa decidió: **FA-JI-H** lo escribe el técnico; el **año** sale de la fecha del informe; el **número** (4 cifras) lo pone la base, **desde 0001 cada año**, solo para los informes técnicos (no lo comparten otros documentos); y **"-O"** al final. El primer informe de la app es el 0001 (no sigue la cuenta de los que se hicieron a mano).
 - **Migración 046** `046_numero_informe_tecnico.sql`: `numeracion_informes` (último número de cada año, con la fila bloqueada al apartar, como la 034) e `informes_tecnicos` (cada número usado con su código, asunto, PC y fecha; el código solo letras, cifras y guiones en mayúsculas). `emitir_informe_tecnico(anio, codigo, asunto, pc)` aparta y anota; `proximo_informe_tecnico(anio)` dice cuál sería el siguiente sin apartarlo. `usuario_app.sql`: `helpdesk_app` ejecuta las dos y lee las tablas. 2 pruebas nuevas (seguidos en el año y desde 1 en otro año; código en mayúsculas y código raro rechazado).

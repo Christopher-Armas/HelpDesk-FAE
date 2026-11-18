@@ -306,6 +306,7 @@ const api = {
     ipcRenderer.invoke('restaurar:respaldos'),
   abrirRestauracion: (desde: 'menu' | 'inicio'): Promise<void> =>
     ipcRenderer.invoke('restaurar:abrir', desde),
+  respaldoUsb: (): Promise<void> => ipcRenderer.invoke('respaldo:usb'),
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

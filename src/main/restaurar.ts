@@ -34,6 +34,26 @@ export interface RespaldoDisponible {
   megas: number
 }
 
+// Abre un script de db/respaldos aparte de la app y espera a que arranque de verdad: si Windows no
+// lo puede abrir, la pantalla lo dice. Sin windowsHide: Windows aplica "oculto" a la PRIMERA ventana
+// del programa y el script quedaba abierto pero invisible (2026-11-18); la consola de PowerShell la
+// esconde -WindowStyle Hidden.
+function abrirScript(script: string, extra: string[]): Promise<void> {
+  const argumentos = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden']
+  return new Promise((resolver, rechazar) => {
+    const proceso = spawn('powershell.exe', [...argumentos, '-File', script, ...extra], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false
+    })
+    proceso.once('error', (err) => rechazar(new Error(`No se pudo abrir: ${err.message}`)))
+    proceso.once('spawn', () => {
+      proceso.unref()
+      resolver()
+    })
+  })
+}
+
 export function registrarIpcRestaurar(): void {
   manejar('restaurar:disponible', (): boolean => esPcServidor())
 
@@ -51,6 +71,17 @@ export function registrarIpcRestaurar(): void {
       .slice(0, 10)
   })
 
+  // Respaldo en USB o disco (2026-11-18): saca un respaldo en ese momento y lo copia, con los que
+  // falten, a la memoria o disco conectado (copiar_a_usb.ps1, el de "Copiar respaldos a USB.bat")
+  manejar('respaldo:usb', (): Promise<void> => {
+    exigirAdministrador()
+    if (!esPcServidor())
+      throw new Error('El respaldo en USB solo se puede sacar en la PC servidor.')
+    return abrirScript(join(app.getAppPath(), 'db', 'respaldos', 'copiar_a_usb.ps1'), [
+      '-RespaldarAntes'
+    ])
+  })
+
   manejar('restaurar:abrir', (_e, desde: unknown): Promise<void> => {
     if (!esPcServidor()) throw new Error('Restaurar el sistema solo se puede en la PC servidor.')
     const deInicio = desde === 'inicio'
@@ -64,34 +95,6 @@ export function registrarIpcRestaurar(): void {
     } else {
       exigirAdministrador()
     }
-    const argumentos = [
-      '-NoProfile',
-      '-ExecutionPolicy',
-      'Bypass',
-      '-WindowStyle',
-      'Hidden',
-      '-File',
-      asistente(),
-      ...(deInicio ? ['-PedirFrase'] : [])
-    ]
-    // Aparte de la app: el asistente la cierra antes de cambiar la base. Se espera a que arranque de
-    // verdad: si Windows no lo puede abrir, la pantalla lo dice (antes no se enteraba, 2026-11-18).
-    return new Promise((resolver, rechazar) => {
-      // Sin windowsHide: Windows aplica "oculto" a la PRIMERA ventana del programa, que es la lista
-      // de respaldos, y el asistente quedaba abierto pero invisible (2026-11-18). La consola de
-      // PowerShell la esconde -WindowStyle Hidden.
-      const proceso = spawn('powershell.exe', argumentos, {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: false
-      })
-      proceso.once('error', (err) =>
-        rechazar(new Error(`No se pudo abrir el asistente: ${err.message}`))
-      )
-      proceso.once('spawn', () => {
-        proceso.unref()
-        resolver()
-      })
-    })
+    return abrirScript(asistente(), deInicio ? ['-PedirFrase'] : [])
   })
 }

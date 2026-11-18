@@ -19,6 +19,7 @@ import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
 import RestaurarSistema from './pages/admin/RestaurarSistema'
+import RespaldoUsb from './pages/admin/RespaldoUsb'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
@@ -111,6 +112,7 @@ const secciones: {
       // Administradores y técnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
       // Recuperar el último respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
+      { key: '/respaldo-usb', label: 'Respaldo en USB o disco' },
       { key: '/restaurar', label: 'Restaurar sistema' }
     ]
   }
@@ -411,6 +413,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 element={
                   <RutaProtegida permitido={esAdmin}>
                     <ReporteEquipos />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/respaldo-usb"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <RespaldoUsb />
                   </RutaProtegida>
                 }
               />

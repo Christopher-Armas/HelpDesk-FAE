@@ -11,17 +11,24 @@
 
 param(
   [string]$Carpeta = 'D:\Respaldos_HelpDesk',
-  [int]$DiasEnUsb = 90
+  [int]$DiasEnUsb = 90,
+  # Desde la app (Respaldo en USB o disco): antes de copiar, saca un respaldo en ese momento
+  [switch]$RespaldarAntes
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 $TITULO = 'Copiar respaldos a la USB'
 $registro = Join-Path $Carpeta 'respaldos.log'
 
+# Ventana invisible que siempre está adelante: los avisos y la elección de carpeta se abren encima
+# de la app (abiertas desde la app, Windows las dejaba detrás)
+$script:dueno = New-Object Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false }
+
 function Aviso([string]$texto, [string]$tipo = 'Information') {
-  [void][Windows.Forms.MessageBox]::Show($texto, $TITULO, 'OK', $tipo)
+  [void][Windows.Forms.MessageBox]::Show($script:dueno, $texto, $TITULO, 'OK', $tipo)
 }
 function Anotar([string]$texto) {
   try {
@@ -30,6 +37,29 @@ function Anotar([string]$texto) {
 }
 
 try {
+  # Un respaldo en este momento, para que la USB se lleve lo de hoy hasta este minuto
+  if ($RespaldarAntes) {
+    $espera = New-Object Windows.Forms.Form -Property @{
+      Text = $TITULO; Size = New-Object Drawing.Size(420, 130); StartPosition = 'CenterScreen'
+      FormBorderStyle = 'FixedDialog'; ControlBox = $false; TopMost = $true
+    }
+    $l = New-Object Windows.Forms.Label -Property @{
+      Text = 'Sacando un respaldo de este momento...'; AutoSize = $true
+      Location = New-Object Drawing.Point(20, 35); Font = New-Object Drawing.Font('Segoe UI', 10)
+    }
+    $espera.Controls.Add($l)
+    $espera.Show(); $espera.Refresh()
+    $antes = Get-Date
+    $r = Start-Process powershell.exe -Wait -PassThru -WindowStyle Hidden -ArgumentList @(
+      '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'respaldo.ps1'))
+    $espera.Close()
+    $nuevo = Get-ChildItem $Carpeta -File -Filter 'HelpDesk_*.backup.cifrado' -ErrorAction SilentlyContinue |
+      Where-Object { $_.LastWriteTime -ge $antes.AddSeconds(-5) }
+    if ($r.ExitCode -ne 0 -or -not $nuevo) {
+      throw 'No se pudo sacar el respaldo de este momento (vea respaldos.log). No se copió nada.'
+    }
+  }
+
   $respaldos = @(Get-ChildItem $Carpeta -File -Filter 'HelpDesk_*.backup.cifrado' -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime)
   if ($respaldos.Count -eq 0) { throw "No hay respaldos en $Carpeta." }
@@ -46,7 +76,7 @@ try {
     } else {
       'Hay varias memorias conectadas. Elija en cuál copiar los respaldos.'
     }
-    if ($d.ShowDialog() -ne 'OK') { exit 0 }
+    if ($d.ShowDialog($script:dueno) -ne 'OK') { exit 0 }
     $destino = $d.SelectedPath
   }
   $carpetaUsb = Join-Path $destino 'Respaldos_HelpDesk'
