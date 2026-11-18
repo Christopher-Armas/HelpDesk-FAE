@@ -33,11 +33,15 @@ $RESTAURADA = 'HelpDesk_restaurada'
 $registro = Join-Path $Carpeta 'respaldos.log'
 $cultura = [Globalization.CultureInfo]::GetCultureInfo('es-EC')
 
+# Ventana invisible que siempre está adelante: los avisos se abren encima de la app (abierto desde
+# la app, Windows dejaba las ventanas del asistente detrás)
+$script:dueno = New-Object Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false }
+
 function Aviso([string]$texto, [string]$tipo = 'Information') {
-  [void][Windows.Forms.MessageBox]::Show($texto, $TITULO, 'OK', $tipo)
+  [void][Windows.Forms.MessageBox]::Show($script:dueno, $texto, $TITULO, 'OK', $tipo)
 }
 function Pregunta([string]$texto) {
-  return [Windows.Forms.MessageBox]::Show($texto, $TITULO, 'YesNo', 'Warning') -eq 'Yes'
+  return [Windows.Forms.MessageBox]::Show($script:dueno, $texto, $TITULO, 'YesNo', 'Warning') -eq 'Yes'
 }
 function Anotar([string]$texto) {
   try {
@@ -61,6 +65,7 @@ function Elegir-Respaldo {
   $forma.Text = $TITULO
   $forma.Size = New-Object Drawing.Size(640, 480)
   $forma.StartPosition = 'CenterScreen'
+  $forma.TopMost = $true
   $forma.Font = New-Object Drawing.Font('Segoe UI', 10)
   $forma.FormBorderStyle = 'FixedDialog'
   $forma.MaximizeBox = $false
@@ -133,6 +138,7 @@ function Pedir-Frase {
   $forma.Text = $TITULO
   $forma.Size = New-Object Drawing.Size(520, 220)
   $forma.StartPosition = 'CenterScreen'
+  $forma.TopMost = $true
   $forma.Font = New-Object Drawing.Font('Segoe UI', 10)
   $forma.FormBorderStyle = 'FixedDialog'
   $forma.MaximizeBox = $false
@@ -170,6 +176,7 @@ function Mostrar-Espera([string]$texto) {
   $f.Text = $TITULO
   $f.Size = New-Object Drawing.Size(440, 140)
   $f.StartPosition = 'CenterScreen'
+  $f.TopMost = $true
   $f.FormBorderStyle = 'FixedDialog'
   $f.ControlBox = $false
   $f.Font = New-Object Drawing.Font('Segoe UI', 10)
@@ -211,6 +218,7 @@ function Sql([string]$base, [string]$consulta) {
 $temporal = $null
 $espera = $null
 try {
+  Anotar "ASISTENTE  Se abrio el asistente de restauracion$(if ($PedirFrase) { ' (desde la pantalla de inicio)' } else { '' })."
   # Paso 1: el respaldo
   $archivo = Elegir-Respaldo
   if (-not $archivo) { exit 0 }

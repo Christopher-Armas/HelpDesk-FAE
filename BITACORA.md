@@ -774,6 +774,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - El asistente se abre aparte (`spawn` desacoplado) y cierra la app antes de cambiar la base.
 - **Pendiente para el instalador:** `electron-builder.yml` tiene que llevar `db/respaldos` (asistente, `cifrado.ps1`) y `usuario_app.sql` como recursos. Hoy la ruta es la del proyecto (`app.getAppPath()`), válida en desarrollo.
 - No se pulsó el asistente desde la app. Ensayar con TICs.
+- **Corrección (Christopher: "no se puede abrir el asistente"):**
+  - Abierto desde la app, Windows dejaba las ventanas del asistente detrás. Ahora todas son `TopMost` (los avisos también, con una ventana dueña invisible).
+  - La app espera el evento `spawn` y muestra el error si no arranca.
+  - El asistente anota "ASISTENTE Se abrió..." en `respaldos.log`.
+  - El botón pasó arriba de la página.
 
 ### 2026-11-18 (PC de la oficina) - Plan de respaldos con un solo disco; restaurar sin saber de bases de datos
 - **Situación:** la PC servidor tiene un solo disco y los respaldos estaban en el mismo D:. Un disco dañado, un virus o un robo se llevarían la base y los respaldos juntos. Plan **3-2-1**: la copia local, una copia automática en otra PC de la red (`respaldo.copiaEn`, **pendiente: que TICs diga qué carpeta compartida usar**) y una copia semanal en USB que no queda conectada.

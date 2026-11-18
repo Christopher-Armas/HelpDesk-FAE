@@ -57,6 +57,27 @@ function RestaurarSistema(): React.JSX.Element {
         Use esta opción solo si el sistema falla o los datos quedaron mal. Recupera el HelpDesk tal
         como estaba en un respaldo (se sacan solos todos los días a las 10:00 y a las 13:30).
       </Typography.Paragraph>
+      {/* El botón arriba, a la vista (pedido de Christopher, 2026-11-18) */}
+      {disponible && (
+        <div style={{ marginBottom: 20 }}>
+          <Popconfirm
+            title="¿Abrir el asistente de restauración?"
+            description="Todavía no se cambia nada: el asistente muestra lo que trae el respaldo y pide confirmar."
+            okText="Abrir"
+            cancelText="Cancelar"
+            onConfirm={abrir}
+          >
+            <Button
+              type="primary"
+              size="large"
+              icon={<SafetyCertificateOutlined />}
+              loading={abriendo}
+            >
+              Abrir el asistente de restauración
+            </Button>
+          </Popconfirm>
+        </div>
+      )}
       <Steps
         direction="vertical"
         size="small"
@@ -137,22 +158,6 @@ function RestaurarSistema(): React.JSX.Element {
               ]}
             />
           </Card>
-          <Popconfirm
-            title="¿Abrir el asistente de restauración?"
-            description="Todavía no se cambia nada: el asistente muestra lo que trae el respaldo y pide confirmar."
-            okText="Abrir"
-            cancelText="Cancelar"
-            onConfirm={abrir}
-          >
-            <Button
-              type="primary"
-              size="large"
-              icon={<SafetyCertificateOutlined />}
-              loading={abriendo}
-            >
-              Abrir el asistente de restauración
-            </Button>
-          </Popconfirm>
         </>
       )}
     </Card>

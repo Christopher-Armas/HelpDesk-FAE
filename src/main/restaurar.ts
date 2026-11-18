@@ -51,7 +51,7 @@ export function registrarIpcRestaurar(): void {
       .slice(0, 10)
   })
 
-  manejar('restaurar:abrir', (_e, desde: unknown): void => {
+  manejar('restaurar:abrir', (_e, desde: unknown): Promise<void> => {
     if (!esPcServidor()) throw new Error('Restaurar el sistema solo se puede en la PC servidor.')
     const deInicio = desde === 'inicio'
     if (deInicio) {
@@ -74,11 +74,21 @@ export function registrarIpcRestaurar(): void {
       asistente(),
       ...(deInicio ? ['-PedirFrase'] : [])
     ]
-    // Aparte de la app: el asistente la cierra antes de cambiar la base
-    spawn('powershell.exe', argumentos, {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true
-    }).unref()
+    // Aparte de la app: el asistente la cierra antes de cambiar la base. Se espera a que arranque de
+    // verdad: si Windows no lo puede abrir, la pantalla lo dice (antes no se enteraba, 2026-11-18).
+    return new Promise((resolver, rechazar) => {
+      const proceso = spawn('powershell.exe', argumentos, {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true
+      })
+      proceso.once('error', (err) =>
+        rechazar(new Error(`No se pudo abrir el asistente: ${err.message}`))
+      )
+      proceso.once('spawn', () => {
+        proceso.unref()
+        resolver()
+      })
+    })
   })
 }
