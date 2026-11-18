@@ -4,7 +4,7 @@ import { UsbOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
-// Respaldo en USB o disco (Actualizar la base, solo administrador; pedido de Christopher,
+// Hacer Backup externo (antes "Respaldo en USB o disco"; Actualizar la base, solo administrador; pedido de Christopher,
 // 2026-11-18): la copia que no queda conectada a la PC servidor. Si el disco se daña, la roban o un
 // virus la cifra, la USB guardada en el cajón se salva. Un botón: saca un respaldo en ese momento y
 // lo copia, con los que falten, a la memoria o disco conectado (copiar_a_usb.ps1). Solo en la PC
@@ -36,7 +36,7 @@ function RespaldoUsb(): React.JSX.Element {
   }
 
   return (
-    <Card title={<TituloWidget icono={<UsbOutlined />}>Respaldo en USB o disco</TituloWidget>}>
+    <Card title={<TituloWidget icono={<UsbOutlined />}>Hacer Backup externo</TituloWidget>}>
       <Typography.Paragraph>
         Guarda una copia del HelpDesk en una memoria USB o disco externo, para tenerla fuera de esta
         PC. Hágalo una vez a la semana (por ejemplo, el viernes) y guarde la USB en un lugar seguro.

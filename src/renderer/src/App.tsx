@@ -112,7 +112,7 @@ const secciones: {
       // Administradores y técnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
       // Recuperar el último respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
-      { key: '/respaldo-usb', label: 'Respaldo en USB o disco' },
+      { key: '/respaldo-usb', label: 'Hacer Backup externo' },
       { key: '/restaurar', label: 'Restaurar sistema' }
     ]
   }
