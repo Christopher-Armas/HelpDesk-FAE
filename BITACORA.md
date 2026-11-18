@@ -762,6 +762,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (Laptop de Rosa) - El informe técnico se llena sobre la hoja
+- **Pedido de Rosa:** que para llenar el informe se vea el modelo del informe, no un formulario. La pantalla de cada tipo es ahora **la misma hoja del PDF**: A4 con los márgenes de Word, logo, FUERZA AÉREA, DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL, INFORME, "Nro. [código]-2026-0001-O", "[ciudad], [fecha en palabras]", PARA, ASUNTO ". -", las 4 secciones con su viñeta, la Tabla nro. 1 con sus bordes, la revisión, la conclusión, la recomendación y la firma, en Times New Roman con los tamaños del PDF. Se escribe directo en los espacios celestes (sin bordes ni textos de ejemplo); el cargo de PARA y el de la firma se ven en mayúsculas y negrita, como salen.
+- La tabla: el código sugiere equipos del inventario, EQUIPO es la pieza (o se elige en GENERAL), la X roja a la izquierda quita la fila y "Agregar equipo" suma otra. Debajo de la hoja, lo que falta y "Descargar PDF". La lógica no cambió (número automático de la 046, todos los campos obligatorios, PARA y firma recordados).
+- `reportes/InformeTecnico.tsx` (sin la tabla de antd: la tabla va dibujada como en la hoja), logo copiado a `renderer/src/assets/informe/logo_informe_tecnico.png`, estilos `hoja-*` y `campo-hoja` en `main.css`. Typecheck y lint sin errores, `npm test` 105 de 105. En `main`.
+
 ### 2026-11-18 (PC de la oficina) - Las ventanas de backup y restauración no se abrían desde la app (arreglado)
 - **Problema:** al pulsar "Sacar un respaldo y copiarlo a la USB", la app avisaba que se estaba haciendo, pero no aparecía nada y no se sacaba ningún respaldo.
 - **Causa:** con `spawn(..., { detached: true })`, PowerShell se cerraba solo al instante en esta PC.

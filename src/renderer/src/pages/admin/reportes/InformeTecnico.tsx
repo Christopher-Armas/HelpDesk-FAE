@@ -7,15 +7,11 @@ import {
   Card,
   Col,
   DatePicker,
-  Divider,
-  Form,
   Input,
   message,
   Row,
-  Select,
-  Table
+  Select
 } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
 import {
   ArrowLeftOutlined,
   CloseOutlined,
@@ -32,8 +28,9 @@ import memoriaRam from '../../../assets/informe/memoria_ram.png'
 import monitor from '../../../assets/informe/monitor.png'
 import teclado from '../../../assets/informe/teclado.png'
 import mouse from '../../../assets/informe/mouse.png'
+import logoInforme from '../../../assets/informe/logo_informe_tecnico.png'
 import type { Equipo } from '../../../../../shared/tipos'
-import type { DatosInformeTecnico } from '../../../../../shared/informeTecnico'
+import { fechaInforme, type DatosInformeTecnico } from '../../../../../shared/informeTecnico'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
@@ -167,80 +164,6 @@ function FormularioInforme({
       .catch(() => setSugerencias([]))
   }
 
-  const columnas: ColumnsType<Fila> = [
-    { title: 'ORD.', key: 'ord', width: 60, render: (_: unknown, __: Fila, i) => i + 1 },
-    {
-      title: 'CÓDIGO DEL BIEN',
-      key: 'codigo',
-      width: 190,
-      render: (_: unknown, f) => (
-        <AutoComplete
-          style={{ width: '100%' }}
-          value={f.codigo}
-          options={sugerencias}
-          onSearch={sugerir}
-          onChange={(v) => cambiarFila(f.clave, { codigo: v })}
-          onSelect={(v: string) => {
-            const e = encontrados.current.get(v)
-            if (e && !f.marcaModelo) cambiarFila(f.clave, { marcaModelo: marcaModeloDe(e) })
-          }}
-        />
-      )
-    },
-    {
-      title: 'EQUIPO',
-      key: 'equipo',
-      width: 190,
-      render: (_: unknown, f) =>
-        pieza ? (
-          <b>{pieza.toUpperCase()}</b>
-        ) : (
-          <Select
-            style={{ width: '100%' }}
-            value={f.equipo || undefined}
-            onChange={(v) => cambiarFila(f.clave, { equipo: v })}
-            options={TIPOS_INFORME.map((t) => ({ value: t.pieza, label: t.pieza }))}
-          />
-        )
-    },
-    {
-      title: 'MARCA / MODELO',
-      key: 'marca',
-      width: 190,
-      render: (_: unknown, f) => (
-        <Input
-          value={f.marcaModelo}
-          onChange={(e) => cambiarFila(f.clave, { marcaModelo: e.target.value })}
-        />
-      )
-    },
-    {
-      title: 'NOVEDAD',
-      key: 'novedad',
-      render: (_: unknown, f) => (
-        <Input.TextArea
-          value={f.novedad}
-          onChange={(e) => cambiarFila(f.clave, { novedad: e.target.value })}
-          autoSize={{ minRows: 1, maxRows: 4 }}
-        />
-      )
-    },
-    {
-      title: '',
-      key: 'quitar',
-      width: 50,
-      render: (_: unknown, f) => (
-        <Button
-          type="text"
-          icon={<CloseOutlined />}
-          aria-label="Quitar este equipo"
-          disabled={filas.length === 1}
-          onClick={() => setFilas((x) => x.filter((y) => y.clave !== f.clave))}
-        />
-      )
-    }
-  ]
-
   const codigoValido = /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(codigo.trim())
   const anio = fecha.year()
   // El número que tendrá el informe (046): se vuelve a pedir al cambiar el código, el año o después
@@ -339,84 +262,191 @@ function FormularioInforme({
     }
   }
 
-  const texto = (valor: string, cambiar: (v: string) => void, filasMin = 3): React.JSX.Element => (
+  // Un cuadro de texto que crece al escribir, con la letra de la hoja
+  const texto = (valor: string, cambiar: (v: string) => void, filasMin = 2): React.JSX.Element => (
     <Input.TextArea
+      className="campo-hoja"
+      variant="borderless"
       value={valor}
       onChange={(e) => cambiar(e.target.value)}
       autoSize={{ minRows: filasMin }}
     />
   )
+  // Una línea de texto dentro de la hoja
+  const linea = (
+    valor: string,
+    cambiar: (v: string) => void,
+    clase = '',
+    largo = 300
+  ): React.JSX.Element => (
+    <Input
+      className={`campo-hoja ${clase}`}
+      variant="borderless"
+      value={valor}
+      onChange={(e) => cambiar(e.target.value)}
+      maxLength={largo}
+    />
+  )
+  // El número que tendrá el informe, sin el código (el código se escribe al lado)
+  const restoNumero = proximo ? proximo.slice(codigo.trim().length) : `-${anio}-____-O`
 
   return (
-    <Form layout="vertical">
+    <div className="hoja-informe-fondo">
       {contextoAviso}
-      <Row gutter={16}>
-        <Col xs={24} md={10}>
-          <Form.Item label="Código" required>
-            <Input
-              value={codigo}
-              onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-              maxLength={30}
-            />
-          </Form.Item>
-          {proximo && (
-            <div className="numero-informe">
-              Número del informe: <b>{proximo}</b>
-            </div>
-          )}
-        </Col>
-        <Col xs={12} md={7}>
-          <Form.Item label="Ciudad" required>
-            <Input value={ciudad} onChange={(e) => setCiudad(e.target.value)} />
-          </Form.Item>
-        </Col>
-        <Col xs={12} md={7}>
-          <Form.Item label="Fecha" required>
-            <DatePicker
-              style={{ width: '100%' }}
-              value={fecha}
-              onChange={(f) => f && setFecha(f)}
-              allowClear={false}
-              format="DD/MM/YYYY"
-            />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item label="PARA: nombre" required>
-            <Input value={paraNombre} onChange={(e) => setParaNombre(e.target.value)} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item label="PARA: cargo" required>
-            <Input value={paraCargo} onChange={(e) => setParaCargo(e.target.value)} />
-          </Form.Item>
-        </Col>
-        <Col xs={24}>
-          <Form.Item label="ASUNTO" required>
-            <Input value={asunto} onChange={(e) => setAsunto(e.target.value)} />
-          </Form.Item>
-        </Col>
-      </Row>
+      {/* La hoja como el PDF (Rosa, 2026-11-18): se escribe directo en los espacios celestes */}
+      <div className="hoja-informe">
+        <div className="hoja-cabecera">
+          <img src={logoInforme} alt="" />
+          <h1>FUERZA AÉREA</h1>
+          <h2>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL</h2>
+          <div className="hoja-titulo">INFORME</div>
+        </div>
 
-      <Divider titlePlacement="start">1. Antecedente</Divider>
-      <Form.Item required>{texto(antecedente, setAntecedente, 2)}</Form.Item>
+        <div className="hoja-numero">
+          Nro.{' '}
+          <Input
+            className="campo-hoja campo-codigo"
+            variant="borderless"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+            maxLength={30}
+            aria-label="Código del informe"
+          />
+          {restoNumero}
+        </div>
 
-      <Divider titlePlacement="start">2. Desarrollo</Divider>
-      <Form.Item required>{texto(desarrollo, setDesarrollo, 2)}</Form.Item>
-      <Form.Item label="Tabla nro. 1" required>
-        <Table
-          className="widget-tabla"
-          size="small"
-          rowKey="clave"
-          pagination={false}
-          tableLayout="fixed"
-          dataSource={filas}
-          columns={columnas}
-          scroll={{ x: 900 }}
-        />
+        <div className="hoja-fecha">
+          {linea(ciudad, setCiudad, 'campo-ciudad', 60)},{' '}
+          <DatePicker
+            className="campo-hoja campo-fecha"
+            variant="borderless"
+            value={fecha}
+            onChange={(f) => f && setFecha(f)}
+            allowClear={false}
+            suffixIcon={null}
+            format={(f) => fechaInforme(f.format('YYYY-MM-DD'))}
+          />
+        </div>
+
+        <div className="hoja-para">
+          <b>PARA:</b>
+          <div>
+            {linea(paraNombre, setParaNombre)}
+            {linea(paraCargo, setParaCargo, 'campo-mayusculas')}
+          </div>
+          <b>ASUNTO:</b>
+          <div className="hoja-asunto">
+            {linea(asunto, setAsunto)}
+            <span>. -</span>
+          </div>
+        </div>
+
+        <h3>
+          <span>1.</span>ANTECEDENTE
+        </h3>
+        <div className="hoja-seccion hoja-vineta">
+          <span>•</span>
+          {texto(antecedente, setAntecedente)}
+        </div>
+
+        <h3>
+          <span>2.</span>DESARROLLO
+        </h3>
+        <div className="hoja-seccion">{texto(desarrollo, setDesarrollo)}</div>
+        <div className="hoja-seccion hoja-tabla-titulo">Tabla nro. 1</div>
+        <table className="hoja-tabla">
+          <colgroup>
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '22%' }} />
+            <col style={{ width: '24%' }} />
+            <col style={{ width: '20%' }} />
+            <col style={{ width: '27%' }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>ORD.</th>
+              <th>CÓDIGO DEL BIEN</th>
+              <th>EQUIPO</th>
+              <th>MARCA / MODELO</th>
+              <th>NOVEDAD</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f, i) => (
+              <tr key={f.clave}>
+                <td className="hoja-ord">
+                  {i + 1}
+                  {filas.length > 1 && (
+                    <Button
+                      type="text"
+                      size="small"
+                      className="hoja-quitar"
+                      icon={<CloseOutlined />}
+                      aria-label="Quitar este equipo"
+                      onClick={() => setFilas((x) => x.filter((y) => y.clave !== f.clave))}
+                    />
+                  )}
+                </td>
+                <td>
+                  <AutoComplete
+                    className="campo-hoja"
+                    variant="borderless"
+                    style={{ width: '100%' }}
+                    value={f.codigo}
+                    options={sugerencias}
+                    onSearch={sugerir}
+                    onChange={(v) => cambiarFila(f.clave, { codigo: v })}
+                    onSelect={(v: string) => {
+                      const e = encontrados.current.get(v)
+                      if (e && !f.marcaModelo) {
+                        cambiarFila(f.clave, { marcaModelo: marcaModeloDe(e) })
+                      }
+                    }}
+                  />
+                </td>
+                <td>
+                  {pieza ? (
+                    pieza.toUpperCase()
+                  ) : (
+                    <Select
+                      className="campo-hoja"
+                      variant="borderless"
+                      style={{ width: '100%' }}
+                      value={f.equipo || undefined}
+                      onChange={(v) => cambiarFila(f.clave, { equipo: v })}
+                      options={TIPOS_INFORME.map((t) => ({
+                        value: t.pieza,
+                        label: t.pieza.toUpperCase()
+                      }))}
+                    />
+                  )}
+                </td>
+                <td>
+                  <Input.TextArea
+                    className="campo-hoja"
+                    variant="borderless"
+                    value={f.marcaModelo}
+                    onChange={(e) => cambiarFila(f.clave, { marcaModelo: e.target.value })}
+                    autoSize={{ minRows: 1 }}
+                  />
+                </td>
+                <td>
+                  <Input.TextArea
+                    className="campo-hoja"
+                    variant="borderless"
+                    value={f.novedad}
+                    onChange={(e) => cambiarFila(f.clave, { novedad: e.target.value })}
+                    autoSize={{ minRows: 1 }}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <Button
+          size="small"
           icon={<PlusOutlined />}
-          style={{ marginTop: 8 }}
+          className="hoja-agregar"
           onClick={() => {
             const clave = siguiente.current++
             setFilas((f) => [
@@ -427,54 +457,45 @@ function FormularioInforme({
         >
           Agregar equipo
         </Button>
-      </Form.Item>
-      <Form.Item label="Revisión del equipo" required>
-        {texto(analisis, setAnalisis)}
-      </Form.Item>
+        <div className="hoja-seccion">{texto(analisis, setAnalisis, 3)}</div>
 
-      <Divider titlePlacement="start">3. Conclusión</Divider>
-      <Form.Item required>{texto(conclusion, setConclusion)}</Form.Item>
+        <h3>
+          <span>3.</span>CONCLUSIÓN
+        </h3>
+        <div className="hoja-seccion">{texto(conclusion, setConclusion, 3)}</div>
 
-      <Divider titlePlacement="start">4. Recomendación</Divider>
-      <Form.Item required>{texto(recomendacion, setRecomendacion)}</Form.Item>
+        <h3>
+          <span>4.</span>RECOMENDACIÓN
+        </h3>
+        <div className="hoja-seccion">{texto(recomendacion, setRecomendacion, 3)}</div>
 
-      <Divider titlePlacement="start">Firma</Divider>
-      <Row gutter={16}>
-        <Col xs={24} md={8}>
-          <Form.Item label="Nombre" required>
-            <Input value={firmaNombre} onChange={(e) => setFirmaNombre(e.target.value)} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={8}>
-          <Form.Item label="Grado" required>
-            <Input value={firmaGrado} onChange={(e) => setFirmaGrado(e.target.value)} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={8}>
-          <Form.Item label="Cargo" required>
-            <Input value={firmaCargo} onChange={(e) => setFirmaCargo(e.target.value)} />
-          </Form.Item>
-        </Col>
-      </Row>
+        <div className="hoja-firma">
+          {linea(firmaNombre, setFirmaNombre)}
+          {linea(firmaGrado, setFirmaGrado)}
+          {linea(firmaCargo, setFirmaCargo, 'campo-mayusculas campo-negrita')}
+        </div>
+      </div>
 
-      {faltan.length > 0 && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message={`Para descargar falta: ${faltan.join(', ')}.`}
-        />
-      )}
-      <Button
-        type="primary"
-        icon={<FilePdfOutlined />}
-        loading={guardando}
-        disabled={faltan.length > 0}
-        onClick={descargar}
-      >
-        Descargar PDF
-      </Button>
-    </Form>
+      <div className="hoja-acciones">
+        {faltan.length > 0 && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 12 }}
+            message={`Para descargar falta: ${faltan.join(', ')}.`}
+          />
+        )}
+        <Button
+          type="primary"
+          icon={<FilePdfOutlined />}
+          loading={guardando}
+          disabled={faltan.length > 0}
+          onClick={descargar}
+        >
+          Descargar PDF
+        </Button>
+      </div>
+    </div>
   )
 }
 

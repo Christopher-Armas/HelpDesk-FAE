@@ -1202,3 +1202,193 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   margin: -16px 0 16px;
   color: rgba(0, 0, 0, 0.65);
 }
+
+/* Informe técnico: el formulario es la misma hoja del PDF (Rosa, 2026-11-18). A4 con los márgenes
+   de Word (2,5 cm y 3 cm), Times New Roman con los tamaños del PDF (shared/informeTecnico.ts) y
+   los espacios para escribir en celeste suave, sin bordes. */
+.hoja-informe-fondo {
+  background: #eef1f5;
+  border-radius: 12px;
+  padding: 24px 12px;
+  overflow-x: auto;
+}
+.hoja-informe {
+  width: 21cm;
+  min-height: 29.7cm;
+  margin: 0 auto;
+  padding: 2.5cm 3cm;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(15, 35, 70, 0.12);
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 11pt;
+  line-height: 1.15;
+  color: #000;
+}
+.hoja-cabecera {
+  text-align: center;
+}
+.hoja-cabecera img {
+  height: 78px;
+}
+.hoja-cabecera h1 {
+  font-size: 19pt;
+  font-weight: bold;
+  margin: 6px 0 0;
+  color: #000;
+  font-family: inherit;
+}
+.hoja-cabecera h2 {
+  font-size: 14pt;
+  font-weight: bold;
+  margin: 0;
+  color: #000;
+  font-family: inherit;
+}
+.hoja-titulo {
+  font-size: 12pt;
+  font-weight: bold;
+  text-decoration: underline;
+  margin: 16px 0;
+}
+.hoja-numero {
+  text-align: center;
+  font-weight: bold;
+  font-size: 12pt;
+  margin: 18px 0;
+}
+.hoja-fecha {
+  text-align: right;
+  font-weight: bold;
+  font-size: 12pt;
+  margin: 0 0 22px;
+}
+.hoja-para {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  row-gap: 14px;
+  margin: 0 0 18px 18px;
+  align-items: start;
+}
+.hoja-asunto {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hoja-informe h3 {
+  font-family: inherit;
+  font-size: 11pt;
+  font-weight: bold;
+  color: #000;
+  margin: 16px 0 8px;
+}
+.hoja-informe h3 span {
+  display: inline-block;
+  width: 28px;
+}
+.hoja-seccion {
+  margin-left: 28px;
+}
+.hoja-vineta {
+  display: flex;
+  gap: 8px;
+  padding-left: 14px;
+}
+.hoja-tabla-titulo {
+  font-weight: bold;
+  margin-top: 10px;
+  margin-bottom: 4px;
+}
+.hoja-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+}
+.hoja-tabla th,
+.hoja-tabla td {
+  border: 1px solid #000;
+  padding: 2px 4px;
+  font-size: 10pt;
+  text-align: center;
+  vertical-align: middle;
+}
+.hoja-ord {
+  position: relative;
+}
+.hoja-ord .hoja-quitar {
+  position: absolute;
+  left: -34px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #cf1322;
+}
+.hoja-agregar {
+  margin: 0 0 10px 0;
+  font-family: system-ui, sans-serif;
+}
+.hoja-firma {
+  margin: 60px 0 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 60%;
+}
+/* Los espacios para escribir: celeste suave, con la letra y el tamaño de la hoja */
+.hoja-informe .campo-hoja,
+.hoja-informe .campo-hoja input,
+.hoja-informe .campo-hoja textarea,
+.hoja-informe .campo-hoja .ant-select-selection-item,
+.hoja-informe .campo-hoja .ant-select-selection-search-input {
+  font-family: inherit !important;
+  font-size: inherit;
+  font-weight: inherit;
+  color: #000;
+}
+.hoja-informe .campo-hoja.ant-input,
+.hoja-informe textarea.campo-hoja,
+.hoja-informe .campo-hoja.ant-picker,
+.hoja-informe .campo-hoja .ant-select-selector,
+.hoja-informe .ant-select.campo-hoja,
+.hoja-informe .ant-input-textarea.campo-hoja textarea {
+  background: #eef5ff;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.hoja-informe .campo-hoja:focus,
+.hoja-informe .campo-hoja:focus-within,
+.hoja-informe textarea.campo-hoja:focus {
+  background: #dcebff;
+}
+.hoja-informe textarea.campo-hoja {
+  text-align: justify;
+  line-height: 1.15;
+}
+.hoja-tabla .campo-hoja,
+.hoja-tabla textarea.campo-hoja {
+  text-align: center;
+  font-size: 10pt;
+}
+.hoja-numero .campo-codigo {
+  width: 130px;
+  text-align: right;
+  font-weight: bold;
+}
+.hoja-fecha .campo-ciudad {
+  width: 120px;
+  text-align: right;
+}
+.hoja-fecha .campo-fecha {
+  width: 220px;
+}
+.hoja-fecha .campo-fecha input {
+  font-weight: bold;
+}
+.campo-mayusculas,
+.campo-mayusculas input {
+  text-transform: uppercase;
+  font-weight: bold;
+}
+.hoja-acciones {
+  width: 21cm;
+  max-width: 100%;
+  margin: 16px auto 0;
+}
