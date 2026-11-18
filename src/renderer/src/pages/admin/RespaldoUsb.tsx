@@ -91,7 +91,7 @@ function RespaldoUsb(): React.JSX.Element {
         type="info"
         showIcon
         title="Los respaldos van cifrados"
-        description="Sin la frase del respaldo nadie puede leerlos, aunque se pierda la USB. Para recuperarlos se usa Restaurar sistema."
+        description="Sin la frase del respaldo nadie puede leerlos, aunque se pierda la USB. Para recuperarlos se usa Restaurar sistema, más abajo en esta misma página."
       />
     </Card>
   )

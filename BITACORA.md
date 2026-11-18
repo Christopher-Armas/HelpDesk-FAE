@@ -762,6 +762,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (PC de la oficina) - Backup y restauración en una sola opción
+- **Pedido de Christopher:** "Respaldo en USB o disco" pasó a llamarse **Hacer Backup externo** y se unió con Restaurar sistema en una sola opción del menú, **Actualizar la base, Backup y restauración** (`pages/admin/BackupYRestauracion.tsx`, ruta `/backup`).
+  - Arriba va Hacer Backup externo (lo de cada semana) y abajo Restaurar sistema (solo si algo falla), cada una con su botón al principio.
+  - El botón de la pantalla de inicio (sin conexión) no cambia.
+
 ### 2026-11-18 (PC de la oficina) - Lector de Excel: a veces devolvía los textos vacíos (arreglado)
 - **Lo reportó Rosa:** `plantillaEquiposExcel.test.ts` fallaba 1 de cada 4 veces. Aquí falló 3 de 20, y leyendo el mismo archivo 50 veces seguidas, **45 de 50**: el lector entregaba todos los textos vacíos y los títulos "no se encontraban".
 - **Causa:** Excel y ExcelJS guardan las hojas ANTES de la lista de textos (`xl/sharedStrings.xml`). El lector por partes de ExcelJS (`WorkbookReader`), con ese orden, a veces no resolvía los textos.

@@ -89,7 +89,7 @@ export function registrarIpcRestaurar(): void {
       // Sin sesión, solo si de verdad no hay conexión con la base
       if (estaConectado()) {
         throw new Error(
-          'Hay conexión con la base: ingrese como administrador y use Restaurar sistema.'
+          'Hay conexión con la base: ingrese como administrador y use Backup y restauración.'
         )
       }
     } else {

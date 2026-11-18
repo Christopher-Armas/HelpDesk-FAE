@@ -18,8 +18,7 @@ import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
-import RestaurarSistema from './pages/admin/RestaurarSistema'
-import RespaldoUsb from './pages/admin/RespaldoUsb'
+import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
@@ -112,8 +111,8 @@ const secciones: {
       // Administradores y técnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
       // Recuperar el último respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
-      { key: '/respaldo-usb', label: 'Hacer Backup externo' },
-      { key: '/restaurar', label: 'Restaurar sistema' }
+      // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
+      { key: '/backup', label: 'Backup y restauración' }
     ]
   }
 ]
@@ -417,18 +416,10 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 }
               />
               <Route
-                path="/respaldo-usb"
+                path="/backup"
                 element={
                   <RutaProtegida permitido={esAdmin}>
-                    <RespaldoUsb />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/restaurar"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <RestaurarSistema />
+                    <BackupYRestauracion />
                   </RutaProtegida>
                 }
               />
