@@ -251,6 +251,9 @@ const api = {
   // Informe técnico de equipos en PDF; null si se cancela
   informeTecnicoPdf: (datos: DatosInformeTecnico): Promise<string | null> =>
     ipcRenderer.invoke('reportes:informe-tecnico', datos),
+  // El número que tendría el próximo informe técnico (046), por ejemplo FA-JI-H-2026-0001-O
+  proximoInformeTecnico: (codigo: string, anio: number): Promise<string> =>
+    ipcRenderer.invoke('reportes:proximo-informe', codigo, anio),
   // Órdenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
   ordenesPdf: (ids: number[]): Promise<string | null> =>

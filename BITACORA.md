@@ -762,6 +762,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (Laptop de Rosa) - Número automático de los informes técnicos (migración 046)
+- **Pedido del ingeniero (por Rosa):** el número del informe es automático y seguido; el código de antes es manual. Con el número del modelo, FA-JI-H-2026-0105-O, Rosa decidió: **FA-JI-H** lo escribe el técnico; el **año** sale de la fecha del informe; el **número** (4 cifras) lo pone la base, **desde 0001 cada año**, solo para los informes técnicos (no lo comparten otros documentos); y **"-O"** al final. El primer informe de la app es el 0001 (no sigue la cuenta de los que se hicieron a mano).
+- **Migración 046** `046_numero_informe_tecnico.sql`: `numeracion_informes` (último número de cada año, con la fila bloqueada al apartar, como la 034) e `informes_tecnicos` (cada número usado con su código, asunto, PC y fecha; el código solo letras, cifras y guiones en mayúsculas). `emitir_informe_tecnico(anio, codigo, asunto, pc)` aparta y anota; `proximo_informe_tecnico(anio)` dice cuál sería el siguiente sin apartarlo. `usuario_app.sql`: `helpdesk_app` ejecuta las dos y lee las tablas. 2 pruebas nuevas (seguidos en el año y desde 1 en otro año; código en mayúsculas y código raro rechazado).
+- **App:** `datos/informes.ts`; `informeTecnicoPdf` propone el nombre del archivo con el próximo número y **aparta el número recién cuando se elige dónde guardar** (un informe cancelado no gasta número; si otra PC guardó antes, lleva el siguiente). Canal `reportes:proximo-informe` y `window.api.proximoInformeTecnico`. `numeroInforme()` en `shared/informeTecnico.ts` arma "FA-JI-H-2026-0001-O" (1 prueba nueva).
+- **Pantalla:** "Número del informe" pasa a **"Código"** (en mayúsculas, se recuerda en la PC como PARA y la firma) y debajo dice "Número del informe: FA-JI-H-2026-0001-O", que se actualiza al cambiar el código o el año de la fecha y después de guardar.
+- Base de la laptop: respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-046_2026-11-18.dump`; aplicadas la 046 y `usuario_app.sql` (001 a 046). Comprobado como `helpdesk_app` en una transacción deshecha (próximo 1, emite 1 y 2, próximo 3). Typecheck y lint sin errores, `npm test` 104 de 104, `npm run test:db` 130 de 130. En `main`.
+- **En la oficina y en casa:** aplicar la 046 con `PGCLIENTENCODING=UTF8` y después `usuario_app.sql`. Sin la 046 no se puede descargar el informe técnico.
+
 ### 2026-11-18 (PC de la oficina) - Restaurar sistema desde la app
 - **Pedido de Christopher:** que quien se quede con el sistema, sin ser técnico, pueda recuperar el último respaldo desde la app, como "Actualizar escalafón".
 - **Actualizar la base, Restaurar sistema** (`pages/admin/RestaurarSistema.tsx`, solo administrador):

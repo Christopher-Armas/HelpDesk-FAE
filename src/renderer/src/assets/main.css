@@ -1196,3 +1196,9 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   font-size: 13px;
   border-radius: 7px;
 }
+
+/* Informe técnico: el número que tendrá el informe, debajo del código (046) */
+.numero-informe {
+  margin: -16px 0 16px;
+  color: rgba(0, 0, 0, 0.65);
+}

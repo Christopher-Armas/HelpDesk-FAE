@@ -77,7 +77,14 @@ interface Fila {
 }
 
 // Lo que se recuerda en esta PC para el próximo informe (no son datos de la base)
-const RECORDAR = ['paraNombre', 'paraCargo', 'firmaNombre', 'firmaGrado', 'firmaCargo'] as const
+const RECORDAR = [
+  'codigo',
+  'paraNombre',
+  'paraCargo',
+  'firmaNombre',
+  'firmaGrado',
+  'firmaCargo'
+] as const
 type Recordado = Partial<Record<(typeof RECORDAR)[number], string>>
 const leerRecordado = (): Recordado => {
   try {
@@ -100,7 +107,10 @@ function FormularioInforme({
 }): React.JSX.Element {
   const recordado = leerRecordado()
   const siguiente = useRef(2)
-  const [numero, setNumero] = useState('')
+  // El código lo escribe el técnico (FA-JI-H); el año y el número los pone la app al guardar (046)
+  const [codigo, setCodigo] = useState(recordado.codigo ?? '')
+  const [proximo, setProximo] = useState('')
+  const [vuelta, setVuelta] = useState(0)
   const [fecha, setFecha] = useState<Dayjs>(dayjs())
   const [ciudad, setCiudad] = useState('Quito D.M.')
   const [paraNombre, setParaNombre] = useState(recordado.paraNombre ?? '')
@@ -231,10 +241,32 @@ function FormularioInforme({
     }
   ]
 
+  const codigoValido = /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(codigo.trim())
+  const anio = fecha.year()
+  // El número que tendrá el informe (046): se vuelve a pedir al cambiar el código, el año o después
+  // de guardar uno. Es una vista: el número de verdad lo aparta la base al guardar.
+  useEffect(() => {
+    let vigente = true
+    if (!codigoValido) {
+      Promise.resolve().then(() => vigente && setProximo(''))
+      return () => {
+        vigente = false
+      }
+    }
+    window.api
+      .proximoInformeTecnico(codigo.trim(), anio)
+      .then((n) => vigente && setProximo(n))
+      .catch(() => vigente && setProximo(''))
+    return () => {
+      vigente = false
+    }
+  }, [codigo, codigoValido, anio, vuelta])
+
   // Lo que falta para poder descargar: todos los campos son obligatorios (Rosa, 2026-11-16)
   const vacio = (v: string): boolean => !v.trim()
   const faltan = [
-    vacio(numero) && 'el número del informe',
+    vacio(codigo) && 'el código del informe',
+    !vacio(codigo) && !codigoValido && 'un código con solo letras, cifras y guiones (como FA-JI-H)',
     vacio(ciudad) && 'la ciudad',
     vacio(paraNombre) && 'el nombre de PARA',
     vacio(paraCargo) && 'el cargo de PARA',
@@ -253,7 +285,8 @@ function FormularioInforme({
 
   async function descargar(): Promise<void> {
     const datos: DatosInformeTecnico = {
-      numero: numero.trim(),
+      codigo: codigo.trim().toUpperCase(),
+      numero: '',
       fecha: fecha.format('YYYY-MM-DD'),
       ciudad: ciudad.trim(),
       paraNombre: paraNombre.trim(),
@@ -278,6 +311,7 @@ function FormularioInforme({
     try {
       const ruta = await window.api.informeTecnicoPdf(datos)
       if (!ruta) return
+      setVuelta((v) => v + 1)
       // Se recuerdan PARA y la firma para el próximo informe, solo en esta PC
       try {
         localStorage.setItem(
@@ -318,9 +352,18 @@ function FormularioInforme({
       {contextoAviso}
       <Row gutter={16}>
         <Col xs={24} md={10}>
-          <Form.Item label="Número del informe" required>
-            <Input value={numero} onChange={(e) => setNumero(e.target.value)} />
+          <Form.Item label="Código" required>
+            <Input
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+              maxLength={30}
+            />
           </Form.Item>
+          {proximo && (
+            <div className="numero-informe">
+              Número del informe: <b>{proximo}</b>
+            </div>
+          )}
         </Col>
         <Col xs={12} md={7}>
           <Form.Item label="Ciudad" required>

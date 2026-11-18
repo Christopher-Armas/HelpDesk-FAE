@@ -143,7 +143,8 @@ describe('migraciones', () => {
       '042_ficha_del_equipo',
       '043_codigo_tic',
       '044_con_responsable',
-      '045_tag_y_correo'
+      '045_tag_y_correo',
+      '046_numero_informe_tecnico'
     ])
   })
 
@@ -3103,6 +3104,44 @@ describe('migraciones', () => {
         `SELECT guardar_correo($1, 'no es correo', 'PC-1')`,
         [cedulaConTelefono],
         /no es válido/
+      )
+    })
+  })
+
+  describe('046: número de los informes técnicos', () => {
+    const emitir = async (anio: number, codigo = 'fa-ji-h'): Promise<number> =>
+      (
+        await uno<{ n: number }>(
+          "SELECT emitir_informe_tecnico($1::smallint, $2, 'Informe técnico de prueba', 'PC-PRUEBA') AS n",
+          [anio, codigo]
+        )
+      ).n
+
+    it('da números seguidos en el año y vuelve a 1 en otro año', async () => {
+      const { proximo } = await uno<{ proximo: number }>(
+        'SELECT proximo_informe_tecnico(2091::smallint) AS proximo'
+      )
+      expect(proximo).toBe(1)
+      expect(await emitir(2091)).toBe(1)
+      expect(await emitir(2091)).toBe(2)
+      expect(await emitir(2092)).toBe(1)
+      const { despues } = await uno<{ despues: number }>(
+        'SELECT proximo_informe_tecnico(2091::smallint) AS despues'
+      )
+      expect(despues).toBe(3)
+    })
+
+    it('anota el informe con el código en mayúsculas y no acepta un código raro', async () => {
+      const n = await emitir(2093, ' fa-ji-h ')
+      const { codigo } = await uno<{ codigo: string }>(
+        'SELECT codigo FROM informes_tecnicos WHERE anio = 2093 AND numero = $1',
+        [n]
+      )
+      expect(codigo).toBe('FA-JI-H')
+      await debeFallar(
+        "SELECT emitir_informe_tecnico(2093::smallint, 'FA JI', 'x', 'PC')",
+        [],
+        /informes_tecnicos_codigo_check/
       )
     })
   })

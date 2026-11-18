@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   fechaInforme,
+  numeroInforme,
   htmlInformeTecnico,
   nombreInformeTecnico,
   type DatosInformeTecnico
@@ -8,6 +9,7 @@ import {
 
 // Datos inventados (no son de personas reales)
 const datos: DatosInformeTecnico = {
+  codigo: 'FA-XX',
   numero: 'FA-XX-0001-O',
   fecha: '2026-10-20',
   ciudad: 'Quito D.M.',
@@ -57,6 +59,11 @@ describe('informe técnico', () => {
     expect(html).toContain('DIRECTOR DE PRUEBA')
     expect(html).toContain('Sectores &lt;dañados&gt;')
     expect(html).not.toContain('<dañados>')
+  })
+
+  it('arma el número con el código, el año, 4 cifras y -O', () => {
+    expect(numeroInforme(' fa-ji-h ', 2026, 1)).toBe('FA-JI-H-2026-0001-O')
+    expect(numeroInforme('FA-JI-H', 2027, 105)).toBe('FA-JI-H-2027-0105-O')
   })
 
   it('propone un nombre de archivo que Windows acepta', () => {

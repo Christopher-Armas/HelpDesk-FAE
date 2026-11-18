@@ -23,8 +23,11 @@ import { nombreHoja, numeroDelTicket } from '../shared/nombres'
 import {
   htmlInformeTecnico,
   nombreInformeTecnico,
+  numeroInforme,
   type DatosInformeTecnico
 } from '../shared/informeTecnico'
+import { emitirInforme, proximoInforme } from './datos/informes'
+import { hostname } from 'os'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
 // Cada uno pregunta dónde guardar; devuelve la ruta, o null si se canceló.
@@ -282,8 +285,20 @@ export async function informeTecnicoPdf(
   ventana: BrowserWindow | null,
   datos: DatosInformeTecnico
 ): Promise<string | null> {
-  const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombreInformeTecnico(datos))
+  // El número (046): se propone el nombre con el próximo número y se aparta recién cuando ya se
+  // eligió dónde guardar, así un informe cancelado no gasta número. Si otra PC guardó antes, el
+  // informe lleva el siguiente (el archivo puede quedar con el nombre propuesto).
+  const anio = Number(datos.fecha.slice(0, 4))
+  const propuesto = numeroInforme(datos.codigo, anio, await proximoInforme(anio))
+  const ruta = await preguntarRuta(
+    ventana,
+    'pdf',
+    'PDF',
+    nombreInformeTecnico({ ...datos, numero: propuesto })
+  )
   if (!ruta) return null
+  const n = await emitirInforme(hostname(), anio, datos.codigo, datos.asunto)
+  datos = { ...datos, numero: numeroInforme(datos.codigo, anio, n) }
   // El logo de los informes técnicos de TICs (no el sello de los otros reportes)
   const logo = `data:image/png;base64,${(await readFile(logoInformeTecnico)).toString('base64')}`
   await guardarPdf(ruta, htmlInformeTecnico(datos, logo), {

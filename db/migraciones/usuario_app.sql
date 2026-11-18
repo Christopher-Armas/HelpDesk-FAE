@@ -112,4 +112,10 @@ GRANT SELECT ON catalogo_historial TO helpdesk_app;
 -- administradores; solo verifica usuario y clave con verificar_administrador()
 REVOKE ALL ON administradores FROM helpdesk_app;
 
+-- Informes técnicos (046): la app aparta el número con emitir_informe_tecnico() y muestra el próximo
+-- con proximo_informe_tecnico(); las tablas solo se leen.
+GRANT EXECUTE ON FUNCTION emitir_informe_tecnico(SMALLINT, TEXT, TEXT, TEXT),
+  proximo_informe_tecnico(SMALLINT) TO helpdesk_app;
+GRANT SELECT ON numeracion_informes, informes_tecnicos TO helpdesk_app;
+
 COMMIT;

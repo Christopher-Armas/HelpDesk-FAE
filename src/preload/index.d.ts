@@ -172,6 +172,7 @@ declare global {
       reportePdf: (datos: DatosReporte) => Promise<string | null>
       informePdf: (datos: DatosInforme) => Promise<string | null>
       informeTecnicoPdf: (datos: DatosInformeTecnico) => Promise<string | null>
+      proximoInformeTecnico: (codigo: string, anio: number) => Promise<string>
       ordenesPdf: (ids: number[]) => Promise<string | null>
       logosOrden: () => Promise<LogosOrden>
       abrirArchivo: (ruta: string) => Promise<string>

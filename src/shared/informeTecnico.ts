@@ -12,7 +12,10 @@ export interface EquipoInforme {
 }
 
 export interface DatosInformeTecnico {
-  // Por ejemplo FA-JI-H-2026-0105-O
+  // El código que escribe el técnico, por ejemplo FA-JI-H (migración 046)
+  codigo: string
+  // El número completo, por ejemplo FA-JI-H-2026-0001-O. Lo arma el proceso principal con el número
+  // que aparta la base al guardar; lo que mande la pantalla no se usa.
   numero: string
   // AAAA-MM-DD
   fecha: string
@@ -166,6 +169,10 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     </div>
   </body></html>`
 }
+
+// El número completo del informe (046): el código del técnico, el año, el número de 4 cifras y "-O"
+export const numeroInforme = (codigo: string, anio: number, n: number): string =>
+  `${codigo.trim().toUpperCase()}-${anio}-${String(n).padStart(4, '0')}-O`
 
 // Nombre del archivo: "Informe técnico FA-JI-H-2026-0105-O", sin lo que Windows no acepta
 export const nombreInformeTecnico = (d: DatosInformeTecnico): string =>

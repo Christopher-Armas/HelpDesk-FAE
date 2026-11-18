@@ -2,7 +2,8 @@ import { BrowserWindow, shell } from 'electron'
 import { historialDeVarios } from '../datos/atencion'
 import { ticketsEntreFechas, ticketsPorNumeros } from '../datos/consulta'
 import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
-import type { DatosInformeTecnico } from '../../shared/informeTecnico'
+import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
+import { proximoInforme } from '../datos/informes'
 import { logosOrden } from '../logos'
 import { exigirAdministrador } from '../sesion'
 import {
@@ -39,9 +40,13 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
     throw new Error('Agregue al menos un equipo a la tabla.')
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t(d.fecha))) throw new Error('Falta la fecha del informe.')
+  // El código (046): letras y cifras en mayúsculas, separadas por guiones, como FA-JI-H
+  if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(t(d.codigo, 30).toUpperCase())) {
+    throw new Error('El código del informe solo lleva letras, cifras y guiones, como FA-JI-H.')
+  }
   // Todos los campos son obligatorios (Rosa, 2026-11-16)
   const campos = [
-    d.numero,
+    d.codigo,
     d.ciudad,
     d.paraNombre,
     d.paraCargo,
@@ -62,7 +67,9 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
     throw new Error('Llene todos los campos del informe y de la tabla.')
   }
   return {
-    numero: t(d.numero, 60),
+    codigo: t(d.codigo, 30).toUpperCase(),
+    // Lo pone la base al guardar (046)
+    numero: '',
     fecha: t(d.fecha, 10),
     ciudad: t(d.ciudad, 60),
     paraNombre: t(d.paraNombre),
@@ -125,6 +132,16 @@ export function registrarIpcReportes(): void {
     exigirAdministrador()
     return informePdf(BrowserWindow.fromWebContents(e.sender), informeValido(datos))
   })
+  // El número que tendría el próximo informe técnico (046), para mostrarlo en la pantalla
+  manejar(
+    'reportes:proximo-informe',
+    async (_e, codigo: unknown, anio: unknown): Promise<string> => {
+      exigirAdministrador()
+      const a = Number(anio)
+      if (!Number.isInteger(a) || a < 2000 || a > 2999) throw new Error('Falta el año del informe.')
+      return numeroInforme(String(codigo ?? '').slice(0, 30), a, await proximoInforme(a))
+    }
+  )
   // Informe técnico de equipos (Rosa, 2026-11-16): solo el administrador, como los demás informes
   manejar('reportes:informe-tecnico', (e, datos: DatosInformeTecnico) => {
     exigirAdministrador()
