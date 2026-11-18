@@ -762,6 +762,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (Laptop de Rosa) - Laptop con la 045
+- `git pull` con lo de Christopher del 17-nov (tickets recientes en Consulta y Modificación; migración 045, TAG del OCS Inventory y correo de la persona). Respaldo `HelpDesk_prueba_respaldo-antes-de-migracion-045_2026-11-18.dump`; aplicadas la 045 y `usuario_app.sql`. La laptop queda de la 001 a la 045. Typecheck sin errores, `npm test` 103 de 103, `npm run test:db` 128 de 128.
+
 ### 2026-11-17 (PC de la oficina) - Migración 045: TAG del OCS Inventory y correo de la persona (solo la base)
 - **TAG del OCS Inventory:** es la cédula de quien usa el equipo. En los 200 PC que ya tienen el agente se olvidaron de ponerlo, así que desde ahora se pide al ingresar un equipo.
   - `equipos.tag_ocs` guarda 10 cifras (`tag_de_equipo` le devuelve el cero de adelante).
