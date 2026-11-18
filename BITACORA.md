@@ -762,6 +762,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (PC de la oficina) - Restaurar sistema desde la app
+- **Pedido de Christopher:** que quien se quede con el sistema, sin ser técnico, pueda recuperar el último respaldo desde la app, como "Actualizar escalafón".
+- **Actualizar la base, Restaurar sistema** (`pages/admin/RestaurarSistema.tsx`, solo administrador):
+  - Explica en 3 pasos qué va a pasar y avisa que lo registrado después del respaldo no estará.
+  - Muestra los 10 respaldos más recientes con la fecha en palabras.
+  - Abre el asistente con ventanas (`asistente_restaurar.ps1`, el mismo de `Restaurar HelpDesk.bat`).
+- **Pantalla de inicio** (`components/RestaurarDesdeInicio.tsx`): si no hay conexión con la base (dañada, no se puede iniciar sesión), aparece "Restaurar el sistema". Ahí el asistente se abre con `-PedirFrase`: pide siempre la frase del respaldo, aunque la PC la tenga guardada.
+- **Solo en la PC servidor** (`main/restaurar.ts`): la que tiene la sección `admin` en `config.json` y el asistente. En las PCs de los técnicos no aparece.
+  - IPC `restaurar:disponible`, `restaurar:respaldos` (administrador) y `restaurar:abrir`. Desde el menú pide administrador; desde el inicio, que de verdad no haya conexión (`estaConectado` en `conexion.ts`).
+  - El asistente se abre aparte (`spawn` desacoplado) y cierra la app antes de cambiar la base.
+- **Pendiente para el instalador:** `electron-builder.yml` tiene que llevar `db/respaldos` (asistente, `cifrado.ps1`) y `usuario_app.sql` como recursos. Hoy la ruta es la del proyecto (`app.getAppPath()`), válida en desarrollo.
+- No se pulsó el asistente desde la app. Ensayar con TICs.
+
 ### 2026-11-18 (PC de la oficina) - Plan de respaldos con un solo disco; restaurar sin saber de bases de datos
 - **Situación:** la PC servidor tiene un solo disco y los respaldos estaban en el mismo D:. Un disco dañado, un virus o un robo se llevarían la base y los respaldos juntos. Plan **3-2-1**: la copia local, una copia automática en otra PC de la red (`respaldo.copiaEn`, **pendiente: que TICs diga qué carpeta compartida usar**) y una copia semanal en USB que no queda conectada.
 - **Respaldo dos veces al día:** a las 10:00 y a las 13:30 (`programar_respaldo.ps1`, ya registrado en la oficina). Si la PC está apagada, se hace al encenderla.

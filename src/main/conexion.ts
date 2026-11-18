@@ -7,6 +7,9 @@ const REVISAR_MS = 10 * 1000
 
 let conectado = true
 
+// Si la base respondió en la última revisión (lo usa restaurar.ts)
+export const estaConectado = (): boolean => conectado
+
 // Revisa la conexión con el servidor y avisa a la pantalla cuando se cae o vuelve.
 // La pantalla muestra "Sin conexión con el servidor" (AvisoConexion.tsx) en vez de errores técnicos.
 // Al volver, manda también 'tickets:cambio' para que las listas y la campana se actualicen solas.

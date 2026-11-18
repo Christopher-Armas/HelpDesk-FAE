@@ -297,6 +297,12 @@ const api = {
 
   // Conexión con el servidor: si responde ahora, y aviso cuando se cae o vuelve
   estadoConexion: (): Promise<boolean> => ipcRenderer.invoke('conexion:estado'),
+  // Restaurar el sistema (2026-11-18): solo en la PC servidor
+  puedeRestaurar: (): Promise<boolean> => ipcRenderer.invoke('restaurar:disponible'),
+  respaldosDisponibles: (): Promise<{ nombre: string; fecha: string; megas: number }[]> =>
+    ipcRenderer.invoke('restaurar:respaldos'),
+  abrirRestauracion: (desde: 'menu' | 'inicio'): Promise<void> =>
+    ipcRenderer.invoke('restaurar:abrir', desde),
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

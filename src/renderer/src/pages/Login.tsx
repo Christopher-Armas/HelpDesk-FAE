@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import RestaurarDesdeInicio from '../components/RestaurarDesdeInicio'
 import { Alert, App, Button, Form, Input, Segmented, Select, Typography } from 'antd'
 import type { Sesion, Tecnico } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
@@ -314,6 +315,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
       )}
 
       {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
+      <RestaurarDesdeInicio />
 
       <Button
         type="primary"

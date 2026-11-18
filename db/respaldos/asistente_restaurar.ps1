@@ -16,7 +16,9 @@
 param(
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
   [string]$Carpeta = 'D:\Respaldos_HelpDesk',
-  [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave'
+  [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave',
+  # Desde la pantalla de inicio de la app (sin sesion): se pide siempre la frase
+  [switch]$PedirFrase
 )
 
 $ErrorActionPreference = 'Stop'
@@ -216,7 +218,7 @@ try {
   # Paso 2: la frase (si está cifrado)
   $origen = $archivo.FullName
   if ($origen -like '*.cifrado') {
-    $frase = Read-FraseGuardada $ArchivoClave
+    $frase = if ($PedirFrase) { $null } else { Read-FraseGuardada $ArchivoClave }
     if (-not $frase) {
       $frase = Pedir-Frase
       if (-not $frase) { exit 0 }

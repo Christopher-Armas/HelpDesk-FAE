@@ -183,6 +183,9 @@ declare global {
       alCambiarVentana: (funcion: (maximizada: boolean) => void) => () => void
       listarAvisos: () => Promise<AvisoCampana[]>
       estadoConexion: () => Promise<boolean>
+      puedeRestaurar: () => Promise<boolean>
+      respaldosDisponibles: () => Promise<{ nombre: string; fecha: string; megas: number }[]>
+      abrirRestauracion: (desde: 'menu' | 'inicio') => Promise<void>
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
       // Actualizar escalafón (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>

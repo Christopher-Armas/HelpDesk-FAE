@@ -18,6 +18,7 @@ import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
+import RestaurarSistema from './pages/admin/RestaurarSistema'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
@@ -108,7 +109,9 @@ const secciones: {
     opciones: [
       { key: '/escalafon', label: 'Actualizar escalafón' },
       // Administradores y técnicos: crear, restablecer clave, activar y desbloquear (032)
-      { key: '/usuarios', label: 'Usuarios y claves' }
+      { key: '/usuarios', label: 'Usuarios y claves' },
+      // Recuperar el último respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
+      { key: '/restaurar', label: 'Restaurar sistema' }
     ]
   }
 ]
@@ -406,6 +409,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 element={
                   <RutaProtegida permitido={esAdmin}>
                     <ReporteEquipos />
+                  </RutaProtegida>
+                }
+              />
+              <Route
+                path="/restaurar"
+                element={
+                  <RutaProtegida permitido={esAdmin}>
+                    <RestaurarSistema />
                   </RutaProtegida>
                 }
               />
