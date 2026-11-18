@@ -1,6 +1,8 @@
 import ExcelJS from 'exceljs'
 import { open, readFile, stat } from 'fs/promises'
 import { basename, extname } from 'path'
+import { Readable } from 'stream'
+import JSZip from 'jszip'
 import { decodificarCsv, leerCsv } from '../shared/csv'
 
 // Lector de una tabla en Excel (.xlsx) o CSV, a prueba de errores (2026-11-05). Lo usan
@@ -120,10 +122,40 @@ async function leerTexto<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<H
   return { titulos, datos: filas.slice(titulos.fila), primeraFilaDatos: titulos.fila + 1 }
 }
 
+// El .xlsx con sus partes reordenadas: primero el índice, las relaciones, el libro y la lista de
+// textos (sharedStrings); después las hojas. Excel y ExcelJS guardan las hojas ANTES de la lista de
+// textos y el lector por partes de ExcelJS, al leerlas así, a veces devolvía todos los textos vacíos
+// (en una prueba, 45 de 50 lecturas del mismo archivo; los títulos "no se encontraban", también en
+// Actualizar escalafón). Con la lista de textos primero no tiene que esperar nada (2026-11-18). Se
+// arma sin comprimir (STORE): es rápido y solo vive en memoria mientras se lee.
+async function conTextosPrimero(ruta: string): Promise<Readable> {
+  const original = await JSZip.loadAsync(await readFile(ruta))
+  const orden = (n: string): number =>
+    n === '[Content_Types].xml'
+      ? 0
+      : n.startsWith('_rels/')
+        ? 1
+        : n === 'xl/workbook.xml'
+          ? 2
+          : n.startsWith('xl/_rels/')
+            ? 3
+            : n === 'xl/sharedStrings.xml'
+              ? 4
+              : n.startsWith('xl/worksheets/')
+                ? 6
+                : 5
+  const nombres = Object.keys(original.files)
+    .filter((n) => !original.files[n].dir)
+    .sort((a, b) => orden(a) - orden(b))
+  const nuevo = new JSZip()
+  for (const n of nombres) nuevo.file(n, await original.files[n].async('nodebuffer'))
+  return Readable.from(await nuevo.generateAsync({ type: 'nodebuffer', compression: 'STORE' }))
+}
+
 // Lee el Excel por partes (8.113 filas en medio segundo; leerlo entero tardaba minutos). Usa la
 // primera hoja que tenga los títulos.
 async function leerXlsx<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<Hoja<C>> {
-  const lector = new ExcelJS.stream.xlsx.WorkbookReader(ruta, {
+  const lector = new ExcelJS.stream.xlsx.WorkbookReader(await conTextosPrimero(ruta), {
     sharedStrings: 'cache',
     styles: 'ignore',
     hyperlinks: 'ignore',

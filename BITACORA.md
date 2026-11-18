@@ -762,6 +762,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (PC de la oficina) - Lector de Excel: a veces devolvía los textos vacíos (arreglado)
+- **Lo reportó Rosa:** `plantillaEquiposExcel.test.ts` fallaba 1 de cada 4 veces. Aquí falló 3 de 20, y leyendo el mismo archivo 50 veces seguidas, **45 de 50**: el lector entregaba todos los textos vacíos y los títulos "no se encontraban".
+- **Causa:** Excel y ExcelJS guardan las hojas ANTES de la lista de textos (`xl/sharedStrings.xml`). El lector por partes de ExcelJS (`WorkbookReader`), con ese orden, a veces no resolvía los textos.
+  - **Afectaba también a Actualizar escalafón**, que usa el mismo lector. Probablemente explica el error del 16/11: "La fila 1 parece la de títulos, pero le falta: NOMBRES, SEXO, GRADO".
+- **Arreglo (`tablaExcel.ts`, `conTextosPrimero`):** antes de leer, se rearma el .xlsx en memoria con JSZip, sin comprimir. Primero van el índice, las relaciones, el libro y la lista de textos, y después las hojas. Con eso el lector no tiene que esperar nada.
+  - `jszip` 3.10.2 pasa a ser dependencia directa en `package.json` (ya venía con ExcelJS).
+- **Resultado:** 0 de 50 lecturas fallidas (unos 19 ms por archivo de 300 filas) y la prueba de la plantilla 20 de 20. Prueba nueva: el mismo archivo leído 25 veces seguidas. `npm test` 105 de 105, tres veces.
+- **Base de la oficina:** de la 001 a la **046** (la 046 es de Rosa, el número automático de los informes técnicos; respaldo antes: `antes_046_...`).
+
 ### 2026-11-18 (PC de la oficina) - Respaldo en USB o disco desde la app
 - **Actualizar la base, Respaldo en USB o disco** (`pages/admin/RespaldoUsb.tsx`, solo administrador y solo en la PC servidor): un botón saca un respaldo en ese momento y lo copia, con los que falten, a la memoria o disco conectado.
 - **`copiar_a_usb.ps1`** (el de `Copiar respaldos a USB.bat`):

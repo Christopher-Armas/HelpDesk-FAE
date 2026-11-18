@@ -77,6 +77,18 @@ describe('plantilla de equipos en Excel', () => {
     })
   })
 
+  // 2026-11-18: el lector por partes de ExcelJS, con las hojas guardadas antes de la lista de textos
+  // (como guardan Excel y ExcelJS), a veces devolvía los textos vacíos y "no encontraba" los títulos.
+  // tablaExcel.ts reordena el archivo antes de leerlo; leído muchas veces seguidas, no debe fallar.
+  it('lee bien el mismo archivo 25 veces seguidas', async () => {
+    const libro = new ExcelJS.Workbook()
+    libro.addWorksheet('Equipos').addRow(COLUMNAS_PLANTILLA.map((c) => c.titulo))
+    await writeFile(ruta('repetida.xlsx'), Buffer.from(await libro.xlsx.writeBuffer()))
+    for (let i = 0; i < 25; i++) {
+      expect((await leerPlantilla(ruta('repetida.xlsx'))).primeraFilaDatos).toBe(2)
+    }
+  })
+
   it('no acepta un Excel que no es la plantilla', async () => {
     const libro = new ExcelJS.Workbook()
     libro.addWorksheet('Inventario').addRow(['ID EQUIPO', 'SERIE', 'RESPONSABLE'])
