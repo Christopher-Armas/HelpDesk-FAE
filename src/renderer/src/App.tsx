@@ -250,6 +250,11 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         <div className="marca">
           HelpDesk TI
           <img src={selloFae} alt="Sello de la FAE" />
+          {/* Con quién se entró, en la barra azul (pedido de Christopher, 2026-11-18) */}
+          <div className="sesion-menu">
+            <span className="sesion-rol">{esAdmin ? 'Administrador' : 'Técnico'}</span>
+            <span className="sesion-nombre">{sesion.nombre}</span>
+          </div>
         </div>
         <Menu
           theme="dark"
@@ -280,9 +285,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 navegar('/escalafon')
               }}
             />
-            <Typography.Text>
-              {esAdmin ? 'Administrador' : 'Técnico'}: <b>{sesion.nombre}</b>
-            </Typography.Text>
             {/* Administradores y técnicos cambian su clave (técnicos desde la migración 032) */}
             <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
               Cambiar clave
