@@ -768,6 +768,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (Laptop de Rosa) - Hoja de trabajo sin el tiempo total ni las fechas de las firmas
+- **Pedido de Rosa:** se quitó "Tiempo Total" de los datos del técnico y, en las firmas, "Fecha" y "Sello / Fecha": quedan para firmar (Firma, y la C.I. del usuario y el nombre del técnico y del supervisor). `src/main/ordenTrabajo.ts`. Muestra revisada. En `main`.
+
 ### 2026-11-19 (PC de la oficina) - El HelpDesk busca solo el servidor en la red (nadie tiene que saber la IP)
 - **Pedido de Christopher:** el administrador y los técnicos no saben de redes ni de IPs; su conocimiento técnico es cero. Idea tomada del mismo programa de referencia ("Server Search").
 - **`main/buscarServidor.ts` y `shared/buscarServidor.ts`:**

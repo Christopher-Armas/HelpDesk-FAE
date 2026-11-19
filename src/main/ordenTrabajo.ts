@@ -32,19 +32,6 @@ const dato = (etiqueta: string, valor: string, clase = ''): string =>
 const casilla = (texto: string, marcada = false): string =>
   `<span class="opcion"><span class="casilla${marcada ? ' marcada' : ''}"></span>${texto}</span>`
 
-// Tiempo entre dos fechas, en palabras cortas ("45 min", "2 h 10 min", "3 días 4 h")
-function duracion(desde: string | undefined, hasta: string | undefined): string {
-  if (!desde || !hasta) return ''
-  const min = Math.max(
-    0,
-    Math.round((new Date(hasta).getTime() - new Date(desde).getTime()) / 60000)
-  )
-  if (min < 60) return `${min} min`
-  const h = Math.floor(min / 60)
-  if (h < 24) return `${h} h${min % 60 ? ` ${min % 60} min` : ''}`
-  return `${Math.floor(h / 24)} días${h % 24 ? ` ${h % 24} h` : ''}`
-}
-
 function hoja({ ticket: t, eventos, equipo }: Orden): string {
   const e = (texto: string | null | undefined): string => escapar(texto ?? '')
   const creado = new Date(t.creadoEn)
@@ -119,7 +106,6 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
           ${dato('Correo / Contacto', '')}
           ${dato('Fecha/Hora Inicio', conFecha(inicio))}
           ${dato('Fecha/Hora Fin', conFecha(fin))}
-          ${dato('Tiempo Total', duracion(inicio ?? undefined, fin))}
         </div>
       </div>
     </div>
@@ -160,13 +146,13 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
     <h3>6. FIRMAS DE RESPONSABILIDAD Y CONFORMIDAD</h3>
     <div class="firmas">
       <div class="firma"><div class="firma-titulo">FIRMA DEL USUARIO (CONFORME)</div>
-        ${dato('Firma', '')}${dato('C.I.', e(t.cedula))}${dato('Fecha', '')}</div>
+        ${dato('Firma', '')}${dato('C.I.', e(t.cedula))}</div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL TÉCNICO</div>
-        ${dato('Firma', '')}${dato('Nombre', e(t.tecnico))}${dato('Fecha', '')}</div>
+        ${dato('Firma', '')}${dato('Nombre', e(t.tecnico))}</div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
-        ${dato('Firma', '')}${dato('Nombre', '')}${dato('Fecha', '')}</div>
+        ${dato('Firma', '')}${dato('Nombre', '')}</div>
       <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
-        ${dato('Firma', '')}${dato('Sello / Fecha', '')}</div>
+        ${dato('Firma', '')}</div>
     </div>
   </section>`
 }
