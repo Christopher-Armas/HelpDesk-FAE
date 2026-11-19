@@ -1,5 +1,7 @@
 appId: ec.fae.helpdesk
 productName: helpdesk-ti
+# Lo que muestra Windows en las propiedades del programa (antes decía el texto de la plantilla)
+copyright: TICs FAE
 directories:
   buildResources: build
 # Lista cerrada de lo que va en el instalador (2026-11-19). Antes entraba casi todo el proyecto:
