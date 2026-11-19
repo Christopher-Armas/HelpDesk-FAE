@@ -1,6 +1,7 @@
 import { BrowserWindow, shell } from 'electron'
 import { historialDeVarios } from '../datos/atencion'
 import { ticketsEntreFechas, ticketsPorNumeros } from '../datos/consulta'
+import { equipoPorCodigo } from '../datos/equipos'
 import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
 import { proximoInforme } from '../datos/informes'
@@ -160,9 +161,16 @@ export function registrarIpcReportes(): void {
     const tickets = await ticketsPorNumeros(numeros)
     if (tickets.length === 0) throw new Error('No se encontraron esos tickets.')
     const historiales = await historialDeVarios(tickets.map((t) => t.id))
-    const ordenes = tickets.map((ticket) => ({
+    // La ficha del equipo de cada ticket, si está en el inventario (marca, serie, RAM...)
+    const equipos = await Promise.all(
+      tickets.map((t) =>
+        t.equipoCodigo ? equipoPorCodigo(t.equipoCodigo).catch(() => null) : null
+      )
+    )
+    const ordenes = tickets.map((ticket, i) => ({
       ticket,
-      eventos: historiales.get(ticket.id) ?? []
+      eventos: historiales.get(ticket.id) ?? [],
+      equipo: equipos[i]
     }))
     return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes)
   })

@@ -768,6 +768,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (Laptop de Rosa) - Hoja de trabajo del ticket con diseño de formulario
+- **Pedido de Rosa:** la hoja impresa del ticket con el diseño de su imagen: "FORMULARIO DE REGISTRO DE SOPORTE TÉCNICO Y TICKETS". Barras azul marino y doradas en las esquinas, alas de la FAE, FUERZA AÉREA ECUATORIANA, la dirección y el Departamento de TIC; a la derecha el cuadro **TICKET N.° 011 / 2026** con fecha de reporte, PRIORIDAD (Baja, Media, Alta, Crítica, a mano: la app no la guarda) y ESTADO con su casilla marcada (Pendiente = esperando atención; En Proceso = siendo atendido o en espera; Resuelto = solucionado; Cerrado = los demás). Seis secciones: 1. Datos del usuario, 2. Datos del técnico (con fecha/hora de inicio y fin y el tiempo total), 3. Detalles del equipo (tipo con casillas, marca, modelo, serie, código, RAM, disco, sistema), 4. Descripción del problema, 5. Diagnóstico y solución (repuestos y estado final con casillas; Operativo al 100% marcado si se solucionó) y 6. las 4 firmas. Escudo de Comunicaciones de fondo. Los datos personales de la imagen no se copiaron.
+- **Datos:** lo que sabe el ticket y, si su equipo está en el inventario, la ficha del equipo (`equipoPorCodigo` en el canal `reportes:ordenes`; `Orden.equipo`). Vuelve el correo de la persona (045) a `TicketConsulta` (`p.correo` en `datos/consulta.ts`). Lo que no se sabe queda con su raya o su casilla.
+- `src/main/ordenTrabajo.ts` reescrito. Muestra en PDF hecha con el Electron de la app y revisada (una hoja A4). Typecheck y lint sin errores, `npm test` 123 de 123, `npm run test:db` 133 de 133.
+- También: base de la laptop con la **047** de Christopher (respaldo antes) y `npm install` por la versión 1.0.1.
+
 ### 2026-11-19 (PC de la oficina) - Instalador: reparar, reinstalar o desinstalar si ya está instalado
 - **Pedido de Christopher:** que el instalador detecte si ya está instalado y ofrezca reinstalar o reparar, y desinstalar ahí mismo.
 - **Página "HelpDesk TI ya está instalado"** (`customWelcomePage` en `build/installer.nsh`, al inicio del asistente):

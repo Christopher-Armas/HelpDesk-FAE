@@ -1,110 +1,172 @@
-import type { EventoHistorial, TicketConsulta } from '../shared/tipos'
+import type { Equipo, EventoHistorial, TicketConsulta } from '../shared/tipos'
 
-// Orden de trabajo con el formato de la hoja en Word de TIC DIRACE (OrdenTrabajo.docx, 2026-11-03):
-// alas de la FAE y textos al centro con el N.º de ticket, "Datos de usuario" y "Datos del técnico"
-// con las fechas, "Descripción problema" junto a "Firma usuario", "Observaciones", "Detalles del
-// equipo" junto a "Tipo de equipo" y las tres firmas. De fondo, claro, el escudo de Comunicaciones.
-// Lo que la base no guarda (serie, RAM, disco, tipo de equipo y el correo, que se quitó en la
-// migración 030) queda en blanco para llenar a mano, igual que las firmas. Solo arma el HTML (no toca la base): una hoja A4 por ticket.
+// Hoja de trabajo del ticket: "Formulario de registro de soporte técnico y tickets" (diseño que
+// pidió Rosa el 2026-11-19, con barras azul marino y doradas en las esquinas, cuadro del ticket con
+// prioridad y estado, y 6 secciones numeradas). Se llena con lo que la app sabe del ticket y, si
+// el equipo está en el inventario, de su ficha (marca, modelo, serie, RAM, disco, sistema). Lo que
+// no se sabe (prioridad, repuestos, firmas...) queda con su raya o su casilla para llenar a mano.
+// Solo arma el HTML (no toca la base): una hoja A4 por ticket. De fondo, claro, el escudo de
+// Comunicaciones.
 
 export interface Orden {
   ticket: TicketConsulta
   eventos: EventoHistorial[]
+  // El equipo del ticket en el inventario (por su código), si está
+  equipo?: Equipo | null
 }
 
 const dos = (x: number): string => String(x).padStart(2, '0')
 const fechaHora = (d: Date): string =>
   `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`
+const soloFecha = (d: Date): string =>
+  `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`
 
 export const escapar = (texto: string): string =>
   texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-// Una línea "Etiqueta: dato" de la hoja, sin raya como en el Word (el dato ya viene escapado)
-const dato = (etiqueta: string, valor: string): string =>
-  `<div class="dato"><span class="etiqueta">${etiqueta}:</span><span class="raya">${valor}</span></div>`
+// "Etiqueta: dato" con una raya para escribir a mano si el dato falta (el dato ya viene escapado)
+const dato = (etiqueta: string, valor: string, clase = ''): string =>
+  `<div class="dato ${clase}"><b>${etiqueta}:</b><span class="${valor ? 'lleno' : 'raya'}">${valor}</span></div>`
 
-function hoja({ ticket: t, eventos }: Orden): string {
+// Una casilla con su texto; marcada si corresponde
+const casilla = (texto: string, marcada = false): string =>
+  `<span class="opcion"><span class="casilla${marcada ? ' marcada' : ''}"></span>${texto}</span>`
+
+// Tiempo entre dos fechas, en palabras cortas ("45 min", "2 h 10 min", "3 días 4 h")
+function duracion(desde: string | undefined, hasta: string | undefined): string {
+  if (!desde || !hasta) return ''
+  const min = Math.max(
+    0,
+    Math.round((new Date(hasta).getTime() - new Date(desde).getTime()) / 60000)
+  )
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h} h${min % 60 ? ` ${min % 60} min` : ''}`
+  return `${Math.floor(h / 24)} días${h % 24 ? ` ${h % 24} h` : ''}`
+}
+
+function hoja({ ticket: t, eventos, equipo }: Orden): string {
+  const e = (texto: string | null | undefined): string => escapar(texto ?? '')
+  const creado = new Date(t.creadoEn)
   // Inicio: cuando el técnico lo tomó por primera vez; fin: cuando se cerró
-  const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
+  const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
   const fin = eventos.find(
-    (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO' || e.estado === 'NO SOLUCIONADO'
+    (x) => x.estado === 'SOLUCIONADO' || x.estado === 'ANULADO' || x.estado === 'NO SOLUCIONADO'
   )?.fecha
-  const conFecha = (iso: string | undefined): string => (iso ? fechaHora(new Date(iso)) : '')
-  // La hoja no tiene "trabajo realizado": la falla, la solución y los motivos van en observaciones
-  const observaciones = [
-    t.fallaEncontrada && `Falla encontrada: ${t.fallaEncontrada}`,
-    t.solucion && `Solución: ${t.solucion}`,
-    t.motivoAnulacion && `Dado de baja: ${t.motivoAnulacion}`,
+  const conFecha = (iso: string | undefined | null): string => (iso ? fechaHora(new Date(iso)) : '')
+
+  // Estado del cuadro del ticket
+  const pendiente = t.estado === 'ESPERANDO ATENCIÓN'
+  const enProceso = t.estado === 'SIENDO ATENDIDO' || t.estado === 'EN ESPERA'
+  const resuelto = t.estado === 'SOLUCIONADO'
+  const cerrado = !pendiente && !enProceso && !resuelto
+
+  // Equipo: de la ficha del inventario si está; si no, lo que se anotó en Altas
+  const tipo = (equipo?.tipo ?? '').toUpperCase()
+  const [marcaAltas = '', ...modeloAltas] = (t.equipoModelo ?? '').trim().split(/\s+/)
+  const marca = equipo?.marca ?? (equipo ? '' : marcaAltas)
+  const modelo = equipo?.modelo ?? (equipo ? '' : modeloAltas.join(' '))
+  const codigo = t.equipoCodigo ?? equipo?.codigo ?? ''
+  const conocidos = ['ESCRITORIO', 'LAPTOP', 'PORTATIL', 'IMPRESORA', 'SERVIDOR']
+  const otroTipo = tipo && !conocidos.includes(tipo) ? tipo : ''
+
+  // Detalles adicionales: lo que explica por qué el ticket no se solucionó, si lo hay
+  const detalles = [
     t.estado === 'EN ESPERA' && t.motivoEspera && `En espera: ${t.motivoEspera}`,
-    t.motivoDevolucion && `Equipo devuelto: ${t.motivoDevolucion}`
+    t.motivoDevolucion && `Equipo devuelto: ${t.motivoDevolucion}`,
+    t.motivoAnulacion && `Dado de baja: ${t.motivoAnulacion}`
   ]
     .filter(Boolean)
-    .join('\n')
-  const e = (texto: string | null | undefined): string => escapar(texto ?? '')
-  const directoria = [t.directoria, t.seccion].filter(Boolean).join(' / ')
-  // La base guarda marca y modelo juntos ("DELL OPTIPLEX 7090"): la primera palabra es la marca
-  const [marca = '', ...modelo] = (t.equipoModelo ?? '').trim().split(/\s+/)
+    .join('. ')
+  const dependencia = [t.directoria, t.seccion].filter(Boolean).join(' / ') || t.reparto
 
   return `<section class="hoja">
+    <div class="barra arriba izquierda"></div><div class="barra arriba derecha"></div>
+    <div class="barra abajo izquierda"></div><div class="barra abajo derecha"></div>
+
     <div class="encabezado">
       <div class="logo"></div>
-      <p>FUERZA AÉREA ECUATORIANA</p>
+      <h1>FUERZA AÉREA ECUATORIANA</h1>
       <p>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</p>
-      <p class="chico">DEPARTAMENTO DE TIC - DIRECCIÓN DIRACE</p>
-      <p>TICKET N.º <span class="numero">${String(t.numero).padStart(3, '0')} / ${t.anio}</span></p>
+      <p>DEPARTAMENTO DE TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIÓN (TIC) - DIRECCIÓN DIRACE</p>
+      <h2>FORMULARIO DE REGISTRO DE SOPORTE TÉCNICO Y TICKETS</h2>
     </div>
 
-    <div class="caja personas">
-      <div class="usuario">
-        <div class="rotulo">DATOS DE USUARIO</div>
-        ${dato('Nombre', e(t.solicitante))}
-        ${dato('Cédula', e(t.cedula))}
-        ${dato('Directoria', e(directoria))}
-        ${dato('Teléfono', e(t.telefono))}
-        ${dato('Correo', '')}
+    <div class="ticket">
+      <div class="ticket-numero">TICKET N.°: <span>${String(t.numero).padStart(3, '0')} / ${t.anio}</span></div>
+      <div class="ticket-fila"><b>FECHA DE REPORTE:</b> ${soloFecha(creado)}</div>
+      <div class="ticket-fila"><b>PRIORIDAD:</b> ${casilla('Baja')}${casilla('Media')}${casilla('Alta')}${casilla('Crítica')}</div>
+      <div class="ticket-fila"><b>ESTADO:</b> ${casilla('Pendiente', pendiente)}${casilla('En Proceso', enProceso)}${casilla('Resuelto', resuelto)}${casilla('Cerrado', cerrado)}</div>
+    </div>
+
+    <div class="dos">
+      <div>
+        <h3>1. DATOS DEL USUARIO (SOLICITANTE)</h3>
+        <div class="cuadro">
+          ${dato('Nombre Completo', e(t.solicitante))}
+          ${dato('Cédula / ID', e(t.cedula))}
+          ${dato('Dirección / Dependencia', e(dependencia))}
+          ${dato('Oficina / Ubicación', e(equipo?.ubicacion ?? equipo?.area))}
+          ${dato('Teléfono / Ext.', e(t.telefono))}
+          ${dato('Correo Electrónico', e(t.correo))}
+        </div>
       </div>
-      <div class="tecnico">
-        <div class="caja">
-          <div class="rotulo">DATOS DEL TÉCNICO</div>
-          ${dato('Nombre', e(t.tecnico))}
+      <div>
+        <h3>2. DATOS DEL TÉCNICO ASIGNADO</h3>
+        <div class="cuadro">
+          ${dato('Nombre del Técnico', e(t.tecnico))}
           ${dato('Cédula', e(t.tecnicoCedula))}
-          ${dato('Correo', '')}
+          ${dato('Correo / Contacto', '')}
+          ${dato('Fecha/Hora Inicio', conFecha(inicio))}
+          ${dato('Fecha/Hora Fin', conFecha(fin))}
+          ${dato('Tiempo Total', duracion(inicio ?? undefined, fin))}
         </div>
-        <div class="caja fechas">
-          ${dato('Fecha de inicio', conFecha(inicio))}
-          ${dato('Fecha de fin', conFecha(fin))}
-        </div>
       </div>
     </div>
 
-    <div class="fila">
-      <div class="caja"><div class="rotulo">DESCRIPCION PROBLEMA</div>
-        <div class="texto">${e(t.descripcion)}</div></div>
-      <div class="caja"><div class="rotulo">FIRMA USUARIO</div></div>
-    </div>
-    <div class="caja observaciones"><div class="rotulo">OBSERVACIONES</div>
-      <div class="texto">${e(observaciones)}</div></div>
-
-    <div class="fila equipo">
-      <div class="caja">
-        <div class="rotulo">DETALLES DEL EQUIPO</div>
-        ${dato('Marca', e(marca))}
-        ${dato('Modelo', e(modelo.join(' ')))}
-        ${dato('Serie', '')}
-        ${dato('RAM', '')}
-        ${dato('Disco', '')}
+    <h3>3. DETALLES DEL EQUIPO AFECTADO</h3>
+    <div class="cuadro">
+      <div class="dato una-linea"><b>Tipo de Equipo:</b>
+        ${casilla('PC Escritorio', tipo === 'ESCRITORIO')}${casilla('Laptop', tipo === 'LAPTOP' || tipo === 'PORTATIL')}${casilla('Impresora', tipo === 'IMPRESORA')}${casilla('Red/Comunicaciones')}${casilla('Servidor', tipo === 'SERVIDOR')}${casilla('Otro:', Boolean(otroTipo))}<span class="${otroTipo ? 'lleno' : 'raya'} corta">${e(otroTipo)}</span>
       </div>
-      <div class="caja">
-        <div class="rotulo">TIPO DE EQUIPO</div>
-        ${dato('Tipo de equipo', '')}
-        ${dato('Código', e(t.equipoCodigo))}
+      <div class="tres">
+        ${dato('Marca', e(marca))}${dato('Modelo', e(modelo))}${dato('N.° de Serie', e(equipo?.serial))}
       </div>
+      <div class="tres">
+        ${dato('Código de Inventario / Activo', e(codigo))}${dato('Memoria RAM', e(equipo?.memoria))}${dato('Disco Duro / Almacenamiento', e(equipo?.almacenamiento))}
+      </div>
+      ${dato('Sistema Operativo', e(equipo?.sistema), 'mitad')}
     </div>
 
-    <div class="fila firmas">
-      <div class="caja"><div class="rotulo">FIRMA TÉCNICO</div><div class="nombre">${e(t.tecnico)}</div></div>
-      <div class="caja"><div class="rotulo">FIRMA SUPERVISOR</div></div>
-      <div class="caja"><div class="rotulo">FIRMA JEFE DE DEPARTAMENTO</div></div>
+    <h3>4. DESCRIPCIÓN DEL PROBLEMA (REPORTE DEL USUARIO)</h3>
+    <div class="cuadro">
+      ${dato('Falla Reportada', e(t.descripcion), 'largo')}
+      <div class="dato largo"><b>Detalles adicionales:</b><span class="${detalles ? 'lleno' : ''}">${e(detalles)}</span></div>
+      <div class="renglon"></div><div class="renglon"></div>
+    </div>
+
+    <h3>5. DIAGNÓSTICO, INTERVENCIÓN Y SOLUCIÓN</h3>
+    <div class="cuadro">
+      ${dato('Hallazgo / Diagnóstico Técnico', e(t.fallaEncontrada), 'largo')}
+      ${dato('Acción Realizada / Solución Aplicada', e(t.solucion), 'largo')}
+      <div class="dato una-linea"><b>Repuestos / Componentes Utilizados:</b>
+        ${casilla('Fuente de poder')}${casilla('Disco duro')}${casilla('Memoria RAM')}${casilla('Cableado')}${casilla('Otro:')}<span class="raya corta"></span>
+      </div>
+      <div class="dato"><b>Estado Final del Equipo:</b>
+        ${casilla('Operativo al 100%', resuelto)}${casilla('Requiere Taller')}${casilla('Baja / No Reparable')}
+      </div>
+    </div>
+
+    <h3>6. FIRMAS DE RESPONSABILIDAD Y CONFORMIDAD</h3>
+    <div class="firmas">
+      <div class="firma"><div class="firma-titulo">FIRMA DEL USUARIO (CONFORME)</div>
+        ${dato('Firma', '')}${dato('C.I.', e(t.cedula))}${dato('Fecha', '')}</div>
+      <div class="firma"><div class="firma-titulo">FIRMA DEL TÉCNICO</div>
+        ${dato('Firma', '')}${dato('Nombre', e(t.tecnico))}${dato('Fecha', '')}</div>
+      <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
+        ${dato('Firma', '')}${dato('Nombre', '')}${dato('Fecha', '')}</div>
+      <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
+        ${dato('Firma', '')}${dato('Sello / Fecha', '')}</div>
     </div>
   </section>`
 }
@@ -113,42 +175,65 @@ function hoja({ ticket: t, eventos }: Orden): string {
 // imagen (o vacío si no está). Cada imagen va una sola vez en el estilo, aunque haya muchas órdenes.
 export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-    body { font-family: Arial, sans-serif; font-size: 12px; color: #000; margin: 0; }
-    .hoja { break-after: page; position: relative; isolation: isolate; }
-    .hoja::before { content: ""; position: absolute; top: 275px; left: 50%; width: 380px;
-      height: 450px; transform: translateX(-50%); z-index: -1;
-      background: center / contain no-repeat; opacity: .1; pointer-events: none; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111; margin: 0; }
+    /* Una hoja A4 por orden (con márgenes de 0,5 pulgadas queda de unos 271 mm de alto) */
+    .hoja { break-after: page; position: relative; isolation: isolate; min-height: 270mm;
+      padding: 8mm 2mm 10mm; box-sizing: border-box; }
     .hoja:last-child { break-after: auto; }
+    .hoja::before { content: ""; position: absolute; top: 300px; left: 50%; width: 380px;
+      height: 450px; transform: translateX(-50%); z-index: -1;
+      background: center / contain no-repeat; opacity: .09; pointer-events: none; }
     ${marcaAgua ? `.hoja::before { background-image: url("${marcaAgua}"); }` : ''}
-    .encabezado { text-align: center; margin-bottom: 20px; }
-    .encabezado p { margin: 2px 0; font-weight: bold; font-size: 12px; }
-    .encabezado p.chico { font-size: 10.5px; }
-    .logo { width: 240px; height: 94px; margin: 0 auto 14px; background: center / contain no-repeat; }
+    /* Barras azul marino y doradas en las esquinas */
+    .barra { position: absolute; height: 9px; width: 34%; }
+    .barra.arriba { top: 0; }
+    .barra.abajo { bottom: 0; }
+    .barra.izquierda { left: 0; background: linear-gradient(90deg, #0b2a5b 70%, #d4a62a 70%);
+      clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%); }
+    .barra.derecha { right: 0; background: linear-gradient(90deg, #d4a62a 30%, #0b2a5b 30%);
+      clip-path: polygon(4% 0, 100% 0, 100% 100%, 0 100%); }
+    .encabezado { text-align: center; }
+    .logo { width: 210px; height: 74px; margin: 0 auto 6px; background: center / contain no-repeat; }
     ${logo ? `.logo { background-image: url("${logo}"); }` : ''}
-    .numero { display: inline-block; min-width: 150px; border-bottom: 1px solid #000;
-      font-weight: normal; }
-    .caja { border: 1px solid #000; padding: 8px 10px; box-sizing: border-box; }
-    .rotulo { font-weight: bold; margin-bottom: 4px; }
-    .dato { display: flex; line-height: 21px; }
-    .dato .etiqueta { white-space: nowrap; margin-right: 6px; }
-    .dato .raya { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .personas { display: flex; gap: 24px; padding: 18px 18px 14px 22px; margin-bottom: 18px; }
-    .usuario { flex: 1; }
-    .tecnico { width: 44%; display: flex; flex-direction: column; gap: 10px; }
-    .fechas { padding-top: 24px; }
-    .fila { display: flex; }
-    .fila > .caja { flex: 1; }
-    /* Todos los cuadros con sus 4 bordes y montados 1 px sobre el de al lado: así la línea que
-       comparten es una sola. Con un borde quitado (border-left: none) Chromium dibuja ese cuadro
-       con rellenos en vez de un contorno y en el PDF sus líneas se ven más oscuras (2026-11-05). */
-    .fila > .caja + .caja { margin-left: -1px; }
-    .fila > .caja { min-height: 110px; }
-    .observaciones { min-height: 105px; margin-top: -1px; margin-bottom: 30px; }
-    .texto { white-space: pre-wrap; font-size: 11px; }
-    .equipo { margin-bottom: 26px; }
-    .equipo > .caja { min-height: 0; }
-    .firmas > .caja { min-height: 110px; display: flex; flex-direction: column; }
-    .firmas .nombre { margin-top: auto; font-size: 10px; text-align: center; }
+    .encabezado h1 { font-size: 13pt; margin: 0 0 2px; color: #0b2a5b; }
+    .encabezado p { margin: 1px 0; font-size: 8pt; }
+    .encabezado h2 { font-size: 10pt; margin: 3px 0 0; color: #0b2a5b; }
+    /* Cuadro del ticket, a la derecha */
+    .ticket { width: 58%; margin: 10px 0 10px auto; border: 1px solid #555; }
+    .ticket-numero { background: #dbe6f5; padding: 4px 8px; font-weight: bold; border-bottom: 1px solid #555;
+      color: #0b2a5b; font-size: 10pt; }
+    .ticket-numero span { color: #c41d1d; }
+    .ticket-fila { padding: 3px 8px; border-bottom: 1px solid #bbb; }
+    .ticket-fila:last-child { border-bottom: none; }
+    h3 { font-size: 9.5pt; margin: 10px 0 3px; color: #0b2a5b; }
+    .cuadro { border: 1px solid #555; }
+    .cuadro .dato, .cuadro .renglon { border-bottom: 1px solid #bbb; padding: 3px 7px; min-height: 13px; }
+    .cuadro > .dato:last-child, .cuadro > .renglon:last-child { border-bottom: none; }
+    .dato { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+    .dato b { white-space: nowrap; }
+    .dato .lleno { flex: 1; }
+    .dato .raya { flex: 1; border-bottom: 1px solid #555; min-width: 60px; height: 11px; }
+    .dato .raya.corta, .dato .lleno.corta { flex: 1 1 50px; min-width: 50px; }
+    .dato.mitad .raya { flex: 0 0 45%; }
+    .dato.largo .lleno { white-space: pre-wrap; }
+    .dato.una-linea { flex-wrap: nowrap; overflow: hidden; }
+    .ticket-fila { white-space: nowrap; }
+    .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .tres { display: grid; grid-template-columns: 1.35fr 1fr 1.35fr; border-bottom: 1px solid #bbb; }
+    .tres .dato { flex-wrap: nowrap; }
+    .tres .dato .raya { min-width: 25px; }
+    .tres .dato { border-bottom: none !important; }
+    .opcion { display: inline-flex; align-items: center; gap: 3px; margin-right: 7px; white-space: nowrap; }
+    .casilla { display: inline-block; width: 9px; height: 9px; border: 1px solid #333; position: relative; }
+    .casilla.marcada::after { content: "X"; position: absolute; top: -3px; left: 1px; font-size: 9px;
+      font-weight: bold; color: #0b2a5b; }
+    .firmas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .firma { border: 1px solid #555; padding-bottom: 4px; break-inside: avoid; }
+    .firma-titulo { text-align: center; font-weight: bold; font-size: 8pt; padding: 4px 3px; min-height: 2.4em;
+      display: flex; align-items: center; justify-content: center;
+      border-bottom: 1px solid #555; color: #0b2a5b; }
+    .firma .dato { padding: 0 6px; margin-top: 12px; font-size: 8.5pt; }
+    .firma .dato:first-of-type { margin-top: 26px; }
   </style></head><body>
     ${ordenes.map(hoja).join('')}
   </body></html>`

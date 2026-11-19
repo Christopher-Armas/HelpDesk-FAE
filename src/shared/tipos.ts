@@ -442,10 +442,11 @@ export interface TicketConsulta extends TicketAtencion {
   // del mes y del trimestre (pedido de Christopher, 2026-11-12)
   atendidoEn: string | null
   // Para la hoja de trabajo impresa (OrdenTrabajo.docx): dónde trabaja la persona (015) y la cédula
-  // del técnico. "Correo:" sale en blanco: el correo se quitó en la migración 030
+  // del técnico, y el correo de la persona (045; la hoja nueva lo muestra, 2026-11-19)
   directoria: string | null
   seccion: string | null
   tecnicoCedula: string | null
+  correo: string | null
 }
 
 // Lo que se guarda junto de un ticket abierto en Modificación (Rosa, 2026-11-11), con un solo
