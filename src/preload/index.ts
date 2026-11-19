@@ -48,6 +48,7 @@ import type {
   TipoMovimiento
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
+import type { Revision } from '../shared/revisionRespaldo'
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
@@ -307,6 +308,7 @@ const api = {
   abrirRestauracion: (desde: 'menu' | 'inicio'): Promise<void> =>
     ipcRenderer.invoke('restaurar:abrir', desde),
   respaldoUsb: (): Promise<void> => ipcRenderer.invoke('respaldo:usb'),
+  revisarRespaldo: (): Promise<Revision> => ipcRenderer.invoke('respaldo:revisar'),
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

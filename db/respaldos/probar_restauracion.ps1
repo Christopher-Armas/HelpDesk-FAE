@@ -10,7 +10,7 @@
 
 param(
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
-  [string]$Carpeta = 'D:\Respaldos_HelpDesk',
+  [string]$Carpeta = '',
   [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave'
 )
 
@@ -27,8 +27,10 @@ function Anotar([string]$texto) {
 
 $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $db = if ($todo.admin) { $todo.admin } else { $todo.db }
-$bin = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin' -Directory |
-  Sort-Object { [int]$_.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
+$bin = Find-BinPostgres
+if (-not $bin) { throw 'En esta PC no se encontro PostgreSQL (pg_dump, pg_restore y psql).' }
 $psql = Join-Path $bin 'psql.exe'
 
 function Contar([string]$base) {
@@ -44,7 +46,7 @@ function Contar([string]$base) {
 $temporal = $null
 $env:PGPASSWORD = $db.password
 try {
-  $ultimo = Get-ChildItem $Carpeta -Filter 'HelpDesk_*.backup*' |
+  $ultimo = Get-ArchivosRespaldo $Carpeta 'HelpDesk_*.backup*' |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if (-not $ultimo) { throw "No hay respaldos en $Carpeta." }
   $origen = $ultimo.FullName

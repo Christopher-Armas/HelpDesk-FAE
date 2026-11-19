@@ -4,12 +4,18 @@ import { UsbOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
-// Hacer Backup externo (antes "Respaldo en USB o disco"; Actualizar la base, solo administrador; pedido de Christopher,
-// 2026-11-18): la copia que no queda conectada a la PC servidor. Si el disco se daña, la roban o un
+// Hacer Backup externo (antes "Respaldo en USB o disco"; Backup y restauración, solo
+// administrador; pedido de Christopher, 2026-11-18): la copia que no queda conectada a la PC servidor. Si el disco se daña, la roban o un
 // virus la cifra, la USB guardada en el cajón se salva. Un botón: saca un respaldo en ese momento y
 // lo copia, con los que falten, a la memoria o disco conectado (copiar_a_usb.ps1). Solo en la PC
 // servidor; en las demás lo dice.
-function RespaldoUsb(): React.JSX.Element {
+interface Props {
+  // Mientras la Revisión de esta PC corre, y lo que le falta a la PC para esta parte (si falta algo)
+  revisando?: boolean
+  bloqueo?: string
+}
+
+function RespaldoUsb({ revisando, bloqueo }: Props): React.JSX.Element {
   const { message } = AntApp.useApp()
   const [disponible, setDisponible] = useState<boolean | null>(null)
   const [abriendo, setAbriendo] = useState(false)
@@ -27,7 +33,14 @@ function RespaldoUsb(): React.JSX.Element {
     setError('')
     try {
       await window.api.respaldoUsb()
-      message.info('Se está sacando el respaldo y copiándolo. Siga las ventanas que aparecen.', 8)
+      message.success({
+        content: (
+          <span style={{ fontSize: 16 }}>
+            Se abrió la ventana del backup externo. Siga sus pasos.
+          </span>
+        ),
+        duration: 10
+      })
     } catch (err) {
       setError(limpiarError(err))
     } finally {
@@ -49,11 +62,21 @@ function RespaldoUsb(): React.JSX.Element {
             size="large"
             icon={<UsbOutlined />}
             loading={abriendo}
+            disabled={Boolean(bloqueo) || revisando}
             onClick={copiar}
           >
-            Sacar un respaldo y copiarlo a la USB
+            {abriendo ? 'Abriendo la ventana...' : 'Sacar un respaldo y copiarlo a la USB'}
           </Button>
         </div>
+      )}
+      {bloqueo && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16, fontSize: 15 }}
+          title="Por ahora no se puede usar en esta PC"
+          description={bloqueo}
+        />
       )}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       {disponible === false && (

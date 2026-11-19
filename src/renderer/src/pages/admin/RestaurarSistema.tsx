@@ -19,7 +19,13 @@ const fechaEnPalabras = (iso: string): string => {
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
-function RestaurarSistema(): React.JSX.Element {
+interface Props {
+  // Mientras la Revisión de esta PC corre, y lo que le falta a la PC para esta parte (si falta algo)
+  revisando?: boolean
+  bloqueo?: string
+}
+
+function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
   const { message } = AntApp.useApp()
   const [disponible, setDisponible] = useState<boolean | null>(null)
   const [respaldos, setRespaldos] = useState<Respaldo[] | null>(null)
@@ -39,9 +45,17 @@ function RestaurarSistema(): React.JSX.Element {
 
   async function abrir(): Promise<void> {
     setAbriendo(true)
+    setError('')
     try {
       await window.api.abrirRestauracion('menu')
-      message.info('Se abrió el asistente de restauración. Siga sus ventanas.', 8)
+      message.success({
+        content: (
+          <span style={{ fontSize: 16 }}>
+            Se abrió el asistente de restauración. Siga sus ventanas.
+          </span>
+        ),
+        duration: 10
+      })
     } catch (err) {
       setError(limpiarError(err))
     } finally {
@@ -60,11 +74,20 @@ function RestaurarSistema(): React.JSX.Element {
       {/* El botón arriba, a la vista (pedido de Christopher, 2026-11-18) */}
       {disponible && (
         <div style={{ marginBottom: 20 }}>
+          {/* Más grande (pedido de Christopher, 2026-11-18) */}
           <Popconfirm
-            title="¿Abrir el asistente de restauración?"
-            description="Todavía no se cambia nada: el asistente muestra lo que trae el respaldo y pide confirmar."
+            title={<span style={{ fontSize: 17 }}>¿Abrir el asistente de restauración?</span>}
+            description={
+              <div style={{ fontSize: 15, maxWidth: 420, margin: '6px 0' }}>
+                Todavía no se cambia nada: el asistente muestra lo que trae el respaldo y pide
+                confirmar.
+              </div>
+            }
             okText="Abrir"
             cancelText="Cancelar"
+            okButtonProps={{ size: 'large' }}
+            cancelButtonProps={{ size: 'large' }}
+            disabled={Boolean(bloqueo) || revisando}
             onConfirm={abrir}
           >
             <Button
@@ -72,14 +95,24 @@ function RestaurarSistema(): React.JSX.Element {
               size="large"
               icon={<SafetyCertificateOutlined />}
               loading={abriendo}
+              disabled={Boolean(bloqueo) || revisando}
             >
-              Abrir el asistente de restauración
+              {abriendo ? 'Abriendo la ventana...' : 'Abrir el asistente de restauración'}
             </Button>
           </Popconfirm>
         </div>
       )}
+      {bloqueo && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16, fontSize: 15 }}
+          title="Por ahora no se puede usar en esta PC"
+          description={bloqueo}
+        />
+      )}
       <Steps
-        direction="vertical"
+        orientation="vertical"
         size="small"
         current={-1}
         style={{ marginBottom: 16 }}

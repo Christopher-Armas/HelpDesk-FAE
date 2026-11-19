@@ -21,8 +21,9 @@ $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $db = if ($todo.admin) { $todo.admin } else { $todo.db }
 # La clave de postgres esta en config.json o, desde el 2026-11-09, en pgpass.conf (-w la lee sola).
 # Para una persona que no sabe de bases de datos esta el asistente: Restaurar HelpDesk.bat
-$bin = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin' -Directory |
-  Sort-Object { [int]$_.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$bin = Find-BinPostgres
+if (-not $bin) { throw 'En esta PC no se encontro PostgreSQL (pg_dump, pg_restore y psql).' }
 
 $temporal = $null
 try {

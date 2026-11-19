@@ -23,10 +23,10 @@ function Escapar([string]$t) { $t.Replace('\', '\\').Replace(':', '\:') }
 try {
   $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
   $db = if ($todo.admin) { $todo.admin } else { $todo.db }
-  $psql = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' |
-    Sort-Object { [int]$_.Directory.Parent.Name } -Descending |
-    Select-Object -First 1 -ExpandProperty FullName
-  if (-not $psql) { throw 'No se encontro psql.exe de PostgreSQL.' }
+  . (Join-Path $PSScriptRoot 'comun.ps1')
+  $binPg = Find-BinPostgres
+  if (-not $binPg) { throw 'No se encontro psql.exe de PostgreSQL.' }
+  $psql = Join-Path $binPg 'psql.exe'
 
   Write-Host ''
   Write-Host 'Clave de PostgreSQL para el respaldo diario' -ForegroundColor Cyan

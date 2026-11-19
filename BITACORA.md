@@ -762,6 +762,26 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Backup y restauración a prueba de fallas en otras PCs
+- **Pedido de Christopher:** "a prueba de fallas; no sabes qué le puede faltar a otra PC". Además, el aviso de confirmar y los mensajes más grandes.
+- **Revisión de esta PC** (arriba de Backup y restauración; `db/respaldos/revisar.ps1` junta los datos y `src/shared/revisionRespaldo.ts` los pone en palabras, con 7 pruebas):
+  - Revisa: los archivos del programa, PowerShell (restringido o bloqueado), las ventanas, config.json con "admin", PostgreSQL, su servicio, la conexión, la carpeta de respaldos (se puede escribir), el espacio libre, el último respaldo, la frase guardada, la tarea programada, la USB conectada y usuario_app.sql.
+  - Rojo: no deja usar esa parte; el botón queda deshabilitado y dice cómo arreglarlo. Amarillo: funciona, pero conviene arreglarlo.
+- **La ventana se abrió de verdad:** el script escribe un archivo de señal apenas arranca y la app lo espera hasta 30 s. Si no llega, la pantalla lo dice y explica cómo abrirlo a mano.
+- **`db/respaldos/comun.ps1`**, usado por todos los scripts:
+  - PostgreSQL se busca en Archivos de programa (64 y 32 bits), en el registro de Windows y en el PATH. Antes solo en C:\Program Files, y una carpeta como "18beta" hacía caer el script.
+  - La carpeta de respaldos sale de config.json ("respaldo.carpeta"); si no hay, D:\Respaldos_HelpDesk si D: es un disco fijo; si no, C:\Respaldos_HelpDesk. Antes, una PC sin disco D: no respaldaba.
+  - Si la carpeta o su unidad no existe, no hay error confuso: se dice que no hay respaldos.
+- **Programa instalado:** los scripts iban dentro de app.asar, donde PowerShell no puede leer. Ahora van en `asarUnpack` (`db/respaldos/**` y `usuario_app.sql`) y la app los busca en app.asar.unpacked. PowerShell se abre por su ruta completa.
+  - **Pendiente para el instalador:** config.json también queda dentro de app.asar (`configuracion.ts` lo busca en `app.getAppPath()`), así que en la versión instalada la revisión dirá "No se encontró config.json". Hay que decidir dónde va config.json en la PC instalada.
+- **Más grandes:** el aviso "¿Abrir el asistente de restauración?" (letra 17 y 15, botones grandes) y los mensajes de "se abrió" (letra 16, 10 s). Mientras espera la ventana, el botón dice "Abriendo la ventana...".
+- **Probado aquí:**
+  - Revisión en 2 s, todo en verde.
+  - Simulando fallas: sin config.json da "falta"; con la carpeta en una unidad que no existe da "no se puede guardar" y no muestra espacio.
+  - El respaldo diario sin `-Carpeta` usó D:\Respaldos_HelpDesk.
+  - Lanzados igual que la app: la señal llegó en 1,3 s (USB) y 0,8 s (asistente), y las dos ventanas se vieron.
+  - `npm test` 112 de 112.
+
 ### 2026-11-18 (Laptop de Rosa) - Una sola viñeta por párrafo en el antecedente
 - **Rosa vio** que al imprimir, el antecedente pegado con saltos de línea salía con una viñeta en cada línea. Ahora lleva **una viñeta por párrafo**: los saltos de línea sueltos (al pegar un texto de un PDF o de Word) se unen como texto corrido y solo una línea en blanco empieza otra viñeta. Lo mismo en las demás secciones: el párrafo queda justificado sin cortes raros y una línea en blanco empieza otro (`bloques` en `shared/informeTecnico.ts`; prueba ampliada). `npm test` sin errores. En `main`.
 

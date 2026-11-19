@@ -11,6 +11,9 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+  # Los scripts de respaldo y restauración los corre PowerShell, que no puede leer dentro de app.asar
+  - db/respaldos/**
+  - db/migraciones/usuario_app.sql
 # Cierra las puertas para entrar al programa instalado por fuera de la ventana
 electronFuses:
   runAsNode: false

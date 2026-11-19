@@ -47,6 +47,7 @@ import type {
   TipoMovimiento
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
+import type { Revision } from '../shared/revisionRespaldo'
 
 declare global {
   interface Window {
@@ -188,6 +189,7 @@ declare global {
       respaldosDisponibles: () => Promise<{ nombre: string; fecha: string; megas: number }[]>
       abrirRestauracion: (desde: 'menu' | 'inicio') => Promise<void>
       respaldoUsb: () => Promise<void>
+      revisarRespaldo: () => Promise<Revision>
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
       // Actualizar escalafón (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>

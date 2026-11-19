@@ -15,7 +15,10 @@
 
 param(
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
-  [string]$Carpeta = 'D:\Respaldos_HelpDesk',
+  # Vacía: la de config.json, D:\Respaldos_HelpDesk o C:\Respaldos_HelpDesk (comun.ps1)
+  [string]$Carpeta = '',
+  # Desde la app: archivo que se escribe apenas arranca, para que la app sepa que de verdad se abrio
+  [string]$Senal = '',
   [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave',
   # Desde la pantalla de inicio de la app (sin sesion): se pide siempre la frase
   [switch]$PedirFrase
@@ -26,6 +29,11 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 . (Join-Path $PSScriptRoot 'cifrado.ps1')
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
+
+# Aviso a la app de que el script arranco (si no llega en 30 s, la app dice como abrirlo a mano)
+if ($Senal) { try { Set-Content -Path $Senal -Value $PID -Encoding ASCII } catch { } }
 
 $TITULO = 'Restaurar el HelpDesk'
 $BASE = 'HelpDesk'
@@ -194,9 +202,8 @@ function Mostrar-Espera([string]$texto) {
 try {
   $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
   $db = if ($todo.admin) { $todo.admin } else { $todo.db }
-  $bin = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin' -Directory |
-    Sort-Object { [int]$_.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
-  if (-not $bin) { throw 'En esta PC no está instalado PostgreSQL.' }
+  $bin = Find-BinPostgres
+  if (-not $bin) { throw 'En esta PC no se encontró PostgreSQL (pg_dump, pg_restore y psql).' }
 } catch {
   Aviso "No se puede restaurar en esta PC:`n`n$($_.Exception.Message)`n`nEste asistente se usa en la PC servidor del HelpDesk." 'Error'
   exit 1

@@ -16,7 +16,8 @@
 
 param(
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
-  [string]$Carpeta = 'D:\Respaldos_HelpDesk',
+  # Vacia: la de config.json, D:\Respaldos_HelpDesk o C:\Respaldos_HelpDesk (comun.ps1)
+  [string]$Carpeta = '',
   [string]$CopiaEn = '',
   [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave',
   [int]$Dias = 30
@@ -24,6 +25,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'cifrado.ps1')
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
 New-Item -ItemType Directory -Force $Carpeta | Out-Null
 $registro = Join-Path $Carpeta 'respaldos.log'
 
@@ -60,10 +63,9 @@ try {
   if (-not $CopiaEn -and $todo.respaldo -and $todo.respaldo.copiaEn) { $CopiaEn = $todo.respaldo.copiaEn }
 
   # pg_dump de la version de PostgreSQL mas nueva instalada
-  $pgDump = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_dump.exe' |
-    Sort-Object { [int]$_.Directory.Parent.Name } -Descending |
-    Select-Object -First 1 -ExpandProperty FullName
-  if (-not $pgDump) { throw 'No se encontro pg_dump.exe de PostgreSQL.' }
+  $binPg = Find-BinPostgres
+  if (-not $binPg) { throw 'No se encontro pg_dump.exe de PostgreSQL.' }
+  $pgDump = Join-Path $binPg 'pg_dump.exe'
 
   # En enero, si todavia no hay respaldo de cierre del año anterior, este es el de cierre
   $hoy = Get-Date

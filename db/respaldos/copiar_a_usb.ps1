@@ -10,7 +10,11 @@
 # Este archivo va en UTF-8 con BOM para que el PowerShell de Windows lea bien las tildes.
 
 param(
-  [string]$Carpeta = 'D:\Respaldos_HelpDesk',
+  [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
+  # Vacia: la de config.json, D:\Respaldos_HelpDesk o C:\Respaldos_HelpDesk (comun.ps1)
+  [string]$Carpeta = '',
+  # Desde la app: archivo que se escribe apenas arranca, para que la app sepa que de verdad se abrio
+  [string]$Senal = '',
   [int]$DiasEnUsb = 90,
   # Desde la app (Respaldo en USB o disco): antes de copiar, saca un respaldo en ese momento
   [switch]$RespaldarAntes
@@ -20,6 +24,11 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
+
+# Aviso a la app de que el script arranco (si no llega en 30 s, la app dice como abrirlo a mano)
+if ($Senal) { try { Set-Content -Path $Senal -Value $PID -Encoding ASCII } catch { } }
 $TITULO = 'Copiar respaldos a la USB'
 $registro = Join-Path $Carpeta 'respaldos.log'
 
@@ -51,16 +60,17 @@ try {
     $espera.Show(); $espera.Refresh()
     $antes = Get-Date
     $r = Start-Process powershell.exe -Wait -PassThru -WindowStyle Hidden -ArgumentList @(
-      '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'respaldo.ps1'))
+      '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $PSScriptRoot 'respaldo.ps1')`"",
+      '-Config', "`"$Config`"", '-Carpeta', "`"$Carpeta`"")
     $espera.Close()
-    $nuevo = Get-ChildItem $Carpeta -File -Filter 'HelpDesk_*.backup.cifrado' -ErrorAction SilentlyContinue |
+    $nuevo = Get-ArchivosRespaldo $Carpeta |
       Where-Object { $_.LastWriteTime -ge $antes.AddSeconds(-5) }
     if ($r.ExitCode -ne 0 -or -not $nuevo) {
       throw 'No se pudo sacar el respaldo de este momento (vea respaldos.log). No se copió nada.'
     }
   }
 
-  $respaldos = @(Get-ChildItem $Carpeta -File -Filter 'HelpDesk_*.backup.cifrado' -ErrorAction SilentlyContinue |
+  $respaldos = @(Get-ArchivosRespaldo $Carpeta |
     Sort-Object LastWriteTime)
   if ($respaldos.Count -eq 0) { throw "No hay respaldos en $Carpeta." }
 

@@ -9,6 +9,7 @@ import { limpiarError } from '../utils/formato'
 function RestaurarDesdeInicio(): React.JSX.Element | null {
   const [conectado, setConectado] = useState(true)
   const [servidor, setServidor] = useState(false)
+  const [abriendo, setAbriendo] = useState(false)
   const [aviso, contexto] = message.useMessage()
 
   useEffect(() => {
@@ -26,11 +27,25 @@ function RestaurarDesdeInicio(): React.JSX.Element | null {
   if (conectado || !servidor) return null
 
   async function abrir(): Promise<void> {
+    setAbriendo(true)
     try {
       await window.api.abrirRestauracion('inicio')
-      aviso.info('Se abrió el asistente de restauración. Siga sus ventanas.', 8)
+      aviso.success({
+        content: (
+          <span style={{ fontSize: 16 }}>
+            Se abrió el asistente de restauración. Siga sus ventanas.
+          </span>
+        ),
+        duration: 10
+      })
     } catch (err) {
-      aviso.error(limpiarError(err))
+      // Si la ventana no se abrió, el mensaje dice cómo abrirlo a mano: que se alcance a leer
+      aviso.error({
+        content: <span style={{ fontSize: 16 }}>{limpiarError(err)}</span>,
+        duration: 30
+      })
+    } finally {
+      setAbriendo(false)
     }
   }
 
@@ -47,8 +62,14 @@ function RestaurarDesdeInicio(): React.JSX.Element | null {
             Si esta PC servidor está encendida y la base sigue sin responder, puede estar dañada. Se
             puede recuperar con el último respaldo (pide la frase del respaldo).
             <div style={{ marginTop: 8 }}>
-              <Button danger icon={<SafetyCertificateOutlined />} onClick={abrir}>
-                Restaurar el sistema
+              <Button
+                danger
+                size="large"
+                icon={<SafetyCertificateOutlined />}
+                loading={abriendo}
+                onClick={abrir}
+              >
+                {abriendo ? 'Abriendo la ventana...' : 'Restaurar el sistema'}
               </Button>
             </div>
           </>
