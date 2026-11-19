@@ -7,6 +7,12 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Al cierre del 2026-11-19 (Laptop de Rosa):** todo en `main`. Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 046, con los 316 equipos de la oficina. Lo del 18 y 19, con detalle en el Historial:
+  - **Número automático del informe técnico** (migración 046): el técnico escribe el código (FA-JI-H); el año, el número de 4 cifras (desde 0001 cada año, solo de los informes técnicos) y "-O" los pone la app. El número se aparta al guardar el PDF.
+  - **El informe se llena sobre la hoja:** la pantalla es la misma hoja A4 del PDF, con los espacios para escribir en celeste.
+  - **Una sola viñeta por párrafo** en el antecedente y párrafos sin cortes raros al pegar texto.
+  - **En la oficina y en casa:** aplicar la 046 con `PGCLIENTENCODING=UTF8` y después `usuario_app.sql` (sin la 046 no se puede descargar el informe técnico).
+  - **Pendiente de Rosa:** la revisión de nombres propuesta el 2026-11-12; probar "Guardar cambios" de Modificación.
 - **Al cierre del 2026-11-17 (Laptop de Rosa):** todo en `main`. Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 044. Lo del 16 y 17, con detalle en el Historial:
   - **Informe técnico con el diseño del modelo de TICs, en PDF:** sello propio de los informes técnicos (`resources/logo_informe_tecnico.png`), FUERZA AÉREA 19, DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL 14, resto del encabezado 12, cuerpo 11, tabla 10 (Times New Roman), interlineado sencillo, márgenes de Word (2,5 cm arriba y abajo, 3 cm a los lados), "1 de 2" en Arial 11 y títulos que no quedan solos al final de la hoja.
   - **Formulario:** todos los campos obligatorios y sin textos de ejemplo; la Tabla nro. 1 con la pieza de cada tipo o, en GENERAL, una pieza por fila. **8 tipos** (se agregó Memoria RAM) y GENERAL, en cuadros de 3 por fila.
