@@ -16,7 +16,8 @@ const datos: DatosInformeTecnico = {
   paraNombre: 'Coronel Persona de Prueba',
   paraCargo: 'Director de prueba',
   asunto: 'Informe técnico Fuente de Poder',
-  antecedente: 'Memorando de prueba\nSegunda viñeta',
+  // Pegado con saltos de línea: una sola viñeta por párrafo (la línea en blanco separa)
+  antecedente: 'Memorando de prueba\ncortado en dos líneas\n\nSegunda viñeta',
   desarrollo: 'Se revisó el equipo.',
   equipos: [
     {
@@ -27,7 +28,7 @@ const datos: DatosInformeTecnico = {
     },
     { codigo: '400002', equipo: 'Disco duro', marcaModelo: 'D1', novedad: 'Sectores <dañados>' }
   ],
-  analisis: 'Primer párrafo.\n\nSegundo párrafo.',
+  analisis: 'Primer párrafo\ncortado.\n\nSegundo párrafo.',
   conclusion: 'Conclusión de prueba.',
   recomendacion: 'Recomendación de prueba.',
   firmaNombre: 'Técnico de Prueba',
@@ -54,7 +55,10 @@ describe('informe técnico', () => {
     expect(html).toContain('Nro. FA-XX-0001-O')
     expect(html).toContain('Quito D.M., 20 de octubre del 2026')
     expect(html).toContain('Informe técnico Fuente de Poder. -')
+    expect(html).toContain('<li>Memorando de prueba cortado en dos líneas</li>')
     expect(html).toContain('<li>Segunda viñeta</li>')
+    expect(html.match(/<li>/g)).toHaveLength(2)
+    expect(html).toContain('<p>Primer párrafo cortado.</p>')
     expect(html).toContain('<p>Segundo párrafo.</p>')
     expect(html).toContain('DIRECTOR DE PRUEBA')
     expect(html).toContain('Sectores &lt;dañados&gt;')

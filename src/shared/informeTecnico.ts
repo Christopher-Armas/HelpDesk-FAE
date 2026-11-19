@@ -60,22 +60,25 @@ export function fechaInforme(fecha: string): string {
 const escapar = (texto: string): string =>
   texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-// Un texto con sus saltos de línea: cada línea en blanco separa un párrafo
-const parrafos = (texto: string): string =>
+// Párrafos del texto (Rosa, 2026-11-18): una línea en blanco separa un párrafo; los saltos de línea
+// sueltos (por ejemplo al pegar un texto copiado de un PDF o de Word) se unen como texto corrido,
+// para que el párrafo quede justificado y sin cortes raros.
+const bloques = (texto: string): string[] =>
   texto
+    .replace(/\r\n?/g, '\n')
     .split(/\n\s*\n/)
-    .map((p) => p.trim())
+    .map((p) => p.replace(/\s*\n\s*/g, ' ').trim())
     .filter(Boolean)
-    .map((p) => `<p>${escapar(p).replace(/\n/g, '<br>')}</p>`)
+
+const parrafos = (texto: string): string =>
+  bloques(texto)
+    .map((p) => `<p>${escapar(p)}</p>`)
     .join('')
 
-// El antecedente va como viñetas: una por línea
+// El antecedente va como viñetas: una por párrafo, no una por línea
 const vinetas = (texto: string): string => {
-  const lineas = texto
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-  return lineas.length ? `<ul>${lineas.map((l) => `<li>${escapar(l)}</li>`).join('')}</ul>` : ''
+  const lista = bloques(texto)
+  return lista.length ? `<ul>${lista.map((l) => `<li>${escapar(l)}</li>`).join('')}</ul>` : ''
 }
 
 // La marca y el modelo en dos líneas, como en el modelo ("ATX875W" y "ALTEK")

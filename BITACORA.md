@@ -762,6 +762,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-18 (Laptop de Rosa) - Una sola viñeta por párrafo en el antecedente
+- **Rosa vio** que al imprimir, el antecedente pegado con saltos de línea salía con una viñeta en cada línea. Ahora lleva **una viñeta por párrafo**: los saltos de línea sueltos (al pegar un texto de un PDF o de Word) se unen como texto corrido y solo una línea en blanco empieza otra viñeta. Lo mismo en las demás secciones: el párrafo queda justificado sin cortes raros y una línea en blanco empieza otro (`bloques` en `shared/informeTecnico.ts`; prueba ampliada). `npm test` sin errores. En `main`.
+
 ### 2026-11-18 (Laptop de Rosa) - El informe técnico se llena sobre la hoja
 - **Pedido de Rosa:** que para llenar el informe se vea el modelo del informe, no un formulario. La pantalla de cada tipo es ahora **la misma hoja del PDF**: A4 con los márgenes de Word, logo, FUERZA AÉREA, DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL, INFORME, "Nro. [código]-2026-0001-O", "[ciudad], [fecha en palabras]", PARA, ASUNTO ". -", las 4 secciones con su viñeta, la Tabla nro. 1 con sus bordes, la revisión, la conclusión, la recomendación y la firma, en Times New Roman con los tamaños del PDF. Se escribe directo en los espacios celestes (sin bordes ni textos de ejemplo); el cargo de PARA y el de la firma se ven en mayúsculas y negrita, como salen.
 - La tabla: el código sugiere equipos del inventario, EQUIPO es la pieza (o se elige en GENERAL), la X roja a la izquierda quita la fila y "Agregar equipo" suma otra. Debajo de la hoja, lo que falta y "Descargar PDF". La lógica no cambió (número automático de la 046, todos los campos obligatorios, PARA y firma recordados).
