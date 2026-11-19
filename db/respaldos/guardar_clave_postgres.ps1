@@ -21,9 +21,10 @@ function Texto([Security.SecureString]$s) {
 function Escapar([string]$t) { $t.Replace('\', '\\').Replace(':', '\:') }
 
 try {
+  . (Join-Path $PSScriptRoot 'comun.ps1')
+  $Config = Resolve-ConfigHelpDesk $Config
   $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
   $db = if ($todo.admin) { $todo.admin } else { $todo.db }
-  . (Join-Path $PSScriptRoot 'comun.ps1')
   $binPg = Find-BinPostgres
   if (-not $binPg) { throw 'No se encontro psql.exe de PostgreSQL.' }
   $psql = Join-Path $binPg 'psql.exe'

@@ -768,6 +768,20 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Instalador y actualizador, paso 1: config.json fuera del programa
+- **Plan del actualizador (decisiones de Christopher):**
+  - Las versiones nuevas llegan **por la base de datos**: el administrador sube el instalador desde la app y cada PC lo baja por su conexión.
+  - Cada PC **avisa y la persona elige** "Actualizar ahora" o "Más tarde". El administrador puede marcar una versión como obligatoria.
+  - Orden: 1) config.json fuera del programa, 2) instalador probado en esta PC, 3) actualizador.
+- **Dónde está config.json** (`rutaConfig` en `configuracion.ts`):
+  - En desarrollo, junto al código, como siempre.
+  - Instalado, en `%APPDATA%\helpdesk-ti\config.json` (se puede escribir y no se borra al actualizar), o junto al .exe.
+  - Antes quedaba dentro de app.asar: no se podía escribir ni lo leían los scripts.
+- **Si config.json falta o está dañado**, o falta el certificado del servidor, la app ya no se cae al cargar. Muestra "Falta la configuración del HelpDesk" con la carpeta donde copiarlo y el botón "Abrir la carpeta", y lo anota en el registro de errores.
+  - Probado: se quitó config.json un momento (con copia), apareció la ventana y quedó anotado. Se devolvió idéntico (mismo hash).
+- **Scripts de respaldo:** `Resolve-ConfigHelpDesk` (`comun.ps1`) busca config.json junto al código, en `%APPDATA%\helpdesk-ti` o junto al .exe. Así el respaldo programado lo encuentra con el HelpDesk instalado.
+- **Corregido un comentario de `configuracion.ts`** que decía que la app busca sola el servidor en la red: todavía no lo hace.
+
 ### 2026-11-19 (PC de la oficina) - Ayuda, Problemas comunes
 - **Idea tomada del mismo programa de referencia** (trae su guía de "problemas comunes"). Página `pages/ProblemasComunes.tsx`, en el menú **Ayuda** para todos. "Registro de errores" sigue siendo solo del administrador.
 - **14 problemas en 6 temas:** entrar al sistema, conexión, personas y tickets, Excel e informes, backup y restauración, y si algo falla.

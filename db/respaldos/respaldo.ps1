@@ -26,6 +26,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'cifrado.ps1')
 . (Join-Path $PSScriptRoot 'comun.ps1')
+$Config = Resolve-ConfigHelpDesk $Config
 $Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
 New-Item -ItemType Directory -Force $Carpeta | Out-Null
 $registro = Join-Path $Carpeta 'respaldos.log'

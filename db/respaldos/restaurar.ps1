@@ -17,11 +17,12 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'cifrado.ps1')
 if ($Base -eq 'HelpDesk') { throw 'No se restaura sobre la base en uso. Elija otro nombre con -Base.' }
 
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$Config = Resolve-ConfigHelpDesk $Config
 $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $db = if ($todo.admin) { $todo.admin } else { $todo.db }
 # La clave de postgres esta en config.json o, desde el 2026-11-09, en pgpass.conf (-w la lee sola).
 # Para una persona que no sabe de bases de datos esta el asistente: Restaurar HelpDesk.bat
-. (Join-Path $PSScriptRoot 'comun.ps1')
 $bin = Find-BinPostgres
 if (-not $bin) { throw 'En esta PC no se encontro PostgreSQL (pg_dump, pg_restore y psql).' }
 

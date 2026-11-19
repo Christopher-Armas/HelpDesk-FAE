@@ -1,8 +1,9 @@
-import { app, BrowserWindow, dialog, nativeImage } from 'electron'
-import { join } from 'path'
+import { app, BrowserWindow, dialog, nativeImage, shell } from 'electron'
+import { mkdirSync } from 'fs'
+import { dirname, join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { protegerClave } from './configuracion'
+import { problemaConfig, protegerClave, rutaConfig } from './configuracion'
 import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcSesion } from './sesion'
 import { registrarIpcTickets } from './ipc/tickets'
@@ -22,7 +23,7 @@ import { bloqueado, bloquearMenu, protegerVentana } from './bloqueos'
 import { ajustarEscala } from './escala'
 import { vigilarConexion } from './conexion'
 import { escuchar, manejar } from './ipcSeguro'
-import { iniciarRegistro } from './registroErrores'
+import { anotar, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla con su N.º, "001/2027")
@@ -146,6 +147,31 @@ app.whenReady().then(() => {
 
   // Registro de errores de esta PC: anota el inicio y atrapa lo que se escape (registroErrores.ts)
   iniciarRegistro()
+
+  // Sin config.json (o dañado) no se puede trabajar: se dice qué pasa y dónde copiarlo, en vez de
+  // cerrarse sin explicar (2026-11-19)
+  const sinConfig = problemaConfig()
+  if (sinConfig) {
+    anotar('ERROR', 'configuración', sinConfig)
+    const carpeta = dirname(rutaConfig())
+    const eleccion = dialog.showMessageBoxSync({
+      type: 'error',
+      title: 'HelpDesk TI',
+      message: 'Falta la configuración del HelpDesk',
+      detail:
+        `${sinConfig}\n\nPida a TICs el archivo config.json de esta oficina y cópielo en:\n` +
+        `${carpeta}\n\nDespués vuelva a abrir el HelpDesk.`,
+      buttons: ['Abrir la carpeta', 'Cerrar'],
+      defaultId: 0,
+      noLink: true
+    })
+    if (eleccion === 0) {
+      mkdirSync(carpeta, { recursive: true })
+      shell.openPath(carpeta)
+    }
+    app.quit()
+    return
+  }
 
   // Si la clave de la base está en texto plano en config.json, se cifra (configuracion.ts)
   protegerClave()

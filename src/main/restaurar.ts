@@ -7,6 +7,7 @@ import { manejar } from './ipcSeguro'
 import { exigirAdministrador } from './sesion'
 import { estaConectado } from './conexion'
 import { anotar } from './registroErrores'
+import { rutaConfig } from './configuracion'
 import { armarRevision, type DatosRevision, type Revision } from '../shared/revisionRespaldo'
 
 // Backup y restauración desde la app (pedido de Christopher, 2026-11-18: quienes se quedan con el
@@ -25,7 +26,6 @@ import { armarRevision, type DatosRevision, type Revision } from '../shared/revi
 const carpetaScripts = (): string =>
   join(app.getAppPath(), 'db', 'respaldos').replace(/app\.asar([\\/])/, 'app.asar.unpacked$1')
 const script = (nombre: string): string => join(carpetaScripts(), nombre)
-const rutaConfig = (): string => join(app.getAppPath(), 'config.json')
 const NECESARIOS = [
   'asistente_restaurar.ps1',
   'copiar_a_usb.ps1',

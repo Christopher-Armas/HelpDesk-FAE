@@ -1,5 +1,5 @@
 import { app, safeStorage } from 'electron'
-import { readFileSync, writeFileSync } from 'fs'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, isAbsolute, join } from 'path'
 import type { ConnectionOptions } from 'tls'
 import type { PoolConfig } from 'pg'
@@ -24,19 +24,37 @@ interface ArchivoConfig {
   admin?: PoolConfig
 }
 
-const ruta = join(app.getAppPath(), 'config.json')
+// Dónde está config.json (2026-11-19):
+// - En desarrollo, junto al código, como siempre.
+// - Instalado, en la carpeta de datos del usuario (%APPDATA%\helpdesk-ti): se puede escribir (aquí
+//   se cifra la clave) y no se borra al actualizar. También se acepta junto al .exe. Dentro del
+//   programa instalado (app.asar) no puede ir: no se puede escribir ni lo leen los scripts.
+export function rutaConfig(): string {
+  if (!app.isPackaged) return join(app.getAppPath(), 'config.json')
+  const candidatas = [
+    join(app.getPath('userData'), 'config.json'),
+    join(dirname(process.execPath), 'config.json')
+  ]
+  return candidatas.find((c) => existsSync(c)) ?? candidatas[0]
+}
 
 function leer(): ArchivoConfig {
-  return JSON.parse(readFileSync(ruta, 'utf-8')) as ArchivoConfig
+  return JSON.parse(readFileSync(rutaConfig(), 'utf-8')) as ArchivoConfig
 }
+
+// Si config.json falta o está dañado, la app no se cae al cargar: lo anota aquí y al abrir lo
+// explica con una ventana (index.ts). Antes se cerraba sin decir nada.
+let problema: string | null = null
+export const problemaConfig = (): string | null => problema
 
 // Cifrado de la conexión. Solo se acepta un servidor con un certificado firmado por la autoridad
 // propia del HelpDesk (la de "ca"), así nadie en la red puede hacerse pasar por el servidor. No se
-// revisa el nombre ni la IP del certificado porque la IP del servidor puede cambiar (la app la busca
-// sola en la red); basta con que lo haya firmado esa autoridad, que solo existe en el servidor.
+// revisa el nombre ni la IP del certificado porque la IP del servidor puede cambiar (se corrige en
+// config.json; la app todavía no la busca sola en la red); basta con que lo haya firmado esa
+// autoridad, que solo existe en el servidor.
 function datosTls(ssl: ConexionGuardada['ssl']): ConnectionOptions | undefined {
   if (!ssl?.ca) return undefined
-  const archivoCa = isAbsolute(ssl.ca) ? ssl.ca : join(dirname(ruta), ssl.ca)
+  const archivoCa = isAbsolute(ssl.ca) ? ssl.ca : join(dirname(rutaConfig()), ssl.ca)
   return {
     ca: readFileSync(archivoCa, 'utf-8'),
     rejectUnauthorized: true,
@@ -47,8 +65,25 @@ function datosTls(ssl: ConexionGuardada['ssl']): ConnectionOptions | undefined {
 // Datos para conectarse. La clave cifrada se descifra recién al conectar (pg acepta la clave como
 // función), cuando Electron ya está listo.
 export function datosConexion(): PoolConfig {
-  const { passwordCifrada, ssl, ...conexion } = leer().db
-  const tls = datosTls(ssl)
+  let db: ConexionGuardada
+  try {
+    const archivo = leer()
+    if (!archivo?.db?.host) throw new Error('sin "db"')
+    db = archivo.db
+  } catch (err) {
+    problema = !existsSync(rutaConfig())
+      ? 'No se encontró el archivo de configuración (config.json).'
+      : `El archivo de configuración (config.json) está dañado o incompleto (${err instanceof Error ? err.message : err}).`
+    return {}
+  }
+  const { passwordCifrada, ssl, ...conexion } = db
+  let tls: ConnectionOptions | undefined
+  try {
+    tls = datosTls(ssl)
+  } catch {
+    problema = `No se encontró el certificado del servidor (${ssl?.ca}) junto a config.json.`
+    return {}
+  }
   const base: PoolConfig = tls ? { ...conexion, ssl: tls } : conexion
   if (!passwordCifrada) return base
   let clave: string | null = null
@@ -79,7 +114,7 @@ export function protegerClave(): void {
     if (typeof clave !== 'string' || !clave || !safeStorage.isEncryptionAvailable()) return
     archivo.db.passwordCifrada = safeStorage.encryptString(clave).toString('base64')
     delete archivo.db.password
-    writeFileSync(ruta, `${JSON.stringify(archivo, null, 2)}\n`)
+    writeFileSync(rutaConfig(), `${JSON.stringify(archivo, null, 2)}\n`)
   } catch {
     // Se intentará de nuevo la próxima vez que se abra
   }

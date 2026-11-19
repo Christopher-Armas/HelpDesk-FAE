@@ -12,6 +12,7 @@ param(
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 . (Join-Path $PSScriptRoot 'comun.ps1')
+$Config = Resolve-ConfigHelpDesk $Config
 $r = [ordered]@{}
 
 # Modo del lenguaje: si un antivirus o una politica deja PowerShell "restringido", las ventanas y el

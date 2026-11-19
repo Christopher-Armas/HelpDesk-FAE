@@ -30,6 +30,7 @@ Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 . (Join-Path $PSScriptRoot 'cifrado.ps1')
 . (Join-Path $PSScriptRoot 'comun.ps1')
+$Config = Resolve-ConfigHelpDesk $Config
 $Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
 
 # Aviso a la app de que el script arranco (si no llega en 30 s, la app dice como abrirlo a mano)

@@ -48,6 +48,19 @@ function Get-ArchivosRespaldo([string]$Carpeta, [string]$Filtro = 'HelpDesk_*.ba
   return @(Get-ChildItem -LiteralPath $Carpeta -File -Filter $Filtro -ErrorAction SilentlyContinue)
 }
 
+# config.json del HelpDesk (2026-11-19). En desarrollo esta junto al codigo (..\..\config.json, el
+# valor por defecto de -Config). Con el HelpDesk instalado esta en la carpeta de datos del usuario
+# (%APPDATA%\helpdesk-ti) o junto al .exe; desde la app se pasa siempre con -Config.
+function Resolve-ConfigHelpDesk([string]$Config) {
+  if ($Config -and (Test-Path -LiteralPath $Config)) { return $Config }
+  $candidatas = @(
+    (Join-Path $env:APPDATA 'helpdesk-ti\config.json'),
+    (Join-Path $PSScriptRoot '..\..\..\..\config.json')
+  )
+  foreach ($c in $candidatas) { if (Test-Path -LiteralPath $c) { return $c } }
+  return $Config
+}
+
 # Carpeta de los respaldos. En orden:
 # 1. la que se pase al script (-Carpeta),
 # 2. "respaldo.carpeta" de config.json,

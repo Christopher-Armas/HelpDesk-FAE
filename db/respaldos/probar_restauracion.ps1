@@ -25,9 +25,10 @@ function Anotar([string]$texto) {
   Write-Output $linea
 }
 
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$Config = Resolve-ConfigHelpDesk $Config
 $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $db = if ($todo.admin) { $todo.admin } else { $todo.db }
-. (Join-Path $PSScriptRoot 'comun.ps1')
 $Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
 $bin = Find-BinPostgres
 if (-not $bin) { throw 'En esta PC no se encontro PostgreSQL (pg_dump, pg_restore y psql).' }
