@@ -768,6 +768,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Instalador y actualizador, paso 2: instalador
+- **Lista cerrada de lo que va en el instalador** (`files` de `electron-builder.yml`). Antes entraba casi todo el proyecto: **config.json con las claves, `db/respaldos/antes_033.backup` con datos personales y la carpeta `pruebas`**.
+  - Ahora entra solo `out`, `package.json`, `resources`, los scripts de `db/respaldos` y `usuario_app.sql`, más las dependencias de producción.
+  - Revisado en `app.asar` (22.304 archivos): nada sensible y ninguna herramienta de desarrollo.
+- **Programa armado (`npm run build:unpack`, unos 4 minutos):** probado en esta PC con config.json copiado a `%APPDATA%\helpdesk-ti`. La ventana "HelpDesk TI" se abrió, el registro anotó `(instalado)` y `revisar.ps1` corrió desde `app.asar.unpacked` con todo en verde.
+- **Instalador NSIS:** `dist\helpdesk-ti-1.0.0-setup.exe`, 116 MB, 1 min 30 s con `--prepackaged`.
+  - De un clic y por usuario (`%LOCALAPPDATA%\Programs\helpdesk-ti`), sin permisos de administrador, para que el actualizador lo pueda correr solo.
+  - El acceso directo y la lista de programas dicen "HelpDesk TI". `productName` sigue siendo helpdesk-ti, porque de él sale la carpeta de datos.
+  - Al desinstalar no se borran config.json ni el registro.
+- **En cada PC nueva:** instalar y copiar el config.json de esa PC a `%APPDATA%\helpdesk-ti`. Si falta, el HelpDesk lo dice y abre la carpeta.
+
 ### 2026-11-19 (PC de la oficina) - Instalador y actualizador, paso 1: config.json fuera del programa
 - **Plan del actualizador (decisiones de Christopher):**
   - Las versiones nuevas llegan **por la base de datos**: el administrador sube el instalador desde la app y cada PC lo baja por su conexión.

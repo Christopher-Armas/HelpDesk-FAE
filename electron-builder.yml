@@ -2,13 +2,20 @@ appId: ec.fae.helpdesk
 productName: helpdesk-ti
 directories:
   buildResources: build
+# Lista cerrada de lo que va en el instalador (2026-11-19). Antes entraba casi todo el proyecto:
+# config.json con las claves, respaldos de la base con datos personales y la carpeta pruebas.
+# Solo lo que el programa usa: lo compilado, las imágenes, los scripts de respaldo y los permisos
+# de la base (usuario_app.sql, lo corre el asistente al restaurar). Las dependencias de
+# producción (node_modules) las agrega electron-builder.
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - out/**
+  - package.json
+  - resources/**
+  - db/respaldos/*.ps1
+  - db/migraciones/usuario_app.sql
+  - '!**/*.backup'
+  - '!**/*.dump'
+  - '!config*.json'
 asarUnpack:
   - resources/**
   # Los scripts de respaldo y restauración los corre PowerShell, que no puede leer dentro de app.asar
@@ -24,11 +31,20 @@ electronFuses:
   enableCookieEncryption: true
 win:
   executableName: helpdesk-ti
+# Instalador (2026-11-19): de un clic y por usuario (%LOCALAPPDATA%\Programs\helpdesk-ti), sin pedir
+# permisos de administrador; así el actualizador lo puede correr solo. El nombre que se ve es
+# "HelpDesk TI"; productName se queda en helpdesk-ti porque de él sale la carpeta de datos
+# (%APPDATA%\helpdesk-ti), donde están config.json y el registro de errores.
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
+  oneClick: true
+  perMachine: false
+  shortcutName: HelpDesk TI
+  uninstallDisplayName: HelpDesk TI
   createDesktopShortcut: always
+  createStartMenuShortcut: true
+  # Al desinstalar no se borran config.json ni el registro de errores
+  deleteAppDataOnUninstall: false
 mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
