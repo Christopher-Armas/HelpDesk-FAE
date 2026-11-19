@@ -4,7 +4,7 @@ import type { Equipo, EventoHistorial, TicketConsulta } from '../shared/tipos'
 // pidió Rosa el 2026-11-19, con barras azul marino y doradas en las esquinas, cuadro del ticket con
 // prioridad y estado, y 6 secciones numeradas). Se llena con lo que la app sabe del ticket y, si
 // el equipo está en el inventario, de su ficha (marca, modelo, serie, RAM, disco, sistema). Lo que
-// no se sabe (prioridad, repuestos, firmas...) queda con su raya o su casilla para llenar a mano.
+// no se sabe (prioridad, repuestos...) queda con su raya o su casilla para llenar a mano.
 // Solo arma el HTML (no toca la base): una hoja A4 por ticket. De fondo, claro, el escudo de
 // Comunicaciones.
 
@@ -145,14 +145,11 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
 
     <h3>6. FIRMAS DE RESPONSABILIDAD Y CONFORMIDAD</h3>
     <div class="firmas">
-      <div class="firma"><div class="firma-titulo">FIRMA DEL USUARIO (CONFORME)</div>
-        ${dato('Firma', '')}${dato('C.I.', e(t.cedula))}</div>
-      <div class="firma"><div class="firma-titulo">FIRMA DEL TÉCNICO</div>
-        ${dato('Firma', '')}${dato('Nombre', e(t.tecnico))}</div>
-      <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
-        ${dato('Firma', '')}${dato('Nombre', '')}</div>
-      <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
-        ${dato('Firma', '')}</div>
+      <!-- Cuadros juntos con el título y el espacio para firmar, sin rayas (Rosa, 2026-11-19) -->
+      <div class="firma">FIRMA USUARIO</div>
+      <div class="firma">FIRMA TÉCNICO</div>
+      <div class="firma">FIRMA SUPERVISOR</div>
+      <div class="firma">FIRMA JEFE DE DEPARTAMENTO</div>
     </div>
   </section>`
 }
@@ -213,13 +210,12 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
     .casilla { display: inline-block; width: 9px; height: 9px; border: 1px solid #333; position: relative; }
     .casilla.marcada::after { content: "X"; position: absolute; top: -3px; left: 1px; font-size: 9px;
       font-weight: bold; color: #0b2a5b; }
-    .firmas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .firma { border: 1px solid #555; padding-bottom: 4px; break-inside: avoid; }
-    .firma-titulo { text-align: center; font-weight: bold; font-size: 8pt; padding: 4px 3px; min-height: 2.4em;
-      display: flex; align-items: center; justify-content: center;
-      border-bottom: 1px solid #555; color: #0b2a5b; }
-    .firma .dato { padding: 0 6px; margin-top: 12px; font-size: 8.5pt; }
-    .firma .dato:first-of-type { margin-top: 26px; }
+    /* Firmas: cuadros juntos (comparten la línea del medio), título arriba a la izquierda y el
+       espacio en blanco para firmar */
+    .firmas { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #333;
+      break-inside: avoid; }
+    .firma { min-height: 95px; padding: 7px 9px; font-weight: bold; font-size: 8.5pt; }
+    .firma + .firma { border-left: 1px solid #333; }
   </style></head><body>
     ${ordenes.map(hoja).join('')}
   </body></html>`

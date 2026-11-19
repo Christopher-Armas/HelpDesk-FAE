@@ -768,6 +768,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (Laptop de Rosa) - Firmas de la hoja de trabajo en cuadros juntos
+- **Pedido de Rosa (con una captura):** las firmas como 4 cuadros juntos en una fila, cada uno con su título arriba a la izquierda (FIRMA USUARIO, sin "(CONFORME)", FIRMA TÉCNICO, FIRMA SUPERVISOR y FIRMA JEFE DE DEPARTAMENTO) y el espacio en blanco para firmar, sin rayas, C.I. ni nombres. `src/main/ordenTrabajo.ts`. Muestra revisada. En `main`.
+
 ### 2026-11-19 (Laptop de Rosa) - Hoja de trabajo sin el tiempo total ni las fechas de las firmas
 - **Pedido de Rosa:** se quitó "Tiempo Total" de los datos del técnico y, en las firmas, "Fecha" y "Sello / Fecha": quedan para firmar (Firma, y la C.I. del usuario y el nombre del técnico y del supervisor). `src/main/ordenTrabajo.ts`. Muestra revisada. En `main`.
 
