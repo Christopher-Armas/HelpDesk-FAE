@@ -768,6 +768,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Instalador: reparar, reinstalar o desinstalar si ya está instalado
+- **Pedido de Christopher:** que el instalador detecte si ya está instalado y ofrezca reinstalar o reparar, y desinstalar ahí mismo.
+- **Página "HelpDesk TI ya está instalado"** (`customWelcomePage` en `build/installer.nsh`, al inicio del asistente):
+  - Lee la instalación anterior de la clave de Aplicaciones de Windows (`Uninstall\${UNINSTALL_APP_KEY}`, la que escribe electron-builder) y muestra su versión.
+  - "Reparar o reinstalar" vuelve a copiar el programa y conserva config.json, los datos y el registro.
+  - "Desinstalar HelpDesk TI" pregunta, abre el desinstalador y cierra el asistente.
+  - Si no hay nada instalado, la página no aparece.
+- **Instalación vieja de un clic** (solo para el usuario, la de prueba 1.0.0 de la PC de Rosa): el instalador la encuentra en HKCU y la quita sola antes de instalar (`QuietUninstallString`), avisando que la configuración no se borra.
+- **Al reparar, la página Tipo de PC trae lo de antes:** el tipo de PC y la IP también se guardan en `HKLM\Software\HelpDesk TI` (Rol, Servidor).
+- El instalador se armó sin errores. Las páginas no se pudieron probar haciendo clic desde aquí: falta probarlas a mano (instalar, volver a abrir el instalador, reparar y desinstalar).
+
 ### 2026-11-19 (PC de la oficina) - Instalador como cualquier programa, con el tipo de PC y la Configuración inicial
 - **Pedido de Christopher:** un menú en el instalador para elegir técnico o administrador, y que se instale como cualquier programa (no "portable").
 - **Instalador asistido** (`electron-builder.yml`: `oneClick: false`, `perMachine: true`):
