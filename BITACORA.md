@@ -768,6 +768,24 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Instalador como cualquier programa, con el tipo de PC y la Configuración inicial
+- **Pedido de Christopher:** un menú en el instalador para elegir técnico o administrador, y que se instale como cualquier programa (no "portable").
+- **Instalador asistido** (`electron-builder.yml`: `oneClick: false`, `perMachine: true`):
+  - Carpeta a elegir, por defecto Archivos de programa, para todos los usuarios de la PC.
+  - Página **Tipo de PC** (`build/installer.nsh`, nsDialogs): "PC de técnico" (con la IP del servidor, prellenada 192.168.0.246) o "PC servidor (administrador)". Queda en `rol-instalacion.json` junto al programa, sin claves.
+  - Accesos directos, "Ejecutar HelpDesk TI" al terminar y desinstalar desde Aplicaciones.
+  - Pide permiso de administrador al instalar y al actualizar: el aviso de actualización dice "si Windows pide permiso, pulse Sí".
+  - `MUI_HEADER_TEXT` no existe cuando electron-builder incluye el .nsh; el título se pone con `WM_SETTEXT`.
+- **Un solo instalador para todas las PCs.** Lo que cambia es el config.json de cada una (con o sin la sección "admin").
+- **Configuración inicial** (`pages/ConfiguracionInicial.tsx` y `main/configuracionInicial.ts`). Reemplaza la ventana "Falta la configuración".
+  - Sin config.json (o dañado) el programa abre solo esta pantalla y no arranca nada que use la base.
+  - Pregunta el tipo de PC (marcado como en el instalador), la IP del servidor y la clave de helpdesk_app.
+  - "Probar la conexión" dice en palabras simples qué falla: clave equivocada (28P01), PostgreSQL apagado o PC equivocada (ECONNREFUSED), nombre que no existe (ENOTFOUND), sin llegar a la IP (timeout) y el servidor que no deja entrar (28000). Los códigos se comprobaron contra el servidor de la oficina.
+  - "Guardar y entrar" vuelve a probar y escribe config.json en `%APPDATA%\helpdesk-ti`: la clave cifrada y, en la PC servidor, la sección "admin" (postgres, con su clave en pgpass). Un config.json dañado se guarda aparte y el HelpDesk se vuelve a abrir.
+  - La clave no va en el instalador porque no la puede cifrar: quedaría escrita tal cual.
+- **Instalador:** `dist\helpdesk-ti-1.0.1-setup.exe` (116 MB). Los de un clic de antes se borraron; donde se instalaron (PC de Rosa), desinstalar el viejo antes de instalar este.
+- **Probado:** sin config.json, el programa armado abrió la Configuración inicial y lo anotó en el registro.
+
 ### 2026-11-19 (PC de la oficina) - Instalador y actualizador, paso 3: actualizador por la base de datos
 - **Migración 047 (`047_actualizaciones.sql`):** `versiones_app` (versión, obligatoria, notas, huella SHA-256, firma, tamaño, partes, lista) y `versiones_app_partes` (el instalador en partes de hasta 1 MB).
   - Funciones `iniciar_version`, `guardar_parte_version` y `terminar_version`. Una versión se ve recién con todas sus partes; se guardan las 2 últimas.

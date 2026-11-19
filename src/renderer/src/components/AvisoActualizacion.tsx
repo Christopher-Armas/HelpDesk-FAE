@@ -14,7 +14,8 @@ const CADA = 30 * 60 * 1000
 const ETAPA: Record<ProgresoActualizacion['etapa'], string> = {
   bajando: 'Bajando la actualización',
   revisando: 'Revisando que llegó entera y firmada',
-  instalando: 'Instalando: el HelpDesk se cerrará y se volverá a abrir solo',
+  instalando:
+    'Instalando: si Windows pide permiso, pulse "Sí". El HelpDesk se cerrará y se volverá a abrir solo',
   subiendo: 'Subiendo'
 }
 

@@ -23,6 +23,8 @@ import RegistroErrores from './pages/admin/RegistroErrores'
 import ProblemasComunes from './pages/ProblemasComunes'
 import Actualizaciones from './pages/admin/Actualizaciones'
 import AvisoActualizacion from './components/AvisoActualizacion'
+import ConfiguracionInicial from './pages/ConfiguracionInicial'
+import type { EstadoConfiguracion } from '../../shared/configuracionInicial'
 import PantallaConError from './components/PantallaConError'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
@@ -504,13 +506,19 @@ function App(): React.JSX.Element {
   // Quién entró. Sin sesión se muestra el ingreso (Login).
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [revisada, setRevisada] = useState(false)
+  // Sin configuración en esta PC: solo la pantalla de Configuración inicial (2026-11-19)
+  const [configuracion, setConfiguracion] = useState<EstadoConfiguracion | null>(null)
 
   // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesión sigue en el proceso
   // principal: se recupera en vez de pedir el ingreso otra vez
   useEffect(() => {
     window.api
-      .obtenerSesion()
-      .then(setSesion)
+      .estadoConfiguracion()
+      .then((c) => {
+        setConfiguracion(c)
+        if (c.falta) return null
+        return window.api.obtenerSesion().then(setSesion)
+      })
       .catch(() => setSesion(null))
       .finally(() => setRevisada(true))
   }, [])
@@ -604,7 +612,9 @@ function App(): React.JSX.Element {
           <BotonesVentana />
         </div>
         <div className="ventana-cuerpo">
-          {!revisada ? null : sesion ? (
+          {!revisada ? null : configuracion?.falta ? (
+            <ConfiguracionInicial estado={configuracion} />
+          ) : sesion ? (
             <ContextoSesion.Provider value={sesion}>
               <HashRouter>
                 <Principal
@@ -619,7 +629,7 @@ function App(): React.JSX.Element {
           )}
         </div>
         {/* Versión nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
-        <AvisoActualizacion />
+        {revisada && !configuracion?.falta && <AvisoActualizacion />}
       </AntApp>
     </ConfigProvider>
   )

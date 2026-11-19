@@ -50,6 +50,7 @@ import type {
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
+import type { DatosConfiguracion, EstadoConfiguracion } from '../shared/configuracionInicial'
 import type {
   ActualizacionDisponible,
   DatosPublicarVersion,
@@ -321,6 +322,13 @@ const api = {
     ipcRenderer.send('registro:error', donde, que),
   registroErrores: (): Promise<EntradaRegistro[]> => ipcRenderer.invoke('registro:leer'),
   abrirCarpetaRegistros: (): Promise<void> => ipcRenderer.invoke('registro:abrirCarpeta'),
+  // Configuración inicial de la PC (2026-11-19)
+  estadoConfiguracion: (): Promise<EstadoConfiguracion> =>
+    ipcRenderer.invoke('configuracion:estado'),
+  probarConfiguracion: (datos: DatosConfiguracion): Promise<string | null> =>
+    ipcRenderer.invoke('configuracion:probar', datos),
+  guardarConfiguracion: (datos: DatosConfiguracion): Promise<void> =>
+    ipcRenderer.invoke('configuracion:guardar', datos),
   // Actualizaciones del programa (2026-11-19, migración 047)
   buscarActualizacion: (): Promise<ActualizacionDisponible | null> =>
     ipcRenderer.invoke('actualizacion:buscar'),

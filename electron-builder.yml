@@ -31,18 +31,25 @@ electronFuses:
   enableCookieEncryption: true
 win:
   executableName: helpdesk-ti
-# Instalador (2026-11-19): de un clic y por usuario (%LOCALAPPDATA%\Programs\helpdesk-ti), sin pedir
-# permisos de administrador; así el actualizador lo puede correr solo. El nombre que se ve es
-# "HelpDesk TI"; productName se queda en helpdesk-ti porque de él sale la carpeta de datos
-# (%APPDATA%\helpdesk-ti), donde están config.json y el registro de errores.
+# Instalador (2026-11-19, pedido de Christopher: "que se instale como cualquier programa"):
+# asistente de Windows con la carpeta a elegir (por defecto en Archivos de programa, para todos los
+# usuarios de la PC), la página "Tipo de PC" (build/installer.nsh: técnico o servidor, e IP del
+# servidor), accesos directos y desinstalar desde Aplicaciones. Pide permiso de administrador al
+# instalar y al actualizar. El nombre que se ve es "HelpDesk TI"; productName se queda en
+# helpdesk-ti porque de él sale la carpeta de datos de cada usuario (%APPDATA%\helpdesk-ti), donde
+# están config.json y el registro de errores.
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
-  oneClick: true
-  perMachine: false
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  include: build/installer.nsh
   shortcutName: HelpDesk TI
   uninstallDisplayName: HelpDesk TI
   createDesktopShortcut: always
   createStartMenuShortcut: true
+  runAfterFinish: true
   # Al desinstalar no se borran config.json ni el registro de errores
   deleteAppDataOnUninstall: false
 mac:

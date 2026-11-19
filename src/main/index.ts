@@ -1,9 +1,8 @@
-import { app, BrowserWindow, dialog, nativeImage, shell } from 'electron'
-import { mkdirSync } from 'fs'
-import { dirname, join } from 'path'
+import { app, BrowserWindow, dialog, nativeImage } from 'electron'
+import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { problemaConfig, protegerClave, rutaConfig } from './configuracion'
+import { problemaConfig, protegerClave } from './configuracion'
 import { registrarIpcPersonal } from './ipc/personal'
 import { registrarIpcSesion } from './sesion'
 import { registrarIpcTickets } from './ipc/tickets'
@@ -26,6 +25,7 @@ import { escuchar, manejar } from './ipcSeguro'
 import { anotar, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
 import { registrarIpcActualizador } from './actualizador'
+import { registrarIpcConfiguracion } from './configuracionInicial'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla con su N.º, "001/2027")
 let ticketEnCurso: string | null = null
@@ -149,28 +149,15 @@ app.whenReady().then(() => {
   // Registro de errores de esta PC: anota el inicio y atrapa lo que se escape (registroErrores.ts)
   iniciarRegistro()
 
-  // Sin config.json (o dañado) no se puede trabajar: se dice qué pasa y dónde copiarlo, en vez de
-  // cerrarse sin explicar (2026-11-19)
+  // Configuración inicial (2026-11-19): sin config.json (o dañado) se abre solo la pantalla que
+  // pregunta el tipo de PC, la IP del servidor y la clave, la prueba y la guarda
+  // (configuracionInicial.ts). No arranca nada que use la base hasta tenerla.
+  registrarIpcConfiguracion()
   const sinConfig = problemaConfig()
   if (sinConfig) {
-    anotar('ERROR', 'configuración', sinConfig)
-    const carpeta = dirname(rutaConfig())
-    const eleccion = dialog.showMessageBoxSync({
-      type: 'error',
-      title: 'HelpDesk TI',
-      message: 'Falta la configuración del HelpDesk',
-      detail:
-        `${sinConfig}\n\nPida a TICs el archivo config.json de esta oficina y cópielo en:\n` +
-        `${carpeta}\n\nDespués vuelva a abrir el HelpDesk.`,
-      buttons: ['Abrir la carpeta', 'Cerrar'],
-      defaultId: 0,
-      noLink: true
-    })
-    if (eleccion === 0) {
-      mkdirSync(carpeta, { recursive: true })
-      shell.openPath(carpeta)
-    }
-    app.quit()
+    anotar('AVISO', 'configuración', `${sinConfig} Se abre la Configuración inicial.`)
+    bloquearMenu()
+    createWindow()
     return
   }
 
