@@ -140,6 +140,16 @@ const PROBLEMAS: Problema[] = [
     quien: 'admin'
   },
   {
+    tema: 'Actualizaciones',
+    problema: 'Aparece "Hay una versión nueva del HelpDesk"',
+    pasos: [
+      'Termine o guarde lo que esté registrando.',
+      'Pulse "Actualizar ahora": se baja, se revisa y el HelpDesk se cierra y se vuelve a abrir solo con la versión nueva (unos minutos).',
+      'Si está ocupado, pulse "Más tarde": se lo vuelve a preguntar la próxima vez que abra el HelpDesk. Si TICs la marcó obligatoria, solo se puede actualizar.'
+    ],
+    quien: 'todos'
+  },
+  {
     tema: 'Si algo falla',
     problema: 'Aparece "Algo falló en esta pantalla"',
     pasos: [

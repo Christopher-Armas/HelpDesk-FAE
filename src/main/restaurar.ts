@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { execFile, spawn } from 'child_process'
+import { execFile } from 'child_process'
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -7,6 +7,7 @@ import { manejar } from './ipcSeguro'
 import { exigirAdministrador } from './sesion'
 import { estaConectado } from './conexion'
 import { anotar } from './registroErrores'
+import { lanzarAparte, powershell } from './lanzarAparte'
 import { rutaConfig } from './configuracion'
 import { armarRevision, type DatosRevision, type Revision } from '../shared/revisionRespaldo'
 
@@ -34,18 +35,6 @@ const NECESARIOS = [
   'comun.ps1',
   'revisar.ps1'
 ]
-
-// PowerShell por su ruta completa: si el PATH de la PC está dañado, igual se encuentra
-function powershell(): string {
-  const ruta = join(
-    process.env.SystemRoot ?? 'C:\\Windows',
-    'System32',
-    'WindowsPowerShell',
-    'v1.0',
-    'powershell.exe'
-  )
-  return existsSync(ruta) ? ruta : 'powershell.exe'
-}
 
 function leerConfig(): { admin?: unknown; respaldo?: { carpeta?: string } } | null {
   try {
@@ -78,58 +67,35 @@ export interface RespaldoDisponible {
 
 const esperar = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-// Abre un script de db/respaldos aparte de la app. Lo abre un PowerShell corto con Start-Process,
-// que deja el script como un programa independiente y termina. Así se abre porque (2026-11-18,
-// probado en la PC de la oficina):
-// - con "detached", PowerShell se cerraba solo al instante y no aparecía ninguna ventana;
-// - con windowsHide, Windows aplica "oculto" a la PRIMERA ventana del script y quedaba invisible.
-// Los argumentos van en -EncodedCommand para que las comillas de las rutas lleguen enteras.
-// Después espera hasta 30 s el archivo de señal que el script escribe al arrancar: si no llega, la
-// pantalla lo dice y explica cómo abrirlo a mano, en vez de decir "se abrió" sin que se vea nada.
+// Abre un script de db/respaldos aparte de la app (lanzarAparte.ts) y espera hasta 30 s el archivo
+// de señal que el script escribe al arrancar: si no llega, la pantalla lo dice y explica cómo
+// abrirlo a mano, en vez de decir "se abrió" sin que se vea nada.
 async function abrirScript(nombre: string, extra: string[], aMano: string): Promise<void> {
   const ruta = script(nombre)
   if (!existsSync(ruta)) {
     throw new Error(`Falta el archivo ${nombre}. Vuelva a instalar el HelpDesk en esta PC.`)
   }
   const senal = join(tmpdir(), `helpdesk_senal_${Date.now()}.txt`)
-  const comillas = (t: string): string => `'${t.replace(/'/g, "''")}'`
-  const argumentos = [
-    '-NoProfile',
-    '-ExecutionPolicy',
-    'Bypass',
-    '-WindowStyle',
-    'Hidden',
-    '-File',
-    `"${ruta}"`,
-    '-Config',
-    `"${rutaConfig()}"`,
-    '-Senal',
-    `"${senal}"`,
-    ...extra
-  ].join(' ')
-  const orden = `Start-Process -FilePath ${comillas(powershell())} -ArgumentList ${comillas(argumentos)}`
-  await new Promise<void>((resolver, rechazar) => {
-    const lanzador = spawn(
-      powershell(),
-      [
-        '-NoProfile',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-EncodedCommand',
-        Buffer.from(orden, 'utf16le').toString('base64')
-      ],
-      { stdio: 'ignore', windowsHide: true }
-    )
-    lanzador.once('error', (err) => {
-      anotar('ERROR', nombre, `Windows no dejó abrir PowerShell: ${err.message}`)
-      rechazar(new Error(`Windows no dejó abrir PowerShell (${err.message}). ${aMano}`))
-    })
-    lanzador.once('exit', (codigo) => {
-      if (codigo === 0) return resolver()
-      anotar('ERROR', nombre, `Windows no dejó abrir la ventana (código ${codigo})`)
-      rechazar(new Error(`Windows no dejó abrir la ventana (código ${codigo}). ${aMano}`))
-    })
-  })
+  try {
+    await lanzarAparte(powershell(), [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-WindowStyle',
+      'Hidden',
+      '-File',
+      `"${ruta}"`,
+      '-Config',
+      `"${rutaConfig()}"`,
+      '-Senal',
+      `"${senal}"`,
+      ...extra
+    ])
+  } catch (err) {
+    const motivo = err instanceof Error ? err.message : String(err)
+    anotar('ERROR', nombre, motivo)
+    throw new Error(`${motivo} ${aMano}`)
+  }
   for (let i = 0; i < 60; i++) {
     if (existsSync(senal)) {
       rmSync(senal, { force: true })

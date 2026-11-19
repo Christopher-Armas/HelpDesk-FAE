@@ -21,6 +21,8 @@ import Usuarios from './pages/admin/Usuarios'
 import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
 import ProblemasComunes from './pages/ProblemasComunes'
+import Actualizaciones from './pages/admin/Actualizaciones'
+import AvisoActualizacion from './components/AvisoActualizacion'
 import PantallaConError from './components/PantallaConError'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
@@ -115,7 +117,9 @@ const secciones: {
       { key: '/usuarios', label: 'Usuarios y claves' },
       // Recuperar el último respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
-      { key: '/backup', label: 'Backup y restauración' }
+      { key: '/backup', label: 'Backup y restauración' },
+      // Publicar versiones nuevas: las PCs se actualizan por la base (047, 2026-11-19)
+      { key: '/actualizaciones', label: 'Actualizaciones del programa' }
     ]
   },
   {
@@ -434,6 +438,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 />
                 <Route path="/problemas-comunes" element={<ProblemasComunes />} />
                 <Route
+                  path="/actualizaciones"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <Actualizaciones />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
                   path="/registro-errores"
                   element={
                     <RutaProtegida permitido={esAdmin}>
@@ -606,6 +618,8 @@ function App(): React.JSX.Element {
             <Login alEntrar={setSesion} />
           )}
         </div>
+        {/* Versión nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
+        <AvisoActualizacion />
       </AntApp>
     </ConfigProvider>
   )

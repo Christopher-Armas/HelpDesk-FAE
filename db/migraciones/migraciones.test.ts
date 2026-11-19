@@ -144,7 +144,8 @@ describe('migraciones', () => {
       '043_codigo_tic',
       '044_con_responsable',
       '045_tag_y_correo',
-      '046_numero_informe_tecnico'
+      '046_numero_informe_tecnico',
+      '047_actualizaciones'
     ])
   })
 
@@ -3142,6 +3143,63 @@ describe('migraciones', () => {
         "SELECT emitir_informe_tecnico(2093::smallint, 'FA JI', 'x', 'PC')",
         [],
         /informes_tecnicos_codigo_check/
+      )
+    })
+  })
+
+  describe('047: actualizaciones del programa', () => {
+    const firma = 'F'.repeat(88)
+    const huella = 'a'.repeat(64)
+    const iniciar = async (version: string, tamano: number, partes: number): Promise<number> =>
+      (
+        await uno<{ id: number }>(
+          "SELECT iniciar_version($1, false, ' Arreglos ', $2, $3, $4, $5, 'admin') AS id",
+          [version, huella, firma, tamano, partes]
+        )
+      ).id
+    const listas = async (): Promise<string[]> =>
+      (await db.query('SELECT version FROM versiones_app WHERE lista ORDER BY subida_en, id')).rows.map(
+        (r) => r.version
+      )
+
+    it('publica en partes y solo se ve cuando llegaron todas', async () => {
+      const id = await iniciar('90.0.1', 5, 2)
+      await db.query('SELECT guardar_parte_version($1, 0, $2)', [id, Buffer.from([1, 2, 3])])
+      expect(await listas()).not.toContain('90.0.1')
+      await debeFallar('SELECT terminar_version($1)', [id], /incompleta \(1 de 2/)
+      await db.query('SELECT guardar_parte_version($1, 1, $2)', [id, Buffer.from([4, 5])])
+      await db.query('SELECT terminar_version($1)', [id])
+      expect(await listas()).toContain('90.0.1')
+      await debeFallar(
+        'SELECT guardar_parte_version($1, 0, $2)',
+        [id, Buffer.from([1])],
+        /no corresponde/
+      )
+      await debeFallar(
+        "SELECT iniciar_version('90.0.1', false, '', $1, $2, 1, 1, 'x')",
+        [huella, firma],
+        /ya está publicada/
+      )
+    })
+
+    it('se quedan solo las 2 últimas versiones, con sus partes', async () => {
+      for (const v of ['90.0.2', '90.0.3']) {
+        const id = await iniciar(v, 1, 1)
+        await db.query('SELECT guardar_parte_version($1, 0, $2)', [id, Buffer.from([9])])
+        await db.query('SELECT terminar_version($1)', [id])
+      }
+      expect(await listas()).toEqual(['90.0.2', '90.0.3'])
+      const { huerfanas } = await uno<{ huerfanas: number }>(
+        'SELECT count(*)::int AS huerfanas FROM versiones_app_partes p WHERE NOT EXISTS (SELECT 1 FROM versiones_app v WHERE v.id = p.version_id)'
+      )
+      expect(huerfanas).toBe(0)
+    })
+
+    it('no acepta una versión con formato raro', async () => {
+      await debeFallar(
+        "SELECT iniciar_version('1.0', false, '', $1, $2, 1, 1, 'x')",
+        [huella, firma],
+        /versiones_app_version_check/
       )
     })
   })

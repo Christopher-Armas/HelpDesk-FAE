@@ -49,6 +49,12 @@ import type {
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
+import type {
+  ActualizacionDisponible,
+  DatosPublicarVersion,
+  EstadoActualizaciones,
+  ProgresoActualizacion
+} from '../shared/versiones'
 
 declare global {
   interface Window {
@@ -194,6 +200,13 @@ declare global {
       anotarErrorPantalla: (donde: string, que: string) => void
       registroErrores: () => Promise<EntradaRegistro[]>
       abrirCarpetaRegistros: () => Promise<void>
+      buscarActualizacion: () => Promise<ActualizacionDisponible | null>
+      instalarActualizacion: () => Promise<void>
+      estadoActualizaciones: () => Promise<EstadoActualizaciones>
+      elegirInstalador: () => Promise<{ ruta: string; version: string; megas: number } | null>
+      elegirClaveFirma: () => Promise<string | null>
+      publicarVersion: (datos: DatosPublicarVersion) => Promise<void>
+      alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void) => () => void
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
       // Actualizar escalafón (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>

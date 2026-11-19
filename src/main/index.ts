@@ -25,6 +25,7 @@ import { vigilarConexion } from './conexion'
 import { escuchar, manejar } from './ipcSeguro'
 import { anotar, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
+import { registrarIpcActualizador } from './actualizador'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla con su N.º, "001/2027")
 let ticketEnCurso: string | null = null
@@ -200,6 +201,7 @@ app.whenReady().then(() => {
   registrarIpcEquipos()
   registrarIpcRestaurar()
   registrarIpcRegistro()
+  registrarIpcActualizador()
 
   // Instalado, sin el menú de Electron (Alt ya no muestra Archivo, Editar, Ver…)
   bloquearMenu()

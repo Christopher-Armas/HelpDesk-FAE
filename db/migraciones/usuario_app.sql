@@ -118,4 +118,10 @@ GRANT EXECUTE ON FUNCTION emitir_informe_tecnico(SMALLINT, TEXT, TEXT, TEXT),
   proximo_informe_tecnico(SMALLINT) TO helpdesk_app;
 GRANT SELECT ON numeracion_informes, informes_tecnicos TO helpdesk_app;
 
+-- Actualizaciones del programa (047): todas las PCs leen las versiones y bajan las partes; publicar
+-- solo con las funciones, que la app deja usar al administrador. La firma la revisa cada PC.
+GRANT SELECT ON versiones_app, versiones_app_partes TO helpdesk_app;
+GRANT EXECUTE ON FUNCTION iniciar_version(TEXT, BOOLEAN, TEXT, TEXT, TEXT, BIGINT, INT, TEXT),
+  guardar_parte_version(INT, INT, BYTEA), terminar_version(INT) TO helpdesk_app;
+
 COMMIT;

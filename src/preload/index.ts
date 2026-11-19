@@ -50,6 +50,12 @@ import type {
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
+import type {
+  ActualizacionDisponible,
+  DatosPublicarVersion,
+  EstadoActualizaciones,
+  ProgresoActualizacion
+} from '../shared/versiones'
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
@@ -315,6 +321,22 @@ const api = {
     ipcRenderer.send('registro:error', donde, que),
   registroErrores: (): Promise<EntradaRegistro[]> => ipcRenderer.invoke('registro:leer'),
   abrirCarpetaRegistros: (): Promise<void> => ipcRenderer.invoke('registro:abrirCarpeta'),
+  // Actualizaciones del programa (2026-11-19, migración 047)
+  buscarActualizacion: (): Promise<ActualizacionDisponible | null> =>
+    ipcRenderer.invoke('actualizacion:buscar'),
+  instalarActualizacion: (): Promise<void> => ipcRenderer.invoke('actualizacion:instalar'),
+  estadoActualizaciones: (): Promise<EstadoActualizaciones> =>
+    ipcRenderer.invoke('actualizacion:estado'),
+  elegirInstalador: (): Promise<{ ruta: string; version: string; megas: number } | null> =>
+    ipcRenderer.invoke('actualizacion:elegirInstalador'),
+  elegirClaveFirma: (): Promise<string | null> => ipcRenderer.invoke('actualizacion:elegirClave'),
+  publicarVersion: (datos: DatosPublicarVersion): Promise<void> =>
+    ipcRenderer.invoke('actualizacion:publicar', datos),
+  alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void): (() => void) => {
+    const oyente = (_e: Electron.IpcRendererEvent, p: ProgresoActualizacion): void => alCambiar(p)
+    ipcRenderer.on('actualizacion:progreso', oyente)
+    return () => ipcRenderer.removeListener('actualizacion:progreso', oyente)
+  },
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

@@ -79,7 +79,10 @@ try {
   }
   $plano = Join-Path $Carpeta $nombre
   if ($db.password) { $env:PGPASSWORD = $db.password }
-  & $pgDump -w -h $db.host -p $db.port -U $db.user -F c -f $plano $db.database
+  # Sin los instaladores de las actualizaciones (047, unos 120 MB cada uno): la tabla va vacia. El
+  # respaldo sigue pesando poco; despues de restaurar, la version se vuelve a subir desde la app.
+  & $pgDump -w -h $db.host -p $db.port -U $db.user -F c -f $plano `
+    --exclude-table-data=versiones_app_partes $db.database
   if ($LASTEXITCODE -ne 0) { throw "pg_dump termino con el codigo $LASTEXITCODE." }
 
   $frase = Read-FraseGuardada $ArchivoClave

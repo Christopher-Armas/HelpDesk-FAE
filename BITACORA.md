@@ -768,6 +768,26 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Instalador y actualizador, paso 3: actualizador por la base de datos
+- **Migración 047 (`047_actualizaciones.sql`):** `versiones_app` (versión, obligatoria, notas, huella SHA-256, firma, tamaño, partes, lista) y `versiones_app_partes` (el instalador en partes de hasta 1 MB).
+  - Funciones `iniciar_version`, `guardar_parte_version` y `terminar_version`. Una versión se ve recién con todas sus partes; se guardan las 2 últimas.
+  - 3 pruebas nuevas; `npm run test:db` 133 de 133.
+  - **Aplicada en la oficina** (respaldo antes: `antes_047_...`) con `usuario_app.sql`.
+- **El respaldo diario no copia los instaladores** (`--exclude-table-data=versiones_app_partes` en `respaldo.ps1`): sigue pesando 1,33 MB. Después de restaurar, se vuelve a publicar la versión.
+- **Firma (`main/firmaActualizacion.ts`, Ed25519):** TICs firma "helpdesk-ti|versión|huella" con su clave privada, cifrada con su frase; cada PC lo revisa con la clave pública que trae el programa (`main/clavePublicaFirma.ts`). Así, un instalador falso escrito en la base no se instala en ninguna PC.
+  - **La clave todavía no existe:** `CLAVE_PUBLICA_FIRMA` está vacía y ninguna PC instala nada.
+  - Se crea UNA vez con `npm run clave-firma` (`scripts/crear_clave_firma.mjs`). Pide la frase sin mostrarla, guarda la clave privada fuera del proyecto (por defecto `D:\HelpDesk_firma`; no acepta una carpeta del proyecto ni sobrescribe) y escribe la pública en el código.
+- **`main/actualizador.ts`:**
+  - Al abrir y cada 30 minutos, cada PC ve si hay una versión más nueva y firmada (solo instalada, no en desarrollo).
+  - Al "Actualizar ahora": baja las partes, revisa tamaño, huella y firma, y corre el instalador con `/S --force-run` (se vuelve a abrir solo). Lo anota en el registro.
+- **`main/lanzarAparte.ts`:** la forma probada de abrir programas aparte (`Start-Process` con `-EncodedCommand`), ahora común para los scripts de backup y el instalador.
+- **Pantallas:**
+  - `AvisoActualizacion.tsx`, en todas las PCs, aunque no hayan entrado: "Hay una versión nueva del HelpDesk" con "Actualizar ahora" y "Más tarde" (si es obligatoria, solo actualizar), y una barra de progreso.
+  - **Actualizar la base, Actualizaciones del programa** (administrador): versión de esta PC, estado de la clave, publicar en 3 pasos (instalador, clave y frase, notas y obligatoria) con progreso, y las versiones publicadas.
+  - Problemas comunes suma "Hay una versión nueva".
+- **Para publicar una versión:** subir "version" en package.json (1.0.0 a 1.0.1), `npm run build:win`, y publicar `dist\helpdesk-ti-1.0.1-setup.exe` desde la página.
+- `npm test` 123 de 123 (7 nuevas: versiones y firma).
+
 ### 2026-11-19 (PC de la oficina) - Instalador y actualizador, paso 2: instalador
 - **Lista cerrada de lo que va en el instalador** (`files` de `electron-builder.yml`). Antes entraba casi todo el proyecto: **config.json con las claves, `db/respaldos/antes_033.backup` con datos personales y la carpeta `pruebas`**.
   - Ahora entra solo `out`, `package.json`, `resources`, los scripts de `db/respaldos` y `usuario_app.sql`, más las dependencias de producción.
