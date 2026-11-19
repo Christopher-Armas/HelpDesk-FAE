@@ -2,6 +2,7 @@ import { ipcMain, type WebFrameMain } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
+import { anotarError, esInesperado } from './registroErrores'
 
 // Revisa quién envía cada mensaje a la base (lista de seguridad de Electron, punto 17: "validar el
 // remitente de todos los mensajes IPC"). Solo se atiende a la pantalla del HelpDesk, en su marco
@@ -24,13 +25,20 @@ function esLaPantallaPropia(marco: WebFrameMain | null): boolean {
 type Manejador = Parameters<typeof ipcMain.handle>[1]
 type Oyente = Parameters<typeof ipcMain.on>[1]
 
-// Igual que ipcMain.handle, pero rechaza lo que no viene de la pantalla del HelpDesk
+// Igual que ipcMain.handle, pero rechaza lo que no viene de la pantalla del HelpDesk. Los errores
+// inesperados quedan en el registro de errores de la PC (registroErrores.ts); los avisos para la
+// persona ("La cédula no existe") no.
 export function manejar(canal: string, funcion: Manejador): void {
-  ipcMain.handle(canal, (evento, ...datos) => {
+  ipcMain.handle(canal, async (evento, ...datos) => {
     if (!esLaPantallaPropia(evento.senderFrame)) {
       throw new Error('Pedido rechazado: no viene de la pantalla del HelpDesk.')
     }
-    return funcion(evento, ...datos)
+    try {
+      return await funcion(evento, ...datos)
+    } catch (err) {
+      if (esInesperado(err)) anotarError(canal, err)
+      throw err
+    }
   })
 }
 

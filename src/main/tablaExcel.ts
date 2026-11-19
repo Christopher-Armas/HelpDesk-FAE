@@ -4,6 +4,7 @@ import { basename, extname } from 'path'
 import { Readable } from 'stream'
 import JSZip from 'jszip'
 import { decodificarCsv, leerCsv } from '../shared/csv'
+import { anotarError, esInesperado } from './registroErrores'
 
 // Lector de una tabla en Excel (.xlsx) o CSV, a prueba de errores (2026-11-05). Lo usan
 // "Actualizar escalafón" y "Cargar inventario". Cada uno dice cómo reconoce su fila de títulos.
@@ -89,6 +90,8 @@ export async function leerTabla<C>(ruta: string, opciones: OpcionesTabla<C>): Pr
       primeraFilaDatos: hoja.primeraFilaDatos
     }
   } catch (err) {
+    // Lo inesperado queda en el registro de errores antes de volverse un mensaje claro
+    if (esInesperado(err)) anotarError('lectura de Excel', err)
     throw new Error(mensajeClaro(err))
   }
 }
@@ -234,6 +237,8 @@ export async function leerHojas(ruta: string): Promise<{ archivo: string; hojas:
     if (filas > FILAS_MAXIMAS) throw new Error(`El archivo tiene más de ${FILAS_MAXIMAS} filas.`)
     return { archivo: basename(ruta), hojas }
   } catch (err) {
+    // Lo inesperado queda en el registro de errores antes de volverse un mensaje claro
+    if (esInesperado(err)) anotarError('lectura de Excel', err)
     throw new Error(mensajeClaro(err))
   }
 }

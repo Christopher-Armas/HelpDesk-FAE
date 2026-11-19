@@ -22,6 +22,8 @@ import { bloqueado, bloquearMenu, protegerVentana } from './bloqueos'
 import { ajustarEscala } from './escala'
 import { vigilarConexion } from './conexion'
 import { escuchar, manejar } from './ipcSeguro'
+import { iniciarRegistro } from './registroErrores'
+import { registrarIpcRegistro } from './ipc/registro'
 
 // Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla con su N.º, "001/2027")
 let ticketEnCurso: string | null = null
@@ -142,6 +144,9 @@ app.on('second-instance', () => {
 app.whenReady().then(() => {
   if (!unicaInstancia) return
 
+  // Registro de errores de esta PC: anota el inicio y atrapa lo que se escape (registroErrores.ts)
+  iniciarRegistro()
+
   // Si la clave de la base está en texto plano en config.json, se cifra (configuracion.ts)
   protegerClave()
 
@@ -168,6 +173,7 @@ app.whenReady().then(() => {
   registrarIpcUsuarios()
   registrarIpcEquipos()
   registrarIpcRestaurar()
+  registrarIpcRegistro()
 
   // Instalado, sin el menú de Electron (Alt ya no muestra Archivo, Editar, Ver…)
   bloquearMenu()

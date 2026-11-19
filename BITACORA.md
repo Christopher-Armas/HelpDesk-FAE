@@ -768,6 +768,24 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Registro de errores de cada PC
+- **Idea tomada de otro programa** (un sistema comercial de clínica dental que guarda los errores de cada cliente en un archivo). Se revisó solo su organización; no se abrieron datos de pacientes.
+- **`main/registroErrores.ts`:** un archivo por mes en `userDataegistros\errores_AAAA-MM.log` (en desarrollo: `%APPDATA%\helpdesk-tiegistros`).
+  - Se guardan 6 meses y como máximo 5 MB por archivo.
+  - Si no puede escribir, la app sigue funcionando.
+- **Qué anota:**
+  - Cada inicio, con la versión y el Windows.
+  - Errores inesperados del programa (`uncaughtException` y promesas) y de la pantalla (`error` y `unhandledrejection` en `main.tsx`).
+  - La pantalla que se cierra sola o se cuelga.
+  - La conexión con la base que se pierde o vuelve.
+  - Los errores inesperados de los canales IPC (`manejar` de `ipcSeguro.ts`) y del lector de Excel.
+  - Los fallos al abrir las ventanas de backup y restauración, y lo que falta según la Revisión de esta PC.
+- **Qué NO anota:** los avisos para la persona ("La cédula no existe": `new Error` simple o `RAISE EXCEPTION`, código P0001). La regla está en `esInesperado` (`shared/registroErrores.ts`).
+- **Sin datos personales:** antes de escribir, `limpiarDatos` tapa correos, números de 6 dígitos o más (cédulas, teléfonos) y los valores de "Key (...)=(...)".
+- **Si una pantalla falla al dibujarse** (`PantallaConError.tsx`), en vez de quedar en blanco dice "Algo falló en esta pantalla", lo anota y ofrece "Volver al inicio". Altas tiene el suyo aparte.
+- **Ayuda, Registro de errores** (solo administrador): errores y avisos del mes actual y el anterior, "Copiar para TICs" y "Abrir la carpeta".
+- **Probado:** al abrir la app quedó `INICIO  HelpDesk 1.0.0 (desarrollo), Windows 10.0.19045`. `npm test` 116 de 116 (4 pruebas nuevas: tapar datos, una línea por entrada y la regla de qué se anota).
+
 ### 2026-11-19 (PC de la oficina) - Backup y restauración a prueba de fallas en otras PCs
 - **Pedido de Christopher:** "a prueba de fallas; no sabes qué le puede faltar a otra PC". Además, el aviso de confirmar y los mensajes más grandes.
 - **Revisión de esta PC** (arriba de Backup y restauración; `db/respaldos/revisar.ps1` junta los datos y `src/shared/revisionRespaldo.ts` los pone en palabras, con 7 pruebas):

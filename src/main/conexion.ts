@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron'
 import { pool } from './db'
 import { manejar } from './ipcSeguro'
+import { anotar } from './registroErrores'
 
 // Cada cuánto se revisa que el servidor responda
 const REVISAR_MS = 10 * 1000
@@ -26,6 +27,11 @@ export function vigilarConexion(): void {
     }
     if (ahora === conectado) return
     conectado = ahora
+    anotar(
+      'AVISO',
+      'conexión',
+      conectado ? 'Volvió la conexión con la base' : 'Se perdió la conexión con la base'
+    )
     for (const ventana of BrowserWindow.getAllWindows()) {
       ventana.webContents.send('conexion:cambio', conectado)
       if (conectado) ventana.webContents.send('tickets:cambio', null)

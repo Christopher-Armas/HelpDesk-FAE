@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Alert, App as AntApp, Button, Card, Segmented, Space, Table, Tag, Typography } from 'antd'
+import {
+  CopyOutlined,
+  FolderOpenOutlined,
+  ReloadOutlined,
+  FileSearchOutlined
+} from '@ant-design/icons'
+import TituloWidget from '../../components/TituloWidget'
+import { limpiarError } from '../../utils/formato'
+import type { EntradaRegistro, NivelRegistro } from '../../../../shared/registroErrores'
+
+// Registro de errores de esta PC (Ayuda, solo administrador; 2026-11-19): lo que falló, cuándo y
+// dónde, para no adivinar cuando algo pasa en otra PC. Se puede copiar para mandárselo a TICs; no
+// lleva datos personales (se tapan al anotar).
+
+const COLOR: Record<NivelRegistro, string> = { ERROR: 'red', AVISO: 'gold', INICIO: 'default' }
+const NOMBRE: Record<NivelRegistro, string> = {
+  ERROR: 'Error',
+  AVISO: 'Aviso',
+  INICIO: 'Inicio'
+}
+type Filtro = 'problemas' | 'todo'
+
+function RegistroErrores(): React.JSX.Element {
+  const { message } = AntApp.useApp()
+  const [entradas, setEntradas] = useState<EntradaRegistro[] | null>(null)
+  const [filtro, setFiltro] = useState<Filtro>('problemas')
+  const [error, setError] = useState('')
+
+  const pedir = useCallback(() => {
+    window.api
+      .registroErrores()
+      .then(setEntradas)
+      .catch((err) => setError(limpiarError(err)))
+  }, [])
+  useEffect(pedir, [pedir])
+
+  function recargar(): void {
+    setEntradas(null)
+    setError('')
+    pedir()
+  }
+
+  const visibles = (entradas ?? []).filter((e) => filtro === 'todo' || e.nivel !== 'INICIO')
+  const errores = (entradas ?? []).filter((e) => e.nivel === 'ERROR').length
+
+  async function copiar(): Promise<void> {
+    const texto = visibles.map((e) => `${e.fecha}  ${e.nivel}  ${e.donde}  ${e.que}`).join('\n')
+    await navigator.clipboard.writeText(texto)
+    message.success({
+      content: (
+        <span style={{ fontSize: 16 }}>Copiado. Péguelo en un correo o mensaje a TICs.</span>
+      ),
+      duration: 6
+    })
+  }
+
+  function abrirCarpeta(): void {
+    window.api.abrirCarpetaRegistros().catch((err) => setError(limpiarError(err)))
+  }
+
+  return (
+    <Card
+      title={
+        <TituloWidget icono={<FileSearchOutlined />}>Registro de errores de esta PC</TituloWidget>
+      }
+      extra={
+        <Space wrap>
+          <Button icon={<ReloadOutlined />} onClick={recargar}>
+            Volver a cargar
+          </Button>
+          <Button icon={<CopyOutlined />} onClick={copiar} disabled={!visibles.length}>
+            Copiar para TICs
+          </Button>
+          <Button icon={<FolderOpenOutlined />} onClick={abrirCarpeta}>
+            Abrir la carpeta
+          </Button>
+        </Space>
+      }
+    >
+      <Typography.Paragraph>
+        Aquí queda lo que falló en el HelpDesk de esta PC, del mes actual y el anterior. Si algo no
+        funciona, copie esta lista y mándela a TICs. No incluye datos personales: las cédulas,
+        teléfonos y correos se tapan.
+      </Typography.Paragraph>
+      {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+      {entradas && (
+        <Alert
+          type={errores ? 'warning' : 'success'}
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={
+            errores
+              ? `${errores} ${errores === 1 ? 'error anotado' : 'errores anotados'} en estos dos meses.`
+              : 'Sin errores en estos dos meses.'
+          }
+        />
+      )}
+      <Segmented<Filtro>
+        style={{ marginBottom: 12 }}
+        value={filtro}
+        onChange={setFiltro}
+        options={[
+          { value: 'problemas', label: 'Errores y avisos' },
+          { value: 'todo', label: 'Todo (con cada inicio del HelpDesk)' }
+        ]}
+      />
+      <Table<EntradaRegistro>
+        rowKey={(e, i) => `${e.fecha}-${i}`}
+        size="small"
+        loading={entradas === null && !error}
+        dataSource={visibles}
+        pagination={{ pageSize: 20, showSizeChanger: false }}
+        locale={{ emptyText: 'Nada anotado.' }}
+        columns={[
+          { title: 'Fecha', dataIndex: 'fecha', width: 165 },
+          {
+            title: 'Tipo',
+            dataIndex: 'nivel',
+            width: 85,
+            render: (n: NivelRegistro) => <Tag color={COLOR[n]}>{NOMBRE[n] ?? n}</Tag>
+          },
+          { title: 'Dónde', dataIndex: 'donde', width: 200 },
+          {
+            title: 'Qué pasó',
+            dataIndex: 'que',
+            render: (t: string) => (
+              <Typography.Paragraph
+                style={{ marginBottom: 0 }}
+                ellipsis={{ rows: 2, expandable: true, symbol: 'ver más' }}
+              >
+                {t}
+              </Typography.Paragraph>
+            )
+          }
+        ]}
+      />
+    </Card>
+  )
+}
+
+export default RegistroErrores

@@ -19,6 +19,8 @@ import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
 import BackupYRestauracion from './pages/admin/BackupYRestauracion'
+import RegistroErrores from './pages/admin/RegistroErrores'
+import PantallaConError from './components/PantallaConError'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
@@ -114,6 +116,13 @@ const secciones: {
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
       { key: '/backup', label: 'Backup y restauración' }
     ]
+  },
+  {
+    // Ayuda (2026-11-19): lo que falló en esta PC, para no adivinar cuando algo pasa
+    key: 'ayuda',
+    label: 'Ayuda',
+    soloAdmin: true,
+    opciones: [{ key: '/registro-errores', label: 'Registro de errores' }]
   }
 ]
 
@@ -317,143 +326,156 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         <div className="area-contenido">
           <Content className="contenido">
             {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
+            {/* Si una pantalla falla, se dice y se puede volver sin cerrar el HelpDesk */}
             <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
-              <NuevoTicket alCambiarEnCurso={alCambiarEnCurso} />
+              <PantallaConError llave="/altas" alVolver={() => window.location.reload()}>
+                <NuevoTicket alCambiarEnCurso={alCambiarEnCurso} />
+              </PantallaConError>
             </div>
-            <Routes>
-              <Route path="/altas" element={null} />
-              <Route path="/modificacion" element={<Modificacion />} />
-              <Route path="/consulta" element={<Consulta />} />
-              <Route path="/bajas" element={<Bajas />} />
-              {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
-              <Route
-                path="/equipos-por-devolver"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <Atencion key={ubicacion.key} soloDevolver />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/tickets-anulados"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <Reportes key={ubicacion.key} vista="anulados" />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/incidencias-del-mes"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <EtapaSinSolucion key={ubicacion.key} etapa="espera" />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/esperando-pieza"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <EtapaSinSolucion key={ubicacion.key} etapa="archivados" />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/reportes"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <Reportes key={ubicacion.key} vista="personalizado" />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/informe-del-mes"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <InformePeriodo key={ubicacion.key} unidad="mes" />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/informe-del-trimestre"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <InformePeriodo key={ubicacion.key} unidad="trimestre" />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/informe-tecnico"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <InformeTecnico key={ubicacion.key} />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/escalafon"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <Escalafon />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/usuarios"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <Usuarios />
-                  </RutaProtegida>
-                }
-              />
-              <Route path="/panel-equipos" element={<PanelEquipos />} />
-              <Route
-                path="/reporte-equipos"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <ReporteEquipos />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/backup"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <BackupYRestauracion />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/consulta-equipos"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <ConsultaEquipos />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/equipos-sin-responsable"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <EquiposSinResponsable />
-                  </RutaProtegida>
-                }
-              />
-              <Route
-                path="/cargar-inventario"
-                element={
-                  <RutaProtegida permitido={esAdmin}>
-                    <CargarInventario />
-                  </RutaProtegida>
-                }
-              />
-              {/* key: cada clic en un aviso de la campana vuelve a abrir Atención con su ticket */}
-              <Route
-                path="/atencion"
-                element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
-              />
-              <Route path="*" element={<Navigate to="/altas" replace />} />
-            </Routes>
+            <PantallaConError llave={pathname} alVolver={() => navegar('/altas')}>
+              <Routes>
+                <Route path="/altas" element={null} />
+                <Route path="/modificacion" element={<Modificacion />} />
+                <Route path="/consulta" element={<Consulta />} />
+                <Route path="/bajas" element={<Bajas />} />
+                {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
+                <Route
+                  path="/equipos-por-devolver"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <Atencion key={ubicacion.key} soloDevolver />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/tickets-anulados"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <Reportes key={ubicacion.key} vista="anulados" />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/incidencias-del-mes"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <EtapaSinSolucion key={ubicacion.key} etapa="espera" />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/esperando-pieza"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <EtapaSinSolucion key={ubicacion.key} etapa="archivados" />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/reportes"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <Reportes key={ubicacion.key} vista="personalizado" />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/informe-del-mes"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <InformePeriodo key={ubicacion.key} unidad="mes" />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/informe-del-trimestre"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <InformePeriodo key={ubicacion.key} unidad="trimestre" />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/informe-tecnico"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <InformeTecnico key={ubicacion.key} />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/escalafon"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <Escalafon />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/usuarios"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <Usuarios />
+                    </RutaProtegida>
+                  }
+                />
+                <Route path="/panel-equipos" element={<PanelEquipos />} />
+                <Route
+                  path="/reporte-equipos"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <ReporteEquipos />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/registro-errores"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <RegistroErrores />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/backup"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <BackupYRestauracion />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/consulta-equipos"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <ConsultaEquipos />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/equipos-sin-responsable"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <EquiposSinResponsable />
+                    </RutaProtegida>
+                  }
+                />
+                <Route
+                  path="/cargar-inventario"
+                  element={
+                    <RutaProtegida permitido={esAdmin}>
+                      <CargarInventario />
+                    </RutaProtegida>
+                  }
+                />
+                {/* key: cada clic en un aviso de la campana vuelve a abrir Atención con su ticket */}
+                <Route
+                  path="/atencion"
+                  element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
+                />
+                <Route path="*" element={<Navigate to="/altas" replace />} />
+              </Routes>
+            </PantallaConError>
           </Content>
         </div>
       </Layout>

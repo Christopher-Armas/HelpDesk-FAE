@@ -49,6 +49,7 @@ import type {
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
+import type { EntradaRegistro } from '../shared/registroErrores'
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
@@ -309,6 +310,11 @@ const api = {
     ipcRenderer.invoke('restaurar:abrir', desde),
   respaldoUsb: (): Promise<void> => ipcRenderer.invoke('respaldo:usb'),
   revisarRespaldo: (): Promise<Revision> => ipcRenderer.invoke('respaldo:revisar'),
+  // Registro de errores de esta PC (2026-11-19)
+  anotarErrorPantalla: (donde: string, que: string): void =>
+    ipcRenderer.send('registro:error', donde, que),
+  registroErrores: (): Promise<EntradaRegistro[]> => ipcRenderer.invoke('registro:leer'),
+  abrirCarpetaRegistros: (): Promise<void> => ipcRenderer.invoke('registro:abrirCarpeta'),
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

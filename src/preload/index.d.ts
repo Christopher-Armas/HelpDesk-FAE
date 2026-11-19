@@ -48,6 +48,7 @@ import type {
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
+import type { EntradaRegistro } from '../shared/registroErrores'
 
 declare global {
   interface Window {
@@ -190,6 +191,9 @@ declare global {
       abrirRestauracion: (desde: 'menu' | 'inicio') => Promise<void>
       respaldoUsb: () => Promise<void>
       revisarRespaldo: () => Promise<Revision>
+      anotarErrorPantalla: (donde: string, que: string) => void
+      registroErrores: () => Promise<EntradaRegistro[]>
+      abrirCarpetaRegistros: () => Promise<void>
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
       // Actualizar escalafón (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>

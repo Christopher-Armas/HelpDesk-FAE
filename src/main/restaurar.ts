@@ -6,6 +6,7 @@ import { join } from 'path'
 import { manejar } from './ipcSeguro'
 import { exigirAdministrador } from './sesion'
 import { estaConectado } from './conexion'
+import { anotar } from './registroErrores'
 import { armarRevision, type DatosRevision, type Revision } from '../shared/revisionRespaldo'
 
 // Backup y restauración desde la app (pedido de Christopher, 2026-11-18: quienes se quedan con el
@@ -119,14 +120,15 @@ async function abrirScript(nombre: string, extra: string[], aMano: string): Prom
       ],
       { stdio: 'ignore', windowsHide: true }
     )
-    lanzador.once('error', (err) =>
+    lanzador.once('error', (err) => {
+      anotar('ERROR', nombre, `Windows no dejó abrir PowerShell: ${err.message}`)
       rechazar(new Error(`Windows no dejó abrir PowerShell (${err.message}). ${aMano}`))
-    )
-    lanzador.once('exit', (codigo) =>
-      codigo === 0
-        ? resolver()
-        : rechazar(new Error(`Windows no dejó abrir la ventana (código ${codigo}). ${aMano}`))
-    )
+    })
+    lanzador.once('exit', (codigo) => {
+      if (codigo === 0) return resolver()
+      anotar('ERROR', nombre, `Windows no dejó abrir la ventana (código ${codigo})`)
+      rechazar(new Error(`Windows no dejó abrir la ventana (código ${codigo}). ${aMano}`))
+    })
   })
   for (let i = 0; i < 60; i++) {
     if (existsSync(senal)) {
@@ -135,6 +137,7 @@ async function abrirScript(nombre: string, extra: string[], aMano: string): Prom
     }
     await esperar(500)
   }
+  anotar('ERROR', nombre, 'La ventana no llegó a abrirse en 30 segundos (no llegó la señal)')
   throw new Error(`La ventana no llegó a abrirse en 30 segundos. ${aMano}`)
 }
 
@@ -177,6 +180,8 @@ function revisar(): Promise<Revision> {
             : 'La revisión no devolvió datos.'
         const r = armarRevision(datos, { scriptsFaltan, fallaPowerShell })
         if (r.carpeta) ultimaCarpeta = r.carpeta
+        const mal = r.puntos.filter((x) => x.estado === 'error').map((x) => x.clave)
+        if (mal.length) anotar('AVISO', 'revisión de la PC', `Falta: ${mal.join(', ')}`)
         resolver(r)
       }
     )
