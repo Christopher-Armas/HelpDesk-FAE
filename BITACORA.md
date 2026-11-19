@@ -768,6 +768,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (Laptop de Rosa) - Firmas de la hoja de trabajo para firma electrónica
+- **Rosa prefirió** los 4 cuadros separados con el título centrado arriba (no los cuadros juntos), con estos cambios: "FIRMA DEL USUARIO" sin "(CONFORME)"; sin la línea "Firma:" (la firma es electrónica); cuadros más altos (140 px) con el espacio en blanco para firmar; y abajo de cada cuadro quién firma: nombre y C.I. del usuario, nombre del técnico, línea para el nombre del supervisor y nada en el del jefe de departamento. `src/main/ordenTrabajo.ts`. Muestra revisada (una hoja A4). En `main`.
+
 ### 2026-11-19 (Laptop de Rosa) - Firmas de la hoja de trabajo en cuadros juntos
 - **Pedido de Rosa (con una captura):** las firmas como 4 cuadros juntos en una fila, cada uno con su título arriba a la izquierda (FIRMA USUARIO, sin "(CONFORME)", FIRMA TÉCNICO, FIRMA SUPERVISOR y FIRMA JEFE DE DEPARTAMENTO) y el espacio en blanco para firmar, sin rayas, C.I. ni nombres. `src/main/ordenTrabajo.ts`. Muestra revisada. En `main`.
 

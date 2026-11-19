@@ -145,11 +145,16 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
 
     <h3>6. FIRMAS DE RESPONSABILIDAD Y CONFORMIDAD</h3>
     <div class="firmas">
-      <!-- Cuadros juntos con el título y el espacio para firmar, sin rayas (Rosa, 2026-11-19) -->
-      <div class="firma">FIRMA USUARIO</div>
-      <div class="firma">FIRMA TÉCNICO</div>
-      <div class="firma">FIRMA SUPERVISOR</div>
-      <div class="firma">FIRMA JEFE DE DEPARTAMENTO</div>
+      <!-- Un cuadro por firma, con espacio en blanco para la firma electrónica y abajo quién firma
+           (Rosa, 2026-11-19) -->
+      <div class="firma"><div class="firma-titulo">FIRMA DEL USUARIO</div>
+        <div class="firma-pie">${dato('Nombre', e(t.solicitante))}${dato('C.I.', e(t.cedula))}</div></div>
+      <div class="firma"><div class="firma-titulo">FIRMA DEL TÉCNICO</div>
+        <div class="firma-pie">${dato('Nombre', e(t.tecnico))}</div></div>
+      <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
+        <div class="firma-pie">${dato('Nombre', '')}</div></div>
+      <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
+        <div class="firma-pie"></div></div>
     </div>
   </section>`
 }
@@ -210,12 +215,15 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
     .casilla { display: inline-block; width: 9px; height: 9px; border: 1px solid #333; position: relative; }
     .casilla.marcada::after { content: "X"; position: absolute; top: -3px; left: 1px; font-size: 9px;
       font-weight: bold; color: #0b2a5b; }
-    /* Firmas: cuadros juntos (comparten la línea del medio), título arriba a la izquierda y el
-       espacio en blanco para firmar */
-    .firmas { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #333;
-      break-inside: avoid; }
-    .firma { min-height: 95px; padding: 7px 9px; font-weight: bold; font-size: 8.5pt; }
-    .firma + .firma { border-left: 1px solid #333; }
+    /* Firmas: un cuadro por firma con el título centrado arriba, el espacio en blanco para la firma
+       electrónica y abajo quién firma */
+    .firmas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; break-inside: avoid; }
+    .firma { border: 1px solid #555; min-height: 140px; display: flex; flex-direction: column; }
+    .firma-titulo { text-align: center; font-weight: bold; font-size: 8pt; padding: 4px 3px;
+      min-height: 2.4em; display: flex; align-items: center; justify-content: center;
+      border-bottom: 1px solid #555; color: #0b2a5b; }
+    .firma-pie { margin-top: auto; padding: 0 6px 5px; font-size: 8pt; }
+    .firma-pie .dato { margin-top: 3px; }
   </style></head><body>
     ${ordenes.map(hoja).join('')}
   </body></html>`
