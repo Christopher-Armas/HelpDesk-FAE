@@ -15,9 +15,10 @@ interface Props {
 
 function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
   const [rol, setRol] = useState<RolPc>(estado.rol ?? 'tecnico')
-  const [servidor, setServidor] = useState(
-    estado.servidor && estado.servidor !== '127.0.0.1' ? estado.servidor : ''
-  )
+  // La IP del servidor no se pide: se busca sola en la red (nadie en la oficina la sabe). Escribirla
+  // a mano queda escondido, solo si TICs lo indica.
+  const [servidor, setServidor] = useState('')
+  const [ipAMano, setIpAMano] = useState(false)
   const [clave, setClave] = useState('')
   const [probando, setProbando] = useState(false)
   const [resultado, setResultado] = useState<{ bien: boolean; texto: string } | null>(null)
@@ -29,11 +30,17 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
     setProbando(true)
     setResultado(null)
     try {
-      const falla = await window.api.probarConfiguracion(datos)
+      const r = await window.api.probarConfiguracion(datos)
       setResultado(
-        falla
-          ? { bien: false, texto: falla }
-          : { bien: true, texto: 'Conecta bien con el servidor.' }
+        r.falla
+          ? { bien: false, texto: r.falla }
+          : {
+              bien: true,
+              texto:
+                rol === 'servidor'
+                  ? 'Conecta bien con la base de esta PC.'
+                  : `Se encontró el servidor (${r.servidor}) y conecta bien.`
+            }
       )
     } catch (err) {
       setResultado({ bien: false, texto: limpiarError(err) })
@@ -46,15 +53,23 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
     setGuardando(true)
     setResultado(null)
     try {
-      await window.api.guardarConfiguracion(datos)
-      setResultado({ bien: true, texto: 'Guardado. El HelpDesk se vuelve a abrir...' })
+      const encontrado = await window.api.guardarConfiguracion(datos)
+      setResultado({
+        bien: true,
+        texto:
+          rol === 'servidor'
+            ? 'Guardado. El HelpDesk se vuelve a abrir...'
+            : `Se conectó al servidor (${encontrado}). El HelpDesk se vuelve a abrir...`
+      })
     } catch (err) {
       setResultado({ bien: false, texto: limpiarError(err) })
       setGuardando(false)
     }
   }
 
-  const completo = clave.length > 0 && (rol === 'servidor' || servidor.trim().length > 0)
+  // Basta la clave: la IP, si no se escribe, se busca sola
+  const completo = clave.length > 0
+  const trabajando = probando || guardando
 
   return (
     <div style={{ display: 'flex', justifyContent: 'center', padding: '32px 16px' }}>
@@ -91,26 +106,8 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
           </Space>
         </Radio.Group>
 
-        {rol === 'tecnico' && (
-          <>
-            <Typography.Text strong style={{ fontSize: 15 }}>
-              2. IP de la PC servidor
-            </Typography.Text>
-            <Input
-              size="large"
-              placeholder="Por ejemplo: 192.168.0.246"
-              value={servidor}
-              onChange={(e) => {
-                setServidor(e.target.value)
-                setResultado(null)
-              }}
-              style={{ margin: '8px 0 20px' }}
-            />
-          </>
-        )}
-
         <Typography.Text strong style={{ fontSize: 15 }}>
-          {rol === 'tecnico' ? '3' : '2'}. Clave de conexión
+          2. Clave de conexión
         </Typography.Text>
         <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
           La da TICs (usuario helpdesk_app). Se guarda cifrada: solo sirve en esta PC.
@@ -126,6 +123,18 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
           style={{ marginBottom: 20 }}
         />
 
+        {trabajando && rol === 'tecnico' && !servidor.trim() && (
+          <Alert
+            type="info"
+            showIcon
+            title={
+              <span style={{ fontSize: 15 }}>
+                Buscando la PC servidor en la red de la oficina (unos segundos)...
+              </span>
+            }
+            style={{ marginBottom: 16 }}
+          />
+        )}
         {resultado && (
           <Alert
             type={resultado.bien ? 'success' : 'error'}
@@ -133,6 +142,31 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
             title={<span style={{ fontSize: 15 }}>{resultado.texto}</span>}
             style={{ marginBottom: 16 }}
           />
+        )}
+
+        {rol === 'tecnico' && (
+          <div style={{ marginBottom: 16 }}>
+            {ipAMano ? (
+              <>
+                <Typography.Text type="secondary">
+                  IP de la PC servidor (solo si TICs se la dio; si la deja vacía, se busca sola):
+                </Typography.Text>
+                <Input
+                  placeholder="Por ejemplo: 192.168.0.246"
+                  value={servidor}
+                  onChange={(e) => {
+                    setServidor(e.target.value)
+                    setResultado(null)
+                  }}
+                  style={{ marginTop: 6, maxWidth: 260, display: 'block' }}
+                />
+              </>
+            ) : (
+              <Button type="link" style={{ padding: 0 }} onClick={() => setIpAMano(true)}>
+                ¿No encuentra el servidor? Escribir la IP a mano (solo si TICs lo indica)
+              </Button>
+            )}
+          </div>
         )}
 
         <Space wrap>

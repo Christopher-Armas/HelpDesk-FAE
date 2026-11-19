@@ -768,6 +768,23 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - El HelpDesk busca solo el servidor en la red (nadie tiene que saber la IP)
+- **Pedido de Christopher:** el administrador y los técnicos no saben de redes ni de IPs; su conocimiento técnico es cero. Idea tomada del mismo programa de referencia ("Server Search").
+- **`main/buscarServidor.ts` y `shared/buscarServidor.ts`:**
+  - Se revisan las PCs de la red de cada tarjeta (como máximo las 254 de su tramo, aunque la máscara sea más grande), sin la propia, sin 169.254 ni IPv6.
+  - Paso 1: se toca el puerto 5432, de 64 en 64, con 0,7 s de espera. Paso 2: las que responden se prueban con la base, el usuario y la clave del HelpDesk; la primera que acepta es el servidor. Así no se confunde con otra PC que tenga PostgreSQL.
+  - **Medido en la oficina: 253 direcciones en 2,9 segundos.**
+  - 4 pruebas nuevas; `npm test` 127 de 127.
+- **Configuración inicial:** ya no pide la IP. Se elige el tipo de PC y se escribe la clave.
+  - Si es de técnico, dice "Buscando la PC servidor en la red..." y muestra la IP que encontró.
+  - Escribir la IP a mano queda escondido ("solo si TICs lo indica").
+  - Si no lo encuentra, explica qué revisar: la red, que la PC servidor esté encendida y que la clave sea la correcta.
+- **Si el servidor cambia de IP** (`conexion.ts`): tras 3 revisiones seguidas sin respuesta (30 s), y como mucho una vez cada 2 minutos, se lo busca en la red empezando por la IP de antes.
+  - Si aparece en otra, las conexiones nuevas van ahí (`pool.options` y `configDb`), se guarda en config.json (`guardarHostServidor`) y se anota en el registro.
+  - En la PC servidor (127.0.0.1) no se busca.
+  - **No se pudo probar aquí** (esta PC es el servidor y no se busca a sí misma). Se probará cuando cambie la IP o desde la PC de Rosa.
+- **Instalador:** la página Tipo de PC ya no pregunta la IP; dice que el servidor se busca solo. `dist\helpdesk-ti-1.0.1-setup.exe` armado de nuevo.
+
 ### 2026-11-19 (Laptop de Rosa) - Hoja de trabajo del ticket con diseño de formulario
 - **Pedido de Rosa:** la hoja impresa del ticket con el diseño de su imagen: "FORMULARIO DE REGISTRO DE SOPORTE TÉCNICO Y TICKETS". Barras azul marino y doradas en las esquinas, alas de la FAE, FUERZA AÉREA ECUATORIANA, la dirección y el Departamento de TIC; a la derecha el cuadro **TICKET N.° 011 / 2026** con fecha de reporte, PRIORIDAD (Baja, Media, Alta, Crítica, a mano: la app no la guarda) y ESTADO con su casilla marcada (Pendiente = esperando atención; En Proceso = siendo atendido o en espera; Resuelto = solucionado; Cerrado = los demás). Seis secciones: 1. Datos del usuario, 2. Datos del técnico (con fecha/hora de inicio y fin y el tiempo total), 3. Detalles del equipo (tipo con casillas, marca, modelo, serie, código, RAM, disco, sistema), 4. Descripción del problema, 5. Diagnóstico y solución (repuestos y estado final con casillas; Operativo al 100% marcado si se solucionó) y 6. las 4 firmas. Escudo de Comunicaciones de fondo. Los datos personales de la imagen no se copiaron.
 - **Datos:** lo que sabe el ticket y, si su equipo está en el inventario, la ficha del equipo (`equipoPorCodigo` en el canal `reportes:ordenes`; `Orden.equipo`). Vuelve el correo de la persona (045) a `TicketConsulta` (`p.correo` en `datos/consulta.ts`). Lo que no se sabe queda con su raya o su casilla.

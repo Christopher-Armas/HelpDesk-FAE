@@ -6,10 +6,11 @@
 ;    instalación vieja de un clic (solo para el usuario, versiones 1.0.0 de prueba), la quita sola
 ;    antes de instalar, para que no queden dos.
 ; 2. "Tipo de PC" (después de elegir la carpeta): PC de técnico (con la IP del servidor) o PC
-;    servidor (administrador). Queda en rol-instalacion.json junto al programa y en el registro
-;    (HKLM\Software\HelpDesk TI), sin claves: el instalador no las puede cifrar. La primera vez
-;    que se abre, el HelpDesk muestra la Configuración inicial con eso ya marcado y pide ahí la
-;    clave de conexión. Al reparar, vuelve marcado lo que se eligió antes.
+;    servidor (administrador). No se pregunta la IP del servidor: nadie en la oficina la sabe y el
+;    HelpDesk la busca solo en la red. Queda en rol-instalacion.json junto al programa y en el
+;    registro (HKLM\Software\HelpDesk TI), sin claves: el instalador no las puede cifrar. La
+;    primera vez que se abre, el HelpDesk muestra la Configuración inicial con eso ya marcado y pide
+;    ahí la clave de conexión. Al reparar, vuelve marcado lo que se eligió antes.
 ; En las actualizaciones (instalación silenciosa, /S) estas páginas no aparecen y nada de esto se
 ; toca.
 
@@ -21,7 +22,6 @@
   Var HdServidor
   Var HdOpcionTecnico
   Var HdOpcionServidor
-  Var HdCampoIp
   Var HdDesinstalar
   Var HdVersionInstalada
   Var HdOpcionReparar
@@ -105,37 +105,16 @@
     ${NSD_CreateLabel} 12u 49u 95% 18u "Aquí está la base de datos. Tiene además el backup y la restauración."
     Pop $0
 
-    ${NSD_CreateLabel} 0 76u 100% 10u "IP de la PC servidor (solo para PC de técnico):"
-    Pop $0
-    ${NSD_CreateText} 0 88u 50% 13u "192.168.0.246"
-    Pop $HdCampoIp
-    ${If} $HdServidor != ""
-    ${AndIf} $HdServidor != "127.0.0.1"
-      ${NSD_SetText} $HdCampoIp $HdServidor
-    ${EndIf}
 
-    ${NSD_CreateLabel} 0 110u 100% 20u "La clave de conexión se pide la primera vez que se abre el HelpDesk."
+    ${NSD_CreateLabel} 0 80u 100% 30u "La PC servidor se busca sola en la red. La clave de conexión se pide la primera vez que se abre el HelpDesk."
     Pop $0
 
-    ${NSD_OnClick} $HdOpcionTecnico HdAlCambiarRol
-    ${NSD_OnClick} $HdOpcionServidor HdAlCambiarRol
     ${If} $HdRol == "servidor"
       ${NSD_Check} $HdOpcionServidor
-      EnableWindow $HdCampoIp 0
     ${Else}
       ${NSD_Check} $HdOpcionTecnico
     ${EndIf}
     nsDialogs::Show
-  FunctionEnd
-
-  Function HdAlCambiarRol
-    Pop $0
-    ${NSD_GetState} $HdOpcionServidor $1
-    ${If} $1 == ${BST_CHECKED}
-      EnableWindow $HdCampoIp 0
-    ${Else}
-      EnableWindow $HdCampoIp 1
-    ${EndIf}
   FunctionEnd
 
   Function HdPaginaRolSalir
@@ -145,11 +124,7 @@
       StrCpy $HdServidor "127.0.0.1"
     ${Else}
       StrCpy $HdRol "tecnico"
-      ${NSD_GetText} $HdCampoIp $HdServidor
-      ${If} $HdServidor == ""
-        MessageBox MB_ICONEXCLAMATION|MB_OK "Escriba la IP de la PC servidor (por ejemplo, 192.168.0.246)."
-        Abort
-      ${EndIf}
+      StrCpy $HdServidor ""
     ${EndIf}
   FunctionEnd
 !endif

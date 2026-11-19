@@ -49,7 +49,11 @@ import type {
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
-import type { DatosConfiguracion, EstadoConfiguracion } from '../shared/configuracionInicial'
+import type {
+  DatosConfiguracion,
+  EstadoConfiguracion,
+  ResultadoConexion
+} from '../shared/configuracionInicial'
 import type {
   ActualizacionDisponible,
   DatosPublicarVersion,
@@ -202,8 +206,8 @@ declare global {
       registroErrores: () => Promise<EntradaRegistro[]>
       abrirCarpetaRegistros: () => Promise<void>
       estadoConfiguracion: () => Promise<EstadoConfiguracion>
-      probarConfiguracion: (datos: DatosConfiguracion) => Promise<string | null>
-      guardarConfiguracion: (datos: DatosConfiguracion) => Promise<void>
+      probarConfiguracion: (datos: DatosConfiguracion) => Promise<ResultadoConexion>
+      guardarConfiguracion: (datos: DatosConfiguracion) => Promise<string>
       buscarActualizacion: () => Promise<ActualizacionDisponible | null>
       instalarActualizacion: () => Promise<void>
       estadoActualizaciones: () => Promise<EstadoActualizaciones>

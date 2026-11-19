@@ -5,7 +5,13 @@ import { Client } from 'pg'
 import { manejar } from './ipcSeguro'
 import { anotar } from './registroErrores'
 import { problemaConfig, rutaConfig } from './configuracion'
-import type { DatosConfiguracion, EstadoConfiguracion, RolPc } from '../shared/configuracionInicial'
+import { buscarServidor } from './buscarServidor'
+import type {
+  DatosConfiguracion,
+  EstadoConfiguracion,
+  ResultadoConexion,
+  RolPc
+} from '../shared/configuracionInicial'
 
 // Configuración inicial (2026-11-19): la primera vez que se abre el HelpDesk en una PC (o si su
 // config.json se dañó), en vez de pedir que alguien copie el archivo, se muestra una pantalla que
@@ -31,16 +37,32 @@ function sugerido(): { rol: RolPc | null; servidor: string | null } {
   }
 }
 
-const hostDe = (d: DatosConfiguracion): string =>
-  d.rol === 'servidor' ? '127.0.0.1' : d.servidor.trim()
+// La PC servidor se conecta a sí misma. Una de técnico, a la IP escrita o, si no se escribió
+// (lo normal: nadie en la oficina sabe la IP), a la que se encuentre sola en la red.
+async function hostDe(d: DatosConfiguracion): Promise<string | null> {
+  if (d.rol === 'servidor') return '127.0.0.1'
+  if (d.servidor.trim()) return d.servidor.trim()
+  return buscarServidor({ database: BASE, user: USUARIO_APP, password: d.clave, port: PUERTO })
+}
 
-// Prueba la conexión con los datos escritos. Devuelve null si conecta, o qué falla.
-export async function probarConexion(d: DatosConfiguracion): Promise<string | null> {
-  const host = hostDe(d)
-  if (!/^[A-Za-z0-9.-]{1,100}$/.test(host)) {
-    return 'Escriba la IP de la PC servidor (por ejemplo, 192.168.0.246) o su nombre en la red.'
+// Prueba la conexión: dice a qué servidor se conectó o qué falla
+export async function probarConexion(d: DatosConfiguracion): Promise<ResultadoConexion> {
+  if (!d.clave) return { falla: 'Escriba la clave de conexión.', servidor: null }
+  const host = await hostDe(d)
+  if (!host) {
+    return {
+      falla:
+        'No se encontró la PC servidor en la red. Revise que esta PC esté conectada a la red de la oficina (cable o Wi-Fi), que la PC servidor esté encendida y que la clave sea la correcta.',
+      servidor: null
+    }
   }
-  if (!d.clave) return 'Escriba la clave de conexión.'
+  if (!/^[A-Za-z0-9.-]{1,100}$/.test(host)) {
+    return { falla: 'La IP escrita no es válida (por ejemplo: 192.168.0.246).', servidor: null }
+  }
+  return { falla: await probarEn(host, d), servidor: host }
+}
+
+async function probarEn(host: string, d: DatosConfiguracion): Promise<string | null> {
   const cliente = new Client({
     host,
     port: PUERTO,
@@ -78,11 +100,11 @@ export async function probarConexion(d: DatosConfiguracion): Promise<string | nu
   }
 }
 
-async function guardar(d: DatosConfiguracion): Promise<void> {
-  const falla = await probarConexion(d)
-  if (falla) throw new Error(falla)
+async function guardar(d: DatosConfiguracion): Promise<string> {
+  const { falla, servidor } = await probarConexion(d)
+  if (falla || !servidor) throw new Error(falla ?? 'No se encontró el servidor.')
   const db: Record<string, unknown> = {
-    host: hostDe(d),
+    host: servidor,
     port: PUERTO,
     database: BASE,
     user: USUARIO_APP
@@ -109,13 +131,14 @@ async function guardar(d: DatosConfiguracion): Promise<void> {
   anotar(
     'AVISO',
     'configuración',
-    `Configurada como ${d.rol === 'servidor' ? 'PC servidor' : 'PC de técnico'} (${hostDe(d)})`
+    `Configurada como ${d.rol === 'servidor' ? 'PC servidor' : 'PC de técnico'} (${servidor})`
   )
   // Se vuelve a abrir con la configuración nueva
   setTimeout(() => {
     app.relaunch()
     app.exit(0)
-  }, 800)
+  }, 1500)
+  return servidor
 }
 
 function validar(datos: unknown): DatosConfiguracion {
@@ -134,11 +157,11 @@ export function registrarIpcConfiguracion(): void {
     return { falta: problema !== null, problema, ...sugerido() }
   })
   // Solo cuando falta la configuración: con una ya hecha, esto no la cambia
-  manejar('configuracion:probar', (_e, datos: unknown): Promise<string | null> => {
+  manejar('configuracion:probar', (_e, datos: unknown): Promise<ResultadoConexion> => {
     if (!problemaConfig()) throw new Error('Esta PC ya está configurada.')
     return probarConexion(validar(datos))
   })
-  manejar('configuracion:guardar', (_e, datos: unknown): Promise<void> => {
+  manejar('configuracion:guardar', (_e, datos: unknown): Promise<string> => {
     if (!problemaConfig()) throw new Error('Esta PC ya está configurada.')
     return guardar(validar(datos))
   })

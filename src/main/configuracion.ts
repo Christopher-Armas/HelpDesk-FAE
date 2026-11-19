@@ -105,6 +105,18 @@ export function datosConexion(): PoolConfig {
   }
 }
 
+// El servidor cambió de IP y se encontró solo en la red (conexion.ts): se guarda la nueva para la
+// próxima vez que se abra. Si no se puede escribir, se seguirá buscando al abrir.
+export function guardarHostServidor(host: string): void {
+  try {
+    const archivo = leer()
+    archivo.db.host = host
+    writeFileSync(rutaConfig(), `${JSON.stringify(archivo, null, 2)}\n`)
+  } catch {
+    // Sin guardar: funciona igual mientras esté abierto
+  }
+}
+
 // Al abrir: si la clave está en texto plano, se cifra y se borra del archivo. Si no se puede (sin
 // cifrado disponible o archivo de solo lectura), sigue funcionando como antes.
 export function protegerClave(): void {
