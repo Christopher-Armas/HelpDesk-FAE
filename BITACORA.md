@@ -768,9 +768,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-19 (PC de la oficina) - Ayuda, Problemas comunes
+- **Idea tomada del mismo programa de referencia** (trae su guía de "problemas comunes"). Página `pages/ProblemasComunes.tsx`, en el menú **Ayuda** para todos. "Registro de errores" sigue siendo solo del administrador.
+- **14 problemas en 6 temas:** entrar al sistema, conexión, personas y tickets, Excel e informes, backup y restauración, y si algo falla.
+  - Cada uno tiene sus pasos numerados y dice quién lo hace: cualquiera, el administrador o avisar a TICs.
+  - Hay un buscador que no distingue tildes.
+- **Los pasos usan los nombres reales de la app.** Se revisaron en el código: "Desbloquear", "Restablecer la clave", "¿No sabe la cédula? Buscar por nombre", "Asignarle un equipo de la bodega", "Registrar un equipo nuevo a su nombre", "Volver a revisar" y "Copiar para TICs". También el bloqueo de 5 minutos tras 5 intentos (032) y los respaldos de las 10:00 y las 13:30.
+- **Al agregar un problema:** que los pasos digan lo que de verdad hace la app.
+
 ### 2026-11-19 (PC de la oficina) - Registro de errores de cada PC
 - **Idea tomada de otro programa** (un sistema comercial de clínica dental que guarda los errores de cada cliente en un archivo). Se revisó solo su organización; no se abrieron datos de pacientes.
-- **`main/registroErrores.ts`:** un archivo por mes en `userDataegistros\errores_AAAA-MM.log` (en desarrollo: `%APPDATA%\helpdesk-tiegistros`).
+- **`main/registroErrores.ts`:** un archivo por mes en `userData
+egistros\errores_AAAA-MM.log` (en desarrollo: `%APPDATA%\helpdesk-ti
+egistros`).
   - Se guardan 6 meses y como máximo 5 MB por archivo.
   - Si no puede escribir, la app sigue funcionando.
 - **Qué anota:**

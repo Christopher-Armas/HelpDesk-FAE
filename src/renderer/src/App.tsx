@@ -20,6 +20,7 @@ import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
 import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
+import ProblemasComunes from './pages/ProblemasComunes'
 import PantallaConError from './components/PantallaConError'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
@@ -118,11 +119,14 @@ const secciones: {
     ]
   },
   {
-    // Ayuda (2026-11-19): lo que falló en esta PC, para no adivinar cuando algo pasa
+    // Ayuda (2026-11-19): qué hacer cuando algo pasa (para todos) y lo que falló en esta PC
     key: 'ayuda',
     label: 'Ayuda',
-    soloAdmin: true,
-    opciones: [{ key: '/registro-errores', label: 'Registro de errores' }]
+    soloAdmin: false,
+    opciones: [
+      { key: '/problemas-comunes', label: 'Problemas comunes' },
+      { key: '/registro-errores', label: 'Registro de errores', soloAdmin: true }
+    ]
   }
 ]
 
@@ -428,6 +432,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     </RutaProtegida>
                   }
                 />
+                <Route path="/problemas-comunes" element={<ProblemasComunes />} />
                 <Route
                   path="/registro-errores"
                   element={
