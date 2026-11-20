@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { telefonoValido } from './telefono'
 
-// Números inventados (no son de personas reales)
+// Numeros inventados (no son de personas reales)
 describe('telefonoValido', () => {
   it('acepta celulares de 10 dígitos que empiezan con 09', () => {
     expect(telefonoValido('0991234567')).toBe(true)

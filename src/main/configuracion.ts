@@ -5,13 +5,13 @@ import type { ConnectionOptions } from 'tls'
 import type { PoolConfig } from 'pg'
 
 // config.json (no se sube a git):
-// - "db": la conexión de la app, con el usuario limitado helpdesk_app.
+// - "db": la conexion de la app, con el usuario limitado helpdesk_app.
 // - "admin" (solo en la PC servidor y en las de desarrollo): postgres, para las migraciones, los
 //   respaldos y los scripts de db/. La app nunca lo usa.
 // La clave de "db" se guarda cifrada en "passwordCifrada" con safeStorage de Electron (en Windows, la
-// protección de datos del usuario, DPAPI): copiada a otra PC u otro usuario no sirve. Si config.json
+// proteccion de datos del usuario, DPAPI): copiada a otra PC u otro usuario no sirve. Si config.json
 // trae la clave en "password", la app la cifra sola al abrir y la borra del archivo.
-// Conexión cifrada (TLS): "db": { ..., "ssl": { "ca": "servidor-ca.crt" } }. El certificado lo crea
+// Conexion cifrada (TLS): "db": { ..., "ssl": { "ca": "servidor-ca.crt" } }. El certificado lo crea
 // db/servidor/seguridad_servidor.ps1 en la PC servidor y se copia junto a config.json.
 
 interface ConexionGuardada extends Omit<PoolConfig, 'ssl'> {
@@ -24,10 +24,10 @@ interface ArchivoConfig {
   admin?: PoolConfig
 }
 
-// Dónde está config.json (2026-11-19):
-// - En desarrollo, junto al código, como siempre.
-// - Instalado, en la carpeta de datos del usuario (%APPDATA%\helpdesk-ti): se puede escribir (aquí
-//   se cifra la clave) y no se borra al actualizar. También se acepta junto al .exe. Dentro del
+// Donde esta config.json (2026-11-19):
+// - En desarrollo, junto al codigo, como siempre.
+// - Instalado, en la carpeta de datos del usuario (%APPDATA%\helpdesk-ti): se puede escribir (aqui
+//   se cifra la clave) y no se borra al actualizar. Tambien se acepta junto al .exe. Dentro del
 //   programa instalado (app.asar) no puede ir: no se puede escribir ni lo leen los scripts.
 export function rutaConfig(): string {
   if (!app.isPackaged) return join(app.getAppPath(), 'config.json')
@@ -42,15 +42,15 @@ function leer(): ArchivoConfig {
   return JSON.parse(readFileSync(rutaConfig(), 'utf-8')) as ArchivoConfig
 }
 
-// Si config.json falta o está dañado, la app no se cae al cargar: lo anota aquí y al abrir lo
+// Si config.json falta o esta danado, la app no se cae al cargar: lo anota aqui y al abrir lo
 // explica con una ventana (index.ts). Antes se cerraba sin decir nada.
 let problema: string | null = null
 export const problemaConfig = (): string | null => problema
 
-// Cifrado de la conexión. Solo se acepta un servidor con un certificado firmado por la autoridad
-// propia del HelpDesk (la de "ca"), así nadie en la red puede hacerse pasar por el servidor. No se
+// Cifrado de la conexion. Solo se acepta un servidor con un certificado firmado por la autoridad
+// propia del HelpDesk (la de "ca"), asi nadie en la red puede hacerse pasar por el servidor. No se
 // revisa el nombre ni la IP del certificado porque la IP del servidor puede cambiar (se corrige en
-// config.json; la app todavía no la busca sola en la red); basta con que lo haya firmado esa
+// config.json; la app todavia no la busca sola en la red); basta con que lo haya firmado esa
 // autoridad, que solo existe en el servidor.
 function datosTls(ssl: ConexionGuardada['ssl']): ConnectionOptions | undefined {
   if (!ssl?.ca) return undefined
@@ -62,8 +62,8 @@ function datosTls(ssl: ConexionGuardada['ssl']): ConnectionOptions | undefined {
   }
 }
 
-// Datos para conectarse. La clave cifrada se descifra recién al conectar (pg acepta la clave como
-// función), cuando Electron ya está listo.
+// Datos para conectarse. La clave cifrada se descifra recien al conectar (pg acepta la clave como
+// funcion), cuando Electron ya esta listo.
 export function datosConexion(): PoolConfig {
   let db: ConexionGuardada
   try {
@@ -105,19 +105,19 @@ export function datosConexion(): PoolConfig {
   }
 }
 
-// El servidor cambió de IP y se encontró solo en la red (conexion.ts): se guarda la nueva para la
-// próxima vez que se abra. Si no se puede escribir, se seguirá buscando al abrir.
+// El servidor cambio de IP y se encontro solo en la red (conexion.ts): se guarda la nueva para la
+// proxima vez que se abra. Si no se puede escribir, se seguira buscando al abrir.
 export function guardarHostServidor(host: string): void {
   try {
     const archivo = leer()
     archivo.db.host = host
     writeFileSync(rutaConfig(), `${JSON.stringify(archivo, null, 2)}\n`)
   } catch {
-    // Sin guardar: funciona igual mientras esté abierto
+    // Sin guardar: funciona igual mientras este abierto
   }
 }
 
-// Al abrir: si la clave está en texto plano, se cifra y se borra del archivo. Si no se puede (sin
+// Al abrir: si la clave esta en texto plano, se cifra y se borra del archivo. Si no se puede (sin
 // cifrado disponible o archivo de solo lectura), sigue funcionando como antes.
 export function protegerClave(): void {
   try {
@@ -128,6 +128,6 @@ export function protegerClave(): void {
     delete archivo.db.password
     writeFileSync(rutaConfig(), `${JSON.stringify(archivo, null, 2)}\n`)
   } catch {
-    // Se intentará de nuevo la próxima vez que se abra
+    // Se intentara de nuevo la proxima vez que se abra
   }
 }

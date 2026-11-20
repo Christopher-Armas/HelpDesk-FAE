@@ -2,11 +2,13 @@
 //   npm run clave-firma
 // o con otra carpeta para la clave privada:
 //   npm run clave-firma -- "E:\Claves\clave_privada_firma.pem"
-// - La clave privada se guarda cifrada con una frase que se escribe aquí (no se muestra). Va FUERA
-//   del proyecto (nunca a git ni al instalador). Guárdela también en una USB: sin ella no se pueden
+// - La clave privada se guarda cifrada con una frase que se escribe aqui (no se muestra). Va FUERA
+//   del proyecto (nunca a git ni al instalador). Guardela tambien en una USB: sin ella no se pueden
 //   publicar versiones nuevas, y una clave nueva obliga a reinstalar a mano en todas las PCs.
-// - La clave pública se escribe en src/main/clavePublicaFirma.ts y va dentro del programa.
+// - La clave publica se escribe en src/main/clavePublicaFirma.ts y va dentro del programa.
 // No sobrescribe una clave que ya existe.
+
+/* eslint-disable @typescript-eslint/explicit-function-return-type -- Los archivos .mjs no admiten tipos de retorno TypeScript. */
 
 import { createHash, generateKeyPairSync } from 'crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
@@ -17,6 +19,7 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const destino = resolve(process.argv[2] ?? 'D:\\HelpDesk_firma\\clave_privada_firma.pem')
 const archivoPublica = join(raiz, 'src', 'main', 'clavePublicaFirma.ts')
 
+/** @param {string} texto @returns {never} */
 function salir(texto) {
   console.error(`\n${texto}\n`)
   process.exit(1)
@@ -30,6 +33,7 @@ if (existsSync(destino)) {
 }
 
 // Pide un texto sin mostrarlo en la pantalla
+/** @param {string} pregunta @returns {Promise<string>} */
 function pedirOculto(pregunta) {
   return new Promise((resolver) => {
     process.stdout.write(pregunta)
@@ -38,6 +42,7 @@ function pedirOculto(pregunta) {
     entrada.resume()
     entrada.setEncoding('utf8')
     let texto = ''
+    /** @param {string} c @returns {void} */
     const alTeclear = (c) => {
       if (c === '\r' || c === '\n') {
         entrada.setRawMode(false)

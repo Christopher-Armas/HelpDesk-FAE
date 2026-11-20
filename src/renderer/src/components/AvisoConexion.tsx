@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Alert, message } from 'antd'
 
-// Franja roja arriba de la pantalla cuando el servidor no responde (red caída o servidor apagado).
-// Se quita sola cuando vuelve la conexión (conexion.ts revisa cada 10 segundos).
+// Franja roja arriba de la pantalla cuando el servidor no responde (red caida o servidor apagado).
+// Se quita sola cuando vuelve la conexion (conexion.ts revisa cada 10 segundos).
 function AvisoConexion(): React.JSX.Element | null {
   const [conectado, setConectado] = useState(true)
   const [mensaje, contextoMensaje] = message.useMessage()

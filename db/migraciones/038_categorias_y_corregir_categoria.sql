@@ -1,25 +1,25 @@
--- Migración 038: categorías nuevas y corregir la categoría en Modificación (pedido de Rosa, 2026-11-09).
--- 1. Las categorías del problema pasan a ser 4: Red, Soporte y Mantenimiento, Electrónica y Módems.
+-- Migracion 038: categorias nuevas y corregir la categoria en Modificacion (pedido de Rosa, 2026-11-09).
+-- 1. Las categorias del problema pasan a ser 4: Red, Soporte y Mantenimiento, Electronica y Modems.
 --    "Soporte" cambia de nombre a "Soporte y Mantenimiento" (sus tickets la conservan). "Mantenimiento"
 --    se desactiva y no se borra, como en la 012: los tickets que ya la usan la conservan, y en
---    Modificación se les puede cambiar. "Electrónica" y "Módems" son nuevas.
--- 2. De un SOLUCIONADO se puede corregir el trabajo realizado y también la categoría (Modificación).
---    A un ticket abierto (PENDIENTE, EN PROCESO, EN ESPERA) se le puede poner o cambiar la categoría
---    antes de solucionarlo. La categoría nueva tiene que estar activa. Queda en el historial con la
+--    Modificacion se les puede cambiar. "Electronica" y "Modems" son nuevas.
+-- 2. De un SOLUCIONADO se puede corregir el trabajo realizado y tambien la categoria (Modificacion).
+--    A un ticket abierto (PENDIENTE, EN PROCESO, EN ESPERA) se le puede poner o cambiar la categoria
+--    antes de solucionarlo. La categoria nueva tiene que estar activa. Queda en el historial con la
 --    anterior y la nueva.
--- Requiere 001 a 037. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 037. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/038_categorias_y_corregir_categoria.sql
 
 BEGIN;
 
--- En este orden salen en la lista (por id): Red, Soporte y Mantenimiento, Electrónica, Módems
+-- En este orden salen en la lista (por id): Red, Soporte y Mantenimiento, Electronica, Modems
 UPDATE categorias SET nombre = 'Soporte y Mantenimiento', activa = true WHERE nombre = 'Soporte';
 UPDATE categorias SET activa = false WHERE nombre = 'Mantenimiento';
 UPDATE categorias SET activa = true WHERE nombre = 'Red';
 INSERT INTO categorias (nombre) VALUES ('Electrónica'), ('Módems')
 ON CONFLICT (nombre) DO UPDATE SET activa = true;
 
--- Igual que en la 031: de un SOLUCIONADO se corrigen el trabajo realizado y la categoría
+-- Igual que en la 031: de un SOLUCIONADO se corrigen el trabajo realizado y la categoria
 CREATE OR REPLACE FUNCTION tickets_antes() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -54,7 +54,7 @@ BEGIN
      OR NEW.creado_en <> OLD.creado_en THEN
     RAISE EXCEPTION 'No se puede cambiar el número, la cédula, la PC ni la fecha de registro del ticket.';
   END IF;
-  -- El año del cierre solo lo pone cerrar_anio()
+  -- El ano del cierre solo lo pone cerrar_anio()
   IF v_cierre IS NULL THEN
     NEW.cierre_anio := OLD.cierre_anio;
   END IF;
@@ -66,7 +66,7 @@ BEGIN
         (SELECT nombre FROM estados WHERE id = NEW.estado_id);
     END IF;
 
-    -- Un año cerrado no se reabre (031): hay que generar un ticket nuevo
+    -- Un ano cerrado no se reabre (031): hay que generar un ticket nuevo
     IF NEW.estado_id = 2 AND OLD.estado_id IN (4, 5) AND EXISTS (
          SELECT 1 FROM cierres_anio
          WHERE anio = extract(year FROM OLD.creado_en AT TIME ZONE 'America/Guayaquil')) THEN
@@ -83,14 +83,14 @@ BEGIN
       END IF;
       NEW.equipo_devuelto_en := now();
     ELSIF NEW.estado_id = 4 AND OLD.estado_id = 3 THEN
-      -- EN ESPERA (029): se archiva al cumplir los días esperando el repuesto, haya o no equipo.
+      -- EN ESPERA (029): se archiva al cumplir los dias esperando el repuesto, haya o no equipo.
       -- La fecha es la del vencimiento real
       IF fin_espera_repuesto(OLD.en_espera_desde) > now() THEN
         RAISE EXCEPTION 'El ticket todavía no cumple % días en espera.', dias_repuesto();
       END IF;
       NEW.archivado_en := fin_espera_repuesto(OLD.en_espera_desde);
     ELSIF NEW.estado_id = 4 THEN
-      -- Solo se archiva si el equipo está en TICs y venció el plazo; la fecha es la del vencimiento real
+      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
       IF OLD.equipo_recibido_en IS NULL THEN
         RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
       END IF;
@@ -99,10 +99,10 @@ BEGIN
       END IF;
       NEW.archivado_en := OLD.equipo_recibido_en + make_interval(days => dias_espera());
     ELSIF NEW.estado_id = 7 AND v_cierre IS NOT NULL THEN
-      -- Cierre de año (031): desde cualquier estado abierto; el equipo puede seguir en TICs
+      -- Cierre de ano (031): desde cualquier estado abierto; el equipo puede seguir en TICs
       NEW.cierre_anio := v_cierre::SMALLINT;
     ELSIF NEW.estado_id = 7 THEN
-      -- NO SOLUCIONADO (029): un archivado que cumplió los meses sin solución, con el equipo fuera
+      -- NO SOLUCIONADO (029): un archivado que cumplio los meses sin solucion, con el equipo fuera
       -- de TICs (si lo dejaron)
       IF OLD.estado_id <> 4 THEN
         RAISE EXCEPTION 'Solo un ticket archivado pasa a NO SOLUCIONADO (o todos al cerrar el año).';
@@ -115,8 +115,8 @@ BEGIN
       END IF;
     ELSIF NEW.estado_id = 2 AND OLD.estado_id IN (3, 4, 5) THEN
       NEW.en_espera_desde := NULL;
-      -- Llegó el repuesto (029): si el equipo se devolvió mientras esperaba, la persona lo trae de
-      -- nuevo y el plazo de los días en TICs empieza otra vez
+      -- Llego el repuesto (029): si el equipo se devolvio mientras esperaba, la persona lo trae de
+      -- nuevo y el plazo de los dias en TICs empieza otra vez
       IF OLD.estado_id = 3 AND OLD.equipo_devuelto_en IS NOT NULL THEN
         IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
            OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
@@ -144,7 +144,7 @@ BEGIN
         END IF;
         IF OLD.equipo_recibido_en IS NOT NULL THEN
           IF OLD.equipo_devuelto_en IS NOT NULL THEN
-            -- El equipo ya salió de TICs: la persona lo trae de nuevo
+            -- El equipo ya salio de TICs: la persona lo trae de nuevo
             IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
                OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
               RAISE EXCEPTION 'El equipo ya salió de TICs: para reactivar, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
@@ -155,7 +155,7 @@ BEGIN
             NEW.motivo_devolucion := NULL;
             NEW.equipo_retirado_por := NULL;
           END IF;
-          -- En los dos casos el equipo está en TICs y el plazo empieza de nuevo
+          -- En los dos casos el equipo esta en TICs y el plazo empieza de nuevo
           v_recibir_de_nuevo := true;
         END IF;
       END IF;
@@ -165,7 +165,7 @@ BEGIN
       IF OLD.estado_id = 5
          AND (to_jsonb(NEW) - 'solucion' - 'categoria_id' - 'actualizado_en')
            = (to_jsonb(OLD) - 'solucion' - 'categoria_id' - 'actualizado_en') THEN
-        -- De un SOLUCIONADO solo se corrigen el trabajo realizado y la categoría (Modificación, 038)
+        -- De un SOLUCIONADO solo se corrigen el trabajo realizado y la categoria (Modificacion, 038)
         IF nullif(btrim(NEW.solucion), '') IS NULL THEN
           RAISE EXCEPTION 'El trabajo realizado no puede quedar vacío.';
         END IF;
@@ -180,7 +180,7 @@ BEGIN
                  - 'equipo_retirado_cedula' - 'actualizado_en')
               = (to_jsonb(OLD) - 'equipo_devuelto_en' - 'motivo_devolucion' - 'equipo_retirado_por'
                  - 'equipo_retirado_cedula' - 'actualizado_en') THEN
-        -- Cerrado por fin de año con el equipo en TICs (031): todavía se marca "Equipo devuelto"
+        -- Cerrado por fin de ano con el equipo en TICs (031): todavia se marca "Equipo devuelto"
         NULL;
       ELSE
         RAISE EXCEPTION 'El ticket ya está cerrado (%): no se puede modificar.',
@@ -188,7 +188,7 @@ BEGIN
       END IF;
     ELSIF NEW.categoria_id IS DISTINCT FROM OLD.categoria_id AND NEW.categoria_id IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM categorias WHERE id = NEW.categoria_id AND activa) THEN
-      -- A un ticket abierto se le pone o cambia la categoría en Modificación (038): solo las vigentes
+      -- A un ticket abierto se le pone o cambia la categoria en Modificacion (038): solo las vigentes
       RAISE EXCEPTION 'Elija una de las categorías vigentes.';
     END IF;
     NEW.en_espera_desde := OLD.en_espera_desde;
@@ -208,7 +208,7 @@ BEGIN
   ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
     NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
   END IF;
-  -- Quién se lleva el equipo: en mayúsculas y sin espacios de más
+  -- Quien se lleva el equipo: en mayusculas y sin espacios de mas
   NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
 
   NEW.actualizado_en := now();
@@ -216,7 +216,7 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 031, con la nota de la categoría corregida
+-- Igual que en la 031, con la nota de la categoria corregida
 CREATE OR REPLACE FUNCTION tickets_despues() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -236,7 +236,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -275,16 +275,16 @@ BEGIN
     IF NEW.estado_id = 4 THEN
       v_fecha := NEW.archivado_en;
     ELSIF NEW.estado_id = 7 AND NEW.cierre_anio IS NOT NULL THEN
-      -- El último momento del año que se cerró
+      -- El ultimo momento del ano que se cerro
       v_fecha := make_timestamptz(NEW.cierre_anio, 12, 31, 23, 59, 59, 'America/Guayaquil');
     ELSIF NEW.estado_id = 7 THEN
-      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue después
+      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue despues
       v_fecha := greatest(fin_archivado(NEW.archivado_en), NEW.equipo_devuelto_en);
     END IF;
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n

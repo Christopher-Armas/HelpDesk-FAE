@@ -1,21 +1,21 @@
--- Migración 041: panel de equipos (pedido de Christopher, 2026-11-16). El inventario deja de
--- depender del escalafón y de los Excel de cada reparto: en el panel se ingresa un equipo o se le
+-- Migracion 041: panel de equipos (pedido de Christopher, 2026-11-16). El inventario deja de
+-- depender del escalafon y de los Excel de cada reparto: en el panel se ingresa un equipo o se le
 -- cambia el custodio con un formulario corto, como en Snipe-IT o GLPI, y cada cambio queda como un
--- movimiento que puede imprimirse como acta de entrega-recepción (Reglamento de bienes de la
--- Contraloría, Acuerdo 067-CG-2018).
--- - El custodio de un equipo es una de 3 cosas: una persona del escalafón (responsable_cedula), una
---   persona escrita a mano (responsable_texto, sin cédula del escalafón) o un lugar (ubicacion_id,
+-- movimiento que puede imprimirse como acta de entrega-recepcion (Reglamento de bienes de la
+-- Contraloria, Acuerdo 067-CG-2018).
+-- - El custodio de un equipo es una de 3 cosas: una persona del escalafon (responsable_cedula), una
+--   persona escrita a mano (responsable_texto, sin cedula del escalafon) o un lugar (ubicacion_id,
 --   por ejemplo BODEGA TICS).
 -- - ubicaciones: los lugares que pueden tener equipos. BODEGA TICS viene de inicio.
--- - equipos.en_reparacion: el equipo está en reparación y sigue a nombre de su custodio.
+-- - equipos.en_reparacion: el equipo esta en reparacion y sigue a nombre de su custodio.
 -- - situacion_equipo(): lo que ve el usuario, calculado y nunca guardado aparte: BAJA, EN
---   REPARACIÓN, EN BODEGA, ASIGNADO o SIN CUSTODIO.
--- - equipos_movimientos: cada ingreso, cambio de custodio, paso a bodega, reparación y baja, con
---   el custodio de antes y el de después como estaban en ese momento (para el acta).
--- - ingresar_equipo y mover_equipo: las usan técnicos y administradores. Dar de baja, la app solo
+--   REPARACION, EN BODEGA, ASIGNADO o SIN CUSTODIO.
+-- - equipos_movimientos: cada ingreso, cambio de custodio, paso a bodega, reparacion y baja, con
+--   el custodio de antes y el de despues como estaban en ese momento (para el acta).
+-- - ingresar_equipo y mover_equipo: las usan tecnicos y administradores. Dar de baja, la app solo
 --   lo deja al administrador.
--- - asignar_responsable (035) y registrar_equipo (037) también anotan su movimiento.
--- Requiere 001 a 040. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- - asignar_responsable (035) y registrar_equipo (037) tambien anotan su movimiento.
+-- Requiere 001 a 040. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/041_panel_de_equipos.sql
 
 BEGIN;
@@ -32,7 +32,7 @@ CREATE TABLE ubicaciones (
 
 INSERT INTO ubicaciones (nombre) VALUES ('BODEGA TICS');
 
--- 2. El custodio puede ser un lugar, y el equipo puede estar en reparación
+-- 2. El custodio puede ser un lugar, y el equipo puede estar en reparacion
 ALTER TABLE equipos ADD COLUMN ubicacion_id INT REFERENCES ubicaciones (id);
 ALTER TABLE equipos ADD COLUMN en_reparacion BOOLEAN NOT NULL DEFAULT false;
 -- Un solo custodio: si es un lugar, no hay persona
@@ -47,20 +47,20 @@ CREATE TABLE equipos_movimientos (
   fecha      TIMESTAMPTZ NOT NULL DEFAULT now(),
   tipo       VARCHAR(20) NOT NULL CHECK (tipo IN ('INGRESO', 'CAMBIO DE CUSTODIO', 'A BODEGA',
                                                   'A REPARACIÓN', 'REPARADO', 'BAJA')),
-  -- El custodio de antes y el de después, como estaban ese día ("SGOS. PEREZ JUAN", "BODEGA TICS")
+  -- El custodio de antes y el de despues, como estaban ese dia ("SGOS. PEREZ JUAN", "BODEGA TICS")
   de_custodio TEXT,
   de_cedula   VARCHAR(10),
   a_custodio  TEXT,
   a_cedula    VARCHAR(10),
   motivo      TEXT,
-  -- Quién lo hizo (técnico o administrador con sesión) y desde qué PC
+  -- Quien lo hizo (tecnico o administrador con sesion) y desde que PC
   usuario     TEXT NOT NULL,
   pc          TEXT
 );
 
 CREATE INDEX ON equipos_movimientos (equipo_id, fecha);
 
--- 4. El custodio en palabras, y la situación del equipo
+-- 4. El custodio en palabras, y la situacion del equipo
 CREATE FUNCTION custodio_equipo(e equipos) RETURNS TEXT
 LANGUAGE sql STABLE
 SET search_path FROM CURRENT
@@ -115,8 +115,8 @@ END;
 $$;
 
 -- 6. Pone el custodio de un equipo (uso interno). p_custodio, uno de estos:
---   {"cedula": "17..."}                         persona del escalafón: el equipo pasa a su reparto
---                                                y, si la tiene, a su directoría y su sección
+--   {"cedula": "17..."}                         persona del escalafon: el equipo pasa a su reparto
+--                                                y, si la tiene, a su directoria y su seccion
 --   {"nombre": "SGOS. PEREZ", "reparto_id": 3}  persona escrita a mano (reparto opcional)
 --   {"ubicacion_id": 1}                         un lugar
 CREATE FUNCTION poner_custodio(p_equipo INT, p_custodio JSONB) RETURNS VOID
@@ -205,9 +205,9 @@ BEGIN
 END;
 $$;
 
--- 8. Ingresa un equipo nuevo con su custodio y devuelve su número. p_datos: {codigo, serial,
+-- 8. Ingresa un equipo nuevo con su custodio y devuelve su numero. p_datos: {codigo, serial,
 -- nombre, tipo, propiedad, marca, modelo, procesador, memoria, almacenamiento, sistema, ip, mac,
--- reparto_id}. El reparto hace falta si el custodio no es del escalafón.
+-- reparto_id}. El reparto hace falta si el custodio no es del escalafon.
 CREATE FUNCTION ingresar_equipo(p_datos JSONB, p_custodio JSONB, p_motivo TEXT, p_usuario TEXT,
                                 p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
@@ -229,7 +229,7 @@ BEGIN
   IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial) THEN
     RAISE EXCEPTION 'La serie % ya es de otro equipo: búsquelo en el panel.', v_serial;
   END IF;
-  -- Con una persona del escalafón, el reparto sale de ella
+  -- Con una persona del escalafon, el reparto sale de ella
   IF v_reparto IS NULL AND nullif(btrim(p_custodio ->> 'cedula'), '') IS NOT NULL THEN
     SELECT reparto_id INTO v_reparto FROM personal WHERE cedula = btrim(p_custodio ->> 'cedula');
   END IF;
@@ -266,11 +266,11 @@ BEGIN
 END;
 $$;
 
--- 9. Mueve un equipo y devuelve el número del movimiento (el del acta). p_tipo:
+-- 9. Mueve un equipo y devuelve el numero del movimiento (el del acta). p_tipo:
 --   CAMBIO DE CUSTODIO  p_custodio con el nuevo custodio (ver poner_custodio) y motivo
 --   A BODEGA            pasa a BODEGA TICS
---   A REPARACIÓN        queda en reparación, a nombre del mismo custodio
---   REPARADO            sale de reparación
+--   A REPARACION        queda en reparacion, a nombre del mismo custodio
+--   REPARADO            sale de reparacion
 --   BAJA                se da de baja, con motivo (la app solo lo deja al administrador)
 CREATE FUNCTION mover_equipo(p_equipo INT, p_tipo TEXT, p_custodio JSONB, p_motivo TEXT,
                              p_usuario TEXT, p_pc TEXT) RETURNS INT
@@ -340,7 +340,7 @@ BEGIN
 END;
 $$;
 
--- 10. Equipos sin responsable (035) y Altas (037) también dejan su movimiento
+-- 10. Equipos sin responsable (035) y Altas (037) tambien dejan su movimiento
 CREATE OR REPLACE FUNCTION asignar_responsable(p_equipo INT, p_cedula TEXT, p_pc TEXT) RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -404,7 +404,7 @@ BEGIN
           left(nullif(upper(btrim(p_datos ->> 'mac')), ''), 30))
   RETURNING id INTO v_id;
 
-  -- El movimiento deja también la nota del historial
+  -- El movimiento deja tambien la nota del historial
   INSERT INTO equipos_movimientos (equipo_id, tipo, a_custodio, a_cedula, motivo, usuario, pc)
   VALUES (v_id, 'INGRESO', (SELECT custodio_equipo(e) FROM equipos e WHERE e.id = v_id),
           v_persona.cedula, 'Registrado desde Altas: no estaba en el inventario', 'ALTAS', p_pc);

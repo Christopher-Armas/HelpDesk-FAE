@@ -32,15 +32,15 @@ import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
 
-// Bajas: aquí van los tickets eliminados (pedido de Rosa, 2026-10-27).
+// Bajas: aqui van los tickets eliminados (pedido de Rosa, 2026-10-27).
 // Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
 // Solo se da de baja un ticket PENDIENTE o EN PROCESO (la base no deja desde otro estado).
-// El ticket se busca por N.º y año (034: la numeración empieza cada año) o por cédula.
+// El ticket se busca por N.º y ano (034: la numeracion empieza cada ano) o por cedula.
 // Abajo, la lista de todos los tickets dados de baja.
 // Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Buscar el ticket" y
 // "Resultados", columna "Opciones" con iconos (la papelera para dar de baja, el documento para ver).
 
-// Iconos de cada fila: la papelera si se puede dar de baja (y entró el administrador); si no, ver
+// Iconos de cada fila: la papelera si se puede dar de baja (y entro el administrador); si no, ver
 function IconoFila({
   ticket,
   darDeBaja,
@@ -82,8 +82,8 @@ const sePuedeDarDeBaja = (t: TicketConsulta): boolean =>
 
 function Bajas(): React.JSX.Element {
   const sesion = useSesion()
-  // Dar de baja es del administrador (C3, auditoría 2026-11-02): el técnico encuentra el
-  // ticket y lo lee, pero la anulación la hace quien entra con clave
+  // Dar de baja es del administrador (C3, auditoria 2026-11-02): el tecnico encuentra el
+  // ticket y lo lee, pero la anulacion la hace quien entra con clave
   const esAdmin = sesion?.rol === 'admin'
   const [modal, contextoModal] = Modal.useModal()
   const [aviso, contextoAviso] = message.useMessage()
@@ -93,14 +93,14 @@ function Bajas(): React.JSX.Element {
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  // Por N.º de ticket y su año (empieza en el año actual)
+  // Por N.º de ticket y su ano (empieza en el ano actual)
   const [numero, setNumero] = useState('')
   const [anio, setAnio] = useState(() => dayjs().year())
   const [buscando, setBuscando] = useState(false)
-  // Número buscado que no existe ('' = sin aviso)
+  // Numero buscado que no existe ('' = sin aviso)
   const [noEncontrado, setNoEncontrado] = useState('')
 
-  // Por cédula
+  // Por cedula
   const [persona, setPersona] = useState<Persona | null>(null)
   const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
     null
@@ -113,7 +113,7 @@ function Bajas(): React.JSX.Element {
     if (!numero) return
     setBuscando(true)
     try {
-      // "7" o "007" abren el ticket 007 del año elegido
+      // "7" o "007" abren el ticket 007 del ano elegido
       const ticket = await window.api.ticketPorNumero(Number(numero), anio)
       abrir(ticket)
       setNoEncontrado(ticket ? '' : numeroTicket({ numero: Number(numero), anio }))
@@ -130,7 +130,7 @@ function Bajas(): React.JSX.Element {
     setMotivo('')
   }
 
-  // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
+  // CampoCedula avisa con la persona encontrada, o null si la cedula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
   const cedula = persona?.cedula ?? null
 
@@ -180,13 +180,13 @@ function Bajas(): React.JSX.Element {
     }
   }, [])
 
-  // Vuelve a la búsqueda: por cédula sigue la misma lista; por número se escribe otro
+  // Vuelve a la busqueda: por cedula sigue la misma lista; por numero se escribe otro
   function volver(): void {
     abrir(null)
     if (modo === 'numero') setNumero('')
   }
 
-  // Confirmación antes de dar de baja: no se puede deshacer
+  // Confirmacion antes de dar de baja: no se puede deshacer
   function confirmarBaja(ticket: TicketConsulta): void {
     const texto = motivo.trim()
     if (!texto) return
@@ -235,7 +235,7 @@ function Bajas(): React.JSX.Element {
       dataIndex: 'estado',
       width: 130,
       align: 'center',
-      // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
+      // Debajo, donde esta el equipo (para no confundir "sin equipo" con "ya se lo llevo")
       render: (estado: string, t: TicketConsulta) => (
         <>
           <Tag color={colorEstado(estado)}>{estado}</Tag>
@@ -283,7 +283,7 @@ function Bajas(): React.JSX.Element {
     }
   ]
 
-  // Debajo de la orden: el motivo y "Dar de baja", o por qué no se puede
+  // Debajo de la orden: el motivo y "Dar de baja", o por que no se puede
   function formularioBaja(ticket: TicketConsulta): React.JSX.Element {
     if (ticket.estadoId === ESTADOS.ANULADO) {
       return (
@@ -344,7 +344,7 @@ function Bajas(): React.JSX.Element {
     )
   }
 
-  // Mientras se ve un ticket, la búsqueda y la lista solo se ocultan: al volver sigue la misma cédula
+  // Mientras se ve un ticket, la busqueda y la lista solo se ocultan: al volver sigue la misma cedula
   return (
     <>
       {contextoModal}
@@ -400,7 +400,7 @@ function Bajas(): React.JSX.Element {
                         setAnio(a)
                         setNoEncontrado('')
                       }}
-                      // Desde 2026, el primer año del sistema, hasta el actual
+                      // Desde 2026, el primer ano del sistema, hasta el actual
                       options={Array.from(
                         { length: Math.max(1, dayjs().year() - 2025) },
                         (_, i) => {
@@ -434,7 +434,7 @@ function Bajas(): React.JSX.Element {
               )}
             </div>
 
-            {/* Por cédula: los tickets de esa persona, para elegir cuál dar de baja */}
+            {/* Por cedula: los tickets de esa persona, para elegir cual dar de baja */}
             <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
               <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
                 <Form.Item label="Cédula del solicitante" style={{ marginBottom: 0 }}>

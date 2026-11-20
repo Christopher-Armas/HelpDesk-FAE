@@ -18,20 +18,20 @@ export interface PersonaEquipo {
 }
 
 interface Props {
-  // Con qué empieza (por ejemplo, el solicitante al solucionar)
+  // Con que empieza (por ejemplo, el solicitante al solucionar)
   inicial?: PersonaEquipo
-  // Para el botón "Es el mismo solicitante"
+  // Para el boton "Es el mismo solicitante"
   solicitante?: PersonaEquipo
-  // Recibe la persona completa (cédula válida y nombre), o null mientras falte algo.
-  // Tiene que ser una función estable (por ejemplo, el set de un useState).
+  // Recibe la persona completa (cedula valida y nombre), o null mientras falte algo.
+  // Tiene que ser una funcion estable (por ejemplo, el set de un useState).
   onChange: (persona: PersonaEquipo | null) => void
 }
 
 type Busqueda = { cedula: string; persona: Persona | null; error?: string }
 
-// Quién deja o quién retira el equipo (migración 025): se escribe la cédula (o se busca por
-// nombre). Si consta en el escalafón, se pone su grado y nombre; si no consta (un civil, alguien
-// de otra unidad), se escribe el nombre a mano. La cédula se valida con el dígito verificador.
+// Quien deja o quien retira el equipo (migracion 025): se escribe la cedula (o se busca por
+// nombre). Si consta en el escalafon, se pone su grado y nombre; si no consta (un civil, alguien
+// de otra unidad), se escribe el nombre a mano. La cedula se valida con el digito verificador.
 function CampoPersonaEquipo({ inicial, solicitante, onChange }: Props): React.JSX.Element {
   const [cedula, setCedula] = useState(inicial?.cedula ?? '')
   const [manual, setManual] = useState(inicial?.nombre ?? '')
@@ -42,7 +42,7 @@ function CampoPersonaEquipo({ inicial, solicitante, onChange }: Props): React.JS
 
   useEffect(() => {
     if (!valida) return
-    // Si se cambia la cédula antes de que responda la base, se ignora la respuesta vieja
+    // Si se cambia la cedula antes de que responda la base, se ignora la respuesta vieja
     let vigente = true
     window.api
       .buscarPersona(cedula)

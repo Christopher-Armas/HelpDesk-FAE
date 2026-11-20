@@ -3,12 +3,12 @@ import { createReadStream } from 'fs'
 import { CLAVE_PUBLICA_FIRMA } from './clavePublicaFirma'
 
 // Firma de las actualizaciones (2026-11-19). TICs firma con su clave privada (cifrada con su frase)
-// el texto "helpdesk-ti|versión|huella"; cada PC lo revisa con la clave pública que trae el
-// programa. Así, aunque alguien escribiera en la base un instalador falso, ninguna PC lo instala.
+// el texto "helpdesk-ti|version|huella"; cada PC lo revisa con la clave publica que trae el
+// programa. Asi, aunque alguien escribiera en la base un instalador falso, ninguna PC lo instala.
 
 export const hayClaveFirma = (): boolean => CLAVE_PUBLICA_FIRMA.trim().length > 0
 
-// Huella SHA-256 de un archivo, leyéndolo por partes (el instalador pesa unos 120 MB)
+// Huella SHA-256 de un archivo, leyendolo por partes (el instalador pesa unos 120 MB)
 export function huellaArchivo(ruta: string): Promise<string> {
   return new Promise((resolver, rechazar) => {
     const h = createHash('sha256')
@@ -24,7 +24,9 @@ export function firmar(clavePrivadaPem: string, frase: string, texto: string): s
   try {
     clave = createPrivateKey({ key: clavePrivadaPem, format: 'pem', passphrase: frase })
   } catch {
-    throw new Error('La frase de la clave de firma no es la correcta, o el archivo no es esa clave.')
+    throw new Error(
+      'La frase de la clave de firma no es la correcta, o el archivo no es esa clave.'
+    )
   }
   return sign(null, Buffer.from(texto, 'utf8'), clave).toString('base64')
 }

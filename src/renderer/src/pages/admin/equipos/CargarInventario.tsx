@@ -52,13 +52,13 @@ import TituloWidget from '../../../components/TituloWidget'
 import CifraWidget from '../../../components/CifraWidget'
 
 // Cargar inventario (Control de equipos, migraciones 033 y 035). Desde la 035 sirve con cualquier
-// Excel o CSV (OCS Inventory, la matriz del COSIBER, la de activos de información o una hecha a mano):
+// Excel o CSV (OCS Inventory, la matriz del COSIBER, la de activos de informacion o una hecha a mano):
 // 1. Se elige el reparto y el archivo.
 // 2. Se relaciona cada columna del archivo con su dato. La app lo sugiere: con un formato guardado
-//    que encaje con los títulos, o por los títulos conocidos. Lo que no se relaciona se guarda como
-//    "otros datos". La relación se puede guardar como formato para la próxima vez.
+//    que encaje con los titulos, o por los titulos conocidos. Lo que no se relaciona se guarda como
+//    "otros datos". La relacion se puede guardar como formato para la proxima vez.
 // 3. Se ve el resumen; no se cambia nada hasta pulsar "Aplicar".
-// Los responsables se toman de la columna de la cédula (el TAG de OCS) o se buscan en el escalafón
+// Los responsables se toman de la columna de la cedula (el TAG de OCS) o se buscan en el escalafon
 // por su nombre; los que no se encuentran quedan en "Equipos sin responsable".
 
 const COLOR_ACCION: Record<CambioInventario['accion'], string> = {
@@ -67,7 +67,7 @@ const COLOR_ACCION: Record<CambioInventario['accion'], string> = {
   'SIN CAMBIOS': 'default'
 }
 
-// Valor del selector para una columna que no va a ningún dato
+// Valor del selector para una columna que no va a ningun dato
 const NO_USAR = ''
 
 function Cifras({ v }: { v: VistaPreviaInventario }): React.JSX.Element {
@@ -152,7 +152,7 @@ function RelacionarColumnas({
   const datoDeColumna = (i: number): DatoEquipo | undefined =>
     (Object.entries(mapeo) as [DatoEquipo, number][]).find(([, c]) => c === i)?.[0]
 
-  // Elegir un dato para una columna se lo quita a la columna que lo tenía
+  // Elegir un dato para una columna se lo quita a la columna que lo tenia
   function elegir(columna: number, dato: string): void {
     const nuevo: MapeoInventario = {}
     for (const [d, c] of Object.entries(mapeo) as [DatoEquipo, number][]) {
@@ -246,7 +246,7 @@ function CargarInventario(): React.JSX.Element {
       if (!leido) return
       setArchivo(leido)
       setMapeo(leido.mapeo as MapeoInventario)
-      // Un archivo nuevo se ofrece guardar como formato; uno que ya encajó con un formato, no
+      // Un archivo nuevo se ofrece guardar como formato; uno que ya encajo con un formato, no
       setGuardarFormato(leido.formato === null)
       setNombreFormato(leido.formato ?? leido.archivo.replace(/\.[^.]+$/, ''))
     } catch (err) {

@@ -3,10 +3,10 @@ import { Card, Collapse, Empty, Input, Tag, Typography } from 'antd'
 import { QuestionCircleOutlined, SearchOutlined } from '@ant-design/icons'
 import TituloWidget from '../components/TituloWidget'
 
-// Problemas comunes (Ayuda, para todos; 2026-11-19, idea tomada de otro programa que trae su guía de
-// "problemas comunes"): lo que suele pasar y qué hacer, en palabras simples, para quien se queda con
-// el sistema y no es técnico. Cada solución dice si la hace cualquiera o el administrador.
-// Al agregar un problema: que los pasos sean los de la app de verdad (nombres de menú y botones).
+// Problemas comunes (Ayuda, para todos; 2026-11-19, idea tomada de otro programa que trae su guia de
+// "problemas comunes"): lo que suele pasar y que hacer, en palabras simples, para quien se queda con
+// el sistema y no es tecnico. Cada solucion dice si la hace cualquiera o el administrador.
+// Al agregar un problema: que los pasos sean los de la app de verdad (nombres de menu y botones).
 
 type Quien = 'todos' | 'admin' | 'tics'
 

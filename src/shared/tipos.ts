@@ -1,17 +1,58 @@
 // Tipos que comparten el proceso principal, el preload y la pantalla
 
-// Quién entró a la app (migración 017). Técnico: ve "Ingreso de tickets". Administrador: todo.
+// Quien entro a la app (migracion 017). Tecnico: ve "Ingreso de tickets". Administrador: todo.
 export interface Sesion {
-  rol: 'tecnico' | 'admin'
-  // Técnico: id en tecnicos. Administrador: id en administradores.
+  rol: 'tecnico' | 'admin' | 'usuario'
+  // Tecnico: id en tecnicos. Administrador: id en administradores.
   id: number
   nombre: string
-  // Solo administrador: su usuario, y si todavía usa la clave temporal (migración 018)
+  // Solo administrador: su usuario, y si todavia usa la clave temporal (migracion 018)
   usuario?: string
   claveTemporal?: boolean
+  cedula?: string
 }
 
-// Pantalla "Usuarios y claves" (migración 032): lo que se ve de cada usuario. Nunca la clave.
+export interface UsuarioSolicitante {
+  id: number
+  cedula: string
+  nombre: string
+  repartoId: number
+  reparto: string
+  directoriaId: number | null
+  directoria: string | null
+  vigente: boolean
+  activo: boolean
+  claveTemporal: boolean
+  bloqueado: boolean
+}
+
+export type FiltroHabilitacion =
+  | { tipo: 'individual'; cedula: string }
+  | { tipo: 'reparto'; repartoId: number }
+  | { tipo: 'directoria'; directoriaId: number | null }
+  | { tipo: 'todos' }
+
+export interface CandidatoSolicitante {
+  cedula: string
+  nombre: string
+  reparto: string
+  directoria: string | null
+  tieneCuenta: boolean
+  activo: boolean | null
+}
+
+export interface VistaHabilitacion {
+  id: string
+  personas: CandidatoSolicitante[]
+}
+
+export interface ResultadoHabilitacion {
+  creadas: number
+  existentes: number
+  noVigentes: number
+}
+
+// Pantalla "Usuarios y claves" (migracion 032): lo que se ve de cada usuario. Nunca la clave.
 export interface UsuarioAdministrador {
   id: number
   usuario: string
@@ -33,13 +74,13 @@ export interface UsuarioTecnico {
 
 // Control de equipos (migraciones 033 y 035)
 export interface Equipo {
-  // Número del equipo en la base (035); el código del bien (sticker) puede faltar
+  // Numero del equipo en la base (035); el codigo del bien (sticker) puede faltar
   id: number
   codigo: string | null
   repartoId: number
   reparto: string
   responsableCedula: string | null
-  // Grado y nombre del responsable según el escalafón; null si no tiene
+  // Grado y nombre del responsable segun el escalafon; null si no tiene
   responsable: string | null
   // El responsable como vino en el archivo del inventario
   responsableTexto: string | null
@@ -58,15 +99,15 @@ export interface Equipo {
   // Tipo (ESCRITORIO, LAPTOP...) y propiedad (INSTITUCIONAL o PERSONAL), desde la 037
   tipo: string | null
   propiedad: 'INSTITUCIONAL' | 'PERSONAL'
-  // Directoría y sección del equipo (036), por su nombre; null si no se reconocieron
+  // Directoria y seccion del equipo (036), por su nombre; null si no se reconocieron
   directoria: string | null
   seccion: string | null
-  // Columnas del archivo que no se relacionaron con ningún dato (035): {"título": "valor"}
+  // Columnas del archivo que no se relacionaron con ningun dato (035): {"titulo": "valor"}
   otros: Record<string, string> | null
   estado: 'ACTIVO' | 'BAJA'
   actualizadoEn: string
   // Panel de equipos (041 y 042): usuario de Windows y correo de quien lo usa, el lugar si el
-  // custodio es un lugar, si está en reparación, el custodio en palabras y la situación calculada
+  // custodio es un lugar, si esta en reparacion, el custodio en palabras y la situacion calculada
   usuario: string | null
   correo: string | null
   ubicacionId: number | null
@@ -75,13 +116,13 @@ export interface Equipo {
   situacion: SituacionEquipo
   directoriaId: number | null
   seccionId: number | null
-  // Código que genera el sistema para cada equipo, "TIC-00001" (043); conexión y Directorio Activo
+  // Codigo que genera el sistema para cada equipo, "TIC-00001" (043); conexion y Directorio Activo
   codigoTic: string
   conexion: 'CABLE' | 'WIFI' | 'SIN RED' | null
   directorioActivo: 'AGREGADO' | 'PENDIENTE' | null
 }
 
-// Panel de equipos (migración 041)
+// Panel de equipos (migracion 041)
 export type SituacionEquipo =
   'CON RESPONSABLE' | 'EN BODEGA' | 'EN REPARACIÓN' | 'SIN CUSTODIO' | 'BAJA'
 export const SITUACIONES_EQUIPO: SituacionEquipo[] = [
@@ -95,7 +136,7 @@ export const SITUACIONES_EQUIPO: SituacionEquipo[] = [
 export type TipoMovimiento =
   'INGRESO' | 'CAMBIO DE CUSTODIO' | 'A BODEGA' | 'A REPARACIÓN' | 'REPARADO' | 'BAJA'
 
-// El custodio de un equipo: una persona del escalafón, una escrita a mano o un lugar
+// El custodio de un equipo: una persona del escalafon, una escrita a mano o un lugar
 export type CustodioNuevo =
   { cedula: string } | { nombre: string; repartoId?: number | null } | { ubicacionId: number }
 
@@ -112,7 +153,7 @@ export interface MovimientoEquipo {
   pc: string | null
 }
 
-// Cuántos equipos hay en cada situación (las cifras de arriba del panel)
+// Cuantos equipos hay en cada situacion (las cifras de arriba del panel)
 export type ResumenEquipos = Record<SituacionEquipo, number> & { total: number }
 
 // La ficha del equipo como se escribe en el formulario (042)
@@ -132,7 +173,7 @@ export interface FichaEquipoDatos {
   memoria: string
   procesador: string
   sistema: string
-  // CABLE, WIFI, SIN RED o vacío; AGREGADO, PENDIENTE o vacío (043)
+  // CABLE, WIFI, SIN RED o vacio; AGREGADO, PENDIENTE o vacio (043)
   conexion: string
   directorioActivo: string
   repartoId: number | null
@@ -156,9 +197,9 @@ export interface VistaPreviaInventario {
   sinResponsable: number
   // Filas con error, contando las que resultaron ser un equipo repetido (035)
   filasConError: number
-  // Equipos sin número de serie (equipos viejos o clones que no lo tienen grabado)
+  // Equipos sin numero de serie (equipos viejos o clones que no lo tienen grabado)
   sinSerie: number
-  // Equipos con la directoría reconocida, y personas sin directoría en el escalafón a las que se
+  // Equipos con la directoria reconocida, y personas sin directoria en el escalafon a las que se
   // les completa con la de su equipo (036)
   conDirectoria: number
   completanDirectoria: number
@@ -167,7 +208,7 @@ export interface VistaPreviaInventario {
 }
 
 export interface CambioInventario {
-  // La fila del archivo y cómo se reconoce el equipo (código, serie, MAC o nombre)
+  // La fila del archivo y como se reconoce el equipo (codigo, serie, MAC o nombre)
   fila: number
   equipo: string
   accion: 'NUEVO' | 'ACTUALIZADO' | 'SIN CAMBIOS'
@@ -182,11 +223,11 @@ export interface ErrorInventario {
   motivo: string
 }
 
-// Un equipo que se registra desde Altas porque no está en el inventario (037). Todo opcional.
+// Un equipo que se registra desde Altas porque no esta en el inventario (037). Todo opcional.
 export interface DatosEquipoNuevo {
   codigo: string
   serial: string
-  // Nombre del equipo en la red (el que trae OCS): así se reconoce en la próxima carga
+  // Nombre del equipo en la red (el que trae OCS): asi se reconoce en la proxima carga
   nombre: string
   tipo: string
   propiedad: 'INSTITUCIONAL' | 'PERSONAL'
@@ -200,34 +241,34 @@ export interface DatosEquipoNuevo {
   mac: string
 }
 
-// El archivo del inventario recién leído, para relacionar sus columnas (035). El archivo queda en
+// El archivo del inventario recien leido, para relacionar sus columnas (035). El archivo queda en
 // el proceso principal hasta que se prepara la carga.
 export interface ArchivoInventario {
   archivo: string
-  // Los títulos de las columnas; las que no tienen título se llaman "Columna N"
+  // Los titulos de las columnas; las que no tienen titulo se llaman "Columna N"
   titulos: string[]
   // Hasta 3 valores de ejemplo de cada columna
   ejemplos: string[][]
   filas: number
-  // A qué columna va cada dato: el del formato guardado que encaja, o el que se sugiere por títulos
+  // A que columna va cada dato: el del formato guardado que encaja, o el que se sugiere por titulos
   mapeo: Partial<Record<string, number>>
-  // El nombre del formato guardado que se usó, o null si se sugirió por los títulos
+  // El nombre del formato guardado que se uso, o null si se sugirio por los titulos
   formato: string | null
 }
 
 export interface CargaInventarioPreparada {
   archivo: string
-  // El formato que se guardó con esta carga, o null
+  // El formato que se guardo con esta carga, o null
   formatoGuardado: string | null
   reparto: string
   vistaPrevia: VistaPreviaInventario
   cambios: CambioInventario[]
-  // Las filas con error (hasta MAX_ERRORES_ESCALAFON) y cuántas hubo en total
+  // Las filas con error (hasta MAX_ERRORES_ESCALAFON) y cuantas hubo en total
   errores: ErrorInventario[]
   totalErrores: number
 }
 
-// Datos del escalafón que se muestran en el ticket
+// Datos del escalafon que se muestran en el ticket
 export interface Persona {
   cedula: string
   nombres: string
@@ -235,22 +276,22 @@ export interface Persona {
   grado: string
   repartoId: number
   reparto: string
-  // null si el escalafón no lo tiene o es inválido: el registro lo pide
+  // null si el escalafon no lo tiene o es invalido: el registro lo pide
   telefono: string | null
-  // Directoría y sección (migración 015); null si todavía no se le asignaron
+  // Directoria y seccion (migracion 015); null si todavia no se le asignaron
   directoriaId: number | null
   directoria: string | null
   seccionId: number | null
   seccion: string | null
-  // Subsección (migración 020); null si no tiene
+  // Subseccion (migracion 020); null si no tiene
   subseccionId: number | null
   subseccion: string | null
-  // false si ya no consta en el escalafón (migración 021): no puede generar tickets, pero sus
+  // false si ya no consta en el escalafon (migracion 021): no puede generar tickets, pero sus
   // tickets viejos se siguen consultando
   vigente: boolean
 }
 
-// Resultado de "Buscar por nombre" (para quien no sabe la cédula)
+// Resultado de "Buscar por nombre" (para quien no sabe la cedula)
 export interface PersonaEncontrada {
   cedula: string
   nombres: string
@@ -259,21 +300,21 @@ export interface PersonaEncontrada {
   vigente: boolean
 }
 
-// Cuántas personas muestra como máximo "Buscar por nombre"
+// Cuantas personas muestra como maximo "Buscar por nombre"
 export const MAX_ENCONTRADOS = 20
 
-// Grado o reparto, para elegirlos en Altas si cambiaron (migración 009)
+// Grado o reparto, para elegirlos en Altas si cambiaron (migracion 009)
 export interface ItemEscalafon {
   id: number
   nombre: string
 }
 
-// Sección de una directoría (migración 015)
+// Seccion de una directoria (migracion 015)
 export interface Seccion extends ItemEscalafon {
   directoriaId: number
 }
 
-// Subsección de una sección (migración 020)
+// Subseccion de una seccion (migracion 020)
 export interface Subseccion extends ItemEscalafon {
   seccionId: number
 }
@@ -288,16 +329,16 @@ export interface DatosPersona {
   subseccionId: number | null
 }
 
-// Categoría del problema: Red, Soporte o Mantenimiento (migración 012)
+// Categoria del problema: Red, Soporte o Mantenimiento (migracion 012)
 export interface Categoria {
   id: number
   nombre: string
 }
 
-// Equipo que la persona deja en TICs al registrar el ticket (migración 010)
+// Equipo que la persona deja en TICs al registrar el ticket (migracion 010)
 export interface DatosEquipo {
-  // Quién deja el equipo: el solicitante u otra persona ("GRADO NOMBRES" si consta en el
-  // escalafón), con su cédula (migración 025)
+  // Quien deja el equipo: el solicitante u otra persona ("GRADO NOMBRES" si consta en el
+  // escalafon), con su cedula (migracion 025)
   entregadoPor: string
   entregadoCedula: string
   modelo: string
@@ -311,14 +352,14 @@ export interface TicketRegistrado {
   creadoEn: string
 }
 
-// Número apartado al presionar "Generar ticket" (003 y 034): id interno y el N.º del año
+// Numero apartado al presionar "Generar ticket" (003 y 034): id interno y el N.º del ano
 export interface NumeroReservado {
   id: number
   numero: number
   anio: number
 }
 
-// Estados del ticket (tabla estados, migración 001)
+// Estados del ticket (tabla estados, migracion 001)
 export const ESTADOS = {
   PENDIENTE: 1,
   EN_PROCESO: 2,
@@ -326,11 +367,11 @@ export const ESTADOS = {
   ARCHIVADO: 4,
   SOLUCIONADO: 5,
   ANULADO: 6,
-  // Final: archivado que cumplió los 30 días y los 3 meses sin solución (migración 029)
+  // Final: archivado que cumplio los 30 dias y los 3 meses sin solucion (migracion 029)
   NO_SOLUCIONADO: 7
 } as const
 
-// Listas de Consulta de incidencias (029): EN ESPERA (sus 30 días), ARCHIVADO (sus 3 meses) y los
+// Listas de Consulta de incidencias (029): EN ESPERA (sus 30 dias), ARCHIVADO (sus 3 meses) y los
 // ya cerrados como NO SOLUCIONADO
 export type EtapaSinSolucion = 'espera' | 'archivados' | 'cerrados'
 
@@ -339,7 +380,7 @@ export interface Plazos {
   diasEspera: number
   diasRepuesto: number
   mesesArchivado: number
-  // Para atender un PENDIENTE o EN PROCESO sin equipo en TICs (solo avisa que está atrasado)
+  // Para atender un PENDIENTE o EN PROCESO sin equipo en TICs (solo avisa que esta atrasado)
   diasAtencion: number
 }
 
@@ -347,7 +388,7 @@ export interface TicketsDeEtapa extends Plazos {
   tickets: TicketConsulta[]
 }
 
-// "Llegó el repuesto" con el equipo ya devuelto (029): quién lo trae de nuevo y el modelo
+// "Llego el repuesto" con el equipo ya devuelto (029): quien lo trae de nuevo y el modelo
 export interface DatosRetomar {
   entregadoPor: string
   entregadoCedula: string | null
@@ -359,11 +400,11 @@ export interface Tecnico {
   nombres: string
 }
 
-// Ticket como lo ve el técnico en Atención técnica
+// Ticket como lo ve el tecnico en Atencion tecnica
 export interface TicketAtencion {
   // id interno (no se reinicia); el que se muestra es numero/anio
   id: number
-  // N.º del ticket dentro de su año (migración 034): se muestra "001/2027"
+  // N.º del ticket dentro de su ano (migracion 034): se muestra "001/2027"
   numero: number
   anio: number
   creadoEn: string
@@ -380,17 +421,17 @@ export interface TicketAtencion {
   enEsperaDesde: string | null
   equipoRecibidoEn: string | null
   archivadoEn: string | null
-  // Quién dejó el equipo y el modelo (Altas, migración 010)
+  // Quien dejo el equipo y el modelo (Altas, migracion 010)
   equipoEntregadoPor: string | null
   equipoModelo: string | null
-  // Código del sticker del equipo (migración 022); null si no se anotó
+  // Codigo del sticker del equipo (migracion 022); null si no se anoto
   equipoCodigo: string | null
-  // Cédula de quien dejó el equipo (migración 025); null en los tickets anteriores
+  // Cedula de quien dejo el equipo (migracion 025); null en los tickets anteriores
   equipoEntregadoCedula: string | null
-  // Cuándo se devolvió el equipo sin solución (008); desde la 029 también EN ESPERA
+  // Cuando se devolvio el equipo sin solucion (008); desde la 029 tambien EN ESPERA
   equipoDevueltoEn: string | null
-  // Trabajo realizado: el que se va anotando en Modificación mientras está abierto (Rosa,
-  // 2026-11-11); al solucionar en Atención, el campo empieza con él
+  // Trabajo realizado: el que se va anotando en Modificacion mientras esta abierto (Rosa,
+  // 2026-11-11); al solucionar en Atencion, el campo empieza con el
   solucion: string | null
 }
 
@@ -415,13 +456,13 @@ export interface AvisoCampana {
   anio: number
   solicitante: string
   descripcion: string
-  // Cuándo se archivó (se cumplió el plazo)
+  // Cuando se archivo (se cumplio el plazo)
   fecha: string
 }
 
 // Ticket como se ve en Consulta (solo lectura): todo lo que tiene la orden de trabajo
 export interface TicketConsulta extends TicketAtencion {
-  // El id de la categoría, para corregirla en Modificación (038); null si todavía no tiene
+  // El id de la categoria, para corregirla en Modificacion (038); null si todavia no tiene
   categoriaId: number | null
   categoria: string | null
   fallaEncontrada: string | null
@@ -431,66 +472,66 @@ export interface TicketConsulta extends TicketAtencion {
   equipoEntregadoPor: string | null
   equipoDevueltoEn: string | null
   motivoDevolucion: string | null
-  // Quién se llevó el equipo al solucionar (migración 013) o al devolverlo, y su cédula (025)
+  // Quien se llevo el equipo al solucionar (migracion 013) o al devolverlo, y su cedula (025)
   equipoRetiradoPor: string | null
   equipoRetiradoCedula: string | null
-  // Cuándo pasó a SOLUCIONADO, del historial (el último, si se reabrió); null si no se solucionó.
+  // Cuando paso a SOLUCIONADO, del historial (el ultimo, si se reabrio); null si no se soluciono.
   // Lo usa el informe del mes y del trimestre para el tiempo promedio
   solucionadoEn: string | null
-  // Cuándo se empezó a atender: la primera vez que dejó PENDIENTE sin anularse (a EN PROCESO, EN
-  // ESPERA o directo a SOLUCIONADO), del historial; null si nunca se atendió. Para el informe
+  // Cuando se empezo a atender: la primera vez que dejo PENDIENTE sin anularse (a EN PROCESO, EN
+  // ESPERA o directo a SOLUCIONADO), del historial; null si nunca se atendio. Para el informe
   // del mes y del trimestre (pedido de Christopher, 2026-11-12)
   atendidoEn: string | null
-  // Para la hoja de trabajo impresa (OrdenTrabajo.docx): dónde trabaja la persona (015) y la cédula
-  // del técnico, y el correo de la persona (045; la hoja nueva lo muestra, 2026-11-19)
+  // Para la hoja de trabajo impresa (OrdenTrabajo.docx): donde trabaja la persona (015) y la cedula
+  // del tecnico, y el correo de la persona (045; la hoja nueva lo muestra, 2026-11-19)
   directoria: string | null
   seccion: string | null
   tecnicoCedula: string | null
   correo: string | null
 }
 
-// Lo que se guarda junto de un ticket abierto en Modificación (Rosa, 2026-11-11), con un solo
+// Lo que se guarda junto de un ticket abierto en Modificacion (Rosa, 2026-11-11), con un solo
 // "Guardar cambios". null en cada parte: esa parte no cambia.
 export interface CambiosAbierto {
   categoriaId: number | null
   // El trabajo realizado anotado; '' lo borra
   trabajo: string | null
-  // Si dejó el equipo en TICs (solo PENDIENTE o EN PROCESO): quién lo deja y el modelo, o
-  // { dejo: false } si no lo dejó
+  // Si dejo el equipo en TICs (solo PENDIENTE o EN PROCESO): quien lo deja y el modelo, o
+  // { dejo: false } si no lo dejo
   equipo: { dejo: true; datos: DatosEquipo } | { dejo: false } | null
 }
 
-// Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificación (migración 014)
+// Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificacion (migracion 014)
 export interface DatosReactivar {
   motivo: string
-  // Solo si el ticket no tiene técnico; si no, null
+  // Solo si el ticket no tiene tecnico; si no, null
   tecnicoId: number | null
-  // Solo si el equipo ya salió de TICs y la persona lo trae de nuevo; si no, null
+  // Solo si el equipo ya salio de TICs y la persona lo trae de nuevo; si no, null
   entregadoPor: string | null
   entregadoCedula: string | null
   modelo: string | null
 }
 
-// Datos para solucionar: el técnico es obligatorio si el ticket todavía estaba PENDIENTE
+// Datos para solucionar: el tecnico es obligatorio si el ticket todavia estaba PENDIENTE
 export interface DatosSolucion {
   tecnicoId: number | null
   categoriaId: number
   falla: string
   solucion: string
-  // Quién se lleva el equipo, si está en TICs (migración 013), y su cédula (025). null si no hay
+  // Quien se lleva el equipo, si esta en TICs (migracion 013), y su cedula (025). null si no hay
   // equipo.
   retiradoPor: string | null
   retiradoCedula: string | null
 }
 
-// "Equipo devuelto" de un archivado: el motivo y quién se lleva el equipo con su cédula (025)
+// "Equipo devuelto" de un archivado: el motivo y quien se lleva el equipo con su cedula (025)
 export interface DatosDevolucion {
   motivo: string
   retiradoPor: string
   retiradoCedula: string
 }
 
-// Reportes: los tickets que se ven en la tabla y una línea con los filtros usados, para el archivo
+// Reportes: los tickets que se ven en la tabla y una linea con los filtros usados, para el archivo
 export interface DatosReporte {
   filtros: string
   tickets: TicketConsulta[]
@@ -501,7 +542,7 @@ export interface DatosReporte {
 export interface DatosInforme {
   titulo: string
   periodo: string
-  // ayuda: qué cuenta la cifra, en una línea (Rosa, 2026-11-12)
+  // ayuda: que cuenta la cifra, en una linea (Rosa, 2026-11-12)
   cifras: { titulo: string; valor: string; ayuda?: string }[]
   tablas: { titulo: string; columnas: string[]; filas: string[][] }[]
 }
@@ -512,16 +553,16 @@ export interface LogosOrden {
   marcaAgua: string
 }
 
-// Cuántas órdenes de trabajo se imprimen a la vez como máximo (un PDF de una hoja por ticket)
+// Cuantas ordenes de trabajo se imprimen a la vez como maximo (un PDF de una hoja por ticket)
 export const MAX_ORDENES = 1000
 
-// Actualizar escalafón (migración 021)
+// Actualizar escalafon (migracion 021)
 // Resumen de una carga antes de aplicarla (y lo que se hizo al aplicarla)
 export interface VistaPreviaEscalafon {
   carga: number
   filasValidas: number
   vigentesActuales: number
-  // El Excel trae menos del 80 % del personal vigente: hay que confirmar que está completo
+  // El Excel trae menos del 80 % del personal vigente: hay que confirmar que esta completo
   pocos: boolean
   nuevos: number
   actualizados: number
@@ -533,7 +574,7 @@ export interface VistaPreviaEscalafon {
   repartosNuevos: string[]
 }
 
-// Una fila del Excel que no se carga, con su número de fila y el motivo
+// Una fila del Excel que no se carga, con su numero de fila y el motivo
 export interface ErrorEscalafon {
   fila: number
   cedula: string
@@ -544,7 +585,7 @@ export interface ErrorEscalafon {
 export interface CargaPreparada {
   archivo: string
   vistaPrevia: VistaPreviaEscalafon
-  // Las filas con error (hasta MAX_ERRORES_ESCALAFON) y cuántas hubo en total
+  // Las filas con error (hasta MAX_ERRORES_ESCALAFON) y cuantas hubo en total
   errores: ErrorEscalafon[]
   totalErrores: number
 }
@@ -553,7 +594,7 @@ export const MAX_ERRORES_ESCALAFON = 500
 
 export type AccionEscalafon = 'NUEVO' | 'ACTUALIZADO' | 'REACTIVADO' | 'NO VIGENTE' | 'ELIMINADO'
 
-// Qué le pasa (o le pasó) a una persona con una carga
+// Que le pasa (o le paso) a una persona con una carga
 export interface CambioEscalafon {
   cedula: string
   nombres: string
@@ -576,9 +617,9 @@ export interface CargaEscalafon {
   eliminados: number
 }
 
-// Aviso al administrador cuando ya toca actualizar el escalafón
+// Aviso al administrador cuando ya toca actualizar el escalafon
 export interface RecordatorioEscalafon {
-  // Fecha de la última carga aplicada (ISO), o null si nunca se cargó
+  // Fecha de la ultima carga aplicada (ISO), o null si nunca se cargo
   ultima: string | null
   meses: number
   toca: boolean

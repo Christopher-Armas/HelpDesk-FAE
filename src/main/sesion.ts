@@ -3,7 +3,7 @@ import { pool } from './db'
 import type { Sesion } from '../shared/tipos'
 import { manejar } from './ipcSeguro'
 
-// Quién entró a la app (migración 017). Vive en el proceso principal: la pantalla no puede
+// Quien entro a la app (migracion 017). Vive en el proceso principal: la pantalla no puede
 // cambiarla sola, solo pedir entrar o salir. Se pierde al cerrar la app.
 let sesionActual: Sesion | null = null
 
@@ -11,8 +11,8 @@ export function obtenerSesion(): Sesion | null {
   return sesionActual
 }
 
-// Registro de ingresos (migración 023): quién entró, quién falló la clave y quién salió, y desde qué
-// PC. Si no se puede anotar (por ejemplo, sin conexión), no impide entrar ni salir.
+// Registro de ingresos (migracion 023): quien entro, quien fallo la clave y quien salio, y desde que
+// PC. Si no se puede anotar (por ejemplo, sin conexion), no impide entrar ni salir.
 function anotarIngreso(
   rol: Sesion['rol'],
   usuario: string,
@@ -23,16 +23,17 @@ function anotarIngreso(
     .catch(() => {})
 }
 
-// Para las funciones de administrador (Reportes, Actualizar escalafón): si no entró un
+// Para las funciones de administrador (Reportes, Actualizar escalafon): si no entro un
 // administrador, no se hace nada aunque la pantalla lo pida
 export function exigirAdministrador(): void {
   if (sesionActual?.rol !== 'admin') throw new Error('Solo el administrador puede hacer esto.')
 }
 
-// Para acciones que piden haber entrado a la app, con técnico o administrador (agregar un técnico
-// nuevo al elegirlo en el selector, auditoría 2026-11-02, C3)
+// Para acciones que piden haber entrado a la app, con tecnico o administrador (agregar un tecnico
+// nuevo al elegirlo en el selector, auditoria 2026-11-02, C3)
 export function exigirSesion(): void {
   if (sesionActual === null) throw new Error('Entre a la app antes de hacer esta acción.')
+  if (sesionActual.rol === 'usuario') throw new Error('Esta acción corresponde a TICs.')
 }
 
 function idTecnico(valor: unknown): number {
@@ -44,8 +45,38 @@ function idTecnico(valor: unknown): number {
 export function registrarIpcSesion(): void {
   manejar('sesion:obtener', (): Sesion | null => sesionActual)
 
-  // Técnico (migración 032): elige su nombre y entra con su clave. Si todavía no tiene clave
-  // (primera vez, o el administrador se la restableció), la pantalla le pide crearla.
+  manejar('sesion:usuario', async (_e, cedula: unknown, clave: unknown): Promise<Sesion> => {
+    const documento = String(cedula ?? '').trim()
+    const secreto = String(clave ?? '')
+    if (!/^\d{10}$/.test(documento) || !secreto || Buffer.byteLength(secreto, 'utf8') > 72) {
+      throw new Error('Escriba su cédula de 10 dígitos y su clave.')
+    }
+    const disponible = await pool.query(
+      "SELECT to_regprocedure('verificar_solicitante(text,text)') IS NOT NULL AS ok"
+    )
+    if (!disponible.rows[0]?.ok)
+      throw new Error('El acceso de usuarios aún no está habilitado. Comuníquese con TICs.')
+    const { rows } = await pool.query<{ id: number; nombre: string; clave_temporal: boolean }>(
+      'SELECT * FROM verificar_solicitante($1, $2)',
+      [documento, secreto]
+    )
+    if (!rows[0]?.id) {
+      anotarIngreso('usuario', documento, 'FALLIDO')
+      throw new Error('Cédula o clave incorrectas, o acceso no habilitado. Consulte a TICs.')
+    }
+    sesionActual = {
+      rol: 'usuario',
+      id: rows[0].id,
+      cedula: documento,
+      nombre: rows[0].nombre,
+      claveTemporal: rows[0].clave_temporal
+    }
+    anotarIngreso('usuario', documento, 'ENTRADA')
+    return sesionActual
+  })
+
+  // Tecnico (migracion 032): elige su nombre y entra con su clave. Si todavia no tiene clave
+  // (primera vez, o el administrador se la restablecio), la pantalla le pide crearla.
   manejar(
     'sesion:estado-tecnico',
     async (_e, tecnicoId: unknown): Promise<{ tieneClave: boolean }> => {
@@ -76,7 +107,7 @@ export function registrarIpcSesion(): void {
     return sesionActual
   })
 
-  // Primera vez (o clave restablecida): el técnico crea su clave y entra
+  // Primera vez (o clave restablecida): el tecnico crea su clave y entra
   manejar(
     'sesion:crear-clave-tecnico',
     async (_e, tecnicoId: unknown, clave: unknown): Promise<Sesion> => {
@@ -92,7 +123,7 @@ export function registrarIpcSesion(): void {
     }
   )
 
-  // Administrador: usuario y clave, verificados en la base (la clave nunca sale de ahí)
+  // Administrador: usuario y clave, verificados en la base (la clave nunca sale de ahi)
   manejar('sesion:admin', async (_e, usuario: unknown, clave: unknown): Promise<Sesion> => {
     const u = String(usuario ?? '').trim()
     const c = String(clave ?? '')
@@ -124,9 +155,25 @@ export function registrarIpcSesion(): void {
     sesionActual = null
   })
 
-  // Cambiar la clave de quien entró. Administrador (018): devuelve el código de recuperación nuevo,
-  // que la pantalla muestra una sola vez. Técnico (032): devuelve vacío (no tiene código).
+  // Cambiar la clave de quien entro. Administrador (018): devuelve el codigo de recuperacion nuevo,
+  // que la pantalla muestra una sola vez. Tecnico (032): devuelve vacio (no tiene codigo).
   manejar('sesion:cambiar-clave', async (_e, actual: unknown, nueva: unknown): Promise<string> => {
+    if (sesionActual?.rol === 'usuario') {
+      const sesion = sesionActual
+      if (
+        Buffer.byteLength(String(actual ?? ''), 'utf8') > 72 ||
+        Buffer.byteLength(String(nueva ?? ''), 'utf8') > 72
+      ) {
+        throw new Error('La clave admite hasta 72 bytes.')
+      }
+      const { rows } = await pool.query<{ ok: boolean }>(
+        'SELECT cambiar_clave_solicitante($1, $2, $3) AS ok',
+        [sesion.id, String(actual ?? ''), String(nueva ?? '')]
+      )
+      if (!rows[0]?.ok) throw new Error('La clave actual no es correcta.')
+      if (sesionActual === sesion) sesionActual = { ...sesion, claveTemporal: false }
+      return ''
+    }
     exigirSesion()
     if (sesionActual?.rol === 'tecnico') {
       const { rows: filas } = await pool.query<{ ok: boolean }>(
@@ -146,8 +193,8 @@ export function registrarIpcSesion(): void {
     return rows[0].codigo
   })
 
-  // "¿Olvidó su clave?": usuario + código de recuperación + clave nueva, sin haber entrado.
-  // Devuelve el código nuevo (el usado ya no sirve).
+  // "¿Olvido su clave?": usuario + codigo de recuperacion + clave nueva, sin haber entrado.
+  // Devuelve el codigo nuevo (el usado ya no sirve).
   manejar(
     'sesion:recuperar',
     async (_e, usuario: unknown, codigo: unknown, nueva: unknown): Promise<string> => {

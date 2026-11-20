@@ -1,9 +1,9 @@
 // Crea un administrador de la app o le cambia la clave (y lo desbloquea). Requiere las migraciones
-// 017 y 018. Al final muestra el código de recuperación nuevo.
+// 017 y 018. Al final muestra el codigo de recuperacion nuevo.
 // Se corre en la PC servidor, desde la carpeta del proyecto:
 //   node db/admin/crear_admin.mjs
 // Pide el usuario, el nombre y la clave (no se ve al escribirla). La clave se guarda cifrada en la
-// base (bcrypt); no queda en ningún archivo.
+// base (bcrypt); no queda en ningun archivo.
 // Es JavaScript (se corre con node sin compilar): no lleva tipos de TypeScript.
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { readFileSync } from 'fs'
@@ -13,7 +13,7 @@ import { createInterface } from 'readline'
 import pg from 'pg'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-// Sección "admin" de config.json (postgres). La de "db" es de la app: usuario limitado y clave cifrada.
+// Seccion "admin" de config.json (postgres). La de "db" es de la app: usuario limitado y clave cifrada.
 const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
 const config = archivoConfig.admin ?? archivoConfig.db
 if (!config.password) {
@@ -52,7 +52,7 @@ if (clave !== repetida) {
 const db = new pg.Client(config)
 await db.connect()
 try {
-  // Desde la migración 018 devuelve el código de recuperación (se muestra una sola vez)
+  // Desde la migracion 018 devuelve el codigo de recuperacion (se muestra una sola vez)
   const { rows } = await db.query('SELECT guardar_administrador($1, $2, $3) AS codigo', [
     usuario,
     nombre,

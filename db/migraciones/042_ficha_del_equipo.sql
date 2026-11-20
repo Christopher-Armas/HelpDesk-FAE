@@ -1,14 +1,14 @@
--- Migración 042: la ficha del equipo con los datos que pide TICs (lista de Christopher,
+-- Migracion 042: la ficha del equipo con los datos que pide TICs (lista de Christopher,
 -- 2026-11-16): nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco,
--- RAM, procesador, y reparto, directoría y sección.
+-- RAM, procesador, y reparto, directoria y seccion.
 -- - equipos.usuario y equipos.correo: el usuario con el que se entra a Windows en ese equipo y su
 --   correo institucional. Son de quien lo usa, que puede no ser el custodio.
 -- - Disco es almacenamiento y RAM es memoria (columnas de la 033).
--- - ingresar_equipo (041) guarda también el usuario y el correo.
--- - editar_equipo: corrige los datos de la ficha (por ejemplo, cambió la IP o le subieron la RAM)
---   y anota en el historial qué cambió, con el antes y el después. El custodio no se cambia aquí:
+-- - ingresar_equipo (041) guarda tambien el usuario y el correo.
+-- - editar_equipo: corrige los datos de la ficha (por ejemplo, cambio la IP o le subieron la RAM)
+--   y anota en el historial que cambio, con el antes y el despues. El custodio no se cambia aqui:
 --   eso es un movimiento (mover_equipo, 041).
--- Requiere 001 a 041. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 041. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/042_ficha_del_equipo.sql
 
 BEGIN;
@@ -34,7 +34,7 @@ BEGIN
 END;
 $$;
 
--- Los datos de la ficha, para comparar antes y después
+-- Los datos de la ficha, para comparar antes y despues
 CREATE FUNCTION ficha_equipo(e equipos) RETURNS JSONB
 LANGUAGE sql STABLE
 SET search_path FROM CURRENT
@@ -72,7 +72,7 @@ BEGIN
   IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial) THEN
     RAISE EXCEPTION 'La serie % ya es de otro equipo: búsquelo en el panel.', v_serial;
   END IF;
-  -- Con una persona del escalafón, el reparto sale de ella
+  -- Con una persona del escalafon, el reparto sale de ella
   IF v_reparto IS NULL AND nullif(btrim(p_custodio ->> 'cedula'), '') IS NOT NULL THEN
     SELECT reparto_id INTO v_reparto FROM personal WHERE cedula = btrim(p_custodio ->> 'cedula');
   END IF;
@@ -102,7 +102,7 @@ BEGIN
   RETURNING id INTO v_id;
 
   PERFORM poner_custodio(v_id, p_custodio);
-  -- El reparto, la directoría y la sección elegidos mandan sobre los de la persona
+  -- El reparto, la directoria y la seccion elegidos mandan sobre los de la persona
   UPDATE equipos
   SET reparto_id = v_reparto,
       directoria_id = coalesce((p_datos ->> 'directoria_id')::INT, directoria_id),
@@ -115,7 +115,7 @@ END;
 $$;
 
 -- Corrige los datos de la ficha. p_datos trae la ficha completa, como en ingresar_equipo: lo que
--- viene vacío queda vacío. Si nada cambió, no anota nada.
+-- viene vacio queda vacio. Si nada cambio, no anota nada.
 CREATE FUNCTION editar_equipo(p_equipo INT, p_datos JSONB, p_usuario TEXT, p_pc TEXT) RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER

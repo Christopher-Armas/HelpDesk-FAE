@@ -1,4 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
+import type { CompletarUbicacion, PanelRastreo, ReemplazoEquipo } from '../shared/rastreoEquipos'
+import type { PanelConexiones } from '../shared/conexiones'
 import type {
   AvisoCampana,
   BandejaAtencion,
@@ -32,6 +35,10 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   UsuarioTecnico,
+  UsuarioSolicitante,
+  FiltroHabilitacion,
+  VistaHabilitacion,
+  ResultadoHabilitacion,
   VistaPreviaEscalafon,
   ArchivoInventario,
   CargaInventarioPreparada,
@@ -64,9 +71,31 @@ import type {
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
-  // Ingreso a la app (migración 017)
+  prepararHabilitacionSolicitantes: (filtro: FiltroHabilitacion): Promise<VistaHabilitacion> =>
+    ipcRenderer.invoke('usuarios:preparar-habilitacion', filtro),
+  habilitarLoteSolicitantes: (id: string, cedulas: string[]): Promise<ResultadoHabilitacion> =>
+    ipcRenderer.invoke('usuarios:habilitar-lote', id, cedulas),
+  entrarUsuario: (cedula: string, clave: string): Promise<Sesion> =>
+    ipcRenderer.invoke('sesion:usuario', cedula, clave),
+  listarSolicitantes: (): Promise<UsuarioSolicitante[]> =>
+    ipcRenderer.invoke('usuarios:solicitantes'),
+  habilitarSolicitante: (cedula: string): Promise<string> =>
+    ipcRenderer.invoke('usuarios:habilitar-solicitante', cedula),
+  activarSolicitante: (id: number, activo: boolean): Promise<void> =>
+    ipcRenderer.invoke('usuarios:activar-solicitante', id, activo),
+  datosSolicitud: (): Promise<{ persona: Persona | null; equipos: Equipo[] }> =>
+    ipcRenderer.invoke('solicitudes:datos'),
+  registrarSolicitud: (datos: {
+    clave: string
+    telefono: string
+    descripcion: string
+    equipoId: number | null
+  }): Promise<TicketRegistrado> => ipcRenderer.invoke('solicitudes:registrar', datos),
+  imprimirSolicitud: (id: number): Promise<string | null> =>
+    ipcRenderer.invoke('solicitudes:imprimir', id),
+  // Ingreso a la app (migracion 017)
   obtenerSesion: (): Promise<Sesion | null> => ipcRenderer.invoke('sesion:obtener'),
-  // Técnico con clave (032): si todavía no tiene, la crea la primera vez
+  // Tecnico con clave (032): si todavia no tiene, la crea la primera vez
   estadoTecnico: (tecnicoId: number): Promise<{ tieneClave: boolean }> =>
     ipcRenderer.invoke('sesion:estado-tecnico', tecnicoId),
   entrarTecnico: (tecnicoId: number, clave: string): Promise<Sesion> =>
@@ -76,8 +105,8 @@ const api = {
   entrarAdministrador: (usuario: string, clave: string): Promise<Sesion> =>
     ipcRenderer.invoke('sesion:admin', usuario, clave),
   cerrarSesion: (): Promise<void> => ipcRenderer.invoke('sesion:cerrar'),
-  // Cambiar la clave de quien entró. Administrador (018): devuelve el código de recuperación nuevo.
-  // Técnico (032): devuelve vacío.
+  // Cambiar la clave de quien entro. Administrador (018): devuelve el codigo de recuperacion nuevo.
+  // Tecnico (032): devuelve vacio.
   cambiarClave: (actual: string, nueva: string): Promise<string> =>
     ipcRenderer.invoke('sesion:cambiar-clave', actual, nueva),
   recuperarClave: (usuario: string, codigo: string, nueva: string): Promise<string> =>
@@ -128,7 +157,7 @@ const api = {
   // Buscar otro equipo del inventario desde Altas
   buscarEquiposParaTicket: (texto: string): Promise<Equipo[]> =>
     ipcRenderer.invoke('equipos:buscar-para-ticket', texto),
-  // Registrar desde Altas un equipo que no está en el inventario (037)
+  // Registrar desde Altas un equipo que no esta en el inventario (037)
   registrarEquipo: (cedula: string, datos: DatosEquipoNuevo): Promise<Equipo> =>
     ipcRenderer.invoke('equipos:registrar', cedula, datos),
   asignarResponsable: (id: number, cedula: string): Promise<void> =>
@@ -137,13 +166,20 @@ const api = {
     ipcRenderer.invoke('equipos:historial', id),
   ticketsDeEquipo: (id: number): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('equipos:tickets', id),
-  // De quién es un código escrito a mano en Altas (de la oficina, 2026-11-09)
+  // De quien es un codigo escrito a mano en Altas (de la oficina, 2026-11-09)
   equipoPorCodigo: (codigo: string): Promise<Equipo | null> =>
     ipcRenderer.invoke('equipos:por-codigo', codigo),
-  // Panel de equipos (041 y 042): técnicos y administradores; dar de baja, solo el administrador
+  // Panel de equipos (041 y 042): tecnicos y administradores; dar de baja, solo el administrador
   equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null): Promise<Equipo[]> =>
     ipcRenderer.invoke('panel-equipos:listar', busqueda, situacion),
   resumenEquipos: (): Promise<ResumenEquipos> => ipcRenderer.invoke('panel-equipos:resumen'),
+  paginaParque: (consulta: ConsultaParque): Promise<PaginaParque> =>
+    ipcRenderer.invoke('panel-equipos:pagina', consulta),
+  consultarRastreo: (): Promise<PanelRastreo> => ipcRenderer.invoke('rastreo:consultar'),
+  completarUbicaciones: (propuestas: CompletarUbicacion[]): Promise<number> =>
+    ipcRenderer.invoke('rastreo:completar', propuestas),
+  reemplazarEquipo: (datos: ReemplazoEquipo): Promise<number[]> =>
+    ipcRenderer.invoke('rastreo:reemplazar', datos),
   equipoDelPanel: (id: number): Promise<Equipo> => ipcRenderer.invoke('panel-equipos:equipo', id),
   listarUbicaciones: (): Promise<ItemEscalafon[]> =>
     ipcRenderer.invoke('panel-equipos:ubicaciones'),
@@ -172,8 +208,12 @@ const api = {
   ): Promise<string | null> =>
     ipcRenderer.invoke('reportes:equipos', formato, ids, linea, columnas),
   // Informe de equipos en Excel: solo el administrador
-  equiposExcel: (busqueda: string, situacion: SituacionEquipo | null): Promise<string | null> =>
-    ipcRenderer.invoke('panel-equipos:excel', busqueda, situacion),
+  equiposExcel: (
+    busqueda: string,
+    situacion: SituacionEquipo | null,
+    componente: FiltroComponente | null = null
+  ): Promise<string | null> =>
+    ipcRenderer.invoke('panel-equipos:excel', busqueda, situacion, componente),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
@@ -183,19 +223,19 @@ const api = {
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
     ipcRenderer.invoke('personal:actualizar', cedula, datos),
-  // Directorías y secciones (migración 015)
+  // Directorias y secciones (migracion 015)
   listarDirectorias: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('directorias:listar'),
   listarSecciones: (): Promise<Seccion[]> => ipcRenderer.invoke('secciones:listar'),
   agregarDirectoria: (nombre: string): Promise<number> =>
     ipcRenderer.invoke('directorias:agregar', nombre),
   agregarSeccion: (directoriaId: number, nombre: string): Promise<number> =>
     ipcRenderer.invoke('secciones:agregar', directoriaId, nombre),
-  // Subsecciones (migración 020)
+  // Subsecciones (migracion 020)
   listarSubsecciones: (): Promise<Subseccion[]> => ipcRenderer.invoke('subsecciones:listar'),
   agregarSubseccion: (seccionId: number, nombre: string): Promise<number> =>
     ipcRenderer.invoke('subsecciones:agregar', seccionId, nombre),
   listarCategorias: (): Promise<Categoria[]> => ipcRenderer.invoke('categorias:listar'),
-  // Si hoy se reciben equipos o ya son los últimos días del año (031)
+  // Si hoy se reciben equipos o ya son los ultimos dias del ano (031)
   recibeEquipos: (): Promise<{ permitido: boolean; dias: number }> =>
     ipcRenderer.invoke('tickets:recibeEquipos'),
   reservarNumeroTicket: (): Promise<NumeroReservado> => ipcRenderer.invoke('tickets:reservar'),
@@ -206,12 +246,12 @@ const api = {
     descripcion: string,
     // null si la persona no deja el equipo en TICs
     equipo: DatosEquipo | null,
-    // Código del sticker del equipo (migración 022); '' si no aplica
+    // Codigo del sticker del equipo (migracion 022); '' si no aplica
     codigo: string
   ): Promise<TicketRegistrado> =>
     ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipo, codigo),
 
-  // Atención técnica
+  // Atencion tecnica
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),
   plazos: (): Promise<Plazos> => ipcRenderer.invoke('atencion:plazos'),
   historialTicket: (id: number): Promise<EventoHistorial[]> =>
@@ -228,7 +268,7 @@ const api = {
     ipcRenderer.invoke('atencion:espera', id, motivo),
   retomarTicket: (id: number, equipo: DatosRetomar | null = null): Promise<void> =>
     ipcRenderer.invoke('atencion:retomar', id, equipo),
-  // tecnicoId solo si el ticket se archivó sin técnico; si no, null
+  // tecnicoId solo si el ticket se archivo sin tecnico; si no, null
   reabrirTicket: (id: number, tecnicoId: number | null): Promise<void> =>
     ipcRenderer.invoke('atencion:reabrir', id, tecnicoId),
   equipoDevuelto: (id: number, datos: DatosDevolucion): Promise<void> =>
@@ -237,10 +277,10 @@ const api = {
   // Consulta (solo lectura): todos los tickets de una persona
   ticketsDePersona: (cedula: string): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('consulta:persona', cedula),
-  // Consulta (solo lectura): un ticket por su número; null si no existe
+  // Consulta (solo lectura): un ticket por su numero; null si no existe
   ticketPorNumero: (numero: number, anio: number): Promise<TicketConsulta | null> =>
     ipcRenderer.invoke('consulta:numero', numero, anio),
-  // Equipos por devolver: los archivados cuyo equipo ya se devolvió
+  // Equipos por devolver: los archivados cuyo equipo ya se devolvio
   equiposDevueltos: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:devueltos'),
   ticketsRecientes: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:recientes'),
   ticketsDeEtapa: (etapa: EtapaSinSolucion): Promise<TicketsDeEtapa> =>
@@ -261,13 +301,13 @@ const api = {
   // Informe del mes o del trimestre en PDF (null si se cancela)
   informePdf: (datos: DatosInforme): Promise<string | null> =>
     ipcRenderer.invoke('reportes:informe', datos),
-  // Informe técnico de equipos en PDF; null si se cancela
+  // Informe tecnico de equipos en PDF; null si se cancela
   informeTecnicoPdf: (datos: DatosInformeTecnico): Promise<string | null> =>
     ipcRenderer.invoke('reportes:informe-tecnico', datos),
-  // El número que tendría el próximo informe técnico (046), por ejemplo FA-JI-H-2026-0001-O
+  // El numero que tendria el proximo informe tecnico (046), por ejemplo FA-JI-H-2026-0001-O
   proximoInformeTecnico: (codigo: string, anio: number): Promise<string> =>
     ipcRenderer.invoke('reportes:proximo-informe', codigo, anio),
-  // Órdenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
+  // Ordenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
   ordenesPdf: (ids: number[]): Promise<string | null> =>
     ipcRenderer.invoke('reportes:ordenes', ids),
@@ -275,14 +315,14 @@ const api = {
   logosOrden: (): Promise<LogosOrden> => ipcRenderer.invoke('orden:logos'),
   abrirArchivo: (ruta: string): Promise<string> => ipcRenderer.invoke('reportes:abrir', ruta),
 
-  // Modificación: traer una orden por su número, corregir el trabajo realizado y reactivar (014)
+  // Modificacion: traer una orden por su numero, corregir el trabajo realizado y reactivar (014)
   obtenerOrden: (id: number): Promise<TicketConsulta | null> =>
     ipcRenderer.invoke('modificacion:orden', id),
   corregirTrabajo: (id: number, trabajo: string, categoriaId: number): Promise<void> =>
     ipcRenderer.invoke('modificacion:corregir', id, trabajo, categoriaId),
   ponerCategoria: (id: number, categoriaId: number): Promise<void> =>
     ipcRenderer.invoke('modificacion:categoria', id, categoriaId),
-  // Categoría, trabajo realizado y equipo en TICs de un ticket abierto, guardados juntos
+  // Categoria, trabajo realizado y equipo en TICs de un ticket abierto, guardados juntos
   guardarAbierto: (id: number, cambios: CambiosAbierto): Promise<void> =>
     ipcRenderer.invoke('modificacion:guardar-abierto', id, cambios),
   reactivarTicket: (id: number, datos: DatosReactivar): Promise<void> =>
@@ -291,14 +331,14 @@ const api = {
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
   avisarTicketEnCurso: (numero: string | null): void => ipcRenderer.send('altas:en-curso', numero),
 
-  // Avisa cuando cualquier PC registra o cambia un ticket. Devuelve la función para dejar de escuchar.
+  // Avisa cuando cualquier PC registra o cambia un ticket. Devuelve la funcion para dejar de escuchar.
   alCambiarTickets: (funcion: () => void): (() => void) => {
     const oyente = (): void => funcion()
     ipcRenderer.on('tickets:cambio', oyente)
     return () => ipcRenderer.removeListener('tickets:cambio', oyente)
   },
 
-  // Botones de la barra de título: minimizar, maximizar o restaurar, y cerrar
+  // Botones de la barra de titulo: minimizar, maximizar o restaurar, y cerrar
   botonVentana: (accion: 'minimizar' | 'maximizar' | 'cerrar'): void =>
     ipcRenderer.send('ventana:boton', accion),
   ventanaMaximizada: (): Promise<boolean> => ipcRenderer.invoke('ventana:maximizada'),
@@ -311,8 +351,10 @@ const api = {
   // Avisos de la campana del HelpDesk
   listarAvisos: (): Promise<AvisoCampana[]> => ipcRenderer.invoke('avisos:listar'),
 
-  // Conexión con el servidor: si responde ahora, y aviso cuando se cae o vuelve
+  // Conexion con el servidor: si responde ahora, y aviso cuando se cae o vuelve
   estadoConexion: (): Promise<boolean> => ipcRenderer.invoke('conexion:estado'),
+  panelConexiones: (): Promise<PanelConexiones> => ipcRenderer.invoke('conexiones:listar'),
+  copiarDiagnosticoConexiones: (): Promise<void> => ipcRenderer.invoke('conexiones:copiar'),
   // Restaurar el sistema (2026-11-18): solo en la PC servidor
   puedeRestaurar: (): Promise<boolean> => ipcRenderer.invoke('restaurar:disponible'),
   respaldosDisponibles: (): Promise<{ nombre: string; fecha: string; megas: number }[]> =>
@@ -326,14 +368,14 @@ const api = {
     ipcRenderer.send('registro:error', donde, que),
   registroErrores: (): Promise<EntradaRegistro[]> => ipcRenderer.invoke('registro:leer'),
   abrirCarpetaRegistros: (): Promise<void> => ipcRenderer.invoke('registro:abrirCarpeta'),
-  // Configuración inicial de la PC (2026-11-19)
+  // Configuracion inicial de la PC (2026-11-19)
   estadoConfiguracion: (): Promise<EstadoConfiguracion> =>
     ipcRenderer.invoke('configuracion:estado'),
   probarConfiguracion: (datos: DatosConfiguracion): Promise<ResultadoConexion> =>
     ipcRenderer.invoke('configuracion:probar', datos),
   guardarConfiguracion: (datos: DatosConfiguracion): Promise<string> =>
     ipcRenderer.invoke('configuracion:guardar', datos),
-  // Actualizaciones del programa (2026-11-19, migración 047)
+  // Actualizaciones del programa (2026-11-19, migracion 047)
   buscarActualizacion: (): Promise<ActualizacionDisponible | null> =>
     ipcRenderer.invoke('actualizacion:buscar'),
   instalarActualizacion: (): Promise<void> => ipcRenderer.invoke('actualizacion:instalar'),
@@ -355,7 +397,7 @@ const api = {
     return () => ipcRenderer.removeListener('conexion:cambio', oyente)
   },
 
-  // Actualizar escalafón (migración 021, solo administrador). elegirExcelEscalafon devuelve null si
+  // Actualizar escalafon (migracion 021, solo administrador). elegirExcelEscalafon devuelve null si
   // se cancela la ventana de elegir archivo.
   elegirExcelEscalafon: (): Promise<CargaPreparada | null> =>
     ipcRenderer.invoke('escalafon:elegir'),
@@ -372,8 +414,8 @@ const api = {
     ipcRenderer.invoke('escalafon:recordatorio')
 }
 
-// La pantalla solo ve window.api: una función por cada cosa que puede pedir, con su canal fijo.
-// Antes también se exponía window.electron (de la plantilla), que deja enviar mensajes a cualquier
-// canal; no lo usaba ninguna pantalla y se quitó (seguridad, 2026-10-28). Con contextIsolation y
-// sandbox activados (main/index.ts), este archivo solo puede usar el módulo 'electron'.
+// La pantalla solo ve window.api: una funcion por cada cosa que puede pedir, con su canal fijo.
+// Antes tambien se exponia window.electron (de la plantilla), que deja enviar mensajes a cualquier
+// canal; no lo usaba ninguna pantalla y se quito (seguridad, 2026-10-28). Con contextIsolation y
+// sandbox activados (main/index.ts), este archivo solo puede usar el modulo 'electron'.
 contextBridge.exposeInMainWorld('api', api)

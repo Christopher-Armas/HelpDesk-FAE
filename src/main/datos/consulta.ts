@@ -5,8 +5,8 @@ import type { EtapaSinSolucion, TicketConsulta, TicketsDeEtapa } from '../../sha
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
-// Todo lo que tiene la orden de trabajo de un ticket. Se completa con el WHERE de cada búsqueda.
-// Lo usan Consulta, Modificación, Bajas y Reportes.
+// Todo lo que tiene la orden de trabajo de un ticket. Se completa con el WHERE de cada busqueda.
+// Lo usan Consulta, Modificacion, Bajas y Reportes.
 const SELECCION = `SELECT t.id, t.anio, t.numero, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
          g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
          t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
@@ -71,8 +71,8 @@ function aTicket(f: QueryResultRow): TicketConsulta {
   }
 }
 
-// Consulta y Modificación por cédula: todos los tickets de una persona, de cualquier estado,
-// también los cerrados. Solo lee, nunca cambia nada. Del más nuevo al más antiguo.
+// Consulta y Modificacion por cedula: todos los tickets de una persona, de cualquier estado,
+// tambien los cerrados. Solo lee, nunca cambia nada. Del mas nuevo al mas antiguo.
 // Las fechas y el estado los filtra la pantalla (una persona tiene pocos tickets).
 export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(
@@ -82,8 +82,8 @@ export async function ticketsDePersona(cedula: string): Promise<TicketConsulta[]
   return rows.map(aTicket)
 }
 
-// Los últimos tickets registrados, de cualquier persona ("Tickets recientes" de Consulta y
-// Modificación, 2026-11-17). Solo lee.
+// Los ultimos tickets registrados, de cualquier persona ("Tickets recientes" de Consulta y
+// Modificacion, 2026-11-17). Solo lee.
 export async function ticketsRecientes(cuantos: number): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(`${SELECCION} ORDER BY t.creado_en DESC, t.id DESC LIMIT $1`, [
     cuantos
@@ -92,13 +92,13 @@ export async function ticketsRecientes(cuantos: number): Promise<TicketConsulta[
 }
 
 // Un ticket por su id interno, de cualquier estado. null si no existe. Solo lee.
-// Lo usan Modificación y Bajas (para volver a traer la orden después de cambiarla).
+// Lo usan Modificacion y Bajas (para volver a traer la orden despues de cambiarla).
 export async function ticketPorId(id: number): Promise<TicketConsulta | null> {
   const { rows } = await pool.query(`${SELECCION} WHERE t.id = $1`, [id])
   return rows.length > 0 ? aTicket(rows[0]) : null
 }
 
-// Un ticket por su N.º y su año (034), como lo escribe la persona: "7" de 2027 es el 007/2027.
+// Un ticket por su N.º y su ano (034), como lo escribe la persona: "7" de 2027 es el 007/2027.
 // null si no existe. Lo usa Bajas. Solo lee.
 export async function ticketPorNumero(
   numero: number,
@@ -112,7 +112,7 @@ export async function ticketPorNumero(
 }
 
 // Reportes: los tickets registrados entre dos fechas (desde incluida, hasta sin incluir), de cualquier
-// estado, del más antiguo al más nuevo. Estado, categoría y técnico los filtra la pantalla. Solo lee.
+// estado, del mas antiguo al mas nuevo. Estado, categoria y tecnico los filtra la pantalla. Solo lee.
 export async function ticketsEntreFechas(desde: Date, hasta: Date): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(
     `${SELECCION} WHERE t.creado_en >= $1 AND t.creado_en < $2 ORDER BY t.creado_en, t.id`,
@@ -121,15 +121,15 @@ export async function ticketsEntreFechas(desde: Date, hasta: Date): Promise<Tick
   return rows.map(aTicket)
 }
 
-// Varios tickets por su número (para imprimir sus órdenes), en orden de número. Solo lee.
+// Varios tickets por su numero (para imprimir sus ordenes), en orden de numero. Solo lee.
 export async function ticketsPorNumeros(numeros: number[]): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(`${SELECCION} WHERE t.id = ANY($1) ORDER BY t.id`, [numeros])
   return rows.map(aTicket)
 }
 
-// Los tickets de un equipo, por su código (el sticker, 022), del más nuevo al más viejo. Control
+// Los tickets de un equipo, por su codigo (el sticker, 022), del mas nuevo al mas viejo. Control
 // de equipos (033). Solo lee.
-// Los tickets de un equipo por cualquiera de sus códigos: el del bien o el TIC (043)
+// Los tickets de un equipo por cualquiera de sus codigos: el del bien o el TIC (043)
 export async function ticketsDeEquipo(codigos: string[]): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(
     `${SELECCION} WHERE t.equipo_codigo = ANY($1) ORDER BY t.creado_en DESC, t.id DESC`,
@@ -138,8 +138,8 @@ export async function ticketsDeEquipo(codigos: string[]): Promise<TicketConsulta
   return rows.map(aTicket)
 }
 
-// Equipos por devolver: los equipos devueltos sin solución (ARCHIVADO, EN ESPERA desde la 029, o
-// ya NO SOLUCIONADO), del más reciente al más antiguo, para que no "desaparezcan" de esa pantalla
+// Equipos por devolver: los equipos devueltos sin solucion (ARCHIVADO, EN ESPERA desde la 029, o
+// ya NO SOLUCIONADO), del mas reciente al mas antiguo, para que no "desaparezcan" de esa pantalla
 // al devolverlos. Hasta 300. Solo lee.
 export async function equiposDevueltos(): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(
@@ -150,9 +150,9 @@ export async function equiposDevueltos(): Promise<TicketConsulta[]> {
 }
 
 // Listas de Consulta de incidencias (029), con los plazos de la base. Solo lee.
-// - espera: EN ESPERA (sus 30 días), el que vence primero arriba.
+// - espera: EN ESPERA (sus 30 dias), el que vence primero arriba.
 // - archivados: ARCHIVADO (sus 3 meses), el que se cierra primero arriba.
-// - cerrados: NO SOLUCIONADO, del más reciente al más antiguo (hasta 300).
+// - cerrados: NO SOLUCIONADO, del mas reciente al mas antiguo (hasta 300).
 export async function ticketsDeEtapa(etapa: EtapaSinSolucion): Promise<TicketsDeEtapa> {
   const donde = {
     espera: 't.estado_id = 3 ORDER BY t.en_espera_desde, t.id',
@@ -163,7 +163,7 @@ export async function ticketsDeEtapa(etapa: EtapaSinSolucion): Promise<TicketsDe
   return { tickets: rows.map(aTicket), ...(await leerPlazos()) }
 }
 
-// Bajas: todos los tickets dados de baja (ANULADO), del más nuevo al más antiguo. Solo lee.
+// Bajas: todos los tickets dados de baja (ANULADO), del mas nuevo al mas antiguo. Solo lee.
 export async function ticketsAnulados(): Promise<TicketConsulta[]> {
   const { rows } = await pool.query(
     `${SELECCION} WHERE t.estado_id = 6 ORDER BY t.creado_en DESC, t.id DESC`

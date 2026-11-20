@@ -43,15 +43,15 @@ import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
-// - La orden se busca por cédula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
-//   N.º, fecha y estado, y se elige uno con el icono del lápiz.
+// - La orden se busca por cedula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
+//   N.º, fecha y estado, y se elige uno con el icono del lapiz.
 // - Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Solicitante" y
 //   "Resultados", columna "Opciones" con iconos y la tabla centrada.
-// - En la orden (Christopher, migración 014): se corrige el "Trabajo realizado" (la solución) de los
-//   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo número y un motivo.
-// - De los SOLUCIONADOS también se corrige la categoría (Rosa, migración 038).
+// - En la orden (Christopher, migracion 014): se corrige el "Trabajo realizado" (la solucion) de los
+//   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo numero y un motivo.
+// - De los SOLUCIONADOS tambien se corrige la categoria (Rosa, migracion 038).
 
-// Lo que aún no tiene dato se muestra con un guion
+// Lo que aun no tiene dato se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
 
 function Modificacion(): React.JSX.Element {
@@ -60,17 +60,17 @@ function Modificacion(): React.JSX.Element {
   const sesion = useSesion()
   const [error, setError] = useState('')
 
-  // Búsqueda por cédula (Rosa)
+  // Busqueda por cedula (Rosa)
   const [persona, setPersona] = useState<Persona | null>(null)
   const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
     null
   )
 
-  // Orden abierta, con su historial (solo para las fechas de inicio y culminación)
+  // Orden abierta, con su historial (solo para las fechas de inicio y culminacion)
   const [orden, setOrden] = useState<TicketConsulta | null>(null)
   const [eventos, setEventos] = useState<EventoHistorial[]>([])
   const [trabajo, setTrabajo] = useState('')
-  // Categoría de la orden y las vigentes para elegir (038)
+  // Categoria de la orden y las vigentes para elegir (038)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [guardando, setGuardando] = useState(false)
@@ -78,17 +78,17 @@ function Modificacion(): React.JSX.Element {
   const [reactivando, setReactivando] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [tecnicoId, setTecnicoId] = useState<number | undefined>()
-  // Quién trae de nuevo el equipo, con su cédula (025). null mientras falte algo.
+  // Quien trae de nuevo el equipo, con su cedula (025). null mientras falte algo.
   const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
   const [modelo, setModelo] = useState('')
   const [enviando, setEnviando] = useState(false)
-  // Si dejó o no el equipo en TICs (039): lo elegido, quién lo deja y el modelo
+  // Si dejo o no el equipo en TICs (039): lo elegido, quien lo deja y el modelo
   const [dejoEquipo, setDejoEquipo] = useState(false)
   const [dejaEquipo, setDejaEquipo] = useState<PersonaEquipo | null>(null)
   const [modeloEquipo, setModeloEquipo] = useState('')
   const [recibe, setRecibe] = useState<{ permitido: boolean; dias: number } | null>(null)
 
-  // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
+  // CampoCedula avisa con la persona encontrada, o null si la cedula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
   const cedula = persona?.cedula ?? null
 
@@ -114,7 +114,7 @@ function Modificacion(): React.JSX.Element {
     }
   }, [cedula])
 
-  // Si hoy se reciben equipos: en los últimos días del año no (031), igual que en Altas
+  // Si hoy se reciben equipos: en los ultimos dias del ano no (031), igual que en Altas
   useEffect(() => {
     window.api
       .recibeEquipos()
@@ -122,7 +122,7 @@ function Modificacion(): React.JSX.Element {
       .catch(() => setRecibe(null))
   }, [])
 
-  // Las categorías vigentes, para corregir la de un solucionado
+  // Las categorias vigentes, para corregir la de un solucionado
   useEffect(() => {
     window.api
       .listarCategorias()
@@ -158,7 +158,7 @@ function Modificacion(): React.JSX.Element {
     })
   }, [orden, cargar])
 
-  // Vuelve a la búsqueda: sigue la misma persona con su lista
+  // Vuelve a la busqueda: sigue la misma persona con su lista
   function volver(): void {
     setOrden(null)
   }
@@ -178,13 +178,13 @@ function Modificacion(): React.JSX.Element {
       align: 'center',
       render: (f: string) => fechaHora(f)
     },
-    // La lista solo muestra N.º, fecha y estado (pedido de Rosa): lo demás se ve al entrar a la
-    // orden con el lápiz
+    // La lista solo muestra N.º, fecha y estado (pedido de Rosa): lo demas se ve al entrar a la
+    // orden con el lapiz
     {
       title: 'Estado',
       dataIndex: 'estado',
       align: 'center',
-      // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
+      // Debajo, donde esta el equipo (para no confundir "sin equipo" con "ya se lo llevo")
       render: (estado: string, t: TicketConsulta) => (
         <>
           <Tag color={colorEstado(estado)}>{estado}</Tag>
@@ -215,23 +215,23 @@ function Modificacion(): React.JSX.Element {
   function vistaOrden(o: TicketConsulta): React.JSX.Element {
     const n = numeroTicket(o)
     const solucionado = o.estadoId === ESTADOS.SOLUCIONADO
-    // Abierto: todavía no se soluciona; se le puede poner la categoría (038)
+    // Abierto: todavia no se soluciona; se le puede poner la categoria (038)
     const abierto = (
       [ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]
     ).includes(o.estadoId)
     const sePuedeReactivar = solucionado || o.estadoId === ESTADOS.ARCHIVADO
-    // Si dejó o no el equipo en TICs se corrige solo en PENDIENTE o EN PROCESO (039)
+    // Si dejo o no el equipo en TICs se corrige solo en PENDIENTE o EN PROCESO (039)
     const corrigeEquipo = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO] as number[]).includes(o.estadoId)
     const teniaEquipo = !!o.equipoRecibidoEn
     const equipoCambio = dejoEquipo !== teniaEquipo
     const equipoCompleto = !dejoEquipo || (!!dejaEquipo && modeloEquipo.trim() !== '')
-    // El equipo ya salió de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
+    // El equipo ya salio de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
     const equipoAfuera = !!o.equipoRecibidoEn && !!o.equipoDevueltoEn
     const sinTecnico = o.tecnicoId === null
     const trabajoCambio = trabajo.trim() !== (o.solucion ?? '').trim()
     const categoriaCambio = categoriaId !== (o.categoriaId ?? undefined)
     const hayCambio = trabajoCambio || categoriaCambio
-    // Abierto: lo que cambió entre categoría, trabajo y equipo, y si está listo para guardar
+    // Abierto: lo que cambio entre categoria, trabajo y equipo, y si esta listo para guardar
     const hayCambioAbierto = categoriaCambio || trabajoCambio || (corrigeEquipo && equipoCambio)
     const cambioAbiertoCompleto =
       (!categoriaCambio || categorias.some((c) => c.id === categoriaId)) &&
@@ -246,7 +246,7 @@ function Modificacion(): React.JSX.Element {
         ? [{ value: o.categoriaId, label: `${o.categoria} (ya no se usa)`, disabled: true }]
         : [])
     ]
-    // Inicio: la primera vez que el técnico lo tomó; culminación: la última vez que se cerró
+    // Inicio: la primera vez que el tecnico lo tomo; culminacion: la ultima vez que se cerro
     const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
     const culminacion =
       solucionado || o.estadoId === ESTADOS.ANULADO
@@ -304,7 +304,7 @@ function Modificacion(): React.JSX.Element {
       })
     }
 
-    // Abierto: un solo "Guardar cambios" para la categoría, el trabajo realizado y el equipo en TICs
+    // Abierto: un solo "Guardar cambios" para la categoria, el trabajo realizado y el equipo en TICs
     // (Rosa, 2026-11-11). Se guarda todo junto: si una parte falla, no se guarda ninguna.
     function guardarAbierto(): void {
       modal.confirm({
@@ -378,7 +378,7 @@ function Modificacion(): React.JSX.Element {
 
     function abrirReactivar(): void {
       setMotivo('')
-      // Si el ticket no tiene técnico, se propone el que entró a la app (se puede cambiar)
+      // Si el ticket no tiene tecnico, se propone el que entro a la app (se puede cambiar)
       setTecnicoId(sesion?.rol === 'tecnico' ? sesion.id : undefined)
       // Casi siempre lo trae el mismo solicitante (lo propone CampoPersonaEquipo) y es el mismo equipo
       setEntregado(null)
@@ -461,7 +461,7 @@ function Modificacion(): React.JSX.Element {
             </Descriptions.Item>
           </Descriptions>
 
-          {/* Categoría y trabajo realizado: se corrigen solo en los solucionados */}
+          {/* Categoria y trabajo realizado: se corrigen solo en los solucionados */}
           {solucionado ? (
             <>
               <Form layout="vertical" style={{ marginTop: 24 }}>
@@ -505,7 +505,7 @@ function Modificacion(): React.JSX.Element {
               </Space>
             </>
           ) : abierto ? (
-            // Abierto: se pone o cambia la categoría antes de solucionarlo (Rosa, 038)
+            // Abierto: se pone o cambia la categoria antes de solucionarlo (Rosa, 038)
             <>
               <Form layout="vertical" style={{ marginTop: 24 }}>
                 <Form.Item label="Categoría">
@@ -577,7 +577,7 @@ function Modificacion(): React.JSX.Element {
                 </>
               )}
 
-              {/* Un solo botón para todo lo que se cambió (Rosa, 2026-11-11) */}
+              {/* Un solo boton para todo lo que se cambio (Rosa, 2026-11-11) */}
               <Divider />
               <Space>
                 <Button
@@ -658,7 +658,7 @@ function Modificacion(): React.JSX.Element {
                 />
               </Form.Item>
             )}
-            {/* El equipo ya salió de TICs: la persona lo trae de nuevo, como en Altas */}
+            {/* El equipo ya salio de TICs: la persona lo trae de nuevo, como en Altas */}
             {equipoAfuera && (
               <>
                 <Form.Item
@@ -692,8 +692,8 @@ function Modificacion(): React.JSX.Element {
     )
   }
 
-  // Paso 1: buscar por cédula la orden que se quiere modificar.
-  // Mientras se ve la orden, la búsqueda solo se oculta: al volver sigue la misma cédula.
+  // Paso 1: buscar por cedula la orden que se quiere modificar.
+  // Mientras se ve la orden, la busqueda solo se oculta: al volver sigue la misma cedula.
   return (
     <>
       {contextoModal}
@@ -707,7 +707,7 @@ function Modificacion(): React.JSX.Element {
       >
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        {/* Por cédula: los tickets de esa persona, para elegir cuál modificar */}
+        {/* Por cedula: los tickets de esa persona, para elegir cual modificar */}
         <Card
           type="inner"
           size="small"
@@ -730,7 +730,7 @@ function Modificacion(): React.JSX.Element {
           )}
         </Card>
 
-        {/* Mientras no se busca a nadie: los últimos tickets, para modificar uno sin la cédula
+        {/* Mientras no se busca a nadie: los ultimos tickets, para modificar uno sin la cedula
             (2026-11-17) */}
         {!persona && <TicketsRecientes accion="modificar" alElegir={(t) => abrirOrden(t.id)} />}
 

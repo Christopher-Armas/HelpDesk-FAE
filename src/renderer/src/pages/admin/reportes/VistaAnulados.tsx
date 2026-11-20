@@ -17,7 +17,7 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
   const [otro, setOtro] = useState(false)
   const [categoria, setCategoria] = useState<string>()
   const [tecnico, setTecnico] = useState<string>()
-  // Busca una palabra en el motivo de la anulación ("duplicado", "error"...)
+  // Busca una palabra en el motivo de la anulacion ("duplicado", "error"...)
   const [motivo, setMotivo] = useState('')
 
   const filtro: Filtro = { estados: [ESTADOS.ANULADO], categoria, tecnico }

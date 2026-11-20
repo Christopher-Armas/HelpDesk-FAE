@@ -8,13 +8,13 @@ import { FileTextOutlined } from '@ant-design/icons'
 import BotonOpcion from './BotonOpcion'
 
 interface Props {
-  // Avisa cuántos hay, para el número del botón "Ya devueltos"
+  // Avisa cuantos hay, para el numero del boton "Ya devueltos"
   alContar?: (total: number) => void
 }
 
 // "Ya devueltos" de Equipos por devolver: los equipos que pasaron la semana y ya se entregaron,
-// con cuándo y a quién. Así no desaparecen de la pantalla al devolverlos y se puede responder
-// "¿dónde está mi equipo?" (pedido de Christopher, 2026-11-02). Solo lectura.
+// con cuando y a quien. Asi no desaparecen de la pantalla al devolverlos y se puede responder
+// "¿donde esta mi equipo?" (pedido de Christopher, 2026-11-02). Solo lectura.
 function EquiposDevueltos({ alContar }: Props): React.JSX.Element {
   const [lista, setLista] = useState<TicketConsulta[] | null>(null)
   const [error, setError] = useState('')
@@ -32,9 +32,9 @@ function EquiposDevueltos({ alContar }: Props): React.JSX.Element {
   }, [alContar])
 
   useEffect(() => {
-    Promise.resolve().then(cargar)
+    void Promise.resolve().then(cargar)
     return window.api.alCambiarTickets(() => {
-      cargar()
+      void cargar()
     })
   }, [cargar])
 

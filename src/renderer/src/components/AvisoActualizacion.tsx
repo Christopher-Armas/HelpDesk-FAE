@@ -4,11 +4,11 @@ import { CloudDownloadOutlined } from '@ant-design/icons'
 import { limpiarError } from '../utils/formato'
 import type { ActualizacionDisponible, ProgresoActualizacion } from '../../../shared/versiones'
 
-// Aviso de versión nueva (2026-11-19, migración 047): al abrir el HelpDesk y cada 30 minutos se
-// pregunta si hay una versión más nueva publicada. La persona elige "Actualizar ahora" o "Más
-// tarde" (así nadie pierde un ticket a medias); si TICs la marcó obligatoria, solo "Actualizar
-// ahora". Al actualizar: se baja, se revisa que llegó entera y firmada, y el HelpDesk se cierra y
-// se vuelve a abrir solo con la versión nueva.
+// Aviso de version nueva (2026-11-19, migracion 047): al abrir el HelpDesk y cada 30 minutos se
+// pregunta si hay una version mas nueva publicada. La persona elige "Actualizar ahora" o "Mas
+// tarde" (asi nadie pierde un ticket a medias); si TICs la marco obligatoria, solo "Actualizar
+// ahora". Al actualizar: se baja, se revisa que llego entera y firmada, y el HelpDesk se cierra y
+// se vuelve a abrir solo con la version nueva.
 
 const CADA = 30 * 60 * 1000
 const ETAPA: Record<ProgresoActualizacion['etapa'], string> = {
@@ -21,7 +21,7 @@ const ETAPA: Record<ProgresoActualizacion['etapa'], string> = {
 
 function AvisoActualizacion(): React.JSX.Element | null {
   const [nueva, setNueva] = useState<ActualizacionDisponible | null>(null)
-  // "Más tarde": no se vuelve a preguntar por esa versión hasta abrir el HelpDesk otra vez
+  // "Mas tarde": no se vuelve a preguntar por esa version hasta abrir el HelpDesk otra vez
   const [postergada, setPostergada] = useState<string | null>(null)
   const [progreso, setProgreso] = useState<ProgresoActualizacion | null>(null)
   const [error, setError] = useState('')

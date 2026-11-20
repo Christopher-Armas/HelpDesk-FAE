@@ -1,5 +1,5 @@
--- Migración 008: al devolver el equipo se anota el motivo (pedido del ingeniero).
--- Por ejemplo: "No tiene solución, se da de baja" o "Falta repuesto, la persona lo necesita".
+-- Migracion 008: al devolver el equipo se anota el motivo (pedido del ingeniero).
+-- Por ejemplo: "No tiene solucion, se da de baja" o "Falta repuesto, la persona lo necesita".
 -- La base no deja marcar el equipo como devuelto sin un motivo, y el motivo queda en el historial.
 -- Requiere 001 a 007. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/008_motivo_devolucion.sql
@@ -8,7 +8,7 @@ BEGIN;
 
 ALTER TABLE tickets ADD COLUMN motivo_devolucion TEXT;
 
--- Los equipos devueltos antes de esta migración no tienen motivo: se marca así para que se note
+-- Los equipos devueltos antes de esta migracion no tienen motivo: se marca asi para que se note
 UPDATE tickets SET motivo_devolucion = 'Sin motivo: devuelto antes de la migración 008'
 WHERE equipo_devuelto_en IS NOT NULL;
 
@@ -35,7 +35,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -53,7 +53,7 @@ BEGIN
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n

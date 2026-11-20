@@ -3,14 +3,14 @@ import { App, Button, Select, Space } from 'antd'
 import type { ItemEscalafon } from '../../../shared/tipos'
 import { parecidos } from '../../../shared/parecido'
 
-// Valor especial de la opción "+ Agregar …"
+// Valor especial de la opcion "+ Agregar …"
 const NUEVO = -1
 
-// Igual que en la base (migración 015): MAYÚSCULAS, un solo espacio entre palabras
+// Igual que en la base (migracion 015): MAYUSCULAS, un solo espacio entre palabras
 const normalizar = (texto: string): string => texto.trim().replace(/\s+/g, ' ').toUpperCase()
-// Abreviado: solo letras (con tildes y Ñ), sin números, de 2 a 10 caracteres (migración 016)
+// Abreviado: solo letras (con tildes y N), sin numeros, de 2 a 10 caracteres (migracion 016)
 const MAXIMO = 10
-// Ejemplo que se muestra en la lista vacía
+// Ejemplo que se muestra en la lista vacia
 const EJEMPLO: Record<string, string> = {
   directoría: 'DIGTIC',
   sección: 'SOPORTE',
@@ -25,17 +25,17 @@ interface Props {
   onChange: (id: number) => void
   // Agrega el nombre en la base y devuelve su id
   onAgregar: (nombre: string) => Promise<number>
-  // "directoría" o "sección", para los textos
+  // "directoria" o "seccion", para los textos
   que: string
-  // Solo el administrador agrega nombres nuevos; el técnico elige de la lista
+  // Solo el administrador agrega nombres nuevos; el tecnico elige de la lista
   puedeAgregar: boolean
   disabled?: boolean
   alError: (mensaje: string) => void
 }
 
-// Directoría o sección: se elige de la lista (lista inicial de la migración 024); se escribe para
-// buscar. Si no existe, solo el administrador la agrega ahí mismo (abreviado, solo MAYÚSCULAS, sin
-// números y máximo 10 caracteres) y queda para la próxima vez; el técnico la deja vacía. Si se parece a uno
+// Directoria o seccion: se elige de la lista (lista inicial de la migracion 024); se escribe para
+// buscar. Si no existe, solo el administrador la agrega ahi mismo (abreviado, solo MAYUSCULAS, sin
+// numeros y maximo 10 caracteres) y queda para la proxima vez; el tecnico la deja vacia. Si se parece a uno
 // que ya existe (VAMAS y BAMAS), pregunta "¿Quiso decir…?" antes de crearlo (shared/parecido.ts).
 function SelectorAbreviado({
   value,
@@ -82,7 +82,7 @@ function SelectorAbreviado({
     // Si se parece a uno que ya existe (VAMAS y BAMAS), se pregunta antes de crearlo
     const similares = parecidos(nombre, opciones)
     if (similares.length === 0) {
-      agregar(nombre)
+      void agregar(nombre)
       return
     }
     const ventana = modal.confirm({
@@ -119,7 +119,7 @@ function SelectorAbreviado({
       showSearch
       value={value ?? undefined}
       searchValue={busqueda}
-      // No deja escribir más de 10 caracteres
+      // No deja escribir mas de 10 caracteres
       onSearch={(texto) => setBusqueda(texto.slice(0, MAXIMO))}
       onChange={elegir}
       optionFilterProp="label"

@@ -1,19 +1,19 @@
--- Migración 043: el código TIC de cada equipo, la conexión y el Directorio Activo (pedido de
+-- Migracion 043: el codigo TIC de cada equipo, la conexion y el Directorio Activo (pedido de
 -- Christopher, 2026-11-16, al revisar la matriz de equipos del edificio).
--- - TICs quiere su propio código para controlar los equipos: muchos no tienen código del bien ni
+-- - TICs quiere su propio codigo para controlar los equipos: muchos no tienen codigo del bien ni
 --   serie (117 de 321 en la matriz). El sistema genera uno para cada equipo, "TIC-00001",
---   correlativo, único, que nunca cambia ni se reutiliza. Los equipos que ya existen reciben el
+--   correlativo, unico, que nunca cambia ni se reutiliza. Los equipos que ya existen reciben el
 --   suyo en el orden en que se ingresaron.
--- - Con el código TIC todo equipo queda identificado: ingresar y corregir ya no exigen el código
+-- - Con el codigo TIC todo equipo queda identificado: ingresar y corregir ya no exigen el codigo
 --   del bien ni la serie (si se escriben, siguen sin poder repetirse).
 -- - equipos.conexion (CABLE, WIFI o SIN RED) y equipos.directorio_activo (AGREGADO o PENDIENTE):
 --   datos del equipo que usa TICs y que no se repiten en otro lado.
--- Requiere 001 a 042. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 042. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/043_codigo_tic.sql
 
 BEGIN;
 
--- 1. El código TIC
+-- 1. El codigo TIC
 CREATE SEQUENCE equipos_codigo_tic_seq;
 ALTER TABLE equipos ADD COLUMN codigo_tic VARCHAR(9);
 UPDATE equipos e
@@ -27,7 +27,7 @@ ALTER TABLE equipos ALTER COLUMN codigo_tic SET NOT NULL;
 ALTER TABLE equipos ADD CONSTRAINT equipos_codigo_tic_unico UNIQUE (codigo_tic);
 ALTER SEQUENCE equipos_codigo_tic_seq OWNED BY equipos.codigo_tic;
 
--- El código TIC no se cambia nunca (va pegado en el equipo)
+-- El codigo TIC no se cambia nunca (va pegado en el equipo)
 CREATE FUNCTION codigo_tic_fijo() RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -41,7 +41,7 @@ $$;
 CREATE TRIGGER equipos_codigo_tic_fijo BEFORE UPDATE OF codigo_tic ON equipos
   FOR EACH ROW EXECUTE FUNCTION codigo_tic_fijo();
 
--- 2. Conexión y Directorio Activo
+-- 2. Conexion y Directorio Activo
 ALTER TABLE equipos ADD COLUMN conexion VARCHAR(7)
   CONSTRAINT equipo_conexion CHECK (conexion IN ('CABLE', 'WIFI', 'SIN RED'));
 ALTER TABLE equipos ADD COLUMN directorio_activo VARCHAR(9)
@@ -61,7 +61,7 @@ BEGIN
 END;
 $$;
 
--- 3. La ficha con los datos nuevos (para el antes y el después de editar_equipo)
+-- 3. La ficha con los datos nuevos (para el antes y el despues de editar_equipo)
 CREATE OR REPLACE FUNCTION ficha_equipo(e equipos) RETURNS JSONB
 LANGUAGE sql STABLE
 SET search_path FROM CURRENT
@@ -76,7 +76,7 @@ AS $$
     'seccion', (SELECT nombre FROM secciones WHERE id = e.seccion_id))
 $$;
 
--- 4. Ingresar: sin exigir código ni serie; con conexión y Directorio Activo
+-- 4. Ingresar: sin exigir codigo ni serie; con conexion y Directorio Activo
 CREATE OR REPLACE FUNCTION ingresar_equipo(p_datos JSONB, p_custodio JSONB, p_motivo TEXT,
                                            p_usuario TEXT, p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
@@ -100,7 +100,7 @@ BEGIN
   IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial) THEN
     RAISE EXCEPTION 'La serie % ya es de otro equipo: búsquelo en el panel.', v_serial;
   END IF;
-  -- Con una persona del escalafón, el reparto sale de ella
+  -- Con una persona del escalafon, el reparto sale de ella
   IF v_reparto IS NULL AND nullif(btrim(p_custodio ->> 'cedula'), '') IS NOT NULL THEN
     SELECT reparto_id INTO v_reparto FROM personal WHERE cedula = btrim(p_custodio ->> 'cedula');
   END IF;
@@ -132,7 +132,7 @@ BEGIN
   RETURNING id INTO v_id;
 
   PERFORM poner_custodio(v_id, p_custodio);
-  -- El reparto, la directoría y la sección elegidos mandan sobre los de la persona
+  -- El reparto, la directoria y la seccion elegidos mandan sobre los de la persona
   UPDATE equipos
   SET reparto_id = v_reparto,
       directoria_id = coalesce((p_datos ->> 'directoria_id')::INT, directoria_id),
@@ -144,7 +144,7 @@ BEGIN
 END;
 $$;
 
--- 5. Corregir: sin exigir código ni serie; con conexión y Directorio Activo
+-- 5. Corregir: sin exigir codigo ni serie; con conexion y Directorio Activo
 CREATE OR REPLACE FUNCTION editar_equipo(p_equipo INT, p_datos JSONB, p_usuario TEXT, p_pc TEXT)
 RETURNS VOID
 LANGUAGE plpgsql

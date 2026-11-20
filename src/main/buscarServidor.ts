@@ -8,8 +8,8 @@ import { direccionesARevisar, type RedLocal } from '../shared/buscarServidor'
 // 1. Se toca la puerta de la base (puerto 5432) en las PCs de la red, muchas a la vez y con poco
 //    tiempo de espera: unos segundos para toda la red.
 // 2. Las que responden se prueban con la base, el usuario y la clave del HelpDesk: la primera que
-//    acepta es el servidor. Así no se confunde con otra PC que tenga PostgreSQL.
-// Lo usan la Configuración inicial (si no se escribe la IP) y conexion.ts (si el servidor cambió
+//    acepta es el servidor. Asi no se confunde con otra PC que tenga PostgreSQL.
+// Lo usan la Configuracion inicial (si no se escribe la IP) y conexion.ts (si el servidor cambio
 // de IP: lo vuelve a encontrar solo).
 
 const PUERTO = 5432
@@ -51,7 +51,7 @@ async function aceptaLaClave(host: string, c: Credenciales): Promise<boolean> {
   }
 }
 
-// Paso 1: qué PCs de la lista tienen la puerta de la base abierta (por tandas, en orden)
+// Paso 1: que PCs de la lista tienen la puerta de la base abierta (por tandas, en orden)
 export async function pcsConLaBase(lista: string[], puerto = PUERTO): Promise<string[]> {
   const conPuerta: string[] = []
   for (let i = 0; i < lista.length; i += A_LA_VEZ) {
@@ -62,8 +62,8 @@ export async function pcsConLaBase(lista: string[], puerto = PUERTO): Promise<st
   return conPuerta
 }
 
-// Devuelve la IP del servidor o null si no se encontró. "primero": IPs a probar antes que las
-// demás (la que se usaba hasta ahora).
+// Devuelve la IP del servidor o null si no se encontro. "primero": IPs a probar antes que las
+// demas (la que se usaba hasta ahora).
 export async function buscarServidor(
   c: Credenciales,
   primero: string[] = []
@@ -79,7 +79,7 @@ export async function buscarServidor(
     }))
   const conPuerta = await pcsConLaBase(direccionesARevisar(redes, primero), c.port ?? PUERTO)
 
-  // Paso 2: cuál acepta la base y la clave del HelpDesk
+  // Paso 2: cual acepta la base y la clave del HelpDesk
   for (const ip of conPuerta) {
     if (await aceptaLaClave(ip, c)) return ip
   }

@@ -3,16 +3,16 @@ import { Alert, Button, Checkbox, Collapse, Input, Radio, Space } from 'antd'
 import type { DatosEquipoNuevo, Equipo } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
 
-// Formulario rápido para registrar desde Altas un equipo que no está en el inventario (migración
-// 037, pedido de Christopher, 2026-11-10). Casi todo se elige con un clic entre los valores más
-// comunes, con "Otro" para escribir. Los datos que se piden primero son los que más importan para
-// el parque informático: tipo, propiedad, procesador, memoria, disco y sistema operativo (con ellos
-// se sabe qué equipos están obsoletos y cuántas licencias hacen falta).
-// El equipo queda a nombre del solicitante, en su reparto y su directoría.
+// Formulario rapido para registrar desde Altas un equipo que no esta en el inventario (migracion
+// 037, pedido de Christopher, 2026-11-10). Casi todo se elige con un clic entre los valores mas
+// comunes, con "Otro" para escribir. Los datos que se piden primero son los que mas importan para
+// el parque informatico: tipo, propiedad, procesador, memoria, disco y sistema operativo (con ellos
+// se sabe que equipos estan obsoletos y cuantas licencias hacen falta).
+// El equipo queda a nombre del solicitante, en su reparto y su directoria.
 
 const OTRO = '__otro'
 
-// Familias de procesador más comunes; después de elegir una se escribe el modelo exacto
+// Familias de procesador mas comunes; despues de elegir una se escribe el modelo exacto
 const FAMILIAS = [
   'Core i3',
   'Core i5',
@@ -66,7 +66,7 @@ function Opciones({
   onChange: (v: string) => void
   sufijo?: string
   ancho?: number
-  // Lo que dice el cuadro de "Otro" cuando está vacío: "Escriba el procesador"
+  // Lo que dice el cuadro de "Otro" cuando esta vacio: "Escriba el procesador"
   queEscribir?: string
 }): React.JSX.Element {
   const conSufijo = (v: string): string => (sufijo ? `${v} ${sufijo}` : v)
@@ -135,14 +135,14 @@ function EquipoRapido({
   // El disco se arma con el tipo (SSD o HDD) y la capacidad: "SSD 480 GB"
   const [tipoDisco, setTipoDisco] = useState<'SSD' | 'HDD'>('SSD')
   const [capacidad, setCapacidad] = useState('')
-  // El modelo del procesador, después de la familia: "1165G7" en "Core i3 1165G7"
+  // El modelo del procesador, despues de la familia: "1165G7" en "Core i3 1165G7"
   const [modeloProcesador, setModeloProcesador] = useState('')
   const [sinSerie, setSinSerie] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const poner = (dato: keyof DatosEquipoNuevo) => (v: string) => setD({ ...d, [dato]: v })
 
-  // Lo mínimo para que sirva: el procesador o la marca, y el código del bien o la serie (o que
+  // Lo minimo para que sirva: el procesador o la marca, y el codigo del bien o la serie (o que
   // no tiene serie)
   const listo =
     (!!d.procesador.trim() || !!d.marca.trim()) &&
@@ -209,7 +209,7 @@ function EquipoRapido({
             ancho={300}
           />
           {/* Con la familia elegida, el modelo exacto: no es lo mismo un i3 6600U que un i3
-              1165G7 (dice la generación y si está obsoleto). Con "Otro" ya se escribe todo. */}
+              1165G7 (dice la generacion y si esta obsoleto). Con "Otro" ya se escribe todo. */}
           {FAMILIAS.includes(d.procesador) && (
             <Input
               style={{ width: 300, marginTop: 8 }}

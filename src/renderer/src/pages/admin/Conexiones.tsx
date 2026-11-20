@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Card,
+  Descriptions,
+  Input,
+  message,
+  Space,
+  Table,
+  Tag,
+  Typography
+} from 'antd'
+import { CopyOutlined, DesktopOutlined, ReloadOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router'
+import dayjs from 'dayjs'
+import type { PanelConexiones, PcConectada } from '../../../../shared/conexiones'
+import TituloWidget from '../../components/TituloWidget'
+import { limpiarError } from '../../utils/formato'
+
+function Conexiones(): React.JSX.Element {
+  const [panel, setPanel] = useState<PanelConexiones | null>(null)
+  const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(false)
+  const [filtro, setFiltro] = useState('')
+  const [mensaje, contexto] = message.useMessage()
+  const vigente = useRef(false)
+  const ocupado = useRef(false)
+  const navegar = useNavigate()
+  const cargar = useCallback(async (): Promise<void> => {
+    if (ocupado.current) return
+    ocupado.current = true
+    setCargando(true)
+    try {
+      const datos = await window.api.panelConexiones()
+      if (vigente.current) {
+        setPanel(datos)
+        setError('')
+      }
+    } catch (err) {
+      if (vigente.current) setError(limpiarError(err))
+    } finally {
+      ocupado.current = false
+      if (vigente.current) setCargando(false)
+    }
+  }, [])
+  useEffect(() => {
+    vigente.current = true
+    void Promise.resolve().then(() => {
+      if (vigente.current) void cargar()
+    })
+    const reloj = setInterval(() => {
+      if (!document.hidden) void cargar()
+    }, 30000)
+    return () => {
+      vigente.current = false
+      clearInterval(reloj)
+    }
+  }, [cargar])
+  const pcs = panel?.pcs ?? []
+  const texto = filtro.trim().toLocaleLowerCase('es')
+  const lista = pcs.filter((p) =>
+    [p.nombre, p.ip, p.usuario, p.version].join(' ').toLocaleLowerCase('es').includes(texto)
+  )
+  const fecha = (valor: string): string => dayjs(valor).format('DD/MM/YYYY HH:mm:ss')
+  async function copiar(): Promise<void> {
+    try {
+      await window.api.copiarDiagnosticoConexiones()
+      mensaje.success('Diagnóstico copiado. Puede pegarlo para solicitar soporte.')
+    } catch (err) {
+      mensaje.error(limpiarError(err))
+    }
+  }
+  return (
+    <Card
+      title={<TituloWidget icono={<DesktopOutlined />}>Conexiones del HelpDesk</TituloWidget>}
+      extra={
+        <Space wrap>
+          <Button icon={<CopyOutlined />} disabled={!panel || !!error} onClick={copiar}>
+            Copiar diagnóstico
+          </Button>
+          <Button
+            type="primary"
+            icon={<ReloadOutlined />}
+            loading={cargando}
+            onClick={() => void cargar()}
+          >
+            Actualizar estado
+          </Button>
+        </Space>
+      }
+    >
+      {contexto}
+      <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+        {error && (
+          <Alert
+            type="error"
+            showIcon
+            title="No se pudo consultar el servidor"
+            description={`${error}${panel ? ' La lista conserva la última lectura y puede estar desactualizada.' : ''}`}
+          />
+        )}
+        {panel && (
+          <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
+            <Descriptions.Item label="Servidor">
+              {panel.servidor}{' '}
+              <Tag color={error ? 'red' : 'green'}>{error ? 'Sin respuesta' : 'Disponible'}</Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="Base de datos">PostgreSQL {panel.postgres}</Descriptions.Item>
+            <Descriptions.Item label="PCs con contacto reciente">
+              {error ? 'Sin confirmar' : pcs.filter((p) => p.conectada).length}
+            </Descriptions.Item>
+            <Descriptions.Item label="Última lectura">
+              {fecha(panel.consultadoEn)}
+            </Descriptions.Item>
+          </Descriptions>
+        )}
+        {panel && !panel.habilitado && (
+          <Alert
+            type="info"
+            showIcon
+            title="El registro de PCs todavía no está habilitado en el servidor"
+            description="TICs debe completar la actualización de la base para habilitar este panel. Las demás funciones siguen disponibles."
+          />
+        )}
+        {panel?.habilitado && (
+          <>
+            <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+              Se muestran las instalaciones que abrieron HelpDesk en los últimos 30 días. Cada una
+              informa su presencia una vez por minuto; después de tres minutos sin señal aparece
+              «Sin contacto». El panel se actualiza cada 30 segundos mientras está visible.
+            </Typography.Paragraph>
+            <Input.Search
+              aria-label="Buscar PC conectada"
+              placeholder="Buscar por PC, IP, usuario o versión"
+              value={filtro}
+              onChange={(e) => setFiltro(e.target.value)}
+              allowClear
+              style={{ maxWidth: 440 }}
+            />
+            <Table<PcConectada>
+              rowKey="id"
+              dataSource={lista}
+              loading={cargando}
+              size="small"
+              scroll={{ x: 950 }}
+              pagination={{ pageSize: 15, showSizeChanger: false }}
+              locale={{ emptyText: 'No hay PCs que coincidan con la búsqueda' }}
+              columns={[
+                { title: 'PC', dataIndex: 'nombre' },
+                { title: 'IP', dataIndex: 'ip' },
+                {
+                  title: 'Usuario',
+                  dataIndex: 'usuario',
+                  render: (v: string) => v || 'Sin sesión iniciada'
+                },
+                {
+                  title: 'Rol',
+                  dataIndex: 'rol',
+                  render: (v: string) =>
+                    v === 'admin' ? 'Administrador' : v === 'tecnico' ? 'Técnico' : '-'
+                },
+                { title: 'Versión', dataIndex: 'version' },
+                {
+                  title: 'Estado',
+                  render: (_, p) => (
+                    <Tag color={error ? 'default' : p.conectada ? 'green' : 'orange'}>
+                      {error ? 'Sin confirmar' : p.conectada ? 'Conectada' : 'Sin contacto'}
+                    </Tag>
+                  )
+                },
+                { title: 'Último contacto', dataIndex: 'ultimoContacto', render: fecha }
+              ]}
+            />
+          </>
+        )}
+        <div>
+          <Button onClick={() => navegar('/backup')}>Revisar respaldos del servidor</Button>
+          <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
+            La revisión de archivos y tareas de respaldo se realiza desde la PC servidor.
+          </Typography.Paragraph>
+        </div>
+      </Space>
+    </Card>
+  )
+}
+export default Conexiones

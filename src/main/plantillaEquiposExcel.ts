@@ -13,7 +13,7 @@ import {
 // sus columnas fijas, listas desplegables e instrucciones, y al cargarla solo acepta esa misma
 // plantilla.
 
-// Filas con listas desplegables (más de las que tiene un reparto)
+// Filas con listas desplegables (mas de las que tiene un reparto)
 const FILAS_CON_LISTAS = 1000
 const AZUL = 'FF1F3A5F'
 
@@ -49,12 +49,12 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     }
     if (columna.ayuda) celda.note = columna.ayuda
   })
-  // Como texto, para que Excel no le quite el cero a la cédula ni cambie los códigos
+  // Como texto, para que Excel no le quite el cero a la cedula ni cambie los codigos
   for (const clave of ['codigo', 'serial', 'cedula', 'ip', 'mac'] as const) {
     hoja.getColumn(clave).numFmt = '@'
   }
 
-  // Hoja 2: instrucciones (se llena más abajo); hoja 3: las listas
+  // Hoja 2: instrucciones (se llena mas abajo); hoja 3: las listas
   const ayuda = libro.addWorksheet('Instrucciones')
   const hojaListas = libro.addWorksheet('Listas')
   const columnasListas: [string, string[]][] = [
@@ -73,7 +73,7 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
     hojaListas.getCell(1, i + 1).font = { bold: true }
     valores.forEach((v, j) => (hojaListas.getCell(j + 2, i + 1).value = v))
   })
-  // Directoría y sección juntas, para buscar la sección de cada directoría
+  // Directoria y seccion juntas, para buscar la seccion de cada directoria
   hojaListas.getCell(1, 9).value = 'DIRECTORÍA'
   hojaListas.getCell(1, 10).value = 'SECCIÓN'
   hojaListas.getCell(1, 9).font = { bold: true }
@@ -144,7 +144,7 @@ export async function generarPlantilla(ruta: string, listas: ListasPlantilla): P
   await libro.xlsx.writeFile(ruta)
 }
 
-// Lee la plantilla llenada. Solo acepta la del HelpDesk: la fila de títulos debe ser la misma.
+// Lee la plantilla llenada. Solo acepta la del HelpDesk: la fila de titulos debe ser la misma.
 export function leerPlantilla(ruta: string): Promise<Tabla<true>> {
   return leerTabla<true>(ruta, {
     queEs: 'la plantilla de equipos',

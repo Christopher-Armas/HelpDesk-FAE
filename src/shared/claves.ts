@@ -1,5 +1,5 @@
-// Reglas de clave segura (migración 032). Las mismas que revisa la base (revisar_clave_segura): aquí
-// solo sirven para que la pantalla muestre en vivo qué le falta a la clave antes de enviarla.
+// Reglas de clave segura (migracion 032). Las mismas que revisa la base (revisar_clave_segura): aqui
+// solo sirven para que la pantalla muestre en vivo que le falta a la clave antes de enviarla.
 export interface ReglaClave {
   texto: string
   cumple: boolean

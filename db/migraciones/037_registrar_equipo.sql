@@ -1,13 +1,13 @@
--- Migración 037: registrar un equipo desde Altas (pedido de Christopher, 2026-11-10).
--- Cuando el equipo del problema no está en el inventario, el técnico lo registra ahí mismo con un
--- formulario rápido (tipo, propiedad, procesador, memoria, disco, sistema, marca, modelo, código del
--- bien y serie). Queda a nombre del solicitante, en su reparto y su directoría.
+-- Migracion 037: registrar un equipo desde Altas (pedido de Christopher, 2026-11-10).
+-- Cuando el equipo del problema no esta en el inventario, el tecnico lo registra ahi mismo con un
+-- formulario rapido (tipo, propiedad, procesador, memoria, disco, sistema, marca, modelo, codigo del
+-- bien y serie). Queda a nombre del solicitante, en su reparto y su directoria.
 -- - equipos.tipo: ESCRITORIO, LAPTOP, TODO EN UNO o SERVIDOR, o lo que se escriba en "Otro"
 --   (NULL si no se sabe).
--- - equipos.propiedad: INSTITUCIONAL o PERSONAL (pedido del ingeniero: cuántos trabajan con equipo
---   propio). Los que la carga de inventario marcó "Equipo: PERSONAL" en otros datos pasan al campo.
--- - registrar_equipo: lo puede usar cualquier técnico (Altas), no solo el administrador.
--- Requiere 001 a 036. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- - equipos.propiedad: INSTITUCIONAL o PERSONAL (pedido del ingeniero: cuantos trabajan con equipo
+--   propio). Los que la carga de inventario marco "Equipo: PERSONAL" en otros datos pasan al campo.
+-- - registrar_equipo: lo puede usar cualquier tecnico (Altas), no solo el administrador.
+-- Requiere 001 a 036. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/037_registrar_equipo.sql
 
 BEGIN;
@@ -20,9 +20,9 @@ UPDATE equipos
 SET propiedad = 'PERSONAL', otros = nullif(otros - 'Equipo', '{}'::JSONB)
 WHERE otros ->> 'Equipo' = 'PERSONAL';
 
--- Registra un equipo para el solicitante y devuelve su número. p_datos: {codigo, serial, nombre,
+-- Registra un equipo para el solicitante y devuelve su numero. p_datos: {codigo, serial, nombre,
 -- tipo, propiedad, marca, modelo, procesador, memoria, almacenamiento, sistema, ip, mac}; todo
--- opcional. El nombre del equipo (el de la red, como lo trae OCS) sirve para reconocerlo después.
+-- opcional. El nombre del equipo (el de la red, como lo trae OCS) sirve para reconocerlo despues.
 CREATE FUNCTION registrar_equipo(p_cedula TEXT, p_datos JSONB, p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER

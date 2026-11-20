@@ -1,7 +1,7 @@
--- Migración 010: al registrar un ticket con el equipo en TICs se anota quién deja el equipo
+-- Migracion 010: al registrar un ticket con el equipo en TICs se anota quien deja el equipo
 -- (puede ser el solicitante u otra persona) y el modelo del equipo (columna equipo_marca_modelo
 -- de la 001). Los dos son obligatorios cuando la persona deja el equipo.
--- Requiere 001 a 008 (no depende de la 009). Ejecutar una sola vez, como postgres, y después
+-- Requiere 001 a 008 (no depende de la 009). Ejecutar una sola vez, como postgres, y despues
 -- usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/010_quien_deja_equipo.sql
 

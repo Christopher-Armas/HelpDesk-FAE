@@ -16,9 +16,9 @@ import BotonOpcion from '../../components/BotonOpcion'
 // Desde el 2026-11-02 (elegido por Christopher entre varios prototipos) cada vista dice en
 // palabras lo que lleva el archivo antes de exportarlo:
 // - Por mes y por trimestre: desde el 2026-11-03 son el informe con cifras (InformePeriodo).
-// - Reporte personalizado: VistaPasos (qué estados, qué periodo y descargar).
+// - Reporte personalizado: VistaPasos (que estados, que periodo y descargar).
 // - Tickets anulados: VistaAnulados (solo los ANULADOS con su motivo; solo consulta y exporta).
-// Las órdenes de trabajo se imprimen en Consulta (pedido de Rosa).
+// Las ordenes de trabajo se imprimen en Consulta (pedido de Rosa).
 
 interface Props {
   vista?: 'personalizado' | 'anulados'
@@ -31,12 +31,12 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     return [actual.startOf('month'), actual.endOf('month')]
   })
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
-  // Tickets del rango de fechas, con la clave del rango del que son (si no coincide, está cargando)
+  // Tickets del rango de fechas, con la clave del rango del que son (si no coincide, esta cargando)
   const [delRango, setDelRango] = useState<{ clave: string; tickets: TicketConsulta[] } | null>(
     null
   )
   const [error, setError] = useState('')
-  // Lo que se está guardando: el reporte en Excel o en PDF
+  // Lo que se esta guardando: el reporte en Excel o en PDF
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
 
   const [desde, hasta] = fechas
@@ -87,7 +87,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
   const todos = cargando ? [] : (delRango?.tickets ?? [])
   const ticketAbierto = todos.find((ticket) => ticket.id === seleccionado) ?? null
 
-  // Excel o PDF de la lista elegida, con la línea que dice qué lleva
+  // Excel o PDF de la lista elegida, con la linea que dice que lleva
   async function exportar(
     que: 'excel' | 'pdf',
     lista: TicketConsulta[],
@@ -99,7 +99,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
         que === 'excel'
           ? await window.api.reporteExcel({ filtros: linea, tickets: lista })
           : await window.api.reportePdf({ filtros: linea, tickets: lista })
-      // null: se canceló la ventana de guardar
+      // null: se cancelo la ventana de guardar
       if (!ruta) return
       aviso.success({
         content: (
@@ -140,7 +140,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     }
   ]
 
-  // Desde el 2026-11-03 Reporte personalizado también muestra la lista completa con su detalle
+  // Desde el 2026-11-03 Reporte personalizado tambien muestra la lista completa con su detalle
   const columnasLista: ColumnsType<TicketConsulta> = [
     columnas[0],
     columnas[1],
@@ -178,7 +178,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
       render: (nombre: string | null) => nombre || 'Sin asignar'
     },
     { ...columnas[2], width: 145 },
-    // Solo en Tickets anulados: por qué se anuló
+    // Solo en Tickets anulados: por que se anulo
     ...(vista === 'anulados'
       ? [
           {

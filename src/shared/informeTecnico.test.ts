@@ -16,7 +16,7 @@ const datos: DatosInformeTecnico = {
   paraNombre: 'Coronel Persona de Prueba',
   paraCargo: 'Director de prueba',
   asunto: 'Informe técnico Fuente de Poder',
-  // Pegado con saltos de línea: una sola viñeta por párrafo (la línea en blanco separa)
+  // Pegado con saltos de linea: una sola vineta por parrafo (la linea en blanco separa)
   antecedente: 'Memorando de prueba\ncortado en dos líneas\n\nSegunda viñeta',
   desarrollo: 'Se revisó el equipo.',
   equipos: [

@@ -1,17 +1,17 @@
 ﻿; Páginas propias del instalador del HelpDesk (pedidos de Christopher, 2026-11-19). Las incluye
 ; electron-builder.yml (nsis.include).
-; 1. "HelpDesk TI ya está instalado" (al inicio): si ya hay una instalación, muestra su versión y
-;    deja elegir "Reparar o reinstalar" (conserva la configuración, los datos y el registro de
+; 1. "HelpDesk TI ya esta instalado" (al inicio): si ya hay una instalacion, muestra su version y
+;    deja elegir "Reparar o reinstalar" (conserva la configuracion, los datos y el registro de
 ;    errores) o "Desinstalar" (abre el desinstalador y cierra este asistente). Si encuentra la
-;    instalación vieja de un clic (solo para el usuario, versiones 1.0.0 de prueba), la quita sola
+;    instalacion vieja de un clic (solo para el usuario, versiones 1.0.0 de prueba), la quita sola
 ;    antes de instalar, para que no queden dos.
-; 2. "Tipo de PC" (después de elegir la carpeta): PC de técnico (con la IP del servidor) o PC
+; 2. "Tipo de PC" (despues de elegir la carpeta): PC de tecnico (con la IP del servidor) o PC
 ;    servidor (administrador). No se pregunta la IP del servidor: nadie en la oficina la sabe y el
 ;    HelpDesk la busca solo en la red. Queda en rol-instalacion.json junto al programa y en el
 ;    registro (HKLM\Software\HelpDesk TI), sin claves: el instalador no las puede cifrar. La
-;    primera vez que se abre, el HelpDesk muestra la Configuración inicial con eso ya marcado y pide
-;    ahí la clave de conexión. Al reparar, vuelve marcado lo que se eligió antes.
-; En las actualizaciones (instalación silenciosa, /S) estas páginas no aparecen y nada de esto se
+;    primera vez que se abre, el HelpDesk muestra la Configuracion inicial con eso ya marcado y pide
+;    ahi la clave de conexion. Al reparar, vuelve marcado lo que se eligio antes.
+; En las actualizaciones (instalacion silenciosa, /S) estas paginas no aparecen y nada de esto se
 ; toca.
 
 !ifndef BUILD_UNINSTALLER
@@ -27,16 +27,16 @@
   Var HdOpcionReparar
   Var HdOpcionQuitar
 
-  ; Clave de "Aplicaciones" de Windows donde electron-builder anota la instalación
+  ; Clave de "Aplicaciones" de Windows donde electron-builder anota la instalacion
   !define HD_CLAVE_DESINSTALAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\${UNINSTALL_APP_KEY}"
   !define HD_CLAVE_PROPIA "Software\HelpDesk TI"
 
   Function HdPaginaMantenimiento
-    ; Lo que se eligió en la instalación anterior, para la página Tipo de PC
+    ; Lo que se eligio en la instalacion anterior, para la pagina Tipo de PC
     ReadRegStr $HdRol HKLM "${HD_CLAVE_PROPIA}" "Rol"
     ReadRegStr $HdServidor HKLM "${HD_CLAVE_PROPIA}" "Servidor"
 
-    ; Instalación vieja de un clic, solo para este usuario: se quita sola antes de seguir
+    ; Instalacion vieja de un clic, solo para este usuario: se quita sola antes de seguir
     ReadRegStr $0 HKCU "${HD_CLAVE_DESINSTALAR}" "QuietUninstallString"
     ${If} $0 != ""
       MessageBox MB_ICONINFORMATION|MB_OK "Se encontró una instalación anterior del HelpDesk solo para este usuario. Se quitará antes de instalar (la configuración no se borra)."
@@ -84,7 +84,7 @@
   FunctionEnd
 
   Function HdPaginaRol
-    ; Título de la página (arriba, en la franja blanca del asistente)
+    ; Titulo de la pagina (arriba, en la franja blanca del asistente)
     GetDlgItem $0 $HWNDPARENT 1037
     SendMessage $0 ${WM_SETTEXT} 0 "STR:Tipo de PC"
     GetDlgItem $0 $HWNDPARENT 1038

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { App as AntApp, Badge, Button, ConfigProvider, Layout, Menu, Space, Typography } from 'antd'
 import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
@@ -8,12 +8,10 @@ import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
 import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
+import PortalUsuario from './pages/usuario/PortalUsuario'
 import Modificacion from './pages/admin/Modificacion'
 import Consulta from './pages/admin/Consulta'
 import Bajas from './pages/admin/Bajas'
-import Reportes from './pages/admin/Reportes'
-import InformePeriodo from './pages/admin/reportes/InformePeriodo'
-import InformeTecnico from './pages/admin/reportes/InformeTecnico'
 import EtapaSinSolucion from './pages/admin/EtapaSinSolucion'
 import Atencion from './pages/admin/Atencion'
 import Escalafon from './pages/admin/Escalafon'
@@ -30,7 +28,6 @@ import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
-import ReporteEquipos from './pages/admin/equipos/ReporteEquipos'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -39,18 +36,23 @@ import { mostrarCodigo } from './utils/codigoRecuperacion'
 import selloFae from '../../../resources/icon.png'
 
 const { Sider, Header, Content } = Layout
+const Reportes = lazy(() => import('./pages/admin/Reportes'))
+const Conexiones = lazy(() => import('./pages/admin/Conexiones'))
+const InformePeriodo = lazy(() => import('./pages/admin/reportes/InformePeriodo'))
+const InformeTecnico = lazy(() => import('./pages/admin/reportes/InformeTecnico'))
+const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos'))
 
-// Menú lateral en 4 secciones desplegables (decisión de Christopher, 2026-10-27; Reportes aparte
+// Menu lateral en 4 secciones desplegables (decision de Christopher, 2026-10-27; Reportes aparte
 // desde el 2026-11-03).
 // Solo texto: los iconos se dejan para el final.
-// 1. Ingreso de tickets: el trabajo del día, en el orden de la vida del ticket.
-// 2. Consulta de incidencias: el plazo de cada estado de un ticket sin solución (7 días para el
-//    equipo en TICs, 30 días EN ESPERA y 3 meses ARCHIVADO, migración 029) y los anulados.
+// 1. Ingreso de tickets: el trabajo del dia, en el orden de la vida del ticket.
+// 2. Consulta de incidencias: el plazo de cada estado de un ticket sin solucion (7 dias para el
+//    equipo en TICs, 30 dias EN ESPERA y 3 meses ARCHIVADO, migracion 029) y los anulados.
 // 3. Reportes: la lista de tickets para descargar (personalizado) y el informe con las cifras
 //    del mes o del trimestre.
-// 4. Actualizar la base: el escalafón cambia seguido porque el personal se mueve mucho.
-// El técnico ve solo "Ingreso de tickets" y el Panel de equipos; el administrador, todo (migración
-// 017). Una opción con soloAdmin se esconde al técnico aunque su sección se vea.
+// 4. Actualizar la base: el escalafon cambia seguido porque el personal se mueve mucho.
+// El tecnico ve solo "Ingreso de tickets" y el Panel de equipos; el administrador, todo (migracion
+// 017). Una opcion con soloAdmin se esconde al tecnico aunque su seccion se vea.
 const secciones: {
   key: string
   label: string
@@ -74,7 +76,7 @@ const secciones: {
     label: 'Consulta de incidencias',
     soloAdmin: true,
     opciones: [
-      // Con su plazo debajo (Rosa, 2026-11-12): lo pone itemsConPlazo con la configuración
+      // Con su plazo debajo (Rosa, 2026-11-12): lo pone itemsConPlazo con la configuracion
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
       { key: '/incidencias-del-mes', label: 'Incidencias del mes' },
       { key: '/esperando-pieza', label: 'Esperando pieza' },
@@ -93,8 +95,8 @@ const secciones: {
     ]
   },
   {
-    // Control de equipos, fase 1 (migración 033): inventario por reparto y tickets de cada equipo.
-    // Desde la 041 el Panel de equipos (ingresar y mover equipos) lo usan también los técnicos.
+    // Control de equipos, fase 1 (migracion 033): inventario por reparto y tickets de cada equipo.
+    // Desde la 041 el Panel de equipos (ingresar y mover equipos) lo usan tambien los tecnicos.
     key: 'equipos',
     label: 'Control de equipos',
     soloAdmin: false,
@@ -106,7 +108,7 @@ const secciones: {
       { key: '/reporte-equipos', label: 'Reporte de equipos', soloAdmin: true }
       // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
       // Desde entonces se ingresan y se corrigen a mano en el Panel de equipos y en Altas; no hay
-      // cargas de actualización (decisión de Christopher). El informe en Excel está en el panel.
+      // cargas de actualizacion (decision de Christopher). El informe en Excel esta en el panel.
     ]
   },
   {
@@ -115,9 +117,10 @@ const secciones: {
     soloAdmin: true,
     opciones: [
       { key: '/escalafon', label: 'Actualizar escalafón' },
-      // Administradores y técnicos: crear, restablecer clave, activar y desbloquear (032)
+      // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
-      // Recuperar el último respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
+      { key: '/conexiones', label: 'Conexiones del HelpDesk' },
+      // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
       { key: '/backup', label: 'Backup y restauración' },
       // Publicar versiones nuevas: las PCs se actualizan por la base (047, 2026-11-19)
@@ -125,7 +128,7 @@ const secciones: {
     ]
   },
   {
-    // Ayuda (2026-11-19): qué hacer cuando algo pasa (para todos) y lo que falló en esta PC
+    // Ayuda (2026-11-19): que hacer cuando algo pasa (para todos) y lo que fallo en esta PC
     key: 'ayuda',
     label: 'Ayuda',
     soloAdmin: false,
@@ -139,14 +142,14 @@ const secciones: {
 interface PropsPrincipal {
   sesion: Sesion
   alSalir: () => void
-  // Al cambiar la clave, la sesión deja de tener la clave temporal
+  // Al cambiar la clave, la sesion deja de tener la clave temporal
   alCambiarSesion: (sesion: Sesion) => void
 }
 
 function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.JSX.Element {
-  const { modal } = AntApp.useApp()
+  const { modal, message } = AntApp.useApp()
   const [cambiandoClave, setCambiandoClave] = useState(false)
-  // Omitió el cambio de la clave temporal en esta sesión
+  // Omitio el cambio de la clave temporal en esta sesion
   const [omitioClave, setOmitioClave] = useState(false)
   const esAdmin = sesion.rol === 'admin'
   const navegar = useNavigate()
@@ -154,24 +157,24 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const { pathname } = ubicacion
   // Ticket pedido desde la campana de avisos
   const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
-  // Secciones abiertas en el menú: al abrir la app, la de la pantalla actual. Cada una se abre y
+  // Secciones abiertas en el menu: al abrir la app, la de la pantalla actual. Cada una se abre y
   // se cierra con un clic.
   const [abiertas, setAbiertas] = useState<string[]>(() => [
     secciones.find((s) => s.opciones.some((o) => o.key === pathname))?.key ?? 'ingreso'
   ])
-  // Clic en un aviso de la campana: ir a Atención con ese ticket abierto, y abrir su sección
+  // Clic en un aviso de la campana: ir a Atencion con ese ticket abierto, y abrir su seccion
   const abrirTicket = (id: number): void => {
     setAbiertas(['ingreso'])
-    navegar('/atencion', { state: { ticket: id } })
+    void navegar('/atencion', { state: { ticket: id } })
   }
 
-  // Número del ticket generado en Altas y todavía sin registrar
+  // Numero del ticket generado en Altas y todavia sin registrar
   // N.º del ticket generado y sin registrar, ya escrito ("001/2027")
   const [enCurso, setEnCurso] = useState<string | null>(null)
 
-  // Aviso al administrador cuando pasaron 6 meses sin actualizar el escalafón (migración 021).
-  // Va en la campana, no como franja: el escalafón nuevo puede salir antes o después de los 6 meses.
-  // Se vuelve a revisar al entrar a otra pantalla, así desaparece después de actualizar.
+  // Aviso al administrador cuando pasaron 6 meses sin actualizar el escalafon (migracion 021).
+  // Va en la campana, no como franja: el escalafon nuevo puede salir antes o despues de los 6 meses.
+  // Se vuelve a revisar al entrar a otra pantalla, asi desaparece despues de actualizar.
   const [escalafon, setEscalafon] = useState<RecordatorioEscalafon | null>(null)
   useEffect(() => {
     if (!esAdmin) return
@@ -181,8 +184,8 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       .catch(() => setEscalafon(null))
   }, [esAdmin, pathname])
 
-  // Los plazos de la configuración, para mostrarlos en el menú (Consulta de incidencias es del
-  // administrador). Se vuelven a leer al cambiar de pantalla, por si se cambió la configuración.
+  // Los plazos de la configuracion, para mostrarlos en el menu (Consulta de incidencias es del
+  // administrador). Se vuelven a leer al cambiar de pantalla, por si se cambio la configuracion.
   const [plazos, setPlazos] = useState<Plazos | null>(null)
   useEffect(() => {
     if (!esAdmin) return
@@ -198,15 +201,19 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     window.api.avisarTicketEnCurso(numero)
   }, [])
 
-  // Cerrar sesión: vuelve al ingreso. Si hay un ticket a medias en Altas, ese número se pierde.
+  // Cerrar sesion: vuelve al ingreso. Si hay un ticket a medias en Altas, ese numero se pierde.
   function cerrarSesion(): void {
     const salir = async (): Promise<void> => {
-      await window.api.cerrarSesion()
-      alCambiarEnCurso(null)
-      alSalir()
+      try {
+        await window.api.cerrarSesion()
+        alCambiarEnCurso(null)
+        alSalir()
+      } catch {
+        message.error('No se pudo cerrar la sesión. Inténtelo de nuevo.')
+      }
     }
     if (enCurso === null) {
-      salir()
+      void salir()
       return
     }
     modal.confirm({
@@ -218,7 +225,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     })
   }
 
-  // Plazo de cada etapa debajo de su nombre en el menú (Rosa, 2026-11-12): sale de la configuración
+  // Plazo de cada etapa debajo de su nombre en el menu (Rosa, 2026-11-12): sale de la configuracion
   // de la base (029); mientras carga o si falla, los de siempre
   const textoPlazo: Record<string, string> = {
     '/equipos-por-devolver': `${plazos?.diasEspera ?? 7} días`,
@@ -238,7 +245,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         }
       : o
 
-  // Cada sección es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
+  // Cada seccion es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
   const items = secciones
     .filter((s) => esAdmin || !s.soloAdmin)
     .map((s) => ({
@@ -252,7 +259,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             ? {
                 ...o,
                 // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
-                // defecto y en el menú azul marino casi no se veía (2026-11-06)
+                // defecto y en el menu azul marino casi no se veia (2026-11-06)
                 label: (
                   <span title={`Ticket N.º ${enCurso} sin registrar`}>
                     Altas
@@ -270,7 +277,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         <div className="marca">
           HelpDesk TI
           <img src={selloFae} alt="Sello de la FAE" />
-          {/* Con quién se entró, en la barra azul (pedido de Christopher, 2026-11-18) */}
+          {/* Con quien se entro, en la barra azul (pedido de Christopher, 2026-11-18) */}
           <div className="sesion-menu">
             <span className="sesion-rol">{esAdmin ? 'Administrador' : 'Técnico'}</span>
             <span className="sesion-nombre">{sesion.nombre}</span>
@@ -288,7 +295,9 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             })
           }}
           items={items}
-          onClick={({ key }) => navegar(key)}
+          onClick={({ key }) => {
+            void navegar(key)
+          }}
         />
       </Sider>
       <Layout className="zona-pantalla">
@@ -302,10 +311,10 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               escalafon={escalafon?.toca ? escalafon : null}
               alAbrirEscalafon={() => {
                 setAbiertas(['base'])
-                navegar('/escalafon')
+                void navegar('/escalafon')
               }}
             />
-            {/* Administradores y técnicos cambian su clave (técnicos desde la migración 032) */}
+            {/* Administradores y tecnicos cambian su clave (tecnicos desde la migracion 032) */}
             <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
               Cambiar clave
             </Button>
@@ -315,15 +324,15 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
           </Space>
         </Header>
         <AvisoConexion />
-        {/* Clave temporal (GENERAL, o la que da "Usuarios y claves", migración 032): sale al entrar.
-            Desde el 2026-11-10 se puede omitir; vuelve a salir en el próximo ingreso. */}
+        {/* Clave temporal (GENERAL, o la que da "Usuarios y claves", migracion 032): sale al entrar.
+            Desde el 2026-11-10 se puede omitir; vuelve a salir en el proximo ingreso. */}
         <CambiarClave
           abierta={cambiandoClave || (sesion.claveTemporal === true && !omitioClave)}
           obligatoria={sesion.claveTemporal === true}
           conCodigo={esAdmin}
           alCerrar={() => {
             setCambiandoClave(false)
-            // Si la omitió, no vuelve a salir hasta el próximo ingreso
+            // Si la omitio, no vuelve a salir hasta el proximo ingreso
             setOmitioClave(true)
           }}
           alCambiar={(codigo) => {
@@ -335,7 +344,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         />
         <div className="area-contenido">
           <Content className="contenido">
-            {/* Altas no se cierra al cambiar de opción: así un ticket a medias no se pierde */}
+            {/* Altas no se cierra al cambiar de opcion: asi un ticket a medias no se pierde */}
             {/* Si una pantalla falla, se dice y se puede volver sin cerrar el HelpDesk */}
             <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
               <PantallaConError llave="/altas" alVolver={() => window.location.reload()}>
@@ -343,157 +352,167 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               </PantallaConError>
             </div>
             <PantallaConError llave={pathname} alVolver={() => navegar('/altas')}>
-              <Routes>
-                <Route path="/altas" element={null} />
-                <Route path="/modificacion" element={<Modificacion />} />
-                <Route path="/consulta" element={<Consulta />} />
-                <Route path="/bajas" element={<Bajas />} />
-                {/* Solo el administrador: si un técnico llega aquí, vuelve a Altas */}
-                <Route
-                  path="/equipos-por-devolver"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <Atencion key={ubicacion.key} soloDevolver />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/tickets-anulados"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <Reportes key={ubicacion.key} vista="anulados" />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/incidencias-del-mes"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <EtapaSinSolucion key={ubicacion.key} etapa="espera" />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/esperando-pieza"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <EtapaSinSolucion key={ubicacion.key} etapa="archivados" />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/reportes"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <Reportes key={ubicacion.key} vista="personalizado" />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/informe-del-mes"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <InformePeriodo key={ubicacion.key} unidad="mes" />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/informe-del-trimestre"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <InformePeriodo key={ubicacion.key} unidad="trimestre" />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/informe-tecnico"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <InformeTecnico key={ubicacion.key} />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/escalafon"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <Escalafon />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/usuarios"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <Usuarios />
-                    </RutaProtegida>
-                  }
-                />
-                <Route path="/panel-equipos" element={<PanelEquipos />} />
-                <Route
-                  path="/reporte-equipos"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <ReporteEquipos />
-                    </RutaProtegida>
-                  }
-                />
-                <Route path="/problemas-comunes" element={<ProblemasComunes />} />
-                <Route
-                  path="/actualizaciones"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <Actualizaciones />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/registro-errores"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <RegistroErrores />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/backup"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <BackupYRestauracion />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/consulta-equipos"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <ConsultaEquipos />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/equipos-sin-responsable"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <EquiposSinResponsable />
-                    </RutaProtegida>
-                  }
-                />
-                <Route
-                  path="/cargar-inventario"
-                  element={
-                    <RutaProtegida permitido={esAdmin}>
-                      <CargarInventario />
-                    </RutaProtegida>
-                  }
-                />
-                {/* key: cada clic en un aviso de la campana vuelve a abrir Atención con su ticket */}
-                <Route
-                  path="/atencion"
-                  element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
-                />
-                <Route path="*" element={<Navigate to="/altas" replace />} />
-              </Routes>
+              <Suspense fallback={<p role="status">Cargando pantalla...</p>}>
+                <Routes>
+                  <Route path="/altas" element={null} />
+                  <Route
+                    path="/conexiones"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Conexiones />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route path="/modificacion" element={<Modificacion />} />
+                  <Route path="/consulta" element={<Consulta />} />
+                  <Route path="/bajas" element={<Bajas />} />
+                  {/* Solo el administrador: si un tecnico llega aqui, vuelve a Altas */}
+                  <Route
+                    path="/equipos-por-devolver"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Atencion key={ubicacion.key} soloDevolver />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/tickets-anulados"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Reportes key={ubicacion.key} vista="anulados" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/incidencias-del-mes"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <EtapaSinSolucion key={ubicacion.key} etapa="espera" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/esperando-pieza"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <EtapaSinSolucion key={ubicacion.key} etapa="archivados" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/reportes"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Reportes key={ubicacion.key} vista="personalizado" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/informe-del-mes"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <InformePeriodo key={ubicacion.key} unidad="mes" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/informe-del-trimestre"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <InformePeriodo key={ubicacion.key} unidad="trimestre" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/informe-tecnico"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <InformeTecnico key={ubicacion.key} />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/escalafon"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Escalafon />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/usuarios"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Usuarios />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route path="/panel-equipos" element={<PanelEquipos />} />
+                  <Route
+                    path="/reporte-equipos"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <ReporteEquipos />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route path="/problemas-comunes" element={<ProblemasComunes />} />
+                  <Route
+                    path="/actualizaciones"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Actualizaciones />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/registro-errores"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <RegistroErrores />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/backup"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <BackupYRestauracion />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/consulta-equipos"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <ConsultaEquipos />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/equipos-sin-responsable"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <EquiposSinResponsable />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/cargar-inventario"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <CargarInventario />
+                      </RutaProtegida>
+                    }
+                  />
+                  {/* key: cada clic en un aviso de la campana vuelve a abrir Atencion con su ticket */}
+                  <Route
+                    path="/atencion"
+                    element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
+                  />
+                  <Route path="*" element={<Navigate to="/altas" replace />} />
+                </Routes>
+              </Suspense>
             </PantallaConError>
           </Content>
         </div>
@@ -503,13 +522,13 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
 }
 
 function App(): React.JSX.Element {
-  // Quién entró. Sin sesión se muestra el ingreso (Login).
+  // Quien entro. Sin sesion se muestra el ingreso (Login).
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [revisada, setRevisada] = useState(false)
-  // Sin configuración en esta PC: solo la pantalla de Configuración inicial (2026-11-19)
+  // Sin configuracion en esta PC: solo la pantalla de Configuracion inicial (2026-11-19)
   const [configuracion, setConfiguracion] = useState<EstadoConfiguracion | null>(null)
 
-  // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesión sigue en el proceso
+  // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesion sigue en el proceso
   // principal: se recupera en vez de pedir el ingreso otra vez
   useEffect(() => {
     window.api
@@ -527,15 +546,16 @@ function App(): React.JSX.Element {
     <ConfigProvider
       locale={esES}
       theme={{
-        // Todo el módulo con el estilo de las listas desplegables (pedido de Christopher): esquinas
-        // redondeadas, azules del ingreso y halo azul suave. El resto está en main.css,
-        // "Estilo de todo el módulo".
+        // Todo el modulo con el estilo de las listas desplegables (pedido de Christopher): esquinas
+        // redondeadas, azules del ingreso y halo azul suave. El resto esta en main.css,
+        // "Estilo de todo el modulo".
         token: {
           colorPrimary: '#1677ff',
           colorLink: '#1677ff',
           borderRadius: 9,
           borderRadiusLG: 14,
-          // Animaciones más rápidas para que se sienta más fluido (antes 0.1 s, 0.2 s y 0.3 s)
+          // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
+          motion: false,
           motionDurationFast: '0.06s',
           motionDurationMid: '0.12s',
           motionDurationSlow: '0.18s',
@@ -573,8 +593,8 @@ function App(): React.JSX.Element {
           Card: {
             headerFontSize: 17
           },
-          // Menú lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
-          // submenús (Altas, Consulta...) quedan con su fondo de siempre
+          // Menu lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
+          // submenus (Altas, Consulta...) quedan con su fondo de siempre
           Layout: {
             siderBg: '#051b38'
           },
@@ -586,8 +606,8 @@ function App(): React.JSX.Element {
             itemHoverColor: '#1677ff',
             inkBarColor: '#1677ff'
           },
-          // Listas desplegables: opciones más altas y en azul para no perderse (pedido de
-          // Christopher). Los colores, el vidrio y el degradado están en main.css,
+          // Listas desplegables: opciones mas altas y en azul para no perderse (pedido de
+          // Christopher). Los colores, el vidrio y el degradado estan en main.css,
           // "Listas desplegables".
           Select: {
             optionHeight: 40,
@@ -605,7 +625,7 @@ function App(): React.JSX.Element {
       }}
     >
       <AntApp className="ventana">
-        {/* Barra de título propia: se arrastra para mover la ventana (main/index.ts) */}
+        {/* Barra de titulo propia: se arrastra para mover la ventana (main/index.ts) */}
         <div className="barra-titulo">
           <img src={selloFae} alt="" />
           <span>HelpDesk TI</span>
@@ -617,18 +637,26 @@ function App(): React.JSX.Element {
           ) : sesion ? (
             <ContextoSesion.Provider value={sesion}>
               <HashRouter>
-                <Principal
-                  sesion={sesion}
-                  alSalir={() => setSesion(null)}
-                  alCambiarSesion={setSesion}
-                />
+                {sesion.rol === 'usuario' ? (
+                  <PortalUsuario
+                    sesion={sesion}
+                    alSalir={() => setSesion(null)}
+                    alCambiarSesion={setSesion}
+                  />
+                ) : (
+                  <Principal
+                    sesion={sesion}
+                    alSalir={() => setSesion(null)}
+                    alCambiarSesion={setSesion}
+                  />
+                )}
               </HashRouter>
             </ContextoSesion.Provider>
           ) : (
             <Login alEntrar={setSesion} />
           )}
         </div>
-        {/* Versión nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
+        {/* Version nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
         {revisada && !configuracion?.falta && <AvisoActualizacion />}
       </AntApp>
     </ConfigProvider>

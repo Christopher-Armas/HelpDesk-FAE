@@ -3,15 +3,15 @@ import { existsSync } from 'fs'
 import { join } from 'path'
 
 // Abrir un programa aparte de la app, que siga vivo aunque el HelpDesk se cierre (2026-11-18 y 19).
-// Lo abre un PowerShell corto con Start-Process, que lo deja independiente y termina. Así porque,
+// Lo abre un PowerShell corto con Start-Process, que lo deja independiente y termina. Asi porque,
 // probado en la PC de la oficina:
-// - con spawn "detached", PowerShell se cerraba solo al instante y no aparecía ninguna ventana;
+// - con spawn "detached", PowerShell se cerraba solo al instante y no aparecia ninguna ventana;
 // - con windowsHide, Windows aplica "oculto" a la PRIMERA ventana del programa y quedaba invisible.
 // Los argumentos van en -EncodedCommand para que las comillas de las rutas lleguen enteras.
-// Lo usan los scripts de backup y restauración (restaurar.ts) y el instalador de las
+// Lo usan los scripts de backup y restauracion (restaurar.ts) y el instalador de las
 // actualizaciones (actualizador.ts).
 
-// PowerShell por su ruta completa: si el PATH de la PC está dañado, igual se encuentra
+// PowerShell por su ruta completa: si el PATH de la PC esta danado, igual se encuentra
 export function powershell(): string {
   const ruta = join(
     process.env.SystemRoot ?? 'C:\\Windows',
@@ -23,7 +23,7 @@ export function powershell(): string {
   return existsSync(ruta) ? ruta : 'powershell.exe'
 }
 
-// Se resuelve cuando Windows ya lo abrió; si no pudo, se rechaza con el motivo
+// Se resuelve cuando Windows ya lo abrio; si no pudo, se rechaza con el motivo
 export function lanzarAparte(programa: string, argumentos: string[]): Promise<void> {
   const comillas = (t: string): string => `'${t.replace(/'/g, "''")}'`
   const lista = argumentos.length ? ` -ArgumentList ${comillas(argumentos.join(' '))}` : ''

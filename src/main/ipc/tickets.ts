@@ -8,13 +8,13 @@ import { personaEquipo } from './personaEquipo'
 
 export function registrarIpcTickets(): void {
   manejar('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
-  // Si hoy se reciben equipos o ya son los últimos días del año (031)
+  // Si hoy se reciben equipos o ya son los ultimos dias del ano (031)
   manejar('tickets:recibeEquipos', () => recibeEquipos())
 
-  // "Generar ticket": aparta el número para mostrarlo desde el principio
+  // "Generar ticket": aparta el numero para mostrarlo desde el principio
   manejar('tickets:reservar', (): Promise<NumeroReservado> => reservarNumero(hostname()))
 
-  // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
+  // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
   manejar(
     'tickets:registrar',
     async (
@@ -30,7 +30,7 @@ export function registrarIpcTickets(): void {
       const textoCedula = String(cedula ?? '').trim()
       const textoTelefono = String(telefono ?? '').trim()
       const texto = String(descripcion ?? '').trim()
-      // Equipo en TICs: quién lo deja (con su cédula, 025) y el modelo son obligatorios
+      // Equipo en TICs: quien lo deja (con su cedula, 025) y el modelo son obligatorios
       let datosEquipo: DatosEquipo | null = null
       if (equipo) {
         const e = equipo as Partial<DatosEquipo>

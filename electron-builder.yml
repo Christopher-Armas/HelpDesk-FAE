@@ -1,15 +1,16 @@
 appId: ec.fae.helpdesk
 productName: helpdesk-ti
-# Lo que muestra Windows en las propiedades del programa (antes decía el texto de la plantilla)
+# Lo que muestra Windows en las propiedades del programa (antes decia el texto de la plantilla)
 copyright: TICs FAE
 directories:
   buildResources: build
 # Lista cerrada de lo que va en el instalador (2026-11-19). Antes entraba casi todo el proyecto:
 # config.json con las claves, respaldos de la base con datos personales y la carpeta pruebas.
-# Solo lo que el programa usa: lo compilado, las imágenes, los scripts de respaldo y los permisos
+# Solo lo que el programa usa: lo compilado, las imagenes, los scripts de respaldo y los permisos
 # de la base (usuario_app.sql, lo corre el asistente al restaurar). Las dependencias de
-# producción (node_modules) las agrega electron-builder.
+# produccion (node_modules) las agrega electron-builder.
 files:
+  - '!DESARROLADORES/**'
   - out/**
   - package.json
   - resources/**
@@ -20,7 +21,7 @@ files:
   - '!config*.json'
 asarUnpack:
   - resources/**
-  # Los scripts de respaldo y restauración los corre PowerShell, que no puede leer dentro de app.asar
+  # Los scripts de respaldo y restauracion los corre PowerShell, que no puede leer dentro de app.asar
   - db/respaldos/**
   - db/migraciones/usuario_app.sql
 # Cierra las puertas para entrar al programa instalado por fuera de la ventana
@@ -35,11 +36,11 @@ win:
   executableName: helpdesk-ti
 # Instalador (2026-11-19, pedido de Christopher: "que se instale como cualquier programa"):
 # asistente de Windows con la carpeta a elegir (por defecto en Archivos de programa, para todos los
-# usuarios de la PC), la página "Tipo de PC" (build/installer.nsh: técnico o servidor, e IP del
+# usuarios de la PC), la pagina "Tipo de PC" (build/installer.nsh: tecnico o servidor, e IP del
 # servidor), accesos directos y desinstalar desde Aplicaciones. Pide permiso de administrador al
 # instalar y al actualizar. El nombre que se ve es "HelpDesk TI"; productName se queda en
-# helpdesk-ti porque de él sale la carpeta de datos de cada usuario (%APPDATA%\helpdesk-ti), donde
-# están config.json y el registro de errores.
+# helpdesk-ti porque de el sale la carpeta de datos de cada usuario (%APPDATA%\helpdesk-ti), donde
+# estan config.json y el registro de errores.
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   oneClick: false

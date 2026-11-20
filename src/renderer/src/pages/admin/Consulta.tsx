@@ -43,19 +43,19 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
   return { value: id, label: <Tag color={colorEstado(nombre)}>{nombre}</Tag> }
 })
 
-// Consulta: se busca solo por cédula (pedido de Rosa, 2026-10-27; antes también por N.º de ticket).
-// Salen todos los tickets de esa persona, de cualquier estado (también los solucionados y anulados),
+// Consulta: se busca solo por cedula (pedido de Rosa, 2026-10-27; antes tambien por N.º de ticket).
+// Salen todos los tickets de esa persona, de cualquier estado (tambien los solucionados y anulados),
 // y se filtran por fecha y por estado.
-// Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket. Aquí se imprimen las órdenes de
+// Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket. Aqui se imprimen las ordenes de
 // trabajo (pedido de Rosa): la abierta con "Imprimir orden", o con la impresora de Resultados, que pregunta
-// cuáles de la lista (todas o las que se marquen).
+// cuales de la lista (todas o las que se marquen).
 // La orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 // Tres recuadros, cada uno con su fondo (ideas de Dennis, 2026-11-09): el solicitante, los filtros de
-// búsqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
-// título "Opciones", y la tabla centrada.
+// busqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
+// titulo "Opciones", y la tabla centrada.
 function Consulta(): React.JSX.Element {
   const [persona, setPersona] = useState<Persona | null>(null)
-  // Tickets de la persona, guardados junto a su cédula para no mezclar con una búsqueda vieja
+  // Tickets de la persona, guardados junto a su cedula para no mezclar con una busqueda vieja
   const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
     null
   )
@@ -66,13 +66,13 @@ function Consulta(): React.JSX.Element {
   const [seleccionado, setSeleccionado] = useState<number | null>(null)
   // Un ticket abierto desde "Tickets recientes", sin buscar a la persona (2026-11-17)
   const [reciente, setReciente] = useState<TicketConsulta | null>(null)
-  // Impresión de órdenes de trabajo: la impresora de Resultados abre una ventana para elegir cuáles
+  // Impresion de ordenes de trabajo: la impresora de Resultados abre una ventana para elegir cuales
   const [aviso, contextoAviso] = message.useMessage()
   const [eligiendo, setEligiendo] = useState(false)
   const [elegidos, setElegidos] = useState<number[]>([])
   const [imprimiendo, setImprimiendo] = useState(false)
 
-  // CampoCedula avisa con la persona encontrada, o null si la cédula cambia o no consta
+  // CampoCedula avisa con la persona encontrada, o null si la cedula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => {
     setPersona(p)
     setSeleccionado(null)
@@ -105,19 +105,19 @@ function Consulta(): React.JSX.Element {
   const todos = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
-  // Filtros de fecha (día completo) y estado, sobre los tickets de la persona
+  // Filtros de fecha (dia completo) y estado, sobre los tickets de la persona
   const [desde, hasta] = fechas ?? [null, null]
   const tickets = todos.filter((t) => {
     const fecha = dayjs(t.creadoEn)
     if (desde && fecha.isBefore(desde.startOf('day'))) return false
     if (hasta && fecha.isAfter(hasta.endOf('day'))) return false
-    // N.º del ticket en su año (034): "7" o "007" encuentran el 007 de cualquier año
+    // N.º del ticket en su ano (034): "7" o "007" encuentran el 007 de cualquier ano
     if (numero && t.numero !== Number(numero)) return false
     return estadoId === undefined || t.estadoId === estadoId
   })
   const hayFiltros = Boolean(fechas) || estadoId !== undefined || numero !== ''
   // Resumen de lo que va a llevar el PDF, contado por estado (pedido de Christopher: se
-  // sabe qué se imprime antes de imprimir, no al abrir el archivo ya hecho)
+  // sabe que se imprime antes de imprimir, no al abrir el archivo ya hecho)
   const resumenElegidos = Array.from(
     tickets
       .filter((t) => elegidos.includes(t.id))
@@ -134,21 +134,21 @@ function Consulta(): React.JSX.Element {
     setReciente(null)
   }
 
-  // Ventana "¿Qué órdenes desea imprimir?": empieza con todas las de la lista marcadas
+  // Ventana "¿Que ordenes desea imprimir?": empieza con todas las de la lista marcadas
   function abrirElegir(): void {
     setElegidos(tickets.map((t) => t.id))
     setEligiendo(true)
   }
 
-  // Guarda las órdenes en un PDF (una por hoja, con el formato de la hoja impresa) y ofrece abrirlo
+  // Guarda las ordenes en un PDF (una por hoja, con el formato de la hoja impresa) y ofrece abrirlo
   // para verlas e imprimirlas
   async function imprimir(ids: number[]): Promise<void> {
     setImprimiendo(true)
     try {
       const ruta = await window.api.ordenesPdf(ids)
-      // null: se canceló la ventana de guardar
+      // null: se cancelo la ventana de guardar
       if (!ruta) return
-      // No se abre solo: el aviso da la opción "Abrir" para verlo e imprimirlo
+      // No se abre solo: el aviso da la opcion "Abrir" para verlo e imprimirlo
       aviso.success({
         content: (
           <>
@@ -169,8 +169,8 @@ function Consulta(): React.JSX.Element {
     }
   }
 
-  // La lista solo muestra N.º, fecha y estado (pedido de Rosa, igual que Modificación): el problema,
-  // el equipo, la categoría, el técnico y todo lo demás se ve al abrir la orden
+  // La lista solo muestra N.º, fecha y estado (pedido de Rosa, igual que Modificacion): el problema,
+  // el equipo, la categoria, el tecnico y todo lo demas se ve al abrir la orden
   const columnas: ColumnsType<TicketConsulta> = [
     {
       title: 'N.º',
@@ -190,7 +190,7 @@ function Consulta(): React.JSX.Element {
       title: 'Estado',
       dataIndex: 'estado',
       align: 'center',
-      // Debajo, dónde está el equipo (para no confundir "sin equipo" con "ya se lo llevó")
+      // Debajo, donde esta el equipo (para no confundir "sin equipo" con "ya se lo llevo")
       render: (estado: string, t: TicketConsulta) => (
         <>
           <Tag color={colorEstado(estado)}>{estado}</Tag>
@@ -250,7 +250,7 @@ function Consulta(): React.JSX.Element {
         />
       )}
 
-      {/* La búsqueda solo se oculta: al volver sigue lo que se escribió, con sus filtros */}
+      {/* La busqueda solo se oculta: al volver sigue lo que se escribio, con sus filtros */}
       <Card
         title={<TituloWidget icono={<SearchOutlined />}>Consulta de tickets</TituloWidget>}
         style={{ display: ticketAbierto ? 'none' : undefined }}
@@ -265,7 +265,7 @@ function Consulta(): React.JSX.Element {
           okButtonProps={{ icon: <PrinterOutlined />, disabled: elegidos.length === 0 }}
           onOk={() => {
             setEligiendo(false)
-            imprimir(elegidos)
+            void imprimir(elegidos)
           }}
           onCancel={() => setEligiendo(false)}
         >
@@ -364,7 +364,7 @@ function Consulta(): React.JSX.Element {
         </Modal>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-        {/* 1. El solicitante: la cédula y sus datos */}
+        {/* 1. El solicitante: la cedula y sus datos */}
         <Card
           type="inner"
           size="small"
@@ -387,19 +387,19 @@ function Consulta(): React.JSX.Element {
           )}
         </Card>
 
-        {/* Mientras no se busca a nadie: los últimos tickets, para abrir uno sin la cédula */}
+        {/* Mientras no se busca a nadie: los ultimos tickets, para abrir uno sin la cedula */}
         {!persona && <TicketsRecientes accion="ver" alElegir={setReciente} />}
 
         {persona && (
           <>
-            {/* 2. Filtros de búsqueda, sobre los tickets de la persona */}
+            {/* 2. Filtros de busqueda, sobre los tickets de la persona */}
             <Card
               type="inner"
               size="small"
               title={<TituloWidget icono={<FilterOutlined />}>Filtros de búsqueda</TituloWidget>}
               className="recuadro"
             >
-              {/* Cuadrícula de todo el ancho; en pantallas angostas se acomoda en filas */}
+              {/* Cuadricula de todo el ancho; en pantallas angostas se acomoda en filas */}
               <Form layout="vertical">
                 <Row gutter={16} align="bottom">
                   <Col xs={24} sm={8} md={4}>
@@ -463,7 +463,7 @@ function Consulta(): React.JSX.Element {
                 >{`Resultados (${tickets.length}${hayFiltros ? ` de ${todos.length}` : ''})`}</TituloWidget>
               }
               className="recuadro"
-              // Imprime varias órdenes de esta lista: pregunta cuáles (todas o las que se marquen)
+              // Imprime varias ordenes de esta lista: pregunta cuales (todas o las que se marquen)
               extra={
                 <Tooltip title="Imprimir varias órdenes de esta lista">
                   <Button

@@ -1,7 +1,7 @@
-// Revisión de esta PC para Backup y restauración (pedido de Christopher, 2026-11-18: "a prueba de
-// fallas; no sabes qué le puede faltar a otra PC"). db/respaldos/revisar.ps1 junta los datos y aquí
-// se convierten en una lista en palabras simples: qué falta, a qué afecta y cómo se arregla.
-// - error: no deja usar esa parte (el botón queda deshabilitado y dice por qué).
+// Revision de esta PC para Backup y restauracion (pedido de Christopher, 2026-11-18: "a prueba de
+// fallas; no sabes que le puede faltar a otra PC"). db/respaldos/revisar.ps1 junta los datos y aqui
+// se convierten en una lista en palabras simples: que falta, a que afecta y como se arregla.
+// - error: no deja usar esa parte (el boton queda deshabilitado y dice por que).
 // - aviso: se puede usar, pero conviene arreglarlo.
 
 export type Parte = 'backup' | 'restaurar'
@@ -18,7 +18,7 @@ export interface PuntoRevision {
 
 export interface Revision {
   puntos: PuntoRevision[]
-  // Lo que no se puede usar y por qué (el primer error de cada parte)
+  // Lo que no se puede usar y por que (el primer error de cada parte)
   bloqueado: Partial<Record<Parte, string>>
   carpeta: string | null
 }
@@ -64,7 +64,7 @@ export function armarRevision(
     p.push(x)
   }
 
-  // Lo que revisa la app antes de poder correr la revisión
+  // Lo que revisa la app antes de poder correr la revision
   punto(
     previo.scriptsFaltan.length
       ? {

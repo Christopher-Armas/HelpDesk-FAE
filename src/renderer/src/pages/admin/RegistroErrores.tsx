@@ -10,8 +10,8 @@ import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 import type { EntradaRegistro, NivelRegistro } from '../../../../shared/registroErrores'
 
-// Registro de errores de esta PC (Ayuda, solo administrador; 2026-11-19): lo que falló, cuándo y
-// dónde, para no adivinar cuando algo pasa en otra PC. Se puede copiar para mandárselo a TICs; no
+// Registro de errores de esta PC (Ayuda, solo administrador; 2026-11-19): lo que fallo, cuando y
+// donde, para no adivinar cuando algo pasa en otra PC. Se puede copiar para mandarselo a TICs; no
 // lleva datos personales (se tapan al anotar).
 
 const COLOR: Record<NivelRegistro, string> = { ERROR: 'red', AVISO: 'gold', INICIO: 'default' }

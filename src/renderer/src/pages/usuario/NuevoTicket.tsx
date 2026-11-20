@@ -4,7 +4,6 @@ import {
   Checkbox,
   Button,
   Card,
-  Descriptions,
   Form,
   Input,
   message,
@@ -13,7 +12,6 @@ import {
   Select,
   Space,
   Steps,
-  Tag,
   Typography
 } from 'antd'
 import {
@@ -34,6 +32,7 @@ import { nombreDeEquipo } from '../../../../shared/inventario'
 import type {
   Equipo,
   ItemEscalafon,
+  LogosOrden,
   NumeroReservado,
   Persona,
   Seccion,
@@ -44,36 +43,64 @@ import { limpiarError, numeroTicket } from '../../utils/formato'
 import SelectorAbreviado from '../../components/SelectorAbreviado'
 import { useSesion } from '../../utils/sesion'
 import TituloWidget from '../../components/TituloWidget'
+import './NuevoTicket.css'
 
 // Altas en dos pasos:
-// 1. Solicitante: cédula y datos bloqueados del escalafón. Con "Modificar datos" se pueden corregir
-//    el grado, el reparto, la directoría, la sección y el teléfono (si ascendió o cambió de reparto)
-//    y "Actualizar datos" los guarda en el escalafón (migraciones 009 y 015). Los nombres no se cambian. "Generar ticket" pregunta si
-//    está seguro y reserva el número (migración 003). Desde aquí ya no hay marcha atrás.
-// 2. Problema: se ve el número desde el principio, se describe el problema y se registra
-//    con una confirmación final. No hay Volver ni Cancelar: el ticket ya está generado.
-// La pantalla no se cierra al cambiar de opción del menú (App.tsx): el ticket a medias se conserva.
+// 1. Solicitante: cedula y datos bloqueados del escalafon. Con "Modificar datos" se pueden corregir
+//    el grado, el reparto, la directoria, la seccion y el telefono (si ascendio o cambio de reparto)
+//    y "Actualizar datos" los guarda en el escalafon (migraciones 009 y 015). Los nombres no se cambian. "Generar ticket" pregunta si
+//    esta seguro y reserva el numero (migracion 003). Desde aqui ya no hay marcha atras.
+// 2. Problema: se ve el numero desde el principio, se describe el problema y se registra
+//    con una confirmacion final. No hay Volver ni Cancelar: el ticket ya esta generado.
+// La pantalla no se cierra al cambiar de opcion del menu (App.tsx): el ticket a medias se conserva.
 interface Props {
-  // Avisa el número del ticket generado y sin registrar (null cuando no hay ninguno a medias)
+  // Avisa el numero del ticket generado y sin registrar (null cuando no hay ninguno a medias)
   alCambiarEnCurso: (numero: string | null) => void
 }
 
+function DatosDeLaHoja({ datos }: { datos: [string, string][] }): React.JSX.Element {
+  return (
+    <dl className="registro-ticket-datos">
+      {datos.map(([etiqueta, valor]) => (
+        <div key={etiqueta}>
+          <dt>{etiqueta}:</dt>
+          <dd>{valor || '-'}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
-  // Solo el administrador agrega directorías, secciones o subsecciones nuevas
+  // Solo el administrador agrega directorias, secciones o subsecciones nuevas
   const esAdmin = useSesion()?.rol === 'admin'
   const [modal, contextoModal] = Modal.useModal()
   const [mensaje, contextoMensaje] = message.useMessage()
   const [paso, setPaso] = useState(0)
+  const [logos, setLogos] = useState<LogosOrden | null>(null)
+  useEffect(() => {
+    if (paso !== 1) return
+    let vigente = true
+    void window.api
+      .logosOrden()
+      .then((datos) => {
+        if (vigente) setLogos(datos)
+      })
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [paso])
   const [persona, setPersona] = useState<Persona | null>(null)
   const [telefono, setTelefono] = useState('')
-  // Grado y reparto: empiezan con los del escalafón y se corrigen con "Modificar datos"
+  // Grado y reparto: empiezan con los del escalafon y se corrigen con "Modificar datos"
   const [gradoId, setGradoId] = useState<number | null>(null)
   const [repartoId, setRepartoId] = useState<number | null>(null)
-  // Directoría y sección (migración 015): también se corrigen con "Modificar datos"
+  // Directoria y seccion (migracion 015): tambien se corrigen con "Modificar datos"
   const [directoriaId, setDirectoriaId] = useState<number | null>(null)
   const [seccionId, setSeccionId] = useState<number | null>(null)
-  // Subsección (migración 020): de la sección elegida. Es opcional: el campo aparece solo si la
-  // persona ya tiene una o si se pulsa "Agregar subsección"
+  // Subseccion (migracion 020): de la seccion elegida. Es opcional: el campo aparece solo si la
+  // persona ya tiene una o si se pulsa "Agregar subseccion"
   const [subseccionId, setSubseccionId] = useState<number | null>(null)
   const [conSubseccion, setConSubseccion] = useState(false)
   const verSubseccion = subseccionId !== null || conSubseccion
@@ -84,24 +111,24 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [directorias, setDirectorias] = useState<ItemEscalafon[]>([])
   const [secciones, setSecciones] = useState<Seccion[]>([])
   const [subsecciones, setSubsecciones] = useState<Subseccion[]>([])
-  // Número apartado al generar: id interno y N.º del año (034)
+  // Numero apartado al generar: id interno y N.º del ano (034)
   const [numero, setNumero] = useState<NumeroReservado | null>(null)
   const [generando, setGenerando] = useState(false)
   const [descripcion, setDescripcion] = useState('')
-  // La persona deja el equipo en TICs: empieza el plazo de 7 días (migración 006)
+  // La persona deja el equipo en TICs: empieza el plazo de 7 dias (migracion 006)
   const [equipoEnTics, setEquipoEnTics] = useState(false)
-  // Si hoy se reciben equipos: no en los últimos días del año (cierre de año, migración 031)
+  // Si hoy se reciben equipos: no en los ultimos dias del ano (cierre de ano, migracion 031)
   const [recepcion, setRecepcion] = useState<{ permitido: boolean; dias: number } | null>(null)
   const sinRecibirEquipos = recepcion !== null && !recepcion.permitido
-  // Si deja el equipo: quién lo deja con su cédula (empieza con el solicitante, 010 y 025) y el
-  // modelo. null mientras falte la cédula o el nombre.
+  // Si deja el equipo: quien lo deja con su cedula (empieza con el solicitante, 010 y 025) y el
+  // modelo. null mientras falte la cedula o el nombre.
   const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
   const [modelo, setModelo] = useState('')
-  // Código del sticker del equipo (migración 022). Opcional: a veces el problema es de red o cableado.
+  // Codigo del sticker del equipo (migracion 022). Opcional: a veces el problema es de red o cableado.
   const [codigoEquipo, setCodigoEquipo] = useState('')
   // El equipo del problema (Control de equipos, 2026-11-10): los asignados al solicitante en el
   // inventario, "otro" (se busca en todo el inventario: el asignado no es o usa otro PC) o
-  // "ninguno" (red, cableado). Si tiene uno solo, se elige solo y se llena su código del bien.
+  // "ninguno" (red, cableado). Si tiene uno solo, se elige solo y se llena su codigo del bien.
   const [equiposPersona, setEquiposPersona] = useState<Equipo[]>([])
   // El panel deslizable de equipos (EquiposAsignados) abierto
   const [verEquipos, setVerEquipos] = useState(false)
@@ -111,7 +138,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [buscandoEquipo, setBuscandoEquipo] = useState(false)
   const [error, setError] = useState('')
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
-  // Cambiar la clave vuelve a montar CampoCedula vacío
+  // Cambiar la clave vuelve a montar CampoCedula vacio
   const [formulario, setFormulario] = useState(0)
 
   // useCallback evita que CampoCedula vuelva a buscar en cada render
@@ -132,8 +159,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setEquipo(null)
     setEncontrados([])
     if (!p) return
-    // Su equipo del inventario. Si falla (de cualquier forma), Altas sigue igual: el código se
-    // escribe a mano. Va dentro de una promesa para que ni un error inmediato llegue a la cédula.
+    // Su equipo del inventario. Si falla (de cualquier forma), Altas sigue igual: el codigo se
+    // escribe a mano. Va dentro de una promesa para que ni un error inmediato llegue a la cedula.
     Promise.resolve()
       .then(() => window.api.equiposDePersona(p.cedula))
       .then((lista) => {
@@ -148,8 +175,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       .catch(() => {})
   }, [])
 
-  // Elegir el equipo del problema llena el código del bien (si lo tiene). "otro" espera a que se
-  // busque y se elija; "ninguno" deja el código vacío.
+  // Elegir el equipo del problema llena el codigo del bien (si lo tiene). "otro" espera a que se
+  // busque y se elija; "ninguno" deja el codigo vacio.
   function elegirEquipo(valor: string): void {
     setEleccion(valor)
     const e = equiposPersona.find((x) => `p${x.id}` === valor) ?? null
@@ -163,8 +190,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     }
   }
 
-  // Abre el panel de equipos leyendo otra vez la lista: pudo cambiar desde que se buscó a la
-  // persona (por ejemplo, se le asignó un equipo en el Panel de equipos)
+  // Abre el panel de equipos leyendo otra vez la lista: pudo cambiar desde que se busco a la
+  // persona (por ejemplo, se le asigno un equipo en el Panel de equipos)
   function abrirEquipos(): void {
     setVerEquipos(true)
     if (!persona) return
@@ -175,8 +202,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       .catch(() => {})
   }
 
-  // Desde el recuadro de equipos asignados del paso 1: el equipo elegido "entra a TICs", así que
-  // en el paso 2 ya sale marcado que la persona lo deja (si en estos días se reciben equipos)
+  // Desde el recuadro de equipos asignados del paso 1: el equipo elegido "entra a TICs", asi que
+  // en el paso 2 ya sale marcado que la persona lo deja (si en estos dias se reciben equipos)
   function elegirDesdeAsignados(valor: string): void {
     elegirEquipo(valor)
     setVerEquipos(false)
@@ -207,7 +234,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       .finally(() => setBuscandoEquipo(false))
   }
 
-  // Cómo se ve un equipo en las listas: "FAE-0001 · HP ProDesk · SUBS JUAN PEREZ"
+  // Como se ve un equipo en las listas: "FAE-0001 · HP ProDesk · SUBS JUAN PEREZ"
   const etiquetaEquipo = (e: Equipo, conResponsable: boolean): string =>
     [
       nombreDeEquipo(e),
@@ -233,7 +260,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         setSubsecciones(ss)
       })
       .catch((err) => setError(`No se pudieron cargar las listas: ${limpiarError(err)}`))
-    // Los últimos días del año no se reciben equipos (031). Si no se puede saber, la base igual
+    // Los ultimos dias del ano no se reciben equipos (031). Si no se puede saber, la base igual
     // lo revisa al registrar.
     window.api
       .recibeEquipos()
@@ -241,7 +268,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       .catch(() => setRecepcion(null))
   }, [])
 
-  // Agregar una directoría o sección nueva desde la lista, y volver a traer las listas
+  // Agregar una directoria o seccion nueva desde la lista, y volver a traer las listas
   async function agregarDirectoria(nombre: string): Promise<number> {
     const id = await window.api.agregarDirectoria(nombre)
     setDirectorias(await window.api.listarDirectorias())
@@ -268,12 +295,12 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const directoria = persona ? nombreDe(directorias, directoriaId, persona.directoria ?? '') : ''
   const seccion = persona ? nombreDe(secciones, seccionId, persona.seccion ?? '') : ''
   const subseccion = persona ? nombreDe(subsecciones, subseccionId, persona.subseccion ?? '') : ''
-  // La lista de secciones muestra solo las de la directoría elegida, y la de subsecciones solo
-  // las de la sección elegida
+  // La lista de secciones muestra solo las de la directoria elegida, y la de subsecciones solo
+  // las de la seccion elegida
   const seccionesDeDirectoria = secciones.filter((s) => s.directoriaId === directoriaId)
   const subseccionesDeSeccion = subsecciones.filter((s) => s.seccionId === seccionId)
 
-  // Lo que cambiará en el escalafón al presionar "Actualizar datos", en palabras:
+  // Lo que cambiara en el escalafon al presionar "Actualizar datos", en palabras:
   // "de MANTO a DIRACE"
   const deA = (antes: string | null, despues: string): string =>
     `de ${antes || 'ninguna'} a ${despues || 'ninguna'}`
@@ -288,7 +315,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     if (seccionId !== persona.seccionId)
       cambios.push({
         dato: 'Sección',
-        // Mismo nombre en otra directoría (TICS de MANTO y TICS de DIRACE): se aclara
+        // Mismo nombre en otra directoria (TICS de MANTO y TICS de DIRACE): se aclara
         texto:
           seccion && seccion === persona.seccion
             ? `${seccion}, ahora de la directoría ${directoria}`
@@ -306,7 +333,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       cambios.push({ dato: 'Teléfono', texto: deA(persona.telefono, telefono) })
   }
 
-  // Deja todo como estaba en el escalafón
+  // Deja todo como estaba en el escalafon
   function cancelarEdicion(): void {
     alCambiarPersona(persona)
   }
@@ -347,7 +374,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             seccionId,
             subseccionId
           })
-          // Desde ahora estos son los datos del escalafón
+          // Desde ahora estos son los datos del escalafon
           setPersona({
             ...persona,
             gradoId,
@@ -388,7 +415,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     alCambiarEnCurso(null)
   }
 
-  // Del paso 1 al 2: primero pregunta, porque al generar ya no hay marcha atrás
+  // Del paso 1 al 2: primero pregunta, porque al generar ya no hay marcha atras
   function generar(): void {
     if (!persona) return
     setError('')
@@ -426,7 +453,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     })
   }
 
-  // Segunda confirmación: resumen del ticket antes de guardarlo
+  // Segunda confirmacion: resumen del ticket antes de guardarlo
   function confirmar(): void {
     if (!persona || numero === null) return
     modal.confirm({
@@ -523,7 +550,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       {contextoModal}
       {contextoMensaje}
 
-      {/* Paso 1: aquí todavía se puede cancelar, porque no se ha generado nada */}
+      {/* Paso 1: aqui todavia se puede cancelar, porque no se ha generado nada */}
       {paso === 0 && (
         <>
           <Card
@@ -535,8 +562,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               <Form.Item label="Cédula del solicitante" required>
                 <CampoCedula key={formulario} onPersona={alCambiarPersona} soloVigentes />
               </Form.Item>
-              {/* Datos del escalafón: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
-                el grado, el reparto y el teléfono; los nombres no se cambian */}
+              {/* Datos del escalafon: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
+                el grado, el reparto y el telefono; los nombres no se cambian */}
               <Form.Item label="Nombres">
                 <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
               </Form.Item>
@@ -561,8 +588,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 />
               </Form.Item>
 
-              {/* Directoría, sección (015) y subsección (020): abreviadas, en MAYÚSCULAS y sin
-                números. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}
+              {/* Directoria, seccion (015) y subseccion (020): abreviadas, en MAYUSCULAS y sin
+                numeros. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}
               {persona && (
                 <Space.Compact block style={{ marginBottom: 24, gap: 16 }}>
                   <Form.Item label="Directoría" style={{ flex: 1, marginBottom: 0 }}>
@@ -601,8 +628,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 </Space.Compact>
               )}
 
-              {/* Subsección (020), opcional: solo se muestra si la persona ya tiene una o si se
-                pulsa "Agregar subsección" */}
+              {/* Subseccion (020), opcional: solo se muestra si la persona ya tiene una o si se
+                pulsa "Agregar subseccion" */}
               {persona &&
                 (verSubseccion ? (
                   <Form.Item
@@ -649,7 +676,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   )
                 ))}
 
-              {/* Teléfono: obligatorio si el escalafón no lo tiene; si lo tiene, se cambia con Modificar */}
+              {/* Telefono: obligatorio si el escalafon no lo tiene; si lo tiene, se cambia con Modificar */}
               {persona && (
                 <Form.Item
                   label={persona.telefono ? 'Teléfono' : 'Teléfono de contacto'}
@@ -675,7 +702,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               )}
 
               {/* Los equipos se ven en un panel que se desliza encima (EquiposAsignados), sin
-                    cambiar esta pantalla. Aquí: cuántos tiene (o que no tiene), el botón para
+                    cambiar esta pantalla. Aqui: cuantos tiene (o que no tiene), el boton para
                     verlos y elegir el que entra a TICs, y debajo asignar o registrar uno. */}
               {persona && (
                 <Form.Item label="Equipos asignados">
@@ -739,7 +766,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               {error && <Alert type="error" showIcon title={error} />}
             </Form>
             {/* Generar y Cancelar al final, donde termina de llenarse el formulario: arriba, en el
-                encabezado, no se veían al bajar (pedido de Christopher, 2026-11-16) */}
+                encabezado, no se veian al bajar (pedido de Christopher, 2026-11-16) */}
             <div className="acciones-final">
               <Button onClick={limpiar}>Cancelar</Button>
               <Button
@@ -752,7 +779,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               </Button>
             </div>
           </Card>
-          {/* Panel deslizable con los equipos: se abre solo si tiene equipos, o con el botón */}
+          {/* Panel deslizable con los equipos: se abre solo si tiene equipos, o con el boton */}
           {persona && (
             <EquiposAsignados
               key={persona.cedula}
@@ -787,232 +814,238 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         </>
       )}
 
-      {/* Paso 2: el número del ticket se ve desde el principio. Ya no hay marcha atrás. */}
+      {/* Paso 2: el numero del ticket se ve desde el principio. Ya no hay marcha atras. */}
       {paso === 1 && persona && numero !== null && (
-        <Card
-          title={
-            <Space>
-              <span style={{ fontSize: 20 }}>Ticket N.º {numeroTicket(numero)}</span>
-              <Tag color="blue">ESPERANDO ATENCIÓN</Tag>
-            </Space>
-          }
-          style={{ maxWidth: 640, margin: '0 auto' }}
-        >
-          {pasos}
-          <Descriptions size="small" bordered column={1} style={{ marginBottom: 24 }}>
-            <Descriptions.Item label="Solicitante">
-              {grado} {persona.nombres}
-            </Descriptions.Item>
-            <Descriptions.Item label="Cédula">{persona.cedula}</Descriptions.Item>
-            <Descriptions.Item label="Reparto">{reparto}</Descriptions.Item>
-            <Descriptions.Item label="Directoría">{directoria || '-'}</Descriptions.Item>
-            <Descriptions.Item label="Sección">{seccion || '-'}</Descriptions.Item>
-            {/* Opcional: solo si la tiene */}
-            {subseccion && <Descriptions.Item label="Subsección">{subseccion}</Descriptions.Item>}
-            <Descriptions.Item label="Teléfono">{telefono}</Descriptions.Item>
-          </Descriptions>
+        <div className="registro-ticket-documento">
+          <div className="registro-ticket-pasos">{pasos}</div>
+          <article className="registro-ticket-hoja" aria-label="Hoja de registro del ticket">
+            {logos?.marcaAgua && (
+              <img className="registro-ticket-marca" src={logos.marcaAgua} alt="" />
+            )}
+            <header className="registro-ticket-encabezado">
+              {logos?.logo && <img src={logos.logo} alt="Fuerza Aérea Ecuatoriana" />}
+              <h1>FUERZA AÉREA ECUATORIANA</h1>
+              <p>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</p>
+              <p>DEPARTAMENTO TIC - SOPORTE DIRACE</p>
+              <h2>FORMULARIO DE REGISTRO DE SOPORTE TÉCNICO Y TICKETS</h2>
+            </header>
+            <div className="registro-ticket-numero">
+              <strong>
+                TICKET N.º: <span>{numeroTicket(numero)}</span>
+              </strong>
+              <span>ESTADO: ESPERANDO ATENCIÓN</span>
+            </div>
+            <p className="registro-ticket-indicacion">Complete los espacios celestes de la hoja.</p>
+            <h3>1. DATOS DEL USUARIO (SOLICITANTE)</h3>
+            <DatosDeLaHoja
+              datos={[
+                ['Nombre completo', `${grado} ${persona.nombres}`],
+                ['Cédula', persona.cedula],
+                ['Reparto', reparto],
+                ['Directoría', directoria],
+                ['Sección', seccion],
+                ...(subseccion ? [['Subsección', subseccion] as [string, string]] : []),
+                ['Teléfono', telefono]
+              ]}
+            />
 
-          <Form layout="vertical">
-            <Form.Item label="Descripción del problema" required>
-              <Input.TextArea
-                value={descripcion}
-                onChange={(e) => setDescripcion(e.target.value)}
-                autoSize={{ minRows: 4 }}
-                autoFocus
-                placeholder="Ej.: la impresora no imprime desde esta mañana"
-              />
-            </Form.Item>
-
-            {/* El equipo del problema según el inventario (Control de equipos): sus equipos
+            <Form layout="vertical" className="registro-ticket-formulario">
+              <h3>2. DATOS DEL TÉCNICO ASIGNADO</h3>
+              <div className="registro-ticket-pendiente">Pendiente de asignación en Atención.</div>
+              <h3>3. DETALLES DEL EQUIPO AFECTADO</h3>
+              <section className="registro-ticket-cuadro" aria-label="Equipo afectado">
+                {/* El equipo del problema segun el inventario (Control de equipos): sus equipos
                 asignados (con uno se elige solo), otro equipo del inventario o ninguno */}
-            <Form.Item
-              label="Equipo del problema"
-              extra={
-                equipo && !equipo.codigo
-                  ? 'Este equipo no tiene código del bien en el inventario: si lo ve en el CPU, escríbalo abajo.'
-                  : equiposPersona.length === 0 && eleccion === ''
-                    ? 'No tiene un equipo asignado en el inventario. Si el problema es de un equipo, elija "Otro equipo" y búsquelo.'
-                    : undefined
-              }
-            >
-              <Select
-                placeholder="¿Con cuál equipo es el problema?"
-                value={eleccion || undefined}
-                onChange={elegirEquipo}
-                style={{ width: '100%', marginBottom: 8 }}
-                options={[
-                  ...equiposPersona.map((e) => ({
-                    value: `p${e.id}`,
-                    label: `Su equipo: ${etiquetaEquipo(e, false)}`
-                  })),
-                  { value: 'otro', label: 'Otro equipo (buscar en el inventario)' },
-                  { value: 'nuevo', label: 'Equipo nuevo (no está en el inventario): registrarlo' },
-                  {
-                    value: 'ninguno',
-                    label: 'No es de un equipo (red, cableado, impresora compartida…)'
-                  }
-                ]}
-              />
-              {eleccion === 'otro' && (
-                <Select
-                  showSearch
-                  filterOption={false}
-                  onSearch={buscarOtroEquipo}
-                  onChange={elegirEncontrado}
-                  value={equipo?.id}
-                  loading={buscandoEquipo}
-                  placeholder="Escriba el código, la serie, la IP, el nombre del equipo o del responsable"
-                  notFoundContent={
-                    buscandoEquipo ? 'Buscando…' : 'Escriba al menos 2 letras o cifras'
-                  }
-                  style={{ width: '100%', marginBottom: 8 }}
-                  options={encontrados.map((e) => ({
-                    value: e.id,
-                    label: etiquetaEquipo(e, true)
-                  }))}
-                />
-              )}
-              {/* Equipo que no está en el inventario: se registra aquí mismo a nombre del
-                  solicitante y queda elegido como uno de sus equipos (037) */}
-              {eleccion === 'nuevo' && persona && (
-                <EquipoRapido
-                  cedula={persona.cedula}
-                  alCancelar={() => elegirEquipo('')}
-                  alGuardar={(nuevo) => {
-                    setEquiposPersona((lista) => [...lista, nuevo])
-                    setEleccion(`p${nuevo.id}`)
-                    setEquipo(nuevo)
-                    setCodigoEquipo(nuevo.codigo ?? nuevo.codigoTic)
-                    mensaje.success('Equipo registrado en el inventario')
-                  }}
-                />
-              )}
-              {equipo && (
-                <Descriptions size="small" bordered column={2}>
-                  <Descriptions.Item label="Tipo">
-                    {[equipo.tipo, equipo.propiedad === 'PERSONAL' ? 'PERSONAL' : null]
-                      .filter(Boolean)
-                      .join(' · ') || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Código del bien">
-                    {equipo.codigo ?? '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Serie">
-                    {equipo.serial ?? 'No disponible'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Marca y modelo">
-                    {[equipo.marca, equipo.modelo].filter(Boolean).join(' ') || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Sistema operativo">
-                    {equipo.sistema ?? '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Procesador">
-                    {equipo.procesador ?? '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Memoria">{equipo.memoria ?? '-'}</Descriptions.Item>
-                  <Descriptions.Item label="IP">{equipo.ip ?? '-'}</Descriptions.Item>
-                  <Descriptions.Item label="MAC">{equipo.mac ?? '-'}</Descriptions.Item>
-                </Descriptions>
-              )}
-            </Form.Item>
-
-            {/* Si el problema no es de un equipo (red, cableado...), no hay código ni equipo que
-                dejar en TICs: estos campos no se muestran */}
-            {eleccion !== 'ninguno' && (
-              <>
-                {/* El lector de código de barras escribe aquí como un teclado. Mientras se llena
-                    "Equipo nuevo" no se muestra: el código va en su "Código del bien" y, al
-                    guardar, se llena aquí solo */}
-                {eleccion !== 'nuevo' && (
-                  <Form.Item
-                    label="Código del equipo"
-                    extra="El código del sticker pegado al CPU. Puede escanearlo. Déjelo vacío si el problema no es de un equipo (red, cableado) o escriba S/N si no tiene sticker."
-                  >
-                    <Input
-                      value={codigoEquipo}
-                      onChange={(e) => setCodigoEquipo(e.target.value.toUpperCase())}
-                      maxLength={30}
-                      allowClear
-                      autoComplete="off"
-                      placeholder="Ej.: FAE-CPU-0123"
-                      style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
-                    />
-                    <AvisoCodigo
-                      codigo={codigoEquipo}
-                      codigoElegido={equipo ? (equipo.codigo ?? equipo.codigoTic) : null}
-                    />
-                  </Form.Item>
-                )}
-
-                {/* Si deja el equipo, el plazo empieza aquí: el técnico no tiene que marcar nada */}
                 <Form.Item
+                  label="Equipo del problema"
                   extra={
-                    sinRecibirEquipos
-                      ? `En los últimos ${recepcion?.dias} días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.`
-                      : equipoEnTics
-                        ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
+                    equipo && !equipo.codigo
+                      ? 'Este equipo no tiene código del bien en el inventario: si lo ve en el CPU, escríbalo abajo.'
+                      : equiposPersona.length === 0 && eleccion === ''
+                        ? 'No tiene un equipo asignado en el inventario. Si el problema es de un equipo, elija "Otro equipo" y búsquelo.'
                         : undefined
                   }
                 >
-                  <Checkbox
-                    checked={equipoEnTics && !sinRecibirEquipos}
-                    disabled={sinRecibirEquipos}
-                    onChange={(e) => {
-                      setEquipoEnTics(e.target.checked)
-                      if (!e.target.checked) setEntregado(null)
-                      // El modelo, del equipo del inventario si se sabe
-                      if (e.target.checked && !modelo.trim() && equipo) {
-                        setModelo([equipo.marca, equipo.modelo].filter(Boolean).join(' '))
+                  <Select
+                    variant="borderless"
+                    placeholder="¿Con cuál equipo es el problema?"
+                    value={eleccion || undefined}
+                    onChange={elegirEquipo}
+                    style={{ width: '100%', marginBottom: 8 }}
+                    options={[
+                      ...equiposPersona.map((e) => ({
+                        value: `p${e.id}`,
+                        label: `Su equipo: ${etiquetaEquipo(e, false)}`
+                      })),
+                      { value: 'otro', label: 'Otro equipo (buscar en el inventario)' },
+                      {
+                        value: 'nuevo',
+                        label: 'Equipo nuevo (no está en el inventario): registrarlo'
+                      },
+                      {
+                        value: 'ninguno',
+                        label: 'No es de un equipo (red, cableado, impresora compartida…)'
                       }
-                    }}
-                  >
-                    La persona deja el equipo en TICs
-                  </Checkbox>
+                    ]}
+                  />
+                  {eleccion === 'otro' && (
+                    <Select
+                      variant="borderless"
+                      showSearch
+                      filterOption={false}
+                      onSearch={buscarOtroEquipo}
+                      onChange={elegirEncontrado}
+                      value={equipo?.id}
+                      loading={buscandoEquipo}
+                      placeholder="Escriba el código, la serie, la IP, el nombre del equipo o del responsable"
+                      notFoundContent={
+                        buscandoEquipo ? 'Buscando…' : 'Escriba al menos 2 letras o cifras'
+                      }
+                      style={{ width: '100%', marginBottom: 8 }}
+                      options={encontrados.map((e) => ({
+                        value: e.id,
+                        label: etiquetaEquipo(e, true)
+                      }))}
+                    />
+                  )}
+                  {/* Equipo que no esta en el inventario: se registra aqui mismo a nombre del
+                  solicitante y queda elegido como uno de sus equipos (037) */}
+                  {eleccion === 'nuevo' && persona && (
+                    <EquipoRapido
+                      cedula={persona.cedula}
+                      alCancelar={() => elegirEquipo('')}
+                      alGuardar={(nuevo) => {
+                        setEquiposPersona((lista) => [...lista, nuevo])
+                        setEleccion(`p${nuevo.id}`)
+                        setEquipo(nuevo)
+                        setCodigoEquipo(nuevo.codigo ?? nuevo.codigoTic)
+                        mensaje.success('Equipo registrado en el inventario')
+                      }}
+                    />
+                  )}
+                  {equipo && (
+                    <DatosDeLaHoja
+                      datos={[
+                        [
+                          'Tipo',
+                          [equipo.tipo, equipo.propiedad === 'PERSONAL' ? 'PERSONAL' : null]
+                            .filter(Boolean)
+                            .join(' · ')
+                        ],
+                        ['Código del bien', equipo.codigo ?? ''],
+                        ['Serie', equipo.serial ?? ''],
+                        ['Marca y modelo', [equipo.marca, equipo.modelo].filter(Boolean).join(' ')],
+                        ['Sistema operativo', equipo.sistema ?? ''],
+                        ['Procesador', equipo.procesador ?? ''],
+                        ['Memoria', equipo.memoria ?? ''],
+                        ['IP', equipo.ip ?? ''],
+                        ['MAC', equipo.mac ?? '']
+                      ]}
+                    />
+                  )}
                 </Form.Item>
 
-                {/* Datos del equipo: se despliegan aquí mismo al marcar la casilla, sin ventana aparte */}
-                {equipoEnTics && (
-                  <div
-                    style={{
-                      border: '1px solid #f0f0f0',
-                      borderRadius: 8,
-                      padding: '16px 16px 0',
-                      marginBottom: 24,
-                      background: '#fafafa'
-                    }}
-                  >
-                    <Form.Item
-                      label="¿Quién deja el equipo?"
-                      required
-                      extra="Casi siempre es el mismo solicitante. Si lo trae otra persona, escriba su cédula."
-                    >
-                      {/* Empieza con la cédula del solicitante: casi siempre lo deja él mismo */}
-                      <CampoPersonaEquipo
-                        key={persona.cedula}
-                        inicial={{ cedula: persona.cedula, nombre: '' }}
-                        solicitante={{
-                          cedula: persona.cedula,
-                          nombre: `${grado} ${persona.nombres}`
-                        }}
-                        onChange={setEntregado}
-                      />
-                    </Form.Item>
-                    <Form.Item label="Modelo del equipo" required>
-                      <Input
-                        value={modelo}
-                        onChange={(e) => setModelo(e.target.value)}
-                        maxLength={120}
-                        placeholder="Ej.: HP ProDesk 400 G6"
-                      />
-                    </Form.Item>
-                  </div>
-                )}
-              </>
-            )}
+                {/* Si el problema no es de un equipo (red, cableado...), no hay codigo ni equipo que
+                dejar en TICs: estos campos no se muestran */}
+                {eleccion !== 'ninguno' && (
+                  <>
+                    {/* El lector de codigo de barras escribe aqui como un teclado. Mientras se llena
+                    "Equipo nuevo" no se muestra: el codigo va en su "Codigo del bien" y, al
+                    guardar, se llena aqui solo */}
+                    {eleccion !== 'nuevo' && (
+                      <Form.Item
+                        label="Código del equipo"
+                        extra="El código del sticker pegado al CPU. Puede escanearlo. Déjelo vacío si el problema no es de un equipo (red, cableado) o escriba S/N si no tiene sticker."
+                      >
+                        <Input
+                          value={codigoEquipo}
+                          onChange={(e) => setCodigoEquipo(e.target.value.toUpperCase())}
+                          maxLength={30}
+                          allowClear
+                          autoComplete="off"
+                          placeholder="Ej.: FAE-CPU-0123"
+                          style={{ fontFamily: 'Consolas, "Courier New", monospace' }}
+                        />
+                        <AvisoCodigo
+                          codigo={codigoEquipo}
+                          codigoElegido={equipo ? (equipo.codigo ?? equipo.codigoTic) : null}
+                        />
+                      </Form.Item>
+                    )}
 
-            {error && <Alert type="error" showIcon title={error} />}
-          </Form>
-          {/* Al final, como Generar ticket en el paso 1: arriba no se veía al bajar (2026-11-16) */}
+                    {/* Si deja el equipo, el plazo empieza aqui: el tecnico no tiene que marcar nada */}
+                    <Form.Item
+                      extra={
+                        sinRecibirEquipos
+                          ? `En los últimos ${recepcion?.dias} días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.`
+                          : equipoEnTics
+                            ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
+                            : undefined
+                      }
+                    >
+                      <Checkbox
+                        checked={equipoEnTics && !sinRecibirEquipos}
+                        disabled={sinRecibirEquipos}
+                        onChange={(e) => {
+                          setEquipoEnTics(e.target.checked)
+                          if (!e.target.checked) setEntregado(null)
+                          // El modelo, del equipo del inventario si se sabe
+                          if (e.target.checked && !modelo.trim() && equipo) {
+                            setModelo([equipo.marca, equipo.modelo].filter(Boolean).join(' '))
+                          }
+                        }}
+                      >
+                        La persona deja el equipo en TICs
+                      </Checkbox>
+                    </Form.Item>
+
+                    {/* Datos del equipo: se despliegan aqui mismo al marcar la casilla, sin ventana aparte */}
+                    {equipoEnTics && (
+                      <div className="registro-ticket-entrega">
+                        <Form.Item
+                          label="¿Quién deja el equipo?"
+                          required
+                          extra="Casi siempre es el mismo solicitante. Si lo trae otra persona, escriba su cédula."
+                        >
+                          {/* Empieza con la cedula del solicitante: casi siempre lo deja el mismo */}
+                          <CampoPersonaEquipo
+                            key={persona.cedula}
+                            inicial={{ cedula: persona.cedula, nombre: '' }}
+                            solicitante={{
+                              cedula: persona.cedula,
+                              nombre: `${grado} ${persona.nombres}`
+                            }}
+                            onChange={setEntregado}
+                          />
+                        </Form.Item>
+                        <Form.Item label="Modelo del equipo" required>
+                          <Input
+                            value={modelo}
+                            onChange={(e) => setModelo(e.target.value)}
+                            maxLength={120}
+                            placeholder="Ej.: HP ProDesk 400 G6"
+                          />
+                        </Form.Item>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+              <h3>4. DESCRIPCIÓN DEL PROBLEMA (REPORTE DEL USUARIO)</h3>
+              <section className="registro-ticket-cuadro" aria-label="Descripción del problema">
+                <Form.Item label="Falla reportada" required>
+                  <Input.TextArea
+                    value={descripcion}
+                    onChange={(e) => setDescripcion(e.target.value)}
+                    autoSize={{ minRows: 4 }}
+                    placeholder="Describa qué ocurre con el equipo o servicio"
+                  />
+                </Form.Item>
+              </section>
+              {error && <Alert type="error" showIcon title={error} />}
+            </Form>
+          </article>
+          {/* Al final, como Generar ticket en el paso 1: arriba no se veia al bajar (2026-11-16) */}
           <div className="acciones-final">
             <Button
               type="primary"
@@ -1022,7 +1055,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               Registrar ticket
             </Button>
           </div>
-        </Card>
+        </div>
       )}
     </>
   )

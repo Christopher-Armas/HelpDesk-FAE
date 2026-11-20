@@ -8,9 +8,9 @@ import { BuscarPorNombre } from '../../../components/CampoCedula'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 
-// Equipos sin responsable (Control de equipos, migración 033): los que al cargar el inventario no
-// se encontraron en el escalafón o coincidían con varias personas. Se asigna la cédula a mano, o se
-// busca a la persona por su nombre. Cada asignación queda en el historial del equipo.
+// Equipos sin responsable (Control de equipos, migracion 033): los que al cargar el inventario no
+// se encontraron en el escalafon o coincidian con varias personas. Se asigna la cedula a mano, o se
+// busca a la persona por su nombre. Cada asignacion queda en el historial del equipo.
 
 function Asignar({
   equipo,
@@ -66,7 +66,7 @@ function EquiposSinResponsable(): React.JSX.Element {
   const [filtro, setFiltro] = useState('')
   const [error, setError] = useState('')
 
-  // Sin poner "cargando" aquí: al volver a cargar después de asignar, la lista se queda a la vista
+  // Sin poner "cargando" aqui: al volver a cargar despues de asignar, la lista se queda a la vista
   const cargar = useCallback(() => {
     window.api
       .equiposSinResponsable()

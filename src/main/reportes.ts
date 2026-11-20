@@ -7,7 +7,7 @@ import ExcelJS from 'exceljs'
 import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
-// Logo de los informes técnicos que usa TICs (Rosa, 2026-11-17); va dentro del programa instalado
+// Logo de los informes tecnicos que usa TICs (Rosa, 2026-11-17); va dentro del programa instalado
 import logoInformeTecnico from '../../resources/logo_informe_tecnico.png?asset'
 import { htmlActa } from './actaEntrega'
 import type {
@@ -30,7 +30,7 @@ import { emitirInforme, proximoInforme } from './datos/informes'
 import { hostname } from 'os'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
-// Cada uno pregunta dónde guardar; devuelve la ruta, o null si se canceló.
+// Cada uno pregunta donde guardar; devuelve la ruta, o null si se cancelo.
 
 const dos = (x: number): string => String(x).padStart(2, '0')
 const fecha = (d: Date): string =>
@@ -62,8 +62,8 @@ function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
 // Firmas al final de los reportes en PDF (pedido de Rosa, 2026-11-09; formato de oficio desde el
-// 2026-11-11): el técnico y el supervisor lado a lado y el jefe de departamento centrado debajo, cada
-// uno con el espacio para firmar, una línea corta y debajo el espacio para el nombre y el cargo. Se
+// 2026-11-11): el tecnico y el supervisor lado a lado y el jefe de departamento centrado debajo, cada
+// uno con el espacio para firmar, una linea corta y debajo el espacio para el nombre y el cargo. Se
 // llenan a mano.
 const FIRMAS_CSS = `
     .firmas { display: flex; flex-wrap: wrap; justify-content: space-around; row-gap: 24px;
@@ -89,8 +89,8 @@ async function preguntarRuta(
   const hoy = new Date()
   const opciones = {
     title: 'Guardar reporte',
-    // Con la hora (2026-11-09): con solo la fecha, el segundo reporte del día tenía el mismo nombre
-    // que el primero, que casi siempre sigue abierto en Excel, y no se podía guardar
+    // Con la hora (2026-11-09): con solo la fecha, el segundo reporte del dia tenia el mismo nombre
+    // que el primero, que casi siempre sigue abierto en Excel, y no se podia guardar
     defaultPath: `${nombre ?? `Reporte HelpDesk ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())} ${dos(hoy.getHours())}h${dos(hoy.getMinutes())}`}.${extension}`,
     filters: [{ name: tipo, extensions: [extension] }]
   }
@@ -100,8 +100,8 @@ async function preguntarRuta(
   return canceled || !filePath ? null : filePath
 }
 
-// Guarda el archivo. Si Windows no deja escribirlo, casi siempre es porque el mismo archivo está
-// abierto en Excel o en el lector de PDF: se explica en palabras simples (antes salía
+// Guarda el archivo. Si Windows no deja escribirlo, casi siempre es porque el mismo archivo esta
+// abierto en Excel o en el lector de PDF: se explica en palabras simples (antes salia
 // "EBUSY: resource busy or locked").
 async function guardarArchivo(ruta: string, escribir: () => Promise<unknown>): Promise<void> {
   try {
@@ -117,7 +117,7 @@ async function guardarArchivo(ruta: string, escribir: () => Promise<unknown>): P
   }
 }
 
-// Cuántos tickets hay de cada estado, en el orden en que aparecen
+// Cuantos tickets hay de cada estado, en el orden en que aparecen
 function porEstado(tickets: TicketConsulta[]): [string, number][] {
   const cuenta = new Map<string, number>()
   for (const t of tickets) cuenta.set(t.estado, (cuenta.get(t.estado) ?? 0) + 1)
@@ -148,7 +148,7 @@ export async function reporteExcel(
   columnas.forEach((c, i) => {
     hoja.getColumn(i + 1).width = c.ancho
   })
-  // La fila de títulos queda fija al bajar
+  // La fila de titulos queda fija al bajar
   hoja.views = [{ state: 'frozen', ySplit: 5 }]
 
   const resumen = libro.addWorksheet('Resumen')
@@ -163,7 +163,7 @@ export async function reporteExcel(
 }
 
 async function htmlReporte(datos: DatosReporte): Promise<string> {
-  // Sello de la FAE desde la base; si no está, el reporte sale sin sello
+  // Sello de la FAE desde la base; si no esta, el reporte sale sin sello
   const sello = await imagen('sello_fae')
   const resumen = porEstado(datos.tickets)
     .map(([estado, total]) => `<span>${escapar(estado)}: <b>${total}</b></span>`)
@@ -279,14 +279,14 @@ export async function informePdf(
   return ruta
 }
 
-// Informe técnico de equipos con el diseño del modelo de TICs (Rosa, 2026-11-16): el logo de los
-// informes técnicos arriba y "1 de 2" abajo, como el modelo. null si se canceló.
+// Informe tecnico de equipos con el diseno del modelo de TICs (Rosa, 2026-11-16): el logo de los
+// informes tecnicos arriba y "1 de 2" abajo, como el modelo. null si se cancelo.
 export async function informeTecnicoPdf(
   ventana: BrowserWindow | null,
   datos: DatosInformeTecnico
 ): Promise<string | null> {
-  // El número (046): se propone el nombre con el próximo número y se aparta recién cuando ya se
-  // eligió dónde guardar, así un informe cancelado no gasta número. Si otra PC guardó antes, el
+  // El numero (046): se propone el nombre con el proximo numero y se aparta recien cuando ya se
+  // eligio donde guardar, asi un informe cancelado no gasta numero. Si otra PC guardo antes, el
   // informe lleva el siguiente (el archivo puede quedar con el nombre propuesto).
   const anio = Number(datos.fecha.slice(0, 4))
   const propuesto = numeroInforme(datos.codigo, anio, await proximoInforme(anio))
@@ -299,23 +299,23 @@ export async function informeTecnicoPdf(
   if (!ruta) return null
   const n = await emitirInforme(hostname(), anio, datos.codigo, datos.asunto)
   datos = { ...datos, numero: numeroInforme(datos.codigo, anio, n) }
-  // El logo de los informes técnicos de TICs (no el sello de los otros reportes)
+  // El logo de los informes tecnicos de TICs (no el sello de los otros reportes)
   const logo = `data:image/png;base64,${(await readFile(logoInformeTecnico)).toString('base64')}`
   await guardarPdf(ruta, htmlInformeTecnico(datos, logo), {
     displayHeaderFooter: true,
     headerTemplate: '<div></div>',
     footerTemplate:
-      // Número de página en Arial 11, como el documento de Word (Rosa, 2026-11-17)
+      // Numero de pagina en Arial 11, como el documento de Word (Rosa, 2026-11-17)
       '<div style="font-size:11pt;width:100%;text-align:center;font-family:Arial">' +
       '<span class="pageNumber"></span> de <span class="totalPages"></span></div>',
-    // Márgenes del documento de Word de TICs (Rosa, 2026-11-17): 2,5 cm arriba y abajo, 3 cm a
+    // Margenes del documento de Word de TICs (Rosa, 2026-11-17): 2,5 cm arriba y abajo, 3 cm a
     // los lados. Electron los pide en pulgadas (1 cm = 0,3937 pulgadas).
     margins: { top: 2.5 / 2.54, bottom: 2.5 / 2.54, left: 3 / 2.54, right: 3 / 2.54 }
   })
   return ruta
 }
 
-// Dibuja el HTML en una ventana oculta y lo guarda en PDF (A4). La ventana no ejecuta código ni
+// Dibuja el HTML en una ventana oculta y lo guarda en PDF (A4). La ventana no ejecuta codigo ni
 // carga nada de afuera.
 async function guardarPdf(
   ruta: string,
@@ -326,8 +326,8 @@ async function guardarPdf(
     show: false,
     webPreferences: { sandbox: true, javascript: false }
   })
-  // El HTML va en un archivo temporal: una dirección data: no admite más de 2 MB y con muchas
-  // órdenes se pasa (ERR_INVALID_URL). El archivo se borra al terminar.
+  // El HTML va en un archivo temporal: una direccion data: no admite mas de 2 MB y con muchas
+  // ordenes se pasa (ERR_INVALID_URL). El archivo se borra al terminar.
   const temporal = join(tmpdir(), `helpdesk-reporte-${randomUUID()}.html`)
   try {
     await writeFile(temporal, html, 'utf-8')
@@ -344,13 +344,13 @@ async function guardarPdf(
   }
 }
 
-// Imagen de la base como dirección data:, o vacío si no está cargada (migración 007)
+// Imagen de la base como direccion data:, o vacio si no esta cargada (migracion 007)
 async function imagen(clave: ClaveImagen): Promise<string> {
   const img = await obtenerImagen(clave).catch(() => null)
   return img ? `data:${img.tipo};base64,${img.datos.toString('base64')}` : ''
 }
 
-// Órdenes de trabajo de uno o varios tickets en un solo PDF, una por hoja, con el formato de la
+// Ordenes de trabajo de uno o varios tickets en un solo PDF, una por hoja, con el formato de la
 // hoja impresa (ordenTrabajo.ts). El escudo y el sello salen de la base; si falta uno, queda en blanco.
 export async function ordenesPdf(
   ventana: BrowserWindow | null,
@@ -358,23 +358,25 @@ export async function ordenesPdf(
 ): Promise<string | null> {
   const nombre =
     ordenes.length === 1
-      ? // Una sola: con número, año y solicitante, para no confundirla con otra (2026-11-02)
+      ? // Una sola: con numero, ano y solicitante, para no confundirla con otra (2026-11-02)
         nombreHoja(ordenes[0].ticket)
       : `Ordenes de trabajo ${numeroDelTicket(ordenes[0].ticket).replace('/', '-')} a ${numeroDelTicket(
           ordenes[ordenes.length - 1].ticket
         ).replace('/', '-')}`
   const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombre)
   if (!ruta) return null
-  // Escudo y logo de la FAE de Rosa, en PNG (con SVG cada hoja repetía el dibujo y el PDF pesaba unas
-  // 19 veces más). Si la base no los tiene, salen los de respaldo de la app (logos.ts).
+  // Escudo y logo de la FAE de Rosa, en PNG (con SVG cada hoja repetia el dibujo y el PDF pesaba unas
+  // 19 veces mas). Si la base no los tiene, salen los de respaldo de la app (logos.ts).
   const { logo, marcaAgua } = await logosOrden()
   const html = htmlOrdenes(ordenes, logo, marcaAgua)
-  await guardarPdf(ruta, html, { margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } })
+  await guardarPdf(ruta, html, {
+    margins: { top: 8 / 25.4, bottom: 8 / 25.4, left: 8 / 25.4, right: 8 / 25.4 }
+  })
   return ruta
 }
 
-// Acta de entrega-recepción de un movimiento del panel de equipos (paso 4), en PDF A4 con el mismo
-// encabezado que la orden de trabajo. El nombre del archivo lleva el número y el equipo.
+// Acta de entrega-recepcion de un movimiento del panel de equipos (paso 4), en PDF A4 con el mismo
+// encabezado que la orden de trabajo. El nombre del archivo lleva el numero y el equipo.
 export async function actaPdf(
   ventana: BrowserWindow | null,
   movimiento: MovimientoEquipo,
@@ -391,8 +393,8 @@ export async function actaPdf(
 }
 
 // Informe de equipos en Excel (Panel de equipos, 2026-11-16): los equipos que se ven en el panel
-// (todos o los del filtro), con todos sus datos, y una hoja Resumen con cuántos hay por situación,
-// directoría, tipo, sistema operativo y RAM. Reemplaza a "Cargar plantilla": los equipos ya se
+// (todos o los del filtro), con todos sus datos, y una hoja Resumen con cuantos hay por situacion,
+// directoria, tipo, sistema operativo y RAM. Reemplaza a "Cargar plantilla": los equipos ya se
 // cargaron una vez y desde ahora se ingresan y se corrigen a mano.
 export async function equiposExcel(
   ventana: BrowserWindow | null,
@@ -415,9 +417,9 @@ export async function equiposExcel(
   const libro = new ExcelJS.Workbook()
   const hoja = libro.addWorksheet('Equipos')
   const n = columnas.length
-  // Título, qué lleva y el total, cada uno en una sola celda y sin ajustar: el texto se extiende
+  // Titulo, que lleva y el total, cada uno en una sola celda y sin ajustar: el texto se extiende
   // hacia la derecha como en cualquier Excel. (Combinados sobre el ancho de la tabla, con pocas
-  // columnas el texto quedaba más ancho que las celdas y se veía cruzado por la cuadrícula.)
+  // columnas el texto quedaba mas ancho que las celdas y se veia cruzado por la cuadricula.)
   hoja.addRow(['HelpDesk TI - Reporte de equipos']).getCell(1).font = { bold: true, size: 14 }
   hoja.addRow([filtro]).getCell(1).font = { size: 10 }
   hoja.addRow([`Total: ${equipos.length} equipos. Generado el ${fecha(hoy)}`]).getCell(1).font = {
@@ -446,12 +448,12 @@ export async function equiposExcel(
       celda.alignment = { vertical: 'top' }
     })
   }
-  // Cada columna del ancho de su texto más largo (con un tope), para que nada se corte
+  // Cada columna del ancho de su texto mas largo (con un tope), para que nada se corte
   columnas.forEach((c, i) => {
     const largo = Math.max(c.titulo.length, ...equipos.map((e) => c.valor(e).length))
     hoja.getColumn(i + 1).width = Math.min(Math.max(largo + 2, 8), 60)
   })
-  // Lo que pasa del tope se ajusta en varias líneas en vez de taparse con la celda de al lado
+  // Lo que pasa del tope se ajusta en varias lineas en vez de taparse con la celda de al lado
   hoja.eachRow((fila, numero) => {
     if (numero <= 5) return
     fila.eachCell((celda, col) => {
@@ -464,7 +466,7 @@ export async function equiposExcel(
   hoja.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: n } }
   hoja.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
 
-  // Resumen: cuántos hay de cada cosa, de mayor a menor, con el mismo formato
+  // Resumen: cuantos hay de cada cosa, de mayor a menor, con el mismo formato
   const resumen = libro.addWorksheet('Resumen')
   let anchoResumen = 12
   const bloque = (titulo: string, valor: (e: Equipo) => string | null): void => {
@@ -485,8 +487,8 @@ export async function equiposExcel(
     }
     resumen.addRow([])
   }
-  // Un bloque por cada columna elegida que se puede contar (RAM, disco, procesador, directoría...);
-  // si no hay ninguna, por situación
+  // Un bloque por cada columna elegida que se puede contar (RAM, disco, procesador, directoria...);
+  // si no hay ninguna, por situacion
   const contables = columnas.filter((c) => c.resumen)
   for (const c of contables.length ? contables : columnasElegidas(['situacion'])) {
     bloque(c.titulo, c.valor)
@@ -500,7 +502,7 @@ export async function equiposExcel(
 }
 
 // Reporte de equipos en PDF (Control de equipos, Reporte de equipos, 2026-11-16): A4 horizontal con
-// el sello, la línea de qué lleva, el total por situación, las columnas principales y las firmas,
+// el sello, la linea de que lleva, el total por situacion, las columnas principales y las firmas,
 // como el reporte de tickets.
 export async function equiposPdf(
   ventana: BrowserWindow | null,

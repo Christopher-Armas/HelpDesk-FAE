@@ -1,0 +1,228 @@
+.registro-ticket-documento {
+  max-width: 920px;
+  margin: 0 auto;
+}
+.registro-ticket-pasos {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.registro-ticket-hoja {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 32px 30px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(15, 35, 70, 0.12);
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 11pt;
+  line-height: 1.35;
+  color: #111;
+}
+.registro-ticket-hoja::before,
+.registro-ticket-hoja::after {
+  content: '';
+  display: block;
+  height: 7px;
+  background: linear-gradient(
+    90deg,
+    #0b2a5b 24%,
+    #d4a62a 24% 34%,
+    transparent 34% 66%,
+    #d4a62a 66% 76%,
+    #0b2a5b 76%
+  );
+}
+.registro-ticket-hoja::before {
+  margin-bottom: 18px;
+}
+.registro-ticket-hoja::after {
+  margin-top: 24px;
+}
+.registro-ticket-marca {
+  position: absolute;
+  z-index: -1;
+  width: 70%;
+  height: 480px;
+  object-fit: contain;
+  top: 330px;
+  left: 15%;
+  opacity: 0.025;
+  pointer-events: none;
+}
+.registro-ticket-encabezado {
+  text-align: center;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.registro-ticket-encabezado img {
+  width: 210px;
+  height: 74px;
+  object-fit: contain;
+}
+.registro-ticket-encabezado h1 {
+  margin: 8px 0 4px;
+  font-size: 19px;
+  color: #0b2a5b;
+}
+.registro-ticket-encabezado p {
+  margin: 2px 0;
+  font-size: 11px;
+}
+.registro-ticket-encabezado h2 {
+  margin: 5px 0 18px;
+  font-size: 11pt;
+  color: #0b2a5b;
+}
+.registro-ticket-numero {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid #555;
+  font-size: 13px;
+}
+.registro-ticket-numero > * {
+  padding: 8px;
+  flex: 1 1 240px;
+}
+.registro-ticket-numero strong {
+  background: #dbe6f5;
+  color: #0b2a5b;
+}
+.registro-ticket-numero strong span {
+  color: #c41d1d;
+}
+.registro-ticket-indicacion {
+  margin: 12px 0;
+  font-size: 12px;
+  color: #595959;
+}
+.registro-ticket-hoja h3 {
+  margin: 20px 0 6px;
+  font-size: 13px;
+  color: #111;
+}
+.registro-ticket-cuadro {
+  border: 1px solid #777;
+  padding: 0;
+}
+.registro-ticket-pendiente {
+  border: 1px solid #777;
+  padding: 8px 10px;
+  font-size: 11pt;
+  color: #595959;
+}
+.registro-ticket-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid #999;
+  background: #bbb;
+  margin: 6px 0 18px;
+}
+.registro-ticket-datos > div:first-child,
+.registro-ticket-datos > div:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+.registro-ticket-datos > div {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  align-items: stretch;
+  background: #fff;
+  min-width: 0;
+}
+.registro-ticket-datos dt {
+  padding: 6px 8px;
+  border-right: 1px solid #ccc;
+  background: #f7f8fa;
+  font-weight: bold;
+}
+.registro-ticket-datos dd {
+  margin: 0;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.registro-ticket-entrega {
+  padding: 8px 0 0 16px;
+  border-left: 2px solid #dce9fa;
+  margin-bottom: 16px;
+}
+.registro-ticket-formulario {
+  font-family: inherit;
+  font-size: inherit;
+}
+.registro-ticket-formulario .ant-form-item {
+  margin-bottom: 14px;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 11pt;
+}
+.registro-ticket-cuadro > .ant-form-item {
+  padding: 10px;
+  margin: 0;
+  border-bottom: 1px solid #bbb;
+}
+.registro-ticket-cuadro > .ant-form-item:last-child {
+  border-bottom: none;
+}
+.registro-ticket-cuadro .registro-ticket-datos {
+  margin-bottom: 0;
+}
+.registro-ticket-cuadro > .ant-form-item .ant-form-item-label {
+  padding-bottom: 4px;
+}
+.registro-ticket-cuadro > .ant-form-item:last-child {
+  margin-bottom: 0;
+}
+.registro-ticket-formulario .ant-form-item-label > label {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 11pt;
+  font-weight: bold;
+}
+.registro-ticket-formulario .ant-form-item-extra {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.registro-ticket-formulario .ant-input,
+.registro-ticket-formulario .ant-select,
+.registro-ticket-formulario .ant-input-affix-wrapper,
+.registro-ticket-formulario .ant-select-selector {
+  background: #eef5ff !important;
+  border: none;
+  border-radius: 3px;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 11pt;
+}
+.registro-ticket-formulario .ant-input-affix-wrapper .ant-input {
+  background: transparent !important;
+}
+.registro-ticket-formulario .ant-select-selection-item,
+.registro-ticket-formulario .ant-select-placeholder {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 11pt;
+}
+.registro-ticket-formulario .ant-input:focus,
+.registro-ticket-formulario .ant-input-affix-wrapper-focused,
+.registro-ticket-formulario .ant-select-focused .ant-select-selector {
+  background: #dcebff !important;
+  outline: 1px solid #91b9eb;
+}
+.registro-ticket-documento > .acciones-final {
+  max-width: 210mm;
+  margin: 18px auto 0;
+}
+@media (max-width: 680px) {
+  .registro-ticket-datos {
+    grid-template-columns: 1fr;
+  }
+  .registro-ticket-hoja {
+    padding: 20px 14px;
+  }
+  .registro-ticket-encabezado h1 {
+    font-size: 16px;
+  }
+  .registro-ticket-encabezado h2 {
+    font-size: 12px;
+  }
+}

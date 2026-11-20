@@ -3,8 +3,8 @@ import { manejar } from '../ipcSeguro'
 import { exigirAdministrador, obtenerSesion } from '../sesion'
 import type { UsuarioAdministrador, UsuarioTecnico } from '../../shared/tipos'
 
-// Pantalla "Usuarios y claves" (migración 032): todo es solo para el administrador. Las claves
-// nunca salen de la base: aquí solo se ve si hay clave, si está bloqueado y el último ingreso.
+// Pantalla "Usuarios y claves" (migracion 032): todo es solo para el administrador. Las claves
+// nunca salen de la base: aqui solo se ve si hay clave, si esta bloqueado y el ultimo ingreso.
 // Las claves temporales nuevas de un administrador se devuelven para mostrarlas una sola vez.
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
@@ -79,7 +79,7 @@ export function registrarIpcUsuarios(): void {
     await pool.query('SELECT desbloquear_administrador($1)', [id(admin)])
   })
 
-  // Técnicos: restablecer borra la clave y el técnico crea una nueva al entrar
+  // Tecnicos: restablecer borra la clave y el tecnico crea una nueva al entrar
   manejar('usuarios:crear-tecnico', async (_e, nombres: unknown): Promise<number> => {
     exigirAdministrador()
     const texto = String(nombres ?? '').trim()

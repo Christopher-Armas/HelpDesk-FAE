@@ -15,7 +15,7 @@ import type { CustodioNuevo, FichaEquipoDatos } from './tipos'
 
 export const TIPOS_EQUIPO = ['ESCRITORIO', 'LAPTOP', 'TODO EN UNO', 'SERVIDOR', 'IMPRESORA', 'OTRO']
 export const PROPIEDADES = ['INSTITUCIONAL', 'PERSONAL']
-// Conexión y Directorio Activo (043)
+// Conexion y Directorio Activo (043)
 export const CONEXIONES = ['CABLE', 'WIFI', 'SIN RED']
 export const DIRECTORIO_ACTIVO = ['AGREGADO', 'PENDIENTE']
 
@@ -44,7 +44,7 @@ export type ClavePlantilla =
   | 'custodio'
   | 'lugar'
 
-// Las columnas, en este orden. ayuda: la nota de la celda del título en el Excel.
+// Las columnas, en este orden. ayuda: la nota de la celda del titulo en el Excel.
 export const COLUMNAS_PLANTILLA: {
   clave: ClavePlantilla
   titulo: string
@@ -127,7 +127,7 @@ export const COLUMNAS_PLANTILLA: {
   }
 ]
 
-// La fila de títulos es la de la plantilla si tiene exactamente estos títulos, en este orden
+// La fila de titulos es la de la plantilla si tiene exactamente estos titulos, en este orden
 export const TITULOS_PLANTILLA = COLUMNAS_PLANTILLA.map((c) => normalizarTitulo(c.titulo))
 
 export function esTituloDePlantilla(fila: string[]): boolean {
@@ -135,20 +135,20 @@ export function esTituloDePlantilla(fila: string[]): boolean {
   return TITULOS_PLANTILLA.every((titulo, i) => t[i] === titulo)
 }
 
-// Lo que la revisión necesita saber de la base
+// Lo que la revision necesita saber de la base
 export interface CatalogosPlantilla {
   repartos: { id: number; nombre: string }[]
   directorias: { id: number; nombre: string; secciones: { id: number; nombre: string }[] }[]
   ubicaciones: { id: number; nombre: string }[]
-  // Cédulas del escalafón
+  // Cedulas del escalafon
   cedulas: Set<string>
-  // Códigos y series que ya tienen otros equipos
+  // Codigos y series que ya tienen otros equipos
   codigos: Set<string>
   series: Set<string>
 }
 
 export interface FilaPlantilla {
-  // Número de fila como la ve el usuario en Excel
+  // Numero de fila como la ve el usuario en Excel
   fila: number
   ficha: FichaEquipoDatos
   custodio: CustodioNuevo
@@ -162,16 +162,35 @@ export interface ErrorPlantilla {
   motivo: string
 }
 
-const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-const IP = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
+function ipValida(ip: string): boolean {
+  const octetos = ip.split('.')
+  return (
+    octetos.length === 4 &&
+    octetos.every(
+      (octeto) =>
+        octeto.length > 0 &&
+        octeto.length <= 3 &&
+        [...octeto].every((caracter) => caracter >= '0' && caracter <= '9') &&
+        Number(octeto) <= 255
+    )
+  )
+}
+
+function correoValido(correo: string): boolean {
+  const arroba = correo.indexOf('@')
+  if (arroba <= 0 || arroba !== correo.lastIndexOf('@')) return false
+  if ([...correo].some((caracter) => /\s/.test(caracter))) return false
+  const punto = correo.indexOf('.', arroba + 1)
+  return punto > arroba + 1 && punto < correo.length - 1
+}
 
 const porNombre = <T extends { nombre: string }>(lista: T[], valor: string): T | undefined => {
   const n = normalizarTitulo(valor)
   return lista.find((x) => normalizarTitulo(x.nombre) === n)
 }
 
-// Revisa todas las filas de debajo de los títulos. Una fila vacía se salta. Cada error dice la fila
-// y qué corregir; una fila con varios errores los dice todos juntos.
+// Revisa todas las filas de debajo de los titulos. Una fila vacia se salta. Cada error dice la fila
+// y que corregir; una fila con varios errores los dice todos juntos.
 export function revisarPlantilla(
   datos: string[][],
   primeraFila: number,
@@ -179,7 +198,7 @@ export function revisarPlantilla(
 ): { validas: FilaPlantilla[]; errores: ErrorPlantilla[] } {
   const validas: FilaPlantilla[] = []
   const errores: ErrorPlantilla[] = []
-  // Para no repetir un código o una serie dentro del mismo archivo: en qué fila apareció primero
+  // Para no repetir un codigo o una serie dentro del mismo archivo: en que fila aparecio primero
   const codigosArchivo = new Map<string, number>()
   const seriesArchivo = new Map<string, number>()
 
@@ -197,7 +216,7 @@ export function revisarPlantilla(
 
     const problemas: string[] = []
 
-    // Código del bien y serie
+    // Codigo del bien y serie
     let codigo = v.codigo ? normalizarCodigo(v.codigo) : ''
     if (codigo && SIN_CODIGO.test(codigo)) {
       problemas.push(
@@ -212,7 +231,7 @@ export function revisarPlantilla(
       serie = normalizarSerie(v.serial) ?? ''
       if (!serie) problemas.push(`"${v.serial}" no es una serie: deje la celda vacía`)
     }
-    // Desde la 043 no hace falta el código del bien ni la serie: el sistema pone el código TIC
+    // Desde la 043 no hace falta el codigo del bien ni la serie: el sistema pone el codigo TIC
     if (codigo) {
       if (cat.codigos.has(codigo)) problemas.push(`el código ${codigo} ya está en el panel`)
       else if (codigosArchivo.has(codigo))
@@ -246,7 +265,7 @@ export function revisarPlantilla(
       mac = normalizarMac(v.mac) ?? ''
       if (!mac) problemas.push(`la MAC "${v.mac}" no es válida`)
     }
-    if (v.ip && !IP.test(v.ip)) problemas.push(`la IP "${v.ip}" no es válida`)
+    if (v.ip && !ipValida(v.ip)) problemas.push(`la IP "${v.ip}" no es válida`)
     const conexion = v.conexion.toUpperCase().replace('WI-FI', 'WIFI')
     if (conexion && !CONEXIONES.includes(conexion)) {
       problemas.push(`la conexión "${v.conexion}" debe ser ${CONEXIONES.join(', ')}`)
@@ -256,9 +275,9 @@ export function revisarPlantilla(
       problemas.push(`el Directorio Activo "${v.directorioActivo}" debe ser AGREGADO o PENDIENTE`)
     }
     const correo = v.correo.toLowerCase()
-    if (correo && !CORREO.test(correo)) problemas.push(`el correo "${v.correo}" no es válido`)
+    if (correo && !correoValido(correo)) problemas.push(`el correo "${v.correo}" no es válido`)
 
-    // Dónde está
+    // Donde esta
     const reparto = v.reparto ? porNombre(cat.repartos, v.reparto) : undefined
     if (!v.reparto) problemas.push('falta el reparto')
     else if (!reparto) problemas.push(`el reparto "${v.reparto}" no es de la lista`)
@@ -286,7 +305,7 @@ export function revisarPlantilla(
           : 'el custodio va en una sola columna: cédula, custodio sin cédula o lugar'
       )
     } else if (v.cedula) {
-      // Excel quita el cero de adelante a las cédulas guardadas como número
+      // Excel quita el cero de adelante a las cedulas guardadas como numero
       const cedula = /^\d{9}$/.test(v.cedula) ? `0${v.cedula}` : v.cedula
       const revision = revisarCedula(cedula)
       if (!revision.valida) problemas.push(`la cédula ${v.cedula} no es válida: ${revision.motivo}`)

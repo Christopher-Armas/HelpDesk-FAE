@@ -1,7 +1,7 @@
-// Informe técnico de equipos (pedido de Rosa, 2026-11-16): el mismo diseño del modelo que usa TICs
-// ("Informe Tecnico.pdf"), para los 7 tipos de cambio o daño y para el GENERAL con varios equipos.
+// Informe tecnico de equipos (pedido de Rosa, 2026-11-16): el mismo diseno del modelo que usa TICs
+// ("Informe Tecnico.pdf"), para los 7 tipos de cambio o dano y para el GENERAL con varios equipos.
 // Solo arma el HTML de la hoja A4: no toca la base. Lo usa el proceso principal para el PDF y tiene
-// pruebas. Los nombres de las personas los escribe el técnico: aquí no hay ninguno.
+// pruebas. Los nombres de las personas los escribe el tecnico: aqui no hay ninguno.
 
 export interface EquipoInforme {
   codigo: string
@@ -12,9 +12,9 @@ export interface EquipoInforme {
 }
 
 export interface DatosInformeTecnico {
-  // El código que escribe el técnico, por ejemplo FA-JI-H (migración 046)
+  // El codigo que escribe el tecnico, por ejemplo FA-JI-H (migracion 046)
   codigo: string
-  // El número completo, por ejemplo FA-JI-H-2026-0001-O. Lo arma el proceso principal con el número
+  // El numero completo, por ejemplo FA-JI-H-2026-0001-O. Lo arma el proceso principal con el numero
   // que aparta la base al guardar; lo que mande la pantalla no se usa.
   numero: string
   // AAAA-MM-DD
@@ -26,7 +26,7 @@ export interface DatosInformeTecnico {
   antecedente: string
   desarrollo: string
   equipos: EquipoInforme[]
-  // El párrafo que va después de la tabla
+  // El parrafo que va despues de la tabla
   analisis: string
   conclusion: string
   recomendacion: string
@@ -60,14 +60,20 @@ export function fechaInforme(fecha: string): string {
 const escapar = (texto: string): string =>
   texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-// Párrafos del texto (Rosa, 2026-11-18): una línea en blanco separa un párrafo; los saltos de línea
+// Parrafos del texto (Rosa, 2026-11-18): una linea en blanco separa un parrafo; los saltos de linea
 // sueltos (por ejemplo al pegar un texto copiado de un PDF o de Word) se unen como texto corrido,
-// para que el párrafo quede justificado y sin cortes raros.
+// para que el parrafo quede justificado y sin cortes raros.
 const bloques = (texto: string): string[] =>
   texto
     .replace(/\r\n?/g, '\n')
     .split(/\n\s*\n/)
-    .map((p) => p.replace(/\s*\n\s*/g, ' ').trim())
+    .map((p) =>
+      p
+        .split('\n')
+        .map((linea) => linea.trim())
+        .join(' ')
+        .trim()
+    )
     .filter(Boolean)
 
 const parrafos = (texto: string): string =>
@@ -75,16 +81,17 @@ const parrafos = (texto: string): string =>
     .map((p) => `<p>${escapar(p)}</p>`)
     .join('')
 
-// El antecedente va como viñetas: una por párrafo, no una por línea
+// El antecedente va como vinetas: una por parrafo, no una por linea
 const vinetas = (texto: string): string => {
   const lista = bloques(texto)
   return lista.length ? `<ul>${lista.map((l) => `<li>${escapar(l)}</li>`).join('')}</ul>` : ''
 }
 
-// La marca y el modelo en dos líneas, como en el modelo ("ATX875W" y "ALTEK")
+// La marca y el modelo en dos lineas, como en el modelo ("ATX875W" y "ALTEK")
 const marcaModelo = (texto: string): string =>
   escapar(texto)
-    .split(/\s*\/\s*|\n/)
+    .split('\n')
+    .flatMap((linea) => linea.split('/').map((parte) => parte.trim()))
     .filter(Boolean)
     .join('<br>')
 
@@ -173,10 +180,10 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
   </body></html>`
 }
 
-// El número completo del informe (046): el código del técnico, el año, el número de 4 cifras y "-O"
+// El numero completo del informe (046): el codigo del tecnico, el ano, el numero de 4 cifras y "-O"
 export const numeroInforme = (codigo: string, anio: number, n: number): string =>
   `${codigo.trim().toUpperCase()}-${anio}-${String(n).padStart(4, '0')}-O`
 
-// Nombre del archivo: "Informe técnico FA-JI-H-2026-0105-O", sin lo que Windows no acepta
+// Nombre del archivo: "Informe tecnico FA-JI-H-2026-0105-O", sin lo que Windows no acepta
 export const nombreInformeTecnico = (d: DatosInformeTecnico): string =>
   `Informe técnico ${d.numero || d.asunto}`.replace(/[\\/:*?"<>|]/g, '-').trim()

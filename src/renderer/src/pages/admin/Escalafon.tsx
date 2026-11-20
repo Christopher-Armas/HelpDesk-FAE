@@ -38,12 +38,12 @@ import { fechaHora, limpiarError, soloFecha } from '../../utils/formato'
 import TituloWidget from '../../components/TituloWidget'
 import CifraWidget from '../../components/CifraWidget'
 
-// "Actualizar la base", opción "Actualizar escalafón" (solo administrador, migración 021).
-// El escalafón lo maneja Desarrollo de Software; aquí se carga el Excel que entreguen (unas 2 veces al
-// año) en 3 pasos:
+// "Actualizar la base", opcion "Actualizar escalafon" (solo administrador, migracion 021).
+// El escalafon lo maneja Desarrollo de Software; aqui se carga el Excel que entreguen (unas 2 veces al
+// ano) en 3 pasos:
 // 1. Elegir el Excel: se lee, se revisa cada fila y se carga en una tabla de paso. No cambia nada.
 // 2. Revisar el resumen: nuevos, actualizados, reactivados, no vigentes, eliminados y filas con error.
-// 3. Aplicar: todo o nada. Queda registrado quién lo hizo, cuándo y qué cambió.
+// 3. Aplicar: todo o nada. Queda registrado quien lo hizo, cuando y que cambio.
 // Quien ya no consta y tiene tickets queda NO vigente (no puede generar tickets); quien no consta y
 // no tiene nada se elimina.
 
@@ -55,7 +55,7 @@ const COLOR_ACCION: Record<AccionEscalafon, string> = {
   ELIMINADO: 'red'
 }
 
-// Tablas según la guía de estilo: que quepan en el ancho, con los textos largos cortados
+// Tablas segun la guia de estilo: que quepan en el ancho, con los textos largos cortados
 // (al pasar el mouse se ve completo) y desplazamiento solo si la ventana es muy angosta
 const columnasCambios: ColumnsType<CambioEscalafon> = [
   {
@@ -77,11 +77,11 @@ const columnasErrores: ColumnsType<ErrorEscalafon> = [
   { title: 'Motivo', dataIndex: 'motivo', ellipsis: true }
 ]
 
-// Los números del resumen, en el mismo orden antes y después de aplicar. Cada número en su casilla:
+// Los numeros del resumen, en el mismo orden antes y despues de aplicar. Cada numero en su casilla:
 // 6 por fila en pantalla ancha, 3 en una mediana y 2 en una angosta.
 function Resumen({ r }: { r: VistaPreviaEscalafon }): React.JSX.Element {
-  // Cada cifra como un widget, con su icono y color (Rosa, 2026-11-12). Las dos últimas pintan el
-  // número si son más de 0, como antes.
+  // Cada cifra como un widget, con su icono y color (Rosa, 2026-11-12). Las dos ultimas pintan el
+  // numero si son mas de 0, como antes.
   const datos: {
     titulo: string
     valor: number
@@ -164,7 +164,7 @@ function Escalafon(): React.JSX.Element {
 
   useEffect(() => {
     // La primera carga va en una promesa: React no quiere cambios de estado directos en el efecto
-    Promise.resolve().then(cargarHistorial)
+    void Promise.resolve().then(cargarHistorial)
   }, [cargarHistorial])
 
   async function elegir(): Promise<void> {
@@ -188,7 +188,7 @@ function Escalafon(): React.JSX.Element {
     try {
       await window.api.descartarEscalafon(preparada.vistaPrevia.carga)
     } catch {
-      // Si no se pudo descartar, la próxima carga la reemplaza igual
+      // Si no se pudo descartar, la proxima carga la reemplaza igual
     }
     setPreparada(null)
     setCambios([])
@@ -258,7 +258,7 @@ function Escalafon(): React.JSX.Element {
     {
       title: '',
       width: 110,
-      // La carga inicial no tiene detalle: es el escalafón con el que se empezó
+      // La carga inicial no tiene detalle: es el escalafon con el que se empezo
       render: (_v, fila) =>
         fila.administrador === 'inicial' ? null : (
           <Button size="small" onClick={() => verDetalle(fila)}>
@@ -274,7 +274,7 @@ function Escalafon(): React.JSX.Element {
   return (
     <Card
       title={<TituloWidget icono={<TeamOutlined />}>Actualizar escalafón</TituloWidget>}
-      // Con un Excel en revisión, los botones van en la cabecera (guía de estilo), lejos del resumen
+      // Con un Excel en revision, los botones van en la cabecera (guia de estilo), lejos del resumen
       extra={
         preparada && (
           <Space wrap>

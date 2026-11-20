@@ -1,11 +1,11 @@
--- Migración 007: las imágenes que usa la app (sello de la FAE, icono) se guardan en la base,
--- en binario (BYTEA). No van cifradas, pero sí protegidas:
--- 1. La base revisa que cada imagen sea de verdad un PNG o un SVG, y que el SVG no traiga código
---    (script, eventos como onload, enlaces externos). Así nadie puede colar algo peligroso.
+-- Migracion 007: las imagenes que usa la app (sello de la FAE, icono) se guardan en la base,
+-- en binario (BYTEA). No van cifradas, pero si protegidas:
+-- 1. La base revisa que cada imagen sea de verdad un PNG o un SVG, y que el SVG no traiga codigo
+--    (script, eventos como onload, enlaces externos). Asi nadie puede colar algo peligroso.
 -- 2. Se guarda la huella SHA-256 de la imagen: la app la vuelve a calcular al leerla y, si no
---    coincide, no la usa (imagen dañada en el camino).
+--    coincide, no la usa (imagen danada en el camino).
 -- 3. El usuario de la app (helpdesk_app) solo puede leerlas, no cambiarlas (usuario_app.sql).
--- Las imágenes se cargan con: node db/imagenes/cargar_imagenes.mjs
+-- Las imagenes se cargan con: node db/imagenes/cargar_imagenes.mjs
 -- Requiere 001 a 006. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/007_imagenes.sql
 
@@ -23,7 +23,7 @@ CREATE TABLE imagenes (
   CONSTRAINT imagen_tamano CHECK (octet_length(datos) BETWEEN 1 AND 2097152)
 );
 
--- Revisa que el contenido sea de verdad del tipo que dice y que un SVG no traiga código
+-- Revisa que el contenido sea de verdad del tipo que dice y que un SVG no traiga codigo
 CREATE FUNCTION imagenes_validar() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path FROM CURRENT

@@ -1,12 +1,12 @@
--- Migración 014: lo que necesita Modificación (decisiones de Christopher, 2026-10-23).
--- 1. Corregir el "Trabajo realizado" (la solución) de un ticket SOLUCIONADO. Es lo único que se
+-- Migracion 014: lo que necesita Modificacion (decisiones de Christopher, 2026-10-23).
+-- 1. Corregir el "Trabajo realizado" (la solucion) de un ticket SOLUCIONADO. Es lo unico que se
 --    corrige de un ticket cerrado; queda en el historial con el texto anterior y el nuevo.
--- 2. Reactivar un SOLUCIONADO (el problema volvió a aparecer): pasa a EN PROCESO con el mismo
---    número y el motivo es obligatorio. Se borran la categoría, la falla y la solución (quedan en el
+-- 2. Reactivar un SOLUCIONADO (el problema volvio a aparecer): pasa a EN PROCESO con el mismo
+--    numero y el motivo es obligatorio. Se borran la categoria, la falla y la solucion (quedan en el
 --    historial) para que se vuelvan a escribir al solucionar de nuevo.
 --    Los ARCHIVADOS se reactivan como en el Reabrir de la 011; el motivo es opcional.
--- 3. El equipo, igual que en la 011: si seguía en TICs, el plazo empieza de nuevo solo; si ya salió
---    (devuelto o entregado), la persona lo trae de nuevo y hay que indicar quién y el modelo.
+-- 3. El equipo, igual que en la 011: si seguia en TICs, el plazo empieza de nuevo solo; si ya salio
+--    (devuelto o entregado), la persona lo trae de nuevo y hay que indicar quien y el modelo.
 -- Los ANULADOS no se reactivan.
 -- Requiere 001 a 008 y 010 a 013 (no depende de la 009). Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/014_modificacion.sql
@@ -16,10 +16,10 @@ BEGIN;
 -- De SOLUCIONADO a EN PROCESO (reactivar)
 INSERT INTO transiciones (desde, hacia) VALUES (5, 2);
 
--- Por qué se reactivó (el de la última vez; todas quedan en el historial)
+-- Por que se reactivo (el de la ultima vez; todas quedan en el historial)
 ALTER TABLE tickets ADD COLUMN motivo_reactivacion TEXT;
 
--- Igual que en la 013, con la corrección del trabajo realizado y el reactivar de un solucionado
+-- Igual que en la 013, con la correccion del trabajo realizado y el reactivar de un solucionado
 CREATE OR REPLACE FUNCTION tickets_antes() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -69,7 +69,7 @@ BEGIN
       END IF;
       NEW.equipo_devuelto_en := now();
     ELSIF NEW.estado_id = 4 THEN
-      -- Solo se archiva si el equipo está en TICs y venció el plazo; la fecha es la del vencimiento real
+      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
       IF OLD.equipo_recibido_en IS NULL THEN
         RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
       END IF;
@@ -94,7 +94,7 @@ BEGIN
         END IF;
         IF OLD.equipo_recibido_en IS NOT NULL THEN
           IF OLD.equipo_devuelto_en IS NOT NULL THEN
-            -- El equipo ya salió de TICs: la persona lo trae de nuevo
+            -- El equipo ya salio de TICs: la persona lo trae de nuevo
             IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
                OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
               RAISE EXCEPTION 'El equipo ya salió de TICs: para reactivar, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
@@ -105,14 +105,14 @@ BEGIN
             NEW.motivo_devolucion := NULL;
             NEW.equipo_retirado_por := NULL;
           END IF;
-          -- En los dos casos el equipo está en TICs y el plazo empieza de nuevo
+          -- En los dos casos el equipo esta en TICs y el plazo empieza de nuevo
           v_recibir_de_nuevo := true;
         END IF;
       END IF;
     END IF;
   ELSE
     IF (SELECT final FROM estados WHERE id = OLD.estado_id) THEN
-      -- De un SOLUCIONADO solo se puede corregir el trabajo realizado (Modificación)
+      -- De un SOLUCIONADO solo se puede corregir el trabajo realizado (Modificacion)
       IF OLD.estado_id = 5
          AND (to_jsonb(NEW) - 'solucion' - 'actualizado_en')
            = (to_jsonb(OLD) - 'solucion' - 'actualizado_en') THEN
@@ -142,7 +142,7 @@ BEGIN
   ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
     NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
   END IF;
-  -- Quién se lleva el equipo: en mayúsculas y sin espacios de más
+  -- Quien se lleva el equipo: en mayusculas y sin espacios de mas
   NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
 
   NEW.actualizado_en := now();
@@ -150,7 +150,7 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 013, con las notas de reactivar y de la corrección del trabajo realizado
+-- Igual que en la 013, con las notas de reactivar y de la correccion del trabajo realizado
 CREATE OR REPLACE FUNCTION tickets_despues() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -170,7 +170,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -201,7 +201,7 @@ BEGIN
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n

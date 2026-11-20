@@ -5,7 +5,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { leerArchivoEscalafon } from './escalafonExcel'
 
-// Archivos de prueba en una carpeta temporal, con cédulas y nombres inventados
+// Archivos de prueba en una carpeta temporal, con cedulas y nombres inventados
 let carpeta: string
 const ruta = (nombre: string): string => join(carpeta, nombre)
 
@@ -24,7 +24,7 @@ describe('leerArchivoEscalafon', () => {
     hoja.addRow(['FUERZA AÉREA ECUATORIANA'])
     hoja.addRow([])
     hoja.addRow(['N° CÉDULA', 'APELLIDOS Y NOMBRES', 'SEXO', 'GRADO', 'REPARTO', 'TELÉFONO'])
-    // La cédula como número, sin el 0 de adelante, como la deja Excel
+    // La cedula como numero, sin el 0 de adelante, como la deja Excel
     hoja.addRow([912345675, 'PEÑA  LOPEZ JOSE', 'm', 'SLDO', 'COMG', 991234567])
     hoja.addRow([1712345670, 'CEDULA MALA', 'F', 'CBOS', 'COMG', ''])
     await libro.xlsx.writeFile(ruta('escalafon.xlsx'))
@@ -84,7 +84,7 @@ describe('leerArchivoEscalafon', () => {
     await expect(leerArchivoEscalafon(ruta('viejo_renombrado.xlsx'))).rejects.toThrow(
       /Excel antiguo/
     )
-    // Empieza como un .xlsx (PK) pero está dañado
+    // Empieza como un .xlsx (PK) pero esta danado
     await writeFile(ruta('danado.xlsx'), Buffer.concat([Buffer.from('PK'), Buffer.alloc(200, 7)]))
     await expect(leerArchivoEscalafon(ruta('danado.xlsx'))).rejects.toThrow(/no es un Excel/)
     await writeFile(ruta('vacio.csv'), '')

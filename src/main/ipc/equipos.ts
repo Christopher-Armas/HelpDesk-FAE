@@ -65,26 +65,33 @@ import { EXTENSIONES_TABLA } from '../tablaExcel'
 import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
 import { exigirAdministrador, exigirSesion, obtenerSesion } from '../sesion'
+import { paginaDelParque } from '../datos/equipos'
+import {
+  CAMPOS_COMPONENTE,
+  TITULOS_COMPONENTE,
+  type ConsultaParque,
+  type FiltroComponente
+} from '../../shared/parqueInformatico'
 
 // Control de equipos (migraciones 033, 035 a 037): solo para el administrador, menos lo que usa
-// Altas (los equipos de la persona, de quién es un código, buscar otro equipo y registrar uno nuevo)
+// Altas (los equipos de la persona, de quien es un codigo, buscar otro equipo y registrar uno nuevo)
 function entero(valor: unknown, que: string): number {
   const n = Number(valor)
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Falta ${que}.`)
   return n
 }
 
-// El archivo elegido queda aquí mientras el administrador relaciona sus columnas: así la pantalla
+// El archivo elegido queda aqui mientras el administrador relaciona sus columnas: asi la pantalla
 // no tiene que volver a mandar todas las filas
 let leido: LecturaInventario | null = null
 
-// Los títulos con un nombre para las columnas que no lo tienen
+// Los titulos con un nombre para las columnas que no lo tienen
 function titulosCompletos(l: LecturaInventario): string[] {
   const columnas = Math.max(l.titulos.length, ...l.datos.slice(0, 200).map((f) => f.length))
   return Array.from({ length: columnas }, (_, i) => l.titulos[i]?.trim() || `Columna ${i + 1}`)
 }
 
-// El mapeo como llega de la pantalla: solo datos conocidos y números de columna
+// El mapeo como llega de la pantalla: solo datos conocidos y numeros de columna
 function mapeoValido(valor: unknown, columnas: number): MapeoInventario {
   const mapeo: MapeoInventario = {}
   const conocidos = new Set<string>(DATOS_EQUIPO.map((d) => d.dato))
@@ -100,7 +107,7 @@ function mapeoValido(valor: unknown, columnas: number): MapeoInventario {
   return mapeo
 }
 
-// Panel de equipos (041 y 042): quién lo hizo, como se anota en cada movimiento
+// Panel de equipos (041 y 042): quien lo hizo, como se anota en cada movimiento
 function quienEs(): string {
   const sesion = obtenerSesion()
   return sesion?.nombre || sesion?.usuario || 'SIN NOMBRE'
@@ -114,7 +121,7 @@ const texto = (valor: unknown, maximo: number): string =>
 const enteroONulo = (valor: unknown, que: string): number | null =>
   valor === null || valor === undefined || valor === '' ? null : entero(valor, que)
 
-// La ficha como llega de la pantalla: solo texto corto y números
+// La ficha como llega de la pantalla: solo texto corto y numeros
 function fichaValida(valor: unknown): FichaEquipoDatos {
   const f = (valor && typeof valor === 'object' ? valor : {}) as Record<string, unknown>
   const propiedad = texto(f.propiedad, 13) || 'INSTITUCIONAL'
@@ -168,22 +175,61 @@ const MOVIMIENTOS: TipoMovimiento[] = [
 ]
 
 export function registrarIpcEquipos(): void {
+  manejar('panel-equipos:pagina', async (_e, valor: unknown) => {
+    exigirSesion()
+    const sesion = obtenerSesion()
+    const p = valor as ConsultaParque | null
+    if (
+      !p ||
+      typeof p.texto !== 'string' ||
+      p.texto.length > 100 ||
+      !Number.isSafeInteger(p.pagina) ||
+      p.pagina < 1 ||
+      (p.situacion !== null && !SITUACIONES_EQUIPO.includes(p.situacion)) ||
+      (p.componente !== null &&
+        (!p.componente ||
+          !CAMPOS_COMPONENTE.includes(p.componente.campo) ||
+          typeof p.componente.valor !== 'string' ||
+          p.componente.valor.length > 100))
+    ) {
+      throw new Error('Los filtros del parque no son válidos.')
+    }
+    const resultado = await paginaDelParque(p)
+    if (obtenerSesion() !== sesion) throw new Error('La sesión cambió. Vuelva a ingresar.')
+    return resultado
+  })
   // Informe de equipos en Excel (2026-11-16): los del panel con el filtro que se ve. Solo el
-  // administrador, como los demás reportes. Devuelve dónde se guardó, o null si se cancela.
+  // administrador, como los demas reportes. Devuelve donde se guardo, o null si se cancela.
   manejar(
     'panel-equipos:excel',
-    async (e, busqueda: unknown, situacion: unknown): Promise<string | null> => {
+    async (
+      e,
+      busqueda: unknown,
+      situacion: unknown,
+      componente: unknown
+    ): Promise<string | null> => {
       exigirAdministrador()
       const s = SITUACIONES_EQUIPO.includes(situacion as SituacionEquipo)
         ? (situacion as SituacionEquipo)
         : null
       const b = texto(busqueda, 100)
-      const lista = (await equiposDelPanel(b, s)).filter(
-        (x) => s !== null || x.situacion !== 'BAJA'
+      const c = (componente ?? null) as FiltroComponente | null
+      if (
+        c &&
+        (!CAMPOS_COMPONENTE.includes(c.campo) ||
+          typeof c.valor !== 'string' ||
+          c.valor.length > 100)
       )
+        throw new Error('Filtro de componente no válido.')
+      const sesion = obtenerSesion()
+      const lista = (
+        await paginaDelParque({ texto: b, situacion: s, componente: c, pagina: 1 }, true)
+      ).equipos
+      if (obtenerSesion() !== sesion) throw new Error('La sesión cambió. Vuelva a ingresar.')
       const filtro = [
         s ? `Situación: ${s}` : 'Equipos en uso (sin los de baja)',
-        b && `Búsqueda: ${b}`
+        b && `Búsqueda: ${b}`,
+        c && `${TITULOS_COMPONENTE[c.campo]}: ${c.valor}`
       ]
         .filter(Boolean)
         .join('. ')
@@ -191,7 +237,7 @@ export function registrarIpcEquipos(): void {
     }
   )
 
-  // Panel de equipos: lo usan técnicos y administradores (basta con haber entrado)
+  // Panel de equipos: lo usan tecnicos y administradores (basta con haber entrado)
   manejar(
     'panel-equipos:listar',
     (_e, busqueda: unknown, situacion: unknown): Promise<Equipo[]> => {
@@ -230,7 +276,7 @@ export function registrarIpcEquipos(): void {
     'panel-equipos:mover',
     (_e, id: unknown, tipo: unknown, custodio: unknown, motivo: unknown): Promise<number> => {
       if (!MOVIMIENTOS.includes(tipo as TipoMovimiento)) throw new Error('Movimiento no válido.')
-      // Dar de baja, solo el administrador (decisión de Christopher, 2026-11-16)
+      // Dar de baja, solo el administrador (decision de Christopher, 2026-11-16)
       if (tipo === 'BAJA') exigirAdministrador()
       else exigirSesion()
       return moverEquipo(
@@ -243,14 +289,14 @@ export function registrarIpcEquipos(): void {
       )
     }
   )
-  // Acta de entrega-recepción de un movimiento (paso 4): devuelve dónde se guardó el PDF, o null
+  // Acta de entrega-recepcion de un movimiento (paso 4): devuelve donde se guardo el PDF, o null
   manejar('panel-equipos:acta', async (e, movimiento: unknown): Promise<string | null> => {
     exigirSesion()
     const { movimiento: m, equipoId } = await movimientoPorId(entero(movimiento, 'el movimiento'))
     return actaPdf(BrowserWindow.fromWebContents(e.sender), m, await equipoPorId(equipoId))
   })
-  // Reporte de equipos (Control de equipos): la pantalla filtra y manda los números de los equipos
-  // y la línea que dice qué lleva. Solo el administrador, como los demás reportes.
+  // Reporte de equipos (Control de equipos): la pantalla filtra y manda los numeros de los equipos
+  // y la linea que dice que lleva. Solo el administrador, como los demas reportes.
   const idsValidos = (valor: unknown): number[] => {
     if (!Array.isArray(valor) || valor.length > 20000)
       throw new Error('Lista de equipos no válida.')
@@ -282,8 +328,8 @@ export function registrarIpcEquipos(): void {
     exigirSesion()
     return movimientosEquipo(entero(id, 'el equipo'))
   })
-  // Elegir el archivo del inventario y leerlo. Devuelve sus columnas con ejemplos y la relación
-  // sugerida (la de un formato guardado que encaje, o por los títulos). null si se cancela.
+  // Elegir el archivo del inventario y leerlo. Devuelve sus columnas con ejemplos y la relacion
+  // sugerida (la de un formato guardado que encaje, o por los titulos). null si se cancela.
   manejar('equipos:abrir', async (e): Promise<ArchivoInventario | null> => {
     exigirAdministrador()
     const opciones: Electron.OpenDialogOptions = {
@@ -320,7 +366,7 @@ export function registrarIpcEquipos(): void {
   })
 
   // Con las columnas ya relacionadas: revisar cada fila, buscar los responsables y dejar la carga
-  // lista para revisar. Si se pide, guarda la relación como formato con ese nombre.
+  // lista para revisar. Si se pide, guarda la relacion como formato con ese nombre.
   manejar(
     'equipos:preparar',
     async (
@@ -401,7 +447,7 @@ export function registrarIpcEquipos(): void {
       )
     }
   )
-  // El equipo del solicitante en Altas: lo usan también los técnicos (basta con haber entrado)
+  // El equipo del solicitante en Altas: lo usan tambien los tecnicos (basta con haber entrado)
   manejar('equipos:de-persona', (_e, cedula: unknown): Promise<Equipo[]> => {
     exigirSesion()
     const c = String(cedula ?? '').trim()
@@ -409,7 +455,7 @@ export function registrarIpcEquipos(): void {
     if (!revision.valida) throw new Error(revision.motivo)
     return equiposDePersona(c)
   })
-  // Buscar otro equipo desde Altas (también los técnicos). Al menos 2 letras o cifras.
+  // Buscar otro equipo desde Altas (tambien los tecnicos). Al menos 2 letras o cifras.
   manejar('equipos:buscar-para-ticket', (_e, texto: unknown): Promise<Equipo[]> => {
     exigirSesion()
     const t = String(texto ?? '')
@@ -417,7 +463,7 @@ export function registrarIpcEquipos(): void {
       .slice(0, 60)
     return t.length < 2 ? Promise.resolve([]) : buscarEquiposParaTicket(t)
   })
-  // Registrar desde Altas un equipo que no está en el inventario (también los técnicos, 037)
+  // Registrar desde Altas un equipo que no esta en el inventario (tambien los tecnicos, 037)
   manejar('equipos:registrar', (_e, cedula: unknown, datos: unknown): Promise<Equipo> => {
     exigirSesion()
     const c = String(cedula ?? '').trim()
@@ -464,14 +510,14 @@ export function registrarIpcEquipos(): void {
     exigirAdministrador()
     return historialEquipo(entero(equipo, 'el equipo'))
   })
-  // Altas (de la oficina, 2026-11-09): de quién es un código escrito o escaneado a mano. También
-  // el técnico. Solo lee. (Los equipos de la persona están arriba, en "equipos:de-persona".)
+  // Altas (de la oficina, 2026-11-09): de quien es un codigo escrito o escaneado a mano. Tambien
+  // el tecnico. Solo lee. (Los equipos de la persona estan arriba, en "equipos:de-persona".)
   manejar('equipos:por-codigo', (_e, equipo: unknown): Promise<Equipo | null> => {
     exigirSesion()
     const c = normalizarCodigo(String(equipo ?? ''))
     return c ? equipoPorCodigo(c.slice(0, 30)) : Promise.resolve(null)
   })
-  // Los tickets se unen con el equipo por su código del bien (022): sin código, no hay tickets
+  // Los tickets se unen con el equipo por su codigo del bien (022): sin codigo, no hay tickets
   manejar('equipos:tickets', async (_e, equipo: unknown): Promise<TicketConsulta[]> => {
     exigirAdministrador()
     const codigos = await codigosDeEquipo(entero(equipo, 'el equipo'))

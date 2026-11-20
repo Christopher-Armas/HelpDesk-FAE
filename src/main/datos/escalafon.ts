@@ -7,7 +7,7 @@ import type {
 } from '../../shared/tipos'
 import type { FilaEscalafon } from '../../shared/escalafon'
 
-// Actualizar escalafón (migración 021). Las reglas las hace cumplir la base: aquí solo se llaman.
+// Actualizar escalafon (migracion 021). Las reglas las hace cumplir la base: aqui solo se llaman.
 
 const vistaPrevia = async (carga: number): Promise<VistaPreviaEscalafon> =>
   (await pool.query<{ r: VistaPreviaEscalafon }>('SELECT vista_previa_escalafon($1) AS r', [carga]))
@@ -28,7 +28,7 @@ export async function prepararCarga(
   return vistaPrevia(rows[0].carga)
 }
 
-// Quién entra, cambia, se reactiva, deja de estar vigente o se elimina con esta carga
+// Quien entra, cambia, se reactiva, deja de estar vigente o se elimina con esta carga
 export async function cambiosDeCarga(carga: number): Promise<CambioEscalafon[]> {
   const { rows } = await pool.query<CambioEscalafon>(
     `SELECT cedula, nombres, accion, detalle FROM clasificar_escalafon($1)
@@ -54,7 +54,7 @@ export async function descartarCarga(carga: number): Promise<void> {
   await pool.query('SELECT descartar_escalafon($1)', [carga])
 }
 
-// Cargas aplicadas, de la más nueva a la más antigua
+// Cargas aplicadas, de la mas nueva a la mas antigua
 export async function listarCargas(): Promise<CargaEscalafon[]> {
   const { rows } = await pool.query(
     `SELECT id, archivo, administrador, aplicada_en, filas_validas, filas_con_error, nuevos,
@@ -85,7 +85,7 @@ export async function detalleDeCarga(carga: number): Promise<CambioEscalafon[]> 
   return rows
 }
 
-// Toca actualizar si pasaron más meses de los configurados desde la última carga aplicada
+// Toca actualizar si pasaron mas meses de los configurados desde la ultima carga aplicada
 export async function recordatorio(): Promise<RecordatorioEscalafon> {
   const { rows } = await pool.query<{ ultima: Date | null; meses: number; toca: boolean }>(
     `SELECT u.ultima, m.meses,

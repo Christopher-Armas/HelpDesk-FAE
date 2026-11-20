@@ -11,7 +11,7 @@ import {
   revisarFilas
 } from './escalafon'
 
-// Cédulas, nombres y teléfonos inventados (no son de personas reales)
+// Cedulas, nombres y telefonos inventados (no son de personas reales)
 const ENCABEZADO = [
   'ORD.',
   'REPARTO',

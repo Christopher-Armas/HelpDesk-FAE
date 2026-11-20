@@ -1,17 +1,17 @@
--- Migración 023: registro de ingresos a la app y tiempo de conservación de datos personales
--- (seguridad de prioridad media, 2026-10-28; BITACORA.md, "Seguridad: normas y criterios").
--- - ingresos: quién entró, quién falló la clave y quién salió, cuándo y desde qué PC
+-- Migracion 023: registro de ingresos a la app y tiempo de conservacion de datos personales
+-- (seguridad de prioridad media, 2026-10-28).
+-- - ingresos: quien entro, quien fallo la clave y quien salio, cuando y desde que PC
 --   (ISO 27002, control 8.15: registros). Lo escribe registrar_ingreso(), nunca la app directo.
 -- - depurar_datos_vencidos(): borra lo que ya no hace falta guardar (LOPDP: los datos personales se
---   guardan solo el tiempo necesario). Los plazos están en configuracion, para ajustarlos sin
+--   guardan solo el tiempo necesario). Los plazos estan en configuracion, para ajustarlos sin
 --   programar:
---   - meses_registro_ingresos = 12: los ingresos más viejos se borran.
---   - meses_detalle_escalafon = 24: el detalle de cada carga del escalafón (nombres y cédulas de
---     quién entró, cambió o se eliminó) se borra; los conteos de la carga se quedan.
---   - Una carga preparada y nunca aplicada (copia completa del Excel) se borra al día siguiente.
+--   - meses_registro_ingresos = 12: los ingresos mas viejos se borran.
+--   - meses_detalle_escalafon = 24: el detalle de cada carga del escalafon (nombres y cedulas de
+--     quien entro, cambio o se elimino) se borra; los conteos de la carga se quedan.
+--   - Una carga preparada y nunca aplicada (copia completa del Excel) se borra al dia siguiente.
 --   Los tickets y sus historiales no se borran: son el registro del trabajo de TICs. Los no vigentes
 --   se conservan mientras tengan tickets.
--- Requiere 001 a 022. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 022. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/023_ingresos_y_conservacion.sql
 
 BEGIN;
@@ -20,7 +20,7 @@ CREATE TABLE ingresos (
   id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   fecha   TIMESTAMPTZ NOT NULL DEFAULT now(),
   rol     VARCHAR(10) NOT NULL CHECK (rol IN ('tecnico', 'admin')),
-  -- Técnico: su nombre. Administrador: el usuario que escribió (también si no existe)
+  -- Tecnico: su nombre. Administrador: el usuario que escribio (tambien si no existe)
   usuario VARCHAR(150) NOT NULL,
   evento  VARCHAR(10) NOT NULL CHECK (evento IN ('ENTRADA', 'FALLIDO', 'SALIDA')),
   pc      VARCHAR(100)
@@ -44,7 +44,7 @@ AS $$
           left(p_pc, 100));
 $$;
 
--- Borra lo vencido y dice cuánto borró. No hace daño si se llama varias veces: la app la llama al
+-- Borra lo vencido y dice cuanto borro. No hace dano si se llama varias veces: la app la llama al
 -- abrirse y cada cierto tiempo, como archivar_vencidos().
 CREATE FUNCTION depurar_datos_vencidos(
   OUT ingresos_borrados INT, OUT detalle_borrado INT, OUT cargas_sin_aplicar INT)

@@ -1,13 +1,13 @@
--- Migración 025: cédula de quien deja y de quien retira el equipo (pedido del ingeniero,
--- 2026-10-30). Así queda claro quién es responsable del equipo: el dueño es el solicitante del
--- ticket, pero lo puede dejar o retirar otra persona (se lo prestaron, el dueño está de comisión).
+-- Migracion 025: cedula de quien deja y de quien retira el equipo (pedido del ingeniero,
+-- 2026-10-30). Asi queda claro quien es responsable del equipo: el dueno es el solicitante del
+-- ticket, pero lo puede dejar o retirar otra persona (se lo prestaron, el dueno esta de comision).
 -- - Junto al nombre (equipo_entregado_por de la 010 y equipo_retirado_por de la 013) se guarda la
---   cédula. Si la persona consta en el escalafón, la app pone su grado y nombre; si no consta (un
---   civil, alguien de otra unidad), se escriben su nombre y su cédula a mano.
--- - La base valida el dígito verificador (cedula_valida de la 021) y no deja una cédula sin nombre.
--- - La cédula la exige la app; los tickets anteriores quedan sin cédula.
--- - Al retirar el equipo (solucionar o "Equipo devuelto") se anota quién lo retira.
--- Requiere 001 a 024. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+--   cedula. Si la persona consta en el escalafon, la app pone su grado y nombre; si no consta (un
+--   civil, alguien de otra unidad), se escriben su nombre y su cedula a mano.
+-- - La base valida el digito verificador (cedula_valida de la 021) y no deja una cedula sin nombre.
+-- - La cedula la exige la app; los tickets anteriores quedan sin cedula.
+-- - Al retirar el equipo (solucionar o "Equipo devuelto") se anota quien lo retira.
+-- Requiere 001 a 024. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/025_cedula_quien_deja_y_retira.sql
 
 BEGIN;
@@ -24,9 +24,9 @@ ALTER TABLE tickets
   ADD CONSTRAINT retirado_cedula_con_nombre
     CHECK (equipo_retirado_cedula IS NULL OR equipo_retirado_por IS NOT NULL);
 
--- La cédula va con su nombre: si el nombre se borra (tickets_antes lo borra al registrar y cuando
--- la persona trae el equipo de nuevo) o cambia sin una cédula nueva, la cédula anterior se quita.
--- Corre después de tickets_antes (los disparadores van en orden alfabético).
+-- La cedula va con su nombre: si el nombre se borra (tickets_antes lo borra al registrar y cuando
+-- la persona trae el equipo de nuevo) o cambia sin una cedula nueva, la cedula anterior se quita.
+-- Corre despues de tickets_antes (los disparadores van en orden alfabetico).
 CREATE FUNCTION tickets_cedulas_equipo() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -58,7 +58,7 @@ CREATE TRIGGER tickets_cedulas_equipo
   BEFORE INSERT OR UPDATE ON tickets
   FOR EACH ROW EXECUTE FUNCTION tickets_cedulas_equipo();
 
--- Igual que en la 022, con la cédula de quien deja el equipo al final
+-- Igual que en la 022, con la cedula de quien deja el equipo al final
 DROP FUNCTION registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, TEXT);
 
 CREATE FUNCTION registrar_ticket(

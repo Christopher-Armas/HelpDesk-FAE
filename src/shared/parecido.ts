@@ -1,7 +1,7 @@
-// Detecta nombres abreviados parecidos (directorías y secciones, migración 015), para avisar
+// Detecta nombres abreviados parecidos (directorias y secciones, migracion 015), para avisar
 // antes de crear uno que seguramente es el mismo mal escrito: VAMAS y BAMAS, DIJTIC y DIGTIC.
 
-// Cómo "suena" un nombre: sin tildes y con las letras que se confunden al escribir unificadas
+// Como "suena" un nombre: sin tildes y con las letras que se confunden al escribir unificadas
 export function sonido(nombre: string): string {
   return (
     nombre
@@ -27,7 +27,7 @@ export function sonido(nombre: string): string {
   )
 }
 
-// Cuántas letras hay que cambiar, quitar o poner para pasar de a a b (distancia de Levenshtein)
+// Cuantas letras hay que cambiar, quitar o poner para pasar de a a b (distancia de Levenshtein)
 export function distancia(a: string, b: string): number {
   const fila = Array.from({ length: b.length + 1 }, (_, j) => j)
   for (let i = 1; i <= a.length; i++) {

@@ -19,14 +19,14 @@ import {
   type VersionPublicada
 } from '../shared/versiones'
 
-// Actualizaciones del programa por la base de datos (decisión de Christopher, 2026-11-19; migración
+// Actualizaciones del programa por la base de datos (decision de Christopher, 2026-11-19; migracion
 // 047). El administrador publica el instalador nuevo desde la app (Actualizar la base,
 // Actualizaciones del programa): se firma con la clave de TICs y se guarda en partes. Cada PC, al
-// abrir, ve si hay una versión más nueva, avisa y la persona elige "Actualizar ahora" o "Más tarde"
-// (si es obligatoria, solo "Actualizar ahora"). Antes de instalar se revisa que el archivo llegó
+// abrir, ve si hay una version mas nueva, avisa y la persona elige "Actualizar ahora" o "Mas tarde"
+// (si es obligatoria, solo "Actualizar ahora"). Antes de instalar se revisa que el archivo llego
 // entero (SHA-256) y firmado por TICs (Ed25519). El instalador se corre en silencio y vuelve a
 // abrir el HelpDesk solo.
-// En desarrollo no se busca ni se instala nada (el programa no está instalado).
+// En desarrollo no se busca ni se instala nada (el programa no esta instalado).
 
 const PARTE = 1024 * 1024
 const carpetaTemporal = (): string => join(app.getPath('temp'), 'helpdesk-actualizacion')
@@ -65,7 +65,7 @@ async function versionesListas(): Promise<FilaVersion[]> {
   return rows
 }
 
-// La versión más nueva publicada, si es más nueva que la de esta PC y viene firmada por TICs
+// La version mas nueva publicada, si es mas nueva que la de esta PC y viene firmada por TICs
 async function pendiente(): Promise<FilaVersion | null> {
   const [ultima] = await versionesListas()
   if (!ultima || compararVersiones(ultima.version, app.getVersion()) <= 0) return null
@@ -82,12 +82,12 @@ async function buscar(): Promise<ActualizacionDisponible | null> {
     const v = await pendiente()
     return v ? { ...aPublicada(v), actual: app.getVersion() } : null
   } catch {
-    // Sin conexión o sin la migración 047: se vuelve a mirar más tarde
+    // Sin conexion o sin la migracion 047: se vuelve a mirar mas tarde
     return null
   }
 }
 
-// Baja el instalador por partes a la carpeta temporal y revisa huella, tamaño y firma
+// Baja el instalador por partes a la carpeta temporal y revisa huella, tamano y firma
 async function bajar(v: FilaVersion): Promise<string> {
   rmSync(carpetaTemporal(), { recursive: true, force: true })
   mkdirSync(carpetaTemporal(), { recursive: true })
@@ -148,7 +148,7 @@ async function instalar(): Promise<void> {
   }
 }
 
-// Publicar una versión (solo administrador)
+// Publicar una version (solo administrador)
 async function publicar(d: DatosPublicarVersion): Promise<void> {
   exigirAdministrador()
   if (!hayClaveFirma()) {
@@ -211,7 +211,7 @@ async function elegir(
 }
 
 export function registrarIpcActualizador(): void {
-  // Todas las PCs, aunque no hayan entrado: así se actualiza también desde la pantalla de entrada
+  // Todas las PCs, aunque no hayan entrado: asi se actualiza tambien desde la pantalla de entrada
   manejar('actualizacion:buscar', (): Promise<ActualizacionDisponible | null> => buscar())
   manejar('actualizacion:instalar', (): Promise<void> => instalar())
 

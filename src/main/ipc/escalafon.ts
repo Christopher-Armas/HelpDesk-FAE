@@ -31,7 +31,7 @@ function numeroCarga(valor: unknown): number {
   return n
 }
 
-// Actualizar escalafón (migración 021): todo es solo para el administrador
+// Actualizar escalafon (migracion 021): todo es solo para el administrador
 export function registrarIpcEscalafon(): void {
   // Elegir el Excel o el CSV, leerlo y dejarlo listo para revisar. null si se cancela.
   manejar('escalafon:elegir', async (e): Promise<CargaPreparada | null> => {

@@ -1,18 +1,18 @@
--- Migración 031: cierre de año (regla del ingeniero, 2026-11-06). Al terminar el año el sistema se
--- cierra y el año nuevo empieza de cero:
--- 1. Los últimos 7 días del año (dias_sin_recibir_fin_anio) no se reciben equipos: su plazo de 7
---    días pasaría al año siguiente. Desde el 25 de diciembre no se registra un ticket con el equipo
+-- Migracion 031: cierre de ano (regla del ingeniero, 2026-11-06). Al terminar el ano el sistema se
+-- cierra y el ano nuevo empieza de cero:
+-- 1. Los ultimos 7 dias del ano (dias_sin_recibir_fin_anio) no se reciben equipos: su plazo de 7
+--    dias pasaria al ano siguiente. Desde el 25 de diciembre no se registra un ticket con el equipo
 --    en TICs ni se vuelve a recibir uno (reabrir, retomar o reactivar con el equipo).
--- 2. Cierre automático: los tickets que siguen abiertos (PENDIENTE, EN PROCESO, EN ESPERA y
+-- 2. Cierre automatico: los tickets que siguen abiertos (PENDIENTE, EN PROCESO, EN ESPERA y
 --    ARCHIVADO) pasan a NO SOLUCIONADO con la nota del cierre. No se borran: quedan para consultar.
---    Quien siga con el problema genera un ticket nuevo en el año nuevo.
--- 3. Decisión de Christopher: si el equipo sigue en TICs, el ticket queda NO SOLUCIONADO pero el
---    equipo sigue "por devolver" hasta marcar "Equipo devuelto" con quién lo retira.
--- 4. Un año cerrado no se reabre: sus tickets ya no se reactivan (hay que generar uno nuevo).
+--    Quien siga con el problema genera un ticket nuevo en el ano nuevo.
+-- 3. Decision de Christopher: si el equipo sigue en TICs, el ticket queda NO SOLUCIONADO pero el
+--    equipo sigue "por devolver" hasta marcar "Equipo devuelto" con quien lo retira.
+-- 4. Un ano cerrado no se reabre: sus tickets ya no se reactivan (hay que generar uno nuevo).
 -- El cierre lo hace cerrar_anios_pendientes(), que llama archivar_vencidos() (las apps lo llaman al
--- abrir y cada 2 minutos): la primera vez que se abre la app en el año nuevo se cierra el anterior.
+-- abrir y cada 2 minutos): la primera vez que se abre la app en el ano nuevo se cierra el anterior.
 -- Las fechas se toman en la hora de Ecuador (America/Guayaquil).
--- Requiere 001 a 030. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 030. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/031_cierre_de_anio.sql
 
 BEGIN;
@@ -21,17 +21,17 @@ INSERT INTO configuracion (clave, valor, descripcion) VALUES
   ('dias_sin_recibir_fin_anio', '7',
    'Últimos días del año en los que no se reciben equipos (su plazo pasaría al año siguiente)');
 
--- Año en que se cerró cada ticket por fin de año (NULL si no se cerró así)
+-- Ano en que se cerro cada ticket por fin de ano (NULL si no se cerro asi)
 ALTER TABLE tickets ADD COLUMN cierre_anio SMALLINT;
 
--- Cada año cerrado, con cuántos tickets se cerraron
+-- Cada ano cerrado, con cuantos tickets se cerraron
 CREATE TABLE cierres_anio (
   anio             SMALLINT PRIMARY KEY,
   cerrado_en       TIMESTAMPTZ NOT NULL DEFAULT now(),
   tickets_cerrados INT NOT NULL
 );
 
--- Del estado abierto a NO SOLUCIONADO solo por el cierre de año (lo revisa tickets_antes)
+-- Del estado abierto a NO SOLUCIONADO solo por el cierre de ano (lo revisa tickets_antes)
 INSERT INTO transiciones (desde, hacia) VALUES (1, 7), (2, 7), (3, 7);
 
 -- Fecha de hoy en Ecuador
@@ -39,8 +39,8 @@ CREATE FUNCTION hoy_ecuador() RETURNS DATE
 LANGUAGE sql STABLE
 AS $$ SELECT (now() AT TIME ZONE 'America/Guayaquil')::date $$;
 
--- Si en esa fecha se reciben equipos: no en los últimos dias_sin_recibir_fin_anio días del año
--- (con 7: hasta el 24 de diciembre sí, del 25 al 31 no)
+-- Si en esa fecha se reciben equipos: no en los ultimos dias_sin_recibir_fin_anio dias del ano
+-- (con 7: hasta el 24 de diciembre si, del 25 al 31 no)
 CREATE FUNCTION recibe_equipos(p_fecha DATE DEFAULT NULL) RETURNS BOOLEAN
 LANGUAGE sql STABLE
 SET search_path FROM CURRENT
@@ -65,15 +65,15 @@ BEGIN
 END;
 $$;
 
--- Corre después de tickets_antes (orden alfabético), que es el que pone la fecha de recibido
+-- Corre despues de tickets_antes (orden alfabetico), que es el que pone la fecha de recibido
 CREATE TRIGGER tickets_fin_de_anio
   BEFORE INSERT OR UPDATE ON tickets
   FOR EACH ROW EXECUTE FUNCTION tickets_fin_de_anio();
 
--- Igual que en la 029, con el cierre de año:
+-- Igual que en la 029, con el cierre de ano:
 -- - a NO SOLUCIONADO desde un estado abierto solo con el cierre (helpdesk.cierre_anio);
--- - un NO SOLUCIONADO con el equipo en TICs todavía acepta "Equipo devuelto";
--- - un ticket de un año cerrado no se reabre ni se reactiva.
+-- - un NO SOLUCIONADO con el equipo en TICs todavia acepta "Equipo devuelto";
+-- - un ticket de un ano cerrado no se reabre ni se reactiva.
 CREATE OR REPLACE FUNCTION tickets_antes() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -108,7 +108,7 @@ BEGIN
      OR NEW.creado_en <> OLD.creado_en THEN
     RAISE EXCEPTION 'No se puede cambiar el número, la cédula, la PC ni la fecha de registro del ticket.';
   END IF;
-  -- El año del cierre solo lo pone cerrar_anio()
+  -- El ano del cierre solo lo pone cerrar_anio()
   IF v_cierre IS NULL THEN
     NEW.cierre_anio := OLD.cierre_anio;
   END IF;
@@ -120,7 +120,7 @@ BEGIN
         (SELECT nombre FROM estados WHERE id = NEW.estado_id);
     END IF;
 
-    -- Un año cerrado no se reabre (031): hay que generar un ticket nuevo
+    -- Un ano cerrado no se reabre (031): hay que generar un ticket nuevo
     IF NEW.estado_id = 2 AND OLD.estado_id IN (4, 5) AND EXISTS (
          SELECT 1 FROM cierres_anio
          WHERE anio = extract(year FROM OLD.creado_en AT TIME ZONE 'America/Guayaquil')) THEN
@@ -137,14 +137,14 @@ BEGIN
       END IF;
       NEW.equipo_devuelto_en := now();
     ELSIF NEW.estado_id = 4 AND OLD.estado_id = 3 THEN
-      -- EN ESPERA (029): se archiva al cumplir los días esperando el repuesto, haya o no equipo.
+      -- EN ESPERA (029): se archiva al cumplir los dias esperando el repuesto, haya o no equipo.
       -- La fecha es la del vencimiento real
       IF fin_espera_repuesto(OLD.en_espera_desde) > now() THEN
         RAISE EXCEPTION 'El ticket todavía no cumple % días en espera.', dias_repuesto();
       END IF;
       NEW.archivado_en := fin_espera_repuesto(OLD.en_espera_desde);
     ELSIF NEW.estado_id = 4 THEN
-      -- Solo se archiva si el equipo está en TICs y venció el plazo; la fecha es la del vencimiento real
+      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
       IF OLD.equipo_recibido_en IS NULL THEN
         RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
       END IF;
@@ -153,10 +153,10 @@ BEGIN
       END IF;
       NEW.archivado_en := OLD.equipo_recibido_en + make_interval(days => dias_espera());
     ELSIF NEW.estado_id = 7 AND v_cierre IS NOT NULL THEN
-      -- Cierre de año (031): desde cualquier estado abierto; el equipo puede seguir en TICs
+      -- Cierre de ano (031): desde cualquier estado abierto; el equipo puede seguir en TICs
       NEW.cierre_anio := v_cierre::SMALLINT;
     ELSIF NEW.estado_id = 7 THEN
-      -- NO SOLUCIONADO (029): un archivado que cumplió los meses sin solución, con el equipo fuera
+      -- NO SOLUCIONADO (029): un archivado que cumplio los meses sin solucion, con el equipo fuera
       -- de TICs (si lo dejaron)
       IF OLD.estado_id <> 4 THEN
         RAISE EXCEPTION 'Solo un ticket archivado pasa a NO SOLUCIONADO (o todos al cerrar el año).';
@@ -169,8 +169,8 @@ BEGIN
       END IF;
     ELSIF NEW.estado_id = 2 AND OLD.estado_id IN (3, 4, 5) THEN
       NEW.en_espera_desde := NULL;
-      -- Llegó el repuesto (029): si el equipo se devolvió mientras esperaba, la persona lo trae de
-      -- nuevo y el plazo de los días en TICs empieza otra vez
+      -- Llego el repuesto (029): si el equipo se devolvio mientras esperaba, la persona lo trae de
+      -- nuevo y el plazo de los dias en TICs empieza otra vez
       IF OLD.estado_id = 3 AND OLD.equipo_devuelto_en IS NOT NULL THEN
         IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
            OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
@@ -198,7 +198,7 @@ BEGIN
         END IF;
         IF OLD.equipo_recibido_en IS NOT NULL THEN
           IF OLD.equipo_devuelto_en IS NOT NULL THEN
-            -- El equipo ya salió de TICs: la persona lo trae de nuevo
+            -- El equipo ya salio de TICs: la persona lo trae de nuevo
             IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
                OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
               RAISE EXCEPTION 'El equipo ya salió de TICs: para reactivar, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
@@ -209,7 +209,7 @@ BEGIN
             NEW.motivo_devolucion := NULL;
             NEW.equipo_retirado_por := NULL;
           END IF;
-          -- En los dos casos el equipo está en TICs y el plazo empieza de nuevo
+          -- En los dos casos el equipo esta en TICs y el plazo empieza de nuevo
           v_recibir_de_nuevo := true;
         END IF;
       END IF;
@@ -219,7 +219,7 @@ BEGIN
       IF OLD.estado_id = 5
          AND (to_jsonb(NEW) - 'solucion' - 'actualizado_en')
            = (to_jsonb(OLD) - 'solucion' - 'actualizado_en') THEN
-        -- De un SOLUCIONADO solo se puede corregir el trabajo realizado (Modificación)
+        -- De un SOLUCIONADO solo se puede corregir el trabajo realizado (Modificacion)
         IF nullif(btrim(NEW.solucion), '') IS NULL THEN
           RAISE EXCEPTION 'El trabajo realizado no puede quedar vacío.';
         END IF;
@@ -230,7 +230,7 @@ BEGIN
                  - 'equipo_retirado_cedula' - 'actualizado_en')
               = (to_jsonb(OLD) - 'equipo_devuelto_en' - 'motivo_devolucion' - 'equipo_retirado_por'
                  - 'equipo_retirado_cedula' - 'actualizado_en') THEN
-        -- Cerrado por fin de año con el equipo en TICs (031): todavía se marca "Equipo devuelto"
+        -- Cerrado por fin de ano con el equipo en TICs (031): todavia se marca "Equipo devuelto"
         NULL;
       ELSE
         RAISE EXCEPTION 'El ticket ya está cerrado (%): no se puede modificar.',
@@ -254,7 +254,7 @@ BEGIN
   ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
     NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
   END IF;
-  -- Quién se lleva el equipo: en mayúsculas y sin espacios de más
+  -- Quien se lleva el equipo: en mayusculas y sin espacios de mas
   NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
 
   NEW.actualizado_en := now();
@@ -262,7 +262,7 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 029, con la nota y la fecha del cierre de año
+-- Igual que en la 029, con la nota y la fecha del cierre de ano
 CREATE OR REPLACE FUNCTION tickets_despues() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -282,7 +282,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -321,16 +321,16 @@ BEGIN
     IF NEW.estado_id = 4 THEN
       v_fecha := NEW.archivado_en;
     ELSIF NEW.estado_id = 7 AND NEW.cierre_anio IS NOT NULL THEN
-      -- El último momento del año que se cerró
+      -- El ultimo momento del ano que se cerro
       v_fecha := make_timestamptz(NEW.cierre_anio, 12, 31, 23, 59, 59, 'America/Guayaquil');
     ELSIF NEW.estado_id = 7 THEN
-      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue después
+      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue despues
       v_fecha := greatest(fin_archivado(NEW.archivado_en), NEW.equipo_devuelto_en);
     END IF;
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n
@@ -357,8 +357,8 @@ BEGIN
 END;
 $$;
 
--- Cierra un año que ya terminó: sus tickets abiertos pasan a NO SOLUCIONADO. Una sola vez por año.
--- Devuelve cuántos tickets cerró.
+-- Cierra un ano que ya termino: sus tickets abiertos pasan a NO SOLUCIONADO. Una sola vez por ano.
+-- Devuelve cuantos tickets cerro.
 CREATE FUNCTION cerrar_anio(p_anio INT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -384,7 +384,7 @@ BEGIN
 END;
 $$;
 
--- Cierra el año anterior (y cualquier año viejo con tickets abiertos) si todavía no se cerró
+-- Cierra el ano anterior (y cualquier ano viejo con tickets abiertos) si todavia no se cerro
 CREATE FUNCTION cerrar_anios_pendientes() RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -410,7 +410,7 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 029, con el cierre de año primero
+-- Igual que en la 029, con el cierre de ano primero
 CREATE OR REPLACE FUNCTION archivar_vencidos() RETURNS INT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT

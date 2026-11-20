@@ -26,14 +26,15 @@ import type { UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/ti
 import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import TituloWidget from '../../components/TituloWidget'
+import CuentasSolicitantes from './CuentasSolicitantes'
 
-// "Usuarios y claves" (migración 032, solo administrador): administradores y técnicos.
+// "Usuarios y claves" (migracion 032, solo administrador): administradores y tecnicos.
 // - Administrador nuevo o restablecido: la base genera una clave temporal que se muestra UNA vez;
 //   al entrar, la app le obliga a cambiarla.
-// - Técnico restablecido: se le borra la clave y la crea él mismo la próxima vez que entre.
-// - Desbloquear: quien se equivocó 5 veces queda bloqueado 5 minutos; aquí se le quita antes.
-// - Desactivar: ya no puede entrar, pero su nombre sigue en los tickets que atendió.
-// Las claves nunca se ven: solo si hay clave, si está bloqueado y el último ingreso.
+// - Tecnico restablecido: se le borra la clave y la crea el mismo la proxima vez que entre.
+// - Desbloquear: quien se equivoco 5 veces queda bloqueado 5 minutos; aqui se le quita antes.
+// - Desactivar: ya no puede entrar, pero su nombre sigue en los tickets que atendio.
+// Las claves nunca se ven: solo si hay clave, si esta bloqueado y el ultimo ingreso.
 
 const ultimo = (fecha: string | null): string => (fecha ? fechaHora(fecha) : 'Nunca')
 
@@ -43,7 +44,7 @@ function Usuarios(): React.JSX.Element {
   const [administradores, setAdministradores] = useState<UsuarioAdministrador[]>([])
   const [tecnicos, setTecnicos] = useState<UsuarioTecnico[]>([])
   const [error, setError] = useState('')
-  // Ventanas de "Nuevo administrador" y "Nuevo técnico"
+  // Ventanas de "Nuevo administrador" y "Nuevo tecnico"
   const [nuevo, setNuevo] = useState<'admin' | 'tecnico' | null>(null)
   const [usuario, setUsuario] = useState('')
   const [nombre, setNombre] = useState('')
@@ -61,10 +62,10 @@ function Usuarios(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    Promise.resolve().then(cargar)
+    void Promise.resolve().then(cargar)
   }, [cargar])
 
-  // Hace una acción, avisa y vuelve a cargar la lista
+  // Hace una accion, avisa y vuelve a cargar la lista
   async function hacer(trabajo: () => Promise<unknown>, exito: string): Promise<void> {
     try {
       await trabajo()
@@ -287,6 +288,11 @@ function Usuarios(): React.JSX.Element {
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <Tabs
         items={[
+          {
+            key: 'solicitantes',
+            label: 'Usuarios solicitantes',
+            children: <CuentasSolicitantes />
+          },
           {
             key: 'admin',
             label: `Administradores (${administradores.length})`,

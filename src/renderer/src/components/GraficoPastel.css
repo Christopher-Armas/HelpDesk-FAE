@@ -1,0 +1,41 @@
+.grafico-pastel svg {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto;
+}
+.pastel-porcion {
+  outline: none;
+}
+.pastel-porcion:hover .pastel-cara,
+.pastel-porcion:focus-visible .pastel-cara {
+  stroke: #172c48;
+  stroke-width: 2px;
+}
+.pastel-porcentaje {
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: none;
+}
+.pastel-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 12px;
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pastel-leyenda li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.pastel-leyenda li > span {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+}

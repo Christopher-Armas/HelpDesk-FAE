@@ -1,7 +1,7 @@
--- Migración 001: tablas de tickets según el diseño acordado (BITACORA.md, "Diseño acordado de tickets").
+-- Migracion 001: tablas de tickets segun el diseno acordado del sistema.
 -- Requiere db/schema.sql (repartos, grados, personal). Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/001_tablas_iniciales.sql
--- Las reglas las hace cumplir la base: ninguna pantalla puede saltárselas.
+-- Las reglas las hace cumplir la base: ninguna pantalla puede saltarselas.
 
 BEGIN;
 
@@ -46,16 +46,16 @@ CREATE TABLE transiciones (
 
 INSERT INTO transiciones (desde, hacia) VALUES
   (1, 2),  -- tomar
-  (1, 5),  -- arreglo rápido
+  (1, 5),  -- arreglo rapido
   (1, 6),  -- dar de baja
   (2, 3),  -- falta repuesto
   (2, 5),  -- solucionar
   (2, 6),  -- dar de baja
-  (3, 2),  -- llegó el repuesto antes del plazo
-  (3, 4),  -- venció el plazo (automático)
+  (3, 2),  -- llego el repuesto antes del plazo
+  (3, 4),  -- vencio el plazo (automatico)
   (4, 2);  -- reabrir
 
--- Categorías del problema (se editan en la base; pantalla en la Fase 2)
+-- Categorias del problema (se editan en la base; pantalla en la Fase 2)
 CREATE TABLE categorias (
   id     INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   nombre VARCHAR(60) NOT NULL UNIQUE,
@@ -65,7 +65,7 @@ CREATE TABLE categorias (
 INSERT INTO categorias (nombre) VALUES
   ('Hardware'), ('Software'), ('Red/Internet'), ('Impresora'), ('Correo'), ('Otro');
 
--- Técnicos que atienden. La cédula queda lista para el login de la Fase 2.
+-- Tecnicos que atienden. La cedula queda lista para el login de la Fase 2.
 CREATE TABLE tecnicos (
   id        INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   cedula    VARCHAR(13) UNIQUE REFERENCES personal (cedula),
@@ -74,7 +74,7 @@ CREATE TABLE tecnicos (
   creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Tickets. El id es el número que se muestra (001, 002...). Nunca se borran.
+-- Tickets. El id es el numero que se muestra (001, 002...). Nunca se borran.
 CREATE TABLE tickets (
   id                   INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   cedula               VARCHAR(13) NOT NULL REFERENCES personal (cedula),
@@ -87,7 +87,7 @@ CREATE TABLE tickets (
   equipo_serie         VARCHAR(60),
   equipo_recibido_en   TIMESTAMPTZ,
   equipo_devuelto_en   TIMESTAMPTZ,
-  -- Atención
+  -- Atencion
   estado_id            SMALLINT NOT NULL DEFAULT 1 REFERENCES estados (id),
   tecnico_id           INT REFERENCES tecnicos (id),
   falla_encontrada     TEXT,
@@ -116,7 +116,7 @@ CREATE INDEX ON tickets (cedula);
 CREATE INDEX ON tickets (creado_en);
 CREATE INDEX ON tickets (categoria_id);
 
--- Cada alta, cambio de estado o corrección. Lo llena la base; sirve de auditoría.
+-- Cada alta, cambio de estado o correccion. Lo llena la base; sirve de auditoria.
 CREATE TABLE ticket_historial (
   id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   ticket_id       INT NOT NULL REFERENCES tickets (id),
@@ -131,7 +131,7 @@ CREATE TABLE ticket_historial (
 
 CREATE INDEX ON ticket_historial (ticket_id);
 
--- Días de espera configurados
+-- Dias de espera configurados
 CREATE FUNCTION dias_espera() RETURNS INT
 LANGUAGE sql STABLE
 SET search_path FROM CURRENT
@@ -220,8 +220,8 @@ CREATE TRIGGER tickets_antes
   BEFORE INSERT OR UPDATE ON tickets
   FOR EACH ROW EXECUTE FUNCTION tickets_antes();
 
--- Después de guardar: historial, teléfono en el escalafón y aviso en tiempo real.
--- SECURITY DEFINER: la app no puede escribir el historial ni el escalafón por su cuenta.
+-- Despues de guardar: historial, telefono en el escalafon y aviso en tiempo real.
+-- SECURITY DEFINER: la app no puede escribir el historial ni el escalafon por su cuenta.
 CREATE FUNCTION tickets_despues() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -238,7 +238,7 @@ BEGIN
     INSERT INTO ticket_historial (ticket_id, estado_anterior, estado_nuevo, nota, pc)
     VALUES (NEW.id, NULL, NEW.estado_id, 'Alta del ticket', NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -256,7 +256,7 @@ BEGIN
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n
@@ -280,8 +280,8 @@ CREATE TRIGGER tickets_despues
   AFTER INSERT OR UPDATE ON tickets
   FOR EACH ROW EXECUTE FUNCTION tickets_despues();
 
--- Archiva los tickets cuyo plazo de espera venció. Se puede llamar muchas veces sin daño:
--- cada app la llama al abrirse y cada pocos minutos. Devuelve cuántos archivó.
+-- Archiva los tickets cuyo plazo de espera vencio. Se puede llamar muchas veces sin dano:
+-- cada app la llama al abrirse y cada pocos minutos. Devuelve cuantos archivo.
 CREATE FUNCTION archivar_vencidos() RETURNS INT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT

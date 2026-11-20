@@ -1,13 +1,13 @@
--- Migración 018: administrador GENERAL con clave temporal y recuperación de la clave
+-- Migracion 018: administrador GENERAL con clave temporal y recuperacion de la clave
 -- (decisiones de Christopher, 2026-10-27).
 -- - Administrador "general" con la clave temporal "GENERAL". Se puede usar mientras se desarrolla;
 --   la app avisa que es temporal hasta que se cambie. CAMBIARLA antes del uso real: es de prueba
---   y está escrita en este archivo.
--- - Al cambiar la clave se entrega UNA sola vez un código de recuperación (ej. K7M2-PQ9X-4TRB)
+--   y esta escrita en este archivo.
+-- - Al cambiar la clave se entrega UNA sola vez un codigo de recuperacion (ej. K7M2-PQ9X-4TRB)
 --   para anotarlo en papel. Se guarda cifrado (bcrypt), como la clave.
--- - "¿Olvidó su clave?": usuario + código + clave nueva. El código sirve una sola vez: al usarlo se
+-- - "¿Olvido su clave?": usuario + codigo + clave nueva. El codigo sirve una sola vez: al usarlo se
 --   entrega uno nuevo. Los intentos fallidos cuentan para el bloqueo de 5 intentos / 5 minutos (017).
--- Requiere 017. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 017. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/018_clave_temporal_y_recuperacion.sql
 
 BEGIN;
@@ -16,7 +16,7 @@ ALTER TABLE administradores
   ADD COLUMN clave_temporal BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN codigo_cifrado TEXT;
 
--- Código de recuperación: 12 caracteres sin los que se confunden (0/O, 1/I/L), en 3 grupos
+-- Codigo de recuperacion: 12 caracteres sin los que se confunden (0/O, 1/I/L), en 3 grupos
 CREATE FUNCTION nuevo_codigo_recuperacion() RETURNS TEXT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -36,12 +36,12 @@ BEGIN
 END;
 $$;
 
--- Lo que escribe la persona: sin guiones ni espacios y en mayúsculas
+-- Lo que escribe la persona: sin guiones ni espacios y en mayusculas
 CREATE FUNCTION limpiar_codigo(p_codigo TEXT) RETURNS TEXT
 LANGUAGE sql IMMUTABLE
 AS $$ SELECT upper(regexp_replace(coalesce(p_codigo, ''), '[^A-Za-z0-9]', '', 'g')) $$;
 
--- Pone una clave nueva y un código nuevo; devuelve el código (para mostrarlo una sola vez)
+-- Pone una clave nueva y un codigo nuevo; devuelve el codigo (para mostrarlo una sola vez)
 CREATE FUNCTION poner_clave(p_id INT, p_clave TEXT) RETURNS TEXT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -72,7 +72,7 @@ AS $$
   WHERE id = p_id;
 $$;
 
--- El script (crear_admin.mjs) ahora también entrega el código de recuperación
+-- El script (crear_admin.mjs) ahora tambien entrega el codigo de recuperacion
 DROP FUNCTION guardar_administrador(TEXT, TEXT, TEXT);
 CREATE FUNCTION guardar_administrador(p_usuario TEXT, p_nombre TEXT, p_clave TEXT) RETURNS TEXT
 LANGUAGE plpgsql
@@ -96,7 +96,7 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION guardar_administrador(TEXT, TEXT, TEXT) FROM PUBLIC;
 
--- Igual que en la 017, y además dice si la clave es la temporal (para el aviso)
+-- Igual que en la 017, y ademas dice si la clave es la temporal (para el aviso)
 DROP FUNCTION verificar_administrador(TEXT, TEXT);
 CREATE FUNCTION verificar_administrador(p_usuario TEXT, p_clave TEXT,
   OUT id INT, OUT nombre TEXT, OUT clave_temporal BOOLEAN)
@@ -118,7 +118,7 @@ BEGIN
       ceil(extract(epoch FROM v_admin.bloqueado_hasta - now()) / 60)::int;
   END IF;
   IF v_admin.clave_cifrada <> crypt(coalesce(p_clave, ''), v_admin.clave_cifrada) THEN
-    -- El intento fallido tiene que quedar guardado: no se lanza error, se devuelve vacío
+    -- El intento fallido tiene que quedar guardado: no se lanza error, se devuelve vacio
     PERFORM contar_intento_fallido(v_admin.id);
     RETURN;
   END IF;
@@ -131,7 +131,7 @@ BEGIN
 END;
 $$;
 
--- Cambiar la clave (con la actual). Devuelve el código de recuperación nuevo, o NULL si la clave
+-- Cambiar la clave (con la actual). Devuelve el codigo de recuperacion nuevo, o NULL si la clave
 -- actual no es correcta (el intento fallido queda contado).
 CREATE FUNCTION cambiar_clave(p_usuario TEXT, p_clave_actual TEXT, p_clave_nueva TEXT)
 RETURNS TEXT
@@ -165,8 +165,8 @@ BEGIN
 END;
 $$;
 
--- "¿Olvidó su clave?": usuario + código de recuperación + clave nueva. Devuelve el código NUEVO
--- (el usado ya no sirve), o NULL si el código no es correcto (el intento fallido queda contado).
+-- "¿Olvido su clave?": usuario + codigo de recuperacion + clave nueva. Devuelve el codigo NUEVO
+-- (el usado ya no sirve), o NULL si el codigo no es correcto (el intento fallido queda contado).
 CREATE FUNCTION recuperar_clave(p_usuario TEXT, p_codigo TEXT, p_clave_nueva TEXT) RETURNS TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -202,7 +202,7 @@ $$;
 REVOKE EXECUTE ON FUNCTION poner_clave(INT, TEXT), contar_intento_fallido(INT),
   nuevo_codigo_recuperacion() FROM PUBLIC;
 
--- Administrador GENERAL con clave temporal GENERAL (sin código: se crea al cambiar la clave)
+-- Administrador GENERAL con clave temporal GENERAL (sin codigo: se crea al cambiar la clave)
 INSERT INTO administradores (usuario, nombre, clave_cifrada, clave_temporal)
 VALUES ('general', 'ADMINISTRADOR GENERAL', crypt('GENERAL', gen_salt('bf', 10)), true)
 ON CONFLICT (usuario) DO NOTHING;

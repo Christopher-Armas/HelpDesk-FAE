@@ -1,17 +1,17 @@
--- Migración 015: el personal también pertenece a una directoría y a una sección (requerimiento del
--- 2026-10-27). Además del grado y el reparto del escalafón.
--- - Dos catálogos nuevos: directorias y secciones. Cada sección pertenece a una directoría.
--- - Los nombres van abreviados, solo en MAYÚSCULAS y sin números (por ejemplo DIGTIC, SOPORTE).
---   La base los guarda así y rechaza lo que no cumpla.
--- - Empiezan vacíos: se agregan desde Altas cuando hacen falta (agregar_directoria y agregar_seccion).
--- - En Altas, "Modificar datos" también corrige la directoría y la sección de la persona, con
+-- Migracion 015: el personal tambien pertenece a una directoria y a una seccion (requerimiento del
+-- 2026-10-27). Ademas del grado y el reparto del escalafon.
+-- - Dos catalogos nuevos: directorias y secciones. Cada seccion pertenece a una directoria.
+-- - Los nombres van abreviados, solo en MAYUSCULAS y sin numeros (por ejemplo DIGTIC, SOPORTE).
+--   La base los guarda asi y rechaza lo que no cumpla.
+-- - Empiezan vacios: se agregan desde Altas cuando hacen falta (agregar_directoria y agregar_seccion).
+-- - En Altas, "Modificar datos" tambien corrige la directoria y la seccion de la persona, con
 --   actualizar_personal() de la 009, que ahora recibe esos dos datos (opcionales).
--- Requiere 001 a 014, incluida la 009. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 014, incluida la 009. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/015_directoria_seccion.sql
 
 BEGIN;
 
--- Nombre abreviado: solo letras en MAYÚSCULAS (con tildes y Ñ), separadas por un espacio, sin números
+-- Nombre abreviado: solo letras en MAYUSCULAS (con tildes y N), separadas por un espacio, sin numeros
 CREATE DOMAIN nombre_abreviado AS VARCHAR(30)
   CHECK (VALUE ~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$');
 
@@ -25,29 +25,29 @@ CREATE TABLE secciones (
   directoria_id INT NOT NULL REFERENCES directorias(id),
   nombre        nombre_abreviado NOT NULL,
   UNIQUE (directoria_id, nombre),
-  -- Para que personal pueda exigir que su sección sea de su directoría
+  -- Para que personal pueda exigir que su seccion sea de su directoria
   UNIQUE (id, directoria_id)
 );
 
 ALTER TABLE personal
   ADD COLUMN directoria_id INT REFERENCES directorias(id),
   ADD COLUMN seccion_id    INT,
-  -- La sección tiene que ser de la directoría de la persona
+  -- La seccion tiene que ser de la directoria de la persona
   ADD CONSTRAINT seccion_de_su_directoria
     FOREIGN KEY (seccion_id, directoria_id) REFERENCES secciones(id, directoria_id),
   ADD CONSTRAINT seccion_con_directoria CHECK (seccion_id IS NULL OR directoria_id IS NOT NULL);
 
--- Los cambios de directoría y sección también quedan en el historial del escalafón (009)
+-- Los cambios de directoria y seccion tambien quedan en el historial del escalafon (009)
 ALTER TABLE personal_historial DROP CONSTRAINT personal_historial_dato_check;
 ALTER TABLE personal_historial ADD CONSTRAINT personal_historial_dato_check
   CHECK (dato IN ('grado', 'reparto', 'telefono', 'directoria', 'seccion'));
 
--- Deja el nombre como lo guarda la base: MAYÚSCULAS y un solo espacio entre palabras
+-- Deja el nombre como lo guarda la base: MAYUSCULAS y un solo espacio entre palabras
 CREATE FUNCTION normalizar_abreviado(p_nombre TEXT) RETURNS TEXT
 LANGUAGE sql IMMUTABLE
 AS $$ SELECT upper(regexp_replace(btrim(p_nombre), '\s+', ' ', 'g')) $$;
 
--- Agrega una directoría (o devuelve la que ya existe con ese nombre) y devuelve su id
+-- Agrega una directoria (o devuelve la que ya existe con ese nombre) y devuelve su id
 CREATE FUNCTION agregar_directoria(p_nombre TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -66,7 +66,7 @@ BEGIN
 END;
 $$;
 
--- Agrega una sección a una directoría (o devuelve la que ya existe) y devuelve su id
+-- Agrega una seccion a una directoria (o devuelve la que ya existe) y devuelve su id
 CREATE FUNCTION agregar_seccion(p_directoria_id INT, p_nombre TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -89,8 +89,8 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 009, con la directoría y la sección al final. Si llegan en NULL, se conservan las
--- que tenía la persona (así las llamadas anteriores siguen funcionando igual).
+-- Igual que en la 009, con la directoria y la seccion al final. Si llegan en NULL, se conservan las
+-- que tenia la persona (asi las llamadas anteriores siguen funcionando igual).
 DROP FUNCTION actualizar_personal(TEXT, INT, INT, TEXT, TEXT, INT);
 
 CREATE FUNCTION actualizar_personal(
@@ -128,7 +128,7 @@ BEGIN
   END IF;
 
   v_nueva_dir := coalesce(p_directoria_id, v_directoria_id);
-  -- Si cambió la directoría y no llegó sección, la anterior ya no sirve (era de la otra directoría)
+  -- Si cambio la directoria y no llego seccion, la anterior ya no sirve (era de la otra directoria)
   v_nueva_sec := CASE
     WHEN p_seccion_id IS NOT NULL THEN p_seccion_id
     WHEN v_nueva_dir IS DISTINCT FROM v_directoria_id THEN NULL

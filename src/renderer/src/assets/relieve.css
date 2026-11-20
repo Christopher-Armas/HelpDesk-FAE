@@ -1,0 +1,143 @@
+/* Paneles de contenido claros, con bordes finos y acciones interiores discretas. */
+.area-contenido {
+  background: #f5f7fa;
+}
+.cabecera {
+  background: #fff;
+  box-shadow: 0 1px 0 #dce4ef;
+}
+body .area-contenido .ant-card,
+body .area-contenido .ant-card.widget {
+  border: 1px solid #dce4ef;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+body .area-contenido .contenido > .ant-card {
+  border-top: 3px solid #0b3a6e;
+}
+body .area-contenido .ant-card > .ant-card-head {
+  border-bottom-color: #e4eaf2;
+  background: transparent;
+}
+body .area-contenido .ant-card.recuadro {
+  background: #f7f9fc;
+  border-color: #dce4ef;
+  box-shadow: none;
+}
+body .area-contenido .widget-titulo {
+  color: #163d6c;
+}
+body .area-contenido .widget-icono {
+  border: none;
+  box-shadow: none;
+}
+body .area-contenido .ant-btn {
+  box-shadow: none;
+}
+body .area-contenido .ant-btn-default:not(:disabled) {
+  background: #fff;
+  border-color: #c8d5e5;
+}
+body .area-contenido .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous),
+body .area-contenido .ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled) {
+  background: #fff;
+  color: #0b3a6e;
+  border-color: #b8cbe2;
+  box-shadow: none;
+}
+body .area-contenido .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover,
+body .area-contenido .ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):hover {
+  background: #eef4fc;
+  border-color: #0b3a6e;
+}
+body .area-contenido .ant-card-head .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous),
+body
+  .area-contenido
+  .ant-card-head
+  .ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled) {
+  background: #0b3a6e;
+  color: #fff;
+  border-color: #0b3a6e;
+}
+body .area-contenido .ant-card-head .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover,
+body
+  .area-contenido
+  .ant-card-head
+  .ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):hover {
+  background: #164d86;
+  border-color: #164d86;
+}
+body .ant-btn:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 3px;
+}
+body .area-contenido .ant-segmented {
+  background: #edf2f8;
+  box-shadow: none;
+}
+body .area-contenido .ant-segmented .ant-segmented-item-selected {
+  background: #fff;
+  color: #0b3a6e;
+  box-shadow: 0 0 0 1px #c8d5e5;
+}
+.menu-lateral,
+.menu-lateral .ant-menu-dark {
+  background: #071c34;
+}
+.sesion-menu {
+  background: linear-gradient(145deg, #132d49, #0a203a);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    1px 2px 3px #031225,
+    inset 1px 1px 0 #15324f;
+}
+.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title {
+  border-radius: 14px;
+}
+.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title:hover,
+.menu-lateral .ant-menu-dark > .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  background: linear-gradient(145deg, #18334f, #10263f);
+  box-shadow:
+    1px 2px 3px #031225,
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.menu-lateral .ant-menu-dark .ant-menu-sub {
+  background: #06182c;
+  box-shadow:
+    inset 1px 2px 3px #020d1c,
+    inset -1px -1px 0 #112b44;
+}
+.menu-lateral .ant-menu-dark .ant-menu-item-selected {
+  background: #0b3a6e;
+  box-shadow:
+    1px 2px 3px #020e20,
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.pastel-relieve .recharts-pie-label-text {
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.12);
+  stroke-width: 2px;
+}
+.pastel-relieve .recharts-default-tooltip {
+  border: 1px solid #fff !important;
+  border-radius: 12px;
+  background: #f3f6fb !important;
+  box-shadow:
+    1px 2px 4px #cfd7e2,
+    inset 1px 1px 0 #fff;
+}
+/* Los cambios de estado son inmediatos; los indicadores de carga conservan su animacion. */
+body .ant-btn,
+body .ant-menu-item,
+body .ant-menu-submenu-title,
+body .ant-select-arrow,
+body .ant-select-item-option,
+body .ant-segmented-item,
+body .ant-card-hoverable {
+  transition: none !important;
+}
+body .ant-modal-mask,
+body .ant-drawer-mask {
+  backdrop-filter: none !important;
+}

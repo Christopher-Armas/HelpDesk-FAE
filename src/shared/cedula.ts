@@ -1,4 +1,4 @@
-// Validación usa el algoritmo módulo 10 usado por el registro civil
+// Validacion usa el algoritmo modulo 10 usado por el registro civil
 // Se comparte entre el proceso principal y la pantalla
 
 export type ResultadoCedula = { valida: true } | { valida: false; motivo: string }
@@ -8,7 +8,7 @@ export function revisarCedula(cedula: string): ResultadoCedula {
   if (cedula.length < 10) return { valida: false, motivo: `Faltan ${10 - cedula.length} dígitos.` }
   if (cedula.length > 10) return { valida: false, motivo: 'La cédula tiene 10 dígitos.' }
 
-  // Los dos primeros dígitos se toma en cuenta para el codigo de la provincia
+  // Los dos primeros digitos se toma en cuenta para el codigo de la provincia
   const provincia = Number(cedula.slice(0, 2))
   if (provincia < 1 || provincia > 24) {
     return { valida: false, motivo: `El código de provincia ${cedula.slice(0, 2)} no existe.` }

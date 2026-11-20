@@ -1,3 +1,6 @@
+import type { PanelConexiones } from '../shared/conexiones'
+import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
+import type { CompletarUbicacion, PanelRastreo, ReemplazoEquipo } from '../shared/rastreoEquipos'
 import type {
   AvisoCampana,
   BandejaAtencion,
@@ -31,6 +34,10 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   UsuarioTecnico,
+  UsuarioSolicitante,
+  FiltroHabilitacion,
+  VistaHabilitacion,
+  ResultadoHabilitacion,
   VistaPreviaEscalafon,
   ArchivoInventario,
   CargaInventarioPreparada,
@@ -64,6 +71,20 @@ import type {
 declare global {
   interface Window {
     api: {
+      prepararHabilitacionSolicitantes: (filtro: FiltroHabilitacion) => Promise<VistaHabilitacion>
+      habilitarLoteSolicitantes: (id: string, cedulas: string[]) => Promise<ResultadoHabilitacion>
+      entrarUsuario: (cedula: string, clave: string) => Promise<Sesion>
+      listarSolicitantes: () => Promise<UsuarioSolicitante[]>
+      habilitarSolicitante: (cedula: string) => Promise<string>
+      activarSolicitante: (id: number, activo: boolean) => Promise<void>
+      datosSolicitud: () => Promise<{ persona: Persona | null; equipos: Equipo[] }>
+      registrarSolicitud: (datos: {
+        clave: string
+        telefono: string
+        descripcion: string
+        equipoId: number | null
+      }) => Promise<TicketRegistrado>
+      imprimirSolicitud: (id: number) => Promise<string | null>
       obtenerSesion: () => Promise<Sesion | null>
       estadoTecnico: (tecnicoId: number) => Promise<{ tieneClave: boolean }>
       entrarTecnico: (tecnicoId: number, clave: string) => Promise<Sesion>
@@ -103,6 +124,10 @@ declare global {
       registrarEquipo: (cedula: string, datos: DatosEquipoNuevo) => Promise<Equipo>
       equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null) => Promise<Equipo[]>
       resumenEquipos: () => Promise<ResumenEquipos>
+      paginaParque: (consulta: ConsultaParque) => Promise<PaginaParque>
+      consultarRastreo: () => Promise<PanelRastreo>
+      completarUbicaciones: (propuestas: CompletarUbicacion[]) => Promise<number>
+      reemplazarEquipo: (datos: ReemplazoEquipo) => Promise<number[]>
       equipoDelPanel: (id: number) => Promise<Equipo>
       listarUbicaciones: () => Promise<ItemEscalafon[]>
       agregarUbicacion: (nombre: string) => Promise<number>
@@ -116,7 +141,11 @@ declare global {
       ) => Promise<number>
       movimientosEquipo: (id: number) => Promise<MovimientoEquipo[]>
       imprimirActa: (movimiento: number) => Promise<string | null>
-      equiposExcel: (busqueda: string, situacion: SituacionEquipo | null) => Promise<string | null>
+      equiposExcel: (
+        busqueda: string,
+        situacion: SituacionEquipo | null,
+        componente?: FiltroComponente | null
+      ) => Promise<string | null>
       reporteEquipos: (
         formato: 'excel' | 'pdf',
         ids: number[],
@@ -150,7 +179,7 @@ declare global {
         codigo: string
       ) => Promise<TicketRegistrado>
 
-      // Atención técnica
+      // Atencion tecnica
       bandejaAtencion: () => Promise<BandejaAtencion>
       plazos: () => Promise<Plazos>
       historialTicket: (id: number) => Promise<EventoHistorial[]>
@@ -165,13 +194,13 @@ declare global {
       equipoDevuelto: (id: number, datos: DatosDevolucion) => Promise<void>
       // Consulta (solo lectura): todos los tickets de una persona
       ticketsDePersona: (cedula: string) => Promise<TicketConsulta[]>
-      // Modificación (014)
+      // Modificacion (014)
       obtenerOrden: (id: number) => Promise<TicketConsulta | null>
       corregirTrabajo: (id: number, trabajo: string, categoriaId: number) => Promise<void>
       ponerCategoria: (id: number, categoriaId: number) => Promise<void>
       guardarAbierto: (id: number, cambios: CambiosAbierto) => Promise<void>
       reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
-      // Consulta (solo lectura): un ticket por su número; null si no existe
+      // Consulta (solo lectura): un ticket por su numero; null si no existe
       ticketPorNumero: (numero: number, anio: number) => Promise<TicketConsulta | null>
       equiposDevueltos: () => Promise<TicketConsulta[]>
       ticketsRecientes: () => Promise<TicketConsulta[]>
@@ -197,6 +226,8 @@ declare global {
       alCambiarVentana: (funcion: (maximizada: boolean) => void) => () => void
       listarAvisos: () => Promise<AvisoCampana[]>
       estadoConexion: () => Promise<boolean>
+      panelConexiones: () => Promise<PanelConexiones>
+      copiarDiagnosticoConexiones: () => Promise<void>
       puedeRestaurar: () => Promise<boolean>
       respaldosDisponibles: () => Promise<{ nombre: string; fecha: string; megas: number }[]>
       abrirRestauracion: (desde: 'menu' | 'inicio') => Promise<void>
@@ -216,7 +247,7 @@ declare global {
       publicarVersion: (datos: DatosPublicarVersion) => Promise<void>
       alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void) => () => void
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
-      // Actualizar escalafón (021)
+      // Actualizar escalafon (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>
       cambiosEscalafon: (carga: number) => Promise<CambioEscalafon[]>
       aplicarEscalafon: (carga: number, confirmarPocos: boolean) => Promise<VistaPreviaEscalafon>

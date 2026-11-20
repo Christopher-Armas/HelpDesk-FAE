@@ -1,11 +1,11 @@
--- Migración 039: en Modificación se corrige si la persona dejó o no el equipo en TICs (pedido de
+-- Migracion 039: en Modificacion se corrige si la persona dejo o no el equipo en TICs (pedido de
 -- Rosa, 2026-11-11).
--- - Solo en tickets PENDIENTE o EN PROCESO. Marcarlo como dejado empieza el plazo de 7 días en ese
---   momento (la fecha la pone la base, como en Altas); quitarlo borra quién lo dejó, su cédula y el
---   modelo. Lo hace la app con un UPDATE normal: las reglas de las fechas ya están en tickets_antes.
--- - Esta migración solo cambia la nota del historial: al quitar el equipo decía "Equipo recibido en
---   TICs"; ahora dice "Corregido: no dejó el equipo en TICs" (con lo anterior en cambios).
--- Requiere 001 a 038. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- - Solo en tickets PENDIENTE o EN PROCESO. Marcarlo como dejado empieza el plazo de 7 dias en ese
+--   momento (la fecha la pone la base, como en Altas); quitarlo borra quien lo dejo, su cedula y el
+--   modelo. Lo hace la app con un UPDATE normal: las reglas de las fechas ya estan en tickets_antes.
+-- - Esta migracion solo cambia la nota del historial: al quitar el equipo decia "Equipo recibido en
+--   TICs"; ahora dice "Corregido: no dejo el equipo en TICs" (con lo anterior en cambios).
+-- Requiere 001 a 038. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/039_corregir_equipo_en_tics.sql
 
 BEGIN;
@@ -30,7 +30,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -69,16 +69,16 @@ BEGIN
     IF NEW.estado_id = 4 THEN
       v_fecha := NEW.archivado_en;
     ELSIF NEW.estado_id = 7 AND NEW.cierre_anio IS NOT NULL THEN
-      -- El último momento del año que se cerró
+      -- El ultimo momento del ano que se cerro
       v_fecha := make_timestamptz(NEW.cierre_anio, 12, 31, 23, 59, 59, 'America/Guayaquil');
     ELSIF NEW.estado_id = 7 THEN
-      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue después
+      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue despues
       v_fecha := greatest(fin_archivado(NEW.archivado_en), NEW.equipo_devuelto_en);
     END IF;
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n

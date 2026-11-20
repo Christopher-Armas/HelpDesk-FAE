@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { revisarCedula, validarCedula } from './cedula'
 
-// Cédulas inventadas con su dígito verificador correcto (no son de personas reales)
+// Cedulas inventadas con su digito verificador correcto (no son de personas reales)
 describe('validarCedula', () => {
   it('acepta cédulas con el dígito verificador correcto', () => {
     expect(validarCedula('1712345675')).toBe(true)

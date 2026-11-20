@@ -4,14 +4,14 @@
   box-sizing: border-box;
 }
 
-/* Las imágenes (sello, logos) no se pueden arrastrar ni seleccionar: parecían "sueltas" */
+/* Las imagenes (sello, logos) no se pueden arrastrar ni seleccionar: parecian "sueltas" */
 img {
   -webkit-user-drag: none;
   user-select: none;
 }
 
-/* Como en un programa de escritorio, los textos de la pantalla (menú, pestañas, títulos, botones)
-   no se marcan al hacer clic o arrastrar. Sí se pueden seleccionar y copiar los datos: lo que se
+/* Como en un programa de escritorio, los textos de la pantalla (menu, pestanas, titulos, botones)
+   no se marcan al hacer clic o arrastrar. Si se pueden seleccionar y copiar los datos: lo que se
    escribe en los campos, las filas de las tablas y los datos de un ticket o una persona. */
 body {
   user-select: none;
@@ -36,14 +36,14 @@ body {
   text-align: center;
   padding: 16px 0;
 }
-/* Sello de la FAE debajo del nombre, en el menú lateral */
+/* Sello de la FAE debajo del nombre, en el menu lateral */
 .marca img {
   display: block;
   width: 80px;
   height: 80px;
   margin: 12px auto 0;
 }
-/* Con quién se entró, debajo del sello en la barra azul */
+/* Con quien se entro, debajo del sello en la barra azul */
 .sesion-menu {
   margin: 14px 16px 0;
   padding: 8px 10px;
@@ -77,10 +77,10 @@ body {
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
 }
 
-/* Armazón de la app: la ventana nunca se desplaza. Cada zona baja por su cuenta, así la rueda del
-   mouse solo mueve la zona donde está el puntero:
-   - el menú lateral (si no cabe en la ventana),
-   - el área de la pantalla (debajo de la barra de arriba y los avisos, que quedan siempre a la vista).
+/* Armazon de la app: la ventana nunca se desplaza. Cada zona baja por su cuenta, asi la rueda del
+   mouse solo mueve la zona donde esta el puntero:
+   - el menu lateral (si no cabe en la ventana),
+   - el area de la pantalla (debajo de la barra de arriba y los avisos, que quedan siempre a la vista).
    overscroll-behavior: contain evita que, al llegar al final de una zona, la rueda siga en la otra. */
 .armazon {
   height: 100%;
@@ -96,7 +96,7 @@ body {
   overflow: hidden;
 }
 
-/* Ventana: arriba la barra de título (32 px, azul marino) y debajo el resto.
+/* Ventana: arriba la barra de titulo (32 px, azul marino) y debajo el resto.
    A la derecha, los botones de minimizar, maximizar y cerrar (BotonesVentana.tsx). */
 .ventana {
   height: 100vh;
@@ -105,13 +105,13 @@ body {
 }
 .barra-titulo {
   flex: none;
-  /* 32 px de barra y 1 px de línea debajo, para que no se vea pegada al menú lateral */
+  /* 32 px de barra y 1 px de linea debajo, para que no se vea pegada al menu lateral */
   height: 33px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding-left: 8px;
-  /* Un solo azul marino, entre el azul noche del menú y el azul del ingreso */
+  /* Un solo azul marino, entre el azul noche del menu y el azul del ingreso */
   background: #051b38;
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   color: #fff;
@@ -121,7 +121,7 @@ body {
 }
 /* Avisos que aparecen arriba ("Orden de trabajo guardada. Abrir", errores...): salen debajo de la
    barra de la ventana. Encima de ella, la barra se quedaba con los clics (sirve para arrastrar la
-   ventana) y "Abrir" solo respondía en su parte de abajo (2026-11-05). */
+   ventana) y "Abrir" solo respondia en su parte de abajo (2026-11-05). */
 body .ant-message {
   top: 41px !important;
 }
@@ -134,8 +134,8 @@ body .ant-notification {
   height: 18px;
 }
 
-/* Botones de la ventana en una cápsula de vidrio: sin borde, con un velo blanco muy tenue y los
-   símbolos en gris claro. Al pasar el mouse se ilumina en blanco translúcido; el de cerrar, en rojo. */
+/* Botones de la ventana en una capsula de vidrio: sin borde, con un velo blanco muy tenue y los
+   simbolos en gris claro. Al pasar el mouse se ilumina en blanco translucido; el de cerrar, en rojo. */
 .botones-ventana {
   margin-left: auto;
   margin-right: 6px;
@@ -143,7 +143,7 @@ body .ant-notification {
   padding: 0 4px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.045);
-  backdrop-filter: blur(12px);
+  backdrop-filter: none;
   -webkit-app-region: no-drag;
 }
 .botones-ventana button {
@@ -184,12 +184,12 @@ body .ant-notification {
 }
 
 /* Sin recuadro blanco propio: cada pantalla ya es una Card sobre el fondo gris.
-   Antes había dos marcos (este recuadro y la Card) y se perdía mucho espacio. */
+   Antes habia dos marcos (este recuadro y la Card) y se perdia mucho espacio. */
 .contenido {
   margin: 16px;
 }
 
-/* Menú lateral: solo los títulos de las secciones (Ingreso de tickets, Administración...) llevan
+/* Menu lateral: solo los titulos de las secciones (Ingreso de tickets, Administracion...) llevan
    el estilo de vidrio de los botones de la ventana. Las opciones de adentro (Altas, Consulta...)
    quedan con el estilo normal, con la elegida en azul. */
 .menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title {
@@ -201,7 +201,7 @@ body .ant-notification {
 .menu-lateral .ant-menu-dark > .ant-menu-submenu-selected > .ant-menu-submenu-title {
   background: rgba(255, 255, 255, 0.08);
 }
-/* Más espacio entre las secciones del menú y entre sus opciones (pedido de Christopher, 2026-11-11):
+/* Mas espacio entre las secciones del menu y entre sus opciones (pedido de Christopher, 2026-11-11):
    cada una se lee aparte */
 .menu-lateral .ant-menu-dark.ant-menu-inline > .ant-menu-submenu {
   margin-bottom: 8px;
@@ -216,7 +216,7 @@ body .ant-notification {
   margin-block: 4px;
 }
 
-/* La opción elegida del menú lleva el degradado del ingreso, como la opción elegida de las listas */
+/* La opcion elegida del menu lleva el degradado del ingreso, como la opcion elegida de las listas */
 .menu-lateral .ant-menu-dark .ant-menu-item {
   border-radius: 9px;
 }
@@ -226,9 +226,9 @@ body .ant-notification {
 }
 
 /* Ingreso (Login.tsx), a pantalla completa en azul y blanco:
-   - izquierda: foto de un avión de la FAE (assets/ingreso.jpg) con un velo azul que oscurece abajo,
-     para que el título se lea;
-   - derecha: panel blanco con el título grande, campos con icono y botón con degradado. */
+   - izquierda: foto de un avion de la FAE (assets/ingreso.jpg) con un velo azul que oscurece abajo,
+     para que el titulo se lea;
+   - derecha: panel blanco con el titulo grande, campos con icono y boton con degradado. */
 .login-fondo {
   height: 100%;
   min-height: 560px;
@@ -302,7 +302,7 @@ body .ant-notification {
   color: #001529;
   margin-bottom: 20px;
 }
-/* Botón principal con degradado azul */
+/* Boton principal con degradado azul */
 .login-boton.ant-btn-primary:not(:disabled) {
   background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%);
   border: none;
@@ -323,22 +323,22 @@ body .ant-notification {
 }
 
 /* Listas desplegables (Select), con el estilo de los botones de la ventana y los azules del ingreso:
-   - la lista que se abre es de vidrio: blanco translúcido con desenfoque, borde azul muy suave y
+   - la lista que se abre tiene fondo opaco, borde azul muy suave y
      sombra azul;
-   - cada opción es una cápsula redondeada; al pasar el mouse se ilumina en azul claro con una
+   - cada opcion es una capsula redondeada; al pasar el mouse se ilumina en azul claro con una
      barra azul a la izquierda;
-   - la opción elegida lleva el mismo degradado que el botón del ingreso (de azul noche a azul);
+   - la opcion elegida lleva el mismo degradado que el boton del ingreso (de azul noche a azul);
    - la casilla cerrada se marca en azul al pasar el mouse o al escribir, y la flecha gira al abrir.
-   El alto y la letra de las opciones están en App.tsx (theme, Select). */
+   El alto y la letra de las opciones estan en App.tsx (theme, Select). */
 body .ant-select-dropdown {
   border-radius: 14px;
   padding: 6px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(14px);
+  background: #f7f9fc;
+  backdrop-filter: none;
   border: 1px solid rgba(22, 119, 255, 0.18);
   box-shadow:
-    0 14px 34px rgba(11, 58, 110, 0.22),
-    0 2px 8px rgba(0, 21, 41, 0.08);
+    0 3px 8px rgba(11, 58, 110, 0.18),
+    inset 0 1px 0 #fff;
 }
 body .ant-select-dropdown .ant-select-item-option {
   margin: 2px 0;
@@ -381,7 +381,7 @@ body .ant-select-dropdown .ant-select-item-empty {
   color: #0b3a6e;
 }
 /* Barra de desplazamiento: gris y discreta. Cuando la lista la tiene, las opciones terminan
-   antes para que la barra no quede encima de la opción elegida. */
+   antes para que la barra no quede encima de la opcion elegida. */
 body .ant-select-dropdown {
   --rc-virtual-list-scrollbar-bg: #9ca3af;
 }
@@ -392,7 +392,7 @@ body .ant-select-dropdown:has([class*='-scrollbar-vertical']) .ant-select-item-o
   margin-right: 10px;
 }
 
-/* Casilla cerrada: el borde azul al pasar el mouse o al escribir está en App.tsx (theme, Select) */
+/* Casilla cerrada: el borde azul al pasar el mouse o al escribir esta en App.tsx (theme, Select) */
 body .ant-select:not(.ant-select-disabled) .ant-select-suffix {
   color: #1677ff;
 }
@@ -403,11 +403,11 @@ body .ant-select-open .ant-select-suffix .anticon-down {
   transform: rotate(180deg);
 }
 
-/* Estilo de todo el módulo, con los mismos parámetros que las listas desplegables (pedido de
+/* Estilo de todo el modulo, con los mismos parametros que las listas desplegables (pedido de
    Christopher, 2026-10-30): vidrio, esquinas redondeadas, degradado azul del ingreso y halo azul
-   suave. Los colores de cada control están en App.tsx (theme). */
+   suave. Los colores de cada control estan en App.tsx (theme). */
 
-/* Botón principal: el mismo degradado que el botón del ingreso */
+/* Boton principal: el mismo degradado que el boton del ingreso */
 body .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost) {
   background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%);
   border-color: transparent;
@@ -418,7 +418,7 @@ body .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-backgr
 
 /* Recuadros de cada pantalla al estilo de los widgets de Windows (Rosa, 2026-11-12; antes borde azul
    y sombra azul noche): esquinas muy redondeadas, borde casi invisible, sombra suave y un blanco que
-   apenas se aclara hacia abajo. El título lleva un icono de color (TituloWidget). */
+   apenas se aclara hacia abajo. El titulo lleva un icono de color (TituloWidget). */
 body .ant-card {
   border-radius: 16px;
   border: 1px solid rgba(0, 0, 0, 0.06);
@@ -436,7 +436,7 @@ body .ant-card .ant-card-head-title {
 
 /* Recuadros dentro de una pantalla (solicitante, filtros, resultados; ideas de Dennis, 2026-11-09):
    desde el 2026-11-12, como los cuadros internos de los widgets: gris claro, sin sombra ni borde
-   marcado y con las esquinas redondeadas; separados entre sí */
+   marcado y con las esquinas redondeadas; separados entre si */
 body .ant-card.recuadro {
   background: #f5f7fa;
   border: 1px solid rgba(0, 0, 0, 0.04);
@@ -452,7 +452,7 @@ body .ant-card.recuadro > .ant-card-head {
 }
 
 /* Iconos de la columna "Opciones": cuadrados redondeados con un fondo suave del color de lo que
-   hacen (ver azul, imprimir índigo, modificar ámbar, dar de baja rojo, equipo verde azulado). Al
+   hacen (ver azul, imprimir indigo, modificar ambar, dar de baja rojo, equipo verde azulado). Al
    pasar el mouse se llenan de color y suben un poco. */
 body .ant-btn.boton-opcion {
   --opcion: #1677ff;
@@ -502,7 +502,7 @@ body .ant-btn.opcion-equipo {
   --opcion-fondo: #e3f6f4;
 }
 
-/* Botón en el encabezado de un recuadro (la impresora de Resultados): mismo estilo y mismo azul que
+/* Boton en el encabezado de un recuadro (la impresora de Resultados): mismo estilo y mismo azul que
    los iconos de "Opciones", sin el azul oscuro, y centrado encima de esa columna (110 px de ancho:
    su centro queda a 55 px del borde de la tabla). */
 body .ant-btn.opcion-resultados {
@@ -514,33 +514,31 @@ body .ant-btn.boton-encabezado {
   height: 32px;
   min-width: 64px;
   padding: 0;
-  /* Centrado sobre "Opciones": 12 de relleno + 55 hasta el centro, menos la mitad del botón */
+  /* Centrado sobre "Opciones": 12 de relleno + 55 hasta el centro, menos la mitad del boton */
   margin-right: 23px;
 }
 body .ant-btn.boton-encabezado .anticon {
   font-size: 17px;
 }
 
-/* Ventanas que se abren encima (calendario, menús, campana, avisos): de vidrio, como las listas */
+/* Ventanas que se abren encima (calendario, menus, campana, avisos): sin desenfoque de fondo. */
 body .ant-picker-dropdown .ant-picker-panel-container,
 body .ant-dropdown .ant-dropdown-menu,
 body .ant-popover .ant-popover-inner {
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(14px);
+  background: #f7f9fc;
+  backdrop-filter: none;
   border: 1px solid rgba(22, 119, 255, 0.18);
   box-shadow:
-    0 14px 34px rgba(11, 58, 110, 0.22),
-    0 2px 8px rgba(0, 21, 41, 0.08);
+    0 3px 8px rgba(11, 58, 110, 0.18),
+    inset 0 1px 0 #fff;
 }
 body .ant-modal .ant-modal-content {
   border-radius: 16px;
-  box-shadow:
-    0 18px 44px rgba(11, 58, 110, 0.28),
-    0 2px 8px rgba(0, 21, 41, 0.1);
+  box-shadow: 0 4px 10px rgba(11, 58, 110, 0.22);
 }
 
-/* Opciones de los menús que se abren: cápsulas con la misma luz azul que las listas */
+/* Opciones de los menus que se abren: capsulas con la misma luz azul que las listas */
 body .ant-dropdown .ant-dropdown-menu-item {
   border-radius: 9px;
 }
@@ -550,7 +548,7 @@ body .ant-dropdown .ant-dropdown-menu-item-active {
   color: #0b3a6e;
 }
 
-/* Calendario: el día elegido con el degradado azul */
+/* Calendario: el dia elegido con el degradado azul */
 body .ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner,
 body .ant-picker-cell-in-view.ant-picker-cell-range-start .ant-picker-cell-inner,
 body .ant-picker-cell-in-view.ant-picker-cell-range-end .ant-picker-cell-inner {
@@ -562,14 +560,14 @@ body .ant-table-thead > tr > th {
   font-weight: 600;
 }
 
-/* Pasos (Altas, Actualizar escalafón): el paso actual con el degradado azul */
+/* Pasos (Altas, Actualizar escalafon): el paso actual con el degradado azul */
 body .ant-steps-item-process .ant-steps-item-icon {
   background: linear-gradient(135deg, #0b3a6e 0%, #1677ff 100%);
   border-color: transparent;
   box-shadow: 0 4px 10px rgba(22, 119, 255, 0.3);
 }
 
-/* Pestañas: la línea de la pestaña elegida con el degradado azul */
+/* Pestanas: la linea de la pestana elegida con el degradado azul */
 body .ant-tabs .ant-tabs-ink-bar {
   background: linear-gradient(90deg, #0b3a6e, #1677ff);
 }
@@ -661,9 +659,9 @@ body ::-webkit-scrollbar-corner {
   background: transparent !important;
 }
 
-/* Calendarios: la casilla del día de hoy va rellena de color tomate, con el número en blanco, sin
+/* Calendarios: la casilla del dia de hoy va rellena de color tomate, con el numero en blanco, sin
    marco (pedido de Christopher, 2026-11-02). Es solo un indicador: el azul marca el rango elegido
-   (desde y hasta) y manda sobre el tomate cuando hoy es uno de los extremos; ahí hoy queda con un
+   (desde y hasta) y manda sobre el tomate cuando hoy es uno de los extremos; ahi hoy queda con un
    marco tomate. */
 .ant-picker-cell-in-view.ant-picker-cell-today:not(.ant-picker-cell-selected):not(
     .ant-picker-cell-range-start
@@ -686,7 +684,7 @@ body ::-webkit-scrollbar-corner {
 }
 
 /* Calendario con dos meses (rangos de fechas): cada mes en su propia tarjeta con sombra y su nombre
-   sobre fondo azul claro, para distinguir cuál es cuál (pedido de Christopher, 2026-11-02) */
+   sobre fondo azul claro, para distinguir cual es cual (pedido de Christopher, 2026-11-02) */
 .ant-picker-dropdown-range .ant-picker-panels > .ant-picker-panel {
   margin: 8px;
   border: 1px solid #e6edf6 !important;
@@ -703,7 +701,7 @@ body ::-webkit-scrollbar-corner {
 }
 
 /* Calendario de reportes (RangoFechas.tsx, 2026-11-02): un mes a la vez, el nombre del mes con
-   letra normal y el año en una lista. Rango en azul; hoy en tomate (marco tomate si es desde o hasta). */
+   letra normal y el ano en una lista. Rango en azul; hoy en tomate (marco tomate si es desde o hasta). */
 .cal {
   display: flex;
   gap: 16px;
@@ -767,11 +765,11 @@ body ::-webkit-scrollbar-corner {
   font-weight: 600;
   cursor: pointer;
 }
-/* Al pasar el mouse solo se aclara un día común: el desde, el hasta y hoy mantienen su color */
+/* Al pasar el mouse solo se aclara un dia comun: el desde, el hasta y hoy mantienen su color */
 .cal-dia:hover:not(:disabled):not(.extremo):not(.hoy) {
   background: #cfe4ff;
 }
-/* Sin el anillo del navegador al hacer clic; con teclado sí se ve dónde está */
+/* Sin el anillo del navegador al hacer clic; con teclado si se ve donde esta */
 .cal-dia:focus {
   outline: none;
 }
@@ -787,7 +785,7 @@ body ::-webkit-scrollbar-corner {
   color: rgba(0, 0, 0, 0.18);
   cursor: not-allowed;
   font-weight: 400;
-  /* Los días futuros no se pintan aunque el rango llegue hasta fin de mes */
+  /* Los dias futuros no se pintan aunque el rango llegue hasta fin de mes */
   background: transparent !important;
 }
 .cal-dia.dentro {
@@ -819,13 +817,13 @@ body ::-webkit-scrollbar-corner {
   color: rgba(0, 0, 0, 0.6);
 }
 
-/* Calendario de reportes: cajas "Desde" y "Hasta" arriba; la que se está eligiendo va en azul */
+/* Calendario de reportes: cajas "Desde" y "Hasta" arriba; la que se esta eligiendo va en azul */
 .cal-elegidos {
   display: flex;
   gap: 8px;
   margin-bottom: 8px;
 }
-/* Las dos cajas con color: ya elegida, azul claro; la que se está eligiendo, azul con borde grueso */
+/* Las dos cajas con color: ya elegida, azul claro; la que se esta eligiendo, azul con borde grueso */
 .cal-elegido {
   flex: 1;
   display: flex;
@@ -870,7 +868,7 @@ body ::-webkit-scrollbar-corner {
   background: #d6e2f3 !important;
 }
 
-/* Atención técnica: qué hay en cada pestaña y qué plazo corre (2026-11-02) */
+/* Atencion tecnica: que hay en cada pestana y que plazo corre (2026-11-02) */
 .ayuda-pestana {
   display: flex;
   gap: 8px;
@@ -888,11 +886,11 @@ body ::-webkit-scrollbar-corner {
   margin-top: 3px;
 }
 
-/* Informe técnico: los tipos de informe se eligen en cuadros (pedido de Rosa, 2026-11-11) */
+/* Informe tecnico: los tipos de informe se eligen en cuadros (pedido de Rosa, 2026-11-11) */
 .cuadro-informe {
   text-align: center;
   border-color: #d6e4ff;
-  /* Todos del mismo alto aunque el nombre ocupe dos líneas */
+  /* Todos del mismo alto aunque el nombre ocupe dos lineas */
   height: 100%;
 }
 .cuadro-informe:hover,
@@ -910,7 +908,7 @@ body ::-webkit-scrollbar-corner {
   font-size: 15px;
   font-weight: 600;
 }
-/* GENERAL: sin imágenes, solo el nombre y qué es, centrado en el cuadro */
+/* GENERAL: sin imagenes, solo el nombre y que es, centrado en el cuadro */
 .cuadro-informe-general .ant-card-body {
   height: 100%;
   display: flex;
@@ -928,7 +926,7 @@ body ::-webkit-scrollbar-corner {
   margin-top: 6px;
 }
 
-/* Menú: el plazo de cada etapa debajo de su nombre, más chico (Rosa, 2026-11-12) */
+/* Menu: el plazo de cada etapa debajo de su nombre, mas chico (Rosa, 2026-11-12) */
 .menu-lateral .opcion-con-plazo {
   display: flex;
   flex-direction: column;
@@ -941,10 +939,10 @@ body ::-webkit-scrollbar-corner {
   opacity: 0.65;
 }
 
-/* Botón de "Opciones" con icono y texto: "Atender" y "Devolver" de Atención técnica (Rosa, 2026-11-12) */
+/* Boton de "Opciones" con icono y texto: "Atender" y "Devolver" de Atencion tecnica (Rosa, 2026-11-12) */
 body .ant-btn.boton-opcion.boton-opcion-texto {
-  /* Más delgado que los cuadros de solo icono (Rosa, 2026-11-12): más bajo, menos relleno, borde
-     más suave e icono más chico. La letra queda igual. */
+  /* Mas delgado que los cuadros de solo icono (Rosa, 2026-11-12): mas bajo, menos relleno, borde
+     mas suave e icono mas chico. La letra queda igual. */
   width: auto;
   height: 28px;
   padding: 0 10px;
@@ -976,7 +974,7 @@ body .ant-btn.boton-opcion.boton-opcion-texto .anticon {
   font-weight: 600;
 }
 
-/* Informe del mes y del trimestre: qué cuenta cada cifra, debajo del valor (Rosa, 2026-11-12) */
+/* Informe del mes y del trimestre: que cuenta cada cifra, debajo del valor (Rosa, 2026-11-12) */
 .ayuda-cifra {
   font-size: 12px;
   color: rgba(0, 0, 0, 0.5);
@@ -985,7 +983,7 @@ body .ant-btn.boton-opcion.boton-opcion-texto .anticon {
 }
 
 /* Informes al estilo de los widgets de Windows (Rosa, 2026-11-12): tarjetas blancas muy redondeadas
-   con sombra suave, icono de color junto al título, el número grande y cuadros internos gris claro.
+   con sombra suave, icono de color junto al titulo, el numero grande y cuadros internos gris claro.
    --widget es el color de cada cifra (azul si no se pone). */
 body .ant-card.widget {
   --widget: #1677ff;
@@ -1014,13 +1012,13 @@ body .ant-card.widget > .ant-card-head {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  /* Azul si la tarjeta no dice otro color: así sale bien en el título de cualquier pantalla */
+  /* Azul si la tarjeta no dice otro color: asi sale bien en el titulo de cualquier pantalla */
   color: var(--widget, #1677ff);
   background: color-mix(in srgb, var(--widget, #1677ff) 12%, white);
   font-size: 15px;
 }
 /* Botones al final de un formulario (Generar ticket y Cancelar en Altas), a la derecha y separados
-   del formulario por una línea */
+   del formulario por una linea */
 .acciones-final {
   display: flex;
   justify-content: flex-end;
@@ -1042,7 +1040,7 @@ body .ant-card.widget > .ant-card-head {
   gap: 2px;
 }
 
-/* Altas: cuántos equipos tiene la persona y el botón para verlos, en una línea */
+/* Altas: cuantos equipos tiene la persona y el boton para verlos, en una linea */
 .aviso-equipos {
   display: flex;
   align-items: center;
@@ -1083,8 +1081,8 @@ body .ant-card.widget > .ant-card-head {
   border-radius: 14px;
 }
 
-/* Altas: tarjetas de los equipos asignados al solicitante (2026-11-16). El ícono en un cuadrito
-   verde azulado, como el botón de equipo; la tarjeta elegida (la que entra a TICs) con borde azul. */
+/* Altas: tarjetas de los equipos asignados al solicitante (2026-11-16). El icono en un cuadrito
+   verde azulado, como el boton de equipo; la tarjeta elegida (la que entra a TICs) con borde azul. */
 .tarjeta-equipo .icono-equipo {
   display: inline-flex;
   align-items: center;
@@ -1151,9 +1149,9 @@ body .ant-card.widget-cifra .ant-statistic-content-suffix {
   background: #eef2f7;
 }
 
-/* Pestañas al estilo de los widgets (Rosa, 2026-11-12), en todas las pantallas: cada una es una
-   píldora gris claro con las esquinas redondeadas; la elegida queda blanca, con sombra suave y el
-   texto en azul noche. Sin la raya de abajo. En Atención técnica cada una lleva su icono y el
+/* Pestanas al estilo de los widgets (Rosa, 2026-11-12), en todas las pantallas: cada una es una
+   pildora gris claro con las esquinas redondeadas; la elegida queda blanca, con sombra suave y el
+   texto en azul noche. Sin la raya de abajo. En Atencion tecnica cada una lleva su icono y el
    contador del color de su estado (pestana-widget). */
 body .ant-tabs-top > .ant-tabs-nav::before {
   border-bottom: none;
@@ -1197,14 +1195,14 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   border-radius: 7px;
 }
 
-/* Informe técnico: el número que tendrá el informe, debajo del código (046) */
+/* Informe tecnico: el numero que tendra el informe, debajo del codigo (046) */
 .numero-informe {
   margin: -16px 0 16px;
   color: rgba(0, 0, 0, 0.65);
 }
 
-/* Informe técnico: el formulario es la misma hoja del PDF (Rosa, 2026-11-18). A4 con los márgenes
-   de Word (2,5 cm y 3 cm), Times New Roman con los tamaños del PDF (shared/informeTecnico.ts) y
+/* Informe tecnico: el formulario es la misma hoja del PDF (Rosa, 2026-11-18). A4 con los margenes
+   de Word (2,5 cm y 3 cm), Times New Roman con los tamanos del PDF (shared/informeTecnico.ts) y
    los espacios para escribir en celeste suave, sin bordes. */
 .hoja-informe-fondo {
   background: #eef1f5;
@@ -1332,7 +1330,7 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   gap: 2px;
   max-width: 60%;
 }
-/* Los espacios para escribir: celeste suave, con la letra y el tamaño de la hoja */
+/* Los espacios para escribir: celeste suave, con la letra y el tamano de la hoja */
 .hoja-informe .campo-hoja,
 .hoja-informe .campo-hoja input,
 .hoja-informe .campo-hoja textarea,

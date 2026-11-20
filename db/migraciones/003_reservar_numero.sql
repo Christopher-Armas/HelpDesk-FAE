@@ -1,12 +1,12 @@
--- Migración 003: el número del ticket se ve desde el principio (pedido del ingeniero).
--- Al presionar "Generar ticket" la base RESERVA un número que nadie más puede usar; al registrar,
--- el ticket se guarda con ese número. Si se cancela, el número se salta y queda constancia aquí.
+-- Migracion 003: el numero del ticket se ve desde el principio (pedido del ingeniero).
+-- Al presionar "Generar ticket" la base RESERVA un numero que nadie mas puede usar; al registrar,
+-- el ticket se guarda con ese numero. Si se cancela, el numero se salta y queda constancia aqui.
 -- Requiere 001 y 002. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/003_reservar_numero.sql
 
 BEGIN;
 
--- Números reservados. Los que quedan sin usar son tickets cancelados antes de registrarse.
+-- Numeros reservados. Los que quedan sin usar son tickets cancelados antes de registrarse.
 CREATE TABLE ticket_reservas (
   numero       INT PRIMARY KEY,
   reservado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -14,7 +14,7 @@ CREATE TABLE ticket_reservas (
   usado        BOOLEAN NOT NULL DEFAULT false
 );
 
--- Aparta el siguiente número. Sale de la misma secuencia de los tickets, así que nunca se repite,
+-- Aparta el siguiente numero. Sale de la misma secuencia de los tickets, asi que nunca se repite,
 -- aunque varias PCs generen a la vez.
 CREATE FUNCTION reservar_numero_ticket(p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
@@ -29,7 +29,7 @@ BEGIN
 END;
 $$;
 
--- Registra el ticket con un número reservado. Cada número reservado se usa una sola vez.
+-- Registra el ticket con un numero reservado. Cada numero reservado se usa una sola vez.
 CREATE FUNCTION registrar_ticket(
   p_numero INT, p_cedula TEXT, p_telefono TEXT, p_descripcion TEXT, p_pc TEXT,
   OUT numero INT, OUT creado TIMESTAMPTZ)

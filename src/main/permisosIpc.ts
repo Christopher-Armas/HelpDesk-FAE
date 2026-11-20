@@ -1,0 +1,52 @@
+import type { Sesion } from '../shared/tipos'
+
+const publicos = new Set([
+  'sesion:obtener',
+  'sesion:tecnico',
+  'sesion:estado-tecnico',
+  'sesion:crear-clave-tecnico',
+  'sesion:admin',
+  'sesion:usuario',
+  'sesion:recuperar',
+  'tecnicos:listar',
+  'conexion:estado',
+  'configuracion:estado',
+  'configuracion:probar',
+  'configuracion:guardar',
+  'restaurar:disponible',
+  'restaurar:abrir',
+  'actualizacion:buscar',
+  'actualizacion:instalar',
+  'imagen:obtener',
+  'ventana:maximizada'
+])
+const paraUsuario = new Set([
+  'sesion:obtener',
+  'sesion:cerrar',
+  'sesion:cambiar-clave',
+  'conexion:estado',
+  'configuracion:estado',
+  'actualizacion:buscar',
+  'actualizacion:instalar',
+  'orden:logos',
+  'solicitudes:datos',
+  'solicitudes:registrar',
+  'solicitudes:imprimir',
+  'ventana:maximizada'
+])
+
+export function revisarPermisoIpc(canal: string, sesion: Sesion | null): void {
+  if (!sesion && !publicos.has(canal)) {
+    throw new Error('Entre a la app antes de hacer esta acción.')
+  }
+  if (sesion?.rol === 'usuario' && !paraUsuario.has(canal)) {
+    throw new Error('Su acceso solo permite generar sus órdenes de trabajo.')
+  }
+  if (
+    sesion?.rol === 'usuario' &&
+    sesion.claveTemporal &&
+    ['solicitudes:registrar', 'solicitudes:imprimir'].includes(canal)
+  ) {
+    throw new Error('Cambie su clave temporal antes de generar órdenes.')
+  }
+}

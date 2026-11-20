@@ -11,19 +11,19 @@ import { lanzarAparte, powershell } from './lanzarAparte'
 import { rutaConfig } from './configuracion'
 import { armarRevision, type DatosRevision, type Revision } from '../shared/revisionRespaldo'
 
-// Backup y restauración desde la app (pedido de Christopher, 2026-11-18: quienes se quedan con el
-// sistema no son técnicos). Abre los scripts con ventanas de db/respaldos: asistente_restaurar.ps1
+// Backup y restauracion desde la app (pedido de Christopher, 2026-11-18: quienes se quedan con el
+// sistema no son tecnicos). Abre los scripts con ventanas de db/respaldos: asistente_restaurar.ps1
 // (el de "Restaurar HelpDesk.bat") y copiar_a_usb.ps1 (el de "Copiar respaldos a USB.bat").
-// - Solo en la PC servidor: la que tiene la conexión "admin" en config.json y los scripts.
-// - Desde el menú (Actualizar la base, Backup y restauración): solo el administrador.
-// - Restaurar desde la pantalla de inicio: solo cuando no hay conexión con la base (si la base está
-//   dañada no se puede iniciar sesión). Ahí el asistente pide siempre la frase del respaldo.
-// A prueba de fallas en otras PCs (2026-11-18): antes de usarlo, la Revisión de esta PC
-// (revisar.ps1 y revisionRespaldo.ts) dice qué falta; y al abrir un script se espera su aviso de
-// que de verdad arrancó.
+// - Solo en la PC servidor: la que tiene la conexion "admin" en config.json y los scripts.
+// - Desde el menu (Actualizar la base, Backup y restauracion): solo el administrador.
+// - Restaurar desde la pantalla de inicio: solo cuando no hay conexion con la base (si la base esta
+//   danada no se puede iniciar sesion). Ahi el asistente pide siempre la frase del respaldo.
+// A prueba de fallas en otras PCs (2026-11-18): antes de usarlo, la Revision de esta PC
+// (revisar.ps1 y revisionRespaldo.ts) dice que falta; y al abrir un script se espera su aviso de
+// que de verdad arranco.
 
-// Los scripts: en el programa instalado, el código va empaquetado en app.asar y PowerShell no puede
-// leer ahí; van aparte en app.asar.unpacked (asarUnpack de electron-builder.yml)
+// Los scripts: en el programa instalado, el codigo va empaquetado en app.asar y PowerShell no puede
+// leer ahi; van aparte en app.asar.unpacked (asarUnpack de electron-builder.yml)
 const carpetaScripts = (): string =>
   join(app.getAppPath(), 'db', 'respaldos').replace(/app\.asar([\\/])/, 'app.asar.unpacked$1')
 const script = (nombre: string): string => join(carpetaScripts(), nombre)
@@ -48,7 +48,7 @@ function esPcServidor(): boolean {
   return Boolean(leerConfig()?.admin) && existsSync(script('asistente_restaurar.ps1'))
 }
 
-// Carpeta de respaldos: la que encontró la última revisión; si no hubo, la misma regla de
+// Carpeta de respaldos: la que encontro la ultima revision; si no hubo, la misma regla de
 // comun.ps1 (config.json, D:, o el disco de Windows)
 let ultimaCarpeta: string | null = null
 function carpetaRespaldos(): string {
@@ -68,8 +68,8 @@ export interface RespaldoDisponible {
 const esperar = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 // Abre un script de db/respaldos aparte de la app (lanzarAparte.ts) y espera hasta 30 s el archivo
-// de señal que el script escribe al arrancar: si no llega, la pantalla lo dice y explica cómo
-// abrirlo a mano, en vez de decir "se abrió" sin que se vea nada.
+// de senal que el script escribe al arrancar: si no llega, la pantalla lo dice y explica como
+// abrirlo a mano, en vez de decir "se abrio" sin que se vea nada.
 async function abrirScript(nombre: string, extra: string[], aMano: string): Promise<void> {
   const ruta = script(nombre)
   if (!existsSync(ruta)) {
@@ -157,13 +157,13 @@ function revisar(): Promise<Revision> {
 export function registrarIpcRestaurar(): void {
   manejar('restaurar:disponible', (): boolean => esPcServidor())
 
-  // Revisión de esta PC: qué falta para sacar el backup externo o restaurar
+  // Revision de esta PC: que falta para sacar el backup externo o restaurar
   manejar('respaldo:revisar', (): Promise<Revision> => {
     exigirAdministrador()
     return revisar()
   })
 
-  // Los respaldos más recientes, para que el administrador vea cuál se va a usar
+  // Los respaldos mas recientes, para que el administrador vea cual se va a usar
   manejar('restaurar:respaldos', (): RespaldoDisponible[] => {
     exigirAdministrador()
     const carpeta = carpetaRespaldos()
@@ -197,7 +197,7 @@ export function registrarIpcRestaurar(): void {
     if (!esPcServidor()) throw new Error('Restaurar el sistema solo se puede en la PC servidor.')
     const deInicio = desde === 'inicio'
     if (deInicio) {
-      // Sin sesión, solo si de verdad no hay conexión con la base
+      // Sin sesion, solo si de verdad no hay conexion con la base
       if (estaConectado()) {
         throw new Error(
           'Hay conexión con la base: ingrese como administrador y use Backup y restauración.'

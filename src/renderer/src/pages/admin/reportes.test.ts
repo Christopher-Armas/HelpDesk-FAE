@@ -4,7 +4,7 @@ import { rangoTrimestre } from '../../utils/fechas'
 
 // El trimestre calendario del reporte trimestral: siempre arranca en enero, abril, julio
 // u octubre y cubre meses enteros, aunque la fecha de entrada caiga a mitad de mes o de
-// trimestre. Los bordes son lo que se equivoca de más fácil (T6 del cierre del menu).
+// trimestre. Los bordes son lo que se equivoca de mas facil (T6 del cierre del menu).
 const ascii = (d: dayjs.Dayjs): string => d.format('YYYY-MM-DD')
 const extremos = (fecha: string): [string, string] => {
   const [inicio, fin] = rangoTrimestre(dayjs(fecha))

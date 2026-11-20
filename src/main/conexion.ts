@@ -4,16 +4,16 @@ import { configDb, pool } from './db'
 import { guardarHostServidor } from './configuracion'
 import { buscarServidor } from './buscarServidor'
 import { manejar } from './ipcSeguro'
-import { anotar } from './registroErrores'
+import { anotar, anotarError } from './registroErrores'
 
-// Cada cuánto se revisa que el servidor responda
+// Cada cuanto se revisa que el servidor responda
 const REVISAR_MS = 10 * 1000
 
 let conectado = true
 
-// Si el servidor no responde 3 veces seguidas (30 s), se lo busca en la red por si cambió de IP
+// Si el servidor no responde 3 veces seguidas (30 s), se lo busca en la red por si cambio de IP
 // (2026-11-19: el router puede darle otra y nadie en la oficina sabe cambiarla). Como mucho una
-// búsqueda cada 2 minutos. No se busca si el servidor es esta misma PC (127.0.0.1).
+// busqueda cada 2 minutos. No se busca si el servidor es esta misma PC (127.0.0.1).
 const FALLAS_PARA_BUSCAR = 3
 const ENTRE_BUSQUEDAS_MS = 2 * 60 * 1000
 let fallasSeguidas = 0
@@ -49,18 +49,18 @@ async function buscarSiCambioDeIp(): Promise<void> {
       )
     }
   } catch {
-    // Se intenta otra vez más tarde
+    // Se intenta otra vez mas tarde
   } finally {
     buscando = false
   }
 }
 
-// Si la base respondió en la última revisión (lo usa restaurar.ts)
+// Si la base respondio en la ultima revision (lo usa restaurar.ts)
 export const estaConectado = (): boolean => conectado
 
-// Revisa la conexión con el servidor y avisa a la pantalla cuando se cae o vuelve.
-// La pantalla muestra "Sin conexión con el servidor" (AvisoConexion.tsx) en vez de errores técnicos.
-// Al volver, manda también 'tickets:cambio' para que las listas y la campana se actualicen solas.
+// Revisa la conexion con el servidor y avisa a la pantalla cuando se cae o vuelve.
+// La pantalla muestra "Sin conexion con el servidor" (AvisoConexion.tsx) en vez de errores tecnicos.
+// Al volver, manda tambien 'tickets:cambio' para que las listas y la campana se actualicen solas.
 export function vigilarConexion(): void {
   manejar('conexion:estado', (): boolean => conectado)
 
@@ -87,6 +87,9 @@ export function vigilarConexion(): void {
     }
   }
 
-  revisar()
-  setInterval(revisar, REVISAR_MS)
+  const revisarConRegistro = (): void => {
+    void revisar().catch((err) => anotarError('vigilar conexión', err))
+  }
+  revisarConRegistro()
+  setInterval(revisarConRegistro, REVISAR_MS)
 }

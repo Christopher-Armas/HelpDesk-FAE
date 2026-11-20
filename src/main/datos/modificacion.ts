@@ -2,9 +2,9 @@ import { ESTADOS, type CambiosAbierto, type DatosReactivar } from '../../shared/
 import { cambiar, enTransaccion } from './atencion'
 import { recibeEquipos } from './tickets'
 
-// Corrige el "Trabajo realizado" (la solución) y la categoría de un ticket SOLUCIONADO. Es lo único
+// Corrige el "Trabajo realizado" (la solucion) y la categoria de un ticket SOLUCIONADO. Es lo unico
 // que se corrige de un ticket cerrado; la base lo deja en el historial con lo anterior y lo nuevo
-// (014 y 038). La categoría tiene que ser una de las vigentes (lo revisa la base).
+// (014 y 038). La categoria tiene que ser una de las vigentes (lo revisa la base).
 export function corregirTrabajo(
   pc: string,
   id: number,
@@ -17,7 +17,7 @@ export function corregirTrabajo(
   ])
 }
 
-// Pone o cambia la categoría de un ticket abierto (PENDIENTE, EN PROCESO o EN ESPERA), antes de
+// Pone o cambia la categoria de un ticket abierto (PENDIENTE, EN PROCESO o EN ESPERA), antes de
 // solucionarlo (Rosa, 038). La base exige que sea una de las vigentes y lo deja en el historial.
 export function ponerCategoria(pc: string, id: number, categoriaId: number): Promise<void> {
   return cambiar(
@@ -29,18 +29,18 @@ export function ponerCategoria(pc: string, id: number, categoriaId: number): Pro
   )
 }
 
-// Reactiva un ARCHIVADO o un SOLUCIONADO: vuelve a EN PROCESO con el mismo número (014).
+// Reactiva un ARCHIVADO o un SOLUCIONADO: vuelve a EN PROCESO con el mismo numero (014).
 // - Motivo: obligatorio en la pantalla; la base lo exige en los solucionados.
-// - Técnico: solo si el ticket no tenía (se archivó sin que nadie lo tomara).
-// - Si el equipo ya salió de TICs, quién lo trae (con su cédula, 025) y el modelo; la base empieza
+// - Tecnico: solo si el ticket no tenia (se archivo sin que nadie lo tomara).
+// - Si el equipo ya salio de TICs, quien lo trae (con su cedula, 025) y el modelo; la base empieza
 //   el plazo de nuevo.
 export function reactivar(pc: string, id: number, datos: DatosReactivar): Promise<void> {
   return cambiar(
     pc,
     id,
     [ESTADOS.ARCHIVADO, ESTADOS.SOLUCIONADO],
-    // Si el equipo ya salió (equipo_devuelto_en), se usan los datos nuevos aunque vengan vacíos:
-    // así la base exige quién lo trae y no da por bueno el nombre anterior de Altas.
+    // Si el equipo ya salio (equipo_devuelto_en), se usan los datos nuevos aunque vengan vacios:
+    // asi la base exige quien lo trae y no da por bueno el nombre anterior de Altas.
     // Si el equipo sigue en TICs o no hubo equipo, se conservan los de Altas.
     `estado_id = 2, tecnico_id = coalesce($3, tecnico_id), motivo_reactivacion = $4,
      equipo_entregado_por = CASE WHEN equipo_devuelto_en IS NOT NULL THEN $5 ELSE equipo_entregado_por END,
@@ -50,16 +50,16 @@ export function reactivar(pc: string, id: number, datos: DatosReactivar): Promis
   )
 }
 
-// Guarda junto lo que se cambió de un ticket abierto (Rosa, 2026-11-11): la categoría, el trabajo
-// realizado y si dejó o no el equipo en TICs. Todo en una transacción: si una parte falla, no se
+// Guarda junto lo que se cambio de un ticket abierto (Rosa, 2026-11-11): la categoria, el trabajo
+// realizado y si dejo o no el equipo en TICs. Todo en una transaccion: si una parte falla, no se
 // guarda ninguna. Cada parte es un UPDATE aparte para que el historial tenga su propia nota
-// ("Categoría corregida", "Trabajo realizado corregido", "Equipo recibido en TICs" o "Corregido: no
-// dejó el equipo en TICs", 039).
-// - Categoría y trabajo: en PENDIENTE, EN PROCESO o EN ESPERA (038). El trabajo vacío se borra; al
-//   solucionar en Atención, el campo empieza con él.
-// - Equipo: solo en PENDIENTE o EN PROCESO. Si lo dejó, la base pone la fecha de hoy y el plazo de 7
-//   días empieza ahora (no reinicia el de un equipo ya recibido); no en los últimos días del año,
-//   igual que en Altas (031). Si no lo dejó, se borran la fecha, quién lo dejó, su cédula y el modelo.
+// ("Categoria corregida", "Trabajo realizado corregido", "Equipo recibido en TICs" o "Corregido: no
+// dejo el equipo en TICs", 039).
+// - Categoria y trabajo: en PENDIENTE, EN PROCESO o EN ESPERA (038). El trabajo vacio se borra; al
+//   solucionar en Atencion, el campo empieza con el.
+// - Equipo: solo en PENDIENTE o EN PROCESO. Si lo dejo, la base pone la fecha de hoy y el plazo de 7
+//   dias empieza ahora (no reinicia el de un equipo ya recibido); no en los ultimos dias del ano,
+//   igual que en Altas (031). Si no lo dejo, se borran la fecha, quien lo dejo, su cedula y el modelo.
 export async function guardarAbierto(pc: string, id: number, c: CambiosAbierto): Promise<void> {
   if (c.equipo?.dejo) {
     const { permitido, dias } = await recibeEquipos()

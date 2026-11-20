@@ -7,14 +7,14 @@ import { colorEstado, fechaHora, numeroTicket } from '../utils/formato'
 import TituloWidget from './TituloWidget'
 import BotonOpcion from './BotonOpcion'
 
-// Los 10 últimos tickets registrados, para abrir uno sin escribir la cédula (pedido de Christopher,
-// 2026-11-17: "como una ayuda" en Consulta y Modificación). Se ve mientras no se buscó a nadie.
+// Los 10 ultimos tickets registrados, para abrir uno sin escribir la cedula (pedido de Christopher,
+// 2026-11-17: "como una ayuda" en Consulta y Modificacion). Se ve mientras no se busco a nadie.
 // Se vuelve a pedir cuando cualquier PC registra o cambia un ticket.
 function TicketsRecientes({
   accion,
   alElegir
 }: {
-  // Qué hace el botón de cada fila: ver la orden (Consulta) o modificarla (Modificación)
+  // Que hace el boton de cada fila: ver la orden (Consulta) o modificarla (Modificacion)
   accion: 'ver' | 'modificar'
   alElegir: (ticket: TicketConsulta) => void
 }): React.JSX.Element {

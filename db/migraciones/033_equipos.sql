@@ -1,15 +1,15 @@
--- Migración 033: control de equipos, fase 1 (pedido del ingeniero, 2026-11-06). Es el comienzo
--- del parque informático: cada equipo, de qué reparto es y quién es su responsable.
--- - equipos: uno por ID EQUIPO (código del bien, el sticker). Es el mismo código que se anota en los
---   tickets (tickets.equipo_codigo, 022), así los tickets se unen solos con su equipo.
--- - El responsable va por cédula (personal). El nombre como vino en el archivo se guarda aparte
---   (responsable_texto): si no se encontró en el escalafón, el administrador lo asigna a mano.
--- - Cargar inventario: el archivo (la hoja "Equipos Informáticos" de la plantilla de activos, o lo
+-- Migracion 033: control de equipos, fase 1 (pedido del ingeniero, 2026-11-06). Es el comienzo
+-- del parque informatico: cada equipo, de que reparto es y quien es su responsable.
+-- - equipos: uno por ID EQUIPO (codigo del bien, el sticker). Es el mismo codigo que se anota en los
+--   tickets (tickets.equipo_codigo, 022), asi los tickets se unen solos con su equipo.
+-- - El responsable va por cedula (personal). El nombre como vino en el archivo se guarda aparte
+--   (responsable_texto): si no se encontro en el escalafon, el administrador lo asigna a mano.
+-- - Cargar inventario: el archivo (la hoja "Equipos Informaticos" de la plantilla de activos, o lo
 --   que exporte OCS Inventory) se carga en inventario_nuevo, se revisa con una vista previa y se
---   aplica en una sola transacción, como el escalafón (021). Se elige el reparto de todos sus
+--   aplica en una sola transaccion, como el escalafon (021). Se elige el reparto de todos sus
 --   equipos. Los equipos del reparto que no vienen en el archivo no se tocan: solo se informan.
--- - equipos_historial: qué cambió de cada equipo, cuándo y desde qué PC.
--- Requiere 001 a 032. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- - equipos_historial: que cambio de cada equipo, cuando y desde que PC.
+-- Requiere 001 a 032. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/033_equipos.sql
 
 BEGIN;
@@ -48,14 +48,14 @@ CREATE TABLE equipos_historial (
   codigo  VARCHAR(30) NOT NULL REFERENCES equipos (codigo),
   fecha   TIMESTAMPTZ NOT NULL DEFAULT now(),
   nota    TEXT NOT NULL,
-  -- {"dato": {"antes": ..., "despues": ...}} de lo que cambió
+  -- {"dato": {"antes": ..., "despues": ...}} de lo que cambio
   cambios JSONB,
   pc      VARCHAR(100)
 );
 
 CREATE INDEX ON equipos_historial (codigo);
 
--- Cada archivo cargado. Mientras aplicada_en es NULL, solo está preparado (en revisión).
+-- Cada archivo cargado. Mientras aplicada_en es NULL, solo esta preparado (en revision).
 CREATE TABLE cargas_inventario (
   id              INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   archivo         TEXT NOT NULL,
@@ -123,7 +123,7 @@ $$;
 
 -- Carga las filas del archivo (ya revisadas por la app) en la tabla de paso. p_filas:
 -- [{codigo, responsable_cedula, responsable_texto, serial, marca, modelo, nombre, mac, ip, sistema,
---   almacenamiento, procesador, memoria, ubicacion, area}, ...]. Devuelve el número de la carga.
+--   almacenamiento, procesador, memoria, ubicacion, area}, ...]. Devuelve el numero de la carga.
 CREATE FUNCTION preparar_inventario(p_archivo TEXT, p_reparto INT, p_filas JSONB,
   p_errores INT, p_admin TEXT, p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
@@ -148,7 +148,7 @@ BEGIN
 
   INSERT INTO inventario_nuevo
   SELECT v_carga, upper(regexp_replace(btrim(f.codigo), '\s+', ' ', 'g')),
-         -- La cédula solo si es de alguien del escalafón
+         -- La cedula solo si es de alguien del escalafon
          (SELECT p.cedula FROM personal p WHERE p.cedula = btrim(f.responsable_cedula)),
          nullif(btrim(f.responsable_texto), ''), nullif(btrim(f.serial), ''),
          nullif(btrim(f.marca), ''), nullif(btrim(f.modelo), ''), nullif(btrim(f.nombre), ''),
@@ -162,7 +162,7 @@ BEGIN
 END;
 $$;
 
--- Qué le pasa a cada equipo de la carga: NUEVO, ACTUALIZADO o SIN CAMBIOS, con el detalle
+-- Que le pasa a cada equipo de la carga: NUEVO, ACTUALIZADO o SIN CAMBIOS, con el detalle
 CREATE FUNCTION clasificar_inventario(p_carga INT)
 RETURNS TABLE (codigo VARCHAR, accion TEXT, detalle TEXT, responsable_cedula VARCHAR,
                responsable_texto VARCHAR)
@@ -221,8 +221,8 @@ BEGIN
 END;
 $$;
 
--- Aplica la carga: crea los nuevos y actualiza los que cambiaron, en una sola transacción. Si el
--- archivo no trae el responsable de un equipo que ya lo tenía (asignado a mano), se conserva.
+-- Aplica la carga: crea los nuevos y actualiza los que cambiaron, en una sola transaccion. Si el
+-- archivo no trae el responsable de un equipo que ya lo tenia (asignado a mano), se conserva.
 CREATE FUNCTION aplicar_inventario(p_carga INT) RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -231,7 +231,7 @@ AS $$
 DECLARE
   v_resumen  JSONB := vista_previa_inventario(p_carga);
   v_carga    cargas_inventario%ROWTYPE;
-  -- Qué es nuevo y qué cambia se decide antes de tocar nada
+  -- Que es nuevo y que cambia se decide antes de tocar nada
   v_nuevos   TEXT[] := ARRAY(SELECT codigo FROM clasificar_inventario(p_carga) WHERE accion = 'NUEVO');
   v_cambian  TEXT[] := ARRAY(SELECT codigo FROM clasificar_inventario(p_carga) WHERE accion = 'ACTUALIZADO');
 BEGIN

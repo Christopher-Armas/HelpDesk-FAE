@@ -1,9 +1,9 @@
 import type { Equipo, MovimientoEquipo } from '../shared/tipos'
 import { escapar } from './ordenTrabajo'
 
-// Acta de entrega-recepción de un equipo (panel de equipos, paso 4, 2026-11-16). Cuando cambia el
-// custodio de un bien se firma un acta (Reglamento de bienes de la Contraloría, Acuerdo
-// 067-CG-2018). Se arma con un movimiento del panel: quién entrega, quién recibe, el equipo y el
+// Acta de entrega-recepcion de un equipo (panel de equipos, paso 4, 2026-11-16). Cuando cambia el
+// custodio de un bien se firma un acta (Reglamento de bienes de la Contraloria, Acuerdo
+// 067-CG-2018). Se arma con un movimiento del panel: quien entrega, quien recibe, el equipo y el
 // motivo. Mismo encabezado y marca de agua que la orden de trabajo. Solo arma el HTML.
 
 const TIC = 'DEPARTAMENTO DE TIC'
@@ -26,8 +26,8 @@ const MESES = [
 const fechaLarga = (d: Date): string =>
   `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}, a las ${dos(d.getHours())}:${dos(d.getMinutes())}`
 
-// Quién entrega y quién recibe en cada movimiento. En el ingreso no entrega nadie de afuera: lo
-// registra TIC. En reparación y baja el equipo pasa por las manos de TIC.
+// Quien entrega y quien recibe en cada movimiento. En el ingreso no entrega nadie de afuera: lo
+// registra TIC. En reparacion y baja el equipo pasa por las manos de TIC.
 export function partesDelActa(m: MovimientoEquipo): {
   titulo: string
   entrega: { nombre: string; cedula: string | null }

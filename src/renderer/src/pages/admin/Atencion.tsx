@@ -18,12 +18,12 @@ import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../../shared/
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
 
-// Cada cuánto se recarga la lista, además de con cada aviso de cambio
+// Cada cuanto se recarga la lista, ademas de con cada aviso de cambio
 const RECARGAR_MS = 2 * 60 * 1000
 
 // "Todos": todos los tickets abiertos con su estado. Los cerrados (solucionados o dados de baja)
-// no están aquí: se ven en Consulta.
-// Cada pestaña con su icono y el color de su estado (Rosa, 2026-11-12, estilo de widgets)
+// no estan aqui: se ven en Consulta.
+// Cada pestana con su icono y el color de su estado (Rosa, 2026-11-12, estilo de widgets)
 const pestanas: {
   key: string
   titulo: string
@@ -62,39 +62,39 @@ const pestanas: {
   }
 ]
 
-// Atención técnica (antes "Atención de incidencias", 2026-11-02): la bandeja del técnico, con una pestaña por estado.
-// Mismo estilo que Modificación (pantalla de Rosa): lista en una tarjeta con "Atender" en cada fila,
+// Atencion tecnica (antes "Atencion de incidencias", 2026-11-02): la bandeja del tecnico, con una pestana por estado.
+// Mismo estilo que Modificacion (pantalla de Rosa): lista en una tarjeta con "Atender" en cada fila,
 // y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 // La lista se actualiza sola cuando cualquier PC registra o cambia un ticket.
 interface Props {
   // Ticket que se abre directo (al hacer clic en un aviso de la campana)
   ticketInicial?: number
   // "Equipos por devolver" del menu Consulta de incidencias: solo esa lista, con su propio titulo
-  // y sin las pestañas de Atención (2026-11-02)
+  // y sin las pestanas de Atencion (2026-11-02)
   soloDevolver?: boolean
 }
 
 function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Element {
-  // Los mensajes viven aquí para que se vean aunque la orden se cierre (por ejemplo, al solucionar)
+  // Los mensajes viven aqui para que se vean aunque la orden se cierre (por ejemplo, al solucionar)
   const [aviso, contextoAviso] = message.useMessage()
   const [bandeja, setBandeja] = useState<BandejaAtencion | null>(null)
   const [error, setError] = useState('')
   const [pestana, setPestana] = useState<string>('todos')
-  // Equipos por devolver: lista de los que faltan o de los ya devueltos, y cuántos devueltos hay
+  // Equipos por devolver: lista de los que faltan o de los ya devueltos, y cuantos devueltos hay
   const [verDevueltos, setVerDevueltos] = useState('porDevolver')
   const [totalDevueltos, setTotalDevueltos] = useState<number | null>(null)
   const [seleccionado, setSeleccionado] = useState<number | null>(ticketInicial ?? null)
-  // Última imagen de la orden abierta (A2, auditoría 2026-11-02): si la bandeja la pierde
-  // porque otra PC la solucionó o la anuló, se muestra en modo solo lectura con un aviso
-  // en vez de devolver al técnico a la lista y hacerle perder lo que había escrito.
+  // Ultima imagen de la orden abierta (A2, auditoria 2026-11-02): si la bandeja la pierde
+  // porque otra PC la soluciono o la anulo, se muestra en modo solo lectura con un aviso
+  // en vez de devolver al tecnico a la lista y hacerle perder lo que habia escrito.
   const [ultimoAbierto, setUltimoAbierto] = useState<TicketAtencion | null>(null)
 
   const cargar = useCallback(async (): Promise<void> => {
     try {
       const nueva = await window.api.bandejaAtencion()
       setBandeja(nueva)
-      // Si la orden abierta sigue en la lista se refresca; si otra PC la cerró, se queda
-      // con la última imagen conocida (que ya no va a cambiar)
+      // Si la orden abierta sigue en la lista se refresca; si otra PC la cerro, se queda
+      // con la ultima imagen conocida (que ya no va a cambiar)
       setUltimoAbierto((antes) => {
         if (antes === null) return null
         const vigente = nueva.tickets.find((t) => t.id === antes.id)
@@ -106,14 +106,14 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     }
   }, [])
 
-  // Al abrir carga la lista. Después, con cada aviso de cambio y cada 2 minutos (para que los días
+  // Al abrir carga la lista. Despues, con cada aviso de cambio y cada 2 minutos (para que los dias
   // del plazo se actualicen). El archivado de los vencidos lo hace el proceso principal (automatico.ts).
   useEffect(() => {
     // La primera carga va en una promesa: React no quiere cambios de estado directos en el efecto
-    Promise.resolve().then(cargar)
-    const intervalo = setInterval(cargar, RECARGAR_MS)
+    void Promise.resolve().then(cargar)
+    const intervalo = setInterval(() => void cargar(), RECARGAR_MS)
     const dejarDeEscuchar = window.api.alCambiarTickets(() => {
-      cargar()
+      void cargar()
     })
     return () => {
       clearInterval(intervalo)
@@ -125,8 +125,8 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   const diasEspera = bandeja?.diasEspera ?? 7
   const diasRepuesto = bandeja?.diasRepuesto ?? 30
   const diasAtencion = bandeja?.diasAtencion ?? 7
-  // Qué hay en cada pestaña y qué plazo corre, en una línea (pedido de Christopher, 2026-11-02)
-  // Siguen el orden de lo que ve el técnico: "Atender" en la lista y luego el botón de adentro
+  // Que hay en cada pestana y que plazo corre, en una linea (pedido de Christopher, 2026-11-02)
+  // Siguen el orden de lo que ve el tecnico: "Atender" en la lista y luego el boton de adentro
   const ayudas: Record<string, string> = {
     todos: `Aquí está todo lo que falta por hacer. Los colores avisan el tiempo: verde va bien, amarillo se acaba el plazo y rojo ya se pasó. Abra cualquiera con "Atender".`,
     pendientes: `Tickets nuevos que nadie ha tomado. Pulse "Atender", elija el técnico y pulse "Tomar". Hay ${diasAtencion} días para atenderlos; si dejaron el equipo, al día ${diasEspera} se archivan solos.`,
@@ -135,33 +135,33 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     devolver: `Equipos que ya cumplieron ${diasEspera} días en TICs. Llame a la persona, pulse "Atender", entréguele su equipo y pulse "Equipo devuelto". El aviso de la campana se quita solo.`
   }
 
-  // Equipos que hay que devolver: archivados, y EN ESPERA con los 7 días cumplidos (029)
+  // Equipos que hay que devolver: archivados, y EN ESPERA con los 7 dias cumplidos (029)
   const porDevolver = tickets.filter((t) => equipoPorDevolver(t, diasEspera))
   const ticketAbierto = tickets.find((t) => t.id === seleccionado) ?? null
 
-  // Recuerda la orden mientras esté abierta; se limpia al cerrarla
-  // (la actualización de la imagen va en "cargar"; aquí solo la primera al abrir desde la tabla)
+  // Recuerda la orden mientras este abierta; se limpia al cerrarla
+  // (la actualizacion de la imagen va en "cargar"; aqui solo la primera al abrir desde la tabla)
 
-  // El ticket seleccionado ya no está en la bandeja, pero la orden llegó a abrirse:
-  // es la versión "otra PC la cerró" (la propia la cierra PanelTicket con alCerrar)
+  // El ticket seleccionado ya no esta en la bandeja, pero la orden llego a abrirse:
+  // es la version "otra PC la cerro" (la propia la cierra PanelTicket con alCerrar)
   const ticketCerradoAfuera =
     seleccionado !== null && !ticketAbierto && ultimoAbierto?.id === seleccionado
       ? ultimoAbierto
       : null
 
-  // La lista solo muestra N.º, fecha, solicitante, reparto y estado, igual en todas las pestañas
-  // (pedido de Rosa, como en Consulta y Modificación). El problema, la cédula, el teléfono, el técnico
-  // y todo lo demás se ve al abrir el ticket con "Atender".
+  // La lista solo muestra N.º, fecha, solicitante, reparto y estado, igual en todas las pestanas
+  // (pedido de Rosa, como en Consulta y Modificacion). El problema, la cedula, el telefono, el tecnico
+  // y todo lo demas se ve al abrir el ticket con "Atender".
   const columnas: ColumnsType<TicketAtencion> = [
     {
       title: 'N.º',
       dataIndex: 'id',
       width: 90,
-      // Sin el año si es de este año, como en todas las pantallas (numeroTicket, Rosa 2026-11-12)
+      // Sin el ano si es de este ano, como en todas las pantallas (numeroTicket, Rosa 2026-11-12)
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
-      // Fecha en que se registró el ticket en Altas (sin la hora)
+      // Fecha en que se registro el ticket en Altas (sin la hora)
       title: 'Fecha',
       dataIndex: 'creadoEn',
       width: 100,
@@ -171,11 +171,11 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     { title: 'Reparto', dataIndex: 'reparto', width: 200, ellipsis: true },
     {
       // Estado con su color y el plazo que le toca (029):
-      // - PENDIENTE y EN PROCESO con el equipo en TICs: "Día N de 7"; sin equipo, sus 7 días para
-      //   atenderlo desde que se registró, y al vencer "Atrasado" (no se archiva).
-      // - EN ESPERA: "Día N de 30" esperando el repuesto, y aparte el equipo (sus 7 días, o
+      // - PENDIENTE y EN PROCESO con el equipo en TICs: "Dia N de 7"; sin equipo, sus 7 dias para
+      //   atenderlo desde que se registro, y al vencer "Atrasado" (no se archiva).
+      // - EN ESPERA: "Dia N de 30" esperando el repuesto, y aparte el equipo (sus 7 dias, o
       //   "Devolver equipo" si ya se cumplieron, o "Equipo devuelto").
-      // - ARCHIVADO (aquí solo con el equipo por devolver): los días del equipo, en rojo.
+      // - ARCHIVADO (aqui solo con el equipo por devolver): los dias del equipo, en rojo.
       title: 'Estado',
       width: 320,
       render: (_: unknown, t: TicketAtencion) => {
@@ -190,7 +190,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
           (t.estadoId === ESTADOS.PENDIENTE || t.estadoId === ESTADOS.EN_PROCESO)
             ? diaDePlazo(t.creadoEn, diasAtencion)
             : null
-        // Segunda línea: dónde está el equipo, con las mismas palabras en toda la app
+        // Segunda linea: donde esta el equipo, con las mismas palabras en toda la app
         const diasEquipo =
           espera && plazo && !devolver ? `día ${plazo.dias} de ${diasEspera}` : undefined
         return (
@@ -202,13 +202,13 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
                   Día {espera.actual} de {espera.total}
                 </Tag>
               )}
-              {/* Equipo en TICs, PENDIENTE o EN PROCESO: sus días antes de archivarse */}
+              {/* Equipo en TICs, PENDIENTE o EN PROCESO: sus dias antes de archivarse */}
               {plazo && !espera && (
                 <Tag color={plazo.color}>
                   Día {plazo.dias} de {diasEspera}
                 </Tag>
               )}
-              {/* Sin equipo, PENDIENTE o EN PROCESO: días para atenderlo; al vencer, atrasado */}
+              {/* Sin equipo, PENDIENTE o EN PROCESO: dias para atenderlo; al vencer, atrasado */}
               {atencion &&
                 (atencion.vencido ? (
                   <Tag color="red">
@@ -222,7 +222,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
                     Día {atencion.actual} de {atencion.total}
                   </Tag>
                 ))}
-              {/* Archivado: los días que lleva el equipo en TICs, en rojo porque ya pasó el plazo */}
+              {/* Archivado: los dias que lleva el equipo en TICs, en rojo porque ya paso el plazo */}
               {t.estadoId === ESTADOS.ARCHIVADO && t.equipoRecibidoEn && (
                 <Tag color="red">
                   Día {dayjs().diff(dayjs(t.equipoRecibidoEn), 'day') + 1} de {diasEspera}
@@ -236,13 +236,13 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     }
   ]
 
-  // Última columna de todas las pestañas, como "Modificar" en la pantalla de Rosa
+  // Ultima columna de todas las pestanas, como "Modificar" en la pantalla de Rosa
   const columnaAtender = {
     title: 'Opciones',
     key: 'accion',
     width: 140,
     // Con icono y texto (Rosa, 2026-11-12): el mismo estilo de "Opciones" de las otras pantallas,
-    // pero con la palabra, porque las guías de cada pestaña dicen "pulse Atender"
+    // pero con la palabra, porque las guias de cada pestana dicen "pulse Atender"
     render: (_: unknown, t: TicketAtencion) => (
       <Button
         className={`boton-opcion boton-opcion-texto ${soloDevolver ? 'opcion-equipo' : 'opcion-ver'}`}
@@ -294,7 +294,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       <>
         {contextoAviso}
         <PanelTicket
-          // Al abrir otro ticket, la hoja empieza de nuevo (lo que se llenó era del anterior)
+          // Al abrir otro ticket, la hoja empieza de nuevo (lo que se lleno era del anterior)
           key={ticketAbierto.id}
           ticket={ticketAbierto}
           diasEspera={diasEspera}
@@ -309,7 +309,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     )
   }
 
-  // Equipos por devolver: solo los archivados con el equipo en TICs, sin pestañas
+  // Equipos por devolver: solo los archivados con el equipo en TICs, sin pestanas
   if (soloDevolver) {
     return (
       <Card title={<TituloWidget icono={<RollbackOutlined />}>Equipos por devolver</TituloWidget>}>
@@ -387,7 +387,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
           return {
             key: p.key,
             label: (
-              // Icono y contador del color de la pestaña; el contador gris si está en 0
+              // Icono y contador del color de la pestana; el contador gris si esta en 0
               <span
                 className="pestana-widget"
                 style={{ '--widget': p.color } as React.CSSProperties}

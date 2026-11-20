@@ -10,9 +10,9 @@ import {
   type Subseccion
 } from '../../shared/tipos'
 
-// Busca a una persona del escalafón por su cédula. Devuelve null si no consta. También devuelve a
-// los que ya no están vigentes (vigente = false), para consultar sus tickets.
-// Un teléfono con formato inválido se devuelve como null, para que el registro lo pida.
+// Busca a una persona del escalafon por su cedula. Devuelve null si no consta. Tambien devuelve a
+// los que ya no estan vigentes (vigente = false), para consultar sus tickets.
+// Un telefono con formato invalido se devuelve como null, para que el registro lo pida.
 export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | null> {
   const { rows } = await pool.query<Persona>(
     `SELECT p.cedula, p.nombres, p.grado_id AS "gradoId", g.nombre AS grado,
@@ -35,11 +35,11 @@ export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | 
   return persona
 }
 
-// Busca por nombre a quien no sabe la cédula (pedido del ingeniero, 2026-10-30): por ejemplo, quien
+// Busca por nombre a quien no sabe la cedula (pedido del ingeniero, 2026-10-30): por ejemplo, quien
 // trae el equipo de otra persona. Cada palabra tiene que estar al inicio de alguna palabra de los
-// nombres, en cualquier orden y sin importar tildes ("juan perez" encuentra a "PÉREZ LÓPEZ JUAN").
+// nombres, en cualquier orden y sin importar tildes ("juan perez" encuentra a "PEREZ LOPEZ JUAN").
 // Las palabras llegan ya revisadas (solo letras): ver ipc/personal.ts.
-// Trae MAX_ENCONTRADOS + 1 para saber si hay más de los que se muestran.
+// Trae MAX_ENCONTRADOS + 1 para saber si hay mas de los que se muestran.
 export async function buscarPersonasPorNombre(palabras: string[]): Promise<PersonaEncontrada[]> {
   const condiciones = palabras.map(
     (_, i) => `translate(p.nombres, 'ÁÉÍÓÚÜ', 'AEIOUU') ~ ('(^| )' || $${i + 1})`
@@ -57,9 +57,9 @@ export async function buscarPersonasPorNombre(palabras: string[]): Promise<Perso
   return rows
 }
 
-// "Actualizar datos" en Altas: cambia el grado, el reparto, el teléfono, la directoría y la sección
-// en el escalafón, y la base anota cada cambio en personal_historial (migraciones 009 y 015).
-// Devuelve cuántos datos cambiaron.
+// "Actualizar datos" en Altas: cambia el grado, el reparto, el telefono, la directoria y la seccion
+// en el escalafon, y la base anota cada cambio en personal_historial (migraciones 009 y 015).
+// Devuelve cuantos datos cambiaron.
 export async function actualizarPersona(
   cedula: string,
   datos: DatosPersona,
@@ -81,7 +81,7 @@ export async function actualizarPersona(
   return rows[0].n
 }
 
-// Listas para corregir el grado o el reparto en Altas (migración 009)
+// Listas para corregir el grado o el reparto en Altas (migracion 009)
 export async function listarGrados(): Promise<ItemEscalafon[]> {
   const { rows } = await pool.query<ItemEscalafon>('SELECT id, nombre FROM grados ORDER BY nombre')
   return rows
@@ -94,7 +94,7 @@ export async function listarRepartos(): Promise<ItemEscalafon[]> {
   return rows
 }
 
-// Directorías y secciones (migración 015). Solo el administrador agrega nuevas, desde Altas.
+// Directorias y secciones (migracion 015). Solo el administrador agrega nuevas, desde Altas.
 export async function listarDirectorias(): Promise<ItemEscalafon[]> {
   const { rows } = await pool.query<ItemEscalafon>(
     'SELECT id, nombre FROM directorias ORDER BY nombre'
@@ -109,13 +109,13 @@ export async function listarSecciones(): Promise<Seccion[]> {
   return rows
 }
 
-// La base lo deja en MAYÚSCULAS, rechaza números y no repite uno que ya existe. Devuelve el id.
+// La base lo deja en MAYUSCULAS, rechaza numeros y no repite uno que ya existe. Devuelve el id.
 export async function agregarDirectoria(nombre: string): Promise<number> {
   const { rows } = await pool.query<{ id: number }>('SELECT agregar_directoria($1) AS id', [nombre])
   return rows[0].id
 }
 
-// Subsecciones (migración 020)
+// Subsecciones (migracion 020)
 export async function listarSubsecciones(): Promise<Subseccion[]> {
   const { rows } = await pool.query<Subseccion>(
     'SELECT id, nombre, seccion_id AS "seccionId" FROM subsecciones ORDER BY nombre'

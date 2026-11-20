@@ -1,7 +1,7 @@
-// Carga (o actualiza) en la base las imágenes que usa la app. Requiere la migración 007.
-// Usa la sección "admin" de config.json (usuario postgres). Ejecutar desde la carpeta del proyecto:
+// Carga (o actualiza) en la base las imagenes que usa la app. Requiere la migracion 007.
+// Usa la seccion "admin" de config.json (usuario postgres). Ejecutar desde la carpeta del proyecto:
 //   node db/imagenes/cargar_imagenes.mjs
-// La base revisa cada imagen (tipo real, sin código) y guarda su huella SHA-256.
+// La base revisa cada imagen (tipo real, sin codigo) y guarda su huella SHA-256.
 import { readFileSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
@@ -9,7 +9,7 @@ import pg from 'pg'
 
 const carpeta = dirname(fileURLToPath(import.meta.url))
 const raiz = join(carpeta, '..', '..')
-// Sección "admin" de config.json (postgres). La de "db" es de la app: usuario limitado y clave cifrada.
+// Seccion "admin" de config.json (postgres). La de "db" es de la app: usuario limitado y clave cifrada.
 const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
 const config = archivoConfig.admin ?? archivoConfig.db
 if (!config.password) {
@@ -17,7 +17,7 @@ if (!config.password) {
   process.exit(1)
 }
 
-// Imágenes de la app. Para cambiar una, se reemplaza el archivo y se vuelve a ejecutar el script.
+// Imagenes de la app. Para cambiar una, se reemplaza el archivo y se vuelve a ejecutar el script.
 const imagenes = [
   {
     clave: 'sello_fae',

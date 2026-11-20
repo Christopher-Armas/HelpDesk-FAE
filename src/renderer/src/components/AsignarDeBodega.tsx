@@ -6,8 +6,8 @@ import { limpiarError } from '../utils/formato'
 import { avisoGuardado } from '../utils/avisoGuardado'
 
 // Asignar al solicitante un equipo de la bodega desde Altas (2026-11-16): TICs compra, guarda en
-// BODEGA TICS y después entrega al personal. Se elige el equipo y queda a nombre de la persona como
-// un cambio de custodio (041), con su acta de entrega-recepción si se quiere.
+// BODEGA TICS y despues entrega al personal. Se elige el equipo y queda a nombre de la persona como
+// un cambio de custodio (041), con su acta de entrega-recepcion si se quiere.
 function AsignarDeBodega({
   cedula,
   nombre,

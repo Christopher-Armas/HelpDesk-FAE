@@ -7,45 +7,45 @@ import { decodificarCsv, leerCsv } from '../shared/csv'
 import { anotarError, esInesperado } from './registroErrores'
 
 // Lector de una tabla en Excel (.xlsx) o CSV, a prueba de errores (2026-11-05). Lo usan
-// "Actualizar escalafón" y "Cargar inventario". Cada uno dice cómo reconoce su fila de títulos.
+// "Actualizar escalafon" y "Cargar inventario". Cada uno dice como reconoce su fila de titulos.
 // - El tipo se reconoce por el contenido y no por el nombre (idea de Rosa): un CSV con nombre
-//   .xlsx se lee como CSV; un .xls antiguo explica cómo guardarlo.
-// - En un Excel se usa la primera hoja que tenga los títulos (se saltan portadas u otras hojas).
-// - Los errores salen con palabras para el administrador, no técnicas.
+//   .xlsx se lee como CSV; un .xls antiguo explica como guardarlo.
+// - En un Excel se usa la primera hoja que tenga los titulos (se saltan portadas u otras hojas).
+// - Los errores salen con palabras para el administrador, no tecnicas.
 
-// Más grande que esto ya no es una de nuestras tablas (el escalafón tiene unas 8.000 filas)
+// Mas grande que esto ya no es una de nuestras tablas (el escalafon tiene unas 8.000 filas)
 const TAMANO_MAXIMO = 30 * 1024 * 1024
 const FILAS_MAXIMAS = 100000
 
 export const EXTENSIONES_TABLA = ['xlsx', 'csv']
 
-// Cuántas filas de arriba se revisan buscando los títulos
+// Cuantas filas de arriba se revisan buscando los titulos
 export const FILAS_PARA_BUSCAR_TITULOS = 30
 
 export type BusquedaTitulos<C> =
   | { encontrada: true; columnas: C; fila: number }
-  // fila y faltan: la fila que más se pareció a los títulos, para decir qué le falta
+  // fila y faltan: la fila que mas se parecio a los titulos, para decir que le falta
   | { encontrada: false; fila: number | null; faltan: string[] }
 
 export interface OpcionesTabla<C> {
-  // Busca la fila de títulos entre las filas dadas. primerNumero: el número de fila (como lo ve el
+  // Busca la fila de titulos entre las filas dadas. primerNumero: el numero de fila (como lo ve el
   // usuario) de filas[0].
   buscarTitulos: (filas: string[][], primerNumero: number) => BusquedaTitulos<C>
-  // Mensaje cuando ninguna hoja tiene los títulos
+  // Mensaje cuando ninguna hoja tiene los titulos
   mensajeSinTitulos: (b: { fila: number | null; faltan: string[] }) => string
-  // "el escalafón", "el inventario": para los mensajes
+  // "el escalafon", "el inventario": para los mensajes
   queEs: string
 }
 
 export interface Tabla<C> {
   archivo: string
   columnas: C
-  // Las filas de debajo de los títulos, y el número de fila (como lo ve el usuario) de la primera
+  // Las filas de debajo de los titulos, y el numero de fila (como lo ve el usuario) de la primera
   datos: string[][]
   primeraFilaDatos: number
 }
 
-// El valor de una celda como texto, sea número, texto con formato, fórmula o fecha
+// El valor de una celda como texto, sea numero, texto con formato, formula o fecha
 function textoCelda(valor: ExcelJS.CellValue): string {
   if (valor === null || valor === undefined) return ''
   if (typeof valor === 'number' || typeof valor === 'string' || typeof valor === 'boolean') {
@@ -96,7 +96,7 @@ export async function leerTabla<C>(ruta: string, opciones: OpcionesTabla<C>): Pr
   }
 }
 
-// Un .xlsx es un ZIP por dentro y empieza con "PK"; un .xls antiguo, con D0 CF 11 E0. Lo demás se
+// Un .xlsx es un ZIP por dentro y empieza con "PK"; un .xls antiguo, con D0 CF 11 E0. Lo demas se
 // lee como texto (CSV).
 async function tipoPorContenido(ruta: string): Promise<'xlsx' | 'xls' | 'texto'> {
   const archivo = await open(ruta, 'r')
@@ -125,12 +125,12 @@ async function leerTexto<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<H
   return { titulos, datos: filas.slice(titulos.fila), primeraFilaDatos: titulos.fila + 1 }
 }
 
-// El .xlsx con sus partes reordenadas: primero el índice, las relaciones, el libro y la lista de
-// textos (sharedStrings); después las hojas. Excel y ExcelJS guardan las hojas ANTES de la lista de
-// textos y el lector por partes de ExcelJS, al leerlas así, a veces devolvía todos los textos vacíos
-// (en una prueba, 45 de 50 lecturas del mismo archivo; los títulos "no se encontraban", también en
-// Actualizar escalafón). Con la lista de textos primero no tiene que esperar nada (2026-11-18). Se
-// arma sin comprimir (STORE): es rápido y solo vive en memoria mientras se lee.
+// El .xlsx con sus partes reordenadas: primero el indice, las relaciones, el libro y la lista de
+// textos (sharedStrings); despues las hojas. Excel y ExcelJS guardan las hojas ANTES de la lista de
+// textos y el lector por partes de ExcelJS, al leerlas asi, a veces devolvia todos los textos vacios
+// (en una prueba, 45 de 50 lecturas del mismo archivo; los titulos "no se encontraban", tambien en
+// Actualizar escalafon). Con la lista de textos primero no tiene que esperar nada (2026-11-18). Se
+// arma sin comprimir (STORE): es rapido y solo vive en memoria mientras se lee.
 async function conTextosPrimero(ruta: string): Promise<Readable> {
   const original = await JSZip.loadAsync(await readFile(ruta))
   const orden = (n: string): number =>
@@ -156,7 +156,7 @@ async function conTextosPrimero(ruta: string): Promise<Readable> {
 }
 
 // Lee el Excel por partes (8.113 filas en medio segundo; leerlo entero tardaba minutos). Usa la
-// primera hoja que tenga los títulos.
+// primera hoja que tenga los titulos.
 async function leerXlsx<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<Hoja<C>> {
   const lector = new ExcelJS.stream.xlsx.WorkbookReader(await conTextosPrimero(ruta), {
     sharedStrings: 'cache',
@@ -165,11 +165,11 @@ async function leerXlsx<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<Ho
     worksheets: 'emit'
   })
   // ExcelJS se cae ("reading 'sheets'") si en el archivo las hojas van antes que xl/workbook.xml,
-  // como en los .xlsx que guardan LibreOffice, Google Sheets u otros programas. Con el índice
-  // vacío desde el principio lee igual: solo no sabe el nombre de cada hoja, que aquí no se usa.
+  // como en los .xlsx que guardan LibreOffice, Google Sheets u otros programas. Con el indice
+  // vacio desde el principio lee igual: solo no sabe el nombre de cada hoja, que aqui no se usa.
   const conModelo = lector as unknown as { model?: { sheets?: unknown[] } }
   conModelo.model ??= { sheets: [] }
-  // Si ninguna hoja tiene los títulos, se informa lo que más se pareció
+  // Si ninguna hoja tiene los titulos, se informa lo que mas se parecio
   let mejorFallida: BusquedaTitulos<C> | null = null
 
   for await (const hoja of lector) {
@@ -179,10 +179,10 @@ async function leerXlsx<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<Ho
     const datos: string[][] = []
 
     for await (const fila of hoja) {
-      // values empieza en la columna 1 y puede tener huecos: Array.from los vuelve celdas vacías
+      // values empieza en la columna 1 y puede tener huecos: Array.from los vuelve celdas vacias
       const valores = Array.from(fila.values as ExcelJS.CellValue[], textoCelda).slice(1)
       if (columnas) {
-        // Si faltan filas en medio, se rellenan vacías para que los números de fila coincidan
+        // Si faltan filas en medio, se rellenan vacias para que los numeros de fila coincidan
         while (filaTitulos + 1 + datos.length < fila.number) datos.push([])
         datos.push(valores)
       } else if (fila.number <= FILAS_PARA_BUSCAR_TITULOS) {
@@ -194,7 +194,7 @@ async function leerXlsx<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<Ho
           filaTitulos = titulos.fila
         }
       }
-      // Las filas de abajo de una hoja sin títulos se dejan pasar: hay que leerlas para seguir
+      // Las filas de abajo de una hoja sin titulos se dejan pasar: hay que leerlas para seguir
     }
 
     if (columnas) {
@@ -215,7 +215,7 @@ async function leerXlsx<C>(ruta: string, opciones: OpcionesTabla<C>): Promise<Ho
 }
 
 // Todas las hojas del archivo, cada una con sus filas como texto (2026-11-10, inventario desde
-// cualquier Excel): quien la usa decide cuál es la fila de títulos. Un CSV es una sola hoja.
+// cualquier Excel): quien la usa decide cual es la fila de titulos. Un CSV es una sola hoja.
 export async function leerHojas(ruta: string): Promise<{ archivo: string; hojas: string[][][] }> {
   const extension = extname(ruta).slice(1).toLowerCase()
   if (![...EXTENSIONES_TABLA, 'xls'].includes(extension)) {
@@ -258,7 +258,7 @@ async function todasLasHojas(ruta: string): Promise<string[][][]> {
   for await (const hoja of lector) {
     const filas: string[][] = []
     for await (const fila of hoja) {
-      // Las filas que faltan en medio quedan vacías, para que los números de fila coincidan
+      // Las filas que faltan en medio quedan vacias, para que los numeros de fila coincidan
       while (filas.length < fila.number - 1) filas.push([])
       filas.push(Array.from(fila.values as ExcelJS.CellValue[], textoCelda).slice(1))
       if (++total > FILAS_MAXIMAS)
@@ -269,7 +269,7 @@ async function todasLasHojas(ruta: string): Promise<string[][][]> {
   return hojas
 }
 
-// Mensajes con palabras simples para los errores técnicos más comunes
+// Mensajes con palabras simples para los errores tecnicos mas comunes
 function mensajeClaro(err: unknown): string {
   const e = err as NodeJS.ErrnoException
   const texto = e?.message ?? String(err)

@@ -13,7 +13,7 @@ interface Props {
 }
 
 // Marco del ingreso, a pantalla completa (estilos .login-* en main.css):
-// - a la izquierda, la foto de un avión de la FAE con un velo azul y el título abajo;
+// - a la izquierda, la foto de un avion de la FAE con un velo azul y el titulo abajo;
 // - a la derecha, un panel blanco con el formulario.
 function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
@@ -32,22 +32,22 @@ function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.El
   )
 }
 
-// Ingreso a la app, como el del sistema del ingeniero (pestañas Usuario y Mantenimiento):
-// - Técnico: elige su nombre y escribe su clave (migración 032). Si todavía no tiene (primera vez o
-//   se la restableció el administrador), aquí mismo la crea. Ve "Ingreso de tickets".
-// - Administrador: usuario y clave (cifrada en la base, migración 017). Ve todo.
-//   "¿Olvidó su clave?": usuario + código de recuperación + clave nueva (migración 018).
+// Ingreso a la app, como el del sistema del ingeniero (pestanas Usuario y Mantenimiento):
+// - Tecnico: elige su nombre y escribe su clave (migracion 032). Si todavia no tiene (primera vez o
+//   se la restablecio el administrador), aqui mismo la crea. Ve "Ingreso de tickets".
+// - Administrador: usuario y clave (cifrada en la base, migracion 017). Ve todo.
+//   "¿Olvido su clave?": usuario + codigo de recuperacion + clave nueva (migracion 018).
 function Login({ alEntrar }: Props): React.JSX.Element {
   const { modal } = App.useApp()
   const [pestana, setPestana] = useState('tecnico')
-  // Formulario "¿Olvidó su clave?"
+  // Formulario "¿Olvido su clave?"
   const [recuperando, setRecuperando] = useState(false)
   const [codigo, setCodigo] = useState('')
   const [nueva, setNueva] = useState('')
   const [repetida, setRepetida] = useState('')
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([])
   const [tecnicoId, setTecnicoId] = useState<number | undefined>()
-  // Si el técnico elegido ya tiene clave (032); null mientras no se sabe
+  // Si el tecnico elegido ya tiene clave (032); null mientras no se sabe
   const [tieneClave, setTieneClave] = useState<boolean | null>(null)
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
@@ -75,14 +75,14 @@ function Login({ alEntrar }: Props): React.JSX.Element {
     }
   }
 
-  // Técnico sin clave: la crea aquí (nueva y repetida, con las reglas de clave segura)
+  // Tecnico sin clave: la crea aqui (nueva y repetida, con las reglas de clave segura)
   const creaClave = pestana === 'tecnico' && tieneClave === false
   const listo =
     pestana === 'tecnico'
       ? !!tecnicoId &&
         tieneClave !== null &&
         (tieneClave ? !!clave : claveSegura(nueva) && nueva === repetida)
-      : !!usuario.trim() && !!clave
+      : (pestana !== 'usuario' || /^\d{10}$/.test(usuario.trim())) && !!usuario.trim() && !!clave
 
   async function entrar(): Promise<void> {
     if (!listo) return
@@ -90,11 +90,13 @@ function Login({ alEntrar }: Props): React.JSX.Element {
     setError('')
     try {
       alEntrar(
-        pestana === 'admin'
-          ? await window.api.entrarAdministrador(usuario, clave)
-          : creaClave
-            ? await window.api.crearClaveTecnico(tecnicoId as number, nueva)
-            : await window.api.entrarTecnico(tecnicoId as number, clave)
+        pestana === 'usuario'
+          ? await window.api.entrarUsuario(usuario, clave)
+          : pestana === 'admin'
+            ? await window.api.entrarAdministrador(usuario, clave)
+            : creaClave
+              ? await window.api.crearClaveTecnico(tecnicoId as number, nueva)
+              : await window.api.entrarTecnico(tecnicoId as number, clave)
       )
     } catch (err) {
       setError(limpiarError(err))
@@ -126,7 +128,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
     }
   }
 
-  // "¿Olvidó su clave?": se pone una clave nueva con el código de recuperación
+  // "¿Olvido su clave?": se pone una clave nueva con el codigo de recuperacion
   if (recuperando) {
     return (
       <MarcoIngreso>
@@ -208,8 +210,11 @@ function Login({ alEntrar }: Props): React.JSX.Element {
         onChange={(valor) => {
           setPestana(valor)
           setError('')
+          setUsuario('')
+          setClave('')
         }}
         options={[
+          { value: 'usuario', label: 'Usuario' },
           { value: 'tecnico', label: 'Técnico' },
           { value: 'admin', label: 'Administrador' }
         ]}
@@ -243,7 +248,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
               />
             </Form.Item>
           )}
-          {/* Primera vez, o clave restablecida por el administrador: la crea aquí */}
+          {/* Primera vez, o clave restablecida por el administrador: la crea aqui */}
           {tieneClave === false && (
             <>
               <Alert
@@ -280,12 +285,12 @@ function Login({ alEntrar }: Props): React.JSX.Element {
         </Form>
       ) : (
         <Form layout="vertical" size="large">
-          <Form.Item label="Usuario">
+          <Form.Item label={pestana === 'usuario' ? 'Cédula' : 'Usuario'}>
             <Input
               variant="filled"
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
-              placeholder="Su usuario"
+              placeholder={pestana === 'usuario' ? 'Su cédula de 10 dígitos' : 'Su usuario'}
               prefix={<UserOutlined />}
               autoComplete="off"
               onPressEnter={entrar}
@@ -301,16 +306,24 @@ function Login({ alEntrar }: Props): React.JSX.Element {
               onPressEnter={entrar}
             />
           </Form.Item>
-          <Button
-            type="link"
-            style={{ padding: 0 }}
-            onClick={() => {
-              setRecuperando(true)
-              setError('')
-            }}
-          >
-            ¿Olvidó su clave?
-          </Button>
+          {pestana === 'admin' && (
+            <Button
+              type="link"
+              style={{ padding: 0 }}
+              onClick={() => {
+                setRecuperando(true)
+                setError('')
+              }}
+            >
+              ¿Olvidó su clave?
+            </Button>
+          )}
+          {pestana === 'usuario' && (
+            <Typography.Paragraph type="secondary">
+              Su cuenta la habilita TICs. La primera vez, su clave es su número de cédula. Deberá
+              cambiarla por una clave personal antes de generar órdenes.
+            </Typography.Paragraph>
+          )}
         </Form>
       )}
 

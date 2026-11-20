@@ -1,14 +1,14 @@
--- Migración 005: el plazo de 7 días corre desde que TICs recibe el equipo.
--- Mientras el equipo está en TICs el ticket está "en proceso de solución", también si pasa a
--- EN ESPERA por un repuesto (la espera no reinicia ni detiene el reloj). Si a los 7 días no se
--- solucionó, se archiva solo y queda en "Equipos por devolver".
+-- Migracion 005: el plazo de 7 dias corre desde que TICs recibe el equipo.
+-- Mientras el equipo esta en TICs el ticket esta "en proceso de solucion", tambien si pasa a
+-- EN ESPERA por un repuesto (la espera no reinicia ni detiene el reloj). Si a los 7 dias no se
+-- soluciono, se archiva solo y queda en "Equipos por devolver".
 -- Sin equipo en TICs (por ejemplo, una clave de correo) no hay plazo.
 -- Requiere 001 a 004. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/005_plazo_desde_recepcion.sql
 
 BEGIN;
 
--- Ahora también se archiva desde EN PROCESO (antes solo desde EN ESPERA)
+-- Ahora tambien se archiva desde EN PROCESO (antes solo desde EN ESPERA)
 INSERT INTO transiciones (desde, hacia) VALUES (2, 4);
 
 UPDATE configuracion
@@ -54,7 +54,7 @@ BEGIN
     IF NEW.estado_id = 3 THEN
       NEW.en_espera_desde := now();
     ELSIF NEW.estado_id = 4 THEN
-      -- Solo se archiva si el equipo está en TICs y venció el plazo; la fecha es la del vencimiento real
+      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
       IF OLD.equipo_recibido_en IS NULL THEN
         RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
       END IF;
@@ -97,8 +97,8 @@ BEGIN
 END;
 $$;
 
--- Archiva los tickets EN PROCESO o EN ESPERA cuyo equipo cumplió el plazo en TICs sin solución.
--- Se puede llamar muchas veces sin daño. Devuelve cuántos archivó.
+-- Archiva los tickets EN PROCESO o EN ESPERA cuyo equipo cumplio el plazo en TICs sin solucion.
+-- Se puede llamar muchas veces sin dano. Devuelve cuantos archivo.
 CREATE OR REPLACE FUNCTION archivar_vencidos() RETURNS INT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT

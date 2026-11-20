@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-// Botones de minimizar, maximizar o restaurar y cerrar, en una cápsula de vidrio tenue
-// dentro de la barra de título. La ventana no tiene la barra de Windows (main/index.ts).
+// Botones de minimizar, maximizar o restaurar y cerrar, en una capsula de vidrio tenue
+// dentro de la barra de titulo. La ventana no tiene la barra de Windows (main/index.ts).
 function BotonesVentana(): React.JSX.Element {
   const [maximizada, setMaximizada] = useState(false)
 

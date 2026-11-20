@@ -26,15 +26,15 @@ const MESES = [
   'Diciembre'
 ]
 const DIAS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
-// Primer año que se ofrece: el HelpDesk empezó en 2026, se deja un año antes por si acaso
+// Primer ano que se ofrece: el HelpDesk empezo en 2026, se deja un ano antes por si acaso
 const PRIMER_AÑO = 2025
 
 // Calendario de "Otro periodo" en los reportes (pedido de Christopher, 2026-11-02). Un solo mes a la
-// vez, con el nombre del mes y el año en una lista, en vez de dos meses con flechas, que
-// confundían. Se elige con dos clics: primero el día "desde" y luego el día "hasta" (para un solo día,
+// vez, con el nombre del mes y el ano en una lista, en vez de dos meses con flechas, que
+// confundian. Se elige con dos clics: primero el dia "desde" y luego el dia "hasta" (para un solo dia,
 // dos clics en el mismo). A la izquierda, atajos (Hoy, Ayer, Esta semana...).
-// Colores: el rango en azul y el día de hoy en tomate (con marco tomate si es el desde o el hasta).
-// Los días futuros no se eligen: no hay tickets del futuro. Estilos .cal-* en main.css.
+// Colores: el rango en azul y el dia de hoy en tomate (con marco tomate si es el desde o el hasta).
+// Los dias futuros no se eligen: no hay tickets del futuro. Estilos .cal-* en main.css.
 function RangoFechas({ value, onChange, style, activo = false }: Props): React.JSX.Element {
   const hoy = dayjs()
   const [abierto, setAbierto] = useState(false)
@@ -68,13 +68,13 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
     else terminar(desde, dia)
   }
 
-  // Rango que se pinta: el elegido, o mientras se elige, desde el "desde" hasta el día bajo el mouse
+  // Rango que se pinta: el elegido, o mientras se elige, desde el "desde" hasta el dia bajo el mouse
   const [ini, fin] = desde
     ? [desde, encima ?? desde].sort((a, b) => a.valueOf() - b.valueOf())
     : value
 
   const primero = mes.startOf('month').startOf('week')
-  // Solo las semanas que tiene el mes (4 a 6), para que el calendario no baje de más
+  // Solo las semanas que tiene el mes (4 a 6), para que el calendario no baje de mas
   const semanas = Math.ceil((mes.startOf('month').diff(primero, 'day') + mes.daysInMonth()) / 7)
   const dias = Array.from({ length: semanas * 7 }, (_, i) => primero.add(i, 'day'))
   const años = Array.from({ length: hoy.year() - PRIMER_AÑO + 1 }, (_, i) => PRIMER_AÑO + i)
@@ -89,7 +89,7 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
         ))}
       </div>
       <div className="cal-cuerpo">
-        {/* Desde y Hasta a la vista: se marca cuál se está eligiendo (pedido de Christopher) */}
+        {/* Desde y Hasta a la vista: se marca cual se esta eligiendo (pedido de Christopher) */}
         <div className="cal-elegidos">
           <div className={desde === null ? 'cal-elegido activo' : 'cal-elegido'}>
             <span>Desde</span>
@@ -106,7 +106,7 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
             </b>
           </div>
         </div>
-        {/* En una sola fila: mes anterior, el mes y el año, mes siguiente */}
+        {/* En una sola fila: mes anterior, el mes y el ano, mes siguiente */}
         <div className="cal-cabecera">
           <Button
             size="small"
@@ -163,7 +163,7 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
                 onClick={() => elegir(dia)}
               >
                 {dia.date()}
-                {/* Debajo del número: cuál es el desde y cuál el hasta */}
+                {/* Debajo del numero: cual es el desde y cual el hasta */}
                 {extremo && (
                   <small className="cal-etiqueta">
                     {ini.isSame(fin, 'day') ? 'día' : dia.isSame(ini, 'day') ? 'desde' : 'hasta'}

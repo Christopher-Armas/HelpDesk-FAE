@@ -1,4 +1,5 @@
 import './assets/main.css'
+import './assets/relieve.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -6,10 +7,10 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/es'
 import App from './App'
 
-// Fechas en español en toda la app ("noviembre de 2026", no "November de 2026")
+// Fechas en espanol en toda la app ("noviembre de 2026", no "November de 2026")
 dayjs.locale('es')
 
-// Errores de la pantalla que no atrapó nadie: quedan en el registro de errores de la PC (2026-11-19)
+// Errores de la pantalla que no atrapo nadie: quedan en el registro de errores de la PC (2026-11-19)
 window.addEventListener('error', (e) => {
   const err = e.error as Error | undefined
   const donde = (err?.stack ?? '').split('\n').slice(1, 4).join(' ')

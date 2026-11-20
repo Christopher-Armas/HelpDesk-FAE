@@ -1,11 +1,11 @@
--- Migración 022: código del equipo en el ticket (pedido del ingeniero, 2026-10-28).
--- Es el sticker con código de barras que cada CPU tiene a un lado (código del bien). Es opcional: a
+-- Migracion 022: codigo del equipo en el ticket (pedido del ingeniero, 2026-10-28).
+-- Es el sticker con codigo de barras que cada CPU tiene a un lado (codigo del bien). Es opcional: a
 -- veces traen un monitor o el problema es de red o cableado. Si el equipo no tiene sticker, se deja
--- vacío o se escribe S/N.
--- Un lector de código de barras escribe como un teclado: sirve el mismo campo.
--- Se guarda en MAYÚSCULAS y sin espacios de más, para que el módulo 2 (control de bienes) una los
--- tickets con sus equipos por este código sin cambiar nada.
--- Requiere 001 a 021. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- vacio o se escribe S/N.
+-- Un lector de codigo de barras escribe como un teclado: sirve el mismo campo.
+-- Se guarda en MAYUSCULAS y sin espacios de mas, para que el modulo 2 (control de bienes) una los
+-- tickets con sus equipos por este codigo sin cambiar nada.
+-- Requiere 001 a 021. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/022_codigo_equipo.sql
 
 BEGIN;
@@ -15,10 +15,10 @@ ALTER TABLE tickets ADD COLUMN equipo_codigo VARCHAR(30)
   CHECK (equipo_codigo = upper(regexp_replace(btrim(equipo_codigo), '\s+', ' ', 'g'))
          AND equipo_codigo <> '');
 
--- Para buscar los tickets de un equipo (y unirlos con el módulo 2)
+-- Para buscar los tickets de un equipo (y unirlos con el modulo 2)
 CREATE INDEX tickets_equipo_codigo ON tickets (equipo_codigo) WHERE equipo_codigo IS NOT NULL;
 
--- Igual que en la 010, con el código del equipo al final
+-- Igual que en la 010, con el codigo del equipo al final
 DROP FUNCTION registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT);
 
 CREATE FUNCTION registrar_ticket(

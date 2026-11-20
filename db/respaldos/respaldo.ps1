@@ -6,8 +6,8 @@
 # - Si hay una copia fuera del servidor (-CopiaEn, o "respaldo": { "copiaEn": "..." } en
 #   config.json), por ejemplo \\OTRA-PC\Respaldos o un disco externo, deja ahi una copia del archivo.
 # - Borra los de mas de 30 dias, en las dos carpetas.
-# - Cierre de año (migracion 031): el primer respaldo de enero se guarda como
-#   HelpDesk_cierre_AAAA (el año que termino) y no se borra nunca. Tiene todo el año cerrado.
+# - Cierre de ano (migracion 031): el primer respaldo de enero se guarda como
+#   HelpDesk_cierre_AAAA (el ano que termino) y no se borra nunca. Tiene todo el ano cerrado.
 # Los respaldos tienen datos personales del escalafon: nunca van a git.
 # Para restaurar uno: restaurar.ps1. Para probar que se puede restaurar: probar_restauracion.ps1.
 # Uso manual:
@@ -37,7 +37,7 @@ function Anotar([string]$texto) {
   Write-Output $linea
 }
 
-# Borra los respaldos viejos de una carpeta (siempre deja al menos el de hoy). Los de cierre de año
+# Borra los respaldos viejos de una carpeta (siempre deja al menos el de hoy). Los de cierre de ano
 # no se borran nunca.
 function Borrar-Viejos([string]$Donde) {
   Get-ChildItem $Donde -Filter 'HelpDesk_*.backup*' |
@@ -68,7 +68,7 @@ try {
   if (-not $binPg) { throw 'No se encontro pg_dump.exe de PostgreSQL.' }
   $pgDump = Join-Path $binPg 'pg_dump.exe'
 
-  # En enero, si todavia no hay respaldo de cierre del año anterior, este es el de cierre
+  # En enero, si todavia no hay respaldo de cierre del ano anterior, este es el de cierre
   $hoy = Get-Date
   $anioCerrado = $hoy.Year - 1
   $yaHayCierre = Get-ChildItem $Carpeta -Filter "HelpDesk_cierre_$anioCerrado.backup*" -ErrorAction SilentlyContinue

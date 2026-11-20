@@ -1,14 +1,14 @@
-// Lectura de un CSV para "Actualizar escalafón" (2026-11-05). A prueba de los CSV que salen de
+// Lectura de un CSV para "Actualizar escalafon" (2026-11-05). A prueba de los CSV que salen de
 // Excel y de otros programas:
-// - Codificación: UTF-8 (con o sin BOM), UTF-16 (el "Texto Unicode" de Excel) o ANSI de Windows
-//   (Windows-1252, el "CSV (delimitado por comas)" de Excel en español). Así las tildes y la Ñ
+// - Codificacion: UTF-8 (con o sin BOM), UTF-16 (el "Texto Unicode" de Excel) o ANSI de Windows
+//   (Windows-1252, el "CSV (delimitado por comas)" de Excel en espanol). Asi las tildes y la N
 //   salen bien en cualquiera.
-// - Separador: punto y coma (Excel en español), coma o tabulador; se detecta solo.
-// - Comillas: un campo entre comillas puede tener el separador, saltos de línea o comillas dobles
+// - Separador: punto y coma (Excel en espanol), coma o tabulador; se detecta solo.
+// - Comillas: un campo entre comillas puede tener el separador, saltos de linea o comillas dobles
 //   ("" es una comilla).
-// - Fin de línea de Windows (CRLF), de Linux (LF) o de Mac antiguo (CR).
+// - Fin de linea de Windows (CRLF), de Linux (LF) o de Mac antiguo (CR).
 
-// Pasa los bytes del archivo a texto con la codificación que corresponda
+// Pasa los bytes del archivo a texto con la codificacion que corresponda
 export function decodificarCsv(bytes: Uint8Array): string {
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
     return new TextDecoder('utf-8').decode(bytes.subarray(3))
@@ -18,7 +18,7 @@ export function decodificarCsv(bytes: Uint8Array): string {
   if (bytes[0] === 0xfe && bytes[1] === 0xff)
     return new TextDecoder('utf-16be').decode(bytes.subarray(2))
   try {
-    // Sin BOM: si es UTF-8 válido, es UTF-8
+    // Sin BOM: si es UTF-8 valido, es UTF-8
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
     // Si no, es el ANSI de Windows que usa Excel
@@ -28,8 +28,8 @@ export function decodificarCsv(bytes: Uint8Array): string {
 
 const SEPARADORES = [';', ',', '\t'] as const
 
-// Cuántas veces aparece cada separador fuera de comillas en las primeras líneas con datos.
-// Gana el que más aparece; si empatan, el punto y coma (Excel en español).
+// Cuantas veces aparece cada separador fuera de comillas en las primeras lineas con datos.
+// Gana el que mas aparece; si empatan, el punto y coma (Excel en espanol).
 export function detectarSeparador(texto: string): string {
   const cuenta = new Map<string, number>(SEPARADORES.map((s) => [s, 0]))
   let entreComillas = false
@@ -71,7 +71,7 @@ export function leerCsv(texto: string, separador = detectarSeparador(texto)): st
       celda = ''
     } else celda += c
   }
-  // La última fila, si el archivo no termina en salto de línea
+  // La ultima fila, si el archivo no termina en salto de linea
   if (celda !== '' || fila.length > 0) {
     fila.push(celda)
     filas.push(fila)

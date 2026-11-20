@@ -13,13 +13,13 @@ import type {
   RolPc
 } from '../shared/configuracionInicial'
 
-// Configuración inicial (2026-11-19): la primera vez que se abre el HelpDesk en una PC (o si su
-// config.json se dañó), en vez de pedir que alguien copie el archivo, se muestra una pantalla que
-// pregunta si es PC de técnico o PC servidor, la IP del servidor y la clave de conexión. Prueba la
-// conexión y dice en palabras simples qué falla; si conecta, guarda config.json con la clave
+// Configuracion inicial (2026-11-19): la primera vez que se abre el HelpDesk en una PC (o si su
+// config.json se dano), en vez de pedir que alguien copie el archivo, se muestra una pantalla que
+// pregunta si es PC de tecnico o PC servidor, la IP del servidor y la clave de conexion. Prueba la
+// conexion y dice en palabras simples que falla; si conecta, guarda config.json con la clave
 // cifrada y vuelve a abrir el HelpDesk.
 // El instalador deja el tipo de PC y la IP elegidos en rol-instalacion.json, junto al .exe (sin
-// claves: el instalador no puede cifrarlas), y aquí vienen ya marcados.
+// claves: el instalador no puede cifrarlas), y aqui vienen ya marcados.
 
 const BASE = 'HelpDesk'
 const USUARIO_APP = 'helpdesk_app'
@@ -37,7 +37,7 @@ function sugerido(): { rol: RolPc | null; servidor: string | null } {
   }
 }
 
-// La PC servidor se conecta a sí misma. Una de técnico, a la IP escrita o, si no se escribió
+// La PC servidor se conecta a si misma. Una de tecnico, a la IP escrita o, si no se escribio
 // (lo normal: nadie en la oficina sabe la IP), a la que se encuentre sola en la red.
 async function hostDe(d: DatosConfiguracion): Promise<string | null> {
   if (d.rol === 'servidor') return '127.0.0.1'
@@ -45,7 +45,7 @@ async function hostDe(d: DatosConfiguracion): Promise<string | null> {
   return buscarServidor({ database: BASE, user: USUARIO_APP, password: d.clave, port: PUERTO })
 }
 
-// Prueba la conexión: dice a qué servidor se conectó o qué falla
+// Prueba la conexion: dice a que servidor se conecto o que falla
 export async function probarConexion(d: DatosConfiguracion): Promise<ResultadoConexion> {
   if (!d.clave) return { falla: 'Escriba la clave de conexión.', servidor: null }
   const host = await hostDe(d)
@@ -116,14 +116,14 @@ async function guardar(d: DatosConfiguracion): Promise<string> {
     db.password = d.clave
   }
   const config: Record<string, unknown> = { db }
-  // La PC servidor usa además la conexión "admin" (postgres) para los respaldos y la restauración;
-  // su clave no va aquí: la guarda TICs con guardar_clave_postgres.ps1
+  // La PC servidor usa ademas la conexion "admin" (postgres) para los respaldos y la restauracion;
+  // su clave no va aqui: la guarda TICs con guardar_clave_postgres.ps1
   if (d.rol === 'servidor') {
     config.admin = { host: '127.0.0.1', port: PUERTO, database: BASE, user: 'postgres' }
   }
   const ruta = rutaConfig()
   mkdirSync(dirname(ruta), { recursive: true })
-  // Si había uno dañado, se guarda aparte en vez de borrarlo
+  // Si habia uno danado, se guarda aparte en vez de borrarlo
   if (existsSync(ruta)) {
     renameSync(ruta, `${ruta}.danado-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}`)
   }
@@ -133,7 +133,7 @@ async function guardar(d: DatosConfiguracion): Promise<string> {
     'configuración',
     `Configurada como ${d.rol === 'servidor' ? 'PC servidor' : 'PC de técnico'} (${servidor})`
   )
-  // Se vuelve a abrir con la configuración nueva
+  // Se vuelve a abrir con la configuracion nueva
   setTimeout(() => {
     app.relaunch()
     app.exit(0)
@@ -156,7 +156,7 @@ export function registrarIpcConfiguracion(): void {
     const problema = problemaConfig()
     return { falta: problema !== null, problema, ...sugerido() }
   })
-  // Solo cuando falta la configuración: con una ya hecha, esto no la cambia
+  // Solo cuando falta la configuracion: con una ya hecha, esto no la cambia
   manejar('configuracion:probar', (_e, datos: unknown): Promise<ResultadoConexion> => {
     if (!problemaConfig()) throw new Error('Esta PC ya está configurada.')
     return probarConexion(validar(datos))

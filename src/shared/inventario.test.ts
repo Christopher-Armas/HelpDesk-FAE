@@ -15,7 +15,7 @@ import {
   sugerirMapeo
 } from './inventario'
 
-// Títulos de la hoja "4. Equipos Informáticos" de la plantilla de activos de información
+// Titulos de la hoja "4. Equipos Informaticos" de la plantilla de activos de informacion
 const TITULOS = [
   'ORD',
   'ID EQUIPO',
@@ -35,7 +35,7 @@ const TITULOS = [
   'EMPRESA'
 ]
 
-// Títulos como los exporta OCS Inventory (inventados a partir de su consola en español)
+// Titulos como los exporta OCS Inventory (inventados a partir de su consola en espanol)
 const TITULOS_OCS = [
   'Nombre',
   'TAG',

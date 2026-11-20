@@ -35,15 +35,15 @@ import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 
-// Informe técnico de equipos (pedido de Rosa, 2026-11-11; con el modelo de TICs desde el
+// Informe tecnico de equipos (pedido de Rosa, 2026-11-11; con el modelo de TICs desde el
 // 2026-11-16). Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que
 // trae su equipo. Se elige el tipo en un cuadro y se llena el informe con las partes del modelo
-// ("Informe Tecnico.pdf"): número, fecha, PARA, ASUNTO, antecedente, desarrollo con la Tabla nro. 1
-// de equipos, conclusión, recomendación y firma. Los tipos de una pieza ponen esa pieza en la
+// ("Informe Tecnico.pdf"): numero, fecha, PARA, ASUNTO, antecedente, desarrollo con la Tabla nro. 1
+// de equipos, conclusion, recomendacion y firma. Los tipos de una pieza ponen esa pieza en la
 // tabla; GENERAL junta varios equipos con su pieza cada uno. El PDF lo arma el proceso principal
 // (shared/informeTecnico.ts). No cambia la base.
 
-// Cada tipo con la imagen que eligió Rosa y la pieza que va en la tabla
+// Cada tipo con la imagen que eligio Rosa y la pieza que va en la tabla
 const TIPOS_INFORME = [
   { nombre: 'Cambio o Daño de Disco Duro', pieza: 'Disco Duro', imagen: discoDuro },
   { nombre: 'Cambio o Daño de Tarjeta de Red', pieza: 'Tarjeta de Red', imagen: tarjetaDeRed },
@@ -73,7 +73,7 @@ interface Fila {
   novedad: string
 }
 
-// Lo que se recuerda en esta PC para el próximo informe (no son datos de la base)
+// Lo que se recuerda en esta PC para el proximo informe (no son datos de la base)
 const RECORDAR = [
   'codigo',
   'paraNombre',
@@ -104,7 +104,7 @@ function FormularioInforme({
 }): React.JSX.Element {
   const recordado = leerRecordado()
   const siguiente = useRef(2)
-  // El código lo escribe el técnico (FA-JI-H); el año y el número los pone la app al guardar (046)
+  // El codigo lo escribe el tecnico (FA-JI-H); el ano y el numero los pone la app al guardar (046)
   const [codigo, setCodigo] = useState(recordado.codigo ?? '')
   const [proximo, setProximo] = useState('')
   const [vuelta, setVuelta] = useState(0)
@@ -142,7 +142,7 @@ function FormularioInforme({
   const cambiarFila = (clave: number, cambios: Partial<Fila>): void =>
     setFilas((f) => f.map((fila) => (fila.clave === clave ? { ...fila, ...cambios } : fila)))
 
-  // Sugerencias del inventario mientras se escribe el código; al elegir una, se llena la marca
+  // Sugerencias del inventario mientras se escribe el codigo; al elegir una, se llena la marca
   const sugerir = (texto: string): void => {
     if (texto.trim().length < 2) {
       setSugerencias([])
@@ -166,12 +166,12 @@ function FormularioInforme({
 
   const codigoValido = /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(codigo.trim())
   const anio = fecha.year()
-  // El número que tendrá el informe (046): se vuelve a pedir al cambiar el código, el año o después
-  // de guardar uno. Es una vista: el número de verdad lo aparta la base al guardar.
+  // El numero que tendra el informe (046): se vuelve a pedir al cambiar el codigo, el ano o despues
+  // de guardar uno. Es una vista: el numero de verdad lo aparta la base al guardar.
   useEffect(() => {
     let vigente = true
     if (!codigoValido) {
-      Promise.resolve().then(() => vigente && setProximo(''))
+      queueMicrotask(() => vigente && setProximo(''))
       return () => {
         vigente = false
       }
@@ -235,7 +235,7 @@ function FormularioInforme({
       const ruta = await window.api.informeTecnicoPdf(datos)
       if (!ruta) return
       setVuelta((v) => v + 1)
-      // Se recuerdan PARA y la firma para el próximo informe, solo en esta PC
+      // Se recuerdan PARA y la firma para el proximo informe, solo en esta PC
       try {
         localStorage.setItem(
           'informeTecnico',
@@ -272,7 +272,7 @@ function FormularioInforme({
       autoSize={{ minRows: filasMin }}
     />
   )
-  // Una línea de texto dentro de la hoja
+  // Una linea de texto dentro de la hoja
   const linea = (
     valor: string,
     cambiar: (v: string) => void,
@@ -287,7 +287,7 @@ function FormularioInforme({
       maxLength={largo}
     />
   )
-  // El número que tendrá el informe, sin el código (el código se escribe al lado)
+  // El numero que tendra el informe, sin el codigo (el codigo se escribe al lado)
   const restoNumero = proximo ? proximo.slice(codigo.trim().length) : `-${anio}-____-O`
 
   return (
@@ -505,7 +505,7 @@ function InformeTecnico(): React.JSX.Element {
   const [tipo, setTipo] = useState<string | null>(null)
   const [error, setError] = useState('')
 
-  // Desde un ticket: se trae su equipo por el código del bien
+  // Desde un ticket: se trae su equipo por el codigo del bien
   useEffect(() => {
     if (!desde?.equipoCodigo) return
     let vigente = true
@@ -573,7 +573,7 @@ function InformeTecnico(): React.JSX.Element {
               </Card>
             </Col>
           ))}
-          {/* Último cuadro: un solo informe con varios equipos y piezas distintas */}
+          {/* Ultimo cuadro: un solo informe con varios equipos y piezas distintas */}
           <Col xs={24} sm={12} lg={8}>
             <Card
               hoverable

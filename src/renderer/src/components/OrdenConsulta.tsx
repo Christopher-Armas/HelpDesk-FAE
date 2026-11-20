@@ -15,7 +15,7 @@ interface Props {
   ticket: TicketConsulta
   // "Volver a la lista"
   alCerrar: () => void
-  // Texto del botón para volver (en Consulta, "Volver a la lista")
+  // Texto del boton para volver (en Consulta, "Volver a la lista")
   textoVolver?: string
   // Botones junto al de volver (en Consulta, "Imprimir orden")
   acciones?: React.ReactNode
@@ -25,7 +25,7 @@ interface Props {
 
 // Lo que falta se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
-// Nombre de quien dejó o retiró el equipo, con su cédula si se anotó (migración 025)
+// Nombre de quien dejo o retiro el equipo, con su cedula si se anoto (migracion 025)
 const conCedula = (nombre: string | null, cedula: string | null): string =>
   nombre ? (cedula ? `${nombre} (C.I. ${cedula})` : nombre) : '-'
 
@@ -40,9 +40,9 @@ const cargarLogos = (): Promise<LogosOrden> => {
 }
 const estiloLogo: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'contain' }
 
-// Orden de trabajo en Consulta: SOLO LECTURA. Mismo estilo que Atención y Modificación, pero sin
+// Orden de trabajo en Consulta: SOLO LECTURA. Mismo estilo que Atencion y Modificacion, pero sin
 // botones que cambien el ticket. Muestra todo lo que tiene la orden, sin el historial (pedido de
-// Rosa); el historial solo se lee para sacar las fechas de inicio y culminación.
+// Rosa); el historial solo se lee para sacar las fechas de inicio y culminacion.
 function OrdenConsulta({
   ticket,
   alCerrar,
@@ -57,7 +57,7 @@ function OrdenConsulta({
 
   useEffect(() => {
     let vigente = true
-    cargarLogos().then((l) => vigente && setLogos(l))
+    void cargarLogos().then((l) => vigente && setLogos(l))
     return () => {
       vigente = false
     }
@@ -75,13 +75,13 @@ function OrdenConsulta({
   }, [ticket])
 
   const eventos = historial?.id === ticket.id ? historial.eventos : []
-  // Fecha de inicio: cuando el técnico lo tomó por primera vez; culminación: cuando se cerró
+  // Fecha de inicio: cuando el tecnico lo tomo por primera vez; culminacion: cuando se cerro
   const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
   const culminacion = eventos.find(
     (e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO' || e.estado === 'NO SOLUCIONADO'
   )?.fecha
   const conEquipo = ticket.equipoRecibidoEn || ticket.equipoModelo || ticket.equipoCodigo
-  // Dónde está el equipo: sin equipo, en TICs, por devolver, entregado o devuelto
+  // Donde esta el equipo: sin equipo, en TICs, por devolver, entregado o devuelto
   const equipo = situacionEquipo(ticket)
 
   return (
@@ -164,8 +164,8 @@ function OrdenConsulta({
             <Descriptions.Item label="En TICs desde" span={2}>
               {ticket.equipoRecibidoEn ? fecha(ticket.equipoRecibidoEn) : '-'}
             </Descriptions.Item>
-            {/* Entregado al solucionar (013) o devuelto sin solución (008): cuándo y quién se lo llevó
-              (con su cédula desde la 025); si se devolvió, el motivo */}
+            {/* Entregado al solucionar (013) o devuelto sin solucion (008): cuando y quien se lo llevo
+              (con su cedula desde la 025); si se devolvio, el motivo */}
             {ticket.equipoDevueltoEn && (
               <>
                 <Descriptions.Item

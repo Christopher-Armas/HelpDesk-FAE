@@ -4,10 +4,10 @@ import { CheckCircleOutlined, DesktopOutlined, DatabaseOutlined } from '@ant-des
 import { limpiarError } from '../utils/formato'
 import type { EstadoConfiguracion, RolPc } from '../../../shared/configuracionInicial'
 
-// Configuración inicial (2026-11-19): la primera vez que se abre el HelpDesk en una PC, o si su
-// configuración se dañó. Pregunta el tipo de PC, la IP del servidor y la clave de conexión; prueba
-// la conexión y, si funciona, la guarda (con la clave cifrada) y el HelpDesk se vuelve a abrir.
-// Lo que se eligió en el instalador viene ya marcado.
+// Configuracion inicial (2026-11-19): la primera vez que se abre el HelpDesk en una PC, o si su
+// configuracion se dano. Pregunta el tipo de PC, la IP del servidor y la clave de conexion; prueba
+// la conexion y, si funciona, la guarda (con la clave cifrada) y el HelpDesk se vuelve a abrir.
+// Lo que se eligio en el instalador viene ya marcado.
 
 interface Props {
   estado: EstadoConfiguracion

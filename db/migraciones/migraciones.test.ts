@@ -1,13 +1,13 @@
-// Prueba todas las migraciones (001, 002...) en un esquema temporal, dentro de una transacción que
+// Prueba todas las migraciones (001, 002...) en un esquema temporal, dentro de una transaccion que
 // al final se deshace: no queda nada en la base real. Necesita config.json (usuario postgres) y el
-// escalafón cargado.
+// escalafon cargado.
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from 'pg'
 
 const raiz = join(__dirname, '..', '..')
-// Sección "admin" de config.json (postgres): la prueba crea un esquema temporal
+// Seccion "admin" de config.json (postgres): la prueba crea un esquema temporal
 const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
 const config = archivoConfig.admin ?? archivoConfig.db
 const migraciones = readdirSync(__dirname)
@@ -15,7 +15,7 @@ const migraciones = readdirSync(__dirname)
   .sort()
   .map((archivo) =>
     readFileSync(join(__dirname, archivo), 'utf-8')
-      // La transacción la maneja la prueba
+      // La transaccion la maneja la prueba
       .replace(/^BEGIN;$/m, '')
       .replace(/^COMMIT;$/m, '')
   )
@@ -27,7 +27,7 @@ async function uno<T>(sql: string, valores: unknown[] = []): Promise<T> {
   return rows[0] as T
 }
 
-// Ejecuta algo que debe fallar sin romper la transacción de la prueba
+// Ejecuta algo que debe fallar sin romper la transaccion de la prueba
 async function debeFallar(sql: string, valores: unknown[], patron: RegExp): Promise<void> {
   await db.query('SAVEPOINT intento')
   try {
@@ -61,7 +61,7 @@ beforeAll(async () => {
   await db.query('BEGIN')
   await db.query('CREATE SCHEMA verif_migraciones')
   await db.query('SET LOCAL search_path TO verif_migraciones, public')
-  // Copia del escalafón con sus columnas originales (db/schema.sql): las migraciones que cambian
+  // Copia del escalafon con sus columnas originales (db/schema.sql): las migraciones que cambian
   // personal (015) se prueban sobre la copia, aunque la base real ya las tenga aplicadas
   await db.query(
     `CREATE TABLE personal AS
@@ -145,7 +145,10 @@ describe('migraciones', () => {
       '044_con_responsable',
       '045_tag_y_correo',
       '046_numero_informe_tecnico',
-      '047_actualizaciones'
+      '047_actualizaciones',
+      '048_presencia_clientes',
+      '049_usuarios_solicitantes',
+      '050_habilitacion_por_directoria'
     ])
   })
 
@@ -230,7 +233,7 @@ describe('migraciones', () => {
       [id],
       /solucion_completa/
     )
-    // 002: la categoría la elige el técnico al solucionar y es obligatoria ahí
+    // 002: la categoria la elige el tecnico al solucionar y es obligatoria ahi
     await debeFallar(
       `UPDATE tickets SET estado_id = 5, falla_encontrada = 'Cable dañado', solucion = 'Cambio de cable'
        WHERE id = $1`,
@@ -282,7 +285,7 @@ describe('migraciones', () => {
     )
   })
 
-  // Desde la 029, EN ESPERA ya no se archiva por los 7 días del equipo (ver las pruebas de la 029)
+  // Desde la 029, EN ESPERA ya no se archiva por los 7 dias del equipo (ver las pruebas de la 029)
   it('en proceso, archivado al vencer el plazo, equipo devuelto y reabrir', async () => {
     const id = await nuevoTicket()
     await db.query(
@@ -299,7 +302,7 @@ describe('migraciones', () => {
     )
     expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 0 })
 
-    // Con plazo 0 vence de inmediato; se puede llamar varias veces sin daño
+    // Con plazo 0 vence de inmediato; se puede llamar varias veces sin dano
     await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
     expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 1 })
     expect(await uno<{ n: number }>('SELECT archivar_vencidos() AS n')).toEqual({ n: 0 })
@@ -332,7 +335,7 @@ describe('migraciones', () => {
     )
     expect(devuelto.nota).toBe('Equipo devuelto: No tiene solución')
 
-    // 011: el equipo ya se devolvió, así que para reabrir la persona tiene que traerlo de nuevo
+    // 011: el equipo ya se devolvio, asi que para reabrir la persona tiene que traerlo de nuevo
     await debeFallar(
       'UPDATE tickets SET estado_id = 2 WHERE id = $1',
       [id],
@@ -378,7 +381,7 @@ describe('migraciones', () => {
         [id, tecnico]
       )
       await db.query(`UPDATE configuracion SET valor = '0' WHERE clave = 'dias_espera'`)
-      // Puede archivar también otros tickets de pruebas anteriores que tienen el equipo en TICs
+      // Puede archivar tambien otros tickets de pruebas anteriores que tienen el equipo en TICs
       const { n } = await uno<{ n: number }>('SELECT archivar_vencidos() AS n')
       expect(n).toBeGreaterThanOrEqual(1)
       expect(await estado(id)).toBe(4)
@@ -652,7 +655,7 @@ describe('migraciones', () => {
   })
 
   describe('014: Modificación corrige el trabajo realizado y reactiva', () => {
-    // Ticket solucionado, con o sin el equipo (con equipo, se lo llevó JUAN al solucionar)
+    // Ticket solucionado, con o sin el equipo (con equipo, se lo llevo JUAN al solucionar)
     const solucionado = async (conEquipo: boolean): Promise<number> => {
       const id = await nuevoTicket()
       if (conEquipo) {
@@ -823,7 +826,7 @@ describe('migraciones', () => {
       /permiso denegado|permission denied/
     )
     await debeFallar('SELECT sexo FROM personal LIMIT 1', [], /permiso denegado|permission denied/)
-    // Lo que sí puede: actualizar un ticket (y la base escribe el historial por él)
+    // Lo que si puede: actualizar un ticket (y la base escribe el historial por el)
     await db.query(`UPDATE tickets SET descripcion = 'Corregida' WHERE id = $1`, [id])
     await db.query('ROLLBACK TO SAVEPOINT rol')
   })
@@ -1142,10 +1145,10 @@ describe('migraciones', () => {
     })
 
     it('el código recupera la clave una sola vez y entrega uno nuevo', async () => {
-      // La prueba anterior ya cambió la clave a Clave-nueva-1
+      // La prueba anterior ya cambio la clave a Clave-nueva-1
       const codigo = (await cambiar('Clave-nueva-1', 'Clave-nueva-2')) as string
       expect(await recuperar('ZZZZ-ZZZZ-ZZZZ', 'Otra-clave-1')).toBeNull()
-      // Se acepta escrito en minúsculas y sin guiones
+      // Se acepta escrito en minusculas y sin guiones
       const nuevo = await recuperar(codigo.toLowerCase().replace(/-/g, ''), 'Otra-clave-1')
       expect(nuevo).not.toBeNull()
       expect(nuevo).not.toBe(codigo)
@@ -1270,9 +1273,9 @@ describe('migraciones', () => {
         [mal, bien]
       )
       expect(n).toBeGreaterThanOrEqual(1)
-      // La persona quedó en BAMAS / REDES (se juntó con la REDES que ya existía)
+      // La persona quedo en BAMAS / REDES (se junto con la REDES que ya existia)
       expect(await datos()).toEqual({ directoria_id: bien, seccion_id: secBien })
-      // VAMAS ya no existe; su sección BODEGA pasó a BAMAS
+      // VAMAS ya no existe; su seccion BODEGA paso a BAMAS
       const quedan = await uno<{ vamas: number; bodega: number }>(
         `SELECT (SELECT count(*)::int FROM directorias WHERE id = $1) AS vamas,
                 (SELECT count(*)::int FROM secciones WHERE directoria_id = $2 AND nombre = 'BODEGA') AS bodega`,
@@ -1451,7 +1454,7 @@ describe('migraciones', () => {
       )
       // La carga vieja se queda (con sus conteos); solo pierde el detalle con datos personales
       expect(quedan).toEqual({ ingresos: ['reciente'], detalle: ['PERSONA NUEVA'], cargas: 2 })
-      // Llamarla otra vez no borra nada más
+      // Llamarla otra vez no borra nada mas
       expect(await uno('SELECT * FROM depurar_datos_vencidos()')).toEqual({
         ingresos_borrados: 0,
         detalle_borrado: 0,
@@ -1503,7 +1506,7 @@ describe('migraciones', () => {
     })
   })
 
-  // Va al final: aplica cargas que eliminan y desactivan personas del escalafón de la prueba
+  // Va al final: aplica cargas que eliminan y desactivan personas del escalafon de la prueba
   describe('021: actualizar escalafón', () => {
     interface Fila {
       cedula: string
@@ -1528,7 +1531,7 @@ describe('migraciones', () => {
       repartosNuevos: string[]
     }
 
-    // El escalafón actual de la prueba, como si fuera el Excel
+    // El escalafon actual de la prueba, como si fuera el Excel
     const excelActual = async (): Promise<Fila[]> => {
       const { filas } = await uno<{ filas: Fila[] }>(
         `SELECT jsonb_agg(jsonb_build_object('cedula', p.cedula, 'nombres', p.nombres,
@@ -1558,7 +1561,7 @@ describe('migraciones', () => {
         [cedula]
       )
 
-    // Una cédula válida que no está en la base: provincia 17 y dígito verificador módulo 10
+    // Una cedula valida que no esta en la base: provincia 17 y digito verificador modulo 10
     async function cedulaNueva(semilla: number): Promise<string> {
       for (let n = semilla; ; n++) {
         const nueve = '17' + String(n).padStart(7, '0')
@@ -1676,7 +1679,7 @@ describe('migraciones', () => {
       )
       expect(nombres).toBe('PERSONA NUEVA DE PRUEBA')
 
-      // Queda registrado quién y qué; la tabla de paso se vacía
+      // Queda registrado quien y que; la tabla de paso se vacia
       const { acciones } = await uno<{ acciones: string[] }>(
         `SELECT array_agg(accion ORDER BY accion) AS acciones FROM cargas_escalafon_detalle
          WHERE carga_id = $1`,
@@ -1693,7 +1696,7 @@ describe('migraciones', () => {
       // Una carga aplicada no se vuelve a aplicar
       await debeFallar('SELECT aplicar_escalafon($1, false)', [carga], /ya se aplicó/)
 
-      // Quien no está vigente no puede generar tickets; sus tickets viejos siguen
+      // Quien no esta vigente no puede generar tickets; sus tickets viejos siguen
       await debeFallar(
         `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro)
          VALUES ($1, '0991234567', 'No enciende', 'PC-PRUEBA')`,
@@ -1742,7 +1745,7 @@ describe('migraciones', () => {
 
   describe('024: lista inicial de directorías, secciones y subsecciones', () => {
     it('carga la lista de la matriz con directoría, sección y subsección', async () => {
-      // Las otras pruebas agregan directorías propias: se cuentan solo las de la lista
+      // Las otras pruebas agregan directorias propias: se cuentan solo las de la lista
       const { total } = await uno<{ total: number }>(
         `SELECT count(*)::int AS total FROM directorias WHERE nombre IN ('DIRACE', 'DIRABA',
            'SEGRAL', 'COMGRAL', 'ESTMAYOR', 'COMSOC', 'CONTRATOS', 'DEFAEREA', 'DIPLAN', 'MANTO',
@@ -1875,7 +1878,7 @@ describe('migraciones', () => {
     it('al llegar el repuesto con el equipo devuelto, la persona lo trae de nuevo', async () => {
       const id = await enEspera(true)
       await devolver(id)
-      // La app manda siempre quién trae el equipo y el modelo, aunque vengan vacíos
+      // La app manda siempre quien trae el equipo y el modelo, aunque vengan vacios
       await debeFallar(
         `UPDATE tickets SET estado_id = 2, equipo_entregado_por = NULL, equipo_marca_modelo = NULL
          WHERE id = $1`,
@@ -1984,7 +1987,7 @@ describe('migraciones', () => {
   })
 
   describe('025: cédula de quien deja y de quien retira el equipo', () => {
-    // Cédulas inventadas: 1712345675 es válida (dígito verificador correcto) y 1712345670 no
+    // Cedulas inventadas: 1712345675 es valida (digito verificador correcto) y 1712345670 no
     const registrar = async (cedulaDeja: string | null): Promise<number> => {
       const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1') AS n`)
       await db.query(
@@ -2044,7 +2047,7 @@ describe('migraciones', () => {
         retira: '1712345675',
         retirado: 'SGOS. LÓPEZ ANA'
       })
-      // La persona trae el equipo de nuevo: quien lo retiró y su cédula se quitan
+      // La persona trae el equipo de nuevo: quien lo retiro y su cedula se quitan
       await db.query(
         `UPDATE tickets SET estado_id = 2, motivo_reactivacion = 'Volvió a fallar',
                             equipo_entregado_por = 'otra persona', equipo_marca_modelo = 'HP'
@@ -2064,8 +2067,8 @@ describe('migraciones', () => {
   })
 
   describe('031: cierre de año', () => {
-    // Pone la fecha de registro de un ticket en un año pasado. creado_en no se puede cambiar (lo
-    // impide tickets_antes), así que para preparar la prueba se apagan los disparadores un momento.
+    // Pone la fecha de registro de un ticket en un ano pasado. creado_en no se puede cambiar (lo
+    // impide tickets_antes), asi que para preparar la prueba se apagan los disparadores un momento.
     const delAnio = async (id: number, anio: number): Promise<void> => {
       await db.query('SET session_replication_role = replica')
       await db.query(
@@ -2092,7 +2095,7 @@ describe('migraciones', () => {
       expect(await recibe('2026-12-31')).toBe(false)
       expect(await recibe('2027-01-01')).toBe(true)
 
-      // Si hoy cae dentro de los últimos días (aquí, con 400 días), la base no deja recibir equipos
+      // Si hoy cae dentro de los ultimos dias (aqui, con 400 dias), la base no deja recibir equipos
       await db.query(
         `UPDATE configuracion SET valor = '400' WHERE clave = 'dias_sin_recibir_fin_anio'`
       )
@@ -2103,7 +2106,7 @@ describe('migraciones', () => {
         [n, cedulaConTelefono],
         /últimos 400 días del año no se reciben equipos/
       )
-      // Sin equipo sí se registra
+      // Sin equipo si se registra
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave de correo', 'PC-1')`,
         [n, cedulaConTelefono]
@@ -2147,7 +2150,7 @@ describe('migraciones', () => {
       expect(nota.nota).toMatch(/^Cerrado por fin del año 2020: .* ticket nuevo · El equipo sigue/)
       expect(nota.fecha).toBe('2020-12-31')
 
-      // Una sola vez por año
+      // Una sola vez por ano
       expect((await uno<{ c: number }>('SELECT cerrar_anio(2020) AS c')).c).toBe(0)
       await debeFallar('SELECT cerrar_anio(2999)', [], /todavía no termina/)
     })
@@ -2166,7 +2169,7 @@ describe('migraciones', () => {
         [solucionado]
       )
       for (const id of [conEquipo, solucionado]) await delAnio(id, 2019)
-      // archivar_vencidos (lo llaman las apps) cierra los años pendientes
+      // archivar_vencidos (lo llaman las apps) cierra los anos pendientes
       await uno('SELECT archivar_vencidos()')
       expect(await fila(conEquipo)).toEqual({ estado_id: 7, cierre_anio: 2019, devuelto: false })
 
@@ -2286,10 +2289,10 @@ describe('migraciones', () => {
         /distinta de la anterior/
       )
 
-      // Ya van 2 fallos (la clave mala y la actual equivocada al cambiar): 3 más bloquean
+      // Ya van 2 fallos (la clave mala y la actual equivocada al cambiar): 3 mas bloquean
       for (let i = 0; i < 3; i++) await entrar('mala')
       await debeFallar('SELECT * FROM verificar_tecnico($1, $2)', [t, 'Tecnico2026'], /Demasiados/)
-      // Restablecer: lo desbloquea y la próxima vez crea una clave nueva
+      // Restablecer: lo desbloquea y la proxima vez crea una clave nueva
       await db.query('SELECT restablecer_clave_tecnico($1)', [t])
       expect(await entrar('')).toEqual({ id: t, sin_clave: true })
       const lista = await uno<{ tiene_clave: boolean; bloqueado: boolean }>(
@@ -2301,7 +2304,7 @@ describe('migraciones', () => {
   })
 
   describe('033 y 035: control de equipos', () => {
-    // Equipos inventados. Desde la 035 cada fila lleva su número de fila del archivo.
+    // Equipos inventados. Desde la 035 cada fila lleva su numero de fila del archivo.
     let numeroFila = 0
     const equipo = (
       codigo: string | null,
@@ -2337,7 +2340,7 @@ describe('migraciones', () => {
       const carga = await preparar(reparto, [
         equipo('EQ-1', cedulaConTelefono),
         equipo('EQ-2', null),
-        // Una cédula que no está en el escalafón no se guarda
+        // Una cedula que no esta en el escalafon no se guarda
         equipo('EQ-3', '1712345675')
       ])
       const vista = await uno<{ v: Record<string, number> }>(
@@ -2407,14 +2410,14 @@ describe('migraciones', () => {
         `SELECT h.nota FROM equipos_historial h JOIN equipos e ON e.id = h.equipo_id
          WHERE e.codigo = 'EQ-2' ORDER BY h.id DESC LIMIT 1`
       )
-      // Desde la 041 la asignación es un cambio de custodio, con el de antes y el de después
+      // Desde la 041 la asignacion es un cambio de custodio, con el de antes y el de despues
       expect(nota).toMatch(/^Custodio cambiado: de .+ a .+: Asignado en Equipos sin responsable$/)
     })
 
     it('035: sin código del bien se reconoce por la serie y lo que el archivo no trae se conserva', async () => {
-      // EQ-1 quedó en el segundo reparto con la prueba anterior
+      // EQ-1 quedo en el segundo reparto con la prueba anterior
       const [, reparto] = await repartos()
-      // Como un Excel de OCS: sin código del bien ni ubicación, con la serie de EQ-1 y otra memoria
+      // Como un Excel de OCS: sin codigo del bien ni ubicacion, con la serie de EQ-1 y otra memoria
       const carga = await preparar(reparto, [
         {
           fila: 2,
@@ -2445,7 +2448,7 @@ describe('migraciones', () => {
         memoria: '16 GB',
         otros: { 'Último inventario': '2026-11-10' }
       })
-      // Después llega la matriz con el sticker del equipo nuevo: se reconoce por la MAC
+      // Despues llega la matriz con el sticker del equipo nuevo: se reconoce por la MAC
       const otra = await preparar(reparto, [{ fila: 5, codigo: 'eq-9', mac: 'AA:BB:CC:DD:EE:01' }])
       await db.query('SELECT aplicar_inventario($1)', [otra])
       const { n } = await uno<{ n: number }>(
@@ -2479,7 +2482,7 @@ describe('migraciones', () => {
         'SELECT id AS d FROM directorias WHERE id <> $1 ORDER BY id LIMIT 1',
         [dir.d]
       )
-      // Dos personas sin directoría; a la segunda se le pone una a mano antes
+      // Dos personas sin directoria; a la segunda se le pone una a mano antes
       const [p1, p2] = (
         await db.query<{ cedula: string }>(
           'SELECT cedula FROM personal WHERE directoria_id IS NULL ORDER BY cedula LIMIT 2'
@@ -2501,7 +2504,7 @@ describe('migraciones', () => {
           directoria_id: dir.d,
           seccion_id: dir.s
         },
-        // Una sección que no es de esa directoría no se toma
+        // Una seccion que no es de esa directoria no se toma
         { fila: 4, codigo: 'EQ-D3', directoria_id: otraDir.d, seccion_id: dir.s }
       ])
       const vista = await uno<{ v: Record<string, number> }>(
@@ -2792,7 +2795,7 @@ describe('migraciones', () => {
       })
     })
 
-    // Desde la 043 ya no se pide código o serie: todo equipo tiene su código TIC
+    // Desde la 043 ya no se pide codigo o serie: todo equipo tiene su codigo TIC
     it('pide reparto si el custodio no es del escalafón, y no repite código ni serie', async () => {
       const r = await reparto()
       await debeFallar(
@@ -3158,9 +3161,9 @@ describe('migraciones', () => {
         )
       ).id
     const listas = async (): Promise<string[]> =>
-      (await db.query('SELECT version FROM versiones_app WHERE lista ORDER BY subida_en, id')).rows.map(
-        (r) => r.version
-      )
+      (
+        await db.query('SELECT version FROM versiones_app WHERE lista ORDER BY subida_en, id')
+      ).rows.map((r) => r.version)
 
     it('publica en partes y solo se ve cuando llegaron todas', async () => {
       const id = await iniciar('90.0.1', 5, 2)

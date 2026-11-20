@@ -1,17 +1,17 @@
--- Migración 029: un plazo para cada estado (explicación de Christopher, 2026-11-02, según se
--- manejaban las hojas físicas):
--- 1. PENDIENTE y EN PROCESO con el equipo en TICs: 7 días (dias_espera). Si no se soluciona, se
+-- Migracion 029: un plazo para cada estado (explicacion de Christopher, 2026-11-02, segun se
+-- manejaban las hojas fisicas):
+-- 1. PENDIENTE y EN PROCESO con el equipo en TICs: 7 dias (dias_espera). Si no se soluciona, se
 --    archiva y se devuelve el equipo, como antes.
--- 2. EN ESPERA (falta el repuesto): 30 días desde que entra en espera (dias_repuesto), haya o no
---    equipo. Si no llega, se archiva. Si el equipo está en TICs, a los 7 días se devuelve igual
+-- 2. EN ESPERA (falta el repuesto): 30 dias desde que entra en espera (dias_repuesto), haya o no
+--    equipo. Si no llega, se archiva. Si el equipo esta en TICs, a los 7 dias se devuelve igual
 --    aunque el ticket siga EN ESPERA; cuando llega el repuesto, la persona lo trae de nuevo.
 -- 3. ARCHIVADO: 3 meses (meses_archivado) en los que se puede reabrir si llega la pieza.
 -- 4. Al cumplir los 3 meses, la base lo cierra sola como NO SOLUCIONADO, un estado final como
 --    SOLUCIONADO y ANULADO. Si el equipo sigue en TICs, se cierra cuando se devuelva.
--- Sin equipo, PENDIENTE y EN PROCESO tienen 7 días para atenderse (dias_atencion), contados desde
--- que se registró: solo avisa que está atrasado, no se archiva (los 7 días del equipo son para
--- devolverlo). Un cable o un router sí esperan repuesto, por eso EN ESPERA cuenta con o sin equipo.
--- Requiere 001 a 028. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Sin equipo, PENDIENTE y EN PROCESO tienen 7 dias para atenderse (dias_atencion), contados desde
+-- que se registro: solo avisa que esta atrasado, no se archiva (los 7 dias del equipo son para
+-- devolverlo). Un cable o un router si esperan repuesto, por eso EN ESPERA cuenta con o sin equipo.
+-- Requiere 001 a 028. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/029_plazo_por_estado.sql
 
 BEGIN;
@@ -41,19 +41,19 @@ LANGUAGE sql STABLE
 SET search_path FROM CURRENT
 AS $$ SELECT valor::int FROM configuracion WHERE clave = 'meses_archivado' $$;
 
--- Hasta cuándo espera el repuesto un ticket EN ESPERA
+-- Hasta cuando espera el repuesto un ticket EN ESPERA
 CREATE FUNCTION fin_espera_repuesto(p_en_espera_desde TIMESTAMPTZ) RETURNS TIMESTAMPTZ
 LANGUAGE sql STABLE
 SET search_path FROM CURRENT
 AS $$ SELECT p_en_espera_desde + make_interval(days => dias_repuesto()) $$;
 
--- Hasta cuándo se puede reabrir un ARCHIVADO; después, NO SOLUCIONADO
+-- Hasta cuando se puede reabrir un ARCHIVADO; despues, NO SOLUCIONADO
 CREATE FUNCTION fin_archivado(p_archivado_en TIMESTAMPTZ) RETURNS TIMESTAMPTZ
 LANGUAGE sql STABLE
 SET search_path FROM CURRENT
 AS $$ SELECT p_archivado_en + make_interval(months => meses_archivado()) $$;
 
--- El equipo se puede devolver también con el ticket EN ESPERA, y queda devuelto en un
+-- El equipo se puede devolver tambien con el ticket EN ESPERA, y queda devuelto en un
 -- NO SOLUCIONADO; en los dos casos con su motivo
 ALTER TABLE tickets DROP CONSTRAINT devolucion_de_equipo_recibido;
 ALTER TABLE tickets ADD CONSTRAINT devolucion_de_equipo_recibido CHECK (
@@ -114,14 +114,14 @@ BEGIN
       END IF;
       NEW.equipo_devuelto_en := now();
     ELSIF NEW.estado_id = 4 AND OLD.estado_id = 3 THEN
-      -- EN ESPERA (029): se archiva al cumplir los días esperando el repuesto, haya o no equipo.
+      -- EN ESPERA (029): se archiva al cumplir los dias esperando el repuesto, haya o no equipo.
       -- La fecha es la del vencimiento real
       IF fin_espera_repuesto(OLD.en_espera_desde) > now() THEN
         RAISE EXCEPTION 'El ticket todavía no cumple % días en espera.', dias_repuesto();
       END IF;
       NEW.archivado_en := fin_espera_repuesto(OLD.en_espera_desde);
     ELSIF NEW.estado_id = 4 THEN
-      -- Solo se archiva si el equipo está en TICs y venció el plazo; la fecha es la del vencimiento real
+      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
       IF OLD.equipo_recibido_en IS NULL THEN
         RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
       END IF;
@@ -130,7 +130,7 @@ BEGIN
       END IF;
       NEW.archivado_en := OLD.equipo_recibido_en + make_interval(days => dias_espera());
     ELSIF NEW.estado_id = 7 THEN
-      -- NO SOLUCIONADO (029): un archivado que cumplió los meses sin solución, con el equipo fuera
+      -- NO SOLUCIONADO (029): un archivado que cumplio los meses sin solucion, con el equipo fuera
       -- de TICs (si lo dejaron)
       IF OLD.equipo_recibido_en IS NOT NULL AND OLD.equipo_devuelto_en IS NULL THEN
         RAISE EXCEPTION 'Primero hay que devolver el equipo.';
@@ -140,8 +140,8 @@ BEGIN
       END IF;
     ELSIF NEW.estado_id = 2 AND OLD.estado_id IN (3, 4, 5) THEN
       NEW.en_espera_desde := NULL;
-      -- Llegó el repuesto (029): si el equipo se devolvió mientras esperaba, la persona lo trae de
-      -- nuevo y el plazo de los días en TICs empieza otra vez
+      -- Llego el repuesto (029): si el equipo se devolvio mientras esperaba, la persona lo trae de
+      -- nuevo y el plazo de los dias en TICs empieza otra vez
       IF OLD.estado_id = 3 AND OLD.equipo_devuelto_en IS NOT NULL THEN
         IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
            OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
@@ -169,7 +169,7 @@ BEGIN
         END IF;
         IF OLD.equipo_recibido_en IS NOT NULL THEN
           IF OLD.equipo_devuelto_en IS NOT NULL THEN
-            -- El equipo ya salió de TICs: la persona lo trae de nuevo
+            -- El equipo ya salio de TICs: la persona lo trae de nuevo
             IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
                OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
               RAISE EXCEPTION 'El equipo ya salió de TICs: para reactivar, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
@@ -180,14 +180,14 @@ BEGIN
             NEW.motivo_devolucion := NULL;
             NEW.equipo_retirado_por := NULL;
           END IF;
-          -- En los dos casos el equipo está en TICs y el plazo empieza de nuevo
+          -- En los dos casos el equipo esta en TICs y el plazo empieza de nuevo
           v_recibir_de_nuevo := true;
         END IF;
       END IF;
     END IF;
   ELSE
     IF (SELECT final FROM estados WHERE id = OLD.estado_id) THEN
-      -- De un SOLUCIONADO solo se puede corregir el trabajo realizado (Modificación)
+      -- De un SOLUCIONADO solo se puede corregir el trabajo realizado (Modificacion)
       IF OLD.estado_id = 5
          AND (to_jsonb(NEW) - 'solucion' - 'actualizado_en')
            = (to_jsonb(OLD) - 'solucion' - 'actualizado_en') THEN
@@ -217,7 +217,7 @@ BEGIN
   ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
     NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
   END IF;
-  -- Quién se lleva el equipo: en mayúsculas y sin espacios de más
+  -- Quien se lleva el equipo: en mayusculas y sin espacios de mas
   NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
 
   NEW.actualizado_en := now();
@@ -245,7 +245,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -279,13 +279,13 @@ BEGIN
     IF NEW.estado_id = 4 THEN
       v_fecha := NEW.archivado_en;
     ELSIF NEW.estado_id = 7 THEN
-      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue después
+      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue despues
       v_fecha := greatest(fin_archivado(NEW.archivado_en), NEW.equipo_devuelto_en);
     END IF;
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n
@@ -313,10 +313,10 @@ END;
 $$;
 
 -- Cada vez que se llama (las apps lo hacen al abrir y cada pocos minutos):
--- 1. PENDIENTE y EN PROCESO con el equipo en TICs que cumplió los 7 días: ARCHIVADO (como antes).
---    EN ESPERA ya no se archiva por los 7 días: solo se devuelve el equipo.
--- 2. EN ESPERA que cumplió los 30 días sin el repuesto: ARCHIVADO.
--- 3. ARCHIVADO que cumplió los 3 meses, sin equipo o con el equipo devuelto: NO SOLUCIONADO.
+-- 1. PENDIENTE y EN PROCESO con el equipo en TICs que cumplio los 7 dias: ARCHIVADO (como antes).
+--    EN ESPERA ya no se archiva por los 7 dias: solo se devuelve el equipo.
+-- 2. EN ESPERA que cumplio los 30 dias sin el repuesto: ARCHIVADO.
+-- 3. ARCHIVADO que cumplio los 3 meses, sin equipo o con el equipo devuelto: NO SOLUCIONADO.
 CREATE OR REPLACE FUNCTION archivar_vencidos() RETURNS INT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT

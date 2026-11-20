@@ -13,7 +13,10 @@ import { registrarIpcBajas } from './ipc/bajas'
 import { registrarIpcReportes } from './ipc/reportes'
 import { registrarIpcEscalafon } from './ipc/escalafon'
 import { registrarIpcUsuarios } from './ipc/usuarios'
+import { registrarIpcSolicitudes } from './ipc/solicitudes'
+import { registrarIpcHabilitacionSolicitantes } from './ipc/habilitacionSolicitantes'
 import { registrarIpcEquipos } from './ipc/equipos'
+import { registrarIpcRastreo } from './ipc/rastreoEquipos'
 import { registrarIpcRestaurar } from './restaurar'
 import { obtenerImagen } from './datos/imagenes'
 import { escucharAvisos } from './avisos'
@@ -21,20 +24,21 @@ import { iniciarTareasAutomaticas } from './automatico'
 import { bloqueado, bloquearMenu, protegerVentana } from './bloqueos'
 import { ajustarEscala } from './escala'
 import { vigilarConexion } from './conexion'
+import { iniciarPresencia } from './conexiones'
 import { escuchar, manejar } from './ipcSeguro'
-import { anotar, iniciarRegistro } from './registroErrores'
+import { anotar, anotarError, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
 import { registrarIpcActualizador } from './actualizador'
 import { registrarIpcConfiguracion } from './configuracionInicial'
 
-// Ticket generado en Altas y todavía sin registrar (lo avisa la pantalla con su N.º, "001/2027")
+// Ticket generado en Altas y todavia sin registrar (lo avisa la pantalla con su N.º, "001/2027")
 let ticketEnCurso: string | null = null
 escuchar('altas:en-curso', (_evento, numero: unknown) => {
   ticketEnCurso = typeof numero === 'string' ? numero.slice(0, 20) : null
 })
 
 // Botones propios de minimizar, maximizar y cerrar (BotonesVentana.tsx). Cerrar pasa por close(),
-// así sigue preguntando si queda un ticket sin registrar.
+// asi sigue preguntando si queda un ticket sin registrar.
 escuchar('ventana:boton', (evento, accion: unknown) => {
   const ventana = BrowserWindow.fromWebContents(evento.sender)
   if (!ventana) return
@@ -59,11 +63,11 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     autoHideMenuBar: true,
-    // Sin la barra de título de Windows: la barra, con el sello, el nombre y los botones de
+    // Sin la barra de titulo de Windows: la barra, con el sello, el nombre y los botones de
     // minimizar, maximizar y cerrar, la dibuja la pantalla (.barra-titulo y BotonesVentana.tsx)
     titleBarStyle: 'hidden',
     // Sello de la FAE. Este es el de respaldo (viene dentro de la app); al abrir se cambia por el
-    // de la base, que es el que se mantiene (migración 007)
+    // de la base, que es el que se mantiene (migracion 007)
     icon,
     // Seguridad (lista oficial de Electron): la pantalla corre aislada, sin acceso a Node ni a los
     // archivos; solo puede pedir cosas por window.api (preload) y cada pedido se revisa (ipcSeguro.ts)
@@ -79,10 +83,10 @@ function createWindow(): void {
 
   // Bloquea teclas peligrosas, zoom, arrastrar archivos y reabre la pantalla si falla
   protegerVentana(mainWindow)
-  // Mismo tamaño relativo en todas las PC, sea cual sea la resolución del monitor
+  // Mismo tamano relativo en todas las PC, sea cual sea la resolucion del monitor
   ajustarEscala(mainWindow)
 
-  // El botón de maximizar cambia de dibujo según la ventana esté maximizada o no
+  // El boton de maximizar cambia de dibujo segun la ventana este maximizada o no
   mainWindow.on('maximize', () => mainWindow.webContents.send('ventana:cambio', true))
   mainWindow.on('unmaximize', () => mainWindow.webContents.send('ventana:cambio', false))
 
@@ -115,23 +119,27 @@ function createWindow(): void {
     if (respuesta === 0) evento.preventDefault()
   })
 
-  // La app no abre ventanas ni enlaces: cualquier intento se niega (antes, de la plantilla, abría
-  // cualquier dirección en el navegador). Los archivos de Reportes se abren con reportes:abrir.
+  // La app no abre ventanas ni enlaces: cualquier intento se niega (antes, de la plantilla, abria
+  // cualquier direccion en el navegador). Los archivos de Reportes se abren con reportes:abrir.
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    void mainWindow
+      .loadURL(process.env['ELECTRON_RENDERER_URL'])
+      .catch((err) => anotarError('abrir pantalla', err))
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    void mainWindow
+      .loadFile(join(__dirname, '../renderer/index.html'))
+      .catch((err) => anotarError('abrir pantalla', err))
   }
 }
 
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-// Una sola ventana de la app por PC: si ya está abierta y se vuelve a abrir (doble clic impaciente),
+// Una sola ventana de la app por PC: si ya esta abierta y se vuelve a abrir (doble clic impaciente),
 // la segunda se cierra y se trae al frente la que ya estaba
 const unicaInstancia = app.requestSingleInstanceLock()
 if (!unicaInstancia) app.quit()
@@ -143,73 +151,83 @@ app.on('second-instance', () => {
   ventana.focus()
 })
 
-app.whenReady().then(() => {
-  if (!unicaInstancia) return
+void app
+  .whenReady()
+  .then(() => {
+    if (!unicaInstancia) return
 
-  // Registro de errores de esta PC: anota el inicio y atrapa lo que se escape (registroErrores.ts)
-  iniciarRegistro()
+    // Registro de errores de esta PC: anota el inicio y atrapa lo que se escape (registroErrores.ts)
+    iniciarRegistro()
 
-  // Configuración inicial (2026-11-19): sin config.json (o dañado) se abre solo la pantalla que
-  // pregunta el tipo de PC, la IP del servidor y la clave, la prueba y la guarda
-  // (configuracionInicial.ts). No arranca nada que use la base hasta tenerla.
-  registrarIpcConfiguracion()
-  const sinConfig = problemaConfig()
-  if (sinConfig) {
-    anotar('AVISO', 'configuración', `${sinConfig} Se abre la Configuración inicial.`)
+    // Configuracion inicial (2026-11-19): sin config.json (o danado) se abre solo la pantalla que
+    // pregunta el tipo de PC, la IP del servidor y la clave, la prueba y la guarda
+    // (configuracionInicial.ts). No arranca nada que use la base hasta tenerla.
+    registrarIpcConfiguracion()
+    const sinConfig = problemaConfig()
+    if (sinConfig) {
+      anotar('AVISO', 'configuración', `${sinConfig} Se abre la Configuración inicial.`)
+      bloquearMenu()
+      createWindow()
+      return
+    }
+
+    // Si la clave de la base esta en texto plano en config.json, se cifra (configuracion.ts)
+    protegerClave()
+
+    // Identificador de la app en Windows (el mismo appId de electron-builder.yml)
+    electronApp.setAppUserModelId('ec.fae.helpdesk')
+
+    // Default open or close DevTools by F12 in development
+    // and ignore CommandOrControl + R in production.
+    // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
+    app.on('browser-window-created', (_, window) => {
+      optimizer.watchWindowShortcuts(window)
+    })
+
+    // Funciones que las pantallas llaman por IPC
+    registrarIpcSesion()
+    registrarIpcPersonal()
+    registrarIpcTickets()
+    registrarIpcAtencion()
+    registrarIpcConsulta()
+    registrarIpcModificacion()
+    registrarIpcBajas()
+    registrarIpcReportes()
+    registrarIpcEscalafon()
+    registrarIpcUsuarios()
+    registrarIpcSolicitudes()
+    registrarIpcHabilitacionSolicitantes()
+    registrarIpcEquipos()
+    registrarIpcRastreo()
+    registrarIpcRestaurar()
+    registrarIpcRegistro()
+    registrarIpcActualizador()
+
+    // Instalado, sin el menu de Electron (Alt ya no muestra Archivo, Editar, Ver…)
     bloquearMenu()
+
     createWindow()
-    return
-  }
 
-  // Si la clave de la base está en texto plano en config.json, se cifra (configuracion.ts)
-  protegerClave()
+    // Avisos en tiempo real: Atencion y la campana se actualizan solas
+    escucharAvisos()
 
-  // Identificador de la app en Windows (el mismo appId de electron-builder.yml)
-  electronApp.setAppUserModelId('ec.fae.helpdesk')
+    // Avisa en pantalla si el servidor no responde y cuando vuelve
+    vigilarConexion()
+    iniciarPresencia()
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
+    // El sistema archiva solo los tickets vencidos (al abrir y cada 2 minutos)
+    iniciarTareasAutomaticas()
+
+    app.on('activate', function () {
+      // On macOS it's common to re-create a window in the app when the
+      // dock icon is clicked and there are no other windows open.
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
   })
-
-  // Funciones que las pantallas llaman por IPC
-  registrarIpcSesion()
-  registrarIpcPersonal()
-  registrarIpcTickets()
-  registrarIpcAtencion()
-  registrarIpcConsulta()
-  registrarIpcModificacion()
-  registrarIpcBajas()
-  registrarIpcReportes()
-  registrarIpcEscalafon()
-  registrarIpcUsuarios()
-  registrarIpcEquipos()
-  registrarIpcRestaurar()
-  registrarIpcRegistro()
-  registrarIpcActualizador()
-
-  // Instalado, sin el menú de Electron (Alt ya no muestra Archivo, Editar, Ver…)
-  bloquearMenu()
-
-  createWindow()
-
-  // Avisos en tiempo real: Atención y la campana se actualizan solas
-  escucharAvisos()
-
-  // Avisa en pantalla si el servidor no responde y cuando vuelve
-  vigilarConexion()
-
-  // El sistema archiva solo los tickets vencidos (al abrir y cada 2 minutos)
-  iniciarTareasAutomaticas()
-
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  .catch((err) => {
+    anotarError('inicio', err)
+    app.quit()
   })
-})
 
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits

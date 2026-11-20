@@ -1,9 +1,9 @@
 import { Card, Statistic } from 'antd'
 
 // Una cifra al estilo de los widgets de Windows (pedido de Rosa, 2026-11-12): icono de color y
-// título arriba, el número grande y, si hay, una línea que dice qué cuenta. La usan los informes,
-// Actualizar escalafón y Cargar inventario, para que todas las cifras de la app se vean igual.
-// destacar: pinta el número con el color si es mayor que 0 (por ejemplo, personas que se eliminan).
+// titulo arriba, el numero grande y, si hay, una linea que dice que cuenta. La usan los informes,
+// Actualizar escalafon y Cargar inventario, para que todas las cifras de la app se vean igual.
+// destacar: pinta el numero con el color si es mayor que 0 (por ejemplo, personas que se eliminan).
 function CifraWidget({
   titulo,
   valor,

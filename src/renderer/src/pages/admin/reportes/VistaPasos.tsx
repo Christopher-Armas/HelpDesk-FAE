@@ -1,10 +1,10 @@
 // Reporte personalizado (elegida por Christopher, 2026-11-02): la pantalla empieza por lo que se
-// quiere sacar. Tres pasos en la misma hoja: 1 estados, 2 periodo (con categoría y técnico
-// opcionales), 3 descargar. Dice en vivo cuántos tickets lleva el archivo.
-// 2026-11-03: esta es la base que le gusta a Christopher. Se probó con tarjetas de colores y con un
-// formulario de etiquetas a la izquierda; no gustaron. De las referencias que mostró solo se tomó,
-// sin cambiar la base: el botón "Limpiar" y la lista visible debajo, separada, con su título.
-// Títulos simples (no en pregunta) y "Otro mes" para elegir un mes de la lista.
+// quiere sacar. Tres pasos en la misma hoja: 1 estados, 2 periodo (con categoria y tecnico
+// opcionales), 3 descargar. Dice en vivo cuantos tickets lleva el archivo.
+// 2026-11-03: esta es la base que le gusta a Christopher. Se probo con tarjetas de colores y con un
+// formulario de etiquetas a la izquierda; no gustaron. De las referencias que mostro solo se tomo,
+// sin cambiar la base: el boton "Limpiar" y la lista visible debajo, separada, con su titulo.
+// Titulos simples (no en pregunta) y "Otro mes" para elegir un mes de la lista.
 import { useState } from 'react'
 import { Button, Card, Checkbox, DatePicker, Divider, Select, Space, Table, Typography } from 'antd'
 import { FileExcelOutlined, FilePdfOutlined, FileTextOutlined } from '@ant-design/icons'
@@ -31,7 +31,7 @@ const paso: React.CSSProperties = {
   background: '#fafcff'
 }
 
-// De dónde salieron las fechas: un atajo, "Otro mes" o el calendario. Solo se marca ese.
+// De donde salieron las fechas: un atajo, "Otro mes" o el calendario. Solo se marca ese.
 type Origen = 'atajo' | 'mes' | 'calendario'
 
 function VistaPasos(p: PropsVista): React.JSX.Element {
@@ -41,7 +41,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
   const [origen, setOrigen] = useState<Origen>('atajo')
   const filtro: Filtro = { estados, categoria, tecnico }
   const lista = aplicar(p.todos, filtro)
-  // "Todas las fechas": el último atajo, desde antes del primer ticket hasta hoy
+  // "Todas las fechas": el ultimo atajo, desde antes del primer ticket hasta hoy
   const ultimo = p.periodos[p.periodos.length - 1]
   const todasLasFechas =
     ultimo.label === 'Todas las fechas' && p.fechas[0].isSame(ultimo.value[0], 'day')
@@ -49,7 +49,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
     ? 'de todas las fechas'
     : `del ${p.fechas[0].format('DD/MM/YYYY')} al ${p.fechas[1].format('DD/MM/YYYY')}`
 
-  // Limpiar: todos los estados, este mes, sin categoría ni técnico
+  // Limpiar: todos los estados, este mes, sin categoria ni tecnico
   function limpiar(): void {
     setEstados([])
     setCategoria(undefined)
@@ -191,7 +191,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
       <Divider titlePlacement="start">Porcentajes</Divider>
       <PastelesReporte tickets={lista} />
 
-      {/* De las referencias: la lista visible debajo, separada y con su título */}
+      {/* De las referencias: la lista visible debajo, separada y con su titulo */}
       <Divider titlePlacement="start">Tickets del reporte ({lista.length})</Divider>
       <Table
         rowKey="id"

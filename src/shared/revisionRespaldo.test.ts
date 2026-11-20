@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { armarRevision, type DatosRevision } from './revisionRespaldo'
 
-// Una PC servidor con todo en orden (lo que devolvió revisar.ps1 en la PC de la oficina)
+// Una PC servidor con todo en orden (lo que devolvio revisar.ps1 en la PC de la oficina)
 const bien: DatosRevision = {
   lenguaje: 'FullLanguage',
   politica: 'Undefined',

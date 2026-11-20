@@ -1,16 +1,16 @@
--- Migración 032: control de claves (pedido de Christopher, 2026-11-06).
--- 1. Reglas de clave segura para todos: al menos 8 caracteres, una mayúscula, una minúscula y un
---    número, sin espacios, y distinta de la anterior. Las revisa la base (revisar_clave_segura),
---    así valen para cambiar, recuperar, crear y restablecer.
--- 2. Los técnicos entran con clave. La primera vez (o después de que el administrador se la
+-- Migracion 032: control de claves (pedido de Christopher, 2026-11-06).
+-- 1. Reglas de clave segura para todos: al menos 8 caracteres, una mayuscula, una minuscula y un
+--    numero, sin espacios, y distinta de la anterior. Las revisa la base (revisar_clave_segura),
+--    asi valen para cambiar, recuperar, crear y restablecer.
+-- 2. Los tecnicos entran con clave. La primera vez (o despues de que el administrador se la
 --    restablezca) crean la suya. Tienen el mismo bloqueo que el administrador: 5 intentos fallidos
 --    bloquean 5 minutos.
 -- 3. Pantalla "Usuarios y claves" del administrador: crear administradores (con una clave temporal
 --    que la base genera y que hay que cambiar al entrar), restablecer la clave, activar o
---    desactivar y desbloquear, para administradores y técnicos. Ya no hace falta el script
+--    desactivar y desbloquear, para administradores y tecnicos. Ya no hace falta el script
 --    crear_admin.mjs para el uso diario.
--- La app sigue sin leer las claves: solo ve si hay clave, si está bloqueado y el último ingreso.
--- Requiere 001 a 031. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- La app sigue sin leer las claves: solo ve si hay clave, si esta bloqueado y el ultimo ingreso.
+-- Requiere 001 a 031. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/032_control_de_claves.sql
 
 BEGIN;
@@ -42,8 +42,8 @@ BEGIN
 END;
 $$;
 
--- Clave temporal que genera la base para un administrador nuevo o restablecido: 4 mayúsculas,
--- 3 minúsculas y 3 números al azar, sin los que se confunden (0/O, 1/I/l). Cumple las reglas.
+-- Clave temporal que genera la base para un administrador nuevo o restablecido: 4 mayusculas,
+-- 3 minusculas y 3 numeros al azar, sin los que se confunden (0/O, 1/I/l). Cumple las reglas.
 CREATE FUNCTION nueva_clave_temporal() RETURNS TEXT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -121,7 +121,7 @@ BEGIN
 END;
 $$;
 
--- Pone una clave temporal nueva (el que la olvidó y no tiene código) y lo desbloquea
+-- Pone una clave temporal nueva (el que la olvido y no tiene codigo) y lo desbloquea
 CREATE FUNCTION restablecer_clave_administrador(p_id INT) RETURNS TEXT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -142,7 +142,7 @@ END;
 $$;
 
 -- Activa o desactiva un administrador. p_quien: el administrador que lo hace. Nadie se desactiva a
--- sí mismo y siempre queda al menos un administrador activo.
+-- si mismo y siempre queda al menos un administrador activo.
 CREATE FUNCTION activar_administrador(p_id INT, p_activo BOOLEAN, p_quien INT) RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -170,15 +170,15 @@ SECURITY DEFINER
 SET search_path FROM CURRENT
 AS $$ UPDATE administradores SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = p_id $$;
 
--- 2. Técnicos con clave
+-- 2. Tecnicos con clave
 ALTER TABLE tecnicos
   ADD COLUMN clave_cifrada     TEXT,
   ADD COLUMN intentos_fallidos INT NOT NULL DEFAULT 0,
   ADD COLUMN bloqueado_hasta   TIMESTAMPTZ,
   ADD COLUMN ultimo_ingreso    TIMESTAMPTZ;
 
--- Entrar como técnico. sin_clave: todavía no tiene clave (primera vez o restablecida) y tiene que
--- crearla; id vacío si la clave no es correcta (el intento fallido queda contado).
+-- Entrar como tecnico. sin_clave: todavia no tiene clave (primera vez o restablecida) y tiene que
+-- crearla; id vacio si la clave no es correcta (el intento fallido queda contado).
 CREATE FUNCTION verificar_tecnico(p_id INT, p_clave TEXT,
   OUT id INT, OUT nombre TEXT, OUT sin_clave BOOLEAN)
 LANGUAGE plpgsql
@@ -218,7 +218,7 @@ BEGIN
 END;
 $$;
 
--- Crea la clave de un técnico que todavía no tiene (primera vez o restablecida)
+-- Crea la clave de un tecnico que todavia no tiene (primera vez o restablecida)
 CREATE FUNCTION crear_clave_tecnico(p_id INT, p_clave TEXT) RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -236,7 +236,7 @@ BEGIN
 END;
 $$;
 
--- Cambiar la clave del técnico (con la actual). false si la actual no es correcta (queda contado).
+-- Cambiar la clave del tecnico (con la actual). false si la actual no es correcta (queda contado).
 CREATE FUNCTION cambiar_clave_tecnico(p_id INT, p_actual TEXT, p_nueva TEXT) RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -282,7 +282,7 @@ AS $$
   ORDER BY t.activo DESC, t.nombres
 $$;
 
--- Restablecer: el técnico crea una clave nueva la próxima vez que entre. También lo desbloquea.
+-- Restablecer: el tecnico crea una clave nueva la proxima vez que entre. Tambien lo desbloquea.
 CREATE FUNCTION restablecer_clave_tecnico(p_id INT) RETURNS VOID
 LANGUAGE sql
 SECURITY DEFINER

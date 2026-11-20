@@ -1,34 +1,56 @@
-# helpdesk-ti
+# HelpDesk TI
 
-An Electron application with React and TypeScript
+Aplicacion de escritorio para gestionar solicitudes de soporte tecnico, tickets,
+inventario de equipos, responsables, movimientos e informes. Desarrollada con
+Electron, React, TypeScript y PostgreSQL.
 
-## Recommended IDE Setup
+## Uso e instalacion
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+El instalador de Windows permite elegir la carpeta y el tipo de PC. TICs configura
+la conexion al servidor y habilita las cuentas. La configuracion privada y los
+respaldos de una instalacion se entregan por separado del codigo fuente.
 
-## Project Setup
+## Preparar el codigo fuente
 
-### Install
+Se requieren Node.js con npm y una base PostgreSQL configurada por TICs.
 
-```bash
-$ npm install
+```powershell
+npm install
+npm run dev
 ```
 
-### Development
+`config.example.json` documenta el formato de configuracion. Los datos de conexion
+reales se configuran localmente; no se incluyen en este codigo fuente.
 
-```bash
-$ npm run dev
+## Compilacion
+
+```powershell
+npm run build
+npm run build:win
 ```
 
-### Build
+Los instaladores se generan en `dist`. `build:win` prepara el instalador, no instala
+el programa ni modifica la base de datos.
 
-```bash
-# For windows
-$ npm run build:win
+## Mantenimiento
 
-# For macOS
-$ npm run build:mac
+- `src`: codigo de la aplicacion y pruebas de mantenimiento.
+- `db/migraciones`: cambios de la base, numerados en orden; las funciones operativas
+  requieren las migraciones y los permisos correspondientes de `usuario_app.sql`.
+- `db/respaldos`: herramientas de respaldo y restauracion.
+- `db/servidor`: preparacion del servidor.
+- `resources` y `plantillas`: recursos y modelos de documentos.
+- `scripts/crear_clave_firma.mjs`: preparacion de la firma de actualizaciones.
 
-# For Linux
-$ npm run build:linux
+Antes de actualizar una base existente, hacer y verificar un respaldo, ensayar en
+una copia y aplicar los cambios con el procedimiento de TICs. No restaurar datos
+sobre una base en uso sin coordinarlo con su responsable.
+
+```powershell
+npm run typecheck
+npm run lint
 ```
+
+Las pruebas de codigo se ejecutan con `npm test`. Las pruebas de migraciones usan
+configuracion local de PostgreSQL: revisar `db/migraciones/migraciones.test.ts`
+antes de ejecutar `npm run test:db`.

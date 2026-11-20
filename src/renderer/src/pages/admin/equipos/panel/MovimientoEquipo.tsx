@@ -6,8 +6,8 @@ import { limpiarError } from '../../../../utils/formato'
 import SelectorCustodio from './SelectorCustodio'
 
 // Un movimiento del equipo (panel de equipos, 041). Cada uno queda anotado con el custodio de antes
-// y el de después, quién lo hizo y desde qué PC; con eso se imprime el acta de entrega-recepción.
-// El panel la vuelve a crear para cada movimiento (key), así empieza limpia.
+// y el de despues, quien lo hizo y desde que PC; con eso se imprime el acta de entrega-recepcion.
+// El panel la vuelve a crear para cada movimiento (key), asi empieza limpia.
 const TEXTOS: Record<
   Exclude<TipoMovimiento, 'INGRESO'>,
   { titulo: string; boton: string; motivo: string; motivoObligatorio: boolean; ayuda: string }
@@ -59,7 +59,7 @@ function MovimientoEquipo({
   equipo: Equipo | null
   tipo: Exclude<TipoMovimiento, 'INGRESO'> | null
   alCerrar: () => void
-  // Con el número del movimiento (el del acta)
+  // Con el numero del movimiento (el del acta)
   alMover: (movimiento: number) => void
 }): React.JSX.Element {
   const [custodio, setCustodio] = useState<CustodioNuevo | null>(null)

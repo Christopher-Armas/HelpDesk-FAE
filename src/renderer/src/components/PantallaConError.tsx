@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button, Result } from 'antd'
 
-// Si una pantalla falla al dibujarse (2026-11-19): en vez de quedar todo en blanco, se dice qué pasó
+// Si una pantalla falla al dibujarse (2026-11-19): en vez de quedar todo en blanco, se dice que paso
 // y se puede volver al inicio sin cerrar el HelpDesk. El error queda en el registro de errores de la
 // PC. Al cambiar de pantalla (otra "llave") se vuelve a intentar.
 

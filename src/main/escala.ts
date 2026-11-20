@@ -1,11 +1,11 @@
 import { screen, type BrowserWindow } from 'electron'
 
-// Tamaño de la pantalla según el monitor (2026-11-02): la app se veía distinta en la PC de casa,
-// la de la oficina y la laptop de Rosa, porque cada una tiene otra resolución y otra escala de
-// Windows (100 %, 125 %, 150 %). Las pantallas se diseñaron para un ancho de 1600 puntos; en un
-// monitor más angosto todo se achica en proporción, para que quepa igual en todas las PC.
+// Tamano de la pantalla segun el monitor (2026-11-02): la app se veia distinta en la PC de casa,
+// la de la oficina y la laptop de Rosa, porque cada una tiene otra resolucion y otra escala de
+// Windows (100 %, 125 %, 150 %). Las pantallas se disenaron para un ancho de 1600 puntos; en un
+// monitor mas angosto todo se achica en proporcion, para que quepa igual en todas las PC.
 const ANCHO_DISEÑO = 1600
-// No se achica más de esto: por debajo la letra ya no se lee bien (con 0,75 y letra 13 quedaba
+// No se achica mas de esto: por debajo la letra ya no se lee bien (con 0,75 y letra 13 quedaba
 // muy chica, 2026-11-02)
 const MINIMO = 0.85
 

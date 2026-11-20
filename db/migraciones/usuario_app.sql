@@ -1,5 +1,5 @@
 -- Usuario limitado con el que se conecta la app (nunca con postgres).
--- Se corre después de cada migración (se puede repetir sin daño), como postgres:
+-- Se corre despues de cada migracion (se puede repetir sin dano), como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='...' -f db/migraciones/usuario_app.sql
 -- Si helpdesk_app ya existe, conserva su clave.
 
@@ -15,36 +15,36 @@ BEGIN;
 GRANT CONNECT ON DATABASE "HelpDesk" TO helpdesk_app;
 GRANT USAGE ON SCHEMA public TO helpdesk_app;
 
--- Escalafón: solo lectura y sin columnas de más
+-- Escalafon: solo lectura y sin columnas de mas
 GRANT SELECT (cedula, nombres, telefono, grado_id, reparto_id, directoria_id, seccion_id,
   subseccion_id, origen, vigente, no_vigente_desde, correo) ON personal TO helpdesk_app;
 GRANT SELECT ON grados, repartos TO helpdesk_app;
 
--- Directorías, secciones (015) y subsecciones (020): solo lectura. Se agregan con
+-- Directorias, secciones (015) y subsecciones (020): solo lectura. Se agregan con
 -- agregar_directoria(), agregar_seccion() y agregar_subseccion()
 GRANT SELECT ON directorias, secciones, subsecciones TO helpdesk_app;
 
--- Catálogos: solo lectura (se editan como postgres; pantalla en la Fase 2)
+-- Catalogos: solo lectura (se editan como postgres; pantalla en la Fase 2)
 GRANT SELECT ON configuracion, estados, transiciones, categorias TO helpdesk_app;
 
--- Técnicos (032): solo las columnas que hacen falta, nunca la clave cifrada ni los intentos.
+-- Tecnicos (032): solo las columnas que hacen falta, nunca la clave cifrada ni los intentos.
 -- Se quita primero el permiso de toda la tabla que se daba antes.
 REVOKE SELECT ON tecnicos FROM helpdesk_app;
 GRANT SELECT (id, cedula, nombres, activo, creado_en) ON tecnicos TO helpdesk_app;
 
 -- Tickets: leer y actualizar. Nunca borrar. Se crean solo con registrar_ticket()
--- (exige un número reservado), no con un INSERT directo (003).
+-- (exige un numero reservado), no con un INSERT directo (003).
 GRANT SELECT, UPDATE ON tickets TO helpdesk_app;
 REVOKE INSERT ON tickets FROM helpdesk_app;
 
 -- Historial y reservas: solo lectura (los escribe la base)
 GRANT SELECT ON ticket_historial, ticket_reservas TO helpdesk_app;
 
--- Imágenes de la app (007): solo lectura. Se cargan como postgres con db/imagenes/cargar_imagenes.mjs
+-- Imagenes de la app (007): solo lectura. Se cargan como postgres con db/imagenes/cargar_imagenes.mjs
 GRANT SELECT ON imagenes TO helpdesk_app;
 
--- Cambios de grado, reparto y teléfono hechos en Altas (009): solo lectura. Los escribe
--- actualizar_personal(), la única forma de cambiar el escalafón desde la app.
+-- Cambios de grado, reparto y telefono hechos en Altas (009): solo lectura. Los escribe
+-- actualizar_personal(), la unica forma de cambiar el escalafon desde la app.
 GRANT SELECT ON personal_historial TO helpdesk_app;
 
 GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
@@ -72,15 +72,15 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   -- Control de equipos (033). Las de cargar inventario la app solo las deja usar al administrador.
   preparar_inventario(TEXT, INT, JSONB, INT, TEXT, TEXT), clasificar_inventario(INT),
   vista_previa_inventario(INT), aplicar_inventario(INT), descartar_inventario(INT),
-  -- Desde la 035: el equipo por su número y los formatos de archivo
+  -- Desde la 035: el equipo por su numero y los formatos de archivo
   asignar_responsable(INT, TEXT, TEXT), guardar_formato_inventario(TEXT, JSONB),
-  -- Registrar un equipo desde Altas (037): también los técnicos
+  -- Registrar un equipo desde Altas (037): tambien los tecnicos
   registrar_equipo(TEXT, JSONB, TEXT),
-  -- Panel de equipos (041): técnicos y administradores. Dar de baja, la app solo lo deja al
+  -- Panel de equipos (041): tecnicos y administradores. Dar de baja, la app solo lo deja al
   -- administrador.
   agregar_ubicacion(TEXT), ingresar_equipo(JSONB, JSONB, TEXT, TEXT, TEXT),
   mover_equipo(INT, TEXT, JSONB, TEXT, TEXT, TEXT),
-  -- Corregir la ficha del equipo (042): técnicos y administradores
+  -- Corregir la ficha del equipo (042): tecnicos y administradores
   editar_equipo(INT, JSONB, TEXT, TEXT),
   -- El correo de la persona en Altas (045)
   guardar_correo(TEXT, TEXT, TEXT)
@@ -92,19 +92,19 @@ GRANT SELECT ON equipos, equipos_historial, cargas_inventario, formatos_inventar
 GRANT SELECT ON ubicaciones, equipos_movimientos TO helpdesk_app;
 REVOKE ALL ON inventario_nuevo FROM helpdesk_app;
 
--- Cierre de año (031): qué años están cerrados, solo lectura. Los cierra cerrar_anios_pendientes(),
+-- Cierre de ano (031): que anos estan cerrados, solo lectura. Los cierra cerrar_anios_pendientes(),
 -- que llama archivar_vencidos().
 GRANT SELECT ON cierres_anio TO helpdesk_app;
 
 -- Registro de ingresos (023): la app solo agrega con registrar_ingreso(); no lo lee ni lo borra.
 REVOKE ALL ON ingresos FROM helpdesk_app;
 
--- Actualizar escalafón (021): las cargas y su detalle, solo lectura. La tabla de paso no la ve:
+-- Actualizar escalafon (021): las cargas y su detalle, solo lectura. La tabla de paso no la ve:
 -- se llena con preparar_escalafon(), que la app solo deja usar al administrador.
 GRANT SELECT ON cargas_escalafon, cargas_escalafon_detalle TO helpdesk_app;
 REVOKE ALL ON escalafon_nuevo FROM helpdesk_app;
 
--- Correcciones de directorías y secciones (019): solo lectura. Las escriben las funciones de arriba,
+-- Correcciones de directorias y secciones (019): solo lectura. Las escriben las funciones de arriba,
 -- que la app solo deja usar al administrador.
 GRANT SELECT ON catalogo_historial TO helpdesk_app;
 
@@ -112,7 +112,7 @@ GRANT SELECT ON catalogo_historial TO helpdesk_app;
 -- administradores; solo verifica usuario y clave con verificar_administrador()
 REVOKE ALL ON administradores FROM helpdesk_app;
 
--- Informes técnicos (046): la app aparta el número con emitir_informe_tecnico() y muestra el próximo
+-- Informes tecnicos (046): la app aparta el numero con emitir_informe_tecnico() y muestra el proximo
 -- con proximo_informe_tecnico(); las tablas solo se leen.
 GRANT EXECUTE ON FUNCTION emitir_informe_tecnico(SMALLINT, TEXT, TEXT, TEXT),
   proximo_informe_tecnico(SMALLINT) TO helpdesk_app;
@@ -123,5 +123,34 @@ GRANT SELECT ON numeracion_informes, informes_tecnicos TO helpdesk_app;
 GRANT SELECT ON versiones_app, versiones_app_partes TO helpdesk_app;
 GRANT EXECUTE ON FUNCTION iniciar_version(TEXT, BOOLEAN, TEXT, TEXT, TEXT, BIGINT, INT, TEXT),
   guardar_parte_version(INT, INT, BYTEA), terminar_version(INT) TO helpdesk_app;
+
+-- Presencia de clientes (048). Compatible con bases que todavia estan en la 047.
+DO $$ BEGIN
+  IF to_regprocedure('public.registrar_presencia(text,text,text,text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION registrar_presencia(TEXT, TEXT, TEXT, TEXT, TEXT), listar_conexiones() TO helpdesk_app;
+  END IF;
+END $$;
+
+DO $$ BEGIN
+  IF to_regprocedure('habilitar_solicitante(text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION habilitar_solicitante(TEXT), listar_solicitantes(),
+      verificar_solicitante(TEXT, TEXT), cambiar_clave_solicitante(INTEGER, TEXT, TEXT),
+      estado_solicitante(INTEGER), activar_solicitante(INTEGER, BOOLEAN) TO helpdesk_app;
+    REVOKE ALL ON usuarios_solicitantes FROM helpdesk_app;
+  END IF;
+END $$;
+
+DO $$ BEGIN
+  IF to_regprocedure('habilitar_solicitantes_nuevos(text[])') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION habilitar_solicitantes_nuevos(TEXT[]) TO helpdesk_app;
+  END IF;
+END $$;
+
+DO $$ BEGIN
+  IF to_regprocedure('completar_ubicacion_personal(text,integer,integer,integer,jsonb,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION completar_ubicacion_personal(TEXT, INT, INT, INT, JSONB, TEXT),
+      reemplazar_equipo(INT, INT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
 
 COMMIT;

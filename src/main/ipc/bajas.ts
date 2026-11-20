@@ -7,9 +7,9 @@ import { exigirAdministrador } from '../sesion'
 
 export function registrarIpcBajas(): void {
   manejar('bajas:listar', (): Promise<TicketConsulta[]> => ticketsAnulados())
-  // Los datos se vuelven a validar aquí: no se confía solo en la pantalla
+  // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
   manejar('bajas:anular', (_e, id: unknown, motivo: unknown): Promise<void> => {
-    // Dar de baja es irreversible: solo el administrador (auditoría 2026-11-02, C3)
+    // Dar de baja es irreversible: solo el administrador (auditoria 2026-11-02, C3)
     exigirAdministrador()
     const n = Number(id)
     if (!Number.isInteger(n) || n <= 0) throw new Error('Falta el ticket.')

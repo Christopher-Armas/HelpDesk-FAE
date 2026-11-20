@@ -2,21 +2,21 @@ import { useEffect, useState } from 'react'
 import { Select } from 'antd'
 import type { Tecnico } from '../../../shared/tipos'
 
-// Valor especial de la opción "+ Agregar … como técnico nuevo"
+// Valor especial de la opcion "+ Agregar … como tecnico nuevo"
 const NUEVO = -1
 
-// Igual que en la base (migración 004): MAYÚSCULAS y sin espacios de más
+// Igual que en la base (migracion 004): MAYUSCULAS y sin espacios de mas
 const normalizar = (texto: string): string => texto.trim().replace(/\s+/g, ' ').toUpperCase()
 
 interface Props {
   value?: number
   onChange?: (tecnicoId: number) => void
   alError: (mensaje: string) => void
-  // Por ejemplo, el ancho cuando no está dentro de un Form.Item
+  // Por ejemplo, el ancho cuando no esta dentro de un Form.Item
   style?: React.CSSProperties
 }
 
-// Técnico: se escribe para buscar; si no existe, se agrega ahí mismo y queda para la próxima vez.
+// Tecnico: se escribe para buscar; si no existe, se agrega ahi mismo y queda para la proxima vez.
 function SelectorTecnico({ value, onChange, alError, style }: Props): React.JSX.Element {
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([])
   const [busqueda, setBusqueda] = useState('')

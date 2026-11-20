@@ -1,7 +1,7 @@
 import { pool } from '../db'
 import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
 
-// Aparta el número del ticket al presionar "Generar ticket" (migración 003), con su N.º del año
+// Aparta el numero del ticket al presionar "Generar ticket" (migracion 003), con su N.º del ano
 // (034). Nunca se repite, aunque varias PCs generen a la vez.
 export async function reservarNumero(pc: string): Promise<NumeroReservado> {
   const { rows } = await pool.query<NumeroReservado>(
@@ -11,14 +11,14 @@ export async function reservarNumero(pc: string): Promise<NumeroReservado> {
   return rows[0]
 }
 
-// Registra el ticket con el número reservado. La base pone el estado PENDIENTE y la fecha y hora,
-// escribe el historial y completa el teléfono del escalafón si no tenía uno válido.
-// La categoría no va aquí: la elige el técnico al solucionar (migración 002).
-// Si la persona deja el equipo en TICs, empieza el plazo de 7 días (migración 006) y se anota
-// quién lo deja y el modelo (migración 010), con la cédula de quien lo deja (025). equipo es null
+// Registra el ticket con el numero reservado. La base pone el estado PENDIENTE y la fecha y hora,
+// escribe el historial y completa el telefono del escalafon si no tenia uno valido.
+// La categoria no va aqui: la elige el tecnico al solucionar (migracion 002).
+// Si la persona deja el equipo en TICs, empieza el plazo de 7 dias (migracion 006) y se anota
+// quien lo deja y el modelo (migracion 010), con la cedula de quien lo deja (025). equipo es null
 // si no deja el equipo.
-// codigo: el sticker del equipo (migración 022), opcional aunque no deje el equipo; la base lo deja en
-// MAYÚSCULAS.
+// codigo: el sticker del equipo (migracion 022), opcional aunque no deje el equipo; la base lo deja en
+// MAYUSCULAS.
 export async function guardarTicket(
   numero: number,
   cedula: string,
@@ -45,9 +45,9 @@ export async function guardarTicket(
     ]
   )
   const { numero: id, creado } = rows[0]
-  // El N.º del año se lee aparte, ya guardado el ticket: en la misma consulta que lo registra la
-  // base todavía no ve la fila nueva (por eso el 2026-11-09 el 009 se guardó pero la app avisó un
-  // error, y al reintentar dijo que el número ya se usó)
+  // El N.º del ano se lee aparte, ya guardado el ticket: en la misma consulta que lo registra la
+  // base todavia no ve la fila nueva (por eso el 2026-11-09 el 009 se guardo pero la app aviso un
+  // error, y al reintentar dijo que el numero ya se uso)
   const ticket = await pool.query<{ anio: number; numero: number }>(
     'SELECT anio, numero FROM tickets WHERE id = $1',
     [id]
@@ -56,8 +56,8 @@ export async function guardarTicket(
   return { id, numero: numeroDelAnio, anio, creadoEn: creado.toISOString() }
 }
 
-// Si hoy se reciben equipos (migración 031): no en los últimos días del año, porque su plazo de 7
-// días pasaría al año siguiente. dias: cuántos días del final del año no se reciben.
+// Si hoy se reciben equipos (migracion 031): no en los ultimos dias del ano, porque su plazo de 7
+// dias pasaria al ano siguiente. dias: cuantos dias del final del ano no se reciben.
 export async function recibeEquipos(): Promise<{ permitido: boolean; dias: number }> {
   const { rows } = await pool.query<{ permitido: boolean; dias: number }>(
     `SELECT recibe_equipos() AS permitido,
@@ -66,7 +66,7 @@ export async function recibeEquipos(): Promise<{ permitido: boolean; dias: numbe
   return rows[0]
 }
 
-// Categorías activas, para que el técnico elija una al solucionar
+// Categorias activas, para que el tecnico elija una al solucionar
 export async function listarCategorias(): Promise<Categoria[]> {
   const { rows } = await pool.query<Categoria>(
     'SELECT id, nombre FROM categorias WHERE activa ORDER BY id'

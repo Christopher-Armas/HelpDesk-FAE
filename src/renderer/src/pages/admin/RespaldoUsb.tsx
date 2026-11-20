@@ -4,13 +4,13 @@ import { UsbOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
-// Hacer Backup externo (antes "Respaldo en USB o disco"; Backup y restauración, solo
-// administrador; pedido de Christopher, 2026-11-18): la copia que no queda conectada a la PC servidor. Si el disco se daña, la roban o un
-// virus la cifra, la USB guardada en el cajón se salva. Un botón: saca un respaldo en ese momento y
+// Hacer Backup externo (antes "Respaldo en USB o disco"; Backup y restauracion, solo
+// administrador; pedido de Christopher, 2026-11-18): la copia que no queda conectada a la PC servidor. Si el disco se dana, la roban o un
+// virus la cifra, la USB guardada en el cajon se salva. Un boton: saca un respaldo en ese momento y
 // lo copia, con los que falten, a la memoria o disco conectado (copiar_a_usb.ps1). Solo en la PC
-// servidor; en las demás lo dice.
+// servidor; en las demas lo dice.
 interface Props {
-  // Mientras la Revisión de esta PC corre, y lo que le falta a la PC para esta parte (si falta algo)
+  // Mientras la Revision de esta PC corre, y lo que le falta a la PC para esta parte (si falta algo)
   revisando?: boolean
   bloqueo?: string
 }

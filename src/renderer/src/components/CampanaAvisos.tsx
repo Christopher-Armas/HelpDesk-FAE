@@ -3,25 +3,26 @@ import { Badge, Button, Empty, Popover, Tag, Typography } from 'antd'
 import { BellFilled, BellOutlined } from '@ant-design/icons'
 import type { AvisoCampana, RecordatorioEscalafon } from '../../../shared/tipos'
 import { fechaHora, numeroTicket, soloFecha } from '../utils/formato'
+import './CampanaAvisos.css'
 
-// Cada cuánto se revisan los avisos, además de con cada cambio en los tickets
+// Cada cuanto se revisan los avisos, ademas de con cada cambio en los tickets
 const RECARGAR_MS = 2 * 60 * 1000
 
 interface Props {
-  // Abre el ticket en Atención técnica
+  // Abre el ticket en Atencion tecnica
   alAbrir: (ticketId: number) => void
-  // Solo para el administrador: pasaron los meses sin actualizar el escalafón (null si no toca)
+  // Solo para el administrador: pasaron los meses sin actualizar el escalafon (null si no toca)
   escalafon?: RecordatorioEscalafon | null
-  // Va a "Actualizar escalafón"
+  // Va a "Actualizar escalafon"
   alAbrirEscalafon?: () => void
 }
 
-// Campana del HelpDesk. Avisa los equipos que hay que devolver (se cumplió el plazo) y, al
-// administrador, cuando pasaron los meses sin actualizar el escalafón. Es solo un recordatorio:
-// el escalafón nuevo puede salir antes o después.
-// Cada aviso se quita solo (al marcar "Equipo devuelto" o al actualizar el escalafón): no hay que
-// marcar nada como leído.
-// Sin avisos: campana gris. Con avisos: campana amarilla y el número en rojo.
+// Campana del HelpDesk. Avisa los equipos que hay que devolver (se cumplio el plazo) y, al
+// administrador, cuando pasaron los meses sin actualizar el escalafon. Es solo un recordatorio:
+// el escalafon nuevo puede salir antes o despues.
+// Cada aviso se quita solo (al marcar "Equipo devuelto" o al actualizar el escalafon): no hay que
+// marcar nada como leido.
+// Sin avisos: campana gris. Con avisos: campana amarilla y el numero en rojo.
 function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.JSX.Element {
   const [avisos, setAvisos] = useState<AvisoCampana[]>([])
   const [abierta, setAbierta] = useState(false)
@@ -30,16 +31,16 @@ function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.J
     try {
       setAvisos(await window.api.listarAvisos())
     } catch {
-      // Sin conexión: la campana queda con lo último que tenía
+      // Sin conexion: la campana queda con lo ultimo que tenia
     }
   }, [])
 
   useEffect(() => {
     // La primera carga va en una promesa: React no quiere cambios de estado directos en el efecto
-    Promise.resolve().then(cargar)
-    const intervalo = setInterval(cargar, RECARGAR_MS)
+    void Promise.resolve().then(cargar)
+    const intervalo = setInterval(() => void cargar(), RECARGAR_MS)
     const dejarDeEscuchar = window.api.alCambiarTickets(() => {
-      cargar()
+      void cargar()
     })
     return () => {
       clearInterval(intervalo)
@@ -51,50 +52,52 @@ function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.J
   const hayAvisos = cantidad > 0
 
   const lista = (
-    <div style={{ width: 380, maxHeight: 420, overflowY: 'auto' }}>
+    <div className="avisos-lista">
       {!hayAvisos ? (
         <Empty description="No hay avisos" image={Empty.PRESENTED_IMAGE_SIMPLE} />
       ) : (
         <>
           {escalafon && (
-            <div
+            <button
+              type="button"
+              className="aviso-elemento"
               onClick={() => {
                 setAbierta(false)
                 alAbrirEscalafon?.()
               }}
-              style={{ padding: '8px 4px', borderBottom: '1px solid #f0f0f0', cursor: 'pointer' }}
             >
-              <div>
+              <span style={{ display: 'block' }}>
                 <Tag color="blue">Escalafón</Tag>
                 <b>Revisar si hay un escalafón nuevo</b>
-              </div>
-              <Typography.Text style={{ display: 'block', width: 360 }}>
+              </span>
+              <Typography.Text className="aviso-descripcion">
                 {escalafon.ultima
                   ? `La última actualización fue el ${soloFecha(escalafon.ultima)}, hace más de ${escalafon.meses} meses.`
                   : 'Todavía no se ha cargado ningún escalafón.'}
               </Typography.Text>
-            </div>
+            </button>
           )}
           {avisos.map((a) => (
-            <div
+            <button
+              type="button"
+              className="aviso-elemento"
               key={a.ticketId}
               onClick={() => {
                 setAbierta(false)
                 alAbrir(a.ticketId)
               }}
-              style={{ padding: '8px 4px', borderBottom: '1px solid #f0f0f0', cursor: 'pointer' }}
             >
-              <div>
+              <span style={{ display: 'block' }}>
                 <Tag color="red">Devolver equipo</Tag>
                 <b>Ticket N.º {numeroTicket(a)}</b>
-              </div>
-              <Typography.Text ellipsis style={{ display: 'block', width: 360 }}>
+              </span>
+              <Typography.Text className="aviso-descripcion">
                 Se cumplió el plazo. Hay que devolver el equipo a {a.solicitante}.
               </Typography.Text>
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {fechaHora(a.fecha)}
               </Typography.Text>
-            </div>
+            </button>
           ))}
         </>
       )}
@@ -103,7 +106,12 @@ function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.J
 
   return (
     <Popover
-      title="Avisos"
+      title={
+        <div className="avisos-titulo">
+          <BellOutlined /> Notificaciones
+        </div>
+      }
+      classNames={{ root: 'avisos-panel' }}
       content={lista}
       trigger="click"
       placement="bottomRight"
@@ -113,7 +121,9 @@ function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.J
       <Badge count={cantidad} offset={[-4, 4]}>
         <Button
           type="text"
-          shape="circle"
+          className={`avisos-campana${hayAvisos ? ' avisos-campana-activa' : ''}`}
+          aria-label={`Notificaciones${hayAvisos ? ` (${cantidad})` : ', sin avisos'}`}
+          aria-expanded={abierta}
           size="large"
           icon={
             hayAvisos ? (

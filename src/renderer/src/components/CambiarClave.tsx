@@ -7,18 +7,18 @@ import ReglasClave from './ReglasClave'
 interface Props {
   abierta: boolean
   alCerrar: () => void
-  // Se llama cuando la clave se cambió: con el código de recuperación nuevo del administrador, o
-  // vacío si es un técnico (no tiene código)
+  // Se llama cuando la clave se cambio: con el codigo de recuperacion nuevo del administrador, o
+  // vacio si es un tecnico (no tiene codigo)
   alCambiar: (codigo: string) => void
-  // Clave temporal: el administrador entró con una clave temporal (migración 032). Desde el
+  // Clave temporal: el administrador entro con una clave temporal (migracion 032). Desde el
   // 2026-11-10 (pedido de Christopher) se puede omitir con "Omitir por ahora"; la ventana vuelve a
   // salir en cada ingreso hasta que se cambie.
   obligatoria?: boolean
-  // Administrador: al guardar se le muestra un código de recuperación
+  // Administrador: al guardar se le muestra un codigo de recuperacion
   conCodigo?: boolean
 }
 
-// Ventana "Cambiar clave" de quien entró, con las reglas de clave segura (migración 032)
+// Ventana "Cambiar clave" de quien entro, con las reglas de clave segura (migracion 032)
 function CambiarClave({
   abierta,
   alCerrar,
@@ -69,7 +69,7 @@ function CambiarClave({
       okText="Guardar"
       cancelText={obligatoria ? 'Omitir por ahora' : 'Volver'}
       okButtonProps={{ disabled: !listo, loading: guardando }}
-      // Con la clave temporal no se cierra por accidente (clic afuera o Esc): solo con el botón
+      // Con la clave temporal no se cierra por accidente (clic afuera o Esc): solo con el boton
       closable={!obligatoria}
       mask={{ closable: !obligatoria }}
       keyboard={!obligatoria}

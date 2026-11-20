@@ -1,6 +1,6 @@
--- Migración 004: agregar técnicos desde Atención, sin duplicarlos.
--- El técnico se busca escribiendo; si no existe, se agrega ahí mismo. El nombre se guarda en
--- MAYÚSCULAS y sin espacios de más, así "juan  pérez" y "JUAN PÉREZ" son la misma persona.
+-- Migracion 004: agregar tecnicos desde Atencion, sin duplicarlos.
+-- El tecnico se busca escribiendo; si no existe, se agrega ahi mismo. El nombre se guarda en
+-- MAYUSCULAS y sin espacios de mas, asi "juan  perez" y "JUAN PEREZ" son la misma persona.
 -- Requiere 001 a 003. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/004_agregar_tecnico.sql
 
@@ -12,7 +12,7 @@ UPDATE tecnicos SET nombres = upper(regexp_replace(btrim(nombres), '\s+', ' ', '
 -- Un mismo nombre no puede repetirse
 CREATE UNIQUE INDEX tecnicos_nombre_unico ON tecnicos (nombres);
 
--- Agrega un técnico y devuelve su id. Si ya existe (o estaba inactivo), devuelve el mismo y lo activa.
+-- Agrega un tecnico y devuelve su id. Si ya existe (o estaba inactivo), devuelve el mismo y lo activa.
 CREATE FUNCTION agregar_tecnico(p_nombres TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER

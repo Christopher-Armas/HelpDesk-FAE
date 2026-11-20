@@ -40,24 +40,24 @@ type Accion = 'espera' | 'devolver' | 'reabrir' | 'retomar'
 interface Props {
   ticket: TicketAtencion
   diasEspera: number
-  // Días EN ESPERA esperando el repuesto antes de archivar (029)
+  // Dias EN ESPERA esperando el repuesto antes de archivar (029)
   diasRepuesto?: number
-  // Días para atender un PENDIENTE o EN PROCESO sin equipo en TICs (029)
+  // Dias para atender un PENDIENTE o EN PROCESO sin equipo en TICs (029)
   diasAtencion?: number
   // "Volver a la lista"
   alCerrar: () => void
-  // Vuelve a cargar la bandeja después de cada acción
+  // Vuelve a cargar la bandeja despues de cada accion
   alCambiar: () => Promise<void>
-  // Mensajes de éxito o error (vienen de la pantalla, para que se vean aunque se vuelva a la lista)
+  // Mensajes de exito o error (vienen de la pantalla, para que se vean aunque se vuelva a la lista)
   aviso: MessageInstance
-  // Solo lectura (auditoría 2026-11-02, A2): la orden la cerró otra PC mientras se editaba.
-  // Se muestra la hoja para copiar lo que quedó escrito, pero sin acciones ni cambios de técnico.
+  // Solo lectura (auditoria 2026-11-02, A2): la orden la cerro otra PC mientras se editaba.
+  // Se muestra la hoja para copiar lo que quedo escrito, pero sin acciones ni cambios de tecnico.
   soloLectura?: boolean
-  // Abierto desde "Equipos por devolver": la única acción es "Equipo devuelto" (2026-11-02)
+  // Abierto desde "Equipos por devolver": la unica accion es "Equipo devuelto" (2026-11-02)
   soloDevolver?: boolean
 }
 
-// Orden de trabajo del ticket, con el mismo estilo que Modificación (pantalla de Rosa):
+// Orden de trabajo del ticket, con el mismo estilo que Modificacion (pantalla de Rosa):
 // reemplaza a la lista, con "Volver a la lista", los bloques de la hoja, las acciones y el historial.
 function PanelTicket({
   ticket,
@@ -77,31 +77,31 @@ function PanelTicket({
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [accion, setAccion] = useState<Accion | null>(null)
   const [enviando, setEnviando] = useState(false)
-  // Lo que el técnico llena en la hoja. Empieza con lo que ya tiene el ticket; la pantalla abre el
-  // panel con key = N.º, así que al cambiar de ticket todo empieza de nuevo.
-  // Quién entró a la app: si es un técnico y el ticket no tiene técnico, se propone él (se puede cambiar)
+  // Lo que el tecnico llena en la hoja. Empieza con lo que ya tiene el ticket; la pantalla abre el
+  // panel con key = N.º, asi que al cambiar de ticket todo empieza de nuevo.
+  // Quien entro a la app: si es un tecnico y el ticket no tiene tecnico, se propone el (se puede cambiar)
   const sesion = useSesion()
   const tecnicoPropuesto = ticket.tecnicoId ?? (sesion?.rol === 'tecnico' ? sesion.id : undefined)
   const [tecnicoId, setTecnicoId] = useState<number | undefined>(tecnicoPropuesto)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
   const [falla, setFalla] = useState('')
-  // Empieza con el trabajo realizado que se anotó en Modificación, si lo hay
+  // Empieza con el trabajo realizado que se anoto en Modificacion, si lo hay
   const [solucion, setSolucion] = useState(ticket.solucion ?? '')
-  // Quién se lleva el equipo al solucionar, con su cédula (migraciones 013 y 025):
-  // casi siempre el mismo solicitante. null mientras falte la cédula o el nombre.
+  // Quien se lleva el equipo al solucionar, con su cedula (migraciones 013 y 025):
+  // casi siempre el mismo solicitante. null mientras falte la cedula o el nombre.
   const [retirado, setRetirado] = useState<PersonaEquipo | null>(null)
-  // Quién se lleva el equipo SOLO en el modal "Equipo devuelto", aparte del de la hoja:
-  // antes compartían esta misma variable y una devolución podía confirmarse con la
-  // persona que quedó de la hoja (auditoría 2026-11-02, A1). Se limpia al abrir el modal.
+  // Quien se lleva el equipo SOLO en el modal "Equipo devuelto", aparte del de la hoja:
+  // antes compartian esta misma variable y una devolucion podia confirmarse con la
+  // persona que quedo de la hoja (auditoria 2026-11-02, A1). Se limpia al abrir el modal.
   const [devuelto, setDevuelto] = useState<PersonaEquipo | null>(null)
   const solicitante: PersonaEquipo = { cedula: ticket.cedula, nombre: ticket.solicitante }
-  // Motivo de las ventanas que quedan: espera, devolución
+  // Motivo de las ventanas que quedan: espera, devolucion
   const [motivo, setMotivo] = useState('')
-  // "Llegó el repuesto" con el equipo ya devuelto (029): quién lo trae de nuevo y el modelo
+  // "Llego el repuesto" con el equipo ya devuelto (029): quien lo trae de nuevo y el modelo
   const [trae, setTrae] = useState<PersonaEquipo | null>(null)
   const [modeloNuevo, setModeloNuevo] = useState('')
 
-  // Lista fija de categorías (los técnicos los carga SelectorTecnico)
+  // Lista fija de categorias (los tecnicos los carga SelectorTecnico)
   useEffect(() => {
     window.api
       .listarCategorias()
@@ -121,22 +121,22 @@ function PanelTicket({
     }
   }, [ticket])
 
-  // Ventanas que quedan (espera, devolver, reabrir): no borran lo que se llenó en la hoja
+  // Ventanas que quedan (espera, devolver, reabrir): no borran lo que se lleno en la hoja
   function abrir(nueva: Accion): void {
     setMotivo('')
-    // La devolución pide de nuevo quién retira, sin heredarlo de la hoja (A1)
+    // La devolucion pide de nuevo quien retira, sin heredarlo de la hoja (A1)
     if (nueva === 'devolver') setDevuelto(null)
     if (nueva === 'retomar') {
       setTrae(null)
       setModeloNuevo(ticket.equipoModelo ?? '')
     }
-    // Reabrir un archivado sin técnico pide elegirlo
+    // Reabrir un archivado sin tecnico pide elegirlo
     if (nueva === 'reabrir') setTecnicoId(tecnicoPropuesto)
     setAccion(nueva)
   }
 
-  // Si cerrarOrden es true, al lograr la acción (solucionar, devolver equipo) la orden vuelve a la
-  // lista de una vez: el ticket ya no está en la bandeja y no hay que reabrir la hoja
+  // Si cerrarOrden es true, al lograr la accion (solucionar, devolver equipo) la orden vuelve a la
+  // lista de una vez: el ticket ya no esta en la bandeja y no hay que reabrir la hoja
   async function ejecutar(
     trabajo: () => Promise<void>,
     exito: string,
@@ -174,15 +174,15 @@ function PanelTicket({
 
   const n = numeroTicket(ticket)
   const pendiente = ticket.estadoId === ESTADOS.PENDIENTE
-  // Plazo del equipo en TICs (migración 005): corre desde que se recibió, en proceso o en espera
-  // El equipo se recibe solo en Altas (migraciones 010 y 011): aquí no hay "Recibir equipo"
+  // Plazo del equipo en TICs (migracion 005): corre desde que se recibio, en proceso o en espera
+  // El equipo se recibe solo en Altas (migraciones 010 y 011): aqui no hay "Recibir equipo"
   const plazo = semaforo(ticket, diasEspera)
-  // EN ESPERA (029): 30 días desde que entró en espera; si no llega el repuesto, se archiva
+  // EN ESPERA (029): 30 dias desde que entro en espera; si no llega el repuesto, se archiva
   const espera =
     ticket.estadoId === ESTADOS.EN_ESPERA && ticket.enEsperaDesde
       ? diaDePlazo(ticket.enEsperaDesde, diasRepuesto)
       : null
-  // Sin equipo, PENDIENTE o EN PROCESO (029): días para atenderlo desde que se registró
+  // Sin equipo, PENDIENTE o EN PROCESO (029): dias para atenderlo desde que se registro
   const atencion =
     !ticket.equipoRecibidoEn &&
     (ticket.estadoId === ESTADOS.PENDIENTE || ticket.estadoId === ESTADOS.EN_PROCESO)
@@ -191,14 +191,14 @@ function PanelTicket({
   // El equipo sigue en TICs (se puede devolver estando EN ESPERA) y si ya toca devolverlo
   const equipoEnTics = !!ticket.equipoRecibidoEn && !ticket.equipoDevueltoEn
   const toca = equipoPorDevolver(ticket, diasEspera)
-  // Con el equipo en TICs, al solucionar se pide quién se lo lleva (migración 013)
+  // Con el equipo en TICs, al solucionar se pide quien se lo lleva (migracion 013)
   const sinEquipo = !ticket.equipoRecibidoEn
   const sinTecnico = ticket.tecnicoId === null
   const eventos = historial?.id === ticket.id ? historial.eventos : []
-  // Fecha de inicio: cuando el técnico lo tomó por primera vez (sale del historial)
+  // Fecha de inicio: cuando el tecnico lo tomo por primera vez (sale del historial)
   const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
 
-  // PENDIENTE o EN PROCESO: el técnico llena la hoja directamente (sin ventanas aparte)
+  // PENDIENTE o EN PROCESO: el tecnico llena la hoja directamente (sin ventanas aparte)
   const abierto = pendiente || ticket.estadoId === ESTADOS.EN_PROCESO
   const faltaParaSolucionar =
     !tecnicoId ||
@@ -207,7 +207,7 @@ function PanelTicket({
     !solucion.trim() ||
     (!sinEquipo && retirado === null)
 
-  // Solucionar es final: se pregunta antes, con lo que se llenó en la hoja
+  // Solucionar es final: se pregunta antes, con lo que se lleno en la hoja
   function solucionar(): void {
     confirmar(
       `¿Solucionar el ticket N.º ${n}?`,
@@ -216,7 +216,7 @@ function PanelTicket({
         : `El ticket queda SOLUCIONADO y el equipo se entrega a ${retirado?.nombre} (cédula ${retirado?.cedula}). Ya no se puede cambiar.`,
       () =>
         window.api.solucionarTicket(ticket.id, {
-          // El de la hoja: el elegido al tomar o el que se cambió después (la base lo acepta)
+          // El de la hoja: el elegido al tomar o el que se cambio despues (la base lo acepta)
           tecnicoId: tecnicoId as number,
           categoriaId: categoriaId as number,
           falla,
@@ -229,7 +229,7 @@ function PanelTicket({
     )
   }
 
-  // Botones según el estado (los pasos permitidos de la migración 001)
+  // Botones segun el estado (los pasos permitidos de la migracion 001)
   const botones: Record<number, React.JSX.Element> = {
     [ESTADOS.PENDIENTE]: (
       <>
@@ -270,7 +270,7 @@ function PanelTicket({
           <Button
             type="primary"
             onClick={() =>
-              // Si el equipo ya se devolvió, la persona lo trae de nuevo: se pide quién y el modelo
+              // Si el equipo ya se devolvio, la persona lo trae de nuevo: se pide quien y el modelo
               ticket.equipoDevueltoEn
                 ? abrir('retomar')
                 : confirmar(
@@ -305,8 +305,8 @@ function PanelTicket({
         {!soloDevolver && <Button onClick={() => abrir('reabrir')}>Reabrir</Button>}
       </>
     ),
-    // Cerrado por fin de año con el equipo todavía en TICs (migración 031): solo falta devolverlo.
-    // No se reabre: el año ya se cerró y la persona genera un ticket nuevo.
+    // Cerrado por fin de ano con el equipo todavia en TICs (migracion 031): solo falta devolverlo.
+    // No se reabre: el ano ya se cerro y la persona genera un ticket nuevo.
     [ESTADOS.NO_SOLUCIONADO]: (
       <Button type="primary" onClick={() => abrir('devolver')}>
         Equipo devuelto
@@ -362,8 +362,8 @@ function PanelTicket({
           style={{ marginTop: 24 }}
         >
           <Descriptions.Item label="Técnico designado" span={2}>
-            {/* Se escribe ahí mismo (pedido de Rosa): se elige o se escribe el nombre; si no existe,
-                se agrega. PENDIENTE: con él se toma o se soluciona. EN PROCESO: si lo atiende otro,
+            {/* Se escribe ahi mismo (pedido de Rosa): se elige o se escribe el nombre; si no existe,
+                se agrega. PENDIENTE: con el se toma o se soluciona. EN PROCESO: si lo atiende otro,
                 se cambia y se guarda al solucionar. Cerrado o archivado: solo se lee. */}
             {abierto && !soloLectura ? (
               <SelectorTecnico
@@ -426,7 +426,7 @@ function PanelTicket({
               nuevo
             </Descriptions.Item>
           )}
-          {/* Código del sticker (migración 022), aunque el equipo no se quede en TICs */}
+          {/* Codigo del sticker (migracion 022), aunque el equipo no se quede en TICs */}
           {ticket.equipoCodigo && (
             <Descriptions.Item label="Código del equipo" span={2}>
               {ticket.equipoCodigo}
@@ -460,7 +460,7 @@ function PanelTicket({
           )}
         </Descriptions>
 
-        {/* Lo que llena el técnico, directo en la hoja (pedido de Rosa): sin ventanas aparte */}
+        {/* Lo que llena el tecnico, directo en la hoja (pedido de Rosa): sin ventanas aparte */}
         {abierto && (
           <>
             <Divider titlePlacement="start">Trabajo del técnico</Divider>
@@ -489,7 +489,7 @@ function PanelTicket({
                   placeholder="Ej.: se cambió el cable de poder"
                 />
               </Form.Item>
-              {/* Con el equipo en TICs, al solucionar se entrega: se anota quién se lo lleva */}
+              {/* Con el equipo en TICs, al solucionar se entrega: se anota quien se lo lleva */}
               {!sinEquipo && (
                 <Form.Item
                   label="¿Quién se lleva el equipo?"
@@ -513,11 +513,11 @@ function PanelTicket({
             <Space wrap>{botones[ticket.estadoId]}</Space>
           </>
         )}
-        {/* El historial no se muestra en Atención (decisión de Christopher, 2026-10-23): la base lo
-            sigue guardando y de él sale la "Fecha de inicio". Se verá en Consulta. */}
+        {/* El historial no se muestra en Atencion (decision de Christopher, 2026-10-23): la base lo
+            sigue guardando y de el sale la "Fecha de inicio". Se vera en Consulta. */}
       </Card>
 
-      {/* Poner en espera: qué falta. Sigue en proceso: el plazo no se reinicia ni se detiene */}
+      {/* Poner en espera: que falta. Sigue en proceso: el plazo no se reinicia ni se detiene */}
       <Modal
         open={accion === 'espera'}
         title={`Poner en espera el ticket N.º ${n}`}
@@ -546,8 +546,8 @@ function PanelTicket({
         </Form>
       </Modal>
 
-      {/* Reabrir: el equipo sigue en TICs y el plazo empieza de nuevo (migración 011).
-          Si se archivó sin que nadie lo tomara, hay que elegir el técnico */}
+      {/* Reabrir: el equipo sigue en TICs y el plazo empieza de nuevo (migracion 011).
+          Si se archivo sin que nadie lo tomara, hay que elegir el tecnico */}
       <Modal
         open={accion === 'reabrir'}
         title={`Reabrir el ticket N.º ${n}`}
@@ -583,7 +583,7 @@ function PanelTicket({
         </Form>
       </Modal>
 
-      {/* Equipo devuelto: el motivo es obligatorio (migración 008) y queda en el historial */}
+      {/* Equipo devuelto: el motivo es obligatorio (migracion 008) y queda en el historial */}
       <Modal
         open={accion === 'devolver'}
         title={`Devolver el equipo del ticket N.º ${n}`}
@@ -634,7 +634,7 @@ function PanelTicket({
         </Form>
       </Modal>
 
-      {/* Llegó el repuesto con el equipo ya devuelto (029): la persona lo trae de nuevo */}
+      {/* Llego el repuesto con el equipo ya devuelto (029): la persona lo trae de nuevo */}
       <Modal
         open={accion === 'retomar'}
         title={`Llegó el repuesto del ticket N.º ${n}`}

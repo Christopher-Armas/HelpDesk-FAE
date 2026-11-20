@@ -1,12 +1,12 @@
-// Lectura del Excel o CSV del escalafón (Actualizar escalafón, migración 021; CSV desde el
+// Lectura del Excel o CSV del escalafon (Actualizar escalafon, migracion 021; CSV desde el
 // 2026-11-05).
-// Reglas de limpieza aprendidas con el Excel del 22-dic-2025 (bitácora, "Limpieza del escalafón"):
-// - Excel quita el 0 inicial: una cédula de 9 dígitos se completa con un 0 adelante.
-// - Teléfonos con la letra O en vez de cero, espacios, guiones, varios números en la misma celda y
-//   valores basura (SN, S/N, NA, -1, 0000000). Si no queda un teléfono válido, se deja vacío.
+// Reglas de limpieza aprendidas con el Excel del 22-dic-2025 (bitacora, "Limpieza del escalafon"):
+// - Excel quita el 0 inicial: una cedula de 9 digitos se completa con un 0 adelante.
+// - Telefonos con la letra O en vez de cero, espacios, guiones, varios numeros en la misma celda y
+//   valores basura (SN, S/N, NA, -1, 0000000). Si no queda un telefono valido, se deja vacio.
 // - Nombres con espacios dobles.
-// Las columnas se buscan por su título, no por su posición: así sirve también si el Excel nuevo trae
-// más columnas o en otro orden.
+// Las columnas se buscan por su titulo, no por su posicion: asi sirve tambien si el Excel nuevo trae
+// mas columnas o en otro orden.
 import { revisarCedula } from './cedula'
 import { telefonoValido } from './telefono'
 
@@ -20,7 +20,7 @@ export interface FilaEscalafon {
 }
 
 export interface ErrorFilaEscalafon {
-  // Número de fila en el Excel, como lo ve el usuario
+  // Numero de fila en el Excel, como lo ve el usuario
   fila: number
   cedula: string
   motivo: string
@@ -29,8 +29,8 @@ export interface ErrorFilaEscalafon {
 // apellidos: solo si el archivo trae APELLIDOS y NOMBRES en columnas separadas; se juntan
 type Dato = 'cedula' | 'nombres' | 'apellidos' | 'sexo' | 'telefono' | 'grado' | 'reparto'
 
-// Reconoce el título de cada dato, ya sin tildes, espacios, números ni signos ("N° CÉDULA" queda
-// "NCEDULA", "TELÉFONO CELULAR" queda "TELEFONOCELULAR"). Acepta las formas que suelen traer los
+// Reconoce el titulo de cada dato, ya sin tildes, espacios, numeros ni signos ("N° CEDULA" queda
+// "NCEDULA", "TELEFONO CELULAR" queda "TELEFONOCELULAR"). Acepta las formas que suelen traer los
 // Excel del personal, no solo las del Excel del 22-dic-2025.
 const TITULOS: Record<Dato, (t: string) => boolean> = {
   cedula: (t) =>
@@ -76,7 +76,7 @@ const titulo = (texto: string): string =>
 
 export type Columnas = Partial<Record<Dato, number>>
 
-// Columnas de una fila de títulos. Si un título se repite (celdas unidas), vale la primera.
+// Columnas de una fila de titulos. Si un titulo se repite (celdas unidas), vale la primera.
 export function columnasDe(encabezado: string[]): Columnas {
   const columnas: Columnas = {}
   encabezado.forEach((texto, i) => {
@@ -98,16 +98,16 @@ export const columnasCompletas = (c: Columnas): boolean =>
 export const columnasQueFaltan = (c: Columnas): string[] =>
   OBLIGATORIOS.filter((dato) => c[dato] === undefined).map((dato) => NOMBRE_DATO[dato])
 
-// Cuántas filas de arriba se revisan buscando los títulos (el Excel del 22-dic-2025 los tiene en la
-// fila 4, debajo de "FUERZA AÉREA ECUATORIANA" y "ESCALAFÓN...")
+// Cuantas filas de arriba se revisan buscando los titulos (el Excel del 22-dic-2025 los tiene en la
+// fila 4, debajo de "FUERZA AEREA ECUATORIANA" y "ESCALAFON...")
 export const FILAS_PARA_BUSCAR_TITULOS = 30
 
 export type BusquedaTitulos =
   | { encontrada: true; columnas: Columnas; fila: number }
-  // fila y faltan: la fila que más se pareció a los títulos, para decir qué le falta
+  // fila y faltan: la fila que mas se parecio a los titulos, para decir que le falta
   | { encontrada: false; fila: number | null; faltan: string[] }
 
-// Busca la fila de títulos entre las primeras filas. primerNumero: el número de fila (como lo ve
+// Busca la fila de titulos entre las primeras filas. primerNumero: el numero de fila (como lo ve
 // el usuario) de filas[0].
 export function buscarTitulos(filas: string[][], primerNumero = 1): BusquedaTitulos {
   let mejor: { fila: number; columnas: Columnas; cuantas: number } | null = null
@@ -124,7 +124,7 @@ export function buscarTitulos(filas: string[][], primerNumero = 1): BusquedaTitu
     : { encontrada: false, fila: null, faltan: columnasQueFaltan({}) }
 }
 
-// Mensaje para cuando el archivo no tiene los títulos del escalafón
+// Mensaje para cuando el archivo no tiene los titulos del escalafon
 export function mensajeSinTitulos(b: { fila: number | null; faltan: string[] }): string {
   const lista = `CEDULA, NOMBRES (o APELLIDOS y NOMBRES), SEXO, GRADO y REPARTO, y si hay, TELEF.`
   return b.fila === null
@@ -134,8 +134,8 @@ export function mensajeSinTitulos(b: { fila: number | null; faltan: string[] }):
         `Debe tener: ${lista}`
 }
 
-// Excel a veces deja un número largo como "1712345675.0" o "1.71234568E+09" (sobre todo al guardar
-// en CSV): se vuelve a escribir con todas sus cifras. Lo demás se deja igual.
+// Excel a veces deja un numero largo como "1712345675.0" o "1.71234568E+09" (sobre todo al guardar
+// en CSV): se vuelve a escribir con todas sus cifras. Lo demas se deja igual.
 function numeroCompleto(valor: string): string {
   const t = valor.trim()
   if (/^\d+[.,]0+$/.test(t)) return t.replace(/[.,]0+$/, '')
@@ -153,13 +153,13 @@ export function normalizarCedula(valor: string): string {
 
 const BASURA = ['SN', 'S/N', 'NA', 'N/A', 'NO', 'NINGUNO', '-1']
 
-// Devuelve el primer teléfono válido de la celda, o null
+// Devuelve el primer telefono valido de la celda, o null
 export function normalizarTelefono(valor: string): string | null {
   const texto = numeroCompleto(valor).toUpperCase()
   if (!texto || BASURA.includes(texto)) return null
   for (const parte of texto.split(/[/,;]| Y /)) {
     let digitos = parte.replace(/O/g, '0').replace(/\D/g, '')
-    // Excel también le quita el 0 al teléfono
+    // Excel tambien le quita el 0 al telefono
     if (digitos.length === 9 && digitos.startsWith('9')) digitos = `0${digitos}`
     if (digitos.length === 8 && /^[2-7]/.test(digitos)) digitos = `0${digitos}`
     if (telefonoValido(digitos)) return digitos
@@ -176,9 +176,9 @@ export function normalizarSexo(valor: string): 'M' | 'F' | null {
 
 const limpiarTexto = (valor: string): string => valor.trim().replace(/\s+/g, ' ').toUpperCase()
 
-// Revisa las filas de datos (debajo de los títulos). numeroPrimeraFila: la fila del Excel donde
+// Revisa las filas de datos (debajo de los titulos). numeroPrimeraFila: la fila del Excel donde
 // empiezan los datos, para que los errores digan la fila que ve el usuario.
-// Las filas totalmente vacías se saltan. Una cédula repetida se carga una sola vez.
+// Las filas totalmente vacias se saltan. Una cedula repetida se carga una sola vez.
 export function revisarFilas(
   filas: string[][],
   columnas: Columnas,
@@ -206,7 +206,7 @@ export function revisarFilas(
     const anterior = vistas.get(cedula)
     if (anterior !== undefined) return error(`Cédula repetida (ya está en la fila ${anterior}).`)
 
-    // Si el archivo trae APELLIDOS y NOMBRES en columnas separadas, van juntos como en el escalafón
+    // Si el archivo trae APELLIDOS y NOMBRES en columnas separadas, van juntos como en el escalafon
     const nombres = limpiarTexto(`${celda(fila, 'apellidos')} ${celda(fila, 'nombres')}`)
     const grado = limpiarTexto(celda(fila, 'grado'))
     const reparto = limpiarTexto(celda(fila, 'reparto'))

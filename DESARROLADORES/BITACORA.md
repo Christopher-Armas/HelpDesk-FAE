@@ -7,6 +7,20 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Organizacion para entrega (2026-11-20, casa):** bitacora, cronograma, instrucciones, auditorias, prototipos y evidencias estan en `DESARROLADORES/`. La carpeta es interna y se puede retirar de la entrega. `node DESARROLADORES/preparar_entrega.mjs` genera una copia nueva del codigo fuente en `dist/entrega-fuente-*`, sin historial Git, configuracion privada ni material interno.
+
+- **Composición del parque informático (2026-11-20, casa):** Panel de equipos muestra familia de CPU, generación Intel Core estimada, RAM, tipo/capacidad de almacenamiento y sistema operativo. Pulsar un grupo abre una ventana con sus equipos, componentes originales, ubicación, Ver ficha y descarga de ese grupo en Excel para administrador. Tabla de 50 equipos por página desde la base; estadísticas recorren lotes de 500 y cuentan toda la consulta, sin el límite de 3.000 del listado anterior. Datos faltantes y contradictorios se distinguen sin modificar las fichas.
+
+- **Rastreo y reemplazos activados el 2026-11-20 (casa):** base local en 051 tras respaldo verificado, restauración en copia y 38 comprobaciones satisfactorias de las funciones y canales reales. Panel de equipos > Rastreo y cambio de PC permite localizar, revisar propuestas y reemplazar equipos disponibles con dos movimientos atómicos. Completar ubicaciones requiere selección y confirmación del administrador; no se completaron personas automáticamente. Evidencias y respaldo en `D:\Respaldos_HelpDesk\rastreo_2026-11-20`.
+
+- **Habilitación por grupos activada el 2026-11-20:** base local HelpDesk en 050 con respaldo y ensayo en copia verificados. Opciones por reparto (predeterminada), directoría (incluye sin directoría), individual y todo el personal vigente; lista previa, casillas y confirmación; lotes de 25 con progreso y detención. Progreso y resultado en el pie fijo del diálogo. El usuario ya habilitó desde el panel las 705 cuentas de COMG. COMGRAL como directoría no tiene personas asignadas. Evidencias en `D:\Respaldos_HelpDesk\grupos_2026-11-20`.
+
+- **Acceso de usuarios activado el 2026-11-20:** incorporado en 049 y ampliado con grupos en 050, después de respaldo verificado y ensayo en copia. Tercer rol limitado a generar órdenes propias. El admin habilita las cuentas; usuario y clave inicial iguales a la cédula, con cambio obligatorio antes de enviar órdenes. COMG ya tiene 705 cuentas creadas desde el panel por el usuario. Evidencias en `D:\Respaldos_HelpDesk\usuarios_2026-11-20` y `pruebas/hoja-trabajo-2026-11-20/permisos-usuarios.json`.
+
+- **Conexiones activadas el 2026-11-20 (casa):** panel solo admin en Actualizar la base; HelpDesk local en 048, respaldo y copia de ensayo verificados. Presencia real de esta PC confirmada. Las PCs de oficina requieren la nueva version para aparecer. Evidencias en D:\Respaldos_HelpDesk\conexiones_2026-11-20.
+
+- **Auditoría del 2026-11-20 (PC de casa):** informe en `AUDITORIA_2026-11-20.md`. Pasaron 127 pruebas de código y 133 de migraciones sobre una base aislada con datos ficticios, TypeScript y compilación. Sin cambios de código durante la auditoría. Pendientes confirmados: exigir sesión en acciones de tickets, conservar TLS en configuración y búsqueda del servidor, revisar dependencias vulnerables, manejar errores del stream de actualización y corregir una regresión del ocultamiento de correos en registros. Evidencias en `pruebas/auditoria-2026-11-20/`. La base real no se consultó ni modificó.
+
 - **Al cierre del 2026-11-19 (Laptop de Rosa):** todo en `main`. Base de la laptop (`HelpDesk_prueba_respaldo`): 001 a 046, con los 316 equipos de la oficina. Lo del 18 y 19, con detalle en el Historial:
   - **Número automático del informe técnico** (migración 046): el técnico escribe el código (FA-JI-H); el año, el número de 4 cifras (desde 0001 cada año, solo de los informes técnicos) y "-O" los pone la app. El número se aparta al guardar el PDF.
   - **El informe se llena sobre la hoja:** la pantalla es la misma hoja A4 del PDF, con los espacios para escribir en celeste.
@@ -767,6 +781,299 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-20 - Organizacion del proyecto y preparacion de subida (PC de casa)
+
+- A pedido de Christopher, se reunieron bitacora, cronograma, instrucciones, auditorias, planes, prototipos, evidencias y configuracion del editor en `DESARROLADORES/`. No se borro ese material. Las rutas antiguas de este historial describen su ubicacion en ese momento; ahora sus archivos estan dentro de `DESARROLADORES/`.
+- Se adaptaron las rutas de los scripts internos y se creo un workspace del editor. ESLint, formato e instalador excluyen la carpeta interna. Las herramientas operativas, migraciones y pruebas de mantenimiento siguen con el codigo.
+- Se normalizaron 2133 comentarios de 205 archivos para escribirlos sin tildes. Los comentarios de TypeScript/JavaScript se verificaron comparando el codigo emitido sin comentarios antes y despues; no se cambiaron los textos visibles por esta limpieza. Los originales y el registro detallado se conservan localmente en `DESARROLADORES/historial/`.
+- README de uso y generador de copia fuente por lista permitida: no incluye `.git`, dependencias, salidas anteriores, configuracion privada, certificados locales, respaldos ni evidencias internas. La carpeta interna puede retirarse sin ser dependencia del programa.
+- TypeScript, compilacion de produccion y lint con cero advertencias satisfactorios; formato ajustado antes de subir. Gitleaks sobre los cambios preparados no encontro secretos. No se ejecutaron suites de pruebas para esta organizacion. No se aplicaron migraciones ni cambiaron datos reales.
+- Christopher autorizo subir los avances acumulados a GitHub. Se revisa el contenido preparado y se buscan secretos antes del commit; respaldos, capturas y archivos historicos locales quedan excluidos de la subida.
+
+
+### 2026-11-20 — PC de casa — Detalle visible al pulsar estadísticas del parque
+
+- Christopher indicó que al pulsar grupos (CPU, RAM, SSD, etc.) no veía ningún despliegue. El flujo anterior filtraba la tabla inferior sin abrir una vista junto al resumen, por lo que el resultado quedaba fuera de la pantalla.
+- Agregado DetalleComponente: el clic abre inmediatamente un diálogo con título del grupo, cantidad, carga/errores visibles, CPU/RAM/disco/sistema originales, responsable y ubicación, paginación de 50, Actualizar y Ver ficha. El administrador descarga el grupo completo en Excel desde ese diálogo. La tabla principal conserva su consulta al cerrar.
+- Reutiliza la consulta paginada y sus controles de permisos; sin migraciones ni cambios en datos. Lint dirigido, TypeScript y build correctos; apertura desde un clic real del componente y diseño revisados con datos ficticios en ventana separada sin interfaz visible. Evidencia `pruebas/hoja-trabajo-2026-11-20/vista-detalle-parque.png`. No se añadieron ni ejecutaron suites de pruebas.
+
+
+### 2026-11-20 — PC de casa — Componentes del parque y paginación desde la base
+
+- A pedido de Christopher, agregado ResumenParque en Panel de equipos: seis resúmenes con cantidades, porcentajes y barras ligeras, panel plegable y cinco grupos por página. Cada grupo filtra la tabla y la descarga Excel. Filas expandibles muestran CPU, RAM, almacenamiento, sistema y ubicación originales.
+- Clasificación central en `shared/parqueInformatico.ts`. Identifica familias Core i3/i5/i7/i9, Core Ultra, Ryzen y otras; generaciones Intel clásicas estimadas desde texto/modelo, sin certificar existencia del modelo. Contradicciones explícitas se marcan para revisión; AMD no se convierte a generaciones Intel. Capacidades reportadas no se redondean a capacidades comerciales; disco sin tipo/capacidad y datos desconocidos conservan categorías propias.
+- Nuevo canal `panel-equipos:pagina`, restringido a personal autorizado, con filtros/página validados y sesión comprobada al devolver. Lectura consistente mediante cursor de solo lectura, lotes de 500 registros, conserva 50 fichas de la página y conteos completos. Página fuera de rango ajustada al final; respuestas antiguas no reemplazan una consulta más reciente. Límites de tiempo dan un mensaje explícito en vez de devolver estadísticas incompletas.
+- Quitado el límite de 3.000 de `equiposDelPanel` para los consumidores que necesitan el inventario completo. El panel principal usa el nuevo acceso paginado. Excel respeta grupo, búsqueda y situación y exporta todo lo seleccionado, no solo las 50 filas visibles. La exportación completa aún usa memoria proporcional al archivo, y otras pantallas que requieren todos los equipos conservan su carga completa.
+- Lecturas con helpdesk_app sobre inventario actual: 316 equipos sin baja; 119 Core i3, 77 Core i5 y 59 Core i7 según texto registrado. Las seis distribuciones suman 316; páginas 1 y 2 con 50 filas, última con 16. Grupo Core i5: 77 coincidencias, página de 50 y conjunto para Excel de 77. Sin cambios en datos ni migración.
+- Lint dirigido, TypeScript y compilación correctos. Vista con datos ficticios en `pruebas/hoja-trabajo-2026-11-20/vista-parque.png`. No se añadieron suites ni se hicieron ensayos de carga masiva para este cambio; se verificó por consultas de solo lectura con el inventario actual. Persiste advertencia previa del tamaño del paquete principal.
+
+
+### 2026-11-20 — PC de casa — Activación autorizada de rastreo y reemplazos
+
+- Christopher autorizó expresamente el respaldo, el ensayo en copia y la activación real. Respaldo `D:\Respaldos_HelpDesk\rastreo_2026-11-20\HelpDesk_antes_051_1795197473205.backup`, SHA256 `87f9be7f7c55a1ccd71ca7aa31d837be0ceca778eafaa4d04fbdd84b241b6073`; listado y restauración verificados. Copia conservada: `HelpDesk_copia_051_1795197474236`. Las huellas de los datos restaurados coincidieron con el original antes del ensayo.
+- Pasaron 38 comprobaciones con datos ficticios en la copia: ubicaciones coincidentes y contradictorias, historial, conservación de teléfono vacío, selección y personas desmarcadas, reemplazo con dos movimientos y actas, ubicación de entrega y bodega, versiones con microsegundos, equipos ocupados/en reparación/de baja, personal no vigente, permisos de usuario/técnico/admin, y reversión completa ante error o cambio de sesión. Los datos ficticios fueron retirados solo de la copia. Los primeros intentos requirieron ajustes del montaje del ensayo (orden de versiones, transacciones rechazadas, condiciones del historial, fecha de no vigencia y nombres ficticios únicos); no se alteró la base real durante esos intentos.
+- Aplicadas `051_rastreo_y_reemplazo.sql` y las concesiones de `usuario_app.sql` en transacción. Huellas de equipos, personal, tickets, historiales, movimientos y cuentas iguales antes/después; conservados 317 equipos, 12 tickets y 8.113 personas. Comprobados permisos de helpdesk_app antes de confirmar y funciones accesibles después; 706 cuentas existentes conservadas.
+- Lectura posterior confirma 275 propuestas consistentes pendientes de revisión. La aplicación permanece abierta; Actualizar rastreo vuelve a consultar la disponibilidad. No se completaron ubicaciones ni se registraron reemplazos en la base real. Esto reemplaza el pendiente de activación de la entrada anterior; resta la revisión de TICs y el piloto entre PCs de oficina.
+
+
+### 2026-11-20 — PC de casa — Rastreo de equipos y personal preparado
+
+- Nuevo botón Rastreo y cambio de PC en Panel de equipos: consulta por código, cédula, persona, IP y ubicación; filtros por reparto, directoría y sección. Compara ubicación del equipo con la del personal, permite abrir ficha y movimientos. Ubicación registrada, pendiente de confirmación física por TICs.
+- Consulta de solo lectura: 317 equipos, 311 vinculados por cédula a 290 personas, cinco custodias escritas a mano y uno en bodega. Reglas conservadoras del componente real: 275 propuestas consistentes para completar datos vacíos; ocho personas con equipos sin directoría, cinco con secciones distintas o incompletas y dos con directorías distintas. No se asignan responsables por semejanza de nombres.
+- Preparada selección revisada de ubicaciones, exclusiva de administrador. Conserva reparto y datos existentes; revalida todos los equipos activos y su versión exacta. No depende de validación de teléfono para completar ubicación. Historial del personal por cada dato completado.
+- Preparado reemplazo de PC transaccional: anterior a bodega, nuevo disponible para la misma persona, ubicación de entrega confirmada, dos movimientos y actas. Rechaza equipos de baja, en reparación o aún asignados a otra persona; bloqueos ordenados y comprobación de versiones evitan entregas parciales o con datos desactualizados.
+- Migración `051_rastreo_y_reemplazo.sql` y permisos preparados, **NO aplicados**. También evita heredar la oficina del custodio anterior cuando cambia a alguien sin ubicación registrada. **Base real sigue 050; no se actualizaron personas ni custodias.** Falta autorización para respaldo verificado, ensayo de funciones sobre copia y activación real. Después, TICs revisa y confirma las personas a completar desde el panel.
+- TypeScript, lint dirigido y compilación correctos; vistas con datos ficticios en `pruebas/hoja-trabajo-2026-11-20/vista-rastreo.png` y `vista-reemplazo.png`. No se añadieron ni ejecutaron pruebas de la migración sin autorización. Persiste aviso previo de tamaño del paquete principal.
+
+
+### 2026-11-20 — PC de casa — Control de usuarios por reparto y directoría
+
+- Usuarios solicitantes permite filtrar por reparto, directoría (incluye sin asignar), nombre o cédula y estado; búsqueda sin distinguir tildes, contador y paginación de 15 cuentas. Directorías disponibles según reparto seleccionado.
+- Tabla con reparto y directoría del escalafón; distingue cuentas desactivadas, bloqueo por intentos, clave temporal y personal no vigente. Resumen del grupo antes del filtro de estado. Conserva acciones individuales y evita restablecer cuentas de personal no vigente.
+- Consulta ampliada de solo lectura con permisos de administrador y comprobación de sesión al finalizar. No requiere migración ni modifica cuentas o claves. Lectura local con helpdesk_app: 705 cuentas, un reparto, 704 sin directoría.
+- TypeScript, lint dirigido y compilación correctos; aviso previo de tamaño del paquete principal persiste. Vista con datos ficticios en `pruebas/hoja-trabajo-2026-11-20/vista-cuentas.png`. No se ejecutaron suites de pruebas para este cambio visual.
+
+
+### 2026-11-20 - Progreso de habilitación siempre visible
+
+- El usuario reportó que la barra se perdía al desplazar el diálogo. Se movieron barra, porcentaje, contador y texto de estado al pie fijo, junto al control de detención; el resultado final también queda en el pie fijo. El cuerpo reduce su alto disponible durante el proceso para mantener los controles dentro de la pantalla.
+- Al pulsar detener, se muestra Finalizando el lote actual y se deshabilita el botón para evitar solicitudes repetidas. La ejecución por lotes y la conservación de cuentas no cambian.
+- Vista del componente real con datos ficticios capturada al principio y al final del desplazamiento: el pie mantiene su posición y muestra 175 de 705 y 25 por ciento. Evidencias en pruebas/hoja-trabajo-2026-11-20/vista-progreso-arriba.png y vista-progreso-abajo.png. TypeScript, lint dirigido y compilación pasan. Sin añadir ni ejecutar pruebas automatizadas.
+- Consulta posterior de solo lectura confirma que las 705 personas vigentes de COMG ya tienen cuenta, creadas por el usuario desde el panel. No se reinició HelpDesk durante esa habilitación; la actualización de interfaz se carga al reabrir tras completarse.
+
+### 2026-11-20 - Consulta de Comando General por reparto
+
+- Christopher reportó cero personas al elegir la directoría COMGRAL. Diagnóstico con SELECT de solo lectura: COMGRAL tiene cero personas; el reparto COMG tiene 705 vigentes, 704 sin directoría y una asignada a DIRACE. De las 8113 personas vigentes, 8112 no tienen directoría. No se cambió la clasificación de nadie.
+- Se incorpora Por reparto como opción predeterminada en habilitación y se muestra COMG - Comando General. Se conservan Por directoría, Individual y Todo el personal vigente. Una directoría vacía muestra un aviso claro para buscar por reparto o por persona.
+- Consulta del handler real actualizado bajo helpdesk_app, en transacción de solo lectura: COMGRAL por directoría devuelve 0 y COMG por reparto devuelve 705, con cero cuentas existentes. Script local `pruebas/hoja-trabajo-2026-11-20/diagnostico-comgral.cjs`; solo se imprimen conteos, sin nombres ni cédulas.
+- Lint dirigido y comprobación de tipos/compilación de la corrección. No se añadieron ni ejecutaron pruebas automatizadas para este cambio; la verificación funcional se limita a la consulta de diagnóstico de solo lectura. No requiere migración, habilitación de cuentas ni modificaciones del escalafón.
+
+### 2026-11-20 - Habilitación por grupos activada con ensayo del código real
+
+- Christopher autorizó respaldo, ensayo en copia y aplicación de la 050. Aplicada junto con usuario_app.sql en transacción; base real conserva 317 equipos, 11 tickets y 8113 personas. Se comparó además la huella del contenido de las cuentas antes/después de migrar: sin cambios. Hay cero cuentas reales habilitadas.
+- Respaldo listado y restaurado: `D:\Respaldos_HelpDesk\grupos_2026-11-20\HelpDesk_antes_050_1795193016321.backup`. SHA256 `6ecb63b1e43a89e9b7c868c40470d46e277f987b101d1322f59703f3787a6ad9`. Copia conservada: `HelpDesk_copia_050_1795193017202`.
+- Ensayo de los handlers reales de habilitacionSolicitantes.ts contra PostgreSQL de la copia y con rol helpdesk_app; se sustituye únicamente el transporte y la sesión de escritorio. Pasan filtros por directoría, individual, todos y sin directoría; exclusión de personas desmarcadas; rechazo de cuentas existentes en la selección; límite de 25; selección ligada a la sesión; reintentos sin restablecer; omisión de personas que dejaron de estar vigentes; y rechazo de roles usuario/técnico/sin sesión.
+- Se simuló otra PC creando una cuenta entre consultar y confirmar; conservó su clave personal y estado desactivado. Se compararon íntegramente las filas de cuentas de ensayo activas/desactivadas antes y después. Alta nueva acepta la cédula como clave temporal.
+- Datos ficticios eliminados solo en la copia, por identificadores exactos al terminar. Los nombres de directoría de las muestras se adaptaron al dominio existente (solo letras y máximo 10 caracteres); los intentos previos no modificaron la base real. Se conservan respaldos y copias de preparación.
+- La aplicación real solo recibió la migración y los permisos; comprobado que helpdesk_app puede ejecutar la nueva función. No se ejecutó una habilitación masiva sobre personas reales. Scripts y evidencias en pruebas/hoja-trabajo-2026-11-20/activar-grupos.cjs, comprobar-grupos.cjs y D:\Respaldos_HelpDesk\grupos_2026-11-20.
+
+### 2026-11-20 - Habilitación de solicitantes por directoría individual o todos
+
+- Christopher aprobó ofrecer los tres alcances, mostrar una lista antes de confirmar y permitir desmarcar personas. Se conserva el término Directoría del escalafón.
+- Nuevo componente HabilitarSolicitantes, integrado en Usuarios y claves / Usuarios solicitantes: personas vigentes, filtro por nombre/cédula/reparto/directoría, paginación y cuentas existentes visibles pero no seleccionables. Se incluye Sin directoría asignada.
+- La selección se revisa en el proceso principal y se vincula a la sesión del administrador mediante un identificador temporal. La ejecución acepta solo las cédulas de esa selección en lotes de hasta 25, con progreso y detención al finalizar el lote actual. Si se detiene o falla, las altas ya confirmadas se conservan y se informa el resultado parcial; se consulta de nuevo antes de reintentar.
+- La función nueva crea con cédula cifrada como clave temporal únicamente si no existe cuenta; ON CONFLICT DO NOTHING conserva clave, estado activo/desactivado y demás datos de las cuentas existentes, incluso ante altas desde otra PC. Restablecer una clave sigue siendo una acción separada y confirmada.
+- Migración 050 y sus permisos preparados. No aplicada a la base real, que continúa en 049; no se crearon cuentas. Pendiente autorización específica según las instrucciones del usuario para respaldo, ensayo en copia y activación.
+- TypeScript, compilación de producción y lint dirigido pasan. Vista del componente real revisada con datos ficticios, ajustada al alto de pantalla para mantener visible el pie del diálogo. Sin ejecutar pruebas funcionales ni de base de datos en este cambio. Muestra en pruebas/hoja-trabajo-2026-11-20/vista-habilitacion.png.
+
+### 2026-11-20 - Acceso de usuarios activado con respaldo y ensayo
+
+- Christopher autorizó respaldo, prueba en copia y aplicación de 049 con permisos. Base local conservada en 317 equipos, 11 tickets y 8113 personas; no se habilitaron cuentas reales automáticamente.
+- Respaldo verificado por listado, restauración completa y SHA256: `D:\Respaldos_HelpDesk\usuarios_2026-11-20\HelpDesk_antes_049_1795191342961.backup`. SHA256 `3fb455d5d7693b1b58e70b5920ed4d4b419ad4a2420706df62a5ed40e868465c`.
+- Copia de ensayo conservada: `HelpDesk_copia_049_1795191343924`. Pruebas con solicitante ficticio y rollback: clave inicial igual a cédula, cifrado, cambio obligatorio, rechazo de clave débil, ingreso con clave personal, bloqueo por cinco fallos, desactivación, persona no vigente, restablecimiento, generación de orden pendiente, presencia y registro de ingresos con rol usuario. No se dejan registros ficticios; las secuencias solo avanzaron en la copia.
+- El primer ensayo detectó que la baja ficticia debe incluir su fecha para respetar la restricción del escalafón. Se corrigió el script de ensayo y se repitió en una copia nueva; la base real no se había modificado. Se conservan los respaldos y copias de ambos intentos.
+- Comprobación sobre 125 canales IPC del código real: usuario limitado a los 12 canales previstos, acciones de tickets sin sesión rechazadas y envío/impresión bloqueados mientras la clave sea temporal.
+- Aplicación real en transacción, con comparación de conteos, y comprobación de lectura de cuentas como helpdesk_app: cero cuentas habilitadas y funciones accesibles. Los ensayos de creación y modificación de cuentas se hicieron solo en la copia.
+- Scripts locales: `activar-usuarios.cjs` y `comprobar-permisos-usuarios.cjs` en pruebas/hoja-trabajo-2026-11-20. Pendiente habilitar cuentas elegidas desde Actualizar la base / Usuarios y claves / Usuarios solicitantes y recorrido con usuarios reales en las PCs de oficina.
+
+### 2026-11-20 - Clave inicial de usuarios igual a su cédula
+
+- Pedido explícito: las cuentas nuevas de usuarios solicitantes tendrán como clave inicial su cédula, guardada cifrada. Deben cambiarla antes de generar órdenes.
+- Se ajustan la migración 049 preparada y los avisos de ingreso y habilitación. Restablecer una cuenta existente sigue generando una clave temporal nueva.
+- No se aplicó la migración ni se cambiaron cuentas reales. La activación de usuarios sigue pendiente de autorización.
+
+### 2026-11-20 - Aviso de acceso de usuarios en lenguaje claro
+
+- Se reemplaza el aviso de la migración 049 en el ingreso por: "El acceso de usuarios aún no está habilitado. Comuníquese con TICs."
+- Los detalles de preparación de la base quedan en administración y documentación. No se aplicaron migraciones ni cambiaron cuentas.
+
+### 2026-11-20 - Acceso de usuarios para generar órdenes pendiente de activar (PC de casa)
+
+- Pedido: agregar usuarios que solo generen órdenes de trabajo. Se preparó cédula y clave personal como opción recomendada, pendiente de confirmar con Christopher.
+- Login con tres opciones. Portal de usuario separado de las rutas de administración y atención; conserva hoja institucional, celdas, marca de agua y campos celestes. Nombre y cédula vienen de la sesión. Permite elegir equipos propios, escribir teléfono y problema, registrar la solicitud y guardar su orden en PDF.
+- TICs registra la recepción física del equipo y asigna al técnico. El usuario no cambia escalafón, inventario, categorías ni estados.
+- En Usuarios y claves se agregó Usuarios solicitantes: habilitar, restablecer clave temporal y activar/desactivar. Las personas deben constar vigentes en el escalafón; cambio de clave temporal obligatorio antes de enviar solicitudes. Bloqueo tras cinco intentos fallidos.
+- `permisosIpc.ts` comprueba permisos en el proceso principal: rechaza canales internos a usuarios y acciones operativas sin sesión. Los nuevos endpoints determinan el solicitante desde la sesión y verifican que el PDF corresponda a esa persona. Registro de orden en transacción, con protección contra reintentos del mismo envío durante la sesión.
+- Migración 049 agrega cuentas con claves cifradas y funciones de acceso, permisos en usuario_app.sql y rol usuario en ingresos/presencia. NO aplicada; no se crearon cuentas reales ni se cambiaron datos. La activación requiere autorización según las instrucciones del usuario.
+- Verificación realizada: typecheck, compilación de producción y lint de los archivos afectados. Vista del componente real con datos ficticios en `pruebas/hoja-trabajo-2026-11-20/vista-usuario.png`. Sin ejecutar pruebas funcionales o de base de datos en este cambio. Pendiente ensayo de la migración y recorrido completo en copia.
+
+### 2026-11-20 - Hoja de Altas con campos al estilo del informe de Rosa (PC de casa)
+- Christopher volvio a pedir que el segundo paso del ticket se complete como el informe tecnico de Rosa. Se sustituyeron las tablas grises de solicitante y equipo por datos en lineas de documento y se quitaron marcos de secciones.
+- Texto del cuerpo en Times New Roman 11 pt, campos celestes sin borde, marca de agua mas tenue y datos automaticos seleccionables. Se conservan encabezado, numero, selectores de equipo, recepcion y validaciones; no se cambio el PDF de impresion ni los datos.
+- TypeScript web y ESLint dirigido pasan. Vista con persona y equipo ficticios revisada en pruebas/hoja-trabajo-2026-11-20/vista-registro.png. Muestra abierta D:\Descargas\Vista_ticket_campos_documento_20261120.png. No se reinicio la app ni se registraron tickets para esta revision.
+
+
+
+### 2026-11-20 - Conexiones activadas en la base local (PC de casa)
+- Christopher autorizo respaldo, ensayo sobre copia y aplicacion real de la 048. Respaldo completo verificado por pg_restore --list, SHA-256 y restauracion real en HelpDesk_copia_048_1795160446390. Archivo D:\Respaldos_HelpDesk\conexiones_2026-11-20\HelpDesk_antes_048_1795160445408.backup; SHA-256 02c55757fe1cb05c065d973e200c2d8da9536452eee7cf358369b5c4a3684dea.
+- Ensayo y aplicacion de 048_presencia_clientes mas permisos satisfactorios. Conteos antes y despues: 317 equipos, 11 tickets y 8113 personas. Base activa HelpDesk en 048. Copia de ensayo y respaldo conservados.
+- Con helpdesk_app se comprobaron registro de presencia, actualizacion de una misma instalacion, paso a sin contacto y rechazo de lectura directa de la tabla. Datos ficticios usados dentro de transacciones revertidas. Consultas reales del panel de equipos siguen funcionando con 317 filas.
+- Aplicacion cerrada de manera normal y reabierta, sin terminacion forzada. HelpDesk TI responde; presencia real confirmada: una instalacion, una conectada, sin fila ficticia. Falta comprobacion entre varias PCs de la oficina; las versiones antiguas no informan presencia.
+- Evidencias: D:\Respaldos_HelpDesk\conexiones_2026-11-20\ensayo.json, activacion.json, presencia-real.json y registros locales. Script reproducible pruebas/hoja-trabajo-2026-11-20/activar-conexiones.cjs. Sin cambios en Windows, servicios, firewall o tareas programadas ni publicaciones.
+- Este cierre reemplaza el pendiente de autorizacion y activacion de la entrada anterior. No se inicio sesion ni se opero la interfaz del administrador durante la verificacion real.
+
+
+
+### 2026-11-20 - Panel de conexiones implementado pendiente de activar (PC de casa)
+- Pedido de Christopher: implementar el panel propuesto. Se agregaron Conexiones.tsx, modulo principal conexiones.ts y tipos compartidos; acceso solo administrador, ruta /conexiones dentro de Actualizar la base y carga diferida.
+- Nombre de PC, IP observada por PostgreSQL, usuario/rol, version, ultimo contacto y estado. Identificador estable por PC y perfil con SHA-256, sin archivo de credenciales. Presencia cada 60 s, sin contacto tras 3 min y lista de instalaciones vistas en 30 dias (limite 500). Panel refresca cada 30 s mientras es visible y permite filtrar, refrescar y copiar diagnostico local.
+- Estado del servidor y version de PostgreSQL; enlace a revision de respaldos desde la PC servidor. No se afirma conocer el estado de respaldos remotos. Si falla la consulta se conservan datos anteriores marcados sin confirmar. No se envian datos a servicios externos ni se crean puertos.
+- Migracion preparada db/migraciones/048_presencia_clientes.sql (tabla y funciones con permisos acotados). usuario_app.sql agrega permisos condicionales para mantener compatibilidad con bases en 047. Se actualizo la lista esperada de versiones en el caso existente de migraciones; no se agregaron ni ejecutaron pruebas.
+- La app detecta si faltan las funciones y espera sin impedir otras pantallas. Sin cambios del esquema real. TypeScript, compilacion y ESLint dirigido sin errores; vista con tres PCs ficticias revisada en pruebas/hoja-trabajo-2026-11-20/vista-conexiones.png.
+- Pendiente de autorizacion segun AGENTS.md: respaldo verificado de HelpDesk, ensayo de 048 sobre copia y, si pasa, aplicacion de 048 mas permisos en base local. No se comprobo aun con varias PCs reales. No se modificaron servicios, firewall ni tareas automaticas de Windows Server, que sigue pendiente de despliegue.
+
+
+
+### 2026-11-20 - Propuesta de panel de conexiones para la entrega (PC de casa)
+- Christopher plantea dejar la base en una PC de escritorio con Windows Server y facilitar al administrador ver las PCs conectadas. Version/edicion y red de destino aun no confirmadas.
+- Revisado conexion.ts: comprueba SELECT 1 cada 10 s y muestra perdida/restablecimiento de conexion; busca servidor al fallar. sesion.ts registra nombre de PC en ingresos. No existe registro de presencia de clientes ni panel de PCs conectadas.
+- Propuesta aun no implementada: panel administrativo Conexiones con estado del servidor, nombre de PC, IP vista por servidor, usuario/rol, version, ultimo contacto y estado. Clientes enviarian presencia cada 60 s; sin contacto por 3 min se muestran sin respuesta. Solo PCs con HelpDesk abierto. Consultas limitadas y sin escaneo periodico de red.
+- Hallazgo de despliegue: PostgreSQL debe operar como servicio y los respaldos como tarea programada. automatico.ts actualmente archiva vencidos y depura datos con temporizadores del proceso Electron; para operacion desatendida hay que coordinar esas tareas en el servidor sin depender de una ventana abierta.
+- Pendiente previo: corregir TLS en asistente y redescubrimiento segun auditoria. Panel requiere nueva migracion y permisos; prepararlo primero sobre copia, sin tocar esquema real durante esta revision. Solo lectura y propuesta.
+
+
+
+### 2026-11-20 - Revision de mantenimiento y entrega de practicas (PC de casa)
+- Christopher pregunto si el programa puede quedar fijo al finalizar las practicas. Conclusion: se pueden congelar funciones y diseno, pero se requiere responsable de mantenimiento, parches, respaldos y restauracion.
+- Revisado actualizador.ts: distribuye instaladores firmados Ed25519 por PostgreSQL, verifica SHA-256 y solo instala en modo empaquetado. La clave publica esta integrada. No se probo instalacion real y sigue pendiente el fallo de escritura de la auditoria. No actualiza Electron/dependencias por si mismo ni prepara nuevas versiones.
+- No se encontro aplicacion automatica de migraciones en el arranque ni en el instalador; el paquete incluye usuario_app.sql pero no las migraciones numeradas. Se necesita procedimiento de cambio coordinado del esquema y clientes.
+- package-lock fija Electron 39.8.10. Siguen pendientes los hallazgos de AUDITORIA_2026-11-20.md. El binario PostgreSQL de esta PC es 18.6; fuente oficial consultada en Chrome indica 18.7 y soporte de rama 18 hasta 14/11/2030. No actualizar mayores sin ensayo y respaldo.
+- Consulta de tareas de Windows de esta PC: 0 con nombre HelpDesk - *. Los scripts de programacion existen, pero no equivale a tenerlos activos; falta confirmar la PC servidor de oficina. No se crearon tareas ni cambiaron servicios.
+- Fuentes oficiales: https://www.electronjs.org/docs/latest/tutorial/electron-timelines (solo tres ramas estables soportadas); https://www.postgresql.org/support/versioning/ (parches y soporte de cinco anos). Propuesta de entrega: instalador estable, fuente y lockfile, manual, esquema/migraciones, respaldo restaurable, custodia de claves y responsable de TICs.
+- Solo lectura de codigo, versiones y tareas; sin cambios de dependencias, pruebas, bases, publicacion o configuracion del sistema.
+
+
+
+### 2026-11-20 - Paneles claros con bordes finos (PC de casa)
+- Christopher rechazo el relieve y aspecto de vidrio en los paneles informativos, y compartio como referencia una pagina institucional blanca con bordes finos y azul profundo.
+- Se mantiene la distribucion, cifras y pasteles aprobados. Los paneles del contenido ahora son blancos, sin sombras ni degradados; recuadros de filtros con fondo muy claro, titulos azul profundo e iconos sin relieve.
+- Azul solido reservado a acciones principales del encabezado del panel y seleccion del menu. Botones interiores, como Buscar, claros y con borde azul. Las notificaciones conservan el estilo previamente solicitado.
+- Revision visual con componentes reales y datos ficticios. Solo estilos y formato, sin cambios en datos ni publicaciones. Muestra en D:\Descargas\Vista_paneles_claros_20261120.png.
+
+
+
+### 2026-11-20 - Sin gris en los pasteles (PC de casa)
+- Christopher aclaro que quiere colores vivos y no sobrios como el gris anterior. Sin categoria y sin tecnico ahora usan violeta #9b6de3. Se conserva la referencia azul, dorado y coral y el tamano pequeno.
+
+
+
+### 2026-11-20 - Colores de pasteles segun referencia (PC de casa)
+- Christopher eligio explicitamente la referencia azul, amarillo dorado y naranja coral. Se aplicaron esos colores base y complementos para grupos adicionales; sin asignar conserva gris azulado. Se mantienen tamano pequeno, perspectiva y contraste automatico de porcentajes.
+- Esta eleccion reemplaza la paleta apagada anterior. Solo colores, sin cambios en calculos ni datos.
+
+
+
+### 2026-11-20 - Pasteles pequenos y paleta sobria (PC de casa)
+- Christopher rechazo el tamano grande y los colores intensos. Se limito el ancho a 260 px y se redujo el grosor de las porciones, conservando la perspectiva solicitada.
+- Paleta moderada de azul, verde apagado, ambar y violeta; estados con verde para solucionado, ambar para pendiente, azul para atencion y rojo suave para resultados de alerta. Sin asignar en gris azulado. Colores estables por categoria.
+- Los porcentajes eligen negro o blanco segun la luminancia del fondo. TypeScript web y ESLint dirigido sin errores; vista revisada con datos ficticios. Sin cambios en datos ni publicaciones.
+
+
+
+### 2026-11-20 - Pasteles con perspectiva y grosor (PC de casa)
+- Christopher compartio una referencia de pastel con porciones de distintas alturas. Se implemento GraficoPastel.tsx con SVG estatico: vista eliptica, caras laterales mas oscuras y altura segun la proporcion, conservando angulos, conteos, colores y leyenda.
+- PastelesReporte conserva sus agrupaciones y memoizacion; ahora usa el nuevo componente en los informes. Sin animaciones, WebGL ni filtros de desenfoque. Las porciones tienen detalle nativo al pasar el cursor y texto accesible para teclado.
+- TypeScript web y ESLint dirigido pasan. Vista con datos ficticios revisada; etiquetas dibujadas al final para evitar que las tape otra porcion. Muestra D:\Descargas\Vista_pasteles_perspectiva_20261120.png. No se modificaron datos ni se publicaron cambios.
+
+
+
+### 2026-11-20 - Interfaz ligera para PC de bajos recursos (PC de casa)
+- A pedido de Christopher se conserva el relieve con sombras de menor radio y luces sin desenfoque. Se eliminaron backdrop blur, filtro de sombra de los pasteles y transiciones de botones, menu, opciones y tarjetas. Ant Design usa motion false; los indicadores de carga conservan su animacion.
+- Reportes, InformePeriodo, InformeTecnico y ReporteEquipos se cargan mediante importaciones dinamicas y Suspense al entrar. Altas permanece montado para conservar el ticket en curso.
+- PastelesReporte reutiliza agrupaciones con useMemo, evita renders con props iguales mediante memo y agrupa redimensionamientos cada 120 ms. Tooltip sin animacion; porcentajes y paleta se conservan.
+- Compilacion completa y TypeScript pasan; ESLint dirigido sin errores. Revision visual con datos ficticios. Vite confirma cuatro pantallas de reportes en archivos separados. Sigue advertencia de chunk principal mayor a 500 kB (1581 kB). No se midieron mejoras de CPU, RAM ni tiempos en una PC de bajos recursos y no se ejecutaron pruebas funcionales en este ajuste.
+- No se cambio Windows, aceleracion grafica, base de datos ni dependencias. Sin commit ni publicacion.
+
+
+
+### 2026-11-20 - Relieve en botones paneles menu y pasteles (PC de casa)
+- Christopher pidio extender el estilo de las notificaciones a todos los botones, menu lateral, paneles, cifras de informacion y pasteles. Se agrego assets/relieve.css con superficies claras, sombras suaves y menu oscuro en los colores existentes.
+- Los pasteles mantienen agrupacion, porcentajes y paleta; cada porcion ahora lleva degradado radial y sombra. Se conserva la forma circular y los datos originales.
+- TypeScript web y ESLint dirigido pasan. Revision visual con componentes reales y datos ficticios en pruebas/hoja-trabajo-2026-11-20/vista-relieve.png. Se comprobo el boton Buscar de Ant Design 6 para mantener contraste. Sin cambios en datos ni publicaciones.
+
+
+
+### 2026-11-20 - Relieve suave en notificaciones (PC de casa)
+- Christopher compartio referencias de superficies con relieve y sombras suaves. Se aplico ese estilo claro a la campana y a su panel, con boton redondeado, efecto presionado y avisos separados. Se conserva campana amarilla con pendientes y contador rojo.
+- Texto completo de cada aviso, ancho adaptable y foco visible para teclado. Se mantienen carga periodica, avisos en tiempo real y apertura de tickets y escalafon.
+- TypeScript web y ESLint dirigido sin errores. Vista revisada con avisos ficticios en pruebas/hoja-trabajo-2026-11-20/vista-avisos.png. Sin cambios en datos ni publicaciones.
+
+
+
+### 2026-11-20 - Registro del problema sobre la hoja del ticket (PC de casa)
+- Christopher pidio aplicar la idea del informe tecnico de Rosa al segundo paso de Nuevo ticket. Ahora se llena una hoja con encabezado institucional, logo y marca de agua del PDF, numero del ticket y secciones de solicitante, asignacion pendiente, equipo y problema.
+- Campos editables en celeste y boton Registrar fuera de la hoja. Se conservan selectores, recepcion de equipos, confirmaciones y validaciones existentes. Estilos limitados a esta pantalla.
+- TypeScript y ESLint dirigido sin errores. Vista visual generada con datos ficticios en pruebas/hoja-trabajo-2026-11-20/vista-registro.png. No se registro ningun ticket durante la revision visual. Sin commit ni publicacion.
+
+
+
+### 2026-11-20 - Hoja de trabajo en una sola pagina A4 (PC de casa)
+- A pedido de Christopher se conservan letra 9.5 pt, logo y estructura original; ticket alineado a todo el ancho y cuatro cuadros de firma en una fila, con 25 mm libres de alto para firmar.
+- Se ajustaron margenes a 8 mm, espacios verticales y distribucion de datos largos del equipo. Vista normal y nombres largos: una pagina cada una; dos ordenes: dos paginas. Revision visual sin cortes en esas muestras.
+- Muestra abierta en D:\Descargas\Hoja_ticket_una_sola_hoja_20261120.pdf. Sin cambios en datos ni publicaciones. Reemplaza la propuesta de firmas en segunda pagina.
+
+
+
+### 2026-11-20 (PC de casa) - Hoja de trabajo con el diseno original conservado
+- Christopher rechazo la version compacta: pidio conservar el diseno base y ajustar principalmente la alineacion y el ancho del ticket. Se recuperaron exactamente la fuente 9.5 pt, logo 210 por 74 px, espacios, margenes de media pulgada y disposicion original de los datos. reportes.ts vuelve a su contenido anterior.
+- Se conserva el bloque de ticket de ancho completo y numero/fecha alineados. Los cuadros de firma siguen amplios en dos filas de dos; con el cuerpo original pasan juntos a una segunda hoja. Se presento la eleccion entre conservar esos cuadros o recuperar cuatro firmas en una fila; no se recibio una preferencia adicional al cerrar.
+- PDF revisado con el diseno original: muestra normal y nombres largos, dos paginas; dos ordenes, cuatro paginas, con todas las firmas presentes. ESLint dirigido y git diff --check pasan. No se volvio a reducir la letra para forzar una sola pagina.
+- Muestra actualizada en D:\Descargas\Hoja_base_original_ticket_alineado_20261120_013755.pdf; evidencias en pruebas/hoja-trabajo-2026-11-20. Se mantiene la muestra compacta anterior solo como historial, no como diseno vigente.
+
+### 2026-11-20 (PC de casa) - Hoja de trabajo alineada y cuadros amplios de firma
+- Pedido de Christopher a partir de una captura: alinear el bloque del ticket y dar espacio para las firmas electronicas con FirmaEC. Se cambio src/main/ordenTrabajo.ts y solo los margenes de ordenesPdf en src/main/reportes.ts.
+- El bloque de ticket ocupa el ancho del formulario y muestra numero y fecha en la misma fila. Los datos del equipo tienen etiqueta y valor separados para evitar que codigo, serie y almacenamiento se monten sobre columnas vecinas.
+- Las cuatro firmas se distribuyen en dos filas de dos cuadros. Cada una tiene titulo, un area en blanco de al menos 85 por 25 mm y el nombre debajo cuando corresponde. El nombre completo y la cedula del usuario no invaden el area de firma. El grupo de firmas no se corta entre paginas.
+- Margenes A4 de 8 mm en las ordenes, con espaciado compacto. Muestras con datos ficticios: orden normal y orden con nombres/serie largos caben en una pagina; dos ordenes generan dos paginas. Se revisaron las paginas renderizadas y se comprobaron las cuatro firmas y ausencia de desbordamientos. No se realizo una firma real con certificado. Textos mucho mas extensos pueden necesitar otra pagina.
+- TypeScript, ESLint dirigido y las 127 pruebas existentes pasan. Evidencias, PDF y render en pruebas/hoja-trabajo-2026-11-20. Muestra para Christopher en D:\Descargas (ruta exacta en ruta-muestra.txt). La app en desarrollo recompilo los cambios.
+- Se renombraron 22 copias de pruebas de la captura de codigo de la auditoria a .test.ts.muestra para conservar su contenido sin que npm test las ejecute por duplicado. No se alteraron las pruebas originales. No se modifico la base ni se hizo commit o push.
+
+### 2026-11-20 (PC de casa) - Frase de cifrado de respaldos configurada
+- Con autorizacion de Christopher se guardo la frase mediante un cuadro local con confirmacion y minimo de 12 caracteres. Quedo protegida con DPAPI para el usuario actual en C:\ProgramData\HelpDesk\respaldo.clave. No se anoto la frase en el proyecto ni en los registros.
+- Se verifico que el usuario puede leerla y que las funciones reales Protect-Respaldo y Unprotect-Respaldo cifran y recuperan contenido ficticio con la misma huella. Los archivos ficticios se retiraron.
+- revisar.ps1 y armarRevision devuelven frase ok, conexion ok, sin errores y sin bloqueos para backup o restauracion. No hay USB extraible conectada. La pantalla se actualiza con Volver a revisar. No se programaron tareas ni se copiaron datos a servicios o unidades externas.
+
+### 2026-11-20 (PC de casa) - Base de la oficina restaurada y panel de equipos recuperado
+- Christopher eligio usar el respaldo de GitHub porque la base de casa estaba vieja. El archivo cifrado se extrajo mediante entrada local de clave, sin guardar la clave ni mostrarla en el chat. Se verificaron la huella del 7z y el catalogo del respaldo PostgreSQL.
+- Se restauro primero en una base separada: 316 equipos, 9 tickets, 8113 personas y migraciones 001-043. Se aplicaron 044-047 y usuario_app.sql en una transaccion, conservando los conteos, y se ejecutaron equiposDelPanel y resumenEquipos reales con el rol helpdesk_app. Resultado: 315 con responsable y 1 en bodega.
+- Se cerro la ventana de HelpDesk y se comprobaron cero conexiones a las bases implicadas. En una transaccion se renombro la antigua HelpDesk a HelpDesk_casa_antes_20261120_1795154463265 y la base restaurada a HelpDesk. La configuracion de conexion no se cambio. No se borraron bases ni tickets; los 27 tickets de casa siguen en la base conservada, separados de los 9 del respaldo de oficina.
+- La base activa se verifico otra vez: 316 equipos, 9 tickets y migracion 047_actualizaciones. La antigua conserva 270 equipos, 27 tickets y migracion 039. Evidencias y respaldo en D:\Respaldos_HelpDesk\revision_2026-11-20\activacion_oficina.json y archivos relacionados. La copia usada en el ensayo previo tambien se conserva.
+- Se reinicio npm run dev; ventana HelpDesk TI respondiendo y servidor en http://localhost:5173/. Sin errores en el registro de inicio. No se inicio sesion ni se navego la interfaz en nombre del usuario. No se modifico codigo de produccion ni se publico nada en GitHub.
+
+### 2026-11-20 (PC de casa) - Respaldo y ensayo de las migraciones pendientes
+- Christopher autorizo respaldar, probar sobre copia y actualizar las migraciones pendientes; tambien indico que el respaldo de equipos esta en GitHub. Se encontro la publicacion respaldo-2026-11-16: su descripcion indica 316 equipos de la oficina y migraciones 001-043; archivo 7z cifrado con nombres cifrados.
+- Base local consultada: 270 equipos, 27 tickets, 8113 personas y migraciones 001-039. Se creo un respaldo en D:\Respaldos_HelpDesk\revision_2026-11-20; su catalogo y restauracion fueron verificados.
+- Se restauro el respaldo local en la copia separada HelpDesk_revision_20261120_1795154132740. Se reprodujo 42883 antes de actualizar y se aplicaron 040-047 mas permisos en una transaccion. Las consultas reales del panel funcionan como helpdesk_app y conservan los conteos. Evidencia en D:\Respaldos_HelpDesk\revision_2026-11-20\prueba_actualizacion.json.
+- El archivo cifrado de GitHub se descargo en D:\Descargas\HelpDesk_respaldo_2026-11-16_20261120_005553; su SHA256 coincide con el publicado. No se descifro ni restauro.
+- La base original HelpDesk sigue sin cambios. Pendiente de la eleccion de Christopher: conservar la base local y actualizarla o usar el respaldo de la oficina, conservando antes la local. No se interpreto su mencion del respaldo como permiso para reemplazar los datos locales.
+
+### 2026-11-20 (PC de casa) - Diagnostico del error del panel de equipos
+- Tras el error mostrado por Christopher, y con autorizacion para usar la conexion guardada solo en consultas de lectura, se comprobo que la base local HelpDesk tiene migraciones de la 001 a la 039. No tiene las funciones situacion_equipo ni custodio_equipo que agrega la 041. La consulta real del resumen del panel reproduce el codigo PostgreSQL 42883.
+- El codigo actual requiere hasta la 047. Las 133 pruebas anteriores pasaron en una base ficticia creada con todas las migraciones; no comprobaron el estado de la base local.
+- Pendiente de autorizacion: respaldo verificado de la base local, prueba de actualizacion sobre una copia y aplicacion ordenada de 040 a 047 mas usuario_app.sql. La 043 asigna codigos TIC a los equipos existentes y la 045 agrega el correo del personal. No se aplico ninguna migracion ni se modificaron datos durante el diagnostico.
+
+### 2026-11-20 (PC de casa) - Inicio del proyecto despues de la auditoria
+- A pedido de Christopher se inicio `npm run dev`. PostgreSQL ya estaba encendido. El servidor de desarrollo quedo en `http://localhost:5173/` y se lanzo Electron. Registros de inicio en `pruebas/auditoria-2026-11-20/inicio-stdout.log` e `inicio-stderr.log`.
+
+### 2026-11-20 (PC de casa) - Auditoría del código y de las correcciones anteriores
+- Comparación con `7f225383ed54cc8fdc5906e48152830296fe4fd6`, que sigue igual a `origin/main` tras consultar el remoto. Se revisaron los 24 archivos de código modificados sin commit y los caminos relacionados de permisos, conexión, actualizaciones y SQL.
+- Verificación: TypeScript y compilación pasan; 127 pruebas de `src/` y 133 pruebas de migraciones pasan. Las migraciones se probaron en PostgreSQL temporal sobre `127.0.0.1:55439`, con 100 personas ficticias y locale ICU español. Ese servidor se detuvo y sus datos temporales se retiraron.
+- ESLint: 0 errores y avisos de formato. Semgrep: 74 reglas y 161 archivos, sin hallazgos. Gitleaks: sin hallazgos en 244 commits y en el código actual. npm audit: 16 paquetes afectados, 2 altos y 14 moderados. Squawk y SQLFluff se ejecutaron sin aplicar cambios.
+- Nuevo análisis local de SonarQube: se mantiene una alerta de CSP y el quality gate en ERROR por cobertura no importada. El token temporal se revocó.
+- Informe con reproducciones y prioridades en `AUDITORIA_2026-11-20.md`. Una regresión local confirmada: ciertos correos con sufijos de puntos internos quedan sin ocultar en el registro. Los problemas de autorización, TLS, descarga y dependencias ya estaban en el último commit.
+- Los 298 archivos versionados conservaron sus hashes durante los análisis; al cerrar solo se añadió esta entrada de documentación. No se corrigió código, se modificaron dependencias, se tocó la base real ni se hicieron commits o publicaciones.
+
+### 2026-11-20 — PC de casa
+- Se inició HelpDesk-FAE (`npm run dev`) para que Christopher lo pruebe. Electron abrió correctamente y el servidor de desarrollo quedó activo en `http://localhost:5173/`. Zoom no estaba ejecutándose.
+
+### 2026-11-19 (PC de casa) - Correcciones del análisis de SonarQube
+- Antes de corregir, actualicé `main` con avance rápido: la copia estaba 96 commits detrás de `origin/main`.
+- `CORRECCIONES_SONARQUBE.md` registra los hallazgos, el motivo de cada cambio y cómo continuar. De los 42 hallazgos abiertos, SonarQube cerró 41 tras las correcciones.
+- Se corrigieron promesas sin manejo explícito, expresiones regulares costosas, accesibilidad de la campana, precedencia de patrones, validación de datos, la máscara de red fija y el idioma del HTML.
+- Queda abierta una alerta por `style-src 'unsafe-inline'`: se mantiene para que Ant Design y los estilos en línea de la interfaz sigan funcionando. La guía explica el cambio de arquitectura necesario para retirarla.
+- `npm run typecheck` y `npm run lint -- --quiet` pasaron. En `scripts/crear_clave_firma.mjs` se documentó una excepción local de ESLint porque las anotaciones TypeScript no son válidas en un módulo `.mjs`; no se ejecutaron pruebas.
+- El quality gate de SonarQube queda en ERROR por cobertura nueva en 0 % (mínimo 80 %), sin reporte de cobertura. No se tocaron las migraciones SQL.
 
 ### 2026-11-19 (Laptop de Rosa) - Firmas de la hoja de trabajo para firma electrónica
 - **Rosa prefirió** los 4 cuadros separados con el título centrado arriba (no los cuadros juntos), con estos cambios: "FIRMA DEL USUARIO" sin "(CONFORME)"; sin la línea "Firma:" (la firma es electrónica); cuadros más altos (140 px) con el espacio en blanco para firmar; y abajo de cada cuadro quién firma: nombre y C.I. del usuario, nombre del técnico, línea para el nombre del supervisor y nada en el del jefe de departamento. `src/main/ordenTrabajo.ts`. Muestra revisada (una hoja A4). En `main`.
@@ -3507,3 +3814,8 @@ osysHelpDesk-FAE` (desde ahí salieron la plantilla `OrdenTrabajo.docx` y el pul
   ON CONFLICT (cedula) DO UPDATE SET nombres = EXCLUDED.nombres, sexo = EXCLUDED.sexo,
     telefono = EXCLUDED.telefono, reparto_id = EXCLUDED.reparto_id, grado_id = EXCLUDED.grado_id;
   ```
+
+### 2026-11-20 - Celdas en la hoja editable del ticket
+- A pedido del usuario se recuperan bordes y celdas alineadas para datos del solicitante y equipo en NuevoTicket.css.
+- Se conservan los campos celestes de llenado, encabezado institucional y flujo de registro. Se enmarcan los bloques del técnico y problema.
+- Vista previa del componente real con datos ficticios revisada visualmente. Cambio de estilos; sin modificaciones de base de datos ni del PDF impreso.

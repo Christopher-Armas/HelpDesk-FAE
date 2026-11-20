@@ -3,12 +3,14 @@ import { is } from '@electron-toolkit/utils'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { anotarError, esInesperado } from './registroErrores'
+import { obtenerSesion } from './sesion'
+import { revisarPermisoIpc } from './permisosIpc'
 
-// Revisa quién envía cada mensaje a la base (lista de seguridad de Electron, punto 17: "validar el
+// Revisa quien envia cada mensaje a la base (lista de seguridad de Electron, punto 17: "validar el
 // remitente de todos los mensajes IPC"). Solo se atiende a la pantalla del HelpDesk, en su marco
-// principal; cualquier otra página o marco se rechaza aunque llegue a cargarse en la ventana.
+// principal; cualquier otra pagina o marco se rechaza aunque llegue a cargarse en la ventana.
 
-// Dirección de la pantalla del HelpDesk: el servidor de desarrollo o el index.html instalado
+// Direccion de la pantalla del HelpDesk: el servidor de desarrollo o el index.html instalado
 function direccionPropia(): string {
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) return process.env['ELECTRON_RENDERER_URL']
   return pathToFileURL(join(__dirname, '../renderer/index.html')).href
@@ -18,7 +20,7 @@ function esLaPantallaPropia(marco: WebFrameMain | null): boolean {
   if (!marco || marco.parent) return false
   const base = direccionPropia().replace(/\/$/, '')
   const url = marco.url
-  // Las rutas de la app van después de # (HashRouter): /#/altas, index.html#/consulta...
+  // Las rutas de la app van despues de # (HashRouter): /#/altas, index.html#/consulta...
   return url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}#`)
 }
 
@@ -27,13 +29,14 @@ type Oyente = Parameters<typeof ipcMain.on>[1]
 
 // Igual que ipcMain.handle, pero rechaza lo que no viene de la pantalla del HelpDesk. Los errores
 // inesperados quedan en el registro de errores de la PC (registroErrores.ts); los avisos para la
-// persona ("La cédula no existe") no.
+// persona ("La cedula no existe") no.
 export function manejar(canal: string, funcion: Manejador): void {
   ipcMain.handle(canal, async (evento, ...datos) => {
     if (!esLaPantallaPropia(evento.senderFrame)) {
       throw new Error('Pedido rechazado: no viene de la pantalla del HelpDesk.')
     }
     try {
+      revisarPermisoIpc(canal, obtenerSesion())
       return await funcion(evento, ...datos)
     } catch (err) {
       if (esInesperado(err)) anotarError(canal, err)
@@ -42,7 +45,7 @@ export function manejar(canal: string, funcion: Manejador): void {
   })
 }
 
-// Igual que ipcMain.on (mensajes sin respuesta), con la misma revisión
+// Igual que ipcMain.on (mensajes sin respuesta), con la misma revision
 export function escuchar(canal: string, funcion: Oyente): void {
   ipcMain.on(canal, (evento, ...datos) => {
     if (esLaPantallaPropia(evento.senderFrame)) funcion(evento, ...datos)

@@ -11,9 +11,9 @@ import { manejar } from '../ipcSeguro'
 import { exigirSesion } from '../sesion'
 
 export function registrarIpcConsulta(): void {
-  // Solo lectura: Consulta no cambia ningún ticket.
-  // La cédula y el número se vuelven a validar aquí: no se confía solo en la pantalla.
-  // Los 10 últimos tickets, para abrir uno sin escribir la cédula (técnicos y administrador)
+  // Solo lectura: Consulta no cambia ningun ticket.
+  // La cedula y el numero se vuelven a validar aqui: no se confia solo en la pantalla.
+  // Los 10 ultimos tickets, para abrir uno sin escribir la cedula (tecnicos y administrador)
   manejar('consulta:recientes', (): Promise<TicketConsulta[]> => {
     exigirSesion()
     return ticketsRecientes(10)
@@ -35,7 +35,7 @@ export function registrarIpcConsulta(): void {
   )
   // Equipos ya devueltos (archivados con el equipo entregado), para "Equipos por devolver"
   manejar('consulta:devueltos', (): Promise<TicketConsulta[]> => equiposDevueltos())
-  // Etapas de un archivado sin solución (029)
+  // Etapas de un archivado sin solucion (029)
   manejar('consulta:etapa', (_e, etapa: unknown): Promise<TicketsDeEtapa> => {
     if (etapa !== 'espera' && etapa !== 'archivados' && etapa !== 'cerrados') {
       throw new Error('Etapa no válida.')

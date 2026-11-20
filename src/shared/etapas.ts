@@ -1,15 +1,15 @@
 import { ESTADOS } from './tipos'
 
-// Plazos de cada estado (migración 029), con las mismas cuentas que la base:
-// - Equipo en TICs: 7 días (dias_espera). En PENDIENTE y EN PROCESO, al vencer se archiva; en
+// Plazos de cada estado (migracion 029), con las mismas cuentas que la base:
+// - Equipo en TICs: 7 dias (dias_espera). En PENDIENTE y EN PROCESO, al vencer se archiva; en
 //   EN ESPERA el ticket sigue esperando, pero el equipo se devuelve.
-// - EN ESPERA: 30 días desde que entró en espera (fin_espera_repuesto). Al vencer se archiva.
+// - EN ESPERA: 30 dias desde que entro en espera (fin_espera_repuesto). Al vencer se archiva.
 // - ARCHIVADO: 3 meses (fin_archivado). Al vencer, NO SOLUCIONADO.
 
 const DIA_MS = 24 * 60 * 60 * 1000
 
-// Suma meses como PostgreSQL: si el día no existe en el mes de llegada, queda en su último día
-// (31 de enero más un mes es el 28 o 29 de febrero)
+// Suma meses como PostgreSQL: si el dia no existe en el mes de llegada, queda en su ultimo dia
+// (31 de enero mas un mes es el 28 o 29 de febrero)
 export function sumarMeses(fecha: Date, meses: number): Date {
   const nueva = new Date(fecha)
   const dia = nueva.getDate()
@@ -21,15 +21,15 @@ export function sumarMeses(fecha: Date, meses: number): Date {
 }
 
 export interface PasoDePlazo {
-  // Día o mes en que va, desde 1 (nunca pasa del total)
+  // Dia o mes en que va, desde 1 (nunca pasa del total)
   actual: number
   total: number
-  // Cuándo termina el plazo
+  // Cuando termina el plazo
   fin: Date
   vencido: boolean
 }
 
-// "Día N de 30": el día en que empieza es el día 1
+// "Dia N de 30": el dia en que empieza es el dia 1
 export function diaDePlazo(
   desde: string | Date,
   dias: number,
@@ -64,14 +64,14 @@ export function mesDePlazo(
   }
 }
 
-// Color de un plazo: verde con tiempo, amarillo en el último sexto, rojo vencido
+// Color de un plazo: verde con tiempo, amarillo en el ultimo sexto, rojo vencido
 export function colorDePlazo(paso: PasoDePlazo): 'green' | 'gold' | 'red' {
   if (paso.vencido) return 'red'
   return paso.total - paso.actual >= Math.max(1, Math.round(paso.total / 6)) ? 'green' : 'gold'
 }
 
-// Hay que devolver el equipo: sigue en TICs y el ticket está ARCHIVADO, NO SOLUCIONADO (cerrado
-// por fin de año con el equipo todavía en TICs, migración 031) o EN ESPERA con los 7 días cumplidos
+// Hay que devolver el equipo: sigue en TICs y el ticket esta ARCHIVADO, NO SOLUCIONADO (cerrado
+// por fin de ano con el equipo todavia en TICs, migracion 031) o EN ESPERA con los 7 dias cumplidos
 export function equipoPorDevolver(
   ticket: {
     estadoId: number

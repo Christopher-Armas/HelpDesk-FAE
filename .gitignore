@@ -6,7 +6,7 @@ out
 *.log*
 config.json
 
-# Configuración con clave que va dentro del .exe de la prueba 2
+# Configuracion privada de ensayos locales
 config-incluida.json
 
 # Respaldos de la base (tienen datos personales)

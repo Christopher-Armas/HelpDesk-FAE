@@ -22,9 +22,9 @@ import EquipoRapido from './EquipoRapido'
 
 // Equipos asignados al solicitante en Altas (pedido de Christopher, 2026-11-16). Es un panel que se
 // desliza encima de Altas, sin cambiar la pantalla del ticket. Una tarjeta por equipo con todas sus
-// características: se hace clic en la tarjeta para seleccionarla y abajo aparecen sus acciones,
+// caracteristicas: se hace clic en la tarjeta para seleccionarla y abajo aparecen sus acciones,
 // "Ingresar este equipo a TICs" y "Corregir datos" (con el mismo formulario del Panel de
-// equipos). También se puede elegir otro equipo del inventario o ninguno, asignarle uno de la
+// equipos). Tambien se puede elegir otro equipo del inventario o ninguno, asignarle uno de la
 // bodega o registrarle uno nuevo. Lo elegido queda marcado en el paso 2.
 
 // Lo que se elige: "p<id>" un equipo suyo, "otro" o "ninguno" (como el paso 2)
@@ -41,7 +41,7 @@ const icono = (e: Equipo): React.ReactNode =>
 
 const falta = <Tag color="orange">Falta</Tag>
 
-// Los datos que pidió TICs para cada equipo; si falta alguno, se ofrece corregirlo
+// Los datos que pidio TICs para cada equipo; si falta alguno, se ofrece corregirlo
 const DATOS: [string, (e: Equipo) => string | null][] = [
   ['Código del bien', (e) => e.codigo],
   ['Serie', (e) => e.serial],
@@ -76,15 +76,15 @@ function EquiposAsignados({
   cedula: string
   nombre: string
   equipos: Equipo[]
-  // Lo que ya quedó elegido para el ticket
+  // Lo que ya quedo elegido para el ticket
   eleccion: EleccionEquipo
   alElegir: (valor: EleccionEquipo) => void
   // El equipo con los datos ya corregidos
   alCorregir: (equipo: Equipo) => void
-  // Un equipo que ahora es suyo (de la bodega o recién registrado): se agrega y se elige
+  // Un equipo que ahora es suyo (de la bodega o recien registrado): se agrega y se elige
   alNuevo: (equipo: Equipo) => void
 }): React.JSX.Element {
-  // Lo seleccionado en el panel (todavía no confirmado). Empieza con lo ya elegido.
+  // Lo seleccionado en el panel (todavia no confirmado). Empieza con lo ya elegido.
   const [seleccion, setSeleccion] = useState<EleccionEquipo>(eleccion)
   const [corrigiendo, setCorrigiendo] = useState<Equipo | null>(null)
   const [deBodega, setDeBodega] = useState(false)
@@ -97,7 +97,7 @@ function EquiposAsignados({
     setSeleccion(valor)
   }
 
-  // Una opción que no es una tarjeta: se selecciona igual y se confirma abajo
+  // Una opcion que no es una tarjeta: se selecciona igual y se confirma abajo
   const opcion = (valor: string, texto: string, icon: React.ReactNode): React.JSX.Element => (
     <Button
       block
@@ -111,7 +111,7 @@ function EquiposAsignados({
     </Button>
   )
 
-  // Las acciones de abajo según lo seleccionado
+  // Las acciones de abajo segun lo seleccionado
   const pie = (
     <div className="pie-equipos">
       <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
@@ -147,7 +147,7 @@ function EquiposAsignados({
       open={abierto}
       onClose={alCerrar}
       placement="right"
-      // Flotante, más angosto y con esquinas redondeadas (estilo cajon-equipos en main.css)
+      // Flotante, mas angosto y con esquinas redondeadas (estilo cajon-equipos en main.css)
       size={equipos.length > 1 ? 620 : 520}
       rootClassName="cajon-equipos"
       closable={false}
@@ -260,7 +260,7 @@ function EquiposAsignados({
         {opcion('ninguno', 'No es de un equipo (red, cableado…)', <StopOutlined />)}
       </Space>
 
-      {/* El formulario rápido de Altas (037): el equipo queda a nombre del solicitante */}
+      {/* El formulario rapido de Altas (037): el equipo queda a nombre del solicitante */}
       {registrando && (
         <div style={{ marginTop: 12 }}>
           <EquipoRapido

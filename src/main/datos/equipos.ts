@@ -1,6 +1,12 @@
 import type { QueryResultRow } from 'pg'
 import { pool } from '../db'
 import {
+  CAMPOS_COMPONENTE,
+  componenteDe,
+  type ConsultaParque,
+  type PaginaParque
+} from '../../shared/parqueInformatico'
+import {
   cruzarResponsable,
   directoriaDe,
   nombreDeEquipo,
@@ -82,11 +88,11 @@ function aEquipo(f: QueryResultRow): Equipo {
   }
 }
 
-// El responsable de cada equipo: si el archivo trae la cédula (el TAG de OCS, 035), esa; si no, se
-// busca en el escalafón por su nombre. Si hay una sola persona, se guarda su cédula; si hay varias o
+// El responsable de cada equipo: si el archivo trae la cedula (el TAG de OCS, 035), esa; si no, se
+// busca en el escalafon por su nombre. Si hay una sola persona, se guarda su cedula; si hay varias o
 // ninguna, queda sin responsable para asignarlo a mano.
-// Desde el 2026-11-10 el cruce por nombre también usa el grado y el reparto del inventario, y se
-// reconoce la directoría y la sección de cada equipo (036).
+// Desde el 2026-11-10 el cruce por nombre tambien usa el grado y el reparto del inventario, y se
+// reconoce la directoria y la seccion de cada equipo (036).
 export type FilaParaPreparar = FilaInventario & {
   responsableCedula: string | null
   directoriaId: number | null
@@ -202,10 +208,10 @@ export async function descartarInventario(carga: number): Promise<void> {
   await pool.query('SELECT descartar_inventario($1)', [carga])
 }
 
-// Consulta de equipos: por código, serial, MAC, IP, nombre del equipo, cédula o nombre del
+// Consulta de equipos: por codigo, serial, MAC, IP, nombre del equipo, cedula o nombre del
 // responsable, y por reparto.
 // Sin texto trae todos (2026-11-10: la pantalla los muestra al abrir). responsable: 'con' solo los
-// que tienen la cédula de su responsable vinculada, 'sin' los que no. Hasta 3.000, por directoría.
+// que tienen la cedula de su responsable vinculada, 'sin' los que no. Hasta 3.000, por directoria.
 export async function buscarEquipos(
   texto: string,
   repartoId: number | null,
@@ -228,7 +234,7 @@ export async function buscarEquipos(
 }
 
 // Altas (fase 2): los equipos activos a cargo de una persona, para elegir el que trae (desde el
-// 2026-11-10 se elige en "Equipo del problema" y se llena el código del bien solo)
+// 2026-11-10 se elige en "Equipo del problema" y se llena el codigo del bien solo)
 export async function equiposDePersona(cedula: string): Promise<Equipo[]> {
   const { rows } = await pool.query(
     `${SELECCION} WHERE e.responsable_cedula = $1 AND e.estado = 'ACTIVO' ORDER BY e.codigo`,
@@ -237,10 +243,10 @@ export async function equiposDePersona(cedula: string): Promise<Equipo[]> {
   return rows.map(aEquipo)
 }
 
-// Altas: el equipo de un código escrito a mano o escaneado (para decir de quién es); null si no
-// está en el inventario
+// Altas: el equipo de un codigo escrito a mano o escaneado (para decir de quien es); null si no
+// esta en el inventario
 export async function equipoPorCodigo(codigo: string): Promise<Equipo | null> {
-  // El código del bien o el código TIC (043)
+  // El codigo del bien o el codigo TIC (043)
   const { rows } = await pool.query(`${SELECCION} WHERE e.codigo = $1 OR e.codigo_tic = $1`, [
     codigo
   ])
@@ -260,7 +266,7 @@ export async function asignarResponsable(id: number, cedula: string, pc: string)
   await pool.query('SELECT asignar_responsable($1, $2, $3)', [id, cedula, pc])
 }
 
-// Los códigos de un equipo para buscar sus tickets: el del bien (si lo tiene) y el TIC (043)
+// Los codigos de un equipo para buscar sus tickets: el del bien (si lo tiene) y el TIC (043)
 export async function codigosDeEquipo(id: number): Promise<string[]> {
   const { rows } = await pool.query<{ codigo: string | null; codigo_tic: string }>(
     'SELECT codigo, codigo_tic FROM equipos WHERE id = $1',
@@ -282,7 +288,7 @@ export async function historialEquipo(id: number): Promise<EventoEquipo[]> {
   }))
 }
 
-// Formatos de archivo guardados (035): a qué título va cada dato
+// Formatos de archivo guardados (035): a que titulo va cada dato
 export async function listarFormatos(): Promise<FormatoInventario[]> {
   const { rows } = await pool.query<{ nombre: string; mapeo: Partial<Record<DatoEquipo, string>> }>(
     'SELECT nombre, mapeo FROM formatos_inventario ORDER BY actualizado_en DESC'
@@ -298,7 +304,7 @@ export async function guardarFormato(
 }
 
 // Buscar otro equipo desde Altas (el asignado no es, o el problema es de otro PC): solo los
-// activos, por código, serie, MAC, IP, nombre del equipo o del responsable. Hasta 20.
+// activos, por codigo, serie, MAC, IP, nombre del equipo o del responsable. Hasta 20.
 export async function buscarEquiposParaTicket(texto: string): Promise<Equipo[]> {
   const patron = `%${texto.toUpperCase()}%`
   const { rows } = await pool.query(
@@ -328,10 +334,10 @@ export async function registrarEquipo(
   return aEquipo(equipo.rows[0])
 }
 
-// Panel de equipos (migraciones 041 y 042): técnicos y administradores
+// Panel de equipos (migraciones 041 y 042): tecnicos y administradores
 
-// La lista del panel: por código, serie, MAC, IP, nombre del equipo, usuario, correo o custodio, y
-// por situación. Hasta 3000.
+// La lista del panel: por codigo, serie, MAC, IP, nombre del equipo, usuario, correo o custodio, y
+// por situacion. Los reportes necesitan todos los registros; la pantalla usa paginaDelParque.
 export async function equiposDelPanel(
   texto: string,
   situacion: SituacionEquipo | null
@@ -344,11 +350,89 @@ export async function equiposDelPanel(
             OR upper(e.correo) LIKE $1 OR upper(custodio_equipo(e)) LIKE $1
             OR e.responsable_cedula LIKE $1)
        AND ($2::text IS NULL OR situacion_equipo(e) = $2)
-     ORDER BY e.actualizado_en DESC, e.id DESC
-     LIMIT 3000`,
+     ORDER BY e.actualizado_en DESC, e.id DESC`,
     [patron, situacion]
   )
   return rows.map(aEquipo)
+}
+
+export async function paginaDelParque(
+  consulta: ConsultaParque,
+  exportar = false
+): Promise<PaginaParque> {
+  const cliente = await pool.connect()
+  const tamano = 50
+  const grupos = new Map(CAMPOS_COMPONENTE.map((campo) => [campo, new Map<string, number>()]))
+  let totalConsulta = 0,
+    totalFiltrados = 0
+  let ids: number[] = []
+  const ultimos: number[] = []
+  const inicio = Date.now()
+  try {
+    await cliente.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
+    await cliente.query("SET LOCAL statement_timeout='30s'")
+    await cliente.query(
+      `DECLARE parque_cursor NO SCROLL CURSOR FOR
+      SELECT e.id,e.procesador,e.memoria,e.almacenamiento,e.sistema FROM equipos e
+      WHERE ($1 = '%%' OR e.codigo ILIKE $1 OR e.codigo_tic ILIKE $1 OR e.serial ILIKE $1
+        OR e.mac ILIKE $1 OR e.ip ILIKE $1 OR e.nombre ILIKE $1 OR e.usuario ILIKE $1
+        OR e.correo ILIKE $1 OR custodio_equipo(e) ILIKE $1 OR e.responsable_cedula ILIKE $1
+        OR e.procesador ILIKE $1 OR e.memoria ILIKE $1 OR e.almacenamiento ILIKE $1 OR e.sistema ILIKE $1)
+      AND (($2::text IS NULL AND e.estado <> 'BAJA') OR situacion_equipo(e)=$2)
+      ORDER BY e.actualizado_en DESC,e.id DESC`,
+      [`%${consulta.texto}%`, consulta.situacion]
+    )
+    for (;;) {
+      const { rows } = await cliente.query('FETCH FORWARD 500 FROM parque_cursor')
+      if (!rows.length) break
+      if (Date.now() - inicio > 60000)
+        throw new Error('La consulta es demasiado amplia. Use una búsqueda para reducirla.')
+      for (const fila of rows) {
+        totalConsulta++
+        const equipo = fila as Pick<Equipo, 'procesador' | 'memoria' | 'almacenamiento' | 'sistema'>
+        for (const campo of CAMPOS_COMPONENTE) {
+          const valor = componenteDe(equipo, campo),
+            grupo = grupos.get(campo)!
+          grupo.set(valor, (grupo.get(valor) ?? 0) + 1)
+        }
+        if (
+          consulta.componente &&
+          componenteDe(equipo, consulta.componente.campo) !== consulta.componente.valor
+        )
+          continue
+        if (exportar || Math.floor(totalFiltrados / tamano) + 1 === consulta.pagina)
+          ids.push(fila.id)
+        totalFiltrados++
+        ultimos.push(fila.id)
+        if (ultimos.length > tamano) ultimos.shift()
+      }
+    }
+    const pagina = Math.min(consulta.pagina, Math.max(1, Math.ceil(totalFiltrados / tamano)))
+    if (!exportar && pagina !== consulta.pagina)
+      ids = ultimos.slice(-(((totalFiltrados - 1) % tamano) + 1))
+    const { rows } = await cliente.query(
+      `${SELECCION} WHERE e.id=ANY($1::int[]) ORDER BY array_position($1::int[],e.id)`,
+      [ids]
+    )
+    await cliente.query('COMMIT')
+    return {
+      equipos: rows.map(aEquipo),
+      totalConsulta,
+      totalFiltrados,
+      pagina,
+      grupos: CAMPOS_COMPONENTE.map((campo) => ({
+        campo,
+        filas: [...grupos.get(campo)!]
+          .map(([nombre, cantidad]) => ({ nombre, cantidad }))
+          .sort((a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre, 'es'))
+      }))
+    }
+  } catch (err) {
+    await cliente.query('ROLLBACK')
+    throw err
+  } finally {
+    cliente.release()
+  }
 }
 
 export async function resumenEquipos(): Promise<ResumenEquipos> {
@@ -376,7 +460,7 @@ export async function equipoPorId(id: number): Promise<Equipo> {
   return aEquipo(rows[0])
 }
 
-// Los equipos de una lista de números, en ese orden (para los reportes)
+// Los equipos de una lista de numeros, en ese orden (para los reportes)
 export async function equiposPorIds(ids: number[]): Promise<Equipo[]> {
   const { rows } = await pool.query(`${SELECCION} WHERE e.id = ANY($1)`, [ids])
   const porId = new Map(rows.map((f) => [f.id as number, aEquipo(f)]))
@@ -455,7 +539,7 @@ export async function editarEquipo(
   return equipoPorId(id)
 }
 
-// Devuelve el número del movimiento (el del acta)
+// Devuelve el numero del movimiento (el del acta)
 export async function moverEquipo(
   id: number,
   tipo: TipoMovimiento,

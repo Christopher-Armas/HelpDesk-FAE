@@ -1,11 +1,11 @@
--- Migración 040: nombres más claros para dos estados (pedido de Rosa, 2026-11-12).
--- - PENDIENTE pasa a llamarse ESPERANDO ATENCIÓN.
+-- Migracion 040: nombres mas claros para dos estados (pedido de Rosa, 2026-11-12).
+-- - PENDIENTE pasa a llamarse ESPERANDO ATENCION.
 -- - EN PROCESO pasa a llamarse SIENDO ATENDIDO.
--- Solo cambia el nombre que se muestra: el número de cada estado (1 y 2) no cambia, y la base
--- decide todo por el número. Como las pantallas, los reportes, los PDF y el historial leen el nombre
+-- Solo cambia el nombre que se muestra: el numero de cada estado (1 y 2) no cambia, y la base
+-- decide todo por el numero. Como las pantallas, los reportes, los PDF y el historial leen el nombre
 -- de esta tabla, el nombre nuevo sale en todas partes sin tocar los tickets.
 -- Requiere 001 a 039. Ejecutar una sola vez, como postgres (con PGCLIENTENCODING=UTF8 en Windows),
--- y después usuario_app.sql:
+-- y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/040_nombres_de_estados.sql
 
 BEGIN;

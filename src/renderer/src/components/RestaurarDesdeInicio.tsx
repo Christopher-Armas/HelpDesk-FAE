@@ -3,8 +3,8 @@ import { Alert, Button, message } from 'antd'
 import { SafetyCertificateOutlined } from '@ant-design/icons'
 import { limpiarError } from '../utils/formato'
 
-// En la pantalla de inicio, cuando no hay conexión con la base (2026-11-18): si la base está dañada
-// no se puede iniciar sesión, así que aquí se puede abrir el asistente de restauración. Solo aparece
+// En la pantalla de inicio, cuando no hay conexion con la base (2026-11-18): si la base esta danada
+// no se puede iniciar sesion, asi que aqui se puede abrir el asistente de restauracion. Solo aparece
 // en la PC servidor; el asistente pide la frase del respaldo, que guarda el jefe de TICs.
 function RestaurarDesdeInicio(): React.JSX.Element | null {
   const [conectado, setConectado] = useState(true)
@@ -39,7 +39,7 @@ function RestaurarDesdeInicio(): React.JSX.Element | null {
         duration: 10
       })
     } catch (err) {
-      // Si la ventana no se abrió, el mensaje dice cómo abrirlo a mano: que se alcance a leer
+      // Si la ventana no se abrio, el mensaje dice como abrirlo a mano: que se alcance a leer
       aviso.error({
         content: <span style={{ fontSize: 16 }}>{limpiarError(err)}</span>,
         duration: 30

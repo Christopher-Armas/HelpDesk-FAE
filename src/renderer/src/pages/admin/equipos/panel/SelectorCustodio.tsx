@@ -5,8 +5,8 @@ import type { CustodioNuevo, ItemEscalafon, Persona } from '../../../../../../sh
 import CampoCedula from '../../../../components/CampoCedula'
 import { limpiarError } from '../../../../utils/formato'
 
-// El custodio de un equipo (panel de equipos, 041): una persona del escalafón, una persona escrita
-// a mano (no hace falta que esté en el escalafón) o un lugar, como BODEGA TICS o una sala.
+// El custodio de un equipo (panel de equipos, 041): una persona del escalafon, una persona escrita
+// a mano (no hace falta que este en el escalafon) o un lugar, como BODEGA TICS o una sala.
 type Modo = 'escalafon' | 'mano' | 'lugar'
 
 function SelectorCustodio({
@@ -15,7 +15,7 @@ function SelectorCustodio({
 }: {
   // null mientras falte algo
   onCambio: (custodio: CustodioNuevo | null) => void
-  // La persona del escalafón elegida, para llenar su reparto y su directoría en la ficha
+  // La persona del escalafon elegida, para llenar su reparto y su directoria en la ficha
   onPersona?: (persona: Persona | null) => void
 }): React.JSX.Element {
   const [modo, setModo] = useState<Modo>('escalafon')

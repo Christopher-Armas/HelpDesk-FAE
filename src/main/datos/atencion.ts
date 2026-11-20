@@ -15,9 +15,9 @@ import {
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
-// Tickets que el técnico tiene que atender: pendientes, en proceso, en espera, y archivados o
-// cerrados por fin de año (031) cuyo equipo sigue en TICs (equipos por devolver). Del más nuevo al
-// más antiguo.
+// Tickets que el tecnico tiene que atender: pendientes, en proceso, en espera, y archivados o
+// cerrados por fin de ano (031) cuyo equipo sigue en TICs (equipos por devolver). Del mas nuevo al
+// mas antiguo.
 export async function listarBandeja(): Promise<BandejaAtencion> {
   const { rows } = await pool.query(
     `SELECT t.id, t.anio, t.numero, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
@@ -65,7 +65,7 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
   return { tickets, ...(await leerPlazos()) }
 }
 
-// Los plazos de la base: 7 días del equipo en TICs, 30 días en espera, 3 meses archivado y 7 días
+// Los plazos de la base: 7 dias del equipo en TICs, 30 dias en espera, 3 meses archivado y 7 dias
 // para atender sin equipo (029)
 export async function leerPlazos(): Promise<Plazos> {
   const { rows } = await pool.query<{
@@ -85,7 +85,7 @@ export async function leerPlazos(): Promise<Plazos> {
   }
 }
 
-// Historial de varios tickets en una sola consulta (Reportes, para las órdenes de trabajo)
+// Historial de varios tickets en una sola consulta (Reportes, para las ordenes de trabajo)
 export async function historialDeVarios(ids: number[]): Promise<Map<number, EventoHistorial[]>> {
   const { rows } = await pool.query(
     `SELECT h.ticket_id, h.fecha, e.nombre AS estado, tc.nombres AS tecnico, h.nota, h.pc
@@ -140,8 +140,8 @@ export async function listarTecnicos(): Promise<Tecnico[]> {
 // ---------- Avisos de la campana ----------
 
 // Por ahora la campana avisa solo una cosa: los equipos que hay que devolver (archivados con el
-// equipo en TICs porque se cumplió el plazo y, desde la 029, EN ESPERA con los 7 días cumplidos).
-// El aviso se quita solo al marcar "Equipo devuelto". Del más nuevo al más antiguo.
+// equipo en TICs porque se cumplio el plazo y, desde la 029, EN ESPERA con los 7 dias cumplidos).
+// El aviso se quita solo al marcar "Equipo devuelto". Del mas nuevo al mas antiguo.
 export async function listarAvisos(): Promise<AvisoCampana[]> {
   const { rows } = await pool.query(
     `SELECT t.id, t.anio, t.numero, g.nombre || ' ' || p.nombres AS solicitante, t.descripcion,
@@ -166,13 +166,13 @@ export async function listarAvisos(): Promise<AvisoCampana[]> {
   }))
 }
 
-// Agrega un técnico (o devuelve el que ya existe con ese nombre) y devuelve su id (migración 004)
+// Agrega un tecnico (o devuelve el que ya existe con ese nombre) y devuelve su id (migracion 004)
 export async function agregarTecnico(nombres: string): Promise<number> {
   const { rows } = await pool.query<{ id: number }>('SELECT agregar_tecnico($1) AS id', [nombres])
   return rows[0].id
 }
 
-// Archiva los tickets en espera vencidos. Se puede llamar muchas veces sin daño.
+// Archiva los tickets en espera vencidos. Se puede llamar muchas veces sin dano.
 export async function archivarVencidos(pc: string): Promise<number> {
   return enTransaccion(pc, async (cliente) => {
     const { rows } = await cliente.query<{ total: number }>('SELECT archivar_vencidos() AS total')
@@ -180,7 +180,7 @@ export async function archivarVencidos(pc: string): Promise<number> {
   })
 }
 
-// Abre una transacción que deja la PC anotada en el historial de los cambios
+// Abre una transaccion que deja la PC anotada en el historial de los cambios
 export async function enTransaccion<T>(
   pc: string,
   trabajo: (cliente: PoolClient) => Promise<T>
@@ -200,7 +200,7 @@ export async function enTransaccion<T>(
   }
 }
 
-// Cambia un ticket solo si sigue en uno de los estados esperados. Si otra PC ya lo cambió, avisa.
+// Cambia un ticket solo si sigue en uno de los estados esperados. Si otra PC ya lo cambio, avisa.
 export async function cambiar(
   pc: string,
   id: number,
@@ -219,14 +219,14 @@ export async function cambiar(
   })
 }
 
-// De PENDIENTE a EN PROCESO. El equipo ya se marcó en Altas (migración 006): el técnico solo elige quién.
+// De PENDIENTE a EN PROCESO. El equipo ya se marco en Altas (migracion 006): el tecnico solo elige quien.
 export function tomar(pc: string, id: number, tecnicoId: number): Promise<void> {
   return cambiar(pc, id, [ESTADOS.PENDIENTE], 'estado_id = 2, tecnico_id = $3', [tecnicoId])
 }
 
-// De PENDIENTE o EN PROCESO a SOLUCIONADO, con categoría, falla y solución (migración 002).
-// Si el equipo está en TICs, se entrega en ese momento: la base exige quién se lo lleva (013) y se
-// guarda su cédula (025).
+// De PENDIENTE o EN PROCESO a SOLUCIONADO, con categoria, falla y solucion (migracion 002).
+// Si el equipo esta en TICs, se entrega en ese momento: la base exige quien se lo lleva (013) y se
+// guarda su cedula (025).
 export function solucionar(pc: string, id: number, datos: DatosSolucion): Promise<void> {
   return cambiar(
     pc,
@@ -250,9 +250,9 @@ export function ponerEnEspera(pc: string, id: number, motivo: string): Promise<v
   return cambiar(pc, id, [ESTADOS.EN_PROCESO], 'estado_id = 3, motivo_espera = $3', [motivo])
 }
 
-// De EN ESPERA a EN PROCESO (llegó el repuesto antes del plazo). Si el equipo se devolvió mientras
-// esperaba (029), la persona lo trae de nuevo: se usan los datos nuevos aunque vengan vacíos, para
-// que la base los exija (como en Modificación).
+// De EN ESPERA a EN PROCESO (llego el repuesto antes del plazo). Si el equipo se devolvio mientras
+// esperaba (029), la persona lo trae de nuevo: se usan los datos nuevos aunque vengan vacios, para
+// que la base los exija (como en Modificacion).
 export function retomar(pc: string, id: number, equipo: DatosRetomar | null): Promise<void> {
   return cambiar(
     pc,
@@ -266,24 +266,24 @@ export function retomar(pc: string, id: number, equipo: DatosRetomar | null): Pr
   )
 }
 
-// De ARCHIVADO a EN PROCESO (llegó el repuesto después del plazo; mismo número). En Atención el equipo
-// sigue en TICs: la base empieza el plazo de nuevo (migración 011). Si se archivó sin que nadie lo
-// tomara, no tiene técnico y hay que elegir uno (tecnicoId); si ya tenía, se mantiene.
+// De ARCHIVADO a EN PROCESO (llego el repuesto despues del plazo; mismo numero). En Atencion el equipo
+// sigue en TICs: la base empieza el plazo de nuevo (migracion 011). Si se archivo sin que nadie lo
+// tomara, no tiene tecnico y hay que elegir uno (tecnicoId); si ya tenia, se mantiene.
 export function reabrir(pc: string, id: number, tecnicoId: number | null): Promise<void> {
   return cambiar(
     pc,
     id,
     [ESTADOS.ARCHIVADO],
-    // Sin motivo: el de una reactivación anterior no debe repetirse en el historial (014)
+    // Sin motivo: el de una reactivacion anterior no debe repetirse en el historial (014)
     'estado_id = 2, tecnico_id = coalesce($3, tecnico_id), motivo_reactivacion = NULL',
     [tecnicoId]
   )
 }
 
-// Equipo devuelto a la persona, con el motivo (migración 008) y quién se lo lleva con su cédula
+// Equipo devuelto a la persona, con el motivo (migracion 008) y quien se lo lleva con su cedula
 // (025): quita el aviso y el ticket sigue en su estado. ARCHIVADO, EN ESPERA desde la 029 (a los
-// 7 días el equipo se devuelve aunque el repuesto todavía no llegue) o NO SOLUCIONADO por el cierre
-// de año con el equipo todavía en TICs (031)
+// 7 dias el equipo se devuelve aunque el repuesto todavia no llegue) o NO SOLUCIONADO por el cierre
+// de ano con el equipo todavia en TICs (031)
 export function equipoDevuelto(pc: string, id: number, datos: DatosDevolucion): Promise<void> {
   return cambiar(
     pc,

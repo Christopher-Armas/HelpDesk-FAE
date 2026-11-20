@@ -4,18 +4,18 @@
 # 1. Elegir el respaldo: la lista de D:\Respaldos_HelpDesk con la fecha en palabras, o "Buscar en
 #    otra carpeta o USB".
 # 2. La frase del respaldo: la guardada en esta PC; si no hay (PC nueva), se pide.
-# 3. Se restaura APARTE (base HelpDesk_restaurada) y se muestra qué trae: tickets, equipos,
-#    personas y hasta qué fecha. Hasta aquí no se tocó nada.
+# 3. Se restaura APARTE (base HelpDesk_restaurada) y se muestra que trae: tickets, equipos,
+#    personas y hasta que fecha. Hasta aqui no se toco nada.
 # 4. Si se confirma: se cierra el HelpDesk en esta PC, se cortan las conexiones de las otras PCs,
 #    la base en uso se GUARDA con otro nombre (HelpDesk_antes_restaurar_FECHA, nunca se borra) y la
-#    restaurada pasa a llamarse HelpDesk. Después se dan los permisos de la app (usuario_app.sql).
+#    restaurada pasa a llamarse HelpDesk. Despues se dan los permisos de la app (usuario_app.sql).
 # 5. Se anota en respaldos.log y se avisa: "Listo, abra el HelpDesk".
 # Usa la conexion "admin" de config.json (postgres; la clave en pgpass.conf, como el respaldo).
 # Este archivo va en UTF-8 con BOM para que el PowerShell de Windows lea bien las tildes.
 
 param(
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
-  # Vacía: la de config.json, D:\Respaldos_HelpDesk o C:\Respaldos_HelpDesk (comun.ps1)
+  # Vacia: la de config.json, D:\Respaldos_HelpDesk o C:\Respaldos_HelpDesk (comun.ps1)
   [string]$Carpeta = '',
   # Desde la app: archivo que se escribe apenas arranca, para que la app sepa que de verdad se abrio
   [string]$Senal = '',
@@ -42,8 +42,8 @@ $RESTAURADA = 'HelpDesk_restaurada'
 $registro = Join-Path $Carpeta 'respaldos.log'
 $cultura = [Globalization.CultureInfo]::GetCultureInfo('es-EC')
 
-# Ventana invisible que siempre está adelante: los avisos se abren encima de la app (abierto desde
-# la app, Windows dejaba las ventanas del asistente detrás)
+# Ventana invisible que siempre esta adelante: los avisos se abren encima de la app (abierto desde
+# la app, Windows dejaba las ventanas del asistente detras)
 $script:dueno = New-Object Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false }
 
 function Aviso([string]$texto, [string]$tipo = 'Information') {
@@ -199,7 +199,7 @@ function Mostrar-Espera([string]$texto) {
   return $f
 }
 
-# --- Datos de conexión (postgres) ---
+# --- Datos de conexion (postgres) ---
 try {
   $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
   $db = if ($todo.admin) { $todo.admin } else { $todo.db }
@@ -215,7 +215,7 @@ $conexion = @('-w', '-h', $db.host, '-p', $db.port, '-U', $db.user)
 
 # El PowerShell de Windows quita las comillas dobles al pasar argumentos a un programa: sin la
 # barra, "HelpDesk" llegaba como helpdesk (otra base). Y los avisos de PostgreSQL por la salida de
-# errores no deben cortar el asistente: aquí manda el código de salida.
+# errores no deben cortar el asistente: aqui manda el codigo de salida.
 function Sql([string]$base, [string]$consulta) {
   $ErrorActionPreference = 'Continue'
   $r = & $psql @conexion -d $base -At -v ON_ERROR_STOP=1 -c $consulta.Replace('"', '\"') 2>&1
@@ -231,7 +231,7 @@ try {
   $archivo = Elegir-Respaldo
   if (-not $archivo) { exit 0 }
 
-  # Paso 2: la frase (si está cifrado)
+  # Paso 2: la frase (si esta cifrado)
   $origen = $archivo.FullName
   if ($origen -like '*.cifrado') {
     $frase = if ($PedirFrase) { $null } else { Read-FraseGuardada $ArchivoClave }
@@ -250,7 +250,7 @@ try {
     $origen = $temporal
   }
 
-  # Se restaura aparte: hasta aquí no se toca la base en uso
+  # Se restaura aparte: hasta aqui no se toca la base en uso
   if (-not $espera) { $espera = Mostrar-Espera 'Preparando el respaldo...' }
   [void](Sql 'postgres' "DROP DATABASE IF EXISTS `"$RESTAURADA`"")
   [void](Sql 'postgres' "CREATE DATABASE `"$RESTAURADA`"")

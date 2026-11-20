@@ -66,7 +66,7 @@ interface Filtros {
 }
 
 const SIN_FILTROS: Filtros = {
-  // Nada viene marcado (pedido de Christopher, 2026-11-17): vacío es todas las situaciones
+  // Nada viene marcado (pedido de Christopher, 2026-11-17): vacio es todas las situaciones
   situaciones: [],
   repartos: [],
   directorias: [],
@@ -79,7 +79,7 @@ const SIN_FILTROS: Filtros = {
 
 const SIN_DATO = '(sin dato)'
 
-// La línea que dice qué lleva el reporte, en palabras
+// La linea que dice que lleva el reporte, en palabras
 function lineaDe(f: Filtros): string {
   const partes = [
     f.situaciones.length === 0 || f.situaciones.length === SITUACIONES_EQUIPO.length
@@ -103,7 +103,7 @@ function ReporteEquipos(): React.JSX.Element {
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
   // Columnas del reporte (2026-11-17): por ejemplo, los de DIRACE con solo el procesador, el disco
   // y la RAM. Empieza sin ninguna marcada: quien imprime marca solo lo que quiere (pedido de
-  // Christopher, no se elige nada por él).
+  // Christopher, no se elige nada por el).
   const [elegidas, setElegidas] = useState<ClaveColumna[]>([])
   function elegirColumnas(claves: ClaveColumna[]): void {
     // En el orden de la lista, sin repetir
@@ -120,7 +120,7 @@ function ReporteEquipos(): React.JSX.Element {
   }, [])
 
   // Cada filtro, por separado (para encadenarlos: las opciones de un filtro se cuentan con los
-  // demás filtros puestos, así no se arman combinaciones sin equipos; 2026-11-16)
+  // demas filtros puestos, asi no se arman combinaciones sin equipos; 2026-11-16)
   type Campo =
     | 'situaciones'
     | 'repartos'
@@ -181,7 +181,7 @@ function ReporteEquipos(): React.JSX.Element {
 
   const lista = (todos ?? []).filter((e) => cumpleSalvo(e, null))
 
-  // Las opciones de un filtro: los valores que hay con los demás filtros puestos, con cuántos
+  // Las opciones de un filtro: los valores que hay con los demas filtros puestos, con cuantos
   // equipos tiene cada uno ("COMGRAL (3)"). Lo ya elegido se muestra aunque quede en 0.
   const opcionesDe = (
     campo: Exclude<Campo, 'texto'>,

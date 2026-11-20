@@ -1,0 +1,51 @@
+# Material de Christopher y Rosa
+
+Esta carpeta concentra el material interno. Guarden una copia para ustedes al
+entregar el programa. Puede retirarse sin afectar la aplicacion.
+
+## Contenido
+
+- `BITACORA.md` y `CRONOGRAMA.md`: historial, estado y plan de practicas.
+- `AGENTS.md`, `CLAUDE.md` y `docs/agents`: instrucciones y procedimientos internos.
+- `AUDITORIA*.md`, `CORRECCIONES_SONARQUBE.md`, `PLAN_CIERRE_MENU.md`: revisiones y planes.
+- `pruebas`: prototipos, ensayos locales, capturas y evidencia historica.
+- `.vscode` y `HelpDesk.code-workspace`: configuracion del editor.
+- `historial/antes_de_limpiar_comentarios`: originales antes de normalizar comentarios.
+- `TRASLADOS.json` y `NORMALIZACION_COMENTARIOS.json`: registro de la organizacion.
+
+Las pruebas automatizadas de mantenimiento del codigo siguen en `src` y `db`.
+Los archivos necesarios para compilar, instalar, respaldar y mantener el sistema
+siguen en sus carpetas operativas.
+
+## Trabajar
+
+Abrir `HelpDesk.code-workspace` en el editor. Ejecutar los comandos desde la raiz,
+no desde esta carpeta. Al comenzar una sesion, indicar que se lean
+`DESARROLADORES/AGENTS.md` y `DESARROLADORES/BITACORA.md`.
+
+Los scripts de activacion y restauracion historicos requieren revisar su alcance
+y autorizacion antes de usarlos contra datos reales. Las rutas de logs antiguos
+son evidencia historica, no instrucciones de ejecucion.
+
+## Crear una entrega limpia del codigo fuente
+
+Desde la raiz:
+
+```powershell
+node DESARROLADORES/preparar_entrega.mjs
+```
+
+Crea una carpeta nueva `dist/entrega-fuente-*`, sin sobrescribir versiones previas.
+El script muestra la ruta exacta. Esa es la carpeta de codigo fuente para entregar;
+no necesita esta carpeta interna para compilar.
+
+Incluye codigo, migraciones, recursos, scripts operativos, plantillas, pruebas de
+mantenimiento y configuracion de compilacion. Excluye esta carpeta, `.git`,
+dependencias descargadas, salidas anteriores, configuracion privada, certificados
+locales, respaldos, logs y archivos de entorno.
+
+No copiar toda la raiz a mano: `.git` conserva el historial y la configuracion
+local contiene datos que no corresponden a la entrega.
+
+Para el instalador se sigue usando `npm run build:win` desde la raiz; su lista
+de archivos tambien excluye `DESARROLADORES`.

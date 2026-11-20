@@ -1,15 +1,15 @@
--- Migración 024: lista inicial de directorías, secciones y subsecciones (pedido de Christopher,
+-- Migracion 024: lista inicial de directorias, secciones y subsecciones (pedido de Christopher,
 -- 2026-10-30). Sale de la matriz de equipos del Comando General (matriz_principal_corregida.xlsx,
--- columnas DIRECCIÓN y la de áreas), limpiada a mano:
--- - Las formas distintas de la misma directoría se juntan en una (RRHH y RR HH; DEFENSA AEREA, AERA
---   y AREA; ADMINISTRACIÓN CENTRAL es DIRACE; ABASTOS es DIRABA).
--- - "DIRACE COMPRAS PUBLICAS" se toma como directoría DIRACE, sección COMPRAS, y lo de la columna de
---   áreas como subsección.
--- - No entran los puestos (APOYO, SUPERVISOR, JEFE, DIRECTOR...) ni los números sueltos.
--- - Abreviado como pide el dominio nombre_abreviado (015 y 016): MAYÚSCULAS, sin números, máximo 10.
--- Así en Altas se elige de la lista y no se escribe. Si falta alguna, se sigue pudiendo agregar ahí
--- mismo, y el administrador la renombra o la une en "Directorías y secciones" (019).
--- Se borran las de prueba que no usa nadie (BAMAS, DIRICE y la sección TICS de MANTO).
+-- columnas DIRECCION y la de areas), limpiada a mano:
+-- - Las formas distintas de la misma directoria se juntan en una (RRHH y RR HH; DEFENSA AEREA, AERA
+--   y AREA; ADMINISTRACION CENTRAL es DIRACE; ABASTOS es DIRABA).
+-- - "DIRACE COMPRAS PUBLICAS" se toma como directoria DIRACE, seccion COMPRAS, y lo de la columna de
+--   areas como subseccion.
+-- - No entran los puestos (APOYO, SUPERVISOR, JEFE, DIRECTOR...) ni los numeros sueltos.
+-- - Abreviado como pide el dominio nombre_abreviado (015 y 016): MAYUSCULAS, sin numeros, maximo 10.
+-- Asi en Altas se elige de la lista y no se escribe. Si falta alguna, se sigue pudiendo agregar ahi
+-- mismo, y el administrador la renombra o la une en "Directorias y secciones" (019).
+-- Se borran las de prueba que no usa nadie (BAMAS, DIRICE y la seccion TICS de MANTO).
 -- Requiere 001 a 023. Ejecutar una sola vez, como postgres (no cambia permisos):
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/024_catalogo_directorias.sql
 
@@ -26,7 +26,7 @@ WHERE d.nombre IN ('BAMAS', 'DIRICE')
   AND NOT EXISTS (SELECT 1 FROM personal p WHERE p.directoria_id = d.id)
   AND NOT EXISTS (SELECT 1 FROM secciones s WHERE s.directoria_id = d.id);
 
--- directoría, sección (NULL si no tiene) y subsección (NULL si no tiene)
+-- directoria, seccion (NULL si no tiene) y subseccion (NULL si no tiene)
 CREATE TEMP TABLE catalogo_inicial (directoria TEXT, seccion TEXT, subseccion TEXT) ON COMMIT DROP;
 INSERT INTO catalogo_inicial VALUES
   ('DIRACE', 'FINANZAS', NULL), ('DIRACE', 'PERSONAL', NULL), ('DIRACE', 'TICS', NULL),
@@ -64,7 +64,7 @@ INSERT INTO catalogo_inicial VALUES
   ('SANIDAD', 'GESTION', NULL), ('SANIDAD', 'ESTADISTIC', NULL), ('SANIDAD', 'CONTABILID', NULL),
   ('SANIDAD', 'MEDICINA', NULL);
 
--- Si ya existe (por ejemplo DIRACE o la sección TICS de DIRACE), se deja como está
+-- Si ya existe (por ejemplo DIRACE o la seccion TICS de DIRACE), se deja como esta
 INSERT INTO directorias (nombre)
 SELECT DISTINCT directoria FROM catalogo_inicial
 ON CONFLICT DO NOTHING;

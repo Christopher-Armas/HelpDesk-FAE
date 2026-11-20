@@ -22,13 +22,13 @@ import { ClockCircleOutlined, FileTextOutlined, InboxOutlined } from '@ant-desig
 import BotonOpcion from '../../components/BotonOpcion'
 import TituloWidget from '../../components/TituloWidget'
 
-// Consulta de incidencias (explicación de Christopher, 2026-11-02, migración 029): un plazo para
+// Consulta de incidencias (explicacion de Christopher, 2026-11-02, migracion 029): un plazo para
 // cada estado de un ticket que no se soluciona.
-// - "Incidencias del mes": los EN ESPERA (falta el repuesto), con sus 30 días. Si no llega, se
+// - "Incidencias del mes": los EN ESPERA (falta el repuesto), con sus 30 dias. Si no llega, se
 //   archivan solos.
 // - "Esperando pieza": los ARCHIVADOS, con sus 3 meses para reabrirlos si llega la pieza. Al
-//   terminar, la base los cierra como NO SOLUCIONADO; esos quedan en su propia pestaña.
-// Solo consulta: se atienden en Atención técnica (EN ESPERA) o en Modificación (reabrir).
+//   terminar, la base los cierra como NO SOLUCIONADO; esos quedan en su propia pestana.
+// Solo consulta: se atienden en Atencion tecnica (EN ESPERA) o en Modificacion (reabrir).
 interface Props {
   etapa: 'espera' | 'archivados'
 }
@@ -59,9 +59,9 @@ function Lista({
   }, [etapa, alContar])
 
   useEffect(() => {
-    Promise.resolve().then(cargar)
+    void Promise.resolve().then(cargar)
     return window.api.alCambiarTickets(() => {
-      cargar()
+      void cargar()
     })
   }, [cargar])
 
@@ -70,7 +70,7 @@ function Lista({
   const mesesArchivado = datos?.mesesArchivado ?? 3
 
   // Fecha de cierre de un NO SOLUCIONADO, como en la base: al cumplir los meses archivado, o al
-  // devolver el equipo si fue después
+  // devolver el equipo si fue despues
   function cerradoEl(t: TicketConsulta): string {
     if (!t.archivadoEn) return '-'
     const fin = mesDePlazo(t.archivadoEn, mesesArchivado).fin
@@ -189,7 +189,7 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
   const contarCerrados = useCallback((n: number) => setCuantos((c) => ({ ...c, cerrados: n })), [])
 
   if (abierto) {
-    // Un NO SOLUCIONADO puede necesitar el informe técnico de su equipo (Rosa, 2026-11-11)
+    // Un NO SOLUCIONADO puede necesitar el informe tecnico de su equipo (Rosa, 2026-11-11)
     const desdeTicket: DesdeTicket = {
       numeroTicket: numeroTicket(abierto),
       equipoCodigo: abierto.equipoCodigo
@@ -201,7 +201,7 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
         textoVolver="Volver a la lista"
         acciones={
           abierto.estadoId === ESTADOS.NO_SOLUCIONADO && (
-            <Button onClick={() => navegar('/informe-tecnico', { state: { desdeTicket } })}>
+            <Button onClick={() => void navegar('/informe-tecnico', { state: { desdeTicket } })}>
               Informe técnico
             </Button>
           )

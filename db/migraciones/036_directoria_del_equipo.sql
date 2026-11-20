@@ -1,12 +1,12 @@
--- Migración 036: la directoría y la sección de cada equipo, y completar las del escalafón
--- (pedido de Christopher, 2026-11-10). En el escalafón casi nadie tiene directoría; los inventarios
--- sí la traen (UBICACIÓN y ÁREA ASIGNADA de la plantilla de activos), aunque escrita de muchas
--- formas. La app la reconoce contra el catálogo (024) y la manda con cada fila.
--- - equipos.directoria_id y seccion_id: para las estadísticas del parque por directoría.
--- - Un equipo también se reconoce por su IP, como último recurso y solo dentro del mismo reparto.
--- - Al aplicar una carga, a cada responsable encontrado que no tiene directoría en el escalafón se
---   le pone la de su equipo. Nunca se cambia una directoría que ya estaba.
--- Requiere 001 a 035. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Migracion 036: la directoria y la seccion de cada equipo, y completar las del escalafon
+-- (pedido de Christopher, 2026-11-10). En el escalafon casi nadie tiene directoria; los inventarios
+-- si la traen (UBICACION y AREA ASIGNADA de la plantilla de activos), aunque escrita de muchas
+-- formas. La app la reconoce contra el catalogo (024) y la manda con cada fila.
+-- - equipos.directoria_id y seccion_id: para las estadisticas del parque por directoria.
+-- - Un equipo tambien se reconoce por su IP, como ultimo recurso y solo dentro del mismo reparto.
+-- - Al aplicar una carga, a cada responsable encontrado que no tiene directoria en el escalafon se
+--   le pone la de su equipo. Nunca se cambia una directoria que ya estaba.
+-- Requiere 001 a 035. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/036_directoria_del_equipo.sql
 
 BEGIN;
@@ -20,7 +20,7 @@ CREATE INDEX equipos_directoria ON equipos (directoria_id);
 ALTER TABLE inventario_nuevo ADD COLUMN directoria_id INT;
 ALTER TABLE inventario_nuevo ADD COLUMN seccion_id INT;
 
--- Lo mismo que en la 035, más la directoría y la sección de cada fila
+-- Lo mismo que en la 035, mas la directoria y la seccion de cada fila
 CREATE OR REPLACE FUNCTION preparar_inventario(p_archivo TEXT, p_reparto INT, p_filas JSONB,
   p_errores INT, p_admin TEXT, p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
@@ -48,7 +48,7 @@ BEGIN
     ubicacion, area, otros, directoria_id, seccion_id)
   SELECT v_carga, f.fila,
          nullif(upper(regexp_replace(btrim(f.codigo), '\s+', ' ', 'g')), ''),
-         -- La cédula solo si es de alguien del escalafón
+         -- La cedula solo si es de alguien del escalafon
          (SELECT p.cedula FROM personal p WHERE p.cedula = btrim(f.responsable_cedula)),
          nullif(btrim(f.responsable_texto), ''), nullif(btrim(f.serial), ''),
          nullif(btrim(f.marca), ''), nullif(btrim(f.modelo), ''), nullif(btrim(f.nombre), ''),
@@ -57,14 +57,14 @@ BEGIN
          nullif(btrim(f.memoria), ''), nullif(btrim(f.ubicacion), ''), nullif(btrim(f.area), ''),
          nullif(f.otros, '{}'::JSONB),
          (SELECT d.id FROM directorias d WHERE d.id = f.directoria_id),
-         -- La sección solo si es de esa directoría
+         -- La seccion solo si es de esa directoria
          (SELECT s.id FROM secciones s WHERE s.id = f.seccion_id AND s.directoria_id = f.directoria_id)
   FROM jsonb_to_recordset(p_filas) AS f(fila INT, codigo TEXT, responsable_cedula TEXT,
     responsable_texto TEXT, serial TEXT, marca TEXT, modelo TEXT, nombre TEXT, mac TEXT, ip TEXT,
     sistema TEXT, almacenamiento TEXT, procesador TEXT, memoria TEXT, ubicacion TEXT, area TEXT,
     otros JSONB, directoria_id INT, seccion_id INT);
 
-  -- Qué equipo ya existente es cada fila: por código del bien, serie, MAC o nombre (en el reparto)
+  -- Que equipo ya existente es cada fila: por codigo del bien, serie, MAC o nombre (en el reparto)
   UPDATE inventario_nuevo n
   SET equipo_id = coalesce(
     (SELECT e.id FROM equipos e WHERE e.codigo = n.codigo),
@@ -72,19 +72,19 @@ BEGIN
     (SELECT e.id FROM equipos e WHERE e.mac = n.mac ORDER BY e.id LIMIT 1),
     (SELECT e.id FROM equipos e
      WHERE upper(e.nombre) = upper(n.nombre) AND e.reparto_id = p_reparto ORDER BY e.id LIMIT 1),
-    -- Desde la 036, la IP como último recurso, también solo dentro del mismo reparto
+    -- Desde la 036, la IP como ultimo recurso, tambien solo dentro del mismo reparto
     (SELECT e.id FROM equipos e
      WHERE e.ip = n.ip AND e.reparto_id = p_reparto ORDER BY e.id LIMIT 1))
   WHERE n.carga_id = v_carga;
 
-  -- Si dos filas resultan ser el mismo equipo (una por código y otra por serie, por ejemplo), vale
+  -- Si dos filas resultan ser el mismo equipo (una por codigo y otra por serie, por ejemplo), vale
   -- la primera y las otras cuentan como filas con error
   DELETE FROM inventario_nuevo n
   WHERE n.carga_id = v_carga AND n.equipo_id IS NOT NULL
     AND EXISTS (SELECT 1 FROM inventario_nuevo m
                 WHERE m.carga_id = v_carga AND m.equipo_id = n.equipo_id AND m.fila < n.fila);
   GET DIAGNOSTICS v_repetidas = ROW_COUNT;
-  -- Lo mismo con un código del bien que aparece en dos filas
+  -- Lo mismo con un codigo del bien que aparece en dos filas
   DELETE FROM inventario_nuevo n
   WHERE n.carga_id = v_carga AND n.codigo IS NOT NULL
     AND EXISTS (SELECT 1 FROM inventario_nuevo m
@@ -101,7 +101,7 @@ END;
 $$;
 
 
--- Una directoría o sección distinta también es un cambio
+-- Una directoria o seccion distinta tambien es un cambio
 CREATE OR REPLACE FUNCTION clasificar_inventario(p_carga INT)
 RETURNS TABLE (fila INT, equipo_id INT, codigo VARCHAR, serial VARCHAR, mac VARCHAR,
                nombre VARCHAR, accion TEXT, detalle TEXT, responsable_cedula VARCHAR,
@@ -167,7 +167,7 @@ BEGIN
       'sinCambios', count(*) FILTER (WHERE accion = 'SIN CAMBIOS'),
       'sinResponsable', count(*) FILTER (WHERE responsable_cedula IS NULL),
       'sinSerie', count(*) FILTER (WHERE serial IS NULL),
-      -- Equipos con su directoría reconocida, y personas del escalafón sin directoría a las que
+      -- Equipos con su directoria reconocida, y personas del escalafon sin directoria a las que
       -- se les completa con la de su equipo (036)
       'conDirectoria', (SELECT count(*) FROM inventario_nuevo n
                         WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL),
@@ -195,7 +195,7 @@ AS $$
 DECLARE
   v_resumen JSONB := vista_previa_inventario(p_carga);
   v_carga   cargas_inventario%ROWTYPE;
-  -- Qué cambia se decide antes de tocar nada
+  -- Que cambia se decide antes de tocar nada
   v_cambian INT[] := ARRAY(SELECT fila FROM clasificar_inventario(p_carga) WHERE accion = 'ACTUALIZADO');
 BEGIN
   SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga FOR UPDATE;
@@ -259,11 +259,11 @@ BEGIN
   INSERT INTO equipos_historial (equipo_id, nota, pc)
   SELECT id, 'Alta por carga de inventario: ' || v_carga.archivo, v_carga.pc FROM nuevos;
 
-  -- Completa la directoría y la sección de los responsables que no la tienen en el escalafón,
-  -- con la de su equipo. Nunca cambia una directoría que ya estaba.
+  -- Completa la directoria y la seccion de los responsables que no la tienen en el escalafon,
+  -- con la de su equipo. Nunca cambia una directoria que ya estaba.
   UPDATE personal p
   SET directoria_id = n.directoria_id, seccion_id = n.seccion_id
-  -- El responsable es el del archivo o, si no trae, el que el equipo ya tenía
+  -- El responsable es el del archivo o, si no trae, el que el equipo ya tenia
   FROM (SELECT DISTINCT ON (r.cedula) r.cedula, n.directoria_id, n.seccion_id
         FROM inventario_nuevo n
         LEFT JOIN equipos e ON e.id = n.equipo_id

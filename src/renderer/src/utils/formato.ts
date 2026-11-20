@@ -3,9 +3,9 @@ import { ESTADOS, type TicketAtencion } from '../../../shared/tipos'
 import { equipoPorDevolver } from '../../../shared/etapas'
 import { numeroDelTicket } from '../../../shared/nombres'
 
-// Plazo del equipo en TICs (migraciones 005 y 006): cuenta desde que se recibió el equipo, en
+// Plazo del equipo en TICs (migraciones 005 y 006): cuenta desde que se recibio el equipo, en
 // PENDIENTE, EN PROCESO y EN ESPERA. Verde, amarillo y rojo al acercarse al plazo.
-// null si no hay equipo en TICs (o si ya se devolvió estando EN ESPERA, 029).
+// null si no hay equipo en TICs (o si ya se devolvio estando EN ESPERA, 029).
 export function semaforo(
   ticket: TicketAtencion,
   diasEspera: number
@@ -14,19 +14,19 @@ export function semaforo(
     ticket.estadoId
   )
   if (!abierto || !ticket.equipoRecibidoEn || ticket.equipoDevueltoEn) return null
-  // El día en que se recibió es el día 1, como los demás plazos (029)
+  // El dia en que se recibio es el dia 1, como los demas plazos (029)
   const pasados = dayjs().diff(dayjs(ticket.equipoRecibidoEn), 'day')
   const faltan = diasEspera - pasados
   return { dias: pasados + 1, color: faltan > 2 ? 'green' : faltan > 0 ? 'gold' : 'red' }
 }
 
-// Dónde está el equipo, con las mismas palabras en toda la app (pedido de Christopher, 2026-11-02),
-// para no confundir "nunca dejó equipo" con "lo dejó y ya se lo llevó":
-// - Sin equipo: no se dejó en TICs.
-// - Equipo en TICs: sigue aquí.
-// - Devolver equipo: se cumplió el plazo y sigue aquí (archivado, o EN ESPERA con los 7 días, 029).
-// - Equipo entregado: salió arreglado, al solucionar (013).
-// - Equipo devuelto: salió sin solución (008).
+// Donde esta el equipo, con las mismas palabras en toda la app (pedido de Christopher, 2026-11-02),
+// para no confundir "nunca dejo equipo" con "lo dejo y ya se lo llevo":
+// - Sin equipo: no se dejo en TICs.
+// - Equipo en TICs: sigue aqui.
+// - Devolver equipo: se cumplio el plazo y sigue aqui (archivado, o EN ESPERA con los 7 dias, 029).
+// - Equipo entregado: salio arreglado, al solucionar (013).
+// - Equipo devuelto: salio sin solucion (008).
 // - Equipo retirado: ticket cerrado de antes de la 013, sin fecha de salida.
 export interface SituacionEquipo {
   texto: string
@@ -76,9 +76,9 @@ export const colorEstado = (estado: string): string => COLOR_ESTADO[estado] ?? '
 export const fechaHora = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY HH:mm')
 export const soloFecha = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY')
 
-// N.º del ticket en pantalla (pedido de Rosa, 2026-11-12): solo el número si es de este año ("011"),
-// y con el año si es de otro ("011/2025"), porque la numeración vuelve a 001 cada año (034). Los PDF,
-// el Excel y los nombres de archivo los arma el proceso principal y siempre llevan el año.
+// N.º del ticket en pantalla (pedido de Rosa, 2026-11-12): solo el numero si es de este ano ("011"),
+// y con el ano si es de otro ("011/2025"), porque la numeracion vuelve a 001 cada ano (034). Los PDF,
+// el Excel y los nombres de archivo los arma el proceso principal y siempre llevan el ano.
 export const numeroTicket = (t: { numero: number; anio: number }): string =>
   t.anio === new Date().getFullYear() ? String(t.numero).padStart(3, '0') : numeroDelTicket(t)
 

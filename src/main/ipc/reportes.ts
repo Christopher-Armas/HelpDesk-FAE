@@ -16,7 +16,7 @@ import {
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 
-// Los datos se vuelven a revisar aquí: no se confía solo en la pantalla
+// Los datos se vuelven a revisar aqui: no se confia solo en la pantalla
 function fechaValida(valor: unknown, que: string): Date {
   const d = new Date(String(valor ?? ''))
   if (Number.isNaN(d.getTime())) throw new Error(`Falta la fecha ${que}.`)
@@ -28,9 +28,9 @@ function datosValidos(datos: DatosReporte): DatosReporte {
   return { filtros: String(datos.filtros ?? ''), tickets: datos.tickets }
 }
 
-// El informe llega como textos: se revisa que tenga la forma esperada y un tamaño razonable
+// El informe llega como textos: se revisa que tenga la forma esperada y un tamano razonable
 const texto = (valor: unknown): string => String(valor ?? '').slice(0, 200)
-// El informe técnico llega como textos: se recortan a un tamaño razonable y se exige lo mínimo
+// El informe tecnico llega como textos: se recortan a un tamano razonable y se exige lo minimo
 function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
   const t = (v: unknown, max = 300): string =>
     String(v ?? '')
@@ -41,7 +41,7 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
     throw new Error('Agregue al menos un equipo a la tabla.')
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t(d.fecha))) throw new Error('Falta la fecha del informe.')
-  // El código (046): letras y cifras en mayúsculas, separadas por guiones, como FA-JI-H
+  // El codigo (046): letras y cifras en mayusculas, separadas por guiones, como FA-JI-H
   if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(t(d.codigo, 30).toUpperCase())) {
     throw new Error('El código del informe solo lleva letras, cifras y guiones, como FA-JI-H.')
   }
@@ -114,8 +114,8 @@ function informeValido(datos: DatosInforme): DatosInforme {
 }
 
 export function registrarIpcReportes(): void {
-  // Reportes personalizados: solo el administrador (sección "Consulta de incidencias", migración 017).
-  // Imprimir órdenes, los logos y abrir el archivo siguen libres: los usa también Consulta.
+  // Reportes personalizados: solo el administrador (seccion "Consulta de incidencias", migracion 017).
+  // Imprimir ordenes, los logos y abrir el archivo siguen libres: los usa tambien Consulta.
   manejar('reportes:tickets', (_e, desde: unknown, hasta: unknown): Promise<TicketConsulta[]> => {
     exigirAdministrador()
     return ticketsEntreFechas(fechaValida(desde, 'desde'), fechaValida(hasta, 'hasta'))
@@ -128,12 +128,12 @@ export function registrarIpcReportes(): void {
     exigirAdministrador()
     return reportePdf(BrowserWindow.fromWebContents(e.sender), datosValidos(datos))
   })
-  // Informe del mes o del trimestre: solo el administrador, como los demás reportes
+  // Informe del mes o del trimestre: solo el administrador, como los demas reportes
   manejar('reportes:informe', (e, datos: DatosInforme) => {
     exigirAdministrador()
     return informePdf(BrowserWindow.fromWebContents(e.sender), informeValido(datos))
   })
-  // El número que tendría el próximo informe técnico (046), para mostrarlo en la pantalla
+  // El numero que tendria el proximo informe tecnico (046), para mostrarlo en la pantalla
   manejar(
     'reportes:proximo-informe',
     async (_e, codigo: unknown, anio: unknown): Promise<string> => {
@@ -143,13 +143,13 @@ export function registrarIpcReportes(): void {
       return numeroInforme(String(codigo ?? '').slice(0, 30), a, await proximoInforme(a))
     }
   )
-  // Informe técnico de equipos (Rosa, 2026-11-16): solo el administrador, como los demás informes
+  // Informe tecnico de equipos (Rosa, 2026-11-16): solo el administrador, como los demas informes
   manejar('reportes:informe-tecnico', (e, datos: DatosInformeTecnico) => {
     exigirAdministrador()
     return informeTecnicoPdf(BrowserWindow.fromWebContents(e.sender), informeTecnicoValido(datos))
   })
-  // Órdenes de trabajo de uno o varios tickets (los de un mes, un año o los elegidos), en un solo
-  // PDF con el formato de la hoja impresa. null si se canceló.
+  // Ordenes de trabajo de uno o varios tickets (los de un mes, un ano o los elegidos), en un solo
+  // PDF con el formato de la hoja impresa. null si se cancelo.
   manejar('reportes:ordenes', async (e, ids: unknown): Promise<string | null> => {
     const numeros = Array.isArray(ids) ? [...new Set(ids.map(Number))] : []
     if (numeros.length === 0 || !numeros.every((x) => Number.isInteger(x) && x > 0)) {
@@ -161,7 +161,7 @@ export function registrarIpcReportes(): void {
     const tickets = await ticketsPorNumeros(numeros)
     if (tickets.length === 0) throw new Error('No se encontraron esos tickets.')
     const historiales = await historialDeVarios(tickets.map((t) => t.id))
-    // La ficha del equipo de cada ticket, si está en el inventario (marca, serie, RAM...)
+    // La ficha del equipo de cada ticket, si esta en el inventario (marca, serie, RAM...)
     const equipos = await Promise.all(
       tickets.map((t) =>
         t.equipoCodigo ? equipoPorCodigo(t.equipoCodigo).catch(() => null) : null
@@ -176,7 +176,7 @@ export function registrarIpcReportes(): void {
   })
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())
-  // Abre el archivo recién guardado con su programa de Windows (Excel o el lector de PDF).
+  // Abre el archivo recien guardado con su programa de Windows (Excel o el lector de PDF).
   // Solo abre un .xlsx o .pdf, que es lo que guarda Reportes.
   manejar('reportes:abrir', (_e, ruta: unknown): Promise<string> => {
     const texto = String(ruta ?? '')

@@ -1,19 +1,19 @@
--- Migración 047: actualizaciones del programa por la base de datos (decisión de Christopher,
--- 2026-11-19; idea tomada de otro programa que guarda en su base la versión del cliente, su huella y
+-- Migracion 047: actualizaciones del programa por la base de datos (decision de Christopher,
+-- 2026-11-19; idea tomada de otro programa que guarda en su base la version del cliente, su huella y
 -- si es obligatoria).
 -- El administrador sube desde la app el instalador nuevo (helpdesk-ti-X.Y.Z-setup.exe); se guarda
--- aquí en partes de hasta 1 MB. Cada PC, al abrir, ve si hay una versión más nueva que la suya,
--- la baja por la misma conexión que ya usa (sin carpetas compartidas ni puertos), comprueba que
--- llegó entera (SHA-256) y firmada con la clave de TICs (Ed25519), y pregunta si actualizar.
--- - La firma la revisa la app; la base solo guarda. Así, aunque alguien escribiera aquí un
---   instalador falso, ninguna PC lo instalaría.
--- - Una versión se ve recién cuando llegaron todas sus partes (lista = true).
--- - Se guardan las 2 últimas versiones; las anteriores se borran al publicar (cada una pesa
+-- aqui en partes de hasta 1 MB. Cada PC, al abrir, ve si hay una version mas nueva que la suya,
+-- la baja por la misma conexion que ya usa (sin carpetas compartidas ni puertos), comprueba que
+-- llego entera (SHA-256) y firmada con la clave de TICs (Ed25519), y pregunta si actualizar.
+-- - La firma la revisa la app; la base solo guarda. Asi, aunque alguien escribiera aqui un
+--   instalador falso, ninguna PC lo instalaria.
+-- - Una version se ve recien cuando llegaron todas sus partes (lista = true).
+-- - Se guardan las 2 ultimas versiones; las anteriores se borran al publicar (cada una pesa
 --   unos 120 MB).
--- - El respaldo diario no copia las partes (respaldo.ps1, --exclude-table-data): pesaría 100 veces
---   más. Después de restaurar, se vuelve a subir la versión.
+-- - El respaldo diario no copia las partes (respaldo.ps1, --exclude-table-data): pesaria 100 veces
+--   mas. Despues de restaurar, se vuelve a subir la version.
 -- Requiere 001 a 046. Ejecutar una sola vez, como postgres (con PGCLIENTENCODING=UTF8 en Windows),
--- y después usuario_app.sql:
+-- y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/047_actualizaciones.sql
 
 BEGIN;
@@ -41,8 +41,8 @@ CREATE TABLE versiones_app_partes (
   PRIMARY KEY (version_id, n)
 );
 
--- Empieza a publicar una versión: la anota sin las partes (todavía no se ve). Si ya había una
--- subida a medias de esa misma versión (se cortó la luz o la red), la reemplaza.
+-- Empieza a publicar una version: la anota sin las partes (todavia no se ve). Si ya habia una
+-- subida a medias de esa misma version (se corto la luz o la red), la reemplaza.
 CREATE FUNCTION iniciar_version(p_version TEXT, p_obligatoria BOOLEAN, p_notas TEXT,
                                 p_sha256 TEXT, p_firma TEXT, p_tamano BIGINT, p_partes INT,
                                 p_usuario TEXT)
@@ -66,7 +66,7 @@ BEGIN
 END;
 $$;
 
--- Una parte del instalador (n desde 0). Solo en una versión que todavía no está lista.
+-- Una parte del instalador (n desde 0). Solo en una version que todavia no esta lista.
 CREATE FUNCTION guardar_parte_version(p_id INT, p_n INT, p_datos BYTEA)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -82,8 +82,8 @@ BEGIN
 END;
 $$;
 
--- Termina de publicar: revisa que estén todas las partes y que sumen el tamaño anotado, la deja
--- lista y borra las versiones viejas (se quedan las 2 últimas).
+-- Termina de publicar: revisa que esten todas las partes y que sumen el tamano anotado, la deja
+-- lista y borra las versiones viejas (se quedan las 2 ultimas).
 CREATE FUNCTION terminar_version(p_id INT)
 RETURNS VOID
 LANGUAGE plpgsql

@@ -1,9 +1,9 @@
 import type { Equipo, EventoHistorial, TicketConsulta } from '../shared/tipos'
 
-// Hoja de trabajo del ticket: "Formulario de registro de soporte técnico y tickets" (diseño que
-// pidió Rosa el 2026-11-19, con barras azul marino y doradas en las esquinas, cuadro del ticket con
+// Hoja de trabajo del ticket: "Formulario de registro de soporte tecnico y tickets" (diseno que
+// pidio Rosa el 2026-11-19, con barras azul marino y doradas en las esquinas, cuadro del ticket con
 // prioridad y estado, y 6 secciones numeradas). Se llena con lo que la app sabe del ticket y, si
-// el equipo está en el inventario, de su ficha (marca, modelo, serie, RAM, disco, sistema). Lo que
+// el equipo esta en el inventario, de su ficha (marca, modelo, serie, RAM, disco, sistema). Lo que
 // no se sabe (prioridad, repuestos...) queda con su raya o su casilla para llenar a mano.
 // Solo arma el HTML (no toca la base): una hoja A4 por ticket. De fondo, claro, el escudo de
 // Comunicaciones.
@@ -11,7 +11,7 @@ import type { Equipo, EventoHistorial, TicketConsulta } from '../shared/tipos'
 export interface Orden {
   ticket: TicketConsulta
   eventos: EventoHistorial[]
-  // El equipo del ticket en el inventario (por su código), si está
+  // El equipo del ticket en el inventario (por su codigo), si esta
   equipo?: Equipo | null
 }
 
@@ -35,7 +35,7 @@ const casilla = (texto: string, marcada = false): string =>
 function hoja({ ticket: t, eventos, equipo }: Orden): string {
   const e = (texto: string | null | undefined): string => escapar(texto ?? '')
   const creado = new Date(t.creadoEn)
-  // Inicio: cuando el técnico lo tomó por primera vez; fin: cuando se cerró
+  // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
   const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
   const fin = eventos.find(
     (x) => x.estado === 'SOLUCIONADO' || x.estado === 'ANULADO' || x.estado === 'NO SOLUCIONADO'
@@ -48,7 +48,7 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
   const resuelto = t.estado === 'SOLUCIONADO'
   const cerrado = !pendiente && !enProceso && !resuelto
 
-  // Equipo: de la ficha del inventario si está; si no, lo que se anotó en Altas
+  // Equipo: de la ficha del inventario si esta; si no, lo que se anoto en Altas
   const tipo = (equipo?.tipo ?? '').toUpperCase()
   const [marcaAltas = '', ...modeloAltas] = (t.equipoModelo ?? '').trim().split(/\s+/)
   const marca = equipo?.marca ?? (equipo ? '' : marcaAltas)
@@ -57,7 +57,7 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
   const conocidos = ['ESCRITORIO', 'LAPTOP', 'PORTATIL', 'IMPRESORA', 'SERVIDOR']
   const otroTipo = tipo && !conocidos.includes(tipo) ? tipo : ''
 
-  // Detalles adicionales: lo que explica por qué el ticket no se solucionó, si lo hay
+  // Detalles adicionales: lo que explica por que el ticket no se soluciono, si lo hay
   const detalles = [
     t.estado === 'EN ESPERA' && t.motivoEspera && `En espera: ${t.motivoEspera}`,
     t.motivoDevolucion && `Equipo devuelto: ${t.motivoDevolucion}`,
@@ -80,8 +80,10 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
     </div>
 
     <div class="ticket">
-      <div class="ticket-numero">TICKET N.°: <span>${String(t.numero).padStart(3, '0')} / ${t.anio}</span></div>
-      <div class="ticket-fila"><b>FECHA DE REPORTE:</b> ${soloFecha(creado)}</div>
+      <div class="ticket-cabecera">
+        <div class="ticket-numero">TICKET N.°: <span>${String(t.numero).padStart(3, '0')} / ${t.anio}</span></div>
+        <div class="ticket-fecha"><b>FECHA DE REPORTE:</b> ${soloFecha(creado)}</div>
+      </div>
       <div class="ticket-fila"><b>PRIORIDAD:</b> ${casilla('Baja')}${casilla('Media')}${casilla('Alta')}${casilla('Crítica')}</div>
       <div class="ticket-fila"><b>ESTADO:</b> ${casilla('Pendiente', pendiente)}${casilla('En Proceso', enProceso)}${casilla('Resuelto', resuelto)}${casilla('Cerrado', cerrado)}</div>
     </div>
@@ -143,30 +145,34 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
       </div>
     </div>
 
+    <div class="seccion-firmas">
     <h3>6. FIRMAS DE RESPONSABILIDAD Y CONFORMIDAD</h3>
     <div class="firmas">
-      <!-- Un cuadro por firma, con espacio en blanco para la firma electrónica y abajo quién firma
-           (Rosa, 2026-11-19) -->
       <div class="firma"><div class="firma-titulo">FIRMA DEL USUARIO</div>
-        <div class="firma-pie">${dato('Nombre', e(t.solicitante))}${dato('C.I.', e(t.cedula))}</div></div>
+        <div class="firma-espacio"></div>
+        <div class="firma-pie"><div>${e(t.solicitante)}</div><div>C.I.: ${e(t.cedula)}</div></div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL TÉCNICO</div>
-        <div class="firma-pie">${dato('Nombre', e(t.tecnico))}</div></div>
+        <div class="firma-espacio"></div>
+        <div class="firma-pie"><div>${e(t.tecnico)}</div></div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
+        <div class="firma-espacio"></div>
         <div class="firma-pie">${dato('Nombre', '')}</div></div>
       <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
+        <div class="firma-espacio"></div>
         <div class="firma-pie"></div></div>
+    </div>
     </div>
   </section>`
 }
 
-// Todas las órdenes en un solo documento, una por hoja. logo y marcaAgua son direcciones data: de la
-// imagen (o vacío si no está). Cada imagen va una sola vez en el estilo, aunque haya muchas órdenes.
+// Todas las ordenes en un solo documento, una por hoja. logo y marcaAgua son direcciones data: de la
+// imagen (o vacio si no esta). Cada imagen va una sola vez en el estilo, aunque haya muchas ordenes.
 export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111; margin: 0; }
-    /* Una hoja A4 por orden (con márgenes de 0,5 pulgadas queda de unos 271 mm de alto) */
+    /* Una hoja A4 por orden con márgenes de 8 mm. */
     .hoja { break-after: page; position: relative; isolation: isolate; min-height: 270mm;
-      padding: 8mm 2mm 10mm; box-sizing: border-box; }
+      padding: 3mm 2mm 4mm; box-sizing: border-box; }
     .hoja:last-child { break-after: auto; }
     .hoja::before { content: ""; position: absolute; top: 300px; left: 50%; width: 380px;
       height: 450px; transform: translateX(-50%); z-index: -1;
@@ -186,16 +192,19 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
     .encabezado h1 { font-size: 13pt; margin: 0 0 2px; color: #0b2a5b; }
     .encabezado p { margin: 1px 0; font-size: 8pt; }
     .encabezado h2 { font-size: 10pt; margin: 3px 0 0; color: #0b2a5b; }
-    /* Cuadro del ticket, a la derecha */
-    .ticket { width: 58%; margin: 10px 0 10px auto; border: 1px solid #555; }
-    .ticket-numero { background: #dbe6f5; padding: 4px 8px; font-weight: bold; border-bottom: 1px solid #555;
+    /* Cuadro del ticket alineado al ancho del formulario */
+    .ticket { margin: 10px 0; border: 1px solid #555; }
+    .ticket-cabecera { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #bbb; }
+    .ticket-fecha { padding: 4px 8px; border-left: 1px solid #bbb; display: flex;
+      align-items: center; gap: 5px; }
+    .ticket-numero { background: #dbe6f5; padding: 4px 8px; font-weight: bold;
       color: #0b2a5b; font-size: 10pt; }
     .ticket-numero span { color: #c41d1d; }
     .ticket-fila { padding: 3px 8px; border-bottom: 1px solid #bbb; }
     .ticket-fila:last-child { border-bottom: none; }
-    h3 { font-size: 9.5pt; margin: 10px 0 3px; color: #0b2a5b; }
+    h3 { font-size: 9.5pt; margin: 6px 0 3px; color: #0b2a5b; }
     .cuadro { border: 1px solid #555; }
-    .cuadro .dato, .cuadro .renglon { border-bottom: 1px solid #bbb; padding: 3px 7px; min-height: 13px; }
+    .cuadro .dato, .cuadro .renglon { border-bottom: 1px solid #bbb; padding: 2px 7px; min-height: 13px; }
     .cuadro > .dato:last-child, .cuadro > .renglon:last-child { border-bottom: none; }
     .dato { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
     .dato b { white-space: nowrap; }
@@ -208,8 +217,10 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
     .ticket-fila { white-space: nowrap; }
     .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .tres { display: grid; grid-template-columns: 1.35fr 1fr 1.35fr; border-bottom: 1px solid #bbb; }
-    .tres .dato { flex-wrap: nowrap; }
-    .tres .dato .raya { min-width: 25px; }
+    .tres .dato { display: block; }
+    .tres .dato b { margin-right: 5px; }
+    .tres .dato .lleno { overflow-wrap: anywhere; }
+    .tres .dato .raya { display: inline-block; min-width: 25px; }
     .tres .dato { border-bottom: none !important; }
     .opcion { display: inline-flex; align-items: center; gap: 3px; margin-right: 7px; white-space: nowrap; }
     .casilla { display: inline-block; width: 9px; height: 9px; border: 1px solid #333; position: relative; }
@@ -217,12 +228,15 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
       font-weight: bold; color: #0b2a5b; }
     /* Firmas: un cuadro por firma con el título centrado arriba, el espacio en blanco para la firma
        electrónica y abajo quién firma */
-    .firmas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; break-inside: avoid; }
-    .firma { border: 1px solid #555; min-height: 140px; display: flex; flex-direction: column; }
+    .firmas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; break-inside: avoid; }
+    .firma { border: 1px solid #555; display: flex; flex-direction: column; }
+    .seccion-firmas { break-inside: avoid; }
+    .firma-espacio { min-height: 25mm; margin: 1mm 2mm; flex: 1; }
     .firma-titulo { text-align: center; font-weight: bold; font-size: 8pt; padding: 4px 3px;
       min-height: 2.4em; display: flex; align-items: center; justify-content: center;
       border-bottom: 1px solid #555; color: #0b2a5b; }
-    .firma-pie { margin-top: auto; padding: 0 6px 5px; font-size: 8pt; }
+    .firma-pie { margin-top: auto; min-height: 11mm; box-sizing: border-box;
+      padding: 1mm 2mm 2mm; font-size: 8pt; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
     .firma-pie .dato { margin-top: 3px; }
   </style></head><body>
     ${ordenes.map(hoja).join('')}

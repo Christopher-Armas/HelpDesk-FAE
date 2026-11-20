@@ -7,10 +7,10 @@ import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
 // Restaurar sistema (Actualizar la base, solo administrador; pedido de Christopher, 2026-11-18):
-// para quien se queda con el sistema y no es técnico. Explica en 3 pasos qué va a pasar, muestra los
+// para quien se queda con el sistema y no es tecnico. Explica en 3 pasos que va a pasar, muestra los
 // respaldos que hay y abre el asistente con ventanas (asistente_restaurar.ps1), que restaura aparte,
-// muestra qué trae, pide confirmar y guarda los datos actuales sin borrarlos.
-// Solo funciona en la PC servidor; en las demás lo dice.
+// muestra que trae, pide confirmar y guarda los datos actuales sin borrarlos.
+// Solo funciona en la PC servidor; en las demas lo dice.
 
 type Respaldo = { nombre: string; fecha: string; megas: number }
 
@@ -20,7 +20,7 @@ const fechaEnPalabras = (iso: string): string => {
 }
 
 interface Props {
-  // Mientras la Revisión de esta PC corre, y lo que le falta a la PC para esta parte (si falta algo)
+  // Mientras la Revision de esta PC corre, y lo que le falta a la PC para esta parte (si falta algo)
   revisando?: boolean
   bloqueo?: string
 }
@@ -71,10 +71,10 @@ function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
         Use esta opción solo si el sistema falla o los datos quedaron mal. Recupera el HelpDesk tal
         como estaba en un respaldo (se sacan solos todos los días a las 10:00 y a las 13:30).
       </Typography.Paragraph>
-      {/* El botón arriba, a la vista (pedido de Christopher, 2026-11-18) */}
+      {/* El boton arriba, a la vista (pedido de Christopher, 2026-11-18) */}
       {disponible && (
         <div style={{ marginBottom: 20 }}>
-          {/* Más grande (pedido de Christopher, 2026-11-18) */}
+          {/* Mas grande (pedido de Christopher, 2026-11-18) */}
           <Popconfirm
             title={<span style={{ fontSize: 17 }}>¿Abrir el asistente de restauración?</span>}
             description={

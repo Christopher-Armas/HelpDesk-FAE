@@ -1,6 +1,6 @@
--- Migración 012: las categorías del problema pasan a ser solo 3: Red, Soporte y Mantenimiento
--- (decisión de Rosa, 2026-10-23). Las 6 de la 001 no se borran, porque puede haber tickets que ya
--- las usan: se desactivan, así ya no salen al solucionar y los tickets viejos conservan la suya.
+-- Migracion 012: las categorias del problema pasan a ser solo 3: Red, Soporte y Mantenimiento
+-- (decision de Rosa, 2026-10-23). Las 6 de la 001 no se borran, porque puede haber tickets que ya
+-- las usan: se desactivan, asi ya no salen al solucionar y los tickets viejos conservan la suya.
 -- Requiere 001 a 008 (no depende de la 009 ni de la 010). Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/012_categorias_red_soporte_mantenimiento.sql
 

@@ -15,7 +15,7 @@ export interface LecturaEscalafon {
   errores: ErrorFilaEscalafon[]
 }
 
-// Lee el escalafón de un Excel (.xlsx) o de un CSV (Actualizar escalafón, 2026-11-05) y revisa
+// Lee el escalafon de un Excel (.xlsx) o de un CSV (Actualizar escalafon, 2026-11-05) y revisa
 // cada fila. No toca la base. El archivo lo lee tablaExcel.ts, a prueba de errores.
 export async function leerArchivoEscalafon(ruta: string): Promise<LecturaEscalafon> {
   const tabla = await leerTabla(ruta, { buscarTitulos, mensajeSinTitulos, queEs: 'el escalafón' })

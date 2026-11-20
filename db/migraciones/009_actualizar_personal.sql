@@ -1,8 +1,8 @@
--- Migración 009: en Altas se pueden corregir el grado, el reparto y el teléfono de la persona
--- (por ejemplo, si ascendió o cambió de reparto). El cambio se guarda en el escalafón y queda en
--- personal_historial con el antes y el después, la PC y el ticket donde se hizo.
--- Los nombres y la cédula no se cambian desde la app.
--- Requiere 001 a 008. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Migracion 009: en Altas se pueden corregir el grado, el reparto y el telefono de la persona
+-- (por ejemplo, si ascendio o cambio de reparto). El cambio se guarda en el escalafon y queda en
+-- personal_historial con el antes y el despues, la PC y el ticket donde se hizo.
+-- Los nombres y la cedula no se cambian desde la app.
+-- Requiere 001 a 008. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/009_actualizar_personal.sql
 
 BEGIN;
@@ -20,8 +20,8 @@ CREATE TABLE personal_historial (
 
 CREATE INDEX ON personal_historial (cedula);
 
--- Actualiza el grado, el reparto y el teléfono de una persona y anota cada dato que cambió.
--- Devuelve cuántos datos cambiaron (0 si todo era igual). Se puede llamar sin daño aunque no cambie nada.
+-- Actualiza el grado, el reparto y el telefono de una persona y anota cada dato que cambio.
+-- Devuelve cuantos datos cambiaron (0 si todo era igual). Se puede llamar sin dano aunque no cambie nada.
 CREATE FUNCTION actualizar_personal(
   p_cedula TEXT, p_grado_id INT, p_reparto_id INT, p_telefono TEXT, p_pc TEXT,
   p_ticket_id INT DEFAULT NULL)

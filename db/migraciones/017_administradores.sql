@@ -1,10 +1,10 @@
--- Migración 017: ingreso a la app (decisiones de Christopher, 2026-10-27).
--- - Técnicos: entran eligiendo su nombre, sin clave por ahora (usan la tabla tecnicos).
+-- Migracion 017: ingreso a la app (decisiones de Christopher, 2026-10-27).
+-- - Tecnicos: entran eligiendo su nombre, sin clave por ahora (usan la tabla tecnicos).
 -- - Administradores: usuario y clave. La clave se guarda cifrada con bcrypt (pgcrypto), nunca como
 --   texto. El usuario de la app no puede leer la tabla: solo verifica con verificar_administrador().
--- - Después de 5 intentos fallidos, ese usuario queda bloqueado 5 minutos.
+-- - Despues de 5 intentos fallidos, ese usuario queda bloqueado 5 minutos.
 -- - Los administradores se crean o se les cambia la clave con: node db/admin/crear_admin.mjs
--- Requiere 001 a 016. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 016. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/017_administradores.sql
 
 BEGIN;
@@ -13,7 +13,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
 
 CREATE TABLE administradores (
   id                INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  -- Usuario para entrar: minúsculas, letras, números, punto o guion bajo
+  -- Usuario para entrar: minusculas, letras, numeros, punto o guion bajo
   usuario           VARCHAR(30) NOT NULL UNIQUE CHECK (usuario ~ '^[a-z0-9._]{3,30}$'),
   nombre            VARCHAR(150) NOT NULL,
   -- bcrypt: incluye la sal; nunca se guarda la clave
@@ -51,7 +51,7 @@ END;
 $$;
 
 -- Verifica usuario y clave. Devuelve el id y el nombre si son correctos; si no, da error.
--- El mensaje no dice si falló el usuario o la clave (para no dar pistas).
+-- El mensaje no dice si fallo el usuario o la clave (para no dar pistas).
 CREATE FUNCTION verificar_administrador(p_usuario TEXT, p_clave TEXT,
   OUT id INT, OUT nombre TEXT)
 LANGUAGE plpgsql
@@ -77,7 +77,7 @@ BEGIN
         bloqueado_hasta = CASE WHEN a.intentos_fallidos + 1 >= 5
                                THEN now() + interval '5 minutes' END
     WHERE a.id = v_admin.id;
-    -- El intento fallido tiene que quedar guardado: no se lanza error, se devuelve vacío
+    -- El intento fallido tiene que quedar guardado: no se lanza error, se devuelve vacio
     id := NULL;
     nombre := NULL;
     RETURN;
@@ -90,7 +90,7 @@ BEGIN
 END;
 $$;
 
--- PostgreSQL deja ejecutar toda función nueva a cualquiera: crear administradores, solo postgres
+-- PostgreSQL deja ejecutar toda funcion nueva a cualquiera: crear administradores, solo postgres
 REVOKE EXECUTE ON FUNCTION guardar_administrador(TEXT, TEXT, TEXT) FROM PUBLIC;
 
 INSERT INTO migraciones (version) VALUES ('017_administradores');

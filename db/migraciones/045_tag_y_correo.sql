@@ -1,15 +1,15 @@
--- Migración 045: el TAG del OCS Inventory en cada equipo y el correo de la persona (pedido de
+-- Migracion 045: el TAG del OCS Inventory en cada equipo y el correo de la persona (pedido de
 -- Christopher, 2026-11-17).
--- - equipos.tag_ocs: en el OCS Inventory el TAG es la cédula de quien usa el equipo. En los 200 PC
---   donde ya se instaló el agente se olvidaron de ponerlo y ya no se cambia; desde ahora se pide al
---   ingresar un equipo (la app lo exige si el custodio es una persona). Son 10 cifras de una cédula
---   (la app revisa además el dígito verificador). ingresar_equipo y editar_equipo (043) lo guardan
+-- - equipos.tag_ocs: en el OCS Inventory el TAG es la cedula de quien usa el equipo. En los 200 PC
+--   donde ya se instalo el agente se olvidaron de ponerlo y ya no se cambia; desde ahora se pide al
+--   ingresar un equipo (la app lo exige si el custodio es una persona). Son 10 cifras de una cedula
+--   (la app revisa ademas el digito verificador). ingresar_equipo y editar_equipo (043) lo guardan
 --   y ficha_equipo lo compara para el historial.
--- - personal.correo: el correo institucional, para que se vea en Altas. Ya existió (027) y se quitó
---   (030) cuando TICs dijo que no se enviarían correos; ahora vuelve solo como dato, sin avisos ni
---   envíos. Se llena con el correo que trae la ficha de los equipos de cada persona (la matriz del
+-- - personal.correo: el correo institucional, para que se vea en Altas. Ya existio (027) y se quito
+--   (030) cuando TICs dijo que no se enviarian correos; ahora vuelve solo como dato, sin avisos ni
+--   envios. Se llena con el correo que trae la ficha de los equipos de cada persona (la matriz del
 --   edificio) y se cambia con guardar_correo(), que lo anota en personal_historial.
--- Requiere 001 a 044. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 044. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/045_tag_y_correo.sql
 
 BEGIN;
@@ -25,7 +25,7 @@ AS $$
 DECLARE
   v TEXT := nullif(regexp_replace(coalesce(p_tag, ''), '\s', '', 'g'), '');
 BEGIN
-  -- Excel y algunos programas le quitan el cero de adelante a la cédula
+  -- Excel y algunos programas le quitan el cero de adelante a la cedula
   IF v ~ '^[0-9]{9}$' THEN
     v := '0' || v;
   END IF;
@@ -75,7 +75,7 @@ BEGIN
   IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial) THEN
     RAISE EXCEPTION 'La serie % ya es de otro equipo: búsquelo en el panel.', v_serial;
   END IF;
-  -- Con una persona del escalafón, el reparto sale de ella
+  -- Con una persona del escalafon, el reparto sale de ella
   IF v_reparto IS NULL AND nullif(btrim(p_custodio ->> 'cedula'), '') IS NOT NULL THEN
     SELECT reparto_id INTO v_reparto FROM personal WHERE cedula = btrim(p_custodio ->> 'cedula');
   END IF;
@@ -107,7 +107,7 @@ BEGIN
   RETURNING id INTO v_id;
 
   PERFORM poner_custodio(v_id, p_custodio);
-  -- El reparto, la directoría y la sección elegidos mandan sobre los de la persona
+  -- El reparto, la directoria y la seccion elegidos mandan sobre los de la persona
   UPDATE equipos
   SET reparto_id = v_reparto,
       directoria_id = coalesce((p_datos ->> 'directoria_id')::INT, directoria_id),
@@ -201,7 +201,7 @@ ALTER TABLE personal_historial ADD CONSTRAINT personal_historial_dato_check
   CHECK (dato IN ('grado', 'reparto', 'telefono', 'directoria', 'seccion', 'subseccion',
                   'correo'));
 
--- El correo que vino en la ficha de sus equipos (el más reciente, si tiene varios)
+-- El correo que vino en la ficha de sus equipos (el mas reciente, si tiene varios)
 UPDATE personal p
 SET correo = c.correo
 FROM (SELECT DISTINCT ON (responsable_cedula) responsable_cedula, lower(btrim(correo)) AS correo
@@ -211,7 +211,7 @@ FROM (SELECT DISTINCT ON (responsable_cedula) responsable_cedula, lower(btrim(co
       ORDER BY responsable_cedula, actualizado_en DESC, id DESC) c
 WHERE p.cedula = c.responsable_cedula;
 
--- Guarda el correo de una persona (vacío lo quita) y anota el cambio. Devuelve si cambió.
+-- Guarda el correo de una persona (vacio lo quita) y anota el cambio. Devuelve si cambio.
 CREATE FUNCTION guardar_correo(p_cedula TEXT, p_correo TEXT, p_pc TEXT) RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER

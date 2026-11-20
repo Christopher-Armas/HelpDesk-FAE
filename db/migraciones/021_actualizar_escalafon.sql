@@ -1,16 +1,16 @@
--- Migración 021: actualizar el escalafón con un Excel nuevo (pedido del ingeniero, 2026-10-28).
--- El escalafón lo maneja Desarrollo de Software; nosotros solo validamos contra el Excel que entreguen
--- (unas 2 veces al año). Ver BITACORA.md, "Diseño propuesto: actualizar escalafón y código del equipo".
--- - personal.vigente: quien ya no consta en el Excel y tiene historia (tickets, es técnico o tiene
+-- Migracion 021: actualizar el escalafon con un Excel nuevo (pedido del ingeniero, 2026-10-28).
+-- El escalafon lo maneja Desarrollo de Software; nosotros solo validamos contra el Excel que entreguen
+-- (unas 2 veces al ano).
+-- - personal.vigente: quien ya no consta en el Excel y tiene historia (tickets, es tecnico o tiene
 --   cambios en personal_historial) no se borra: queda NO vigente y ya no puede generar tickets.
 --   Quien no consta y no tiene nada se elimina. Si vuelve a aparecer en otro Excel, se reactiva.
--- - personal.origen: escalafon / externo (constante del 2026-10-16). La actualización solo toca a los
---   del escalafón; un externo que aparece en el Excel pasa a ser del escalafón con sus mismos tickets.
--- - Patrón de tabla de paso: el Excel se carga en escalafon_nuevo (preparar_escalafon), se revisa
+-- - personal.origen: escalafon / externo (constante del 2026-10-16). La actualizacion solo toca a los
+--   del escalafon; un externo que aparece en el Excel pasa a ser del escalafon con sus mismos tickets.
+-- - Patron de tabla de paso: el Excel se carga en escalafon_nuevo (preparar_escalafon), se revisa
 --   (clasificar_escalafon, la misma regla para la vista previa y para aplicar) y se aplica todo en
---   una transacción (aplicar_escalafon). Cada carga queda en cargas_escalafon con su detalle.
--- - Freno: si el Excel trae menos del 80 % del personal vigente, se pide una confirmación extra.
--- Requiere 001 a 020. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+--   una transaccion (aplicar_escalafon). Cada carga queda en cargas_escalafon con su detalle.
+-- - Freno: si el Excel trae menos del 80 % del personal vigente, se pide una confirmacion extra.
+-- Requiere 001 a 020. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/021_actualizar_escalafon.sql
 
 BEGIN;
@@ -28,7 +28,7 @@ INSERT INTO configuracion (clave, valor, descripcion) VALUES
   ('minimo_escalafon_pct', '80',
    'Si el Excel nuevo trae menos de este porcentaje del personal vigente, se pide confirmar');
 
--- Cada carga de un Excel. Mientras aplicada_en es NULL, solo está preparada (en revisión).
+-- Cada carga de un Excel. Mientras aplicada_en es NULL, solo esta preparada (en revision).
 CREATE TABLE cargas_escalafon (
   id              INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   archivo         TEXT NOT NULL,
@@ -46,8 +46,8 @@ CREATE TABLE cargas_escalafon (
   eliminados      INT
 );
 
--- Tabla de paso (la "auxiliar" del ingeniero): el Excel tal como llegó, ya revisado por la app.
--- Se vacía al aplicar o al descartar la carga.
+-- Tabla de paso (la "auxiliar" del ingeniero): el Excel tal como llego, ya revisado por la app.
+-- Se vacia al aplicar o al descartar la carga.
 CREATE TABLE escalafon_nuevo (
   carga_id INT NOT NULL REFERENCES cargas_escalafon(id) ON DELETE CASCADE,
   cedula   VARCHAR(13) NOT NULL,
@@ -59,8 +59,8 @@ CREATE TABLE escalafon_nuevo (
   PRIMARY KEY (carga_id, cedula)
 );
 
--- Quién entró, cambió, se reactivó, pasó a no vigente o se eliminó en cada carga.
--- Sin llave foránea a personal: los eliminados ya no están ahí.
+-- Quien entro, cambio, se reactivo, paso a no vigente o se elimino en cada carga.
+-- Sin llave foranea a personal: los eliminados ya no estan ahi.
 CREATE TABLE cargas_escalafon_detalle (
   carga_id INT NOT NULL REFERENCES cargas_escalafon(id),
   cedula   VARCHAR(13) NOT NULL,
@@ -71,15 +71,15 @@ CREATE TABLE cargas_escalafon_detalle (
   PRIMARY KEY (carga_id, cedula)
 );
 
--- El escalafón con el que se empezó (Excel del 22-dic-2025), para que el aviso de los 6 meses
--- tenga desde cuándo contar
+-- El escalafon con el que se empezo (Excel del 22-dic-2025), para que el aviso de los 6 meses
+-- tenga desde cuando contar
 INSERT INTO cargas_escalafon (archivo, administrador, preparada_en, aplicada_en, filas_validas,
                               nuevos, actualizados, reactivados, sin_cambios, pasivos, eliminados)
 SELECT 'escalafonPersonal 22-DIC-2025 (carga inicial)', 'inicial',
        '2025-12-22 00:00-05', '2025-12-22 00:00-05', count(*), count(*), 0, 0, 0, 0, 0
 FROM personal;
 
--- Cédula ecuatoriana: provincia 01 a 24 y dígito verificador módulo 10 (igual que shared/cedula.ts)
+-- Cedula ecuatoriana: provincia 01 a 24 y digito verificador modulo 10 (igual que shared/cedula.ts)
 CREATE FUNCTION cedula_valida(p_cedula TEXT) RETURNS BOOLEAN
 LANGUAGE plpgsql
 IMMUTABLE
@@ -105,8 +105,8 @@ BEGIN
 END;
 $$;
 
--- Tiene historia que no se puede perder: tickets, es técnico o tiene cambios anotados.
--- Si algún día otra tabla apunta a personal y no se agrega aquí, la llave foránea impide borrar y la
+-- Tiene historia que no se puede perder: tickets, es tecnico o tiene cambios anotados.
+-- Si algun dia otra tabla apunta a personal y no se agrega aqui, la llave foranea impide borrar y la
 -- carga entera se deshace: nunca queda a medias.
 CREATE FUNCTION persona_con_historia(p_cedula TEXT) RETURNS BOOLEAN
 LANGUAGE sql
@@ -118,7 +118,7 @@ AS $$
       OR EXISTS (SELECT 1 FROM personal_historial WHERE cedula = p_cedula);
 $$;
 
--- Carga el Excel (ya leído y revisado por la app) en la tabla de paso y devuelve el número de la
+-- Carga el Excel (ya leido y revisado por la app) en la tabla de paso y devuelve el numero de la
 -- carga. No toca personal. Una carga anterior sin aplicar se descarta.
 -- p_filas: [{cedula, nombres, sexo, telefono, grado, reparto}, ...]
 CREATE FUNCTION preparar_escalafon(
@@ -163,7 +163,7 @@ BEGIN
       RAISE EXCEPTION 'El archivo tiene filas sin cédula, nombres, sexo, grado o reparto.';
   END;
 
-  -- La app ya revisó todo; la base lo vuelve a revisar por si acaso
+  -- La app ya reviso todo; la base lo vuelve a revisar por si acaso
   SELECT cedula INTO v_mala FROM escalafon_nuevo
   WHERE carga_id = v_carga
     AND (NOT cedula_valida(cedula) OR nombres = '' OR grado = '' OR reparto = ''
@@ -173,7 +173,7 @@ BEGIN
     RAISE EXCEPTION 'El archivo tiene una fila inválida (cédula %).', v_mala;
   END IF;
 
-  -- Sin estadísticas de la tabla recién llenada, la comparación con personal tarda 6 s en vez de
+  -- Sin estadisticas de la tabla recien llenada, la comparacion con personal tarda 6 s en vez de
   -- 70 ms (medido con las 8.113 personas)
   ANALYZE escalafon_nuevo;
 
@@ -181,8 +181,8 @@ BEGIN
 END;
 $$;
 
--- Qué le pasará a cada persona con esta carga. La misma regla sirve para la vista previa y para
--- aplicar, así lo que se ve antes es exactamente lo que se hace.
+-- Que le pasara a cada persona con esta carga. La misma regla sirve para la vista previa y para
+-- aplicar, asi lo que se ve antes es exactamente lo que se hace.
 -- accion: NUEVO, ACTUALIZADO, REACTIVADO, SIN CAMBIOS, NO VIGENTE o ELIMINADO.
 CREATE FUNCTION clasificar_escalafon(p_carga INT)
 RETURNS TABLE (cedula VARCHAR, nombres VARCHAR, accion TEXT, detalle TEXT)
@@ -202,7 +202,7 @@ AS $$
                   THEN 'grado de ' || g.nombre || ' a ' || n.grado END,
              CASE WHEN r.nombre IS DISTINCT FROM n.reparto
                   THEN 'reparto de ' || r.nombre || ' a ' || n.reparto END,
-             -- El teléfono solo cambia si el del Excel es válido: si no, se conserva el de la base
+             -- El telefono solo cambia si el del Excel es valido: si no, se conserva el de la base
              CASE WHEN n.telefono ~ '^(09[0-9]{8}|0[2-7][0-9]{7})$'
                    AND p.telefono IS DISTINCT FROM n.telefono
                   THEN 'teléfono de ' || coalesce(p.telefono, 'ninguno') || ' a ' || n.telefono END
@@ -229,7 +229,7 @@ AS $$
          END
   FROM comparacion c
   UNION ALL
-  -- Del escalafón, vigentes y que ya no constan en el Excel
+  -- Del escalafon, vigentes y que ya no constan en el Excel
   SELECT p.cedula, p.nombres,
          CASE WHEN persona_con_historia(p.cedula) THEN 'NO VIGENTE' ELSE 'ELIMINADO' END,
          CASE WHEN persona_con_historia(p.cedula)
@@ -283,7 +283,7 @@ END;
 $$;
 
 -- Aplica la carga: todo o nada. Devuelve el mismo resumen de la vista previa.
--- p_confirmar_pocos: el administrador confirmó que el archivo está completo aunque traiga menos del
+-- p_confirmar_pocos: el administrador confirmo que el archivo esta completo aunque traiga menos del
 -- 80 % del personal vigente.
 CREATE FUNCTION aplicar_escalafon(p_carga INT, p_confirmar_pocos BOOLEAN) RETURNS JSONB
 LANGUAGE plpgsql
@@ -295,7 +295,7 @@ DECLARE
 BEGIN
   PERFORM pg_advisory_xact_lock(727021);
 
-  -- También revisa que la carga exista y no esté aplicada
+  -- Tambien revisa que la carga exista y no este aplicada
   v_resumen := vista_previa_escalafon(p_carga);
   IF (v_resumen ->> 'pocos')::BOOLEAN AND NOT coalesce(p_confirmar_pocos, false) THEN
     RAISE EXCEPTION 'El archivo trae % personas y hay % vigentes. Confirme que el archivo está completo.',
@@ -328,7 +328,7 @@ BEGIN
   JOIN repartos r ON r.nombre = n.reparto
   WHERE n.carga_id = p_carga;
 
-  -- La directoría, la sección y la subsección no vienen en el Excel: se conservan
+  -- La directoria, la seccion y la subseccion no vienen en el Excel: se conservan
   UPDATE personal p
   SET nombres = n.nombres,
       sexo = n.sexo,
@@ -363,7 +363,7 @@ BEGIN
       eliminados = (v_resumen ->> 'eliminados')::INT
   WHERE id = p_carga;
 
-  -- La tabla de paso se vacía: el detalle ya quedó guardado
+  -- La tabla de paso se vacia: el detalle ya quedo guardado
   DELETE FROM escalafon_nuevo WHERE carga_id = p_carga;
 
   RETURN v_resumen;
@@ -379,7 +379,7 @@ AS $$
   DELETE FROM cargas_escalafon WHERE id = p_carga AND aplicada_en IS NULL;
 $$;
 
--- Quien no está vigente no puede generar tickets, aunque la pantalla falle. Sus tickets viejos se
+-- Quien no esta vigente no puede generar tickets, aunque la pantalla falle. Sus tickets viejos se
 -- siguen atendiendo (solo se revisa al registrar uno nuevo).
 CREATE FUNCTION exigir_persona_vigente() RETURNS TRIGGER
 LANGUAGE plpgsql

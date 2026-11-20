@@ -22,10 +22,10 @@ type Estado =
   | { tipo: 'error'; motivo: string }
 
 interface Props {
-  // Se llama con la persona encontrada, o con null si la cédula cambia o no consta
+  // Se llama con la persona encontrada, o con null si la cedula cambia o no consta
   onPersona: (persona: Persona | null) => void
-  // Altas: quien ya no está vigente en el escalafón (migración 021) no puede generar tickets, así que
-  // se avisa y no se devuelve la persona. En Consulta, Modificación y Bajas sí se devuelve.
+  // Altas: quien ya no esta vigente en el escalafon (migracion 021) no puede generar tickets, asi que
+  // se avisa y no se devuelve la persona. En Consulta, Modificacion y Bajas si se devuelve.
   soloVigentes?: boolean
 }
 
@@ -35,15 +35,15 @@ function limpiarError(err: unknown): string {
   return texto.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 }
 
-// "¿No sabe la cédula? Buscar por nombre" (pedido del ingeniero, 2026-10-30): por ejemplo, quien
-// trae el equipo de otra persona y no sabe su cédula. Se abre aquí mismo, sin ventana: se escribe
-// nombre y apellido, se elige a la persona y su cédula pasa al campo de arriba.
+// "¿No sabe la cedula? Buscar por nombre" (pedido del ingeniero, 2026-10-30): por ejemplo, quien
+// trae el equipo de otra persona y no sabe su cedula. Se abre aqui mismo, sin ventana: se escribe
+// nombre y apellido, se elige a la persona y su cedula pasa al campo de arriba.
 export function BuscarPorNombre({
   alElegir,
   alAbrir
 }: {
   alElegir: (cedula: string) => void
-  // Avisa cuando se abre o se cierra (CampoCedula esconde el campo de la cédula mientras tanto)
+  // Avisa cuando se abre o se cierra (CampoCedula esconde el campo de la cedula mientras tanto)
   alAbrir?: (abierto: boolean) => void
 }): React.JSX.Element {
   const [abierto, setAbierto] = useState(false)
@@ -53,7 +53,7 @@ export function BuscarPorNombre({
   const [error, setError] = useState('')
 
   async function buscar(): Promise<void> {
-    // Mismo control que el proceso principal: se avisa aquí sin preguntar a la base
+    // Mismo control que el proceso principal: se avisa aqui sin preguntar a la base
     if (palabrasDeBusqueda(texto).length < 2) {
       setResultado(null)
       setError('Escriba al menos un nombre y un apellido.')
@@ -112,7 +112,7 @@ export function BuscarPorNombre({
       <Input.Search
         value={texto}
         onChange={(e) =>
-          // Siempre en mayúsculas y solo letras: sin números ni símbolos, un solo espacio
+          // Siempre en mayusculas y solo letras: sin numeros ni simbolos, un solo espacio
           setTexto(
             e.target.value
               .toUpperCase()
@@ -184,12 +184,12 @@ export function BuscarPorNombre({
   )
 }
 
-// Campo de cédula estilo banco: solo números, valida el dígito verificador mientras se escribe
-// y, si la cédula es válida, busca a la persona en el escalafón.
+// Campo de cedula estilo banco: solo numeros, valida el digito verificador mientras se escribe
+// y, si la cedula es valida, busca a la persona en el escalafon.
 function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Element {
   const [cedula, setCedula] = useState('')
   const [porNombre, setPorNombre] = useState(false)
-  // Respuesta de la base, guardada junto a la cédula que se consultó
+  // Respuesta de la base, guardada junto a la cedula que se consulto
   const [busqueda, setBusqueda] = useState<{ cedula: string; estado: Estado } | null>(null)
 
   const revision = cedula.length === 10 ? revisarCedula(cedula) : null
@@ -197,7 +197,7 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
 
   useEffect(() => {
     if (!valida) return
-    // Si se cambia la cédula antes de que responda la base, se ignora la respuesta vieja
+    // Si se cambia la cedula antes de que responda la base, se ignora la respuesta vieja
     let vigente = true
     window.api
       .buscarPersona(cedula)
@@ -269,8 +269,8 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
     }
   }[estado.tipo] as { texto: string; tipo: 'secondary' | 'danger' | 'success' | 'warning' }
 
-  // Mientras se busca por nombre, el campo de la cédula se esconde (pedido de Christopher,
-  // 2026-11-16): se usa una cosa o la otra. Al elegir a la persona o cerrar, vuelve con su cédula.
+  // Mientras se busca por nombre, el campo de la cedula se esconde (pedido de Christopher,
+  // 2026-11-16): se usa una cosa o la otra. Al elegir a la persona o cerrar, vuelve con su cedula.
   return (
     <div>
       {!porNombre && (
@@ -301,7 +301,7 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
           </Typography.Text>
         </>
       )}
-      {/* Se oculta en cuanto hay una cédula válida que consta (o se está buscando): ya no hace falta */}
+      {/* Se oculta en cuanto hay una cedula valida que consta (o se esta buscando): ya no hace falta */}
       {!['buscando', 'encontrada', 'encontrada-no-vigente'].includes(estado.tipo) && (
         <BuscarPorNombre alElegir={alEscribir} alAbrir={setPorNombre} />
       )}

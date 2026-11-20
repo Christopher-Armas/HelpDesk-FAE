@@ -1,12 +1,12 @@
--- Migración 020: subsección del personal (pedido de Christopher, 2026-10-27). Tercer nivel:
--- directoría, sección y subsección. Cada subsección pertenece a una sección.
--- - Mismas reglas que la directoría y la sección: abreviada, solo MAYÚSCULAS, sin números, máximo
+-- Migracion 020: subseccion del personal (pedido de Christopher, 2026-10-27). Tercer nivel:
+-- directoria, seccion y subseccion. Cada subseccion pertenece a una seccion.
+-- - Mismas reglas que la directoria y la seccion: abreviada, solo MAYUSCULAS, sin numeros, maximo
 --   10 (dominio nombre_abreviado, 015 y 016). Es opcional.
 -- - Se agrega desde Altas (agregar_subseccion) y se corrige en "Actualizar datos"
---   (actualizar_personal, que ahora recibe también la subsección).
--- - El administrador la renombra o la une (019). Al unir secciones o directorías, sus subsecciones
+--   (actualizar_personal, que ahora recibe tambien la subseccion).
+-- - El administrador la renombra o la une (019). Al unir secciones o directorias, sus subsecciones
 --   pasan con ellas (si ya hay una con el mismo nombre, se juntan).
--- Requiere 001 a 019. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 019. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/020_subseccion.sql
 
 BEGIN;
@@ -16,7 +16,7 @@ CREATE TABLE subsecciones (
   seccion_id INT NOT NULL REFERENCES secciones(id),
   nombre     nombre_abreviado NOT NULL,
   UNIQUE (seccion_id, nombre),
-  -- Para que personal pueda exigir que su subsección sea de su sección
+  -- Para que personal pueda exigir que su subseccion sea de su seccion
   UNIQUE (id, seccion_id)
 );
 
@@ -34,7 +34,7 @@ ALTER TABLE catalogo_historial DROP CONSTRAINT catalogo_historial_que_check;
 ALTER TABLE catalogo_historial ADD CONSTRAINT catalogo_historial_que_check
   CHECK (que IN ('directoria', 'seccion', 'subseccion'));
 
--- Agrega una subsección a una sección (o devuelve la que ya existe) y devuelve su id
+-- Agrega una subseccion a una seccion (o devuelve la que ya existe) y devuelve su id
 CREATE FUNCTION agregar_subseccion(p_seccion_id INT, p_nombre TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -55,8 +55,8 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 015, con la subsección al final. Si llega en NULL se conserva, salvo que haya
--- cambiado la sección (entonces la anterior ya no sirve y se borra).
+-- Igual que en la 015, con la subseccion al final. Si llega en NULL se conserva, salvo que haya
+-- cambiado la seccion (entonces la anterior ya no sirve y se borra).
 DROP FUNCTION actualizar_personal(TEXT, INT, INT, TEXT, TEXT, INT, INT, INT);
 
 CREATE FUNCTION actualizar_personal(
@@ -173,8 +173,8 @@ BEGIN
 END;
 $$;
 
--- Pasa las subsecciones de una sección a otra (al unir). Si en la nueva ya hay una con el mismo
--- nombre, se juntan; si no, se crea. El personal se mueve con su subsección. Interna.
+-- Pasa las subsecciones de una seccion a otra (al unir). Si en la nueva ya hay una con el mismo
+-- nombre, se juntan; si no, se crea. El personal se mueve con su subseccion. Interna.
 CREATE FUNCTION mover_subsecciones(p_de INT, p_a INT, p_directoria INT) RETURNS VOID
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -198,7 +198,7 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION mover_subsecciones(INT, INT, INT) FROM PUBLIC;
 
--- Igual que en la 019, moviendo también las subsecciones
+-- Igual que en la 019, moviendo tambien las subsecciones
 CREATE OR REPLACE FUNCTION unir_secciones(p_origen INT, p_destino INT, p_admin TEXT, p_pc TEXT)
 RETURNS INT
 LANGUAGE plpgsql
@@ -237,7 +237,7 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 019, moviendo también las subsecciones de cada sección
+-- Igual que en la 019, moviendo tambien las subsecciones de cada seccion
 CREATE OR REPLACE FUNCTION unir_directorias(p_origen INT, p_destino INT, p_admin TEXT, p_pc TEXT)
 RETURNS INT
 LANGUAGE plpgsql
@@ -315,7 +315,7 @@ BEGIN
 END;
 $$;
 
--- Une la subsección p_origen (mal escrita) con p_destino (la correcta), de la misma sección
+-- Une la subseccion p_origen (mal escrita) con p_destino (la correcta), de la misma seccion
 CREATE FUNCTION unir_subsecciones(p_origen INT, p_destino INT, p_admin TEXT, p_pc TEXT)
 RETURNS INT
 LANGUAGE plpgsql

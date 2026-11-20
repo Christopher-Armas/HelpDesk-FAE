@@ -26,7 +26,7 @@ import type {
 import { manejar } from '../ipcSeguro'
 import { exigirAdministrador } from '../sesion'
 
-// Los datos se vuelven a validar aquí: no se confía solo en la pantalla
+// Los datos se vuelven a validar aqui: no se confia solo en la pantalla
 function entero(valor: unknown, que: string): number {
   const n = Number(valor)
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Falta ${que}.`)
@@ -49,8 +49,8 @@ export function registrarIpcPersonal(): void {
     if (!resultado.valida) throw new Error(resultado.motivo)
     return buscarPersonaPorCedula(textoCedula)
   })
-  // Buscar por nombre: al menos nombre y apellido (2 palabras de 2 letras o más), así no se puede
-  // recorrer todo el escalafón con una sola letra. Sin tildes y en MAYÚSCULAS, como en la base.
+  // Buscar por nombre: al menos nombre y apellido (2 palabras de 2 letras o mas), asi no se puede
+  // recorrer todo el escalafon con una sola letra. Sin tildes y en MAYUSCULAS, como en la base.
   manejar(
     'personal:buscarNombre',
     async (_evento, nombre: unknown): Promise<PersonaEncontrada[]> => {
@@ -62,8 +62,8 @@ export function registrarIpcPersonal(): void {
   manejar('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
   manejar('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 
-  // Directorías y secciones (migración 015). La lista ya viene cargada (024): agregar una nueva
-  // queda solo para el administrador, así no se crean nombres mal escritos (2026-10-31)
+  // Directorias y secciones (migracion 015). La lista ya viene cargada (024): agregar una nueva
+  // queda solo para el administrador, asi no se crean nombres mal escritos (2026-10-31)
   manejar('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
   manejar('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
   manejar('directorias:agregar', (_e, nombre: unknown): Promise<number> => {
@@ -74,7 +74,7 @@ export function registrarIpcPersonal(): void {
     exigirAdministrador()
     return agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
   })
-  // Subsecciones (migración 020)
+  // Subsecciones (migracion 020)
   manejar('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
   manejar('subsecciones:agregar', (_e, seccionId: unknown, nombre: unknown): Promise<number> => {
     exigirAdministrador()

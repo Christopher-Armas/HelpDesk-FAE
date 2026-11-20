@@ -17,7 +17,7 @@ export interface PropsVista {
   exportar: (que: 'excel' | 'pdf', lista: TicketConsulta[], linea: string) => Promise<void>
 }
 
-// Valor del filtro para "sin categoría" o "sin técnico" (tickets que todavía no lo tienen)
+// Valor del filtro para "sin categoria" o "sin tecnico" (tickets que todavia no lo tienen)
 export const SIN = '(sin asignar)'
 
 // Estados con el nombre de la base: EN_PROCESO se muestra "EN PROCESO"
@@ -26,12 +26,12 @@ export const ESTADOS_LISTA = Object.entries(ESTADOS).map(([clave, id]) => ({
   nombre: clave.replace('_', ' ')
 }))
 
-// Opción "Todos" de un filtro: es no filtrar (2026-11-03, se podía confundir con "sin asignar")
+// Opcion "Todos" de un filtro: es no filtrar (2026-11-03, se podia confundir con "sin asignar")
 export const TODOS = '(todos)'
 
-// Opciones de un filtro con los valores que tienen los tickets del rango, en orden alfabético.
-// "todos" (si se pasa) va primero; los tickets que todavía no lo tienen van al final con "sin",
-// por ejemplo "Sin técnico asignado" (pedido de Christopher, 2026-11-03).
+// Opciones de un filtro con los valores que tienen los tickets del rango, en orden alfabetico.
+// "todos" (si se pasa) va primero; los tickets que todavia no lo tienen van al final con "sin",
+// por ejemplo "Sin tecnico asignado" (pedido de Christopher, 2026-11-03).
 export function opciones(
   valores: (string | null)[],
   sin: string,
@@ -47,7 +47,7 @@ export function opciones(
   ]
 }
 
-// Estados vacío = todos
+// Estados vacio = todos
 export interface Filtro {
   estados: number[]
   categoria?: string
@@ -63,7 +63,7 @@ export function aplicar(todos: TicketConsulta[], f: Filtro): TicketConsulta[] {
   )
 }
 
-// Lo que lleva el archivo, en palabras: "SOLUCIONADO · técnico X" o "todos los estados"
+// Lo que lleva el archivo, en palabras: "SOLUCIONADO · tecnico X" o "todos los estados"
 export function queLleva(f: Filtro): string {
   const estados =
     f.estados.length === 0
@@ -80,7 +80,7 @@ export function queLleva(f: Filtro): string {
     .join(' · ')
 }
 
-// Línea del encabezado del Excel y del PDF: título, periodo y lo que se eligió
+// Linea del encabezado del Excel y del PDF: titulo, periodo y lo que se eligio
 export function lineaArchivo(p: PropsVista, f: Filtro): string {
   const [desde, hasta] = p.fechas
   return [

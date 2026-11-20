@@ -27,10 +27,10 @@ import OrdenConsulta from '../../../components/OrdenConsulta'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 
-// Consulta de equipos (Control de equipos, migraciones 033 y 035): se busca por código del bien,
-// serie, MAC, IP, nombre del equipo, cédula o nombre del responsable. Al abrir un equipo se ven sus
-// datos, los otros datos que trajo el archivo, sus tickets (los que anotaron su código del bien en
-// Altas) y su historial. Solo lee. Desde la 035 un equipo puede no tener código del bien.
+// Consulta de equipos (Control de equipos, migraciones 033 y 035): se busca por codigo del bien,
+// serie, MAC, IP, nombre del equipo, cedula o nombre del responsable. Al abrir un equipo se ven sus
+// datos, los otros datos que trajo el archivo, sus tickets (los que anotaron su codigo del bien en
+// Altas) y su historial. Solo lee. Desde la 035 un equipo puede no tener codigo del bien.
 
 const oGuion = (t: string | null): string => t || '-'
 
@@ -55,7 +55,7 @@ const NOMBRE_DATO: Record<string, string> = {
   otros: 'Otros datos'
 }
 
-// Un valor del historial en palabras (los otros datos son una lista de título y valor)
+// Un valor del historial en palabras (los otros datos son una lista de titulo y valor)
 const valorHistorial = (v: unknown): string =>
   v === null || v === undefined
     ? '(vacío)'
@@ -236,7 +236,7 @@ function FichaEquipo({
   )
 }
 
-// Filtro del responsable: todos, solo los que tienen la cédula vinculada o los que no
+// Filtro del responsable: todos, solo los que tienen la cedula vinculada o los que no
 type FiltroResponsable = 'todos' | 'con' | 'sin'
 
 function ConsultaEquipos(): React.JSX.Element {
@@ -353,7 +353,7 @@ function ConsultaEquipos(): React.JSX.Element {
   ]
 
   // Mismo estilo que Consulta de tickets (ideas de Dennis, 2026-11-09): recuadros "Filtros de
-  // búsqueda" y "Resultados", columna "Opciones" con iconos
+  // busqueda" y "Resultados", columna "Opciones" con iconos
   return (
     <Card title={<TituloWidget icono={<DesktopOutlined />}>Consulta de equipos</TituloWidget>}>
       <Card
@@ -372,9 +372,9 @@ function ConsultaEquipos(): React.JSX.Element {
             onChange={(e) => {
               setTexto(e.target.value)
               // Al borrar el texto con la x vuelve la lista completa
-              if (!e.target.value) buscar('', repartoId, responsable)
+              if (!e.target.value) void buscar('', repartoId, responsable)
             }}
-            onSearch={(v) => buscar(v, repartoId, responsable)}
+            onSearch={(v) => void buscar(v, repartoId, responsable)}
             loading={cargando}
           />
           <Select
@@ -386,7 +386,7 @@ function ConsultaEquipos(): React.JSX.Element {
             value={repartoId ?? undefined}
             onChange={(v) => {
               setRepartoId(v ?? null)
-              buscar(texto, v ?? null, responsable)
+              void buscar(texto, v ?? null, responsable)
             }}
             options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
           />
@@ -394,7 +394,7 @@ function ConsultaEquipos(): React.JSX.Element {
             value={responsable}
             onChange={(v) => {
               setResponsable(v)
-              buscar(texto, repartoId, v)
+              void buscar(texto, repartoId, v)
             }}
             options={[
               { value: 'todos', label: 'Todos' },

@@ -1,8 +1,8 @@
 import type { TicketAtencion } from '../../../shared/tipos'
 import { situacionEquipo } from '../utils/formato'
 
-// Línea pequeña debajo del estado en las listas: dónde está el equipo (situacionEquipo).
-// "extra" se agrega al final, por ejemplo los días del equipo en TICs de un ticket EN ESPERA.
+// Linea pequena debajo del estado en las listas: donde esta el equipo (situacionEquipo).
+// "extra" se agrega al final, por ejemplo los dias del equipo en TICs de un ticket EN ESPERA.
 function LineaEquipo({
   ticket,
   diasEspera = 7,

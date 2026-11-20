@@ -1,14 +1,14 @@
--- Migración 016: la directoría y la sección van abreviadas, máximo 10 caracteres (pedido de
--- Christopher, 2026-10-27: que no se escriba un texto larguísimo). Antes eran 30 (015).
+-- Migracion 016: la directoria y la seccion van abreviadas, maximo 10 caracteres (pedido de
+-- Christopher, 2026-10-27: que no se escriba un texto larguisimo). Antes eran 30 (015).
 -- Requiere 015. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/016_abreviado_maximo_10.sql
 
 BEGIN;
 
--- Falla si ya hay algún nombre de más de 10 caracteres (hay que acortarlo antes)
+-- Falla si ya hay algun nombre de mas de 10 caracteres (hay que acortarlo antes)
 ALTER DOMAIN nombre_abreviado ADD CONSTRAINT maximo_10 CHECK (length(VALUE) <= 10);
 
--- Igual que en la 015, con el máximo de 10 y el mensaje que lo dice
+-- Igual que en la 015, con el maximo de 10 y el mensaje que lo dice
 CREATE OR REPLACE FUNCTION agregar_directoria(p_nombre TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER

@@ -10,9 +10,9 @@ import {
 import TituloWidget from './TituloWidget'
 import type { EstadoRevision, PuntoRevision, Revision } from '../../../shared/revisionRespaldo'
 
-// Revisión de esta PC (Backup y restauración, 2026-11-18): antes de usar los botones, dice en
-// palabras simples qué falta en esta PC y cómo se arregla. Primero lo que impide usarlos (rojo),
-// después lo que conviene arreglar (amarillo); lo que está bien se ve con "Ver todo lo revisado".
+// Revision de esta PC (Backup y restauracion, 2026-11-18): antes de usar los botones, dice en
+// palabras simples que falta en esta PC y como se arregla. Primero lo que impide usarlos (rojo),
+// despues lo que conviene arreglar (amarillo); lo que esta bien se ve con "Ver todo lo revisado".
 
 const ICONO: Record<EstadoRevision, React.JSX.Element> = {
   ok: <CheckCircleFilled style={{ color: '#52c41a' }} />,

@@ -28,7 +28,7 @@ import { manejar } from '../ipcSeguro'
 import { exigirSesion } from '../sesion'
 import { personaEquipo } from './personaEquipo'
 
-// Los datos se vuelven a validar aquí: no se confía solo en la pantalla
+// Los datos se vuelven a validar aqui: no se confia solo en la pantalla
 function entero(valor: unknown, que: string): number {
   const n = Number(valor)
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Falta ${que}.`)
@@ -43,7 +43,7 @@ function texto(valor: unknown, que: string): string {
 
 export function registrarIpcAtencion(): void {
   manejar('atencion:bandeja', (): Promise<BandejaAtencion> => listarBandeja())
-  // Los plazos de la configuración (029), para el menú de Consulta de incidencias
+  // Los plazos de la configuracion (029), para el menu de Consulta de incidencias
   manejar('atencion:plazos', (): Promise<Plazos> => leerPlazos())
   // Avisos de la campana: equipos por devolver
   manejar('avisos:listar', (): Promise<AvisoCampana[]> => listarAvisos())
@@ -52,9 +52,9 @@ export function registrarIpcAtencion(): void {
   )
   manejar('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
   manejar('tecnicos:agregar', (_e, nombres: unknown): Promise<number> => {
-    // Agregar un colega al reparto lo hace el técnico que entró, no una ventana sin sesión
-    // (auditoría 2026-11-02, C3: exige sesión activa; solo-admin se decide con el ingeniero
-    // porque es el flujo diario del técnico al atender)
+    // Agregar un colega al reparto lo hace el tecnico que entro, no una ventana sin sesion
+    // (auditoria 2026-11-02, C3: exige sesion activa; solo-admin se decide con el ingeniero
+    // porque es el flujo diario del tecnico al atender)
     exigirSesion()
     return agregarTecnico(texto(nombres, 'el nombre del técnico'))
   })
@@ -64,7 +64,7 @@ export function registrarIpcAtencion(): void {
     tomar(hostname(), entero(id, 'el ticket'), entero(tecnicoId, 'el técnico'))
   )
   manejar('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) => {
-    // Si el equipo está en TICs, quién se lo lleva y su cédula (la base exige el nombre, 013 y 025)
+    // Si el equipo esta en TICs, quien se lo lleva y su cedula (la base exige el nombre, 013 y 025)
     const retira =
       datos?.retiradoPor == null
         ? null
@@ -82,7 +82,7 @@ export function registrarIpcAtencion(): void {
     ponerEnEspera(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo'))
   )
   manejar('atencion:retomar', (_e, id: unknown, equipo: DatosRetomar | null) => {
-    // Si el equipo se devolvió mientras esperaba, quién lo trae de nuevo con su cédula (029)
+    // Si el equipo se devolvio mientras esperaba, quien lo trae de nuevo con su cedula (029)
     const trae =
       equipo == null
         ? null

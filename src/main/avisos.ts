@@ -2,9 +2,9 @@ import { BrowserWindow } from 'electron'
 import { Client } from 'pg'
 import { configDb } from './db'
 
-// Escucha los avisos de la base (pg_notify en el trigger tickets_despues) y los reenvía a las
-// ventanas. Así la lista de Atención y la campana se actualizan solas cuando otra PC registra o
-// cambia un ticket. Si la conexión se cae, reintenta cada 5 segundos.
+// Escucha los avisos de la base (pg_notify en el trigger tickets_despues) y los reenvia a las
+// ventanas. Asi la lista de Atencion y la campana se actualizan solas cuando otra PC registra o
+// cambia un ticket. Si la conexion se cae, reintenta cada 5 segundos.
 export function escucharAvisos(): void {
   let cliente: Client | null = null
   let reintento: NodeJS.Timeout | null = null
@@ -16,7 +16,7 @@ export function escucharAvisos(): void {
     cliente = null
     reintento = setTimeout(() => {
       reintento = null
-      conectar()
+      void conectar()
     }, 5000)
   }
 
@@ -37,5 +37,5 @@ export function escucharAvisos(): void {
     }
   }
 
-  conectar()
+  void conectar()
 }

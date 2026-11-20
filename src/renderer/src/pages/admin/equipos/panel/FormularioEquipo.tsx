@@ -12,11 +12,11 @@ import { TIPOS_EQUIPO } from '../../../../../../shared/plantillaEquipos'
 import { limpiarError } from '../../../../utils/formato'
 import SelectorCustodio from './SelectorCustodio'
 
-// Ingresar un equipo o corregir su ficha (panel de equipos, 041 y 042). Los datos son los que pidió
+// Ingresar un equipo o corregir su ficha (panel de equipos, 041 y 042). Los datos son los que pidio
 // TICs: nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco, RAM,
-// procesador, y reparto, directoría y sección. Al ingresar se elige también el custodio; al
+// procesador, y reparto, directoria y seccion. Al ingresar se elige tambien el custodio; al
 // corregir no, porque cambiar de custodio es un movimiento aparte. El panel la vuelve a crear cada
-// vez que se abre (key), así empieza limpia.
+// vez que se abre (key), asi empieza limpia.
 
 const vacia: FichaEquipoDatos = {
   codigo: '',
@@ -99,7 +99,7 @@ function FormularioEquipo({
       .catch((err) => setError(limpiarError(err)))
   }, [])
 
-  // La persona del escalafón trae su reparto, su directoría y su sección (se pueden cambiar)
+  // La persona del escalafon trae su reparto, su directoria y su seccion (se pueden cambiar)
   function alPersona(p: Persona | null): void {
     if (!p) return
     form.setFieldsValue({

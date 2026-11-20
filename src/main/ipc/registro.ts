@@ -8,7 +8,7 @@ import type { EntradaRegistro } from '../../shared/registroErrores'
 // Registro de errores (2026-11-19): la pantalla manda sus errores inesperados y el administrador
 // los ve en Ayuda, Registro de errores
 export function registrarIpcRegistro(): void {
-  // Desde la pantalla: un error que no atrapó nadie, o una pantalla que falló al dibujarse
+  // Desde la pantalla: un error que no atrapo nadie, o una pantalla que fallo al dibujarse
   escuchar('registro:error', (_e, donde: unknown, que: unknown) => {
     if (typeof que !== 'string') return
     anotar(

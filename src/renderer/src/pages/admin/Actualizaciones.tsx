@@ -23,10 +23,10 @@ import type {
   VersionPublicada
 } from '../../../../shared/versiones'
 
-// Actualizaciones del programa (Actualizar la base, solo administrador; 2026-11-19, migración 047):
-// publicar una versión nueva para que todas las PCs se actualicen por la base de datos. Se elige el
-// instalador que armó TICs (helpdesk-ti-X.Y.Z-setup.exe), la clave de firma y su frase; se sube en
-// partes y cada PC avisa "Hay una versión nueva".
+// Actualizaciones del programa (Actualizar la base, solo administrador; 2026-11-19, migracion 047):
+// publicar una version nueva para que todas las PCs se actualicen por la base de datos. Se elige el
+// instalador que armo TICs (helpdesk-ti-X.Y.Z-setup.exe), la clave de firma y su frase; se sube en
+// partes y cada PC avisa "Hay una version nueva".
 
 type Instalador = { ruta: string; version: string; megas: number }
 

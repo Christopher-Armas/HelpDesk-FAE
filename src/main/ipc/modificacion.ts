@@ -10,7 +10,7 @@ import type {
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
-// Los datos se vuelven a validar aquí: no se confía solo en la pantalla
+// Los datos se vuelven a validar aqui: no se confia solo en la pantalla
 function entero(valor: unknown, que: string): number {
   const n = Number(valor)
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Falta ${que}.`)
@@ -43,8 +43,8 @@ export function registrarIpcModificacion(): void {
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
 
-  // Lo que se cambió de un ticket abierto, guardado junto (Rosa, 2026-11-11). Se vuelve a validar:
-  // si dejó el equipo, quién lo deja (con su cédula) y el modelo son obligatorios, como en Altas.
+  // Lo que se cambio de un ticket abierto, guardado junto (Rosa, 2026-11-11). Se vuelve a validar:
+  // si dejo el equipo, quien lo deja (con su cedula) y el modelo son obligatorios, como en Altas.
   manejar('modificacion:guardar-abierto', (_e, id: unknown, cambios: unknown) => {
     const c = (cambios ?? {}) as Partial<CambiosAbierto>
     let equipo: CambiosAbierto['equipo'] = null
@@ -70,7 +70,7 @@ export function registrarIpcModificacion(): void {
   })
 
   manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {
-    // Si el equipo ya salió de TICs, quién lo trae de nuevo con su cédula (014 y 025)
+    // Si el equipo ya salio de TICs, quien lo trae de nuevo con su cedula (014 y 025)
     const trae =
       datos?.entregadoPor == null
         ? null

@@ -1,26 +1,26 @@
-// Configuración inicial de una PC (2026-11-19): tipos que comparten la pantalla y el proceso principal
+// Configuracion inicial de una PC (2026-11-19): tipos que comparten la pantalla y el proceso principal
 
 export type RolPc = 'tecnico' | 'servidor'
 
 export interface EstadoConfiguracion {
-  // Falta config.json o está dañado: se muestra la pantalla de Configuración inicial
+  // Falta config.json o esta danado: se muestra la pantalla de Configuracion inicial
   falta: boolean
   problema: string | null
-  // Lo que se eligió en el instalador, si se eligió
+  // Lo que se eligio en el instalador, si se eligio
   rol: RolPc | null
   servidor: string | null
 }
 
 export interface DatosConfiguracion {
   rol: RolPc
-  // IP o nombre de la PC servidor. Vacío (lo normal): se busca sola en la red. En la PC servidor
-  // no se usa: se conecta a sí misma.
+  // IP o nombre de la PC servidor. Vacio (lo normal): se busca sola en la red. En la PC servidor
+  // no se usa: se conecta a si misma.
   servidor: string
-  // Clave del usuario de conexión (helpdesk_app); se guarda cifrada
+  // Clave del usuario de conexion (helpdesk_app); se guarda cifrada
   clave: string
 }
 
-// Resultado de probar la conexión: a qué servidor se conectó, o qué falla
+// Resultado de probar la conexion: a que servidor se conecto, o que falla
 export interface ResultadoConexion {
   falla: string | null
   servidor: string | null

@@ -1,10 +1,10 @@
--- Migración 013: al solucionar se entrega el equipo (pedido de Rosa, 2026-10-23).
--- Si el equipo está en TICs, al solucionar el ticket se anota quién se lleva el equipo (puede ser
+-- Migracion 013: al solucionar se entrega el equipo (pedido de Rosa, 2026-10-23).
+-- Si el equipo esta en TICs, al solucionar el ticket se anota quien se lleva el equipo (puede ser
 -- el solicitante u otra persona) y la base pone la fecha de entrega. Es obligatorio: no se
--- soluciona un ticket con el equipo en TICs sin decir quién se lo lleva.
--- SOLUCIONADO sigue siendo final: después ya no se cambia nada.
--- Se usa la misma columna equipo_devuelto_en de la devolución de los archivados (001 y 008).
--- Los tickets solucionados antes de esta migración no cambian.
+-- soluciona un ticket con el equipo en TICs sin decir quien se lo lleva.
+-- SOLUCIONADO sigue siendo final: despues ya no se cambia nada.
+-- Se usa la misma columna equipo_devuelto_en de la devolucion de los archivados (001 y 008).
+-- Los tickets solucionados antes de esta migracion no cambian.
 -- Requiere 001 a 008, 010 y 011 (no depende de la 009 ni de la 012). Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/013_entrega_equipo_solucionado.sql
 
@@ -12,12 +12,12 @@ BEGIN;
 
 ALTER TABLE tickets ADD COLUMN equipo_retirado_por VARCHAR(150);
 
--- Antes solo se devolvía el equipo de un ARCHIVADO; ahora también se entrega el de un SOLUCIONADO
+-- Antes solo se devolvia el equipo de un ARCHIVADO; ahora tambien se entrega el de un SOLUCIONADO
 ALTER TABLE tickets DROP CONSTRAINT devolucion_de_equipo_recibido;
 ALTER TABLE tickets ADD CONSTRAINT devolucion_de_equipo_recibido
   CHECK (equipo_devuelto_en IS NULL OR (equipo_recibido_en IS NOT NULL AND estado_id IN (4, 5)));
 
--- Archivado: el motivo sigue siendo obligatorio (008). Solucionado: quién se lo lleva.
+-- Archivado: el motivo sigue siendo obligatorio (008). Solucionado: quien se lo lleva.
 ALTER TABLE tickets DROP CONSTRAINT motivo_devolucion_obligatorio;
 ALTER TABLE tickets ADD CONSTRAINT motivo_devolucion_obligatorio
   CHECK (equipo_devuelto_en IS NULL OR estado_id <> 4
@@ -26,8 +26,8 @@ ALTER TABLE tickets ADD CONSTRAINT retirado_por_obligatorio
   CHECK (equipo_devuelto_en IS NULL OR estado_id <> 5
          OR nullif(btrim(equipo_retirado_por), '') IS NOT NULL);
 
--- Igual que en la 011, con: al solucionar con el equipo en TICs se exige quién se lo lleva, y se
--- guarda en mayúsculas con la fecha de entrega
+-- Igual que en la 011, con: al solucionar con el equipo en TICs se exige quien se lo lleva, y se
+-- guarda en mayusculas con la fecha de entrega
 CREATE OR REPLACE FUNCTION tickets_antes() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -76,7 +76,7 @@ BEGIN
       END IF;
       NEW.equipo_devuelto_en := now();
     ELSIF NEW.estado_id = 4 THEN
-      -- Solo se archiva si el equipo está en TICs y venció el plazo; la fecha es la del vencimiento real
+      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
       IF OLD.equipo_recibido_en IS NULL THEN
         RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
       END IF;
@@ -90,7 +90,7 @@ BEGIN
         -- Reabrir
         NEW.archivado_en := NULL;
         IF OLD.equipo_devuelto_en IS NOT NULL THEN
-          -- Ya se devolvió: la persona lo trae de nuevo
+          -- Ya se devolvio: la persona lo trae de nuevo
           IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
              OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
             RAISE EXCEPTION 'El equipo ya se devolvió: para reabrir, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
@@ -100,7 +100,7 @@ BEGIN
           NEW.equipo_devuelto_en := NULL;
           NEW.motivo_devolucion := NULL;
         END IF;
-        -- En los dos casos el equipo está en TICs y el plazo empieza de nuevo
+        -- En los dos casos el equipo esta en TICs y el plazo empieza de nuevo
         v_recibir_de_nuevo := true;
       END IF;
     END IF;
@@ -126,7 +126,7 @@ BEGIN
   ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
     NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
   END IF;
-  -- Quién se lleva el equipo: en mayúsculas y sin espacios de más
+  -- Quien se lleva el equipo: en mayusculas y sin espacios de mas
   NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
 
   NEW.actualizado_en := now();
@@ -135,7 +135,7 @@ END;
 $$;
 
 -- Igual que en la 011: al solucionar con entrega, la nota del historial es
--- "<solución> · Equipo entregado a <quién>"
+-- "<solucion> · Equipo entregado a <quien>"
 CREATE OR REPLACE FUNCTION tickets_despues() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -155,7 +155,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -179,7 +179,7 @@ BEGIN
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n

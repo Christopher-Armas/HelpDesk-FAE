@@ -1,20 +1,20 @@
--- Migración 034: numeración de los tickets por año (pedido del ingeniero con el cierre de año, 031).
--- Cada año la numeración empieza en 001: el ticket se nombra "001/2027", como la hoja impresa
+-- Migracion 034: numeracion de los tickets por ano (pedido del ingeniero con el cierre de ano, 031).
+-- Cada ano la numeracion empieza en 001: el ticket se nombra "001/2027", como la hoja impresa
 -- ("TICKET N.º 001 / 2027").
--- - tickets.anio y tickets.numero: el año y el número dentro de ese año (únicos juntos).
--- - El id interno NO se reinicia: sigue uniendo el historial, las reservas y todo lo demás.
--- - El número del año se aparta al presionar "Generar ticket" (como en la 003), así que se ve desde
---   el principio. El ticket queda en el año en que se generó, aunque se registre pasada la
---   medianoche del 31 de diciembre. Si se cancela, ese número se salta (igual que antes).
--- - Los tickets de antes conservan su número (numero = id), para que las hojas ya impresas sigan
+-- - tickets.anio y tickets.numero: el ano y el numero dentro de ese ano (unicos juntos).
+-- - El id interno NO se reinicia: sigue uniendo el historial, las reservas y todo lo demas.
+-- - El numero del ano se aparta al presionar "Generar ticket" (como en la 003), asi que se ve desde
+--   el principio. El ticket queda en el ano en que se genero, aunque se registre pasada la
+--   medianoche del 31 de diciembre. Si se cancela, ese numero se salta (igual que antes).
+-- - Los tickets de antes conservan su numero (numero = id), para que las hojas ya impresas sigan
 --   valiendo.
--- Requiere 001 a 033. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 001 a 033. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/034_numeracion_por_anio.sql
 
 BEGIN;
 
--- El último número usado de cada año. Se bloquea la fila del año al apartar: dos PCs que generan
--- a la vez nunca reciben el mismo número.
+-- El ultimo numero usado de cada ano. Se bloquea la fila del ano al apartar: dos PCs que generan
+-- a la vez nunca reciben el mismo numero.
 CREATE TABLE numeracion_anual (
   anio   SMALLINT PRIMARY KEY CHECK (anio BETWEEN 2000 AND 2999),
   ultimo INT NOT NULL CHECK (ultimo >= 0)
@@ -33,8 +33,8 @@ ALTER TABLE ticket_reservas
 ALTER TABLE tickets
   ADD COLUMN anio SMALLINT,
   ADD COLUMN numero INT;
--- Los de antes: el mismo número de siempre, en el año de su reserva (o de su fecha si no tiene).
--- Sin los disparadores: no es una corrección del ticket y no debe ir a su historial.
+-- Los de antes: el mismo numero de siempre, en el ano de su reserva (o de su fecha si no tiene).
+-- Sin los disparadores: no es una correccion del ticket y no debe ir a su historial.
 ALTER TABLE tickets DISABLE TRIGGER USER;
 UPDATE tickets t
 SET numero = t.id,
@@ -46,14 +46,14 @@ ALTER TABLE tickets
   ALTER COLUMN numero SET NOT NULL,
   ADD CONSTRAINT tickets_anio_numero UNIQUE (anio, numero);
 
--- Arranca cada año con lo que ya se usó (en 2026, la numeración sigue donde iba)
+-- Arranca cada ano con lo que ya se uso (en 2026, la numeracion sigue donde iba)
 INSERT INTO numeracion_anual (anio, ultimo)
 SELECT anio, max(n)
 FROM (SELECT anio, numero_anual AS n FROM ticket_reservas
       UNION ALL SELECT anio, numero FROM tickets) u
 GROUP BY anio;
 
--- Aparta el siguiente número del año (bloquea la fila de ese año hasta terminar)
+-- Aparta el siguiente numero del ano (bloquea la fila de ese ano hasta terminar)
 CREATE FUNCTION siguiente_numero_anual(p_anio SMALLINT) RETURNS INT
 LANGUAGE sql
 SET search_path FROM CURRENT
@@ -63,7 +63,7 @@ AS $$
   RETURNING ultimo
 $$;
 
--- Igual que en la 003 (devuelve el id interno), y además aparta el número del año
+-- Igual que en la 003 (devuelve el id interno), y ademas aparta el numero del ano
 CREATE OR REPLACE FUNCTION reservar_numero_ticket(p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -80,7 +80,7 @@ BEGIN
 END;
 $$;
 
--- La que usa la app: aparta el número y lo devuelve con su año, para mostrar "001/2027"
+-- La que usa la app: aparta el numero y lo devuelve con su ano, para mostrar "001/2027"
 CREATE FUNCTION reservar_ticket_del_anio(p_pc TEXT, OUT id INT, OUT anio SMALLINT, OUT numero INT)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -92,8 +92,8 @@ BEGIN
 END;
 $$;
 
--- Al guardar un ticket se le pone el año y el número de su reserva. Sin reserva (los que se
--- insertan directo, por ejemplo en las pruebas), el siguiente del año en que se crea.
+-- Al guardar un ticket se le pone el ano y el numero de su reserva. Sin reserva (los que se
+-- insertan directo, por ejemplo en las pruebas), el siguiente del ano en que se crea.
 CREATE FUNCTION tickets_numero_anual() RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -115,7 +115,7 @@ CREATE TRIGGER tickets_numero_anual
 BEFORE INSERT ON tickets
 FOR EACH ROW EXECUTE FUNCTION tickets_numero_anual();
 
--- El año y el número no se cambian después
+-- El ano y el numero no se cambian despues
 CREATE FUNCTION tickets_numero_fijo() RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$

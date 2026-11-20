@@ -3,15 +3,15 @@ import { Alert, Typography } from 'antd'
 import type { Equipo } from '../../../shared/tipos'
 import { normalizarCodigo } from '../../../shared/inventario'
 
-// Altas, debajo de "Código del equipo": si el código se escribe o se escanea a mano y no es del
-// equipo elegido, dice de quién es en el inventario (idea de la PC de la oficina, 2026-11-09, que
-// venía en EquiposDePersona.tsx; la lista de equipos de la persona ahora está en "Equipo del
+// Altas, debajo de "Codigo del equipo": si el codigo se escribe o se escanea a mano y no es del
+// equipo elegido, dice de quien es en el inventario (idea de la PC de la oficina, 2026-11-09, que
+// venia en EquiposDePersona.tsx; la lista de equipos de la persona ahora esta en "Equipo del
 // problema", 2026-11-10). Sin inventario cargado no estorba.
 
 interface Props {
-  // El código escrito en "Código del equipo"
+  // El codigo escrito en "Codigo del equipo"
   codigo: string
-  // El código del equipo elegido en "Equipo del problema" (no se avisa de ese)
+  // El codigo del equipo elegido en "Equipo del problema" (no se avisa de ese)
   codigoElegido: string | null
 }
 
@@ -23,7 +23,7 @@ function AvisoCodigo({ codigo, codigoElegido }: Props): React.JSX.Element | null
   const buscado = normalizarCodigo(codigo)
   const esElElegido = !!codigoElegido && buscado === codigoElegido
 
-  // Se busca en el inventario un momento después de dejar de escribir
+  // Se busca en el inventario un momento despues de dejar de escribir
   useEffect(() => {
     if (!buscado || esElElegido || /^S\/?N$/.test(buscado)) return
     let vigente = true

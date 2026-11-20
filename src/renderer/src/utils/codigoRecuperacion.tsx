@@ -1,7 +1,7 @@
 import { Alert, App, Typography } from 'antd'
 
-// Muestra el código de recuperación UNA sola vez (migración 018), para anotarlo en papel.
-// Lo usan "Cambiar clave" y "¿Olvidó su clave?".
+// Muestra el codigo de recuperacion UNA sola vez (migracion 018), para anotarlo en papel.
+// Lo usan "Cambiar clave" y "¿Olvido su clave?".
 export function mostrarCodigo(modal: ReturnType<typeof App.useApp>['modal'], codigo: string): void {
   modal.success({
     title: 'Clave guardada. Anote su código de recuperación',

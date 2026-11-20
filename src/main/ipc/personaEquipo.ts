@@ -1,8 +1,8 @@
 import { revisarCedula } from '../../shared/cedula'
 
-// Quién deja o quién retira el equipo (migración 025): nombre y cédula obligatorios, la cédula con
-// su dígito verificador. Se vuelve a validar aquí: no se confía solo en la pantalla.
-// que: "quién deja el equipo", "quién se lleva el equipo"...
+// Quien deja o quien retira el equipo (migracion 025): nombre y cedula obligatorios, la cedula con
+// su digito verificador. Se vuelve a validar aqui: no se confia solo en la pantalla.
+// que: "quien deja el equipo", "quien se lleva el equipo"...
 export function personaEquipo(
   nombre: unknown,
   cedula: unknown,

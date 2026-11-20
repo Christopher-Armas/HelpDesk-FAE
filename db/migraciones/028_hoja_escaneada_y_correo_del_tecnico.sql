@@ -1,17 +1,17 @@
--- Migración 028: hoja firmada a mano (escaneada) y correo enviado por el técnico (pedido de
+-- Migracion 028: hoja firmada a mano (escaneada) y correo enviado por el tecnico (pedido de
 -- Christopher, 2026-11-02). Para que el HelpDesk funcione aunque la FAE no entregue una cuenta de
 -- correo para la app:
 -- 1. La hoja de trabajo puede volver firmada con FirmaEC (ELECTRONICA, un PDF con al menos una
 --    firma) o firmada a mano en papel y escaneada (MANUSCRITA: PDF, JPG o PNG, sin firma
---    electrónica). Sirve para quien no tiene correo o no tiene FirmaEC: firma al retirar el equipo.
--- 2. "Preparar correo": el técnico envía la hoja desde su propio correo institucional y marca el
---    aviso como enviado. Queda quién lo envió (enviado_por).
--- Requiere 001 a 027. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+--    electronica). Sirve para quien no tiene correo o no tiene FirmaEC: firma al retirar el equipo.
+-- 2. "Preparar correo": el tecnico envia la hoja desde su propio correo institucional y marca el
+--    aviso como enviado. Queda quien lo envio (enviado_por).
+-- Requiere 001 a 027. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/028_hoja_escaneada_y_correo_del_tecnico.sql
 
 BEGIN;
 
--- 1. Hoja firmada: electrónica o a mano. Bytes del comienzo: %PDF- (25 50 44 46 2D),
+-- 1. Hoja firmada: electronica o a mano. Bytes del comienzo: %PDF- (25 50 44 46 2D),
 --    JPG (FF D8 FF) y PNG (89 50 4E 47)
 ALTER TABLE hojas_firmadas
   ADD COLUMN tipo VARCHAR(12) NOT NULL DEFAULT 'ELECTRONICA'
@@ -71,11 +71,11 @@ BEGIN
 END
 $$;
 
--- 2. Aviso enviado por el técnico desde su propio correo
+-- 2. Aviso enviado por el tecnico desde su propio correo
 ALTER TABLE notificaciones ADD COLUMN enviado_por VARCHAR(150);
 
--- Marca como ENVIADO el último aviso de ese motivo del ticket (lo mandó el técnico con
--- "Preparar correo"). Si no había, lo crea ya enviado.
+-- Marca como ENVIADO el ultimo aviso de ese motivo del ticket (lo mando el tecnico con
+-- "Preparar correo"). Si no habia, lo crea ya enviado.
 CREATE FUNCTION marcar_aviso_enviado(p_ticket INT, p_motivo TEXT, p_para TEXT, p_por TEXT)
 RETURNS VOID
 LANGUAGE plpgsql

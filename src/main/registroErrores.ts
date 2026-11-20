@@ -21,9 +21,9 @@ import {
 export { esInesperado }
 
 // Registro de errores de esta PC (2026-11-19): un archivo por mes en la carpeta de datos de la app
-// (userData\registros\errores_AAAA-MM.log), que se puede escribir aunque el HelpDesk esté instalado.
+// (userData\registros\errores_AAAA-MM.log), que se puede escribir aunque el HelpDesk este instalado.
 // Anota los errores inesperados del programa y de la pantalla, la pantalla que se cierra o se
-// cuelga, la conexión que se pierde o vuelve y cada inicio con su versión. Los datos personales se
+// cuelga, la conexion que se pierde o vuelve y cada inicio con su version. Los datos personales se
 // tapan antes de escribir (shared/registroErrores.ts). Nunca hace fallar a la app: si no puede
 // escribir, sigue sin registrar.
 
@@ -40,7 +40,7 @@ const ahora = (): string => {
   return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())} ${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`
 }
 
-// El texto de un error: el mensaje y las primeras líneas de dónde ocurrió
+// El texto de un error: el mensaje y las primeras lineas de donde ocurrio
 export function textoDelError(err: unknown): string {
   if (err instanceof Error) {
     const donde = (err.stack ?? '').split('\n').slice(1, 5).join(' ')
@@ -75,7 +75,7 @@ export function anotar(nivel: NivelRegistro, donde: string, que: string): void {
 export const anotarError = (donde: string, err: unknown): void =>
   anotar('ERROR', donde, textoDelError(err))
 
-// Las últimas entradas (del mes actual y del anterior), la más nueva primero
+// Las ultimas entradas (del mes actual y del anterior), la mas nueva primero
 export function ultimasEntradas(cuantas = 300): EntradaRegistro[] {
   const hoy = new Date()
   const anterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 15)
@@ -90,7 +90,7 @@ export function ultimasEntradas(cuantas = 300): EntradaRegistro[] {
   return entradas.reverse().slice(0, cuantas)
 }
 
-// Al iniciar: borra los registros de más de 6 meses, anota el inicio y atrapa lo que se escape
+// Al iniciar: borra los registros de mas de 6 meses, anota el inicio y atrapa lo que se escape
 export function iniciarRegistro(): void {
   try {
     const limite = new Date()
@@ -102,7 +102,7 @@ export function iniciarRegistro(): void {
       }
     }
   } catch {
-    // Todavía no hay carpeta
+    // Todavia no hay carpeta
   }
 
   anotar(

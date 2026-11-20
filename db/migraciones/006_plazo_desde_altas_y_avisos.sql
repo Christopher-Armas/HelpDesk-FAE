@@ -1,19 +1,19 @@
--- Migración 006: el equipo se recibe en Altas y el sistema avisa solo.
--- 1. Quien registra marca "La persona deja el equipo en TICs" y el plazo de 7 días empieza ahí.
---    El técnico no tiene que marcar nada (si lo traen después, "Recibir equipo").
--- 2. Si nadie lo tomó (sigue PENDIENTE) y se cumple el plazo, también se archiva para devolver el equipo.
--- 3. El aviso en tiempo real lleva el estado anterior, para que la app sepa cuándo notificar
+-- Migracion 006: el equipo se recibe en Altas y el sistema avisa solo.
+-- 1. Quien registra marca "La persona deja el equipo en TICs" y el plazo de 7 dias empieza ahi.
+--    El tecnico no tiene que marcar nada (si lo traen despues, "Recibir equipo").
+-- 2. Si nadie lo tomo (sigue PENDIENTE) y se cumple el plazo, tambien se archiva para devolver el equipo.
+-- 3. El aviso en tiempo real lleva el estado anterior, para que la app sepa cuando notificar
 --    "devolver el equipo" (al archivarse) sin repetirlo al marcar "Equipo devuelto".
 -- Requiere 001 a 005. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/006_plazo_desde_altas_y_avisos.sql
 
 BEGIN;
 
--- De PENDIENTE a ARCHIVADO (automático, al vencer el plazo sin que nadie lo haya tomado)
+-- De PENDIENTE a ARCHIVADO (automatico, al vencer el plazo sin que nadie lo haya tomado)
 INSERT INTO transiciones (desde, hacia) VALUES (1, 4);
 
--- El técnico es obligatorio en proceso, en espera y solucionado; ya no en archivado
--- (un pendiente con el equipo en TICs se puede archivar sin técnico)
+-- El tecnico es obligatorio en proceso, en espera y solucionado; ya no en archivado
+-- (un pendiente con el equipo en TICs se puede archivar sin tecnico)
 ALTER TABLE tickets DROP CONSTRAINT tecnico_obligatorio;
 ALTER TABLE tickets ADD CONSTRAINT tecnico_obligatorio
   CHECK (estado_id NOT IN (2, 3, 5) OR tecnico_id IS NOT NULL);
@@ -43,7 +43,7 @@ BEGIN
 END;
 $$;
 
--- Archiva PENDIENTE, EN PROCESO y EN ESPERA cuyo equipo cumplió el plazo en TICs sin solución
+-- Archiva PENDIENTE, EN PROCESO y EN ESPERA cuyo equipo cumplio el plazo en TICs sin solucion
 CREATE OR REPLACE FUNCTION archivar_vencidos() RETURNS INT
 LANGUAGE plpgsql
 SET search_path FROM CURRENT
@@ -60,7 +60,7 @@ BEGIN
 END;
 $$;
 
--- Igual que en la 001, con: nota "Equipo recibido en TICs", nota del archivado según el plazo nuevo
+-- Igual que en la 001, con: nota "Equipo recibido en TICs", nota del archivado segun el plazo nuevo
 -- y el estado anterior en el aviso en tiempo real
 CREATE OR REPLACE FUNCTION tickets_despues() RETURNS trigger
 LANGUAGE plpgsql
@@ -81,7 +81,7 @@ BEGIN
                  THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END,
             NEW.pc_registro);
 
-    -- Si el escalafón no tiene un teléfono válido, se guarda el que dio la persona
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
     UPDATE personal SET telefono = NEW.telefono
     WHERE cedula = NEW.cedula
       AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
@@ -99,7 +99,7 @@ BEGIN
     INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
     VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
   ELSE
-    -- Corrección de datos (Modificación) o equipo recibido/devuelto: se guarda qué cambió
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
     SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
     INTO v_cambios
     FROM jsonb_each(to_jsonb(NEW)) n

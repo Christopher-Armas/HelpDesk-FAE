@@ -1,25 +1,25 @@
--- Migración 027: correo del usuario, hoja de trabajo firmada y avisos por correo en espera
+-- Migracion 027: correo del usuario, hoja de trabajo firmada y avisos por correo en espera
 -- (pedido de Christopher, 2026-11-02). El usuario se entera de su ticket por el correo
--- institucional y devuelve la hoja de trabajo firmada con FirmaEC. Esta migración deja lista la
--- parte que no depende del NOC; el envío de correos se conecta cuando haya cuenta y servidor.
--- 1. personal.correo: el correo de la persona. Lo escribe el técnico en Altas la primera vez (o
+-- institucional y devuelve la hoja de trabajo firmada con FirmaEC. Esta migracion deja lista la
+-- parte que no depende del NOC; el envio de correos se conecta cuando haya cuenta y servidor.
+-- 1. personal.correo: el correo de la persona. Lo escribe el tecnico en Altas la primera vez (o
 --    llega del Excel de Carbonio). Se cambia solo con guardar_correo(), que lo anota en
 --    personal_historial.
--- 2. hojas_firmadas: el PDF firmado que devolvió el usuario, uno por ticket. Solo se adjunta a un
+-- 2. hojas_firmadas: el PDF firmado que devolvio el usuario, uno por ticket. Solo se adjunta a un
 --    ticket SOLUCIONADO, o ARCHIVADO con el equipo ya devuelto. La base exige que sea un PDF, de
---    hasta 5 MB y con al menos una firma electrónica (la cuenta la app al leer el archivo).
+--    hasta 5 MB y con al menos una firma electronica (la cuenta la app al leer el archivo).
 --    Se guarda con adjuntar_hoja_firmada(), que lo anota en ticket_historial. "Hojas por firmar"
---    lista los tickets cerrados desde hojas_firmadas_desde (configuracion) que aún no la tienen.
--- 3. notificaciones: cada aviso que hay que mandar por correo queda anotado, aunque todavía no se
+--    lista los tickets cerrados desde hojas_firmadas_desde (configuracion) que aun no la tienen.
+-- 3. notificaciones: cada aviso que hay que mandar por correo queda anotado, aunque todavia no se
 --    pueda enviar: ticket registrado, equipo por retirar (archivado con el equipo en TICs) y ticket
 --    solucionado. Sin correo de la persona queda SIN_CORREO. Cuando haya servidor de correo, la
---    app envía los PENDIENTE y los marca ENVIADO o ERROR.
--- Requiere 001 a 026. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+--    app envia los PENDIENTE y los marca ENVIADO o ERROR.
+-- Requiere 001 a 026. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/027_correo_y_hojas_firmadas.sql
 
 BEGIN;
 
--- 1. Correo de la persona: en minúsculas, sin espacios y con forma de correo
+-- 1. Correo de la persona: en minusculas, sin espacios y con forma de correo
 ALTER TABLE personal
   ADD COLUMN correo VARCHAR(150)
     CONSTRAINT correo_formato
@@ -31,7 +31,7 @@ ALTER TABLE personal_historial ADD CONSTRAINT personal_historial_dato_check
   CHECK (dato IN ('grado', 'reparto', 'telefono', 'directoria', 'seccion', 'subseccion',
                   'correo'));
 
--- Guarda el correo de una persona (vacío lo quita) y anota el cambio. Devuelve si cambió.
+-- Guarda el correo de una persona (vacio lo quita) y anota el cambio. Devuelve si cambio.
 CREATE FUNCTION guardar_correo(p_cedula TEXT, p_correo TEXT, p_pc TEXT, p_ticket INT DEFAULT NULL)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -108,7 +108,7 @@ BEGIN
 END
 $$;
 
--- 3. Avisos por correo, anotados aunque todavía no se puedan enviar
+-- 3. Avisos por correo, anotados aunque todavia no se puedan enviar
 CREATE TABLE notificaciones (
   id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   ticket_id  INT NOT NULL REFERENCES tickets (id),

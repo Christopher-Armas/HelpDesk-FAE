@@ -1,12 +1,12 @@
--- Migración 019: el administrador corrige directorías y secciones mal escritas (pedido de
+-- Migracion 019: el administrador corrige directorias y secciones mal escritas (pedido de
 -- Christopher, 2026-10-27: "BAMAS con B y VAMAS con V").
 -- - Renombrar: corrige el nombre (todo el personal que la tiene ve el nombre nuevo).
 -- - Unir: todo el personal de la mal escrita pasa a la correcta, y la mal escrita se borra.
---   Al unir directorías, sus secciones pasan a la correcta (si ya hay una con el mismo nombre,
+--   Al unir directorias, sus secciones pasan a la correcta (si ya hay una con el mismo nombre,
 --   se juntan).
--- Cada corrección queda en catalogo_historial, y el cambio de cada persona en personal_historial.
+-- Cada correccion queda en catalogo_historial, y el cambio de cada persona en personal_historial.
 -- La app solo deja hacerlo al administrador (sesion.ts).
--- Requiere 015 a 018. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- Requiere 015 a 018. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/019_corregir_directorias.sql
 
 BEGIN;
@@ -18,7 +18,7 @@ CREATE TABLE catalogo_historial (
   accion   TEXT NOT NULL CHECK (accion IN ('renombrar', 'unir')),
   antes    TEXT NOT NULL,
   despues  TEXT NOT NULL,
-  -- Cuántas personas cambiaron (al unir)
+  -- Cuantas personas cambiaron (al unir)
   personas INT NOT NULL DEFAULT 0,
   admin    TEXT,
   pc       TEXT
@@ -92,8 +92,8 @@ BEGIN
 END;
 $$;
 
--- Une la sección p_origen (mal escrita) con p_destino (la correcta), de la misma directoría.
--- Devuelve cuántas personas cambiaron.
+-- Une la seccion p_origen (mal escrita) con p_destino (la correcta), de la misma directoria.
+-- Devuelve cuantas personas cambiaron.
 CREATE FUNCTION unir_secciones(p_origen INT, p_destino INT, p_admin TEXT, p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -129,8 +129,8 @@ BEGIN
 END;
 $$;
 
--- Une la directoría p_origen (mal escrita) con p_destino (la correcta). Sus secciones pasan a la
--- correcta: si ya hay una con el mismo nombre se juntan; si no, se crea. Devuelve cuántas personas
+-- Une la directoria p_origen (mal escrita) con p_destino (la correcta). Sus secciones pasan a la
+-- correcta: si ya hay una con el mismo nombre se juntan; si no, se crea. Devuelve cuantas personas
 -- cambiaron.
 CREATE FUNCTION unir_directorias(p_origen INT, p_destino INT, p_admin TEXT, p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
@@ -158,7 +158,7 @@ BEGIN
   SELECT cedula, 'directoria', v_antes, v_despues, p_pc
   FROM personal WHERE directoria_id = p_origen;
 
-  -- Cada sección de la mal escrita pasa a la correcta (o se junta con la del mismo nombre)
+  -- Cada seccion de la mal escrita pasa a la correcta (o se junta con la del mismo nombre)
   FOR v_seccion IN SELECT id, nombre FROM secciones WHERE directoria_id = p_origen LOOP
     SELECT id INTO v_nueva FROM secciones
     WHERE directoria_id = p_destino AND nombre = v_seccion.nombre;
@@ -172,7 +172,7 @@ BEGIN
     v_nueva := NULL;
   END LOOP;
 
-  -- Quien tenía la directoría sin sección
+  -- Quien tenia la directoria sin seccion
   UPDATE personal SET directoria_id = p_destino WHERE directoria_id = p_origen;
   DELETE FROM directorias WHERE id = p_origen;
 

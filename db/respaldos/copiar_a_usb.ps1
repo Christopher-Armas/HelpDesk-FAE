@@ -1,11 +1,11 @@
 ﻿# Copia los respaldos del HelpDesk a una memoria USB o disco externo (pedido de Christopher,
 # 2026-11-18). Es la copia que no queda conectada a la PC: si un virus cifra el servidor, la USB
-# guardada en el cajón se salva. Se abre con doble clic en "Copiar respaldos a USB.bat" (una vez a
+# guardada en el cajon se salva. Se abre con doble clic en "Copiar respaldos a USB.bat" (una vez a
 # la semana, por ejemplo el viernes).
 # - Busca las memorias USB conectadas; si hay una sola la usa, si hay varias o ninguna pregunta.
-# - Copia a <USB>\Respaldos_HelpDesk los respaldos cifrados que todavía no tiene y comprueba que
-#   cada copia sea igual al original. En la USB se dejan los de los últimos 90 días.
-# - Avisa cuántos copió y cuál es el más reciente, y lo anota en respaldos.log.
+# - Copia a <USB>\Respaldos_HelpDesk los respaldos cifrados que todavia no tiene y comprueba que
+#   cada copia sea igual al original. En la USB se dejan los de los ultimos 90 dias.
+# - Avisa cuantos copio y cual es el mas reciente, y lo anota en respaldos.log.
 # Los respaldos van cifrados: sin la frase nadie puede leerlos, aunque se pierda la USB.
 # Este archivo va en UTF-8 con BOM para que el PowerShell de Windows lea bien las tildes.
 
@@ -33,8 +33,8 @@ if ($Senal) { try { Set-Content -Path $Senal -Value $PID -Encoding ASCII } catch
 $TITULO = 'Copiar respaldos a la USB'
 $registro = Join-Path $Carpeta 'respaldos.log'
 
-# Ventana invisible que siempre está adelante: los avisos y la elección de carpeta se abren encima
-# de la app (abiertas desde la app, Windows las dejaba detrás)
+# Ventana invisible que siempre esta adelante: los avisos y la eleccion de carpeta se abren encima
+# de la app (abiertas desde la app, Windows las dejaba detras)
 $script:dueno = New-Object Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false }
 
 function Aviso([string]$texto, [string]$tipo = 'Information') {
@@ -75,7 +75,7 @@ try {
     Sort-Object LastWriteTime)
   if ($respaldos.Count -eq 0) { throw "No hay respaldos en $Carpeta." }
 
-  # La USB: las unidades extraíbles conectadas
+  # La USB: las unidades extraibles conectadas
   $usbs = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType = 2' | Where-Object { $_.Size })
   $destino = $null
   if ($usbs.Count -eq 1) {
@@ -105,7 +105,7 @@ try {
     $copiados++
   }
 
-  # En la USB, solo los de los últimos días (los más viejos ya no hacen falta)
+  # En la USB, solo los de los ultimos dias (los mas viejos ya no hacen falta)
   $limite = (Get-Date).AddDays(-$DiasEnUsb)
   Get-ChildItem $carpetaUsb -File -Filter 'HelpDesk_*.backup.cifrado' |
     Where-Object { $_.LastWriteTime -lt $limite } | Remove-Item -Force

@@ -40,18 +40,18 @@ describe('plantilla de equipos en Excel', () => {
   })
 
   it('lee la plantilla llenada y sus filas pasan la revisión', async () => {
-    // El archivo llenado se arma aquí con los títulos de la plantilla. (Abrir la plantilla con
+    // El archivo llenado se arma aqui con los titulos de la plantilla. (Abrir la plantilla con
     // ExcelJS y volver a guardarla agrega entradas de carpeta al ZIP con las que el lector por
-    // partes no encuentra los textos; un archivo guardado por Excel se leyó bien, probado el
+    // partes no encuentra los textos; un archivo guardado por Excel se leyo bien, probado el
     // 2026-11-16 en la PC de la oficina.)
     const libro = new ExcelJS.Workbook()
     const hoja = libro.addWorksheet('Equipos')
     hoja.addRow(COLUMNAS_PLANTILLA.map((c) => c.titulo))
-    // Código, serie, ..., reparto (18), directoría, sección, cédula, custodio, lugar (23)
+    // Codigo, serie, ..., reparto (18), directoria, seccion, cedula, custodio, lugar (23)
     hoja.getRow(2).values = ['FAE-1', '', 'PC-01', 'LAPTOP']
     hoja.getCell(2, 18).value = 'ALA 11'
     hoja.getCell(2, 23).value = 'BODEGA TICS'
-    // Con el contenido completo de una vez: con xlsx.writeFile, en Windows a veces se leía el
+    // Con el contenido completo de una vez: con xlsx.writeFile, en Windows a veces se leia el
     // archivo antes de que terminara de escribirse y la prueba fallaba de vez en cuando
     await writeFile(ruta('llena.xlsx'), Buffer.from(await libro.xlsx.writeBuffer()))
 
@@ -78,8 +78,8 @@ describe('plantilla de equipos en Excel', () => {
   })
 
   // 2026-11-18: el lector por partes de ExcelJS, con las hojas guardadas antes de la lista de textos
-  // (como guardan Excel y ExcelJS), a veces devolvía los textos vacíos y "no encontraba" los títulos.
-  // tablaExcel.ts reordena el archivo antes de leerlo; leído muchas veces seguidas, no debe fallar.
+  // (como guardan Excel y ExcelJS), a veces devolvia los textos vacios y "no encontraba" los titulos.
+  // tablaExcel.ts reordena el archivo antes de leerlo; leido muchas veces seguidas, no debe fallar.
   it('lee bien el mismo archivo 25 veces seguidas', async () => {
     const libro = new ExcelJS.Workbook()
     libro.addWorksheet('Equipos').addRow(COLUMNAS_PLANTILLA.map((c) => c.titulo))

@@ -1,20 +1,20 @@
--- Migración 046: número automático de los informes técnicos (pedido del ingeniero por Rosa,
--- 2026-11-18). El número de un informe, como FA-JI-H-2026-0001-O, tiene:
--- - el código de antes (FA-JI-H): lo escribe el técnico;
--- - el año: el de la fecha del informe;
--- - el número: lo pone la base, seguido y sin repetirse entre PCs, desde 0001 cada año;
+-- Migracion 046: numero automatico de los informes tecnicos (pedido del ingeniero por Rosa,
+-- 2026-11-18). El numero de un informe, como FA-JI-H-2026-0001-O, tiene:
+-- - el codigo de antes (FA-JI-H): lo escribe el tecnico;
+-- - el ano: el de la fecha del informe;
+-- - el numero: lo pone la base, seguido y sin repetirse entre PCs, desde 0001 cada ano;
 -- - "-O" al final.
--- El número es solo de los informes técnicos (no lo comparten otros documentos). Se aparta al
+-- El numero es solo de los informes tecnicos (no lo comparten otros documentos). Se aparta al
 -- guardar el PDF; si se cancela antes, no se gasta. Cada informe queda anotado en
--- informes_tecnicos (qué número se usó, con qué código y asunto, desde qué PC y cuándo).
+-- informes_tecnicos (que numero se uso, con que codigo y asunto, desde que PC y cuando).
 -- Requiere 001 a 045. Ejecutar una sola vez, como postgres (con PGCLIENTENCODING=UTF8 en Windows),
--- y después usuario_app.sql:
+-- y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/046_numero_informe_tecnico.sql
 
 BEGIN;
 
--- El último número usado de cada año. Se bloquea la fila del año al apartar: dos PCs que guardan a
--- la vez nunca reciben el mismo número (como numeracion_anual de los tickets, 034).
+-- El ultimo numero usado de cada ano. Se bloquea la fila del ano al apartar: dos PCs que guardan a
+-- la vez nunca reciben el mismo numero (como numeracion_anual de los tickets, 034).
 CREATE TABLE numeracion_informes (
   anio   SMALLINT PRIMARY KEY CHECK (anio BETWEEN 2000 AND 2999),
   ultimo INT NOT NULL CHECK (ultimo >= 0)
@@ -24,7 +24,7 @@ CREATE TABLE informes_tecnicos (
   id        INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   anio      SMALLINT NOT NULL CHECK (anio BETWEEN 2000 AND 2999),
   numero    INT NOT NULL CHECK (numero > 0),
-  -- El código que escribe el técnico, en mayúsculas: letras, cifras y guiones
+  -- El codigo que escribe el tecnico, en mayusculas: letras, cifras y guiones
   codigo    VARCHAR(30) NOT NULL CHECK (codigo ~ '^[A-Z0-9]+(-[A-Z0-9]+)*$'),
   asunto    VARCHAR(300) NOT NULL,
   pc        VARCHAR(100) NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE informes_tecnicos (
   UNIQUE (anio, numero)
 );
 
--- Aparta el siguiente número del año y anota el informe. Devuelve el número (1, 2, 3...).
+-- Aparta el siguiente numero del ano y anota el informe. Devuelve el numero (1, 2, 3...).
 CREATE FUNCTION emitir_informe_tecnico(p_anio SMALLINT, p_codigo TEXT, p_asunto TEXT, p_pc TEXT)
 RETURNS INT
 LANGUAGE plpgsql
@@ -52,7 +52,7 @@ BEGIN
 END;
 $$;
 
--- El número que tendría el próximo informe del año, solo para mostrarlo en la pantalla (no aparta
+-- El numero que tendria el proximo informe del ano, solo para mostrarlo en la pantalla (no aparta
 -- nada: si otra PC guarda antes, el informe recibe el siguiente).
 CREATE FUNCTION proximo_informe_tecnico(p_anio SMALLINT) RETURNS INT
 LANGUAGE sql STABLE

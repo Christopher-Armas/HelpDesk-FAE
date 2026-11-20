@@ -1,14 +1,14 @@
 // Lectura del inventario de equipos (Control de equipos, migraciones 033 y 035).
 // Desde la 035 (2026-11-10, pedido de Christopher) el Excel puede llegar de cualquier forma: OCS
-// Inventory, la matriz del COSIBER, la de activos de información o una hecha a mano, cada una con
-// sus propios títulos. Por eso:
-// - Se busca sola la fila de títulos (en cualquier hoja) y se sugiere a qué dato va cada columna.
-// - El administrador revisa y corrige esa relación en la pantalla; se guarda como un "formato" con
-//   nombre y la próxima vez que llegue un archivo con esos títulos se usa sola.
-// - Un equipo se reconoce con lo que traiga: el código del bien (sticker), si no el número de serie,
-//   si no la MAC, si no el nombre del equipo y si no la IP. Ya no hace falta el código del bien.
-// - La cédula del responsable puede venir en una columna propia (el TAG de OCS): así se une con el
-//   escalafón sin adivinar por el nombre.
+// Inventory, la matriz del COSIBER, la de activos de informacion o una hecha a mano, cada una con
+// sus propios titulos. Por eso:
+// - Se busca sola la fila de titulos (en cualquier hoja) y se sugiere a que dato va cada columna.
+// - El administrador revisa y corrige esa relacion en la pantalla; se guarda como un "formato" con
+//   nombre y la proxima vez que llegue un archivo con esos titulos se usa sola.
+// - Un equipo se reconoce con lo que traiga: el codigo del bien (sticker), si no el numero de serie,
+//   si no la MAC, si no el nombre del equipo y si no la IP. Ya no hace falta el codigo del bien.
+// - La cedula del responsable puede venir en una columna propia (el TAG de OCS): asi se une con el
+//   escalafon sin adivinar por el nombre.
 // - Las columnas que no se relacionan se guardan como "otros datos" del equipo: no se pierde nada.
 
 import { revisarCedula } from './cedula'
@@ -51,10 +51,10 @@ export const DATOS_EQUIPO: { dato: DatoEquipo; etiqueta: string }[] = [
 ]
 
 // Los datos que reconocen a un equipo, en orden de confianza. La IP va al final: puede cambiar, pero
-// en los inventarios hechos a mano a veces es lo único que hay (solo vale dentro del mismo reparto).
+// en los inventarios hechos a mano a veces es lo unico que hay (solo vale dentro del mismo reparto).
 export const IDENTIFICADORES: DatoEquipo[] = ['codigo', 'serial', 'mac', 'nombre', 'ip']
 
-// A qué columna del archivo (su número, desde 0) va cada dato
+// A que columna del archivo (su numero, desde 0) va cada dato
 export type MapeoInventario = Partial<Record<DatoEquipo, number>>
 
 export interface FilaInventario {
@@ -76,28 +76,28 @@ export interface FilaInventario {
   ip: string | null
   ubicacion: string | null
   area: string | null
-  // Las columnas que no se relacionaron: {"título": "valor"}; null si no hay
+  // Las columnas que no se relacionaron: {"titulo": "valor"}; null si no hay
   otros: Record<string, string> | null
 }
 
 export interface ErrorFilaInventario {
   fila: number
-  // Cómo se reconoce el equipo en el archivo (código, serie, MAC o nombre), o vacío
+  // Como se reconoce el equipo en el archivo (codigo, serie, MAC o nombre), o vacio
   equipo: string
   motivo: string
 }
 
 const sinTildes = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-// Un título sin tildes, espacios ni signos, en MAYÚSCULAS: "Número de serie" queda "NUMERODESERIE"
+// Un titulo sin tildes, espacios ni signos, en MAYUSCULAS: "Numero de serie" queda "NUMERODESERIE"
 export const normalizarTitulo = (texto: string): string =>
   sinTildes(String(texto ?? ''))
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
 
-// Títulos conocidos, ya normalizados: los de la plantilla de activos, los de OCS Inventory (en
-// español y los nombres internos de sus columnas) y los más comunes hechos a mano. El orden importa:
-// "DIRECCION IP" es la IP y no la ubicación, por eso la IP se revisa antes.
+// Titulos conocidos, ya normalizados: los de la plantilla de activos, los de OCS Inventory (en
+// espanol y los nombres internos de sus columnas) y los mas comunes hechos a mano. El orden importa:
+// "DIRECCION IP" es la IP y no la ubicacion, por eso la IP se revisa antes.
 const TITULOS: [DatoEquipo, string[]][] = [
   [
     'codigo',
@@ -137,17 +137,17 @@ const TITULOS: [DatoEquipo, string[]][] = [
   ]
 ]
 
-// Si el título no es uno conocido, se busca una palabra clave dentro de él ("Serie PC", "Código
-// Bien Inventario", "Cédula Custodio"). La IP no: "TIPO" tiene "IP" adentro.
+// Si el titulo no es uno conocido, se busca una palabra clave dentro de el ("Serie PC", "Codigo
+// Bien Inventario", "Cedula Custodio"). La IP no: "TIPO" tiene "IP" adentro.
 const PALABRAS: [DatoEquipo, RegExp][] = [
   ['cedula', /CEDULA/],
   ['codigo', /CODIGO|STICKER/],
   ['serial', /SERIE|SERIAL/],
   ['mac', /^MAC|MAC$|DIRECCIONMAC/],
-  ['ip', /^IP|DIRECCIONIP/],
+  ['ip', /(?:^IP|DIRECCIONIP)/],
   ['sistema', /SISTEMAOPERATIVO|WINDOWS/],
   ['procesador', /PROCESADOR|CPU/],
-  ['memoria', /MEMORIA|RAM$/],
+  ['memoria', /(?:MEMORIA|RAM$)/],
   ['almacenamiento', /DISCO|ALMACENAMIENTO/],
   ['nombre', /HOSTNAME|NOMBREDELEQUIPO|NOMBREEQUIPO|NOMBREPC/],
   ['marca', /MARCA|FABRICANTE/],
@@ -157,7 +157,7 @@ const PALABRAS: [DatoEquipo, RegExp][] = [
   ['responsable', /RESPONSABLE|CUSTODIO|USUARIO/]
 ]
 
-// El dato que corresponde a un título, o null si no se reconoce
+// El dato que corresponde a un titulo, o null si no se reconoce
 export function datoDeTitulo(texto: string): DatoEquipo | null {
   const t = normalizarTitulo(texto)
   if (!t) return null
@@ -168,7 +168,7 @@ export function datoDeTitulo(texto: string): DatoEquipo | null {
   )
 }
 
-// Sugiere a qué dato va cada columna. Si un dato aparece en dos columnas (celdas unidas o títulos
+// Sugiere a que dato va cada columna. Si un dato aparece en dos columnas (celdas unidas o titulos
 // repetidos), vale la primera.
 export function sugerirMapeo(titulos: string[]): MapeoInventario {
   const mapeo: MapeoInventario = {}
@@ -179,14 +179,14 @@ export function sugerirMapeo(titulos: string[]): MapeoInventario {
   return mapeo
 }
 
-// Un formato guardado: a qué título va cada dato ({"serial": "NUMERODESERIE"})
+// Un formato guardado: a que titulo va cada dato ({"serial": "NUMERODESERIE"})
 export interface FormatoInventario {
   nombre: string
   mapeo: Partial<Record<DatoEquipo, string>>
 }
 
-// El mapeo de un formato guardado para estos títulos, si todos sus títulos están en el archivo. Si
-// sirven varios, el que relaciona más datos.
+// El mapeo de un formato guardado para estos titulos, si todos sus titulos estan en el archivo. Si
+// sirven varios, el que relaciona mas datos.
 export function aplicarFormato(
   titulos: string[],
   formatos: FormatoInventario[]
@@ -210,7 +210,7 @@ export function aplicarFormato(
   return mejor && { formato: mejor.formato, mapeo: mejor.mapeo }
 }
 
-// El mapeo como se guarda en un formato: por título y no por número de columna, así sirve aunque
+// El mapeo como se guarda en un formato: por titulo y no por numero de columna, asi sirve aunque
 // las columnas cambien de orden
 export function formatoDeMapeo(
   titulos: string[],
@@ -224,8 +224,8 @@ export function formatoDeMapeo(
   return r
 }
 
-// Qué le falta a un mapeo para poder cargar: al menos un dato que reconozca al equipo, y cada
-// columna para un solo dato. null si está bien.
+// Que le falta a un mapeo para poder cargar: al menos un dato que reconozca al equipo, y cada
+// columna para un solo dato. null si esta bien.
 export function problemaDeMapeo(mapeo: MapeoInventario, columnas: number): string | null {
   const usadas = Object.values(mapeo).filter((i): i is number => i !== undefined)
   if (usadas.some((i) => !Number.isInteger(i) || i < 0 || i >= columnas)) {
@@ -238,11 +238,11 @@ export function problemaDeMapeo(mapeo: MapeoInventario, columnas: number): strin
   return null
 }
 
-// Cuántas filas de arriba de cada hoja se revisan buscando los títulos
+// Cuantas filas de arriba de cada hoja se revisan buscando los titulos
 export const FILAS_PARA_TITULOS = 30
 
-// Busca la fila de títulos en las hojas del archivo: la que más títulos conocidos tenga y, si
-// empatan, la que más celdas con texto tenga. Necesita al menos 2 celdas con texto.
+// Busca la fila de titulos en las hojas del archivo: la que mas titulos conocidos tenga y, si
+// empatan, la que mas celdas con texto tenga. Necesita al menos 2 celdas con texto.
 export function elegirTitulos(
   hojas: string[][][]
 ): { hoja: number; fila: number; titulos: string[] } | null {
@@ -269,27 +269,27 @@ const limpio = (valor: string | undefined, maximo: number): string | null => {
   return t ? t.slice(0, maximo) : null
 }
 
-// El código como lo guarda la base (igual que tickets.equipo_codigo, migración 022): en MAYÚSCULAS,
-// con un solo espacio. Un número largo que Excel dejó como "34417185.0" vuelve a sus cifras.
+// El codigo como lo guarda la base (igual que tickets.equipo_codigo, migracion 022): en MAYUSCULAS,
+// con un solo espacio. Un numero largo que Excel dejo como "34417185.0" vuelve a sus cifras.
 export function normalizarCodigo(valor: string): string {
   let t = valor.trim().replace(/\s+/g, ' ').toUpperCase()
   if (/^\d+[.,]0+$/.test(t)) t = t.replace(/[.,]0+$/, '')
   return t
 }
 
-// Lo que se escribe en la columna del código cuando el equipo no tiene sticker ("S/N", "N/A",
-// "EQ. NUEVO", "PERSONAL"...). No es un código: si se tomara, todos esos equipos serían uno solo.
+// Lo que se escribe en la columna del codigo cuando el equipo no tiene sticker ("S/N", "N/A",
+// "EQ. NUEVO", "PERSONAL"...). No es un codigo: si se tomara, todos esos equipos serian uno solo.
 export const SIN_CODIGO =
   /^(S\/?N|SN|N\/?A|NA|NINGUNO|SIN CODIGO|SIN CÓDIGO|EQ\.? NUEVO|NUEVO|PERSONAL|-+|\.+|X+|0+)$/
 
-// Lo que ponen los fabricantes cuando no grabaron el número de serie (muy común en equipos viejos
+// Lo que ponen los fabricantes cuando no grabaron el numero de serie (muy comun en equipos viejos
 // y clones). No es una serie: el equipo queda con "serie no disponible".
 const SIN_SERIE =
   /^(PERSONAL|S\/?N|SN|N\/?A|NA|NONE|NINGUNO|0+|-+|\.+|X+|DEFAULT STRING|TO BE FILLED BY O\.?E\.?M\.?|SYSTEM SERIAL NUMBER|CHASSIS SERIAL NUMBER|SERIAL NUMBER|NOT SPECIFIED|NOT APPLICABLE|INVALID|123456789|1234567890|O\.?E\.?M\.?)$/
 
-// La MAC con dos puntos y en MAYÚSCULAS ("10-7c-61-4e-fa-8c" queda "10:7C:61:4E:FA:8C"), así la
+// La MAC con dos puntos y en MAYUSCULAS ("10-7c-61-4e-fa-8c" queda "10:7C:61:4E:FA:8C"), asi la
 // misma MAC escrita de dos formas es una sola. Si vienen varias, la primera. Corrige los errores de
-// tipeo más comunes de los inventarios a mano: la letra O por el cero y la S por el 5.
+// tipeo mas comunes de los inventarios a mano: la letra O por el cero y la S por el 5.
 export function normalizarMac(valor: string): string | null {
   const partes = String(valor ?? '')
     .toUpperCase()
@@ -309,7 +309,7 @@ export function normalizarMac(valor: string): string | null {
   return null
 }
 
-// Lo mismo en la marca y el modelo: OCS los trae así de los equipos que no los tienen grabados
+// Lo mismo en la marca y el modelo: OCS los trae asi de los equipos que no los tienen grabados
 const SIN_MARCA =
   /^(TO BE FILLED BY O\.?E\.?M\.?|DEFAULT STRING|SYSTEM MANUFACTURER|SYSTEM PRODUCT NAME|NOT SPECIFIED|O\.?E\.?M\.?|N\/?A|NONE|-+)$/i
 
@@ -323,8 +323,8 @@ export function normalizarSerie(valor: string): string | null {
   return t && !SIN_SERIE.test(t) ? t : null
 }
 
-// Cómo se muestra un equipo: su código TIC (043) con el código del bien si lo tiene; sin código TIC
-// (filas de un archivo), su código, si no la serie, la MAC, el nombre o la IP
+// Como se muestra un equipo: su codigo TIC (043) con el codigo del bien si lo tiene; sin codigo TIC
+// (filas de un archivo), su codigo, si no la serie, la MAC, el nombre o la IP
 export const nombreDeEquipo = (e: {
   codigo: string | null
   serial: string | null
@@ -362,9 +362,9 @@ const COLUMNA_DE_ORDEN = new Set([
   'NUMERAL'
 ])
 
-// Revisa las filas de datos con el mapeo elegido. titulos: la fila de títulos (para los "otros
+// Revisa las filas de datos con el mapeo elegido. titulos: la fila de titulos (para los "otros
 // datos"); numeroPrimeraFila: la fila del archivo donde empiezan los datos, para que los errores
-// digan la fila que ve el usuario. Las filas vacías se saltan.
+// digan la fila que ve el usuario. Las filas vacias se saltan.
 export function revisarInventario(
   filas: string[][],
   mapeo: MapeoInventario,
@@ -404,9 +404,9 @@ export function revisarInventario(
         'No se puede reconocer el equipo: no tiene código del bien, serie, MAC, nombre ni IP.'
       )
     }
-    // Un mismo equipo dos veces en el archivo. Con código del bien, solo si se repite el código. Sin
-    // código, si su serie, MAC, nombre o IP ya están en otra fila: la base lo reconocería como ese
-    // otro equipo (así una segunda carga del mismo archivo no encuentra dos filas para un equipo).
+    // Un mismo equipo dos veces en el archivo. Con codigo del bien, solo si se repite el codigo. Sin
+    // codigo, si su serie, MAC, nombre o IP ya estan en otra fila: la base lo reconoceria como ese
+    // otro equipo (asi una segunda carga del mismo archivo no encuentra dos filas para un equipo).
     const claves = codigo
       ? [`C ${codigo}`]
       : [
@@ -426,14 +426,14 @@ export function revisarInventario(
     ].filter((c): c is string => Boolean(c))
     for (const c of todas) if (!vistos.has(c)) vistos.set(c, numero)
 
-    // La cédula solo si es válida; si no, queda el nombre para buscarlo
+    // La cedula solo si es valida; si no, queda el nombre para buscarlo
     const cedulaTexto = celda(fila, 'cedula').replace(/\D/g, '')
     const cedulaCompleta = cedulaTexto.length === 9 ? `0${cedulaTexto}` : cedulaTexto
     const cedula = revisarCedula(cedulaCompleta).valida ? cedulaCompleta : null
 
-    // Las columnas que no se relacionaron, con título y valor (menos el número de orden de la fila)
+    // Las columnas que no se relacionaron, con titulo y valor (menos el numero de orden de la fila)
     const otros: Record<string, string> = {}
-    // Equipo personal: lo escriben en el código, la serie o la MAC. Se guarda aquí hasta que el
+    // Equipo personal: lo escriben en el codigo, la serie o la MAC. Se guarda aqui hasta que el
     // equipo tenga su propio campo de institucional o personal.
     const dicePersonal = (['codigo', 'serial', 'mac'] as DatoEquipo[]).some((d) =>
       /^PERSONAL$/i.test(celda(fila, d).trim())
@@ -471,7 +471,7 @@ export function revisarInventario(
   return { validas, errores }
 }
 
-// Palabras de un nombre, en MAYÚSCULAS y sin tildes (la Ñ se queda)
+// Palabras de un nombre, en MAYUSCULAS y sin tildes (la N se queda)
 export const palabrasNombre = (texto: string): string[] =>
   texto
     .toUpperCase()
@@ -484,13 +484,13 @@ export const palabrasNombre = (texto: string): string[] =>
 export interface PersonaParaCruce {
   cedula: string
   palabras: Set<string>
-  // Grado según el escalafón ("SUBS") y reparto (2026-11-10: ayudan cuando el nombre es corto)
+  // Grado segun el escalafon ("SUBS") y reparto (2026-11-10: ayudan cuando el nombre es corto)
   grado?: string
   repartoId?: number
 }
 
-// Cómo escriben el grado en los inventarios hechos a mano y a qué grados del escalafón corresponde.
-// "SP" o "SERVIDOR" es cualquier servidor público.
+// Como escriben el grado en los inventarios hechos a mano y a que grados del escalafon corresponde.
+// "SP" o "SERVIDOR" es cualquier servidor publico.
 const SERVIDOR = ['SPCO', 'SPNP', 'SPNR']
 const ALIAS_GRADO: Record<string, string[]> = {
   CABOP: ['CBOP'],
@@ -518,10 +518,10 @@ const ALIAS_GRADO: Record<string, string[]> = {
 // Palabras que no son parte del nombre
 const NO_NOMBRE = new Set(['USUARIO', 'SR', 'SRA', 'SRTA', 'ING', 'LCDO', 'LCDA', 'DR', 'DRA'])
 
-// Busca al responsable en el escalafón por su nombre ("SUBS CARLOS TOAPANTA"): sin el grado, cada
+// Busca al responsable en el escalafon por su nombre ("SUBS CARLOS TOAPANTA"): sin el grado, cada
 // palabra tiene que estar en los nombres de la persona. Si coinciden varias, se queda con las del
-// mismo grado y después con las del reparto del inventario. Devuelve la cédula si queda una sola
-// persona, 'varias' si quedan más (hay que elegirla a mano) o null si no hay ninguna.
+// mismo grado y despues con las del reparto del inventario. Devuelve la cedula si queda una sola
+// persona, 'varias' si quedan mas (hay que elegirla a mano) o null si no hay ninguna.
 export function cruzarResponsable(
   texto: string,
   personas: PersonaParaCruce[],
@@ -543,14 +543,14 @@ export function cruzarResponsable(
   return encontradas.length > 1 ? 'varias' : null
 }
 
-// Catálogo de directorías con sus secciones (migración 024)
+// Catalogo de directorias con sus secciones (migracion 024)
 export interface DirectoriaCatalogo {
   id: number
   nombre: string
   secciones: { id: number; nombre: string }[]
 }
 
-// Cómo escriben las directorías en los inventarios hechos a mano (ya sin espacios ni tildes)
+// Como escriben las directorias en los inventarios hechos a mano (ya sin espacios ni tildes)
 const ALIAS_DIRECTORIA: Record<string, string> = {
   MANTENIMIENTO: 'MANTO',
   INTELIGENCIA: 'INTELIG',
@@ -581,7 +581,7 @@ const ALIAS_SECCION: Record<string, string> = {
   ARMAMAMENTO: 'ARMAMENTO'
 }
 
-// Una sección de la directoría por su nombre: igual, o uno empieza con el otro ("CONTABILIDAD" es
+// Una seccion de la directoria por su nombre: igual, o uno empieza con el otro ("CONTABILIDAD" es
 // CONTABILID, "ABASTECIMIENTOS" es ABASTEC)
 function seccionDe(texto: string, d: DirectoriaCatalogo): number | null {
   const t = ALIAS_SECCION[texto] ?? texto
@@ -593,7 +593,7 @@ function seccionDe(texto: string, d: DirectoriaCatalogo): number | null {
   return s?.id ?? null
 }
 
-// La directoría y la sección de un equipo según la ubicación y el área del inventario. La ubicación
+// La directoria y la seccion de un equipo segun la ubicacion y el area del inventario. La ubicacion
 // puede traer las dos ("FINANZAS TESORERIA", "DIRACE TRANSPORTACION"). null si no se reconoce.
 export function directoriaDe(
   ubicacion: string | null,
@@ -609,7 +609,7 @@ export function directoriaDe(
     const nombre = ALIAS_DIRECTORIA[t] ?? t
     return catalogo.find((d) => normalizarTitulo(d.nombre) === nombre)
   }
-  // Primero la ubicación completa; si no, sus primeras palabras y el resto es la sección
+  // Primero la ubicacion completa; si no, sus primeras palabras y el resto es la seccion
   for (let n = palabras.length; n >= 1; n--) {
     const d = porNombre(palabras.slice(0, n).join(''))
     if (!d) continue
@@ -618,7 +618,7 @@ export function directoriaDe(
       (resto ? seccionDe(resto, d) : null) ?? (area ? seccionDe(normalizarTitulo(area), d) : null)
     return { directoriaId: d.id, seccionId }
   }
-  // "ARCHIVO CENTRAL /SEGRAL": la directoría al final
+  // "ARCHIVO CENTRAL /SEGRAL": la directoria al final
   for (const p of palabras) {
     const d = porNombre(p)
     if (d)

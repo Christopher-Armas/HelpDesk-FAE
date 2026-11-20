@@ -33,9 +33,9 @@ import TituloWidget from '../../../components/TituloWidget'
 
 // Informe del mes y del trimestre (pedido de Christopher, 2026-11-03): no es una lista de tickets
 // (eso es Reporte personalizado), son las cifras del periodo para el jefe. Cuenta los tickets
-// registrados en el periodo: cuántos llegaron, cuántos se solucionaron, cuántos siguen abiertos,
-// por categoría, por técnico y cuánto se tardó en promedio. El trimestre compara sus 3 meses.
-// Christopher lo aprobó el 2026-11-03; "Descargar PDF" guarda lo mismo que se ve, para imprimirlo.
+// registrados en el periodo: cuantos llegaron, cuantos se solucionaron, cuantos siguen abiertos,
+// por categoria, por tecnico y cuanto se tardo en promedio. El trimestre compara sus 3 meses.
+// Christopher lo aprobo el 2026-11-03; "Descargar PDF" guarda lo mismo que se ve, para imprimirlo.
 
 type Unidad = 'mes' | 'trimestre'
 
@@ -47,14 +47,14 @@ const ABIERTOS: number[] = [
 ]
 
 // Dos tiempos promedio (pedido de Christopher, 2026-11-12: "Tiempo promedio" solo no se
-// entendía): desde que se registró hasta que se empezó a atender, y hasta que se solucionó
+// entendia): desde que se registro hasta que se empezo a atender, y hasta que se soluciono
 type Hasta = 'atendidoEn' | 'solucionadoEn'
 const horas = (t: TicketConsulta, hasta: Hasta): number | null => {
   const fin = t[hasta]
   return fin ? dayjs(fin).diff(dayjs(t.creadoEn), 'minute') / 60 : null
 }
 
-// Promedio en palabras: minutos si es menos de una hora, horas si es menos de un día, si no días
+// Promedio en palabras: minutos si es menos de una hora, horas si es menos de un dia, si no dias
 // con un decimal
 function promedio(lista: TicketConsulta[], hasta: Hasta): string {
   const valores = lista.map((t) => horas(t, hasta)).filter((h): h is number => h !== null)
@@ -92,7 +92,7 @@ function cifras(lista: TicketConsulta[]): Cifras {
   }
 }
 
-// Agrupa por categoría o por técnico, de mayor a menor
+// Agrupa por categoria o por tecnico, de mayor a menor
 function agrupar(
   lista: TicketConsulta[],
   clave: (t: TicketConsulta) => string
@@ -189,13 +189,13 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       filas: agrupar(lista, (t) => t.tecnico ?? 'Sin asignar')
     }
   ]
-  // El tiempo promedio lleva sus 2 tiempos en el mismo recuadro, uno en cada línea
+  // El tiempo promedio lleva sus 2 tiempos en el mismo recuadro, uno en cada linea
   const tiempos: [string, string][] = [
     ['Hasta atender', total.hastaAtender],
     ['Hasta solucionar', total.hastaSolucionar]
   ]
-  // Cada cifra dice de qué es ("Tickets anulados", no solo "Anulados") y debajo qué cuenta (Rosa,
-  // 2026-11-12: "Llegaron" o "Solucionados" solos no se entendían). Cada una con su icono y color, como los widgets de Windows que le
+  // Cada cifra dice de que es ("Tickets anulados", no solo "Anulados") y debajo que cuenta (Rosa,
+  // 2026-11-12: "Llegaron" o "Solucionados" solos no se entendian). Cada una con su icono y color, como los widgets de Windows que le
   // gustaron. Salen igual en la pantalla y en el PDF (sin los iconos).
   const periodo = unidad === 'mes' ? 'el mes' : 'el trimestre'
   const tarjetas: {
@@ -245,7 +245,8 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     {
       titulo: 'Tiempo promedio',
       valor: tiempos.map(([t, v]) => `${t}: ${v}`).join('\n'),
-      ayuda: 'Desde que se registró el ticket hasta que lo empezaron a atender y hasta que se solucionó',
+      ayuda:
+        'Desde que se registró el ticket hasta que lo empezaron a atender y hasta que se solucionó',
       icono: <FieldTimeOutlined />,
       color: '#722ed1'
     }
@@ -283,7 +284,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
           ])
         }))
       })
-      // null: se canceló la ventana de guardar
+      // null: se cancelo la ventana de guardar
       if (!ruta) return
       message.success({
         content: (

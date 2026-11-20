@@ -1,17 +1,17 @@
--- Migración 035: cargar el inventario desde cualquier Excel (pedido de Christopher, 2026-11-10).
+-- Migracion 035: cargar el inventario desde cualquier Excel (pedido de Christopher, 2026-11-10).
 -- El inventario llega de muchas formas (OCS Inventory, la matriz del COSIBER, la de activos de
--- información, una hecha a mano) y no siempre trae el código del bien: OCS no lo conoce y en los
+-- informacion, una hecha a mano) y no siempre trae el codigo del bien: OCS no lo conoce y en los
 -- equipos viejos muchas veces tampoco hay serie. Por eso:
--- - equipos: cada equipo tiene su número (id). El código del bien (sticker) pasa a ser opcional,
---   pero sigue siendo único y sigue uniendo los tickets con su equipo (tickets.equipo_codigo, 022).
--- - Un equipo del archivo se reconoce con lo que traiga, en este orden: el código del bien, la
---   serie, la MAC y el nombre del equipo (este último solo dentro del mismo reparto).
--- - Lo que el archivo no trae no borra lo que ya estaba: una carga de OCS no quita la ubicación que
---   vino en la matriz, ni el código del bien que se puso a mano.
--- - equipos.otros: las columnas del archivo que no se relacionaron con ningún dato.
--- - formatos_inventario: cómo se relacionan las columnas de cada tipo de archivo, con un nombre.
--- - asignar_responsable recibe el número del equipo y no su código.
--- Requiere 001 a 034. Ejecutar una sola vez, como postgres, y después usuario_app.sql:
+-- - equipos: cada equipo tiene su numero (id). El codigo del bien (sticker) pasa a ser opcional,
+--   pero sigue siendo unico y sigue uniendo los tickets con su equipo (tickets.equipo_codigo, 022).
+-- - Un equipo del archivo se reconoce con lo que traiga, en este orden: el codigo del bien, la
+--   serie, la MAC y el nombre del equipo (este ultimo solo dentro del mismo reparto).
+-- - Lo que el archivo no trae no borra lo que ya estaba: una carga de OCS no quita la ubicacion que
+--   vino en la matriz, ni el codigo del bien que se puso a mano.
+-- - equipos.otros: las columnas del archivo que no se relacionaron con ningun dato.
+-- - formatos_inventario: como se relacionan las columnas de cada tipo de archivo, con un nombre.
+-- - asignar_responsable recibe el numero del equipo y no su codigo.
+-- Requiere 001 a 034. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/035_inventario_flexible.sql
 
 BEGIN;
@@ -29,20 +29,20 @@ DROP FUNCTION datos_equipo(inventario_nuevo);
 DROP FUNCTION datos_equipo(equipos);
 DROP TABLE inventario_nuevo;
 
--- 1. Cada equipo con su número; el código del bien, opcional y único
+-- 1. Cada equipo con su numero; el codigo del bien, opcional y unico
 ALTER TABLE equipos ADD COLUMN id INT GENERATED ALWAYS AS IDENTITY;
 ALTER TABLE equipos ADD COLUMN otros JSONB;
 
 ALTER TABLE equipos_historial ADD COLUMN equipo_id INT;
 UPDATE equipos_historial h SET equipo_id = e.id FROM equipos e WHERE e.codigo = h.codigo;
--- Al quitar la columna se va también su clave foránea al código
+-- Al quitar la columna se va tambien su clave foranea al codigo
 ALTER TABLE equipos_historial DROP COLUMN codigo;
 
 ALTER TABLE equipos DROP CONSTRAINT equipos_pkey;
 ALTER TABLE equipos ADD PRIMARY KEY (id);
 ALTER TABLE equipos ALTER COLUMN codigo DROP NOT NULL;
 ALTER TABLE equipos ADD CONSTRAINT equipos_codigo_unico UNIQUE (codigo);
--- equipo_codigo_formato sigue: con el código vacío (NULL) se cumple sola
+-- equipo_codigo_formato sigue: con el codigo vacio (NULL) se cumple sola
 
 ALTER TABLE equipos_historial ALTER COLUMN equipo_id SET NOT NULL;
 ALTER TABLE equipos_historial ADD FOREIGN KEY (equipo_id) REFERENCES equipos (id);
@@ -74,7 +74,7 @@ CREATE TABLE inventario_nuevo (
   PRIMARY KEY (carga_id, fila)
 );
 
--- 3. Formatos de archivo: a qué título va cada dato ({"serial": "NUMERODESERIE"}). Los títulos van
+-- 3. Formatos de archivo: a que titulo va cada dato ({"serial": "NUMERODESERIE"}). Los titulos van
 -- sin tildes, espacios ni signos, como los compara la app.
 CREATE TABLE formatos_inventario (
   id             INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -102,7 +102,7 @@ BEGIN
 END;
 $$;
 
--- Los datos que se comparan. Del archivo se quitan los vacíos (jsonb_strip_nulls al usarlos): lo
+-- Los datos que se comparan. Del archivo se quitan los vacios (jsonb_strip_nulls al usarlos): lo
 -- que el archivo no trae no cambia nada.
 CREATE FUNCTION datos_equipo(e inventario_nuevo) RETURNS JSONB
 LANGUAGE sql IMMUTABLE
@@ -122,15 +122,15 @@ AS $$
     'ubicacion', e.ubicacion, 'area', e.area, 'responsable_texto', e.responsable_texto)
 $$;
 
--- Los otros datos del equipo después de la carga: los de antes con los del archivo encima
+-- Los otros datos del equipo despues de la carga: los de antes con los del archivo encima
 CREATE FUNCTION otros_despues(p_antes JSONB, p_archivo JSONB) RETURNS JSONB
 LANGUAGE sql IMMUTABLE
 AS $$ SELECT nullif(coalesce(p_antes, '{}'::JSONB) || coalesce(p_archivo, '{}'::JSONB), '{}'::JSONB) $$;
 
--- Carga las filas del archivo (ya revisadas por la app) en la tabla de paso y busca qué equipo ya
+-- Carga las filas del archivo (ya revisadas por la app) en la tabla de paso y busca que equipo ya
 -- existente es cada una. p_filas: [{fila, codigo, responsable_cedula, responsable_texto, serial,
 -- marca, modelo, nombre, mac, ip, sistema, almacenamiento, procesador, memoria, ubicacion, area,
--- otros}, ...]. Devuelve el número de la carga.
+-- otros}, ...]. Devuelve el numero de la carga.
 CREATE FUNCTION preparar_inventario(p_archivo TEXT, p_reparto INT, p_filas JSONB,
   p_errores INT, p_admin TEXT, p_pc TEXT) RETURNS INT
 LANGUAGE plpgsql
@@ -158,7 +158,7 @@ BEGIN
     ubicacion, area, otros)
   SELECT v_carga, f.fila,
          nullif(upper(regexp_replace(btrim(f.codigo), '\s+', ' ', 'g')), ''),
-         -- La cédula solo si es de alguien del escalafón
+         -- La cedula solo si es de alguien del escalafon
          (SELECT p.cedula FROM personal p WHERE p.cedula = btrim(f.responsable_cedula)),
          nullif(btrim(f.responsable_texto), ''), nullif(btrim(f.serial), ''),
          nullif(btrim(f.marca), ''), nullif(btrim(f.modelo), ''), nullif(btrim(f.nombre), ''),
@@ -171,7 +171,7 @@ BEGIN
     sistema TEXT, almacenamiento TEXT, procesador TEXT, memoria TEXT, ubicacion TEXT, area TEXT,
     otros JSONB);
 
-  -- Qué equipo ya existente es cada fila: por código del bien, serie, MAC o nombre (en el reparto)
+  -- Que equipo ya existente es cada fila: por codigo del bien, serie, MAC o nombre (en el reparto)
   UPDATE inventario_nuevo n
   SET equipo_id = coalesce(
     (SELECT e.id FROM equipos e WHERE e.codigo = n.codigo),
@@ -181,14 +181,14 @@ BEGIN
      WHERE upper(e.nombre) = upper(n.nombre) AND e.reparto_id = p_reparto ORDER BY e.id LIMIT 1))
   WHERE n.carga_id = v_carga;
 
-  -- Si dos filas resultan ser el mismo equipo (una por código y otra por serie, por ejemplo), vale
+  -- Si dos filas resultan ser el mismo equipo (una por codigo y otra por serie, por ejemplo), vale
   -- la primera y las otras cuentan como filas con error
   DELETE FROM inventario_nuevo n
   WHERE n.carga_id = v_carga AND n.equipo_id IS NOT NULL
     AND EXISTS (SELECT 1 FROM inventario_nuevo m
                 WHERE m.carga_id = v_carga AND m.equipo_id = n.equipo_id AND m.fila < n.fila);
   GET DIAGNOSTICS v_repetidas = ROW_COUNT;
-  -- Lo mismo con un código del bien que aparece en dos filas
+  -- Lo mismo con un codigo del bien que aparece en dos filas
   DELETE FROM inventario_nuevo n
   WHERE n.carga_id = v_carga AND n.codigo IS NOT NULL
     AND EXISTS (SELECT 1 FROM inventario_nuevo m
@@ -204,7 +204,7 @@ BEGIN
 END;
 $$;
 
--- Qué le pasa a cada fila de la carga: NUEVO, ACTUALIZADO o SIN CAMBIOS, con el detalle
+-- Que le pasa a cada fila de la carga: NUEVO, ACTUALIZADO o SIN CAMBIOS, con el detalle
 CREATE FUNCTION clasificar_inventario(p_carga INT)
 RETURNS TABLE (fila INT, equipo_id INT, codigo VARCHAR, serial VARCHAR, mac VARCHAR,
                nombre VARCHAR, accion TEXT, detalle TEXT, responsable_cedula VARCHAR,
@@ -274,8 +274,8 @@ BEGIN
 END;
 $$;
 
--- Aplica la carga en una sola transacción: actualiza los que cambiaron y crea los nuevos. Lo que el
--- archivo no trae se conserva (también el responsable asignado a mano).
+-- Aplica la carga en una sola transaccion: actualiza los que cambiaron y crea los nuevos. Lo que el
+-- archivo no trae se conserva (tambien el responsable asignado a mano).
 CREATE FUNCTION aplicar_inventario(p_carga INT) RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -284,7 +284,7 @@ AS $$
 DECLARE
   v_resumen JSONB := vista_previa_inventario(p_carga);
   v_carga   cargas_inventario%ROWTYPE;
-  -- Qué cambia se decide antes de tocar nada
+  -- Que cambia se decide antes de tocar nada
   v_cambian INT[] := ARRAY(SELECT fila FROM clasificar_inventario(p_carga) WHERE accion = 'ACTUALIZADO');
 BEGIN
   SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga FOR UPDATE;
