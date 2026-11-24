@@ -1,4 +1,4 @@
--- Migracion 031: cierre de ano (regla del ingeniero, 2026-11-06). Al terminar el ano el sistema se
+-- Migracion 031: cierre de ano. Al terminar el ano el sistema se
 -- cierra y el ano nuevo empieza de cero:
 -- 1. Los ultimos 7 dias del ano (dias_sin_recibir_fin_anio) no se reciben equipos: su plazo de 7
 --    dias pasaria al ano siguiente. Desde el 25 de diciembre no se registra un ticket con el equipo
@@ -6,7 +6,7 @@
 -- 2. Cierre automatico: los tickets que siguen abiertos (PENDIENTE, EN PROCESO, EN ESPERA y
 --    ARCHIVADO) pasan a NO SOLUCIONADO con la nota del cierre. No se borran: quedan para consultar.
 --    Quien siga con el problema genera un ticket nuevo en el ano nuevo.
--- 3. Decision de Christopher: si el equipo sigue en TICs, el ticket queda NO SOLUCIONADO pero el
+-- 3. Si el equipo sigue en TICs, el ticket queda NO SOLUCIONADO pero el
 --    equipo sigue "por devolver" hasta marcar "Equipo devuelto" con quien lo retira.
 -- 4. Un ano cerrado no se reabre: sus tickets ya no se reactivan (hay que generar uno nuevo).
 -- El cierre lo hace cerrar_anios_pendientes(), que llama archivar_vencidos() (las apps lo llaman al

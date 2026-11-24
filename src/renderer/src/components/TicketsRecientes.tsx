@@ -7,8 +7,8 @@ import { colorEstado, fechaHora, numeroTicket } from '../utils/formato'
 import TituloWidget from './TituloWidget'
 import BotonOpcion from './BotonOpcion'
 
-// Los 10 ultimos tickets registrados, para abrir uno sin escribir la cedula (pedido de Christopher,
-// 2026-11-17: "como una ayuda" en Consulta y Modificacion). Se ve mientras no se busco a nadie.
+// Los 10 ultimos tickets registrados, para abrir uno sin escribir la cedula ("como
+// una ayuda" en Consulta y Modificacion). Se ve mientras no se busco a nadie.
 // Se vuelve a pedir cuando cualquier PC registra o cambia un ticket.
 function TicketsRecientes({
   accion,

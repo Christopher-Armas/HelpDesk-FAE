@@ -32,12 +32,12 @@ import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
 
-// Bajas: aqui van los tickets eliminados (pedido de Rosa, 2026-10-27).
+// Bajas: aqui van los tickets eliminados.
 // Dar de baja deja el ticket como ANULADO con su motivo: nunca se borra de la base.
 // Solo se da de baja un ticket PENDIENTE o EN PROCESO (la base no deja desde otro estado).
 // El ticket se busca por N.º y ano (034: la numeracion empieza cada ano) o por cedula.
 // Abajo, la lista de todos los tickets dados de baja.
-// Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Buscar el ticket" y
+// Mismo estilo que Consulta: recuadros "Buscar el ticket" y
 // "Resultados", columna "Opciones" con iconos (la papelera para dar de baja, el documento para ver).
 
 // Iconos de cada fila: la papelera si se puede dar de baja (y entro el administrador); si no, ver

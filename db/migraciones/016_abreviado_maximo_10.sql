@@ -1,5 +1,5 @@
--- Migracion 016: la directoria y la seccion van abreviadas, maximo 10 caracteres (pedido de
--- Christopher, 2026-10-27: que no se escriba un texto larguisimo). Antes eran 30 (015).
+-- Migracion 016: la directoria y la seccion van abreviadas, maximo 10 caracteres (para
+-- que no se escriba un texto larguisimo). Antes eran 30 (015).
 -- Requiere 015. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/016_abreviado_maximo_10.sql
 

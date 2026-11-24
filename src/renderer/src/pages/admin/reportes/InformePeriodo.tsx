@@ -31,11 +31,11 @@ import { limpiarError } from '../../../utils/formato'
 import PastelesReporte from './PastelesReporte'
 import TituloWidget from '../../../components/TituloWidget'
 
-// Informe del mes y del trimestre (pedido de Christopher, 2026-11-03): no es una lista de tickets
+// Informe del mes y del trimestre: no es una lista de tickets
 // (eso es Reporte personalizado), son las cifras del periodo para el jefe. Cuenta los tickets
 // registrados en el periodo: cuantos llegaron, cuantos se solucionaron, cuantos siguen abiertos,
 // por categoria, por tecnico y cuanto se tardo en promedio. El trimestre compara sus 3 meses.
-// Christopher lo aprobo el 2026-11-03; "Descargar PDF" guarda lo mismo que se ve, para imprimirlo.
+// "Descargar PDF" guarda lo mismo que se ve, para imprimirlo.
 
 type Unidad = 'mes' | 'trimestre'
 
@@ -46,8 +46,7 @@ const ABIERTOS: number[] = [
   ESTADOS.ARCHIVADO
 ]
 
-// Dos tiempos promedio (pedido de Christopher, 2026-11-12: "Tiempo promedio" solo no se
-// entendia): desde que se registro hasta que se empezo a atender, y hasta que se soluciono
+// Dos tiempos promedio ("Tiempo promedio" solo no se entendia): desde que se registro hasta que se empezo a atender, y hasta que se soluciono
 type Hasta = 'atendidoEn' | 'solucionadoEn'
 const horas = (t: TicketConsulta, hasta: Hasta): number | null => {
   const fin = t[hasta]
@@ -194,8 +193,8 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     ['Hasta atender', total.hastaAtender],
     ['Hasta solucionar', total.hastaSolucionar]
   ]
-  // Cada cifra dice de que es ("Tickets anulados", no solo "Anulados") y debajo que cuenta (Rosa,
-  // 2026-11-12: "Llegaron" o "Solucionados" solos no se entendian). Cada una con su icono y color, como los widgets de Windows que le
+  // Cada cifra dice de que es ("Tickets anulados", no solo "Anulados") y debajo que cuenta
+  // ("Llegaron" o "Solucionados" solos no se entendian). Cada una con su icono y color, como los widgets de Windows que le
   // gustaron. Salen igual en la pantalla y en el PDF (sin los iconos).
   const periodo = unidad === 'mes' ? 'el mes' : 'el trimestre'
   const tarjetas: {
@@ -372,7 +371,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
           ))}
         </Row>
 
-        {/* Pasteles con los porcentajes (Rosa, 2026-11-09) */}
+        {/* Pasteles con los porcentajes */}
         {tickets !== null && <PastelesReporte tickets={lista} />}
 
         {tablas.map((t) => (

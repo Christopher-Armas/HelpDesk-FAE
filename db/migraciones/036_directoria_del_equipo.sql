@@ -1,5 +1,5 @@
 -- Migracion 036: la directoria y la seccion de cada equipo, y completar las del escalafon
--- (pedido de Christopher, 2026-11-10). En el escalafon casi nadie tiene directoria; los inventarios
+--. En el escalafon casi nadie tiene directoria; los inventarios
 -- si la traen (UBICACION y AREA ASIGNADA de la plantilla de activos), aunque escrita de muchas
 -- formas. La app la reconoce contra el catalogo (024) y la manda con cada fila.
 -- - equipos.directoria_id y seccion_id: para las estadisticas del parque por directoria.

@@ -1,4 +1,4 @@
--- Migracion 035: cargar el inventario desde cualquier Excel (pedido de Christopher, 2026-11-10).
+-- Migracion 035: cargar el inventario desde cualquier Excel.
 -- El inventario llega de muchas formas (OCS Inventory, la matriz del COSIBER, la de activos de
 -- informacion, una hecha a mano) y no siempre trae el codigo del bien: OCS no lo conoce y en los
 -- equipos viejos muchas veces tampoco hay serie. Por eso:

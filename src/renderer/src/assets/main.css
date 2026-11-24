@@ -201,7 +201,7 @@ body .ant-notification {
 .menu-lateral .ant-menu-dark > .ant-menu-submenu-selected > .ant-menu-submenu-title {
   background: rgba(255, 255, 255, 0.08);
 }
-/* Mas espacio entre las secciones del menu y entre sus opciones (pedido de Christopher, 2026-11-11):
+/* Mas espacio entre las secciones del menu y entre sus opciones:
    cada una se lee aparte */
 .menu-lateral .ant-menu-dark.ant-menu-inline > .ant-menu-submenu {
   margin-bottom: 8px;
@@ -403,8 +403,8 @@ body .ant-select-open .ant-select-suffix .anticon-down {
   transform: rotate(180deg);
 }
 
-/* Estilo de todo el modulo, con los mismos parametros que las listas desplegables (pedido de
-   Christopher, 2026-10-30): vidrio, esquinas redondeadas, degradado azul del ingreso y halo azul
+/* Estilo de todo el modulo, con los mismos parametros que las listas desplegables:
+   vidrio, esquinas redondeadas, degradado azul del ingreso y halo azul
    suave. Los colores de cada control estan en App.tsx (theme). */
 
 /* Boton principal: el mismo degradado que el boton del ingreso */
@@ -416,8 +416,7 @@ body .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-backgr
   background: linear-gradient(90deg, #0f4c8f 0%, #4096ff 100%);
 }
 
-/* Recuadros de cada pantalla al estilo de los widgets de Windows (Rosa, 2026-11-12; antes borde azul
-   y sombra azul noche): esquinas muy redondeadas, borde casi invisible, sombra suave y un blanco que
+/* Recuadros de cada pantalla al estilo de los widgets de Windows: esquinas muy redondeadas, borde casi invisible, sombra suave y un blanco que
    apenas se aclara hacia abajo. El titulo lleva un icono de color (TituloWidget). */
 body .ant-card {
   border-radius: 16px;
@@ -434,8 +433,8 @@ body .ant-card .ant-card-head-title {
   color: #0b3a6e;
 }
 
-/* Recuadros dentro de una pantalla (solicitante, filtros, resultados; ideas de Dennis, 2026-11-09):
-   desde el 2026-11-12, como los cuadros internos de los widgets: gris claro, sin sombra ni borde
+/* Recuadros dentro de una pantalla (solicitante, filtros, resultados),
+   como los cuadros internos de los widgets: gris claro, sin sombra ni borde
    marcado y con las esquinas redondeadas; separados entre si */
 body .ant-card.recuadro {
   background: #f5f7fa;
@@ -660,7 +659,7 @@ body ::-webkit-scrollbar-corner {
 }
 
 /* Calendarios: la casilla del dia de hoy va rellena de color tomate, con el numero en blanco, sin
-   marco (pedido de Christopher, 2026-11-02). Es solo un indicador: el azul marca el rango elegido
+   marco. Es solo un indicador: el azul marca el rango elegido
    (desde y hasta) y manda sobre el tomate cuando hoy es uno de los extremos; ahi hoy queda con un
    marco tomate. */
 .ant-picker-cell-in-view.ant-picker-cell-today:not(.ant-picker-cell-selected):not(
@@ -684,7 +683,7 @@ body ::-webkit-scrollbar-corner {
 }
 
 /* Calendario con dos meses (rangos de fechas): cada mes en su propia tarjeta con sombra y su nombre
-   sobre fondo azul claro, para distinguir cual es cual (pedido de Christopher, 2026-11-02) */
+   sobre fondo azul claro, para distinguir cual es cual */
 .ant-picker-dropdown-range .ant-picker-panels > .ant-picker-panel {
   margin: 8px;
   border: 1px solid #e6edf6 !important;
@@ -858,7 +857,7 @@ body ::-webkit-scrollbar-corner {
   text-transform: uppercase;
 }
 
-/* Filas alternadas en todas las tablas del HelpDesk (2026-11-10, pedido de Christopher): una blanca
+/* Filas alternadas en todas las tablas del HelpDesk: una blanca
    y una gris azulada, para que cada fila se lea aparte. "of .ant-table-row" cuenta solo las filas de
    datos (no la fila invisible de medidas ni las filas desplegadas). */
 .ant-table-tbody > tr:nth-child(even of .ant-table-row) > td {
@@ -886,7 +885,7 @@ body ::-webkit-scrollbar-corner {
   margin-top: 3px;
 }
 
-/* Informe tecnico: los tipos de informe se eligen en cuadros (pedido de Rosa, 2026-11-11) */
+/* Informe tecnico: los tipos de informe se eligen en cuadros */
 .cuadro-informe {
   text-align: center;
   border-color: #d6e4ff;
@@ -926,7 +925,7 @@ body ::-webkit-scrollbar-corner {
   margin-top: 6px;
 }
 
-/* Menu: el plazo de cada etapa debajo de su nombre, mas chico (Rosa, 2026-11-12) */
+/* Menu: el plazo de cada etapa debajo de su nombre, mas chico */
 .menu-lateral .opcion-con-plazo {
   display: flex;
   flex-direction: column;
@@ -939,9 +938,9 @@ body ::-webkit-scrollbar-corner {
   opacity: 0.65;
 }
 
-/* Boton de "Opciones" con icono y texto: "Atender" y "Devolver" de Atencion tecnica (Rosa, 2026-11-12) */
+/* Boton de "Opciones" con icono y texto: "Atender" y "Devolver" de Atencion tecnica */
 body .ant-btn.boton-opcion.boton-opcion-texto {
-  /* Mas delgado que los cuadros de solo icono (Rosa, 2026-11-12): mas bajo, menos relleno, borde
+  /* Mas delgado que los cuadros de solo icono: mas bajo, menos relleno, borde
      mas suave e icono mas chico. La letra queda igual. */
   width: auto;
   height: 28px;
@@ -974,7 +973,7 @@ body .ant-btn.boton-opcion.boton-opcion-texto .anticon {
   font-weight: 600;
 }
 
-/* Informe del mes y del trimestre: que cuenta cada cifra, debajo del valor (Rosa, 2026-11-12) */
+/* Informe del mes y del trimestre: que cuenta cada cifra, debajo del valor */
 .ayuda-cifra {
   font-size: 12px;
   color: rgba(0, 0, 0, 0.5);
@@ -982,7 +981,7 @@ body .ant-btn.boton-opcion.boton-opcion-texto .anticon {
   line-height: 1.3;
 }
 
-/* Informes al estilo de los widgets de Windows (Rosa, 2026-11-12): tarjetas blancas muy redondeadas
+/* Informes al estilo de los widgets de Windows: tarjetas blancas muy redondeadas
    con sombra suave, icono de color junto al titulo, el numero grande y cuadros internos gris claro.
    --widget es el color de cada cifra (azul si no se pone). */
 body .ant-card.widget {
@@ -1054,7 +1053,7 @@ body .ant-card.widget > .ant-card-head {
 }
 
 /* Altas: el panel de equipos flota separado del borde de la ventana, con esquinas redondeadas y
-   sombra, en vez de ocupar todo el alto (pedido de Christopher, 2026-11-16) */
+   sombra, en vez de ocupar todo el alto */
 .cajon-equipos .ant-drawer-content-wrapper {
   top: 16px;
   right: 16px;
@@ -1149,7 +1148,7 @@ body .ant-card.widget-cifra .ant-statistic-content-suffix {
   background: #eef2f7;
 }
 
-/* Pestanas al estilo de los widgets (Rosa, 2026-11-12), en todas las pantallas: cada una es una
+/* Pestanas al estilo de los widgets, en todas las pantallas: cada una es una
    pildora gris claro con las esquinas redondeadas; la elegida queda blanca, con sombra suave y el
    texto en azul noche. Sin la raya de abajo. En Atencion tecnica cada una lleva su icono y el
    contador del color de su estado (pestana-widget). */
@@ -1201,7 +1200,7 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   color: rgba(0, 0, 0, 0.65);
 }
 
-/* Informe tecnico: el formulario es la misma hoja del PDF (Rosa, 2026-11-18). A4 con los margenes
+/* Informe tecnico: el formulario es la misma hoja del PDF. A4 con los margenes
    de Word (2,5 cm y 3 cm), Times New Roman con los tamanos del PDF (shared/informeTecnico.ts) y
    los espacios para escribir en celeste suave, sin bordes. */
 .hoja-informe-fondo {

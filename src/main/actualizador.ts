@@ -19,7 +19,7 @@ import {
   type VersionPublicada
 } from '../shared/versiones'
 
-// Actualizaciones del programa por la base de datos (decision de Christopher, 2026-11-19; migracion
+// Actualizaciones del programa por la base de datos (migracion
 // 047). El administrador publica el instalador nuevo desde la app (Actualizar la base,
 // Actualizaciones del programa): se firma con la clave de TICs y se guarda en partes. Cada PC, al
 // abrir, ve si hay una version mas nueva, avisa y la persona elige "Actualizar ahora" o "Mas tarde"

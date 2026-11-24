@@ -1,4 +1,4 @@
--- Migracion 014: lo que necesita Modificacion (decisiones de Christopher, 2026-10-23).
+-- Migracion 014: lo que necesita Modificacion.
 -- 1. Corregir el "Trabajo realizado" (la solucion) de un ticket SOLUCIONADO. Es lo unico que se
 --    corrige de un ticket cerrado; queda en el historial con el texto anterior y el nuevo.
 -- 2. Reactivar un SOLUCIONADO (el problema volvio a aparecer): pasa a EN PROCESO con el mismo

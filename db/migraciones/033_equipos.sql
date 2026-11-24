@@ -1,4 +1,4 @@
--- Migracion 033: control de equipos, fase 1 (pedido del ingeniero, 2026-11-06). Es el comienzo
+-- Migracion 033: control de equipos, fase 1. Es el comienzo
 -- del parque informatico: cada equipo, de que reparto es y quien es su responsable.
 -- - equipos: uno por ID EQUIPO (codigo del bien, el sticker). Es el mismo codigo que se anota en los
 --   tickets (tickets.equipo_codigo, 022), asi los tickets se unen solos con su equipo.

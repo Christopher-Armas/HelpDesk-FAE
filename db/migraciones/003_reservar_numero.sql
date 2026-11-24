@@ -1,4 +1,4 @@
--- Migracion 003: el numero del ticket se ve desde el principio (pedido del ingeniero).
+-- Migracion 003: el numero del ticket se ve desde el principio.
 -- Al presionar "Generar ticket" la base RESERVA un numero que nadie mas puede usar; al registrar,
 -- el ticket se guarda con ese numero. Si se cancela, el numero se salta y queda constancia aqui.
 -- Requiere 001 y 002. Ejecutar una sola vez, como postgres:

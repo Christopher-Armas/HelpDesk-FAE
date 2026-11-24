@@ -1,5 +1,5 @@
--- Migracion 046: numero automatico de los informes tecnicos (pedido del ingeniero por Rosa,
--- 2026-11-18). El numero de un informe, como FA-JI-H-2026-0001-O, tiene:
+-- Migracion 046: numero automatico de los informes tecnicos.
+-- El numero de un informe, como FA-JI-H-2026-0001-O, tiene:
 -- - el codigo de antes (FA-JI-H): lo escribe el tecnico;
 -- - el ano: el de la fecha del informe;
 -- - el numero: lo pone la base, seguido y sin repetirse entre PCs, desde 0001 cada ano;

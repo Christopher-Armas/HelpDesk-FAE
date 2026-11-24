@@ -1,5 +1,5 @@
--- Migracion 024: lista inicial de directorias, secciones y subsecciones (pedido de Christopher,
--- 2026-10-30). Sale de la matriz de equipos del Comando General (matriz_principal_corregida.xlsx,
+-- Migracion 024: lista inicial de directorias, secciones y subsecciones. Sale
+-- de la matriz de equipos del Comando General (matriz_principal_corregida.xlsx,
 -- columnas DIRECCION y la de areas), limpiada a mano:
 -- - Las formas distintas de la misma directoria se juntan en una (RRHH y RR HH; DEFENSA AEREA, AERA
 --   y AREA; ADMINISTRACION CENTRAL es DIRACE; ABASTOS es DIRABA).

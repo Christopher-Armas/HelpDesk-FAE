@@ -1,4 +1,4 @@
--- Migracion 040: nombres mas claros para dos estados (pedido de Rosa, 2026-11-12).
+-- Migracion 040: nombres mas claros para dos estados.
 -- - PENDIENTE pasa a llamarse ESPERANDO ATENCION.
 -- - EN PROCESO pasa a llamarse SIENDO ATENDIDO.
 -- Solo cambia el nombre que se muestra: el numero de cada estado (1 y 2) no cambia, y la base

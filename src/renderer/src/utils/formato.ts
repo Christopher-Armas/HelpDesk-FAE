@@ -21,7 +21,7 @@ export function semaforo(
   return { dias: pasados + 1, color: faltan > 2 ? 'green' : faltan > 0 ? 'gold' : 'red' }
 }
 
-// Donde esta el equipo, con las mismas palabras en toda la app (pedido de Christopher, 2026-11-02),
+// Donde esta el equipo, con las mismas palabras en toda la app,
 // para no confundir "nunca dejo equipo" con "lo dejo y ya se lo llevo":
 // - Sin equipo: no se dejo en TICs.
 // - Equipo en TICs: sigue aqui.
@@ -77,7 +77,7 @@ export const colorEstado = (estado: string): string => COLOR_ESTADO[estado] ?? '
 export const fechaHora = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY HH:mm')
 export const soloFecha = (fecha: string): string => dayjs(fecha).format('DD/MM/YYYY')
 
-// N.º del ticket en pantalla (pedido de Rosa, 2026-11-12): solo el numero si es de este ano ("011"),
+// N.º del ticket en pantalla: solo el numero si es de este ano ("011"),
 // y con el ano si es de otro ("011/2025"), porque la numeracion vuelve a 001 cada ano (034). Los PDF,
 // el Excel y los nombres de archivo los arma el proceso principal y siempre llevan el ano.
 export const numeroTicket = (t: { numero: number; anio: number }): string =>

@@ -1,4 +1,4 @@
--- Migracion 020: subseccion del personal (pedido de Christopher, 2026-10-27). Tercer nivel:
+-- Migracion 020: subseccion del personal. Tercer nivel:
 -- directoria, seccion y subseccion. Cada subseccion pertenece a una seccion.
 -- - Mismas reglas que la directoria y la seccion: abreviada, solo MAYUSCULAS, sin numeros, maximo
 --   10 (dominio nombre_abreviado, 015 y 016). Es opcional.

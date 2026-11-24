@@ -1,5 +1,5 @@
 -- Migracion 027: correo del usuario, hoja de trabajo firmada y avisos por correo en espera
--- (pedido de Christopher, 2026-11-02). El usuario se entera de su ticket por el correo
+--. El usuario se entera de su ticket por el correo
 -- institucional y devuelve la hoja de trabajo firmada con FirmaEC. Esta migracion deja lista la
 -- parte que no depende del NOC; el envio de correos se conecta cuando haya cuenta y servidor.
 -- 1. personal.correo: el correo de la persona. Lo escribe el tecnico en Altas la primera vez (o

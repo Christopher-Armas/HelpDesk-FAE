@@ -55,7 +55,7 @@ import ResumenParque from './ResumenParque'
 import DetalleComponente from './DetalleComponente'
 import type { FiltroComponente, PaginaParque } from '../../../../../../shared/parqueInformatico'
 
-// Panel de equipos (migraciones 041 y 042, pedido de Christopher, 2026-11-16). Reemplaza depender
+// Panel de equipos (migraciones 041 y 042). Reemplaza depender
 // del escalafon y de los Excel de cada reparto: aqui se ingresa un equipo con un formulario corto y
 // se lo mueve (cambiar de custodio, a la bodega, a reparacion, de baja) con un clic, como en
 // Snipe-IT. Lo usan tecnicos y administradores; dar de baja, solo el administrador.
@@ -660,7 +660,7 @@ function PanelEquipos(): React.JSX.Element {
             const id = movimiento?.equipo.id
             setMovimiento(null)
             if (id) void refrescar(id)
-            // El acta es opcional (decision de Christopher, 2026-11-16): se ofrece y se puede sacar
+            // El acta es opcional: se ofrece y se puede sacar
             // despues desde la ficha del equipo
             modal.confirm({
               title: `Movimiento N.º ${n} registrado`,

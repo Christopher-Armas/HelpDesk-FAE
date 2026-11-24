@@ -8,7 +8,7 @@ import { anotarError, esInesperado } from './registroErrores'
 
 // Lector de una tabla en Excel (.xlsx) o CSV, a prueba de errores (2026-11-05). Lo usan
 // "Actualizar escalafon" y "Cargar inventario". Cada uno dice como reconoce su fila de titulos.
-// - El tipo se reconoce por el contenido y no por el nombre (idea de Rosa): un CSV con nombre
+// - El tipo se reconoce por el contenido y no por el nombre: un CSV con nombre
 //   .xlsx se lee como CSV; un .xls antiguo explica como guardarlo.
 // - En un Excel se usa la primera hoja que tenga los titulos (se saltan portadas u otras hojas).
 // - Los errores salen con palabras para el administrador, no tecnicas.

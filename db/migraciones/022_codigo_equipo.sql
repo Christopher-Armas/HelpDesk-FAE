@@ -1,4 +1,4 @@
--- Migracion 022: codigo del equipo en el ticket (pedido del ingeniero, 2026-10-28).
+-- Migracion 022: codigo del equipo en el ticket.
 -- Es el sticker con codigo de barras que cada CPU tiene a un lado (codigo del bien). Es opcional: a
 -- veces traen un monitor o el problema es de red o cableado. Si el equipo no tiene sticker, se deja
 -- vacio o se escribe S/N.

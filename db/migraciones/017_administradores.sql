@@ -1,4 +1,4 @@
--- Migracion 017: ingreso a la app (decisiones de Christopher, 2026-10-27).
+-- Migracion 017: ingreso a la app.
 -- - Tecnicos: entran eligiendo su nombre, sin clave por ahora (usan la tabla tecnicos).
 -- - Administradores: usuario y clave. La clave se guarda cifrada con bcrypt (pgcrypto), nunca como
 --   texto. El usuario de la app no puede leer la tabla: solo verifica con verificar_administrador().

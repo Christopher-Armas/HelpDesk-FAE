@@ -1,7 +1,7 @@
 import type { Equipo, EventoHistorial, TicketConsulta } from '../shared/tipos'
 
-// Hoja de trabajo del ticket: "Formulario de registro de soporte tecnico y tickets" (diseno que
-// pidio Rosa el 2026-11-19, con barras azul marino y doradas en las esquinas, cuadro del ticket con
+// Hoja de trabajo del ticket: "Formulario de registro de soporte tecnico y tickets" (diseno
+// con barras azul marino y doradas en las esquinas, cuadro del ticket con
 // prioridad y estado, y 6 secciones numeradas). Se llena con lo que la app sabe del ticket y, si
 // el equipo esta en el inventario, de su ficha (marca, modelo, serie, RAM, disco, sistema). Lo que
 // no se sabe (prioridad, repuestos...) queda con su raya o su casilla para llenar a mano.

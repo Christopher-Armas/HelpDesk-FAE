@@ -1,4 +1,4 @@
--- Migracion 034: numeracion de los tickets por ano (pedido del ingeniero con el cierre de ano, 031).
+-- Migracion 034: numeracion de los tickets por ano (con el cierre de ano, 031).
 -- Cada ano la numeracion empieza en 001: el ticket se nombra "001/2027", como la hoja impresa
 -- ("TICKET N.º 001 / 2027").
 -- - tickets.anio y tickets.numero: el ano y el numero dentro de ese ano (unicos juntos).

@@ -1,7 +1,7 @@
 import type { Equipo } from './tipos'
 
-// Las columnas que puede llevar el Reporte de equipos (pedido de Christopher, 2026-11-17: elegir
-// por ejemplo la directoria y los equipos con solo la RAM, solo el disco, solo el procesador o los
+// Las columnas que puede llevar el Reporte de equipos (para elegir,
+// por ejemplo, la directoria y los equipos con solo la RAM, solo el disco, solo el procesador o los
 // 3). Las usan la pantalla (vista previa) y el proceso principal (Excel y PDF), asi no se desfasan.
 // resumen: si en la hoja Resumen del Excel se cuentan los equipos por esta columna.
 

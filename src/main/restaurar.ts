@@ -11,8 +11,7 @@ import { lanzarAparte, powershell } from './lanzarAparte'
 import { rutaConfig } from './configuracion'
 import { armarRevision, type DatosRevision, type Revision } from '../shared/revisionRespaldo'
 
-// Backup y restauracion desde la app (pedido de Christopher, 2026-11-18: quienes se quedan con el
-// sistema no son tecnicos). Abre los scripts con ventanas de db/respaldos: asistente_restaurar.ps1
+// Backup y restauracion desde la app: quienes se quedan con el sistema no son tecnicos. Abre los scripts con ventanas de db/respaldos: asistente_restaurar.ps1
 // (restaurar) y copiar_a_usb.ps1 (backup externo).
 // - Solo en la PC servidor: la que tiene la conexion "admin" en config.json y los scripts.
 // - Desde el menu (Actualizar la base, Backup y restauracion): solo el administrador.

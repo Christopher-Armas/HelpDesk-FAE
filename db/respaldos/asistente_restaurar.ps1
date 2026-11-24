@@ -1,5 +1,5 @@
 ﻿# Asistente para restaurar la base del HelpDesk, para una persona que no sabe de bases de datos
-# (pedido de Christopher, 2026-11-18). Se abre desde la app (Actualizar la base, Backup y
+#. Se abre desde la app (Actualizar la base, Backup y
 # restauracion) o desde la pantalla de entrada si no hay conexion, en la PC servidor. Todo con ventanas, sin escribir comandos:
 # 1. Elegir el respaldo: la lista de D:\Respaldos_HelpDesk con la fecha en palabras, o "Buscar en
 #    otra carpeta o USB".

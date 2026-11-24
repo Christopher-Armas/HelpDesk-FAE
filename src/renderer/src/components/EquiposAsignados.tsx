@@ -20,7 +20,7 @@ import TituloWidget from './TituloWidget'
 import AsignarDeBodega from './AsignarDeBodega'
 import EquipoRapido from './EquipoRapido'
 
-// Equipos asignados al solicitante en Altas (pedido de Christopher, 2026-11-16). Es un panel que se
+// Equipos asignados al solicitante en Altas. Es un panel que se
 // desliza encima de Altas, sin cambiar la pantalla del ticket. Una tarjeta por equipo con todas sus
 // caracteristicas: se hace clic en la tarjeta para seleccionarla y abajo aparecen sus acciones,
 // "Ingresar este equipo a TICs" y "Corregir datos" (con el mismo formulario del Panel de

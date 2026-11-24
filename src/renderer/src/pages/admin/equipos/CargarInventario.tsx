@@ -72,7 +72,7 @@ const NO_USAR = ''
 
 function Cifras({ v }: { v: VistaPreviaInventario }): React.JSX.Element {
   return (
-    // Cada cifra como un widget, con su icono y color (Rosa, 2026-11-12)
+    // Cada cifra como un widget, con su icono y color
     <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
       {[
         {

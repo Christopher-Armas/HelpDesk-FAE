@@ -43,13 +43,13 @@ import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
-// - La orden se busca por cedula (Rosa, 2026-10-27): salen los tickets de esa persona, solo con
+// - La orden se busca por cedula: salen los tickets de esa persona, solo con
 //   N.º, fecha y estado, y se elige uno con el icono del lapiz.
-// - Mismo estilo que Consulta (ideas de Dennis, 2026-11-09): recuadros "Solicitante" y
+// - Mismo estilo que Consulta: recuadros "Solicitante" y
 //   "Resultados", columna "Opciones" con iconos y la tabla centrada.
-// - En la orden (Christopher, migracion 014): se corrige el "Trabajo realizado" (la solucion) de los
+// - En la orden (migracion 014): se corrige el "Trabajo realizado" (la solucion) de los
 //   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo numero y un motivo.
-// - De los SOLUCIONADOS tambien se corrige la categoria (Rosa, migracion 038).
+// - De los SOLUCIONADOS tambien se corrige la categoria (migracion 038).
 
 // Lo que aun no tiene dato se muestra con un guion
 const oGuion = (texto: string | null): string => texto || '-'
@@ -60,7 +60,7 @@ function Modificacion(): React.JSX.Element {
   const sesion = useSesion()
   const [error, setError] = useState('')
 
-  // Busqueda por cedula (Rosa)
+  // Busqueda por cedula
   const [persona, setPersona] = useState<Persona | null>(null)
   const [busqueda, setBusqueda] = useState<{ cedula: string; tickets: TicketConsulta[] } | null>(
     null
@@ -178,7 +178,7 @@ function Modificacion(): React.JSX.Element {
       align: 'center',
       render: (f: string) => fechaHora(f)
     },
-    // La lista solo muestra N.º, fecha y estado (pedido de Rosa): lo demas se ve al entrar a la
+    // La lista solo muestra N.º, fecha y estado: lo demas se ve al entrar a la
     // orden con el lapiz
     {
       title: 'Estado',
@@ -305,7 +305,7 @@ function Modificacion(): React.JSX.Element {
     }
 
     // Abierto: un solo "Guardar cambios" para la categoria, el trabajo realizado y el equipo en TICs
-    // (Rosa, 2026-11-11). Se guarda todo junto: si una parte falla, no se guarda ninguna.
+    //. Se guarda todo junto: si una parte falla, no se guarda ninguna.
     function guardarAbierto(): void {
       modal.confirm({
         title: `¿Guardar los cambios de la orden N.º ${n}?`,
@@ -505,7 +505,7 @@ function Modificacion(): React.JSX.Element {
               </Space>
             </>
           ) : abierto ? (
-            // Abierto: se pone o cambia la categoria antes de solucionarlo (Rosa, 038)
+            // Abierto: se pone o cambia la categoria antes de solucionarlo (038)
             <>
               <Form layout="vertical" style={{ marginTop: 24 }}>
                 <Form.Item label="Categoría">
@@ -577,7 +577,7 @@ function Modificacion(): React.JSX.Element {
                 </>
               )}
 
-              {/* Un solo boton para todo lo que se cambio (Rosa, 2026-11-11) */}
+              {/* Un solo boton para todo lo que se cambio */}
               <Divider />
               <Space>
                 <Button

@@ -48,7 +48,7 @@ No se ha ejecutado ni verificado en ese Windows Server.
 El instalador contiene solamente el certificado publico de confianza en
 `resources/conexion-publica.json`. Nunca incluye la clave de conexion.
 
-Desde el codigo fuente del despliegue, Christopher y Rosa preparan la version
+Desde el codigo fuente del despliegue, el equipo de desarrollo prepara la version
 con la CA publica del servidor de la institucion:
 
 ```powershell

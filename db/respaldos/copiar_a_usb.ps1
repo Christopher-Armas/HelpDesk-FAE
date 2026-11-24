@@ -1,5 +1,5 @@
-﻿# Copia los respaldos del HelpDesk a una memoria USB o disco externo (pedido de Christopher,
-# 2026-11-18). Es la copia que no queda conectada a la PC: si un virus cifra el servidor, la USB
+﻿# Copia los respaldos del HelpDesk a una memoria USB o disco externo.
+# Es la copia que no queda conectada a la PC: si un virus cifra el servidor, la USB
 # guardada en el cajon se salva. Se abre desde la app (Actualizar la base, Backup y
 # restauracion, Hacer Backup externo), una vez a la semana, por ejemplo el viernes.
 # - Busca las memorias USB conectadas; si hay una sola la usa, si hay varias o ninguna pregunta.

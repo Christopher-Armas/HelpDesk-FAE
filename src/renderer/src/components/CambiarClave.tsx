@@ -11,7 +11,7 @@ interface Props {
   // vacio si es un tecnico (no tiene codigo)
   alCambiar: (codigo: string) => void
   // Clave temporal: el administrador entro con una clave temporal (migracion 032). Desde el
-  // 2026-11-10 (pedido de Christopher) se puede omitir con "Omitir por ahora"; la ventana vuelve a
+  // 2026-11-10 se puede omitir con "Omitir por ahora"; la ventana vuelve a
   // salir en cada ingreso hasta que se cambie.
   obligatoria?: boolean
   // Administrador: al guardar se le muestra un codigo de recuperacion

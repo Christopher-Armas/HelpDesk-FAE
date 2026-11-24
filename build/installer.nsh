@@ -1,4 +1,4 @@
-﻿; Páginas propias del instalador del HelpDesk (pedidos de Christopher, 2026-11-19). Las incluye
+﻿; Páginas propias del instalador del HelpDesk. Las incluye
 ; electron-builder.yml (nsis.include).
 ; 1. "HelpDesk TI ya esta instalado" (al inicio): si ya hay una instalacion, muestra su version y
 ;    deja elegir "Reparar o reinstalar" (conserva la configuracion, los datos y el registro de

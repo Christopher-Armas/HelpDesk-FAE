@@ -1,5 +1,4 @@
--- Migracion 018: administrador GENERAL con clave temporal y recuperacion de la clave
--- (decisiones de Christopher, 2026-10-27).
+-- Migracion 018: administrador GENERAL con clave temporal y recuperacion de la clave.
 -- - Administrador "general" con la clave temporal "GENERAL". Se puede usar mientras se desarrolla;
 --   la app avisa que es temporal hasta que se cambie. CAMBIARLA antes del uso real: es de prueba
 --   y esta escrita en este archivo.

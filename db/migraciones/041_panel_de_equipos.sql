@@ -1,4 +1,4 @@
--- Migracion 041: panel de equipos (pedido de Christopher, 2026-11-16). El inventario deja de
+-- Migracion 041: panel de equipos. El inventario deja de
 -- depender del escalafon y de los Excel de cada reparto: en el panel se ingresa un equipo o se le
 -- cambia el custodio con un formulario corto, como en Snipe-IT o GLPI, y cada cambio queda como un
 -- movimiento que puede imprimirse como acta de entrega-recepcion (Reglamento de bienes de la

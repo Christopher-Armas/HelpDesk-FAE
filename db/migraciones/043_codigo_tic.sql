@@ -1,5 +1,5 @@
--- Migracion 043: el codigo TIC de cada equipo, la conexion y el Directorio Activo (pedido de
--- Christopher, 2026-11-16, al revisar la matriz de equipos del edificio).
+-- Migracion 043: el codigo TIC de cada equipo, la conexion y el Directorio Activo (al revisar
+-- la matriz de equipos del edificio).
 -- - TICs quiere su propio codigo para controlar los equipos: muchos no tienen codigo del bien ni
 --   serie (117 de 321 en la matriz). El sistema genera uno para cada equipo, "TIC-00001",
 --   correlativo, unico, que nunca cambia ni se reutiliza. Los equipos que ya existen reciben el

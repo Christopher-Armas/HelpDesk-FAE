@@ -1,5 +1,5 @@
--- Migracion 047: actualizaciones del programa por la base de datos (decision de Christopher,
--- 2026-11-19; idea tomada de otro programa que guarda en su base la version del cliente, su huella y
+-- Migracion 047: actualizaciones del programa por la base de datos (idea
+-- tomada de otro programa que guarda en su base la version del cliente, su huella y
 -- si es obligatoria).
 -- El administrador sube desde la app el instalador nuevo (helpdesk-ti-X.Y.Z-setup.exe); se guarda
 -- aqui en partes de hasta 1 MB. Cada PC, al abrir, ve si hay una version mas nueva que la suya,

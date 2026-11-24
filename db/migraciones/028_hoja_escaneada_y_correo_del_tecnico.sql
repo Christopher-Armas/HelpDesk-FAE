@@ -1,5 +1,5 @@
--- Migracion 028: hoja firmada a mano (escaneada) y correo enviado por el tecnico (pedido de
--- Christopher, 2026-11-02). Para que el HelpDesk funcione aunque la FAE no entregue una cuenta de
+-- Migracion 028: hoja firmada a mano (escaneada) y correo enviado por el tecnico.
+-- Para que el HelpDesk funcione aunque la FAE no entregue una cuenta de
 -- correo para la app:
 -- 1. La hoja de trabajo puede volver firmada con FirmaEC (ELECTRONICA, un PDF con al menos una
 --    firma) o firmada a mano en papel y escaneada (MANUSCRITA: PDF, JPG o PNG, sin firma

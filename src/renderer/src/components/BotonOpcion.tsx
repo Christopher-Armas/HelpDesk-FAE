@@ -2,7 +2,7 @@ import { Button, Tooltip } from 'antd'
 
 // Boton de icono de la columna "Opciones" (estilo de la PC de la oficina, 2026-11-09): un cuadrado
 // redondeado con un fondo suave del color de lo que hace; al pasar el mouse se llena de color y dice
-// que hace. Christopher pidio usarlos donde se pueda (2026-11-11). Colores en main.css:
+// que hace. Se usan donde se pueda. Colores en main.css:
 // ver azul, imprimir indigo, editar ambar, baja rojo, equipo verde azulado.
 export type TipoOpcion = 'ver' | 'imprimir' | 'editar' | 'baja' | 'equipo'
 

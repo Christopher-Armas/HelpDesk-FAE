@@ -432,8 +432,8 @@ export interface TicketAtencion {
   equipoEntregadoCedula: string | null
   // Cuando se devolvio el equipo sin solucion (008); desde la 029 tambien EN ESPERA
   equipoDevueltoEn: string | null
-  // Trabajo realizado: el que se va anotando en Modificacion mientras esta abierto (Rosa,
-  // 2026-11-11); al solucionar en Atencion, el campo empieza con el
+  // Trabajo realizado: el que se va anotando en Modificacion mientras esta abierto;
+  // al solucionar en Atencion, el campo empieza con el
   solucion: string | null
 }
 
@@ -482,7 +482,7 @@ export interface TicketConsulta extends TicketAtencion {
   solucionadoEn: string | null
   // Cuando se empezo a atender: la primera vez que dejo PENDIENTE sin anularse (a EN PROCESO, EN
   // ESPERA o directo a SOLUCIONADO), del historial; null si nunca se atendio. Para el informe
-  // del mes y del trimestre (pedido de Christopher, 2026-11-12)
+  // del mes y del trimestre
   atendidoEn: string | null
   // Para la hoja de trabajo impresa (OrdenTrabajo.docx): donde trabaja la persona (015) y la cedula
   // del tecnico, y el correo de la persona (045; la hoja nueva lo muestra, 2026-11-19)
@@ -492,7 +492,7 @@ export interface TicketConsulta extends TicketAtencion {
   correo: string | null
 }
 
-// Lo que se guarda junto de un ticket abierto en Modificacion (Rosa, 2026-11-11), con un solo
+// Lo que se guarda junto de un ticket abierto en Modificacion, con un solo
 // "Guardar cambios". null en cada parte: esa parte no cambia.
 export interface CambiosAbierto {
   categoriaId: number | null
@@ -544,7 +544,7 @@ export interface DatosReporte {
 export interface DatosInforme {
   titulo: string
   periodo: string
-  // ayuda: que cuenta la cifra, en una linea (Rosa, 2026-11-12)
+  // ayuda: que cuenta la cifra, en una linea
   cifras: { titulo: string; valor: string; ayuda?: string }[]
   tablas: { titulo: string; columnas: string[]; filas: string[][] }[]
 }

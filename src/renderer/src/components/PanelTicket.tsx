@@ -57,7 +57,7 @@ interface Props {
   soloDevolver?: boolean
 }
 
-// Orden de trabajo del ticket, con el mismo estilo que Modificacion (pantalla de Rosa):
+// Orden de trabajo del ticket, con el mismo estilo que Modificacion:
 // reemplaza a la lista, con "Volver a la lista", los bloques de la hoja, las acciones y el historial.
 function PanelTicket({
   ticket,
@@ -362,7 +362,7 @@ function PanelTicket({
           style={{ marginTop: 24 }}
         >
           <Descriptions.Item label="Técnico designado" span={2}>
-            {/* Se escribe ahi mismo (pedido de Rosa): se elige o se escribe el nombre; si no existe,
+            {/* Se escribe ahi mismo: se elige o se escribe el nombre; si no existe,
                 se agrega. PENDIENTE: con el se toma o se soluciona. EN PROCESO: si lo atiende otro,
                 se cambia y se guarda al solucionar. Cerrado o archivado: solo se lee. */}
             {abierto && !soloLectura ? (
@@ -460,7 +460,7 @@ function PanelTicket({
           )}
         </Descriptions>
 
-        {/* Lo que llena el tecnico, directo en la hoja (pedido de Rosa): sin ventanas aparte */}
+        {/* Lo que llena el tecnico, directo en la hoja: sin ventanas aparte */}
         {abierto && (
           <>
             <Divider titlePlacement="start">Trabajo del técnico</Divider>
@@ -513,7 +513,7 @@ function PanelTicket({
             <Space wrap>{botones[ticket.estadoId]}</Space>
           </>
         )}
-        {/* El historial no se muestra en Atencion (decision de Christopher, 2026-10-23): la base lo
+        {/* El historial no se muestra en Atencion: la base lo
             sigue guardando y de el sale la "Fecha de inicio". Se vera en Consulta. */}
       </Card>
 

@@ -80,7 +80,7 @@ const columnasErrores: ColumnsType<ErrorEscalafon> = [
 // Los numeros del resumen, en el mismo orden antes y despues de aplicar. Cada numero en su casilla:
 // 6 por fila en pantalla ancha, 3 en una mediana y 2 en una angosta.
 function Resumen({ r }: { r: VistaPreviaEscalafon }): React.JSX.Element {
-  // Cada cifra como un widget, con su icono y color (Rosa, 2026-11-12). Las dos ultimas pintan el
+  // Cada cifra como un widget, con su icono y color. Las dos ultimas pintan el
   // numero si son mas de 0, como antes.
   const datos: {
     titulo: string

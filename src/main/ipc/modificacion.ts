@@ -43,7 +43,7 @@ export function registrarIpcModificacion(): void {
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
 
-  // Lo que se cambio de un ticket abierto, guardado junto (Rosa, 2026-11-11). Se vuelve a validar:
+  // Lo que se cambio de un ticket abierto, guardado junto. Se vuelve a validar:
   // si dejo el equipo, quien lo deja (con su cedula) y el modelo son obligatorios, como en Altas.
   manejar('modificacion:guardar-abierto', (_e, id: unknown, cambios: unknown) => {
     const c = (cambios ?? {}) as Partial<CambiosAbierto>

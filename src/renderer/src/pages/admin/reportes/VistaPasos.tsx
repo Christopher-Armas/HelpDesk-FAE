@@ -1,7 +1,7 @@
-// Reporte personalizado (elegida por Christopher, 2026-11-02): la pantalla empieza por lo que se
+// Reporte personalizado: la pantalla empieza por lo que se
 // quiere sacar. Tres pasos en la misma hoja: 1 estados, 2 periodo (con categoria y tecnico
 // opcionales), 3 descargar. Dice en vivo cuantos tickets lleva el archivo.
-// 2026-11-03: esta es la base que le gusta a Christopher. Se probo con tarjetas de colores y con un
+// Se probo con tarjetas de colores y con un
 // formulario de etiquetas a la izquierda; no gustaron. De las referencias que mostro solo se tomo,
 // sin cambiar la base: el boton "Limpiar" y la lista visible debajo, separada, con su titulo.
 // Titulos simples (no en pregunta) y "Otro mes" para elegir un mes de la lista.
@@ -187,7 +187,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
         </div>
       </div>
 
-      {/* Pasteles con los porcentajes de los tickets del reporte (Rosa, 2026-11-09) */}
+      {/* Pasteles con los porcentajes de los tickets del reporte */}
       <Divider titlePlacement="start">Porcentajes</Divider>
       <PastelesReporte tickets={lista} />
 

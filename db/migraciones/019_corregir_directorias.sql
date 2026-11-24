@@ -1,5 +1,5 @@
--- Migracion 019: el administrador corrige directorias y secciones mal escritas (pedido de
--- Christopher, 2026-10-27: "BAMAS con B y VAMAS con V").
+-- Migracion 019: el administrador corrige directorias y secciones mal escritas (por
+-- ejemplo, "BAMAS con B y VAMAS con V").
 -- - Renombrar: corrige el nombre (todo el personal que la tiene ve el nombre nuevo).
 -- - Unir: todo el personal de la mal escrita pasa a la correcta, y la mal escrita se borra.
 --   Al unir directorias, sus secciones pasan a la correcta (si ya hay una con el mismo nombre,

@@ -1,4 +1,4 @@
--- Migracion 021: actualizar el escalafon con un Excel nuevo (pedido del ingeniero, 2026-10-28).
+-- Migracion 021: actualizar el escalafon con un Excel nuevo.
 -- El escalafon lo maneja Desarrollo de Software; nosotros solo validamos contra el Excel que entreguen
 -- (unas 2 veces al ano).
 -- - personal.vigente: quien ya no consta en el Excel y tiene historia (tickets, es tecnico o tiene
@@ -46,7 +46,7 @@ CREATE TABLE cargas_escalafon (
   eliminados      INT
 );
 
--- Tabla de paso (la "auxiliar" del ingeniero): el Excel tal como llego, ya revisado por la app.
+-- Tabla de paso (la "auxiliar" del sistema anterior): el Excel tal como llego, ya revisado por la app.
 -- Se vacia al aplicar o al descartar la carga.
 CREATE TABLE escalafon_nuevo (
   carga_id INT NOT NULL REFERENCES cargas_escalafon(id) ON DELETE CASCADE,

@@ -13,12 +13,12 @@ import { FileTextOutlined } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
 
 // Reportes: los tickets registrados en un rango de fechas, que se guardan en Excel o en PDF.
-// Desde el 2026-11-02 (elegido por Christopher entre varios prototipos) cada vista dice en
+// Cada vista dice en
 // palabras lo que lleva el archivo antes de exportarlo:
 // - Por mes y por trimestre: desde el 2026-11-03 son el informe con cifras (InformePeriodo).
 // - Reporte personalizado: VistaPasos (que estados, que periodo y descargar).
 // - Tickets anulados: VistaAnulados (solo los ANULADOS con su motivo; solo consulta y exporta).
-// Las ordenes de trabajo se imprimen en Consulta (pedido de Rosa).
+// Las ordenes de trabajo se imprimen en Consulta.
 
 interface Props {
   vista?: 'personalizado' | 'anulados'

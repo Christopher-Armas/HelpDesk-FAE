@@ -38,7 +38,7 @@ win:
     - target: nsis
       arch:
         - x64
-# Instalador (2026-11-19, pedido de Christopher: "que se instale como cualquier programa"):
+# Instalador ("que se instale como cualquier programa"):
 # asistente de Windows con la carpeta a elegir (por defecto en Archivos de programa, para todos los
 # usuarios de la PC), accesos directos y desinstalar desde Aplicaciones. La preparacion de la
 # conexion queda aparte para TICs dentro de la app. Pide permiso de administrador al

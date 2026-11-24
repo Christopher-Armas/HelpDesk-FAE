@@ -1,4 +1,4 @@
--- Migracion 038: categorias nuevas y corregir la categoria en Modificacion (pedido de Rosa, 2026-11-09).
+-- Migracion 038: categorias nuevas y corregir la categoria en Modificacion.
 -- 1. Las categorias del problema pasan a ser 4: Red, Soporte y Mantenimiento, Electronica y Modems.
 --    "Soporte" cambia de nombre a "Soporte y Mantenimiento" (sus tickets la conservan). "Mantenimiento"
 --    se desactiva y no se borra, como en la 012: los tickets que ya la usan la conservan, y en

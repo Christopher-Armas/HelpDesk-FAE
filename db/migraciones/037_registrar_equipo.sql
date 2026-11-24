@@ -1,11 +1,11 @@
--- Migracion 037: registrar un equipo desde Altas (pedido de Christopher, 2026-11-10).
+-- Migracion 037: registrar un equipo desde Altas.
 -- Cuando el equipo del problema no esta en el inventario, el tecnico lo registra ahi mismo con un
 -- formulario rapido (tipo, propiedad, procesador, memoria, disco, sistema, marca, modelo, codigo del
 -- bien y serie). Queda a nombre del solicitante, en su reparto y su directoria.
 -- - equipos.tipo: ESCRITORIO, LAPTOP, TODO EN UNO o SERVIDOR, o lo que se escriba en "Otro"
 --   (NULL si no se sabe).
--- - equipos.propiedad: INSTITUCIONAL o PERSONAL (pedido del ingeniero: cuantos trabajan con equipo
---   propio). Los que la carga de inventario marco "Equipo: PERSONAL" en otros datos pasan al campo.
+-- - equipos.propiedad: INSTITUCIONAL o PERSONAL (para saber cuantos trabajan con
+--   equipo propio). Los que la carga de inventario marco "Equipo: PERSONAL" en otros datos pasan al campo.
 -- - registrar_equipo: lo puede usar cualquier tecnico (Altas), no solo el administrador.
 -- Requiere 001 a 036. Ejecutar una sola vez, como postgres, y despues usuario_app.sql:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/037_registrar_equipo.sql

@@ -1,5 +1,5 @@
-// Revision de esta PC para Backup y restauracion (pedido de Christopher, 2026-11-18: "a prueba de
-// fallas; no sabes que le puede faltar a otra PC"). db/respaldos/revisar.ps1 junta los datos y aqui
+// Revision de esta PC para Backup y restauracion ("a prueba de fallas": no se sabe que le puede
+// faltar a otra PC). db/respaldos/revisar.ps1 junta los datos y aqui
 // se convierten en una lista en palabras simples: que falta, a que afecta y como se arregla.
 // - error: no deja usar esa parte (el boton queda deshabilitado y dice por que).
 // - aviso: se puede usar, pero conviene arreglarlo.

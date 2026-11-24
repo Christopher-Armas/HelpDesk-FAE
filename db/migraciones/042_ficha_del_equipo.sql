@@ -1,5 +1,5 @@
--- Migracion 042: la ficha del equipo con los datos que pide TICs (lista de Christopher,
--- 2026-11-16): nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco,
+-- Migracion 042: la ficha del equipo con los datos que pide TICs:
+-- nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco,
 -- RAM, procesador, y reparto, directoria y seccion.
 -- - equipos.usuario y equipos.correo: el usuario con el que se entra a Windows en ese equipo y su
 --   correo institucional. Son de quien lo usa, que puede no ser el custodio.

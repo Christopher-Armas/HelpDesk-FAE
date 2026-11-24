@@ -792,6 +792,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Notas internas fuera del codigo de entrega
+
+- Pedido de Christopher: todo lo que no sea del proyecto va a `DESARROLADORES/` (notas y bitacoras de quien sea, diagramas, instrucciones de asistentes).
+- Revision de lo que esta en GitHub fuera de `DESARROLADORES/`: no quedaban archivos sueltos (solo guias de entrega, el README de imagenes, la plantilla de la hoja de trabajo e iconos) ni menciones a asistentes (las coincidencias con "cursor" son el puntero de CSS y un cursor de SQL).
+- Quedaban 177 notas con nombres dentro de comentarios, en 97 archivos ("pedido de Christopher, fecha", "(Rosa, fecha)", "ideas de Dennis", "pedido del ingeniero"). Con autorizacion de Christopher, incluidas las migraciones ya aplicadas, se quitaron el nombre y la fecha y quedo la explicacion. 125 paréntesis con una regla automatica y 62 a mano (los de dos lineas y frases como "la pantalla de Rosa" o "el sistema del ingeniero"). La historia de quien pidio que sigue en esta bitacora.
+- `INSTALACION.md`: "Christopher y Rosa preparan la version" paso a "el equipo de desarrollo prepara la version" (decision de Christopher).
+- Comprobacion: una huella de cada archivo sin comentarios antes y despues (TypeScript impreso sin comentarios; CSS, SQL, PowerShell, NSIS y .bat sin sus lineas de comentario). Solo cambiaron `INSTALACION.md` (la frase pedida), `electron-builder.yml` (solo comentarios YAML) y `src/shared/informeTecnico.ts`: dos comentarios CSS dentro del HTML del informe, que no se ven en la hoja. La regla automatica habia dejado mal dos cosas, que se arreglaron a mano: `(: "que se instale...")` en electron-builder.yml y "1, 0 en Word".
+- Tipos sin errores y lint sin errores en los archivos tocados. Ninguna prueba depende de los textos cambiados.
+
 ### 2026-11-24 (PC de la oficina) - Los .bat de la raiz pasan a DESARROLADORES
 
 - Pedido de Christopher: `Abrir HelpDesk.bat`, `Copiar respaldos a USB.bat` y `Restaurar HelpDesk.bat` pasan a `DESARROLADORES/` y ya no se entregan. El backup externo y la restauracion estan en la app (Actualizar la base, Backup y restauracion) y en la pantalla de entrada; la app se abre instalada.

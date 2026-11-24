@@ -1,4 +1,4 @@
--- Migracion 030: se quitan el correo y las hojas firmadas (pedido de Christopher, 2026-11-05).
+-- Migracion 030: se quitan el correo y las hojas firmadas.
 -- En TICs dijeron que no se usara el correo y que ellos mismos veran como firman: la orden de
 -- trabajo se sigue imprimiendo igual y la firman como decidan. Se deshace lo de la 027 y la 028:
 -- - personal.correo y guardar_correo(); los cambios de correo anotados en personal_historial.

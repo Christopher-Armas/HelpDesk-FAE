@@ -35,7 +35,7 @@ function limpiarError(err: unknown): string {
   return texto.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 }
 
-// "¿No sabe la cedula? Buscar por nombre" (pedido del ingeniero, 2026-10-30): por ejemplo, quien
+// "¿No sabe la cedula? Buscar por nombre": por ejemplo, quien
 // trae el equipo de otra persona y no sabe su cedula. Se abre aqui mismo, sin ventana: se escribe
 // nombre y apellido, se elige a la persona y su cedula pasa al campo de arriba.
 export function BuscarPorNombre({
@@ -269,8 +269,8 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
     }
   }[estado.tipo] as { texto: string; tipo: 'secondary' | 'danger' | 'success' | 'warning' }
 
-  // Mientras se busca por nombre, el campo de la cedula se esconde (pedido de Christopher,
-  // 2026-11-16): se usa una cosa o la otra. Al elegir a la persona o cerrar, vuelve con su cedula.
+  // Mientras se busca por nombre, el campo de la cedula se esconde: se
+  // usa una cosa o la otra. Al elegir a la persona o cerrar, vuelve con su cedula.
   return (
     <div>
       {!porNombre && (

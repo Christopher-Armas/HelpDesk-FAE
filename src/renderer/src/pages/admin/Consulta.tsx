@@ -43,14 +43,14 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
   return { value: id, label: <Tag color={colorEstado(nombre)}>{nombre}</Tag> }
 })
 
-// Consulta: se busca solo por cedula (pedido de Rosa, 2026-10-27; antes tambien por N.º de ticket).
+// Consulta: se busca solo por cedula (2026-10-27; antes tambien por N.º de ticket).
 // Salen todos los tickets de esa persona, de cualquier estado (tambien los solucionados y anulados),
 // y se filtran por fecha y por estado.
 // Es SOLO PARA CONSULTAR: no hay botones que cambien el ticket. Aqui se imprimen las ordenes de
-// trabajo (pedido de Rosa): la abierta con "Imprimir orden", o con la impresora de Resultados, que pregunta
+// trabajo: la abierta con "Imprimir orden", o con la impresora de Resultados, que pregunta
 // cuales de la lista (todas o las que se marquen).
 // La orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
-// Tres recuadros, cada uno con su fondo (ideas de Dennis, 2026-11-09): el solicitante, los filtros de
+// Tres recuadros, cada uno con su fondo: el solicitante, los filtros de
 // busqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
 // titulo "Opciones", y la tabla centrada.
 function Consulta(): React.JSX.Element {
@@ -116,7 +116,7 @@ function Consulta(): React.JSX.Element {
     return estadoId === undefined || t.estadoId === estadoId
   })
   const hayFiltros = Boolean(fechas) || estadoId !== undefined || numero !== ''
-  // Resumen de lo que va a llevar el PDF, contado por estado (pedido de Christopher: se
+  // Resumen de lo que va a llevar el PDF, contado por estado: se
   // sabe que se imprime antes de imprimir, no al abrir el archivo ya hecho)
   const resumenElegidos = Array.from(
     tickets
@@ -169,7 +169,7 @@ function Consulta(): React.JSX.Element {
     }
   }
 
-  // La lista solo muestra N.º, fecha y estado (pedido de Rosa, igual que Modificacion): el problema,
+  // La lista solo muestra N.º, fecha y estado (igual que Modificacion): el problema,
   // el equipo, la categoria, el tecnico y todo lo demas se ve al abrir la orden
   const columnas: ColumnsType<TicketConsulta> = [
     {
@@ -278,7 +278,7 @@ function Consulta(): React.JSX.Element {
             Todas ({tickets.length})
           </Checkbox>
           {/* El PDF se arma despues de confirmar; aqui se dice en claro que va a llevar, separado
-              por estado, para no descubrirlo al abrir el archivo ya impreso (pedido de Christopher) */}
+              por estado, para no descubrirlo al abrir el archivo ya impreso */}
           {elegidos.length > 0 ? (
             <div style={{ marginBottom: 8, maxWidth: 520 }}>
               <Typography.Text strong>

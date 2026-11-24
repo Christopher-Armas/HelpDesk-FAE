@@ -35,7 +35,7 @@ export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | 
   return persona
 }
 
-// Busca por nombre a quien no sabe la cedula (pedido del ingeniero, 2026-10-30): por ejemplo, quien
+// Busca por nombre a quien no sabe la cedula: por ejemplo, quien
 // trae el equipo de otra persona. Cada palabra tiene que estar al inicio de alguna palabra de los
 // nombres, en cualquier orden y sin importar tildes ("juan perez" encuentra a "PEREZ LOPEZ JUAN").
 // Las palabras llegan ya revisadas (solo letras): ver ipc/personal.ts.

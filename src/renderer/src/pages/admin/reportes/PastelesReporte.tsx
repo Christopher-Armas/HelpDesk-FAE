@@ -4,8 +4,8 @@ import { PieChartOutlined } from '@ant-design/icons'
 import GraficoPastel from '../../../components/GraficoPastel'
 import type { TicketConsulta } from '../../../../../shared/tipos'
 
-// Pasteles con el porcentaje de los tickets por categoria, por estado y por tecnico (pedido de Rosa,
-// 2026-11-09). Salen en Reporte personalizado y en el Informe del mes y del trimestre, con los
+// Pasteles con el porcentaje de los tickets por categoria, por estado y por tecnico.
+// Salen en Reporte personalizado y en el Informe del mes y del trimestre, con los
 // mismos tickets que se ven en la pantalla.
 // - Cada porcion lleva su porcentaje escrito y la leyenda dice que es, para no depender solo del
 //   color. Al pasar el mouse se ve cuantos tickets son.

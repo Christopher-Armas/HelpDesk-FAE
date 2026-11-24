@@ -1,4 +1,4 @@
--- Migracion 008: al devolver el equipo se anota el motivo (pedido del ingeniero).
+-- Migracion 008: al devolver el equipo se anota el motivo.
 -- Por ejemplo: "No tiene solucion, se da de baja" o "Falta repuesto, la persona lo necesita".
 -- La base no deja marcar el equipo como devuelto sin un motivo, y el motivo queda en el historial.
 -- Requiere 001 a 007. Ejecutar una sola vez, como postgres:

@@ -1,4 +1,4 @@
-// Informe tecnico de equipos (pedido de Rosa, 2026-11-16): el mismo diseno del modelo que usa TICs
+// Informe tecnico de equipos: el mismo diseno del modelo que usa TICs
 // ("Informe Tecnico.pdf"), para los 7 tipos de cambio o dano y para el GENERAL con varios equipos.
 // Solo arma el HTML de la hoja A4: no toca la base. Lo usa el proceso principal para el PDF y tiene
 // pruebas. Los nombres de las personas los escribe el tecnico: aqui no hay ninguno.
@@ -60,7 +60,7 @@ export function fechaInforme(fecha: string): string {
 const escapar = (texto: string): string =>
   texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-// Parrafos del texto (Rosa, 2026-11-18): una linea en blanco separa un parrafo; los saltos de linea
+// Parrafos del texto: una linea en blanco separa un parrafo; los saltos de linea
 // sueltos (por ejemplo al pegar un texto copiado de un PDF o de Word) se unen como texto corrido,
 // para que el parrafo quede justificado y sin cortes raros.
 const bloques = (texto: string): string[] =>
@@ -109,9 +109,9 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     .join('')
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     @page { margin: 25mm 30mm 25mm 30mm; }
-    /* Tamaños en puntos, como el documento de Word de TICs (Rosa, 2026-11-17): "FUERZA AÉREA" 19 y "DIRECCIÓN DE LA
+    /* Tamaños en puntos, como el documento de Word de TICs: "FUERZA AÉREA" 19 y "DIRECCIÓN DE LA
        ADMINISTRACIÓN CENTRAL" 14; el resto del encabezado 12, el cuerpo 11 y la tabla 10, en Times New Roman. */
-    /* Interlineado sencillo (1,0 en Word, Rosa 2026-11-17): con Times New Roman equivale a 1,15 */
+    /* Interlineado sencillo (1,0 en Word): con Times New Roman equivale a 1,15 */
     body { font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.15; color: #000; margin: 0; }
     .cabecera { text-align: center; }
     .cabecera img { height: 78px; }

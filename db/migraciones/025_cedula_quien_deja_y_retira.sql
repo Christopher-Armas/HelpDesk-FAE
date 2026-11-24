@@ -1,5 +1,5 @@
--- Migracion 025: cedula de quien deja y de quien retira el equipo (pedido del ingeniero,
--- 2026-10-30). Asi queda claro quien es responsable del equipo: el dueno es el solicitante del
+-- Migracion 025: cedula de quien deja y de quien retira el equipo. Asi
+-- queda claro quien es responsable del equipo: el dueno es el solicitante del
 -- ticket, pero lo puede dejar o retirar otra persona (se lo prestaron, el dueno esta de comision).
 -- - Junto al nombre (equipo_entregado_por de la 010 y equipo_retirado_por de la 013) se guarda la
 --   cedula. Si la persona consta en el escalafon, la app pone su grado y nombre; si no consta (un

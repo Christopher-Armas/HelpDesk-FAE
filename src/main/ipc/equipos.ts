@@ -276,7 +276,7 @@ export function registrarIpcEquipos(): void {
     'panel-equipos:mover',
     (_e, id: unknown, tipo: unknown, custodio: unknown, motivo: unknown): Promise<number> => {
       if (!MOVIMIENTOS.includes(tipo as TipoMovimiento)) throw new Error('Movimiento no válido.')
-      // Dar de baja, solo el administrador (decision de Christopher, 2026-11-16)
+      // Dar de baja, solo el administrador
       if (tipo === 'BAJA') exigirAdministrador()
       else exigirSesion()
       return moverEquipo(

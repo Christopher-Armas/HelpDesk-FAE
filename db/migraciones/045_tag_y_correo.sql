@@ -1,5 +1,4 @@
--- Migracion 045: el TAG del OCS Inventory en cada equipo y el correo de la persona (pedido de
--- Christopher, 2026-11-17).
+-- Migracion 045: el TAG del OCS Inventory en cada equipo y el correo de la persona.
 -- - equipos.tag_ocs: en el OCS Inventory el TAG es la cedula de quien usa el equipo. En los 200 PC
 --   donde ya se instalo el agente se olvidaron de ponerlo y ya no se cambia; desde ahora se pide al
 --   ingresar un equipo (la app lo exige si el custodio es una persona). Son 10 cifras de una cedula

@@ -53,7 +53,7 @@ export function registrarIpcAtencion(): void {
   manejar('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
   manejar('tecnicos:agregar', (_e, nombres: unknown): Promise<number> => {
     // Agregar un colega al reparto lo hace el tecnico que entro, no una ventana sin sesion
-    // (auditoria 2026-11-02, C3: exige sesion activa; solo-admin se decide con el ingeniero
+    // (auditoria 2026-11-02, C3: exige sesion activa; solo-admin se decide con TICs
     // porque es el flujo diario del tecnico al atender)
     exigirSesion()
     return agregarTecnico(texto(nombres, 'el nombre del técnico'))

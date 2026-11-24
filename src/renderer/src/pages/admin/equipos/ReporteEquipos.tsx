@@ -41,7 +41,7 @@ import {
 
 const GRUPOS = [...new Set(COLUMNAS_EQUIPO.map((c) => c.grupo))]
 
-// Reporte de equipos (Control de equipos, pedido de Christopher, 2026-11-16): como "Reporte
+// Reporte de equipos (Control de equipos): como "Reporte
 // personalizado" de tickets, pero de los equipos. Se eligen los filtros, se ve la lista con sus
 // cifras y se descarga en Excel (todos los datos y una hoja de resumen) o en PDF. Solo el
 // administrador.
@@ -66,7 +66,7 @@ interface Filtros {
 }
 
 const SIN_FILTROS: Filtros = {
-  // Nada viene marcado (pedido de Christopher, 2026-11-17): vacio es todas las situaciones
+  // Nada viene marcado: vacio es todas las situaciones
   situaciones: [],
   repartos: [],
   directorias: [],
@@ -102,8 +102,8 @@ function ReporteEquipos(): React.JSX.Element {
   const [f, setF] = useState<Filtros>(SIN_FILTROS)
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
   // Columnas del reporte (2026-11-17): por ejemplo, los de DIRACE con solo el procesador, el disco
-  // y la RAM. Empieza sin ninguna marcada: quien imprime marca solo lo que quiere (pedido de
-  // Christopher, no se elige nada por el).
+  // y la RAM. Empieza sin ninguna marcada: quien imprime marca solo lo que quiere (no se
+  // elige nada por el).
   const [elegidas, setElegidas] = useState<ClaveColumna[]>([])
   function elegirColumnas(claves: ClaveColumna[]): void {
     // En el orden de la lista, sin repetir

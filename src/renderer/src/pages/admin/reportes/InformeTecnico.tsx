@@ -27,15 +27,14 @@ import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 
-// Informe tecnico de equipos (pedido de Rosa, 2026-11-11; con el modelo de TICs desde el
-// 2026-11-16). Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que
+// Informe tecnico de equipos (con el modelo de TICs). Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que
 // trae su equipo. Se elige el tipo en un cuadro y se llena el informe con las partes del modelo
 // ("Informe Tecnico.pdf"): numero, fecha, PARA, ASUNTO, antecedente, desarrollo con la Tabla nro. 1
 // de equipos, conclusion, recomendacion y firma. Los tipos de una pieza ponen esa pieza en la
 // tabla; GENERAL junta varios equipos con su pieza cada uno. El PDF lo arma el proceso principal
 // (shared/informeTecnico.ts). No cambia la base.
 
-// Cada tipo con la imagen que eligio Rosa y la pieza que va en la tabla
+// Cada tipo con su imagen y la pieza que va en la tabla
 const TIPOS_INFORME = [
   { nombre: 'Cambio o Daño de Disco Duro', pieza: 'Disco Duro', imagen: 'informe_disco_duro' },
   {
@@ -49,14 +48,14 @@ const TIPOS_INFORME = [
     imagen: 'informe_fuente_de_poder'
   },
   { nombre: 'Cambio o Daño de Mainboard', pieza: 'Mainboard', imagen: 'informe_mainboard' },
-  // Agregada el 2026-11-17 (Rosa)
+  // Agregada el 2026-11-17
   { nombre: 'Cambio o Daño de Memoria RAM', pieza: 'Memoria RAM', imagen: 'informe_memoria_ram' },
   { nombre: 'Cambio o Daño de Monitor', pieza: 'Monitor', imagen: 'informe_monitor' },
   { nombre: 'Cambio o Daño de Teclado', pieza: 'Teclado', imagen: 'informe_teclado' },
   { nombre: 'Cambio o Daño de Mouse', pieza: 'Mouse', imagen: 'informe_mouse' }
 ] as const
 
-// Un solo informe con varios equipos, cada uno con su pieza (Rosa, 2026-11-11)
+// Un solo informe con varios equipos, cada uno con su pieza
 const VARIOS = 'GENERAL'
 
 // Lo que manda el ticket NO SOLUCIONADO al abrir el informe
@@ -185,7 +184,7 @@ function FormularioInforme({
     }
   }, [codigo, codigoValido, anio, vuelta])
 
-  // Lo que falta para poder descargar: todos los campos son obligatorios (Rosa, 2026-11-16)
+  // Lo que falta para poder descargar: todos los campos son obligatorios
   const vacio = (v: string): boolean => !v.trim()
   const faltan = [
     vacio(codigo) && 'el código del informe',
@@ -293,7 +292,7 @@ function FormularioInforme({
   return (
     <div className="hoja-informe-fondo">
       {contextoAviso}
-      {/* La hoja como el PDF (Rosa, 2026-11-18): se escribe directo en los espacios celestes */}
+      {/* La hoja como el PDF: se escribe directo en los espacios celestes */}
       <div className="hoja-informe">
         <div className="hoja-cabecera">
           <ImagenBase clave="logo_informe_tecnico" alt="" />

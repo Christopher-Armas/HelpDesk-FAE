@@ -796,7 +796,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               {error && <Alert type="error" showIcon title={error} />}
             </Form>
             {/* Generar y Cancelar al final, donde termina de llenarse el formulario: arriba, en el
-                encabezado, no se veian al bajar (pedido de Christopher, 2026-11-16) */}
+                encabezado, no se veian al bajar */}
             <div className="acciones-final">
               <Button onClick={limpiar}>Cancelar</Button>
               <Button

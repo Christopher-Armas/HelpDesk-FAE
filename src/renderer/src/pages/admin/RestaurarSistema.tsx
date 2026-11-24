@@ -6,7 +6,7 @@ import 'dayjs/locale/es'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
-// Restaurar sistema (Actualizar la base, solo administrador; pedido de Christopher, 2026-11-18):
+// Restaurar sistema (Actualizar la base, solo administrador):
 // para quien se queda con el sistema y no es tecnico. Explica en 3 pasos que va a pasar, muestra los
 // respaldos que hay y abre el asistente con ventanas (asistente_restaurar.ps1), que restaura aparte,
 // muestra que trae, pide confirmar y guarda los datos actuales sin borrarlos.
@@ -71,10 +71,10 @@ function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
         Use esta opción solo si el sistema falla o los datos quedaron mal. Recupera el HelpDesk tal
         como estaba en un respaldo (se sacan solos todos los días a las 10:00 y a las 13:30).
       </Typography.Paragraph>
-      {/* El boton arriba, a la vista (pedido de Christopher, 2026-11-18) */}
+      {/* El boton arriba, a la vista */}
       {disponible && (
         <div style={{ marginBottom: 20 }}>
-          {/* Mas grande (pedido de Christopher, 2026-11-18) */}
+          {/* Mas grande */}
           <Popconfirm
             title={<span style={{ fontSize: 17 }}>¿Abrir el asistente de restauración?</span>}
             description={

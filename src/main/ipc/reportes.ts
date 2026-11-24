@@ -46,7 +46,7 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
   if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(t(d.codigo, 30).toUpperCase())) {
     throw new Error('El código del informe solo lleva letras, cifras y guiones, como FA-JI-H.')
   }
-  // Todos los campos son obligatorios (Rosa, 2026-11-16)
+  // Todos los campos son obligatorios
   const campos = [
     d.codigo,
     d.ciudad,
@@ -149,7 +149,7 @@ export function registrarIpcReportes(): void {
       return numeroInforme(String(codigo ?? '').slice(0, 30), a, await proximoInforme(a))
     }
   )
-  // Informe tecnico de equipos (Rosa, 2026-11-16): solo el administrador, como los demas informes
+  // Informe tecnico de equipos: solo el administrador, como los demas informes
   manejar('reportes:informe-tecnico', (e, datos: DatosInformeTecnico) => {
     exigirAdministrador()
     return informeTecnicoPdf(BrowserWindow.fromWebContents(e.sender), informeTecnicoValido(datos))

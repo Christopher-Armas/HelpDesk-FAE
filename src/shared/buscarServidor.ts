@@ -1,5 +1,4 @@
-// Buscar la PC servidor en la red (2026-11-19, pedido de Christopher: quienes usan el HelpDesk no
-// saben de redes ni de IPs; idea tomada de otro programa que busca su servidor solo). Aqui lo que
+// Buscar la PC servidor en la red (quienes usan el HelpDesk no saben de redes ni de IPs; idea tomada de otro programa que busca su servidor solo). Aqui lo que
 // no depende de Electron: que direcciones revisar.
 
 export interface RedLocal {

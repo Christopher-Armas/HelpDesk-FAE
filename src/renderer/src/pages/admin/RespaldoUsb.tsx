@@ -5,7 +5,7 @@ import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
 // Hacer Backup externo (antes "Respaldo en USB o disco"; Backup y restauracion, solo
-// administrador; pedido de Christopher, 2026-11-18): la copia que no queda conectada a la PC servidor. Si el disco se dana, la roban o un
+// administrador): la copia que no queda conectada a la PC servidor. Si el disco se dana, la roban o un
 // virus la cifra, la USB guardada en el cajon se salva. Un boton: saca un respaldo en ese momento y
 // lo copia, con los que falten, a la memoria o disco conectado (copiar_a_usb.ps1). Solo en la PC
 // servidor; en las demas lo dice.

@@ -1,4 +1,4 @@
--- Migracion 013: al solucionar se entrega el equipo (pedido de Rosa, 2026-10-23).
+-- Migracion 013: al solucionar se entrega el equipo.
 -- Si el equipo esta en TICs, al solucionar el ticket se anota quien se lleva el equipo (puede ser
 -- el solicitante u otra persona) y la base pone la fecha de entrega. Es obligatorio: no se
 -- soluciona un ticket con el equipo en TICs sin decir quien se lo lleva.

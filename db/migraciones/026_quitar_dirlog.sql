@@ -1,5 +1,5 @@
--- Migracion 026: se quita la directoria DIRLOG y su seccion GESCOMPUBL (pedido de Christopher,
--- 2026-10-31). DIRLOG es lo mismo que LOGISTICA, que ya esta en la lista de la 024.
+-- Migracion 026: se quita la directoria DIRLOG y su seccion GESCOMPUBL.
+-- DIRLOG es lo mismo que LOGISTICA, que ya esta en la lista de la 024.
 -- - Si alguien tiene DIRLOG, pasa a LOGISTICA. Su seccion y subseccion quedan vacias: GESCOMPUBL
 --   tambien se quita, y se vuelven a elegir en Altas si hace falta.
 -- - En la PC de casa nadie la usaba (2026-10-31). Si en otra PC no existen, no hace nada.

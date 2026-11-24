@@ -18,7 +18,7 @@ export function corregirTrabajo(
 }
 
 // Pone o cambia la categoria de un ticket abierto (PENDIENTE, EN PROCESO o EN ESPERA), antes de
-// solucionarlo (Rosa, 038). La base exige que sea una de las vigentes y lo deja en el historial.
+// solucionarlo (038). La base exige que sea una de las vigentes y lo deja en el historial.
 export function ponerCategoria(pc: string, id: number, categoriaId: number): Promise<void> {
   return cambiar(
     pc,
@@ -50,7 +50,7 @@ export function reactivar(pc: string, id: number, datos: DatosReactivar): Promis
   )
 }
 
-// Guarda junto lo que se cambio de un ticket abierto (Rosa, 2026-11-11): la categoria, el trabajo
+// Guarda junto lo que se cambio de un ticket abierto: la categoria, el trabajo
 // realizado y si dejo o no el equipo en TICs. Todo en una transaccion: si una parte falla, no se
 // guarda ninguna. Cada parte es un UPDATE aparte para que el historial tenga su propia nota
 // ("Categoria corregida", "Trabajo realizado corregido", "Equipo recibido en TICs" o "Corregido: no

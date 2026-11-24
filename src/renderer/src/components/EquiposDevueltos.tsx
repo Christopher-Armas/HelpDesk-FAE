@@ -14,7 +14,7 @@ interface Props {
 
 // "Ya devueltos" de Equipos por devolver: los equipos que pasaron la semana y ya se entregaron,
 // con cuando y a quien. Asi no desaparecen de la pantalla al devolverlos y se puede responder
-// "¿donde esta mi equipo?" (pedido de Christopher, 2026-11-02). Solo lectura.
+// "¿donde esta mi equipo?". Solo lectura.
 function EquiposDevueltos({ alContar }: Props): React.JSX.Element {
   const [lista, setLista] = useState<TicketConsulta[] | null>(null)
   const [error, setError] = useState('')

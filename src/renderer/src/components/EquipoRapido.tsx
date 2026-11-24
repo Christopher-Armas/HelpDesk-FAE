@@ -4,7 +4,7 @@ import type { DatosEquipoNuevo, Equipo, ItemEscalafon } from '../../../shared/ti
 import { limpiarError } from '../utils/formato'
 
 // Formulario rapido para registrar desde Altas un equipo que no esta en el inventario (migracion
-// 037, pedido de Christopher, 2026-11-10). Casi todo se elige con un clic entre los valores mas
+// 037). Casi todo se elige con un clic entre los valores mas
 // comunes, con "Otro" para escribir. Los datos que se piden primero son los que mas importan para
 // el parque informatico: tipo, propiedad, procesador, memoria, disco y sistema operativo (con ellos
 // se sabe que equipos estan obsoletos y cuantas licencias hacen falta).

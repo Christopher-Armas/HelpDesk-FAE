@@ -4,8 +4,7 @@ import { Client, type ClientConfig } from 'pg'
 import { direccionesARevisar, type RedLocal } from '../shared/buscarServidor'
 import { identificarServidor } from './identidadServidor'
 
-// Buscar la PC servidor en la red (2026-11-19, pedido de Christopher: quienes usan el HelpDesk no
-// saben de redes ni de IPs). Dos pasos:
+// Buscar la PC servidor en la red: quienes usan el HelpDesk no saben de redes ni de IPs. Dos pasos:
 // 1. Se toca la puerta de la base (puerto 5432) en las PCs de la red, muchas a la vez y con poco
 //    tiempo de espera: unos segundos para toda la red.
 // 2. Se comprueban la cuenta, las tablas y la identidad del HelpDesk. Si hay dos servidores

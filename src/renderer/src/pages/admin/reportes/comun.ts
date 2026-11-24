@@ -31,7 +31,7 @@ export const TODOS = '(todos)'
 
 // Opciones de un filtro con los valores que tienen los tickets del rango, en orden alfabetico.
 // "todos" (si se pasa) va primero; los tickets que todavia no lo tienen van al final con "sin",
-// por ejemplo "Sin tecnico asignado" (pedido de Christopher, 2026-11-03).
+// por ejemplo "Sin tecnico asignado".
 export function opciones(
   valores: (string | null)[],
   sin: string,

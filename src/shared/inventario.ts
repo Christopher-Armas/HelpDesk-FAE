@@ -1,5 +1,5 @@
 // Lectura del inventario de equipos (Control de equipos, migraciones 033 y 035).
-// Desde la 035 (2026-11-10, pedido de Christopher) el Excel puede llegar de cualquier forma: OCS
+// Desde la 035 el Excel puede llegar de cualquier forma: OCS
 // Inventory, la matriz del COSIBER, la de activos de informacion o una hecha a mano, cada una con
 // sus propios titulos. Por eso:
 // - Se busca sola la fila de titulos (en cualquier hoja) y se sugiere a que dato va cada columna.

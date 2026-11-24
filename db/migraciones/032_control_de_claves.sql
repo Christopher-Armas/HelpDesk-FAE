@@ -1,4 +1,4 @@
--- Migracion 032: control de claves (pedido de Christopher, 2026-11-06).
+-- Migracion 032: control de claves.
 -- 1. Reglas de clave segura para todos: al menos 8 caracteres, una mayuscula, una minuscula y un
 --    numero, sin espacios, y distinta de la anterior. Las revisa la base (revisar_clave_segura),
 --    asi valen para cambiar, recuperar, crear y restablecer.

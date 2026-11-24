@@ -43,8 +43,7 @@ const InformePeriodo = lazy(() => import('./pages/admin/reportes/InformePeriodo'
 const InformeTecnico = lazy(() => import('./pages/admin/reportes/InformeTecnico'))
 const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos'))
 
-// Menu lateral en 4 secciones desplegables (decision de Christopher, 2026-10-27; Reportes aparte
-// desde el 2026-11-03).
+// Menu lateral en secciones desplegables.
 // Solo texto: los iconos se dejan para el final.
 // 1. Ingreso de tickets: el trabajo del dia, en el orden de la vida del ticket.
 // 2. Consulta de incidencias: el plazo de cada estado de un ticket sin solucion (7 dias para el
@@ -77,7 +76,7 @@ const secciones: {
     label: 'Consulta de incidencias',
     soloAdmin: true,
     opciones: [
-      // Con su plazo debajo (Rosa, 2026-11-12): lo pone itemsConPlazo con la configuracion
+      // Con su plazo debajo: lo pone itemsConPlazo con la configuracion
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
       { key: '/incidencias-del-mes', label: 'Incidencias del mes' },
       { key: '/esperando-pieza', label: 'Esperando pieza' },
@@ -109,7 +108,7 @@ const secciones: {
       { key: '/reporte-equipos', label: 'Reporte de equipos', soloAdmin: true }
       // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
       // Desde entonces se ingresan y se corrigen a mano en el Panel de equipos y en Altas; no hay
-      // cargas de actualizacion (decision de Christopher). El informe en Excel esta en el panel.
+      // cargas de actualizacion. El informe en Excel esta en el panel.
     ]
   },
   {
@@ -226,7 +225,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     })
   }
 
-  // Plazo de cada etapa debajo de su nombre en el menu (Rosa, 2026-11-12): sale de la configuracion
+  // Plazo de cada etapa debajo de su nombre en el menu: sale de la configuracion
   // de la base (029); mientras carga o si falla, los de siempre
   const textoPlazo: Record<string, string> = {
     '/equipos-por-devolver': `${plazos?.diasEspera ?? 7} días`,
@@ -278,7 +277,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         <div className="marca">
           HelpDesk TI
           <ImagenBase clave="icono_app" alt="Sello de la FAE" />
-          {/* Con quien se entro, en la barra azul (pedido de Christopher, 2026-11-18) */}
+          {/* Con quien se entro, en la barra azul */}
           <div className="sesion-menu">
             <span className="sesion-rol">{esAdmin ? 'Administrador' : 'Técnico'}</span>
             <span className="sesion-nombre">{sesion.nombre}</span>
@@ -547,7 +546,7 @@ function App(): React.JSX.Element {
     <ConfigProvider
       locale={esES}
       theme={{
-        // Todo el modulo con el estilo de las listas desplegables (pedido de Christopher): esquinas
+        // Todo el modulo con el estilo de las listas desplegables: esquinas
         // redondeadas, azules del ingreso y halo azul suave. El resto esta en main.css,
         // "Estilo de todo el modulo".
         token: {
@@ -607,8 +606,8 @@ function App(): React.JSX.Element {
             itemHoverColor: '#1677ff',
             inkBarColor: '#1677ff'
           },
-          // Listas desplegables: opciones mas altas y en azul para no perderse (pedido de
-          // Christopher). Los colores, el vidrio y el degradado estan en main.css,
+          // Listas desplegables: opciones mas altas y en azul para no perderse.
+          // Los colores, el vidrio y el degradado estan en main.css,
           // "Listas desplegables".
           Select: {
             optionHeight: 40,

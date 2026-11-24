@@ -22,7 +22,7 @@ import { ClockCircleOutlined, FileTextOutlined, InboxOutlined } from '@ant-desig
 import BotonOpcion from '../../components/BotonOpcion'
 import TituloWidget from '../../components/TituloWidget'
 
-// Consulta de incidencias (explicacion de Christopher, 2026-11-02, migracion 029): un plazo para
+// Consulta de incidencias (migracion 029): un plazo para
 // cada estado de un ticket que no se soluciona.
 // - "Incidencias del mes": los EN ESPERA (falta el repuesto), con sus 30 dias. Si no llega, se
 //   archivan solos.
@@ -189,7 +189,7 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
   const contarCerrados = useCallback((n: number) => setCuantos((c) => ({ ...c, cerrados: n })), [])
 
   if (abierto) {
-    // Un NO SOLUCIONADO puede necesitar el informe tecnico de su equipo (Rosa, 2026-11-11)
+    // Un NO SOLUCIONADO puede necesitar el informe tecnico de su equipo
     const desdeTicket: DesdeTicket = {
       numeroTicket: numeroTicket(abierto),
       equipoCodigo: abierto.equipoCodigo

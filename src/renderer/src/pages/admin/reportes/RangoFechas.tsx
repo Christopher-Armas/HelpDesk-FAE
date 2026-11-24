@@ -29,7 +29,7 @@ const DIAS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
 // Primer ano que se ofrece: el HelpDesk empezo en 2026, se deja un ano antes por si acaso
 const PRIMER_AÑO = 2025
 
-// Calendario de "Otro periodo" en los reportes (pedido de Christopher, 2026-11-02). Un solo mes a la
+// Calendario de "Otro periodo" en los reportes. Un solo mes a la
 // vez, con el nombre del mes y el ano en una lista, en vez de dos meses con flechas, que
 // confundian. Se elige con dos clics: primero el dia "desde" y luego el dia "hasta" (para un solo dia,
 // dos clics en el mismo). A la izquierda, atajos (Hoy, Ayer, Esta semana...).
@@ -89,7 +89,7 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
         ))}
       </div>
       <div className="cal-cuerpo">
-        {/* Desde y Hasta a la vista: se marca cual se esta eligiendo (pedido de Christopher) */}
+        {/* Desde y Hasta a la vista: se marca cual se esta eligiendo */}
         <div className="cal-elegidos">
           <div className={desde === null ? 'cal-elegido activo' : 'cal-elegido'}>
             <span>Desde</span>

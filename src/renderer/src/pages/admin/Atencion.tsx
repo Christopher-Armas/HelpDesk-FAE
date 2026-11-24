@@ -23,7 +23,7 @@ const RECARGAR_MS = 2 * 60 * 1000
 
 // "Todos": todos los tickets abiertos con su estado. Los cerrados (solucionados o dados de baja)
 // no estan aqui: se ven en Consulta.
-// Cada pestana con su icono y el color de su estado (Rosa, 2026-11-12, estilo de widgets)
+// Cada pestana con su icono y el color de su estado (estilo de widgets)
 const pestanas: {
   key: string
   titulo: string
@@ -63,7 +63,7 @@ const pestanas: {
 ]
 
 // Atencion tecnica (antes "Atencion de incidencias", 2026-11-02): la bandeja del tecnico, con una pestana por estado.
-// Mismo estilo que Modificacion (pantalla de Rosa): lista en una tarjeta con "Atender" en cada fila,
+// Mismo estilo que Modificacion: lista en una tarjeta con "Atender" en cada fila,
 // y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 // La lista se actualiza sola cuando cualquier PC registra o cambia un ticket.
 interface Props {
@@ -125,7 +125,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   const diasEspera = bandeja?.diasEspera ?? 7
   const diasRepuesto = bandeja?.diasRepuesto ?? 30
   const diasAtencion = bandeja?.diasAtencion ?? 7
-  // Que hay en cada pestana y que plazo corre, en una linea (pedido de Christopher, 2026-11-02)
+  // Que hay en cada pestana y que plazo corre, en una linea
   // Siguen el orden de lo que ve el tecnico: "Atender" en la lista y luego el boton de adentro
   const ayudas: Record<string, string> = {
     todos: `Aquí está todo lo que falta por hacer. Los colores avisan el tiempo: verde va bien, amarillo se acaba el plazo y rojo ya se pasó. Abra cualquiera con "Atender".`,
@@ -150,14 +150,14 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       : null
 
   // La lista solo muestra N.º, fecha, solicitante, reparto y estado, igual en todas las pestanas
-  // (pedido de Rosa, como en Consulta y Modificacion). El problema, la cedula, el telefono, el tecnico
+  // (como en Consulta y Modificacion). El problema, la cedula, el telefono, el tecnico
   // y todo lo demas se ve al abrir el ticket con "Atender".
   const columnas: ColumnsType<TicketAtencion> = [
     {
       title: 'N.º',
       dataIndex: 'id',
       width: 90,
-      // Sin el ano si es de este ano, como en todas las pantallas (numeroTicket, Rosa 2026-11-12)
+      // Sin el ano si es de este ano, como en todas las pantallas (numeroTicket, 2026-11-12)
       render: (_: number, t) => <b>{numeroTicket(t)}</b>
     },
     {
@@ -236,12 +236,12 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     }
   ]
 
-  // Ultima columna de todas las pestanas, como "Modificar" en la pantalla de Rosa
+  // Ultima columna de todas las pestanas, como "Modificar" en Modificacion
   const columnaAtender = {
     title: 'Opciones',
     key: 'accion',
     width: 140,
-    // Con icono y texto (Rosa, 2026-11-12): el mismo estilo de "Opciones" de las otras pantallas,
+    // Con icono y texto: el mismo estilo de "Opciones" de las otras pantallas,
     // pero con la palabra, porque las guias de cada pestana dicen "pulse Atender"
     render: (_: unknown, t: TicketAtencion) => (
       <Button

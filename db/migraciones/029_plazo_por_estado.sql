@@ -1,5 +1,5 @@
--- Migracion 029: un plazo para cada estado (explicacion de Christopher, 2026-11-02, segun se
--- manejaban las hojas fisicas):
+-- Migracion 029: un plazo para cada estado (segun se manejaban las
+-- hojas fisicas):
 -- 1. PENDIENTE y EN PROCESO con el equipo en TICs: 7 dias (dias_espera). Si no se soluciona, se
 --    archiva y se devuelve el equipo, como antes.
 -- 2. EN ESPERA (falta el repuesto): 30 dias desde que entra en espera (dias_repuesto), haya o no

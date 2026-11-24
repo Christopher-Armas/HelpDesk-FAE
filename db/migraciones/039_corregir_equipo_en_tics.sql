@@ -1,5 +1,4 @@
--- Migracion 039: en Modificacion se corrige si la persona dejo o no el equipo en TICs (pedido de
--- Rosa, 2026-11-11).
+-- Migracion 039: en Modificacion se corrige si la persona dejo o no el equipo en TICs.
 -- - Solo en tickets PENDIENTE o EN PROCESO. Marcarlo como dejado empieza el plazo de 7 dias en ese
 --   momento (la fecha la pone la base, como en Altas); quitarlo borra quien lo dejo, su cedula y el
 --   modelo. Lo hace la app con un UPDATE normal: las reglas de las fechas ya estan en tickets_antes.

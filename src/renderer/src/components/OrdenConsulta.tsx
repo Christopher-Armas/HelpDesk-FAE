@@ -41,8 +41,8 @@ const cargarLogos = (): Promise<LogosOrden> => {
 const estiloLogo: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'contain' }
 
 // Orden de trabajo en Consulta: SOLO LECTURA. Mismo estilo que Atencion y Modificacion, pero sin
-// botones que cambien el ticket. Muestra todo lo que tiene la orden, sin el historial (pedido de
-// Rosa); el historial solo se lee para sacar las fechas de inicio y culminacion.
+// botones que cambien el ticket. Muestra todo lo que tiene la orden, sin el historial;
+// el historial solo se lee para sacar las fechas de inicio y culminacion.
 function OrdenConsulta({
   ticket,
   alCerrar,

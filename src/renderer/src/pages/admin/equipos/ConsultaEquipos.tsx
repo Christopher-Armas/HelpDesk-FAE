@@ -246,7 +246,7 @@ function ConsultaEquipos(): React.JSX.Element {
   const [texto, setTexto] = useState('')
   const [equipos, setEquipos] = useState<Equipo[] | null>(null)
   // Al abrir la pantalla se ven todos los equipos; con el buscador, el reparto o el filtro se
-  // vuelven a pedir (pedido de Christopher, 2026-11-10)
+  // vuelven a pedir
   const [cargando, setCargando] = useState(true)
   const [abierto, setAbierto] = useState<Equipo | null>(null)
   const [error, setError] = useState('')
@@ -352,7 +352,7 @@ function ConsultaEquipos(): React.JSX.Element {
     }
   ]
 
-  // Mismo estilo que Consulta de tickets (ideas de Dennis, 2026-11-09): recuadros "Filtros de
+  // Mismo estilo que Consulta de tickets: recuadros "Filtros de
   // busqueda" y "Resultados", columna "Opciones" con iconos
   return (
     <Card title={<TituloWidget icono={<DesktopOutlined />}>Consulta de equipos</TituloWidget>}>

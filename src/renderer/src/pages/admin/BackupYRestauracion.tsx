@@ -6,8 +6,8 @@ import RevisionPc from '../../components/RevisionPc'
 import { limpiarError } from '../../utils/formato'
 import type { Revision } from '../../../../shared/revisionRespaldo'
 
-// Backup y restauracion (Actualizar la base, solo administrador; pedido de Christopher,
-// 2026-11-18): las dos opciones juntas en una pagina. Arriba, la Revision de esta PC (que falta y
+// Backup y restauracion (Actualizar la base, solo administrador): las
+// dos opciones juntas en una pagina. Arriba, la Revision de esta PC (que falta y
 // como arreglarlo); despues Hacer Backup externo (lo de cada semana) y Restaurar sistema (solo si
 // algo falla). Si a la PC le falta algo que impide una parte, su boton queda deshabilitado y dice
 // por que.

@@ -59,8 +59,7 @@ function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
 
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
-// Firmas al final de los reportes en PDF (pedido de Rosa, 2026-11-09; formato de oficio desde el
-// 2026-11-11): el tecnico y el supervisor lado a lado y el jefe de departamento centrado debajo, cada
+// Firmas al final de los reportes en PDF (formato de oficio): el tecnico y el supervisor lado a lado y el jefe de departamento centrado debajo, cada
 // uno con el espacio para firmar, una linea corta y debajo el espacio para el nombre y el cargo. Se
 // llenan a mano.
 const FIRMAS_CSS = `
@@ -277,7 +276,7 @@ export async function informePdf(
   return ruta
 }
 
-// Informe tecnico de equipos con el diseno del modelo de TICs (Rosa, 2026-11-16): el logo de los
+// Informe tecnico de equipos con el diseno del modelo de TICs: el logo de los
 // informes tecnicos arriba y "1 de 2" abajo, como el modelo. null si se cancelo.
 export async function informeTecnicoPdf(
   ventana: BrowserWindow | null,
@@ -303,10 +302,10 @@ export async function informeTecnicoPdf(
     displayHeaderFooter: true,
     headerTemplate: '<div></div>',
     footerTemplate:
-      // Numero de pagina en Arial 11, como el documento de Word (Rosa, 2026-11-17)
+      // Numero de pagina en Arial 11, como el documento de Word
       '<div style="font-size:11pt;width:100%;text-align:center;font-family:Arial">' +
       '<span class="pageNumber"></span> de <span class="totalPages"></span></div>',
-    // Margenes del documento de Word de TICs (Rosa, 2026-11-17): 2,5 cm arriba y abajo, 3 cm a
+    // Margenes del documento de Word de TICs: 2,5 cm arriba y abajo, 3 cm a
     // los lados. Electron los pide en pulgadas (1 cm = 0,3937 pulgadas).
     margins: { top: 2.5 / 2.54, bottom: 2.5 / 2.54, left: 3 / 2.54, right: 3 / 2.54 }
   })

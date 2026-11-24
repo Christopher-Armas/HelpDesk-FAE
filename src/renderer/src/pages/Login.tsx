@@ -32,7 +32,7 @@ function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.El
   )
 }
 
-// Ingreso a la app, como el del sistema del ingeniero (pestanas Usuario y Mantenimiento):
+// Ingreso a la app, como el del sistema anterior (pestanas Usuario y Mantenimiento):
 // - Tecnico: elige su nombre y escribe su clave (migracion 032). Si todavia no tiene (primera vez o
 //   se la restablecio el administrador), aqui mismo la crea. Ve "Ingreso de tickets".
 // - Administrador: usuario y clave (cifrada en la base, migracion 017). Ve todo.
