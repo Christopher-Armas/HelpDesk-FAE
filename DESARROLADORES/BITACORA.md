@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Version 1.0.8
+
+- `package.json` y `package-lock.json` en 1.0.8. `npm run build:win`, 4 min 32 s: `dist\helpdesk-ti-1.0.8-setup.exe` (131 MB; 19 MB mas que la 1.0.7 por Electron 45.4.1).
+- Trae lo del 24-nov: Electron 45 y uuid 11 (sin avisos de seguridad), comentarios sin nombres, y las pruebas de permisos (estas no van en el instalador).
+- `perfil:conexion` conservo el perfil publico de casa: la conexion automatica de las PCs de la oficina sigue pendiente del TLS del servidor de la oficina.
+- No se instalo ni se publico todavia. Para que las PCs con la 1.0.7 se actualicen solas: publicarla en Actualizaciones del programa con la clave de firma de TICs. Sera la primera prueba real del actualizador.
+
 ### 2026-11-24 (PC de la oficina) - Librerias con avisos: Electron 45.4.1 y uuid 11.1.1
 
 - Pendiente 2 de `SEGURIDAD.md` (hallazgo 3 de la auditoria del 20). `npm audit --omit=dev` daba 4 avisos: Electron, extract-zip, exceljs y uuid.
