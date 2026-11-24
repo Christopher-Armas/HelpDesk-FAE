@@ -799,6 +799,8 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - `pruebas/CLAUDE.md` vuelve como aviso temporal, para que las PCs que todavia apuntan ahi reciban la orden. Borrarlo cuando todas las PCs esten al dia.
 - Decision de Christopher: el ingreso automatico queda abierto a cualquier cuenta valida.
 - Version 1.0.7 con el codigo de hoy, incluida la marca del servidor en Conexiones: `dist/helpdesk-ti-1.0.7-setup.exe`, 112768020 bytes, SHA256 `c1bb7bbe2eba0d86c1fbdc865d3038a915f7347d29dc2bb6dabceccdc2cf9d9b`. El paquete no trae config, respaldos, claves ni DESARROLADORES. Trae el certificado de casa: para la oficina hay que armarlo con el de alla. El 1.0.6 del 20 queda viejo. El .exe no va en git; se publica como Release privada de GitHub.
+- Subidos los 3 commits a `main` y publicada la Release privada `v1.0.7` con el instalador.
+- **Christopher confirma que la conexion automatica funciono entre las PCs de casa.** La prueba en la oficina queda para el 24 de noviembre: alla hace falta lo mismo que en casa (`pg_hba` con la red de la oficina, regla de firewall 5432, certificado de la oficina e instalador armado con el).
 
 ### 2026-11-23 (PC de casa de Christopher) - La entrega se adelanta al 30 de noviembre
 
