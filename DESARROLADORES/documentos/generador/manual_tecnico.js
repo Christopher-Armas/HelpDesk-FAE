@@ -1,0 +1,371 @@
+// Manual tecnico con el formato de la plantilla entregada por Christopher
+const fs = require('fs')
+const path = require('path')
+const {
+  Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell,
+  WidthType, ShadingType, BorderStyle, Footer, PageNumber, TableOfContents, LevelFormat, PageBreak, ImageRun
+} = require('docx')
+
+const FUENTE = 'Times New Roman'
+const ANCHO = 9026
+const fino = { style: BorderStyle.SINGLE, size: 4, color: '000000' }
+const todos = { top: fino, bottom: fino, left: fino, right: fino }
+
+const corridas = (t, o = {}) =>
+  String(t).split(/(\*\*[^*]+\*\*)/).filter(Boolean).map((x) =>
+    x.startsWith('**') ? new TextRun({ text: x.slice(2, -2), bold: true, ...o }) : new TextRun({ text: x, ...o }))
+const p = (t) => new Paragraph({ children: corridas(t), spacing: { after: 140, line: 300 }, alignment: AlignmentType.JUSTIFIED })
+const h1 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(t)] })
+const h2 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(t)] })
+const vineta = (t) => new Paragraph({ numbering: { reference: 'vinetas', level: 0 }, children: corridas(t), spacing: { after: 60 } })
+const check = (t) => new Paragraph({ numbering: { reference: 'checks', level: 0 }, children: corridas(t), spacing: { after: 60 } })
+const salto = () => new Paragraph({ children: [new PageBreak()] })
+const numeraciones = []
+let nPasos = 0
+const pasos = (items) => {
+  const ref = `pasos${++nPasos}`
+  numeraciones.push({ reference: ref, levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] })
+  return items.map((t) => new Paragraph({ numbering: { reference: ref, level: 0 }, children: corridas(t), spacing: { after: 80 } }))
+}
+function codigo(lineas, fuente) {
+  return [
+    ...lineas.map((l, i) => new Paragraph({
+      shading: { fill: 'F4F4F4', type: ShadingType.CLEAR, color: 'auto' },
+      border: { left: fino, right: fino, ...(i === 0 ? { top: fino } : {}), ...(i === lineas.length - 1 ? { bottom: fino } : {}) },
+      keepLines: true, keepNext: i < lineas.length - 1,
+      spacing: { after: 0, line: 240 },
+      children: [new TextRun({ text: l.replace(/ /g, '\u00a0') || '\u00a0', font: 'Consolas', size: 17 })]
+    })),
+    new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: `Fuente: ${fuente}`, italics: true, size: 18 })] })
+  ]
+}
+function tabla(cab, filas, anchos) {
+  const c = (t, w, negrita, fondo) => new TableCell({
+    borders: todos, width: { size: w, type: WidthType.DXA },
+    shading: fondo ? { fill: fondo, type: ShadingType.CLEAR, color: 'auto' } : undefined,
+    margins: { top: 50, bottom: 50, left: 90, right: 90 },
+    children: [new Paragraph({ children: corridas(t, negrita ? { bold: true } : {}) })]
+  })
+  return [
+    new Table({ width: { size: anchos.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: anchos,
+      rows: [new TableRow({ tableHeader: true, children: cab.map((x, i) => c(x, anchos[i], true, 'D9D9D9')) }), ...filas.map((f) => new TableRow({ cantSplit: true, children: f.map((x, i) => c(x, anchos[i])) }))] }),
+    new Paragraph({ children: [], spacing: { after: 160 } })
+  ]
+}
+
+const ilustraciones = []
+let carpetas = []
+function imagen(nombre, pie, fuente = 'Elaboración propia') {
+  ilustraciones.push(pie)
+  const n = ilustraciones.length
+  const ruta = carpetas.map((c) => path.join(c, `${nombre}.png`)).find((r) => fs.existsSync(r))
+  const datos = fs.readFileSync(ruta)
+  const w = datos.readUInt32BE(16)
+  const h = datos.readUInt32BE(20)
+  const ancho = Math.min(600, w)
+  let alto = Math.round((ancho * h) / w)
+  let anchoFinal = ancho
+  if (alto > 760) { anchoFinal = Math.round((ancho * 760) / alto); alto = 760 }
+  return [
+    new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 40 }, children: [new ImageRun({ type: 'png', data: datos, transformation: { width: anchoFinal, height: alto }, altText: { title: pie, description: pie, name: nombre } })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { after: 0 }, children: [new TextRun({ text: `Ilustración ${n} ${pie}`, bold: true, size: 20 })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 220 }, children: [new TextRun({ text: `Fuente: ${fuente}`, size: 18 })] })
+  ]
+}
+
+module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
+  carpetas = [dirDiagramas, dirCapturas]
+  const logoDatos = fs.readFileSync(logo)
+
+  const cuerpo = [
+    h1('1. INTRODUCCIÓN'),
+    p('El sistema HelpDesk TI, mesa de ayuda y control de equipos del Departamento de Tecnologías de la Información y Comunicaciones (TICs) de la Fuerza Aérea Ecuatoriana, está compuesto de forma que la información de las solicitudes de soporte, del personal y de los equipos informáticos se registre, atienda y consulte desde un mismo programa instalado en las PCs de la red interna.'),
+    p('Para alcanzar estos propósitos se usó Electron con React y TypeScript para la aplicación de escritorio y PostgreSQL para la base de datos central. Las reglas del negocio están en la base de datos, de forma que la administración y la seguridad de la información se dan de forma centralizada.'),
+    p('En este manual se incluyen todos los aspectos técnicos necesarios para instalar, configurar, mantener y continuar el desarrollo del sistema.'),
+
+    h1('2. OBJETIVO DE ESTE MANUAL'),
+    p('El objetivo de este manual es guiar al personal técnico en las herramientas y procedimientos necesarios para que el sistema HelpDesk TI entre en producción y se mantenga en funcionamiento, y para poder:'),
+    check('Instalar y configurar el servidor, la base de datos y las PCs cliente.'),
+    check('Conocer la arquitectura, la estructura del código y el modelo de datos.'),
+    check('Respaldar, restaurar y actualizar el sistema.'),
+    check('Diagnosticar y resolver los problemas más comunes.'),
+
+    h1('3. DIRIGIDO'),
+    p('Este manual está orientado al personal técnico del Departamento de TICs de la Fuerza Aérea Ecuatoriana. Solamente dichas personas están autorizadas a realizar modificaciones en el sistema, en el servidor y en la base de datos.'),
+    p('El Departamento de TICs es el encargado de definir las políticas para la administración del sistema: cuentas de administrador, plazos de conservación de datos, respaldos y publicación de versiones.'),
+
+    h1('4. CONOCIMIENTOS PREVIOS'),
+    p('Los conocimientos mínimos que deben tener las personas que mantengan el sistema son:'),
+    vineta('Administración básica de Windows y de redes locales (direcciones IP, puertos y firewall).'),
+    vineta('Administración básica de PostgreSQL: respaldos, restauración y ejecución de scripts SQL.'),
+    vineta('Para el desarrollo: TypeScript, React, Node.js y Git.'),
+
+    h1('5. ESPECIFICACIONES TÉCNICAS'),
+    p('Para la implementación del sistema HelpDesk TI se requiere lo siguiente:'),
+    h2('5.1. HARDWARE'),
+    ...tabla(['Equipo', 'Requerimiento'], [
+      ['Servidor (equipo principal)', 'PC o servidor con Windows de 64 bits, espacio en disco para la base y los respaldos, conexión a la red interna y una unidad USB o disco externo para la copia semanal.'],
+      ['PC cliente', 'PC con Windows 10 u 11 de 64 bits conectada a la red interna.'],
+      ['Impresora', 'Para las hojas de trabajo, actas e informes en A4.']
+    ], [2600, 6426]),
+    h2('5.2. SOFTWARE'),
+    ...tabla(['Componente', 'Versión', 'Uso'], [
+      ['PostgreSQL', '18', 'Base de datos central, solo en el servidor.'],
+      ['HelpDesk TI', '1.0.7', 'Programa instalado en el servidor y en todas las PCs.'],
+      ['Node.js y npm', 'LTS', 'Solo para compilar el código fuente y generar el instalador.'],
+      ['Git', 'Reciente', 'Control de versiones del código fuente.'],
+      ['Visual Studio Code', 'Reciente', 'Editor recomendado para el desarrollo.']
+    ], [2400, 1400, 5226]),
+
+    h1('6. DESCRIPCIÓN DEL SISTEMA HELPDESK TI'),
+    p('El sistema contiene la información de las solicitudes de soporte técnico, del personal según el escalafón y de los equipos informáticos con sus responsables. Todas las PCs usan el mismo programa y se conectan a la base de datos del equipo principal por la red interna con conexión cifrada.'),
+    ...imagen('arquitectura', 'Arquitectura del sistema HelpDesk TI'),
+    p('En la barra superior se encuentran:'),
+    check('Campana de avisos'), check('Cambiar clave'), check('Cerrar sesión'),
+    p('En el menú lateral, según el rol:'),
+    check('Ingreso de tickets: Altas, Atención técnica, Modificación, Consulta y Bajas'),
+    check('Consulta de incidencias'), check('Reportes'), check('Control de equipos'), check('Actualizar la base'), check('Ayuda'),
+
+    h1('7. DESCRIPCIÓN DE CONTENIDO DEL SISTEMA HELPDESK TI'),
+    p('El sistema se desarrolló según las necesidades del Departamento de TICs: un programa sencillo para el personal, que funcione en la red interna sin Internet y que proteja los datos personales. Para ello se usaron las siguientes tecnologías:'),
+    h2('7.1. ELECTRON, REACT Y TYPESCRIPT'),
+    p('Electron 39 permite crear una aplicación de escritorio para Windows con tecnologías web. Las pantallas están hechas con React 19 y la librería de componentes Ant Design 6. Todo el código está escrito en TypeScript, que revisa los tipos antes de compilar. La compilación usa electron-vite y el instalador se genera con electron-builder (NSIS).'),
+    h2('7.2. POSTGRESQL'),
+    p('PostgreSQL 18 guarda toda la información y contiene las reglas del negocio en 147 funciones: estados y transiciones de los tickets, plazos, numeración por año, permisos y conservación de datos. La aplicación se conecta con la librería node-postgres (pg) usando TLS.'),
+    h2('7.3. OTRAS LIBRERÍAS'),
+    vineta('**ExcelJS:** lectura del escalafón y del inventario y generación de reportes en Excel.'),
+    vineta('**Generación de PDF:** las hojas, actas e informes se imprimen a PDF desde la propia ventana de Electron.'),
+    vineta('**Vitest:** pruebas automáticas del código y de las migraciones.'),
+
+    h1('8. FUNCIONES PRINCIPALES DEL SISTEMA HELPDESK TI'),
+    ...tabla(['Módulo', 'Funciones'], [
+      ['Ingreso de tickets', 'Registro con número automático por año, atención con estados y plazos, modificación, consulta y bajas.'],
+      ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
+      ['Reportes', 'Reporte personalizado, informes del mes y del trimestre, informe técnico.'],
+      ['Control de equipos', 'Inventario por reparto, carga desde Excel, responsables, movimientos y reporte.'],
+      ['Actualizar la base', 'Escalafón, usuarios y claves, conexiones, respaldos y actualizaciones del programa.'],
+      ['Portal de usuario', 'El personal registra su propia orden de trabajo.']
+    ], [2600, 6426]),
+
+    h1('9. ESTRUCTURA DEL PROYECTO'),
+    p('El código fuente se organiza en las tres partes de una aplicación Electron: las pantallas, el puente seguro y el proceso principal, más la carpeta de la base de datos.'),
+    ...imagen('estructura', 'Estructura de la aplicación de escritorio'),
+    ...tabla(['Carpeta', 'Contenido'], [
+      ['src/main', 'Proceso principal: conexión a la base, canales IPC por módulo, sesión y permisos, respaldos, conexión automática y actualizaciones.'],
+      ['src/preload', 'Puente seguro: expone a las pantallas solo las funciones permitidas como window.api.'],
+      ['src/renderer', 'Pantallas en React: pages (una por opción del menú) y components (piezas reutilizables).'],
+      ['src/shared', 'Tipos y reglas comunes a las tres partes.'],
+      ['db/migraciones', '51 migraciones numeradas y usuario_app.sql con los permisos de la cuenta limitada.'],
+      ['db/imagenes', 'Lote de las 15 imágenes institucionales y su carga en la base.'],
+      ['db/respaldos, db/servidor', 'Respaldos, restauración y preparación del servidor (TLS).'],
+      ['scripts', 'Preparación del instalador, del certificado público y de la firma de actualizaciones.'],
+      ['build, resources, plantillas', 'Configuración del instalador, ícono y plantillas de documentos.']
+    ], [2700, 6326]),
+    p('Comandos principales: **npm install**, **npm run dev** (desarrollo), **npm run typecheck** y **npm run lint** (revisión), **npm test** y **npm run test:db** (pruebas) y **npm run build:win** (instalador).'),
+
+    h1('10. CONEXIÓN DE BASE DE DATOS'),
+    p('La aplicación usa la cuenta limitada **helpdesk_app**, que solo puede ejecutar las funciones permitidas. La cuenta administrativa de PostgreSQL nunca se distribuye. La configuración de cada PC se guarda en **%APPDATA%\\helpdesk-ti** con la clave cifrada por Windows (DPAPI).'),
+    ...tabla(['Puerto', 'Uso'], [
+      ['TCP 5432', 'Conexión de las PCs a PostgreSQL con TLS.'],
+      ['TCP 5443', 'Ingreso inicial cifrado de las PCs nuevas.'],
+      ['UDP 5444', 'Descubrimiento del servidor en la red local (multicast 239.192.77.77).']
+    ], [2000, 7026]),
+    p('En el servidor, **postgresql.conf** debe tener listen_addresses = \'*\' y ssl = on con el certificado en **C:\\ProgramData\\HelpDesk\\tls**. En **pg_hba.conf** se permite solo la cuenta de la aplicación, con SSL y desde la red de la oficina, por ejemplo:'),
+    ...codigo(['hostssl  "HelpDesk"  helpdesk_app  192.168.1.0/24  scram-sha-256'], 'pg_hba.conf del servidor'),
+    p('Después se recarga la configuración con **SELECT pg_reload_conf();** y se permite en el Firewall de Windows la entrada en TCP 5432 solo desde la subred local, y en TCP 5443 y UDP 5444 para HelpDesk. Con HelpDesk abierto en el servidor, el administrador activa la conexión automática en **Actualizar la base > Conexiones del HelpDesk**.'),
+    ...imagen('conexiones', 'Conexiones del HelpDesk con la conexión automática activada', 'Captura del sistema HelpDesk TI'),
+
+    h1('11. MODELO DE DATOS'),
+    p('La base tiene 38 tablas. Para que se lean con claridad, el modelo se presenta en cuatro partes. PK es la clave primaria y FK la clave foránea; el punto indica la tabla referida.'),
+    ...imagen('er_tickets', 'Modelo de datos: tickets y atención'),
+    ...imagen('er_personal', 'Modelo de datos: personal y organización'),
+    ...imagen('er_equipos', 'Modelo de datos: control de equipos'),
+    ...imagen('er_sistema', 'Modelo de datos: cuentas, documentos y sistema'),
+    h2('11.1. ESTADOS DEL TICKET'),
+    ...tabla(['Desde', 'Puede pasar a'], [
+      ['ESPERANDO ATENCIÓN', 'SIENDO ATENDIDO, SOLUCIONADO, ANULADO, ARCHIVADO, NO SOLUCIONADO'],
+      ['SIENDO ATENDIDO', 'EN ESPERA, SOLUCIONADO, ANULADO, ARCHIVADO, NO SOLUCIONADO'],
+      ['EN ESPERA', 'SIENDO ATENDIDO, ARCHIVADO, NO SOLUCIONADO'],
+      ['ARCHIVADO', 'SIENDO ATENDIDO (reabrir), NO SOLUCIONADO'],
+      ['SOLUCIONADO', 'SIENDO ATENDIDO (reactivar)']
+    ], [2600, 6426]),
+    h2('11.2. PARÁMETROS DE CONFIGURACIÓN'),
+    ...tabla(['Parámetro', 'Valor', 'Uso'], [
+      ['dias_atencion', '7', 'Días para atender un ticket sin equipo en TICs.'],
+      ['dias_espera', '7', 'Días para solucionar con el equipo en TICs; después se archiva.'],
+      ['dias_repuesto', '30', 'Días en EN ESPERA por un repuesto.'],
+      ['meses_archivado', '3', 'Meses en que se puede reabrir un archivado.'],
+      ['meses_registro_ingresos', '12', 'Conservación del registro de ingresos.'],
+      ['meses_detalle_escalafon', '24', 'Conservación del detalle de cada carga del escalafón.'],
+      ['meses_actualizar_escalafon', '6', 'Aviso para actualizar el escalafón.'],
+      ['minimo_escalafon_pct', '80', 'Mínimo del personal esperado en un escalafón nuevo.']
+    ], [2900, 1000, 5126]),
+
+    h1('12. PROCESO PRINCIPAL (CONTROLADORES)'),
+    h2('12.1. DEFINICIÓN'),
+    p('El proceso principal cumple el papel de controlador: recibe los pedidos de las pantallas por canales IPC, verifica que vengan de la pantalla propia y que el rol de la sesión tenga permiso, y llama a las funciones de la base de datos.'),
+    h2('12.2. EJEMPLO DEL CONTROLADOR EN EL SISTEMA HELPDESK TI'),
+    p('Cada canal se registra con **manejar**, que rechaza los pedidos que no vienen de la pantalla del HelpDesk y revisa el permiso del rol antes de ejecutar:'),
+    ...codigo([
+      'export function manejar(canal: string, funcion: Manejador): void {',
+      '  ipcMain.handle(canal, async (evento, ...datos) => {',
+      '    if (!esLaPantallaPropia(evento.senderFrame)) {',
+      "      throw new Error('Pedido rechazado: no viene de la pantalla del HelpDesk.')",
+      '    }',
+      '    try {',
+      '      revisarPermisoIpc(canal, obtenerSesion())',
+      '      ...'
+    ], 'src/main/ipcSeguro.ts'),
+    p('Ejemplo de un canal que reserva el número del ticket en Altas:'),
+    ...codigo([
+      "manejar('tickets:reservar', (): Promise<NumeroReservado> => reservarNumero(hostname()))",
+      '',
+      'export async function reservarNumero(pc: string): Promise<NumeroReservado> {',
+      '  const { rows } = await pool.query<NumeroReservado>(',
+      "    'SELECT id, anio, numero FROM reservar_ticket_del_anio($1)',",
+      '    [pc]',
+      '  )',
+      '  return rows[0]',
+      '}'
+    ], 'src/main/ipc/tickets.ts y src/main/datos/tickets.ts'),
+
+    h1('13. BASE DE DATOS (MODELO)'),
+    h2('13.1. DEFINICIÓN'),
+    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Cada cambio de la base es una migración numerada en db/migraciones.'),
+    h2('13.2. EJEMPLO DEL MODELO EN EL SISTEMA HELPDESK TI'),
+    p('Función que aparta el siguiente número del ticket y deja registrada la reserva con la PC que la pidió:'),
+    ...codigo([
+      'CREATE OR REPLACE FUNCTION reservar_numero_ticket(p_pc TEXT) RETURNS INT',
+      'LANGUAGE plpgsql',
+      'SECURITY DEFINER',
+      'SET search_path FROM CURRENT',
+      'AS $$',
+      'DECLARE',
+      "  v_id   INT := nextval(pg_get_serial_sequence('tickets', 'id'));",
+      '  v_anio SMALLINT := extract(year FROM hoy_ecuador());',
+      'BEGIN',
+      '  INSERT INTO ticket_reservas (numero, pc, anio, numero_anual)',
+      "  VALUES (v_id, coalesce(nullif(btrim(p_pc), ''), 'SIN NOMBRE'), v_anio,",
+      '          siguiente_numero_anual(v_anio));',
+      '  RETURN v_id;',
+      'END;',
+      '$$;'
+    ], 'db/migraciones/034_numeracion_por_anio.sql'),
+
+    h1('14. PANTALLAS (VISTAS)'),
+    h2('14.1. DEFINICIÓN'),
+    p('Las vistas son las pantallas en React. No tienen acceso directo a Node ni a la base: solo llaman a las funciones que el puente seguro (preload) expone como window.api.'),
+    h2('14.2. EJEMPLO DE VISTA EN EL SISTEMA HELPDESK TI'),
+    p('El puente expone la reserva del número a la pantalla de Altas:'),
+    ...codigo(["reservarNumeroTicket: (): Promise<NumeroReservado> => ipcRenderer.invoke('tickets:reservar'),"], 'src/preload/index.ts'),
+    p('La pantalla de Altas llama a window.api.reservarNumeroTicket() al generar el ticket y muestra el número con su año:'),
+    ...imagen('principal', 'Pantalla de Altas (src/renderer/src/pages/usuario/NuevoTicket.tsx)', 'Captura del sistema HelpDesk TI'),
+
+    h1('15. DISTRIBUCIÓN DE ROLES DE USUARIO'),
+    ...imagen('casos_uso', 'Diagrama general de casos de uso'),
+    ...tabla(['Rol', 'Ingresa con', 'Acceso'], [
+      ['Usuario', 'Cédula y clave', 'Portal para registrar su orden de trabajo.'],
+      ['Técnico', 'Su nombre y clave', 'Ingreso de tickets, panel de equipos y problemas comunes.'],
+      ['Administrador', 'Usuario y clave', 'Todo el sistema, incluidas la administración, los reportes y el inventario.']
+    ], [1800, 2200, 5026]),
+    ...imagen('login', 'Ingreso al sistema de acuerdo al rol', 'Captura del sistema HelpDesk TI'),
+
+    h1('16. INSTALACIÓN Y PUESTA EN MARCHA'),
+    h2('16.1. PREPARAR EL SERVIDOR'),
+    ...pasos([
+      'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
+      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 051). La tabla **migraciones** indica cuáles ya están.',
+      'Ejecutar **db/migraciones/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
+      'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
+      'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
+      'Preparar el certificado TLS con **db/servidor/seguridad_servidor.ps1** y configurar pg_hba.conf y el firewall (sección 10).'
+    ]),
+    h2('16.2. GENERAR EL INSTALADOR'),
+    ...codigo(['npm install', 'npm run perfil:conexion -- "RUTA\\servidor-ca.crt"', 'npm run build:win'], 'Comandos desde la carpeta del código fuente'),
+    p('El instalador queda en **dist\\helpdesk-ti-<versión>-setup.exe**. Debe generarse con el certificado público del servidor de destino. Se anota su huella con **Get-FileHash** para comprobar las copias.'),
+    h2('16.3. INSTALAR EN LAS PCS'),
+    ...pasos([
+      'En el servidor: instalar HelpDesk, ingresar como administrador y pulsar **Activar en el equipo principal** en Conexiones del HelpDesk.',
+      'En cada PC: ejecutar el instalador, abrir HelpDesk, esperar **Conexión encontrada** e ingresar con la cuenta habitual.',
+      'Mantener HelpDesk abierto en el servidor: la conexión automática y el archivado automático dependen de él.'
+    ]),
+
+    h1('17. RESPALDOS Y ACTUALIZACIONES'),
+    vineta('Programar los respaldos con **db/respaldos/programar_respaldo.ps1**: dos veces al día, cifrados, y una copia semanal a USB.'),
+    vineta('Desde la app, **Backup y restauración** revisa el estado, hace el respaldo externo y restaura el sistema.'),
+    vineta('Las versiones nuevas se publican en **Actualizaciones del programa** firmadas con la clave de TICs (**scripts/crear_clave_firma.mjs**). El instalador no aplica migraciones: se aplican aparte con respaldo previo.'),
+
+    h1('18. SOLUCIÓN DE PROBLEMAS'),
+    ...tabla(['Síntoma', 'Causa probable', 'Qué revisar'], [
+      ['La PC nueva no encuentra HelpDesk.', 'Servidor cerrado o red que bloquea UDP 5444 / TCP 5443.', 'HelpDesk abierto en el servidor, Conexiones activado, firewall y aislamiento de Wi-Fi.'],
+      ['Encuentra el servidor pero no entra.', 'pg_hba.conf o firewall bloquean TCP 5432.', 'Línea hostssl para la red de la oficina y regla 5432.'],
+      ['El certificado no corresponde.', 'Instalador con el certificado de otro servidor.', 'Generar el instalador con el certificado del servidor de destino.'],
+      ['Error 28P01 en el registro.', 'Cambió la clave de helpdesk_app.', 'Cerrar y abrir HelpDesk; si sigue, volver a preparar esa PC.'],
+      ['Hojas e informes sin logos.', 'Faltan las imágenes en la base.', 'node db/imagenes/cargar_imagenes.mjs --revisar'],
+      ['No se archivan los tickets vencidos.', 'Ninguna PC tiene HelpDesk abierto.', 'Mantener HelpDesk abierto en el servidor.']
+    ], [2600, 3000, 3426]),
+    p('Cada PC guarda su registro de errores en **%APPDATA%\\helpdesk-ti\\registros**, visible en **Ayuda > Registro de errores**.')
+  ]
+
+  const portada = [
+    new Paragraph({ spacing: { before: 200, after: 1200 }, children: [new TextRun({ text: 'MANUAL TÉCNICO', bold: true, size: 22 })] }),
+    new Table({
+      width: { size: ANCHO, type: WidthType.DXA }, columnWidths: [4200, ANCHO - 4200],
+      borders: { top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' } },
+      rows: [new TableRow({ children: [
+        new TableCell({ width: { size: 4200, type: WidthType.DXA }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: 'png', data: logoDatos, transformation: { width: 150, height: 165 }, altText: { title: 'Logo FAE', description: 'Logo de la Fuerza Aérea Ecuatoriana', name: 'logo' } })] })] }),
+        new TableCell({ width: { size: ANCHO - 4200, type: WidthType.DXA }, verticalAlign: 'center', children: [
+          new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'HELPDESK TI', bold: true, size: 26 })] }),
+          new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'MESA DE AYUDA Y CONTROL DE EQUIPOS', bold: true, size: 22 })] }),
+          new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'FUERZA AÉREA ECUATORIANA', bold: true, size: 22 })] })
+        ] })
+      ] })]
+    }),
+    new Paragraph({ spacing: { before: 1400 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Manual Técnico', bold: true, size: 22 })] }),
+    new Paragraph({ children: [new TextRun({ text: 'Para:', bold: true, size: 22 })] }),
+    ...['Sistema HelpDesk TI', 'Departamento de Tecnologías de la Información y Comunicaciones', 'Fuerza Aérea Ecuatoriana'].map((t) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: t, bold: true, size: 22 })] })),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: 'Versión 1.0.7', size: 22 })] }),
+    new Paragraph({ spacing: { after: 300 }, children: [new TextRun({ text: 'Preparado por:', bold: true, size: 22 })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '[Nombre completo del autor 1]      ', size: 22 }), new TextRun({ text: '[correo institucional]', size: 22, color: '0563C1', underline: {} })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [new TextRun({ text: '[Nombre completo del autor 2]      ', size: 22 }), new TextRun({ text: '[correo institucional]', size: 22, color: '0563C1', underline: {} })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Fecha: ', bold: true, size: 22 }), new TextRun({ text: 'Quito - Noviembre 2026', size: 22 })] }),
+    salto()
+  ]
+  const contenido = [
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: 'Contenido', bold: true, size: 28, color: '2E74B5' })] }),
+    new TableOfContents('Contenido', { hyperlink: true, headingStyleRange: '1-2' }),
+    new Paragraph({ children: [new TextRun({ text: 'Para actualizar el contenido en Word: clic derecho sobre él y "Actualizar campos".', italics: true, size: 16, color: '808080' })] }),
+    salto(),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: 'TABLA DE ILUSTRACIONES', bold: true, size: 22 })] }),
+    ...ilustraciones.map((t, i) => new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: `Ilustración ${i + 1} ${t}`, size: 22 })] })),
+    salto()
+  ]
+
+  const solido = { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 24 }
+  const doc = new Document({
+    creator: 'Christopher Armas',
+    title: 'Manual técnico del sistema HelpDesk TI',
+    styles: {
+      default: { document: { run: { font: FUENTE, size: 22 } } },
+      paragraphStyles: [
+        { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FUENTE, size: 22, bold: true }, paragraph: { spacing: { before: 280, after: 140 }, keepNext: true, outlineLevel: 0, indent: { left: 360 } } },
+        { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FUENTE, size: 22, bold: true }, paragraph: { spacing: { before: 200, after: 120 }, keepNext: true, outlineLevel: 1, indent: { left: 720 } } }
+      ]
+    },
+    numbering: {
+      config: [
+        { reference: 'vinetas', levels: [{ level: 0, format: LevelFormat.BULLET, text: '\u2022', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 1080, hanging: 360 } } } }] },
+        { reference: 'checks', levels: [{ level: 0, format: LevelFormat.BULLET, text: '\u2713', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 1080, hanging: 360 } } } }] },
+        ...numeraciones
+      ]
+    },
+    sections: [{
+      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1300, bottom: 1300, left: 1440, right: 1440 }, borders: { pageBorderTop: solido, pageBorderBottom: solido, pageBorderLeft: solido, pageBorderRight: solido } } },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ children: [PageNumber.CURRENT], size: 20 })] })] }) },
+      children: [...portada, ...contenido, ...cuerpo]
+    }]
+  })
+  return Packer.toBuffer(doc).then((b) => fs.writeFileSync(salida, b))
+}
+
+if (require.main === module) module.exports(...process.argv.slice(2)).then(() => console.log('ok'))

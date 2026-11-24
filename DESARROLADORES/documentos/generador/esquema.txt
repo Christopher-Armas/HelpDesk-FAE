@@ -1,0 +1,328 @@
+C|administradores|id|integer|PK
+C|administradores|usuario|character varying|
+C|administradores|nombre|character varying|
+C|administradores|clave_cifrada|text|
+C|administradores|activo|boolean|
+C|administradores|intentos_fallidos|integer|
+C|administradores|bloqueado_hasta|timestamp with time zone|
+C|administradores|ultimo_ingreso|timestamp with time zone|
+C|administradores|creado_en|timestamp with time zone|
+C|administradores|clave_temporal|boolean|
+C|administradores|codigo_cifrado|text|
+C|cargas_escalafon|id|integer|PK
+C|cargas_escalafon|archivo|text|
+C|cargas_escalafon|administrador|text|
+C|cargas_escalafon|pc|text|
+C|cargas_escalafon|preparada_en|timestamp with time zone|
+C|cargas_escalafon|aplicada_en|timestamp with time zone|
+C|cargas_escalafon|filas_validas|integer|
+C|cargas_escalafon|filas_con_error|integer|
+C|cargas_escalafon|nuevos|integer|
+C|cargas_escalafon|actualizados|integer|
+C|cargas_escalafon|reactivados|integer|
+C|cargas_escalafon|sin_cambios|integer|
+C|cargas_escalafon|pasivos|integer|
+C|cargas_escalafon|eliminados|integer|
+C|cargas_escalafon_detalle|carga_id|integer|PK
+C|cargas_escalafon_detalle|cedula|character varying|PK
+C|cargas_escalafon_detalle|nombres|character varying|
+C|cargas_escalafon_detalle|accion|character varying|
+C|cargas_escalafon_detalle|detalle|text|
+C|cargas_inventario|id|integer|PK
+C|cargas_inventario|archivo|text|
+C|cargas_inventario|reparto_id|integer|
+C|cargas_inventario|administrador|text|
+C|cargas_inventario|pc|text|
+C|cargas_inventario|preparada_en|timestamp with time zone|
+C|cargas_inventario|aplicada_en|timestamp with time zone|
+C|cargas_inventario|filas_validas|integer|
+C|cargas_inventario|filas_con_error|integer|
+C|cargas_inventario|nuevos|integer|
+C|cargas_inventario|actualizados|integer|
+C|cargas_inventario|sin_cambios|integer|
+C|cargas_inventario|sin_responsable|integer|
+C|catalogo_historial|id|bigint|PK
+C|catalogo_historial|fecha|timestamp with time zone|
+C|catalogo_historial|que|text|
+C|catalogo_historial|accion|text|
+C|catalogo_historial|antes|text|
+C|catalogo_historial|despues|text|
+C|catalogo_historial|personas|integer|
+C|catalogo_historial|admin|text|
+C|catalogo_historial|pc|text|
+C|categorias|id|integer|PK
+C|categorias|nombre|character varying|
+C|categorias|activa|boolean|
+C|cierres_anio|anio|smallint|PK
+C|cierres_anio|cerrado_en|timestamp with time zone|
+C|cierres_anio|tickets_cerrados|integer|
+C|configuracion|clave|character varying|PK
+C|configuracion|valor|text|
+C|configuracion|descripcion|text|
+C|directorias|id|integer|PK
+C|directorias|nombre|character varying|
+C|equipos|codigo|character varying|
+C|equipos|reparto_id|integer|
+C|equipos|responsable_cedula|character varying|
+C|equipos|responsable_texto|character varying|
+C|equipos|serial|character varying|
+C|equipos|marca|character varying|
+C|equipos|modelo|character varying|
+C|equipos|nombre|character varying|
+C|equipos|mac|character varying|
+C|equipos|ip|character varying|
+C|equipos|sistema|character varying|
+C|equipos|almacenamiento|character varying|
+C|equipos|procesador|character varying|
+C|equipos|memoria|character varying|
+C|equipos|ubicacion|character varying|
+C|equipos|area|character varying|
+C|equipos|estado|character varying|
+C|equipos|creado_en|timestamp with time zone|
+C|equipos|actualizado_en|timestamp with time zone|
+C|equipos|id|integer|PK
+C|equipos|otros|jsonb|
+C|equipos|directoria_id|integer|
+C|equipos|seccion_id|integer|
+C|equipos|tipo|character varying|
+C|equipos|propiedad|character varying|
+C|equipos|ubicacion_id|integer|
+C|equipos|en_reparacion|boolean|
+C|equipos|usuario|character varying|
+C|equipos|correo|character varying|
+C|equipos|codigo_tic|character varying|
+C|equipos|conexion|character varying|
+C|equipos|directorio_activo|character varying|
+C|equipos|tag_ocs|character varying|
+C|equipos_historial|id|bigint|PK
+C|equipos_historial|fecha|timestamp with time zone|
+C|equipos_historial|nota|text|
+C|equipos_historial|cambios|jsonb|
+C|equipos_historial|pc|character varying|
+C|equipos_historial|equipo_id|integer|
+C|equipos_movimientos|id|integer|PK
+C|equipos_movimientos|equipo_id|integer|
+C|equipos_movimientos|fecha|timestamp with time zone|
+C|equipos_movimientos|tipo|character varying|
+C|equipos_movimientos|de_custodio|text|
+C|equipos_movimientos|de_cedula|character varying|
+C|equipos_movimientos|a_custodio|text|
+C|equipos_movimientos|a_cedula|character varying|
+C|equipos_movimientos|motivo|text|
+C|equipos_movimientos|usuario|text|
+C|equipos_movimientos|pc|text|
+C|escalafon_nuevo|carga_id|integer|PK
+C|escalafon_nuevo|cedula|character varying|PK
+C|escalafon_nuevo|nombres|character varying|
+C|escalafon_nuevo|sexo|character varying|
+C|escalafon_nuevo|telefono|character varying|
+C|escalafon_nuevo|grado|character varying|
+C|escalafon_nuevo|reparto|character varying|
+C|estados|id|smallint|PK
+C|estados|nombre|character varying|
+C|estados|final|boolean|
+C|formatos_inventario|id|integer|PK
+C|formatos_inventario|nombre|character varying|
+C|formatos_inventario|mapeo|jsonb|
+C|formatos_inventario|actualizado_en|timestamp with time zone|
+C|grados|id|integer|PK
+C|grados|nombre|character varying|
+C|imagenes|clave|text|PK
+C|imagenes|descripcion|text|
+C|imagenes|tipo|text|
+C|imagenes|datos|bytea|
+C|imagenes|tamano|integer|
+C|imagenes|sha256|text|
+C|imagenes|actualizado_en|timestamp with time zone|
+C|informes_tecnicos|id|integer|PK
+C|informes_tecnicos|anio|smallint|
+C|informes_tecnicos|numero|integer|
+C|informes_tecnicos|codigo|character varying|
+C|informes_tecnicos|asunto|character varying|
+C|informes_tecnicos|pc|character varying|
+C|informes_tecnicos|creado_en|timestamp with time zone|
+C|ingresos|id|bigint|PK
+C|ingresos|fecha|timestamp with time zone|
+C|ingresos|rol|character varying|
+C|ingresos|usuario|character varying|
+C|ingresos|evento|character varying|
+C|ingresos|pc|character varying|
+C|inventario_nuevo|carga_id|integer|PK
+C|inventario_nuevo|fila|integer|PK
+C|inventario_nuevo|equipo_id|integer|
+C|inventario_nuevo|codigo|character varying|
+C|inventario_nuevo|responsable_cedula|character varying|
+C|inventario_nuevo|responsable_texto|character varying|
+C|inventario_nuevo|serial|character varying|
+C|inventario_nuevo|marca|character varying|
+C|inventario_nuevo|modelo|character varying|
+C|inventario_nuevo|nombre|character varying|
+C|inventario_nuevo|mac|character varying|
+C|inventario_nuevo|ip|character varying|
+C|inventario_nuevo|sistema|character varying|
+C|inventario_nuevo|almacenamiento|character varying|
+C|inventario_nuevo|procesador|character varying|
+C|inventario_nuevo|memoria|character varying|
+C|inventario_nuevo|ubicacion|character varying|
+C|inventario_nuevo|area|character varying|
+C|inventario_nuevo|otros|jsonb|
+C|inventario_nuevo|directoria_id|integer|
+C|inventario_nuevo|seccion_id|integer|
+C|migraciones|version|character varying|PK
+C|migraciones|aplicada_en|timestamp with time zone|
+C|numeracion_anual|anio|smallint|PK
+C|numeracion_anual|ultimo|integer|
+C|numeracion_informes|anio|smallint|PK
+C|numeracion_informes|ultimo|integer|
+C|personal|cedula|character varying|PK
+C|personal|nombres|character varying|
+C|personal|sexo|character varying|
+C|personal|telefono|character varying|
+C|personal|reparto_id|integer|
+C|personal|grado_id|integer|
+C|personal|directoria_id|integer|
+C|personal|seccion_id|integer|
+C|personal|subseccion_id|integer|
+C|personal|origen|character varying|
+C|personal|vigente|boolean|
+C|personal|no_vigente_desde|timestamp with time zone|
+C|personal|correo|character varying|
+C|personal_historial|id|bigint|PK
+C|personal_historial|fecha|timestamp with time zone|
+C|personal_historial|cedula|character varying|
+C|personal_historial|dato|text|
+C|personal_historial|antes|text|
+C|personal_historial|despues|text|
+C|personal_historial|pc|text|
+C|personal_historial|ticket_id|integer|
+C|presencia_clientes|cliente_id|character varying|PK
+C|presencia_clientes|nombre|character varying|
+C|presencia_clientes|ip|inet|
+C|presencia_clientes|usuario|character varying|
+C|presencia_clientes|rol|character varying|
+C|presencia_clientes|version|character varying|
+C|presencia_clientes|ultimo_contacto|timestamp with time zone|
+C|repartos|id|integer|PK
+C|repartos|nombre|character varying|
+C|secciones|id|integer|PK
+C|secciones|directoria_id|integer|
+C|secciones|nombre|character varying|
+C|subsecciones|id|integer|PK
+C|subsecciones|seccion_id|integer|
+C|subsecciones|nombre|character varying|
+C|tecnicos|id|integer|PK
+C|tecnicos|cedula|character varying|
+C|tecnicos|nombres|character varying|
+C|tecnicos|activo|boolean|
+C|tecnicos|creado_en|timestamp with time zone|
+C|tecnicos|clave_cifrada|text|
+C|tecnicos|intentos_fallidos|integer|
+C|tecnicos|bloqueado_hasta|timestamp with time zone|
+C|tecnicos|ultimo_ingreso|timestamp with time zone|
+C|ticket_historial|id|bigint|PK
+C|ticket_historial|ticket_id|integer|
+C|ticket_historial|fecha|timestamp with time zone|
+C|ticket_historial|estado_anterior|smallint|
+C|ticket_historial|estado_nuevo|smallint|
+C|ticket_historial|tecnico_id|integer|
+C|ticket_historial|nota|text|
+C|ticket_historial|cambios|jsonb|
+C|ticket_historial|pc|character varying|
+C|ticket_reservas|numero|integer|PK
+C|ticket_reservas|reservado_en|timestamp with time zone|
+C|ticket_reservas|pc|character varying|
+C|ticket_reservas|usado|boolean|
+C|ticket_reservas|anio|smallint|
+C|ticket_reservas|numero_anual|integer|
+C|tickets|id|integer|PK
+C|tickets|cedula|character varying|
+C|tickets|telefono|character varying|
+C|tickets|categoria_id|integer|
+C|tickets|descripcion|text|
+C|tickets|equipo_tipo|character varying|
+C|tickets|equipo_marca_modelo|character varying|
+C|tickets|equipo_serie|character varying|
+C|tickets|equipo_recibido_en|timestamp with time zone|
+C|tickets|equipo_devuelto_en|timestamp with time zone|
+C|tickets|estado_id|smallint|
+C|tickets|tecnico_id|integer|
+C|tickets|falla_encontrada|text|
+C|tickets|solucion|text|
+C|tickets|motivo_espera|text|
+C|tickets|motivo_anulacion|text|
+C|tickets|en_espera_desde|timestamp with time zone|
+C|tickets|archivado_en|timestamp with time zone|
+C|tickets|pc_registro|character varying|
+C|tickets|creado_en|timestamp with time zone|
+C|tickets|actualizado_en|timestamp with time zone|
+C|tickets|motivo_devolucion|text|
+C|tickets|equipo_entregado_por|character varying|
+C|tickets|equipo_retirado_por|character varying|
+C|tickets|motivo_reactivacion|text|
+C|tickets|equipo_codigo|character varying|
+C|tickets|equipo_entregado_cedula|character varying|
+C|tickets|equipo_retirado_cedula|character varying|
+C|tickets|cierre_anio|smallint|
+C|tickets|anio|smallint|
+C|tickets|numero|integer|
+C|transiciones|desde|smallint|PK
+C|transiciones|hacia|smallint|PK
+C|ubicaciones|id|integer|PK
+C|ubicaciones|nombre|character varying|
+C|ubicaciones|activa|boolean|
+C|ubicaciones|creado_en|timestamp with time zone|
+C|usuarios_solicitantes|id|integer|PK
+C|usuarios_solicitantes|cedula|text|
+C|usuarios_solicitantes|clave_cifrada|text|
+C|usuarios_solicitantes|activo|boolean|
+C|usuarios_solicitantes|clave_temporal|boolean|
+C|usuarios_solicitantes|intentos|integer|
+C|usuarios_solicitantes|bloqueado_hasta|timestamp with time zone|
+C|versiones_app|id|integer|PK
+C|versiones_app|version|character varying|
+C|versiones_app|obligatoria|boolean|
+C|versiones_app|notas|character varying|
+C|versiones_app|sha256|character|
+C|versiones_app|firma|text|
+C|versiones_app|tamano|bigint|
+C|versiones_app|partes|integer|
+C|versiones_app|lista|boolean|
+C|versiones_app|subida_por|character varying|
+C|versiones_app|subida_en|timestamp with time zone|
+C|versiones_app_partes|version_id|integer|PK
+C|versiones_app_partes|n|integer|PK
+C|versiones_app_partes|datos|bytea|
+F|cargas_escalafon_detalle|carga_id|cargas_escalafon
+F|cargas_inventario|reparto_id|repartos
+F|equipos_historial|equipo_id|equipos
+F|equipos_movimientos|equipo_id|equipos
+F|equipos|directoria_id|directorias
+F|equipos|reparto_id|repartos
+F|equipos|responsable_cedula|personal
+F|equipos|seccion_id|secciones
+F|equipos|ubicacion_id|ubicaciones
+F|escalafon_nuevo|carga_id|cargas_escalafon
+F|inventario_nuevo|carga_id|cargas_inventario
+F|inventario_nuevo|equipo_id|equipos
+F|personal_historial|cedula|personal
+F|personal_historial|ticket_id|tickets
+F|personal|directoria_id|directorias
+F|personal|grado_id|grados
+F|personal|reparto_id|repartos
+F|personal|seccion_id|secciones
+F|personal|subseccion_id|subsecciones
+F|secciones|directoria_id|directorias
+F|subsecciones|seccion_id|secciones
+F|tecnicos|cedula|personal
+F|ticket_historial|estado_anterior|estados
+F|ticket_historial|estado_nuevo|estados
+F|ticket_historial|tecnico_id|tecnicos
+F|ticket_historial|ticket_id|tickets
+F|tickets|categoria_id|categorias
+F|tickets|cedula|personal
+F|tickets|estado_id|estados
+F|tickets|tecnico_id|tecnicos
+F|transiciones|desde|estados
+F|transiciones|hacia|estados
+F|usuarios_solicitantes|cedula|personal
+F|versiones_app_partes|version_id|versiones_app

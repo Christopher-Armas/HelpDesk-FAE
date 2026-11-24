@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-23 (PC de casa de Christopher) - Manual tecnico con diagramas de la base
+
+- Manual tecnico rehecho con el formato de la plantilla (17 paginas). Tiene borde de pagina, portada con logo, "Para" y "Preparado por", contenido y tabla de ilustraciones. Sus 18 secciones van de la introduccion a la solucion de problemas, pasando por especificaciones, estructura, conexion, modelo de datos, controladores, modelo, vistas, roles, instalacion y respaldos.
+- Diagramas propios dibujados con Python y Pillow, porque en casa no hay Graphviz: arquitectura, estructura de la app, casos de uso y el modelo de la base en cuatro partes (tickets, personal, equipos y sistema). Salen del esquema real exportado con `esquema.sql` (38 tablas, 294 columnas y 34 relaciones), solo nombres y tipos, sin datos.
+- Los ejemplos de codigo son reales y siguen el recorrido de reservar el numero del ticket: preload, ipcSeguro, datos/tickets.ts y la funcion SQL de la 034.
+- Generador reorganizado en `DESARROLADORES/documentos/generador/`, con un `LEEME.md` que explica como regenerar cada documento.
+
 ### 2026-11-23 (PC de casa de Christopher) - Manual de usuario con el formato de la plantilla
 
 - Manual de usuario rehecho con el formato de la plantilla: recuadro punteado, encabezado con el logo FAE y "Fuerza Aerea Ecuatoriana / Departamento de TICs", Times New Roman y secciones Introduccion, Implementacion, Pantalla principal, Ingreso, Modulos (Administrador, Tecnico y Usuario) y Salir. Son 19 paginas con 28 capturas reales.
