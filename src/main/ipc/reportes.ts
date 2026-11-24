@@ -16,6 +16,7 @@ import {
   type TicketConsulta
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { manejarConSesion } from '../ipcSesion'
 
 // Los datos se vuelven a revisar aqui: no se confia solo en la pantalla
 function fechaValida(valor: unknown, que: string): Date {
@@ -156,7 +157,7 @@ export function registrarIpcReportes(): void {
   })
   // Ordenes de trabajo de uno o varios tickets (los de un mes, un ano o los elegidos), en un solo
   // PDF con el formato de la hoja impresa. null si se cancelo.
-  manejar('reportes:ordenes', async (e, ids: unknown): Promise<string | null> => {
+  manejarConSesion('reportes:ordenes', async (e, ids: unknown): Promise<string | null> => {
     const numeros = Array.isArray(ids) ? [...new Set(ids.map(Number))] : []
     if (numeros.length === 0 || !numeros.every((x) => Number.isInteger(x) && x > 0)) {
       throw new Error('Elija al menos un ticket.')
@@ -184,7 +185,7 @@ export function registrarIpcReportes(): void {
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())
   // Abre el archivo recien guardado con su programa de Windows (Excel o el lector de PDF).
   // Solo abre un .xlsx o .pdf, que es lo que guarda Reportes.
-  manejar('reportes:abrir', (_e, ruta: unknown): Promise<string> => {
+  manejarConSesion('reportes:abrir', (_e, ruta: unknown): Promise<string> => {
     const texto = String(ruta ?? '')
     if (!/\.(xlsx|pdf)$/i.test(texto)) throw new Error('Solo se abren reportes en Excel o PDF.')
     return shell.openPath(texto)

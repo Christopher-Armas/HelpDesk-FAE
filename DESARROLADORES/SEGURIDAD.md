@@ -31,7 +31,8 @@ version 1.0.7 (`main` en `bccbbaf`).
 | `sandbox`, `contextIsolation`, sin `nodeIntegration`, ventanas emergentes bloqueadas | `src/main/index.ts` |
 | CSP: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:` | `src/renderer/index.html` |
 | Validacion del remitente de cada IPC | `src/main/ipcSeguro.ts` |
-| `exigirAdministrador` en funciones de administracion | `src/main/ipc/*` (ver pendiente 1 para tickets) |
+| `exigirAdministrador` en funciones de administracion | `src/main/ipc/*` |
+| `exigirSesion` (tecnico o administrador) en 36 canales de tickets, consultas, personal, listas y reportes, con `manejarConSesion` | `src/main/ipcSesion.ts`, `src/main/ipc/{tickets,atencion,modificacion,bajas,consulta,personal,reportes}.ts` |
 | Fusibles: sin runAsNode, sin NODE_OPTIONS, sin inspect, integridad del asar, solo desde asar, cookies cifradas | `electron-builder.yml` |
 | Bloqueo de teclas de desarrollo y menu en el instalado | `src/main/bloqueos.ts` |
 | Clave de conexion cifrada con safeStorage (DPAPI) en `%APPDATA%\helpdesk-ti\config.json` | `src/main/configuracion.ts` |
@@ -63,7 +64,7 @@ version 1.0.7 (`main` en `bccbbaf`).
 
 ## Pendientes antes de la entrega
 
-1. **Acciones de tickets sin exigir sesion** (auditoria 2026-11-20, hallazgo 1, Alta). Comprobado el 2026-11-24: 22 canales no llaman a `exigirSesion` ni `exigirAdministrador`. Entre ellos `atencion:tomar`, `atencion:solucionar`, `atencion:archivar`, `atencion:reabrir`, `atencion:devuelto`, `modificacion:corregir`, `modificacion:guardar-abierto`, `modificacion:reactivar`, `tickets:registrar` y `tickets:reservar`. Hay que exigir sesion y el rol que corresponda en cada uno.
+1. ~~Acciones de tickets sin exigir sesion~~ (auditoria 2026-11-20, hallazgo 1). **Corregido el 2026-11-24:** los 22 canales del hallazgo y 14 mas del mismo tipo (consultas de tickets, buscar y actualizar personal, listas de catalogos, PDF de ordenes y abrir archivos) usan `manejarConSesion`. Quedan abiertos a proposito: ingreso, configuracion inicial, estado de conexion, aviso de actualizacion, imagenes y logos (sin datos sensibles; los usan el ingreso y el portal del solicitante). Ya protegidos dentro de su funcion: publicar versiones, solicitudes y el panel de conexiones. Falta: pruebas que rechacen esas llamadas sin sesion (no se agregaron sin pedido) y probar la app con un tecnico.
 2. **Dependencias con avisos** (hallazgo 3): `npm audit --omit=dev` el 2026-11-24 da 4 (2 altas, 2 moderadas). Revisar cuales son y si hay version corregida sin romper.
 3. **TLS en la oficina:** su PostgreSQL tiene `ssl = off` y no hay `servidor-ca.crt`. Correr `seguridad_servidor.ps1` (con autorizacion: cambia PostgreSQL y Windows) y armar el instalador con `npm run perfil:conexion -- "RUTA\servidor-ca.crt"`. El instalador 1.0.7 armado hoy confia en la CA de casa.
 4. **La PC servidor de la oficina se conecta como `postgres`** en la seccion "db" de su config.json. Pasarla a `helpdesk_app`.

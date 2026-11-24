@@ -792,6 +792,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Sesion exigida en tickets, consultas y personal (pendiente 1 de seguridad)
+
+- Corregido el hallazgo 1 de la auditoria del 2026-11-20: acciones sobre tickets sin exigir sesion.
+- `src/main/ipcSesion.ts`: `manejarConSesion(canal, funcion)` llama a `exigirSesion()` (tecnico o administrador; rechaza sin sesion y al usuario solicitante) antes de atender. Va en un archivo aparte porque `sesion.ts` ya importa `ipcSeguro.ts`.
+- 36 canales pasan a `manejarConSesion`:
+  - Los 22 del hallazgo, en `tickets.ts`, `atencion.ts`, `modificacion.ts` y `bajas.ts` (registrar, reservar, bandeja, tomar, solucionar, espera, retomar, reabrir, devuelto, archivar, corregir, guardar abierto, reactivar, listas y avisos).
+  - 14 mas del mismo tipo, encontrados al revisar todos los canales: `consulta:persona`, `numero`, `devueltos` y `etapa`; `personal:buscar`, `buscarNombre` y `actualizar`; las listas de grados, repartos, directorias, secciones y subsecciones; `reportes:ordenes` y `reportes:abrir`.
+- Antes se comprobo que ninguno se usa antes de entrar (ingreso, configuracion inicial) ni en el portal del solicitante (solo usa `solicitudes:*`, `orden:logos` y `cerrarSesion`).
+- Quedan abiertos a proposito: ingreso, configuracion inicial, estado de conexion, aviso de actualizacion, imagenes y logos. Ya protegidos dentro de su funcion: `actualizacion:publicar`, las solicitudes y `conexiones:listar`.
+- Tipos y lint sin errores. No se agregaron ni corrieron pruebas (sin pedido). Falta probar la app con un tecnico y armar un instalador nuevo para que llegue a las PCs.
+- Documentacion: el manual tecnico (19.3) dice ahora que estas acciones exigen sesion del rol correcto (regenerado, 21 paginas). `SEGURIDAD.md`: pendiente 1 corregido.
+
 ### 2026-11-24 (PC de la oficina) - Seguridad documentada
 
 - Pedido de Christopher: documentar las medidas de seguridad tomadas.

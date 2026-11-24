@@ -351,7 +351,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h2('19.3. PROGRAMA INSTALADO'),
     vineta('La pantalla funciona aislada del sistema: **sandbox**, aislamiento de contexto y sin acceso directo a Node. Una política de contenido (CSP) solo permite recursos propios del programa y se bloquean las ventanas emergentes.'),
-    vineta('Cada pedido de la pantalla al proceso principal se revisa: solo se atienden los que vienen de la pantalla del HelpDesk. Las funciones de administración exigen una sesión de administrador.'),
+    vineta('Cada pedido de la pantalla al proceso principal se revisa dos veces: que venga de la pantalla del HelpDesk y que quien lo pide haya entrado con el rol correcto. Registrar, atender, solucionar, corregir y consultar tickets, y buscar o cambiar datos del personal, exigen una sesión de técnico o administrador; las funciones de administración, una sesión de administrador; las solicitudes, una sesión de usuario solicitante.'),
     vineta('Fusibles de Electron: sin modo Node, sin inspección por línea de comandos, con verificación de integridad del paquete y carga solo desde el paquete instalado.'),
     vineta('La clave de conexión de cada PC se guarda cifrada con la protección de datos de Windows (DPAPI) del usuario. Copiada a otra PC o a otro usuario no sirve.'),
     vineta('El instalador lleva una lista cerrada de archivos: nunca incluye la configuración, claves, respaldos ni datos personales.'),
