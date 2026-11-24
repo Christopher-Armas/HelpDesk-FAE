@@ -792,6 +792,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Librerias con avisos: Electron 45.4.1 y uuid 11.1.1
+
+- Pendiente 2 de `SEGURIDAD.md` (hallazgo 3 de la auditoria del 20). `npm audit --omit=dev` daba 4 avisos: Electron, extract-zip, exceljs y uuid.
+- **Electron 39.8.10 a 45.4.1.** La 39 ya no tenia soporte; las con soporte son la 43, 44 y 45. Tenia 13 avisos, entre ellos ventanas emergentes, `<webview>`, permisos USB y certificados de eMudhra. Al subir se fue tambien extract-zip, que Electron usa al instalarse en la PC de desarrollo.
+- **uuid:** `overrides` en package.json (`exceljs` usa `uuid` ^11.1.1). El aviso no se podia aprovechar (exceljs solo llama a `v4()` sin buffer), pero queda limpio. Comprobado que `v4()` sigue funcionando desde exceljs.
+- Resultado: `npm audit --omit=dev` da 0. Quedan 12 moderados en herramientas de desarrollo, que no van en el instalador.
+- **Probado:**
+  - Tipos sin errores, lint con 0 errores y `npm test` 135 de 135 (incluye las de Excel).
+  - En desarrollo: la app abrio, descifro la clave de config.json y abrio 6 conexiones, sin errores. El primer arranque tardo porque vite rearmo las dependencias.
+  - Empaquetada (`build:unpack`, Electron 45.4.1 con fusibles): ventana visible a los 2 s, registro "(instalado)" sin errores y 2 conexiones. Es decir, la clave cifrada con Electron 39 se descifra con la 45.
+- **Pendiente:** Electron avisa que `safeStorage.decryptString` es antigua y se quitara; pasar a `decryptStringAsync` antes de la proxima version. El HelpDesk instalado en esta PC sigue en Electron 39 hasta armar e instalar un instalador nuevo.
+- Manual tecnico: "Electron 45" (regenerado).
+
 ### 2026-11-24 (PC de la oficina) - Correccion: el hallazgo 1 ya estaba resuelto; pruebas de permisos
 
 - **Error de esta sesion, corregido el mismo dia:** se dio por abierto el hallazgo 1 de la auditoria del 20 (acciones sobre tickets sin sesion) mirando solo el cuerpo de cada canal. Ya estaba corregido en casa el 2026-11-20 a las 15:16 (`03190de`) con `src/main/permisosIpc.ts`, que `manejar` de `ipcSeguro.ts` aplica a todos los canales: sin sesion solo pasan los del ingreso; el usuario solicitante solo los suyos; lo demas exige sesion.

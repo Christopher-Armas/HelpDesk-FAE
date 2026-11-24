@@ -129,7 +129,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h1('7. DESCRIPCIÓN DE CONTENIDO DEL SISTEMA HELPDESK TI'),
     p('El sistema se desarrolló según las necesidades del Departamento de TICs: un programa sencillo para el personal, que funcione en la red interna sin Internet y que proteja los datos personales. Para ello se usaron las siguientes tecnologías:'),
     h2('7.1. ELECTRON, REACT Y TYPESCRIPT'),
-    p('Electron 39 permite crear una aplicación de escritorio para Windows con tecnologías web. Las pantallas están hechas con React 19 y la librería de componentes Ant Design 6. Todo el código está escrito en TypeScript, que revisa los tipos antes de compilar. La compilación usa electron-vite y el instalador se genera con electron-builder (NSIS).'),
+    p('Electron 45 permite crear una aplicación de escritorio para Windows con tecnologías web. Las pantallas están hechas con React 19 y la librería de componentes Ant Design 6. Todo el código está escrito en TypeScript, que revisa los tipos antes de compilar. La compilación usa electron-vite y el instalador se genera con electron-builder (NSIS).'),
     h2('7.2. POSTGRESQL'),
     p('PostgreSQL 18 guarda toda la información y contiene las reglas del negocio en 147 funciones: estados y transiciones de los tickets, plazos, numeración por año, permisos y conservación de datos. La aplicación se conecta con la librería node-postgres (pg) usando TLS.'),
     h2('7.3. OTRAS LIBRERÍAS'),
