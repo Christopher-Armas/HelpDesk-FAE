@@ -1,0 +1,74 @@
+# Seguridad del HelpDesk TI (estado al 2026-11-24)
+
+Documento interno. La version para la entrega es el capitulo 19 del manual tecnico
+(`documentos/generador/manual_tecnico.js`), que solo cuenta lo implementado. Aqui va todo, con
+los pendientes que hay que cerrar antes de entregar. Cada medida se comprobo en el codigo de la
+version 1.0.7 (`main` en `bccbbaf`).
+
+## Implementado
+
+### Acceso y cuentas
+| Medida | Donde |
+|---|---|
+| Roles administrador, tecnico y usuario solicitante | 017, 032, 049, 050; `src/main/sesion.ts` |
+| Claves con bcrypt (`gen_salt('bf', 10)`); la app no puede leerlas, solo verificarlas | 017, 018, 032, 049 |
+| Reglas de clave segura en la base (8+, mayuscula, minuscula, numero, sin espacios, distinta de la anterior) | 032 `revisar_clave_segura` |
+| 5 intentos fallidos bloquean 5 minutos; el administrador desbloquea | 032 |
+| Clave temporal de cambio obligatorio | 018, 032, 049 |
+| Registro de ingresos (entrada, fallido, salida, PC), 12 meses | 023 `registrar_ingreso` |
+
+### Base de datos
+| Medida | Donde |
+|---|---|
+| Cuenta limitada `helpdesk_app`: funciones `SECURITY DEFINER` y lecturas permitidas; sin acceso a claves ni a `administradores` | `db/migraciones/usuario_app.sql` |
+| Reglas del negocio en funciones de PostgreSQL | migraciones 001 a 054 |
+| `postgres` solo desde el propio servidor; `helpdesk_app` desde la red de la oficina (`192.168.0.0/24`, scram-sha-256) | `pg_hba.conf` de la oficina |
+| TLS 1.2+ con CA propia, `hostssl` y SCRAM-SHA-256 | `db/servidor/seguridad_servidor.ps1` (**no aplicado aun en la oficina**, ver pendientes) |
+
+### Programa instalado
+| Medida | Donde |
+|---|---|
+| `sandbox`, `contextIsolation`, sin `nodeIntegration`, ventanas emergentes bloqueadas | `src/main/index.ts` |
+| CSP: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:` | `src/renderer/index.html` |
+| Validacion del remitente de cada IPC | `src/main/ipcSeguro.ts` |
+| `exigirAdministrador` en funciones de administracion | `src/main/ipc/*` (ver pendiente 1 para tickets) |
+| Fusibles: sin runAsNode, sin NODE_OPTIONS, sin inspect, integridad del asar, solo desde asar, cookies cifradas | `electron-builder.yml` |
+| Bloqueo de teclas de desarrollo y menu en el instalado | `src/main/bloqueos.ts` |
+| Clave de conexion cifrada con safeStorage (DPAPI) en `%APPDATA%\helpdesk-ti\config.json` | `src/main/configuracion.ts` |
+| Instalador con lista cerrada (sin config, claves, respaldos ni datos) | `electron-builder.yml` `files` |
+| Registro de errores sin datos personales (tapa cedulas, telefonos, correos) | `src/shared/registroErrores.ts` |
+
+### Respaldos
+| Medida | Donde |
+|---|---|
+| 2 respaldos diarios (10:00 y 13:30), AES-256-CBC, PBKDF2-SHA256 200 000, HMAC-SHA256, frase con DPAPI, 30 dias | `db/respaldos/respaldo.ps1`, `cifrado.ps1`, tarea "HelpDesk - Respaldo diario" |
+| Copia externa a USB con comprobacion | `copiar_a_usb.ps1`, Backup y restauracion |
+| Restauracion en base aparte, con confirmacion; la base anterior se conserva renombrada | `asistente_restaurar.ps1` |
+| Prueba de restauracion cada 4 semanas | tarea "HelpDesk - Prueba de restauracion" (activa en la oficina) |
+| Revision de la PC antes de usar backup o restauracion | `revisar.ps1`, `src/shared/revisionRespaldo.ts` |
+
+### Actualizaciones
+| Medida | Donde |
+|---|---|
+| Firma Ed25519 de "helpdesk-ti, version, SHA-256"; cada PC verifica antes de instalar | `src/main/firmaActualizacion.ts`, `actualizador.ts`, 047 |
+| Clave privada cifrada con frase, fuera del proyecto (`D:\HelpDesk_firma`) | `scripts/crear_clave_firma.mjs` |
+
+### Datos personales y repositorio
+| Medida | Donde |
+|---|---|
+| Depuracion LOPDP: ingresos 12 meses, detalle del escalafon 24 meses, cargas sin aplicar al dia siguiente | 023 `depurar_datos_vencidos` |
+| Sin config, respaldos ni Excel con datos en git; capturas difuminadas | `.gitignore`, `documentos/generador/lote.js` |
+| Comentarios del codigo sin nombres de personas (2026-11-24) | bitacora del 2026-11-24 |
+| Revisiones: auditorias del 2026-11-02 y 2026-11-20, Semgrep, Gitleaks, SonarQube | `AUDITORIA_*.md`, `CORRECCIONES_SONARQUBE.md` |
+
+## Pendientes antes de la entrega
+
+1. **Acciones de tickets sin exigir sesion** (auditoria 2026-11-20, hallazgo 1, Alta). Comprobado el 2026-11-24: 22 canales no llaman a `exigirSesion` ni `exigirAdministrador`. Entre ellos `atencion:tomar`, `atencion:solucionar`, `atencion:archivar`, `atencion:reabrir`, `atencion:devuelto`, `modificacion:corregir`, `modificacion:guardar-abierto`, `modificacion:reactivar`, `tickets:registrar` y `tickets:reservar`. Hay que exigir sesion y el rol que corresponda en cada uno.
+2. **Dependencias con avisos** (hallazgo 3): `npm audit --omit=dev` el 2026-11-24 da 4 (2 altas, 2 moderadas). Revisar cuales son y si hay version corregida sin romper.
+3. **TLS en la oficina:** su PostgreSQL tiene `ssl = off` y no hay `servidor-ca.crt`. Correr `seguridad_servidor.ps1` (con autorizacion: cambia PostgreSQL y Windows) y armar el instalador con `npm run perfil:conexion -- "RUTA\servidor-ca.crt"`. El instalador 1.0.7 armado hoy confia en la CA de casa.
+4. **La PC servidor de la oficina se conecta como `postgres`** en la seccion "db" de su config.json. Pasarla a `helpdesk_app`.
+5. **Hallazgos 2 (TLS en la configuracion y la busqueda) y 4 (actualizacion pendiente por un error de escritura):** no se comprobo si se corrigieron despues del 2026-11-20.
+6. **Usuarios solicitantes:** la clave inicial es la cedula (049, `habilitar_solicitante`), temporal y de cambio obligatorio. La cedula no es secreta: conviene una clave temporal al azar o limitar lo que se puede hacer antes de cambiarla.
+7. **Administrador "general"** con la clave de desarrollo: cambiarla antes del uso real.
+8. **Copia de respaldos fuera del servidor:** `respaldo.copiaEn` no esta configurado; hoy depende de la USB semanal.
+9. **Firma del instalador:** sin firma de codigo reconocida. El Control Inteligente de Aplicaciones de Windows 11 lo bloquea; Windows 10 muestra "Editor desconocido". La firma propia "TICs FAE" esta en la rama `respaldo-oficina-2026-11-23`, sin pasar.

@@ -332,7 +332,46 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('Desde la app, **Backup y restauración** revisa el estado, hace el respaldo externo y restaura el sistema.'),
     vineta('Las versiones nuevas se publican en **Actualizaciones del programa** firmadas con la clave de TICs (**scripts/crear_clave_firma.mjs**). El instalador no aplica migraciones: se aplican aparte con respaldo previo.'),
 
-    h1('19. SOLUCIÓN DE PROBLEMAS'),
+    h1('19. SEGURIDAD DEL SISTEMA'),
+    p('La seguridad del HelpDesk TI se organiza por capas: quién puede entrar, qué puede hacer la aplicación en la base de datos, cómo se protege el programa instalado, cómo se guardan los respaldos, cómo llegan las actualizaciones y cómo se cuidan los datos personales. Cada medida de este capítulo está implementada en esta versión.'),
+
+    h2('19.1. ACCESO Y CUENTAS'),
+    vineta('Tres roles: **administrador**, **técnico** y **usuario solicitante**. Cada uno ve solo las opciones de su rol (sección 15).'),
+    vineta('Las claves se guardan cifradas en la base con **bcrypt** (pgcrypto, costo 10). La aplicación no puede leerlas: solo pide a la base que verifique una clave.'),
+    vineta('Reglas de clave segura que revisa la base: al menos 8 caracteres, una mayúscula, una minúscula y un número, sin espacios y distinta de la anterior.'),
+    vineta('**Cinco intentos fallidos bloquean la cuenta cinco minutos.** El administrador puede desbloquearla antes desde **Usuarios y claves**.'),
+    vineta('Las claves temporales (cuentas nuevas o restablecidas) se deben cambiar al entrar.'),
+    vineta('Cada ingreso, intento fallido y salida queda registrado con la PC de origen, y se conserva 12 meses.'),
+
+    h2('19.2. BASE DE DATOS'),
+    vineta('La aplicación se conecta con la cuenta limitada **helpdesk_app**, que solo ejecuta las funciones permitidas y lee las tablas necesarias (**db/migraciones/usuario_app.sql**). No puede leer las claves ni crear administradores.'),
+    vineta('Las reglas del negocio (estados, plazos, numeración, permisos de cada operación) están en funciones de PostgreSQL. Aunque alguien manipulara la aplicación, la base rechaza lo que no cumple sus reglas.'),
+    vineta('La cuenta **postgres** solo entra desde el propio servidor; desde la red solo entra **helpdesk_app**.'),
+    vineta('Con **db/servidor/seguridad_servidor.ps1** las conexiones por la red quedan cifradas con **TLS 1.2 o superior**, con una autoridad de certificados propia del HelpDesk, y las claves de PostgreSQL usan **SCRAM-SHA-256**. Las PCs solo aceptan el servidor cuyo certificado firmó esa autoridad.'),
+
+    h2('19.3. PROGRAMA INSTALADO'),
+    vineta('La pantalla funciona aislada del sistema: **sandbox**, aislamiento de contexto y sin acceso directo a Node. Una política de contenido (CSP) solo permite recursos propios del programa y se bloquean las ventanas emergentes.'),
+    vineta('Cada pedido de la pantalla al proceso principal se revisa: solo se atienden los que vienen de la pantalla del HelpDesk. Las funciones de administración exigen una sesión de administrador.'),
+    vineta('Fusibles de Electron: sin modo Node, sin inspección por línea de comandos, con verificación de integridad del paquete y carga solo desde el paquete instalado.'),
+    vineta('La clave de conexión de cada PC se guarda cifrada con la protección de datos de Windows (DPAPI) del usuario. Copiada a otra PC o a otro usuario no sirve.'),
+    vineta('El instalador lleva una lista cerrada de archivos: nunca incluye la configuración, claves, respaldos ni datos personales.'),
+
+    h2('19.4. RESPALDOS'),
+    vineta('Respaldo automático dos veces al día (tarea programada de Windows), cifrado con **AES-256**, con la clave derivada de una frase (PBKDF2-SHA256, 200 000 vueltas) y un sello **HMAC-SHA256** que detecta cualquier alteración. La frase queda protegida con DPAPI. Se conservan 30 días.'),
+    vineta('Copia externa semanal a una USB desde **Backup y restauración**, con comprobación de que cada copia sea idéntica. Sin la frase, nadie puede leer los respaldos aunque se pierda la USB.'),
+    vineta('La restauración se hace primero en una base aparte, muestra qué trae y pide confirmar. La base anterior no se borra: queda guardada con otro nombre.'),
+    vineta('Una prueba automática de restauración cada cuatro semanas comprueba que los respaldos se pueden recuperar.'),
+
+    h2('19.5. ACTUALIZACIONES'),
+    vineta('Solo el administrador publica versiones nuevas. Cada versión va firmada por TICs (**Ed25519**) sobre su número de versión y su huella **SHA-256**.'),
+    vineta('Antes de instalar, cada PC comprueba que el instalador llegó entero y con la firma de TICs. Si no coincide, no se instala. Un instalador falso escrito en la base no se instala en ninguna PC.'),
+
+    h2('19.6. DATOS PERSONALES'),
+    vineta('Conservación limitada (LOPDP): la base borra sola el registro de ingresos de más de 12 meses, el detalle de las cargas del escalafón de más de 24 meses y las cargas preparadas que no se aplicaron.'),
+    vineta('El registro de errores de cada PC tapa cédulas, teléfonos y correos antes de escribir. Se guardan 6 meses, con un máximo de 5 MB por mes.'),
+    vineta('El código fuente, los documentos y las capturas no contienen datos reales del personal.'),
+
+    h1('20. SOLUCIÓN DE PROBLEMAS'),
     ...tabla(['Síntoma', 'Causa probable', 'Qué revisar'], [
       ['La PC nueva no encuentra HelpDesk.', 'Servidor cerrado o red que bloquea UDP 5444 / TCP 5443.', 'HelpDesk abierto en el servidor, Conexiones activado, firewall y aislamiento de Wi-Fi.'],
       ['Encuentra el servidor pero no entra.', 'pg_hba.conf o firewall bloquean TCP 5432.', 'Línea hostssl para la red de la oficina y regla 5432.'],

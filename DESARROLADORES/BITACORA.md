@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Seguridad documentada
+
+- Pedido de Christopher: documentar las medidas de seguridad tomadas.
+- Manual tecnico: capitulo nuevo **19. Seguridad del sistema** (acceso y cuentas, base de datos, programa instalado, respaldos, actualizaciones y datos personales). Solo con medidas comprobadas en el codigo de la 1.0.7. "Solucion de problemas" pasa a ser el 20. Regenerado con `generador/manual_tecnico.js`; la libreria `docx` (9.16.0) se instalo en una carpeta temporal, sin tocar el proyecto. Indice actualizado con Word: 21 paginas (antes 19). La copia del escritorio estaba abierta en Word y no se reemplazo.
+- `DESARROLADORES/SEGURIDAD.md` (interno): todas las medidas con su archivo y 9 pendientes antes de la entrega. Los principales: 22 canales de tickets sin exigir sesion (hallazgo 1 de la auditoria del 20, comprobado hoy), `npm audit --omit=dev` con 2 altas y 2 moderadas, TLS sin aplicar en la oficina, la PC servidor conectada como postgres, la clave inicial de los solicitantes igual a la cedula y la clave de desarrollo del administrador "general".
+- En el manual no se dice que las acciones de tickets exijan sesion: queda pendiente.
+
 ### 2026-11-24 (PC de la oficina) - Notas internas fuera del codigo de entrega
 
 - Pedido de Christopher: todo lo que no sea del proyecto va a `DESARROLADORES/` (notas y bitacoras de quien sea, diagramas, instrucciones de asistentes).
