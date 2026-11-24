@@ -3,19 +3,19 @@ import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, recibeEquipos, reservarNumero } from '../datos/tickets'
 import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
-import { manejarConSesion } from '../ipcSesion'
+import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
 export function registrarIpcTickets(): void {
-  manejarConSesion('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
+  manejar('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
   // Si hoy se reciben equipos o ya son los ultimos dias del ano (031)
-  manejarConSesion('tickets:recibeEquipos', () => recibeEquipos())
+  manejar('tickets:recibeEquipos', () => recibeEquipos())
 
   // "Generar ticket": aparta el numero para mostrarlo desde el principio
-  manejarConSesion('tickets:reservar', (): Promise<NumeroReservado> => reservarNumero(hostname()))
+  manejar('tickets:reservar', (): Promise<NumeroReservado> => reservarNumero(hostname()))
 
   // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
-  manejarConSesion(
+  manejar(
     'tickets:registrar',
     async (
       _evento,

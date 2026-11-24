@@ -8,7 +8,6 @@ import {
 import { validarCedula } from '../../shared/cedula'
 import type { TicketConsulta, TicketsDeEtapa } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
-import { manejarConSesion } from '../ipcSesion'
 import { exigirSesion } from '../sesion'
 
 export function registrarIpcConsulta(): void {
@@ -19,12 +18,12 @@ export function registrarIpcConsulta(): void {
     exigirSesion()
     return ticketsRecientes(10)
   })
-  manejarConSesion('consulta:persona', (_e, cedula: unknown): Promise<TicketConsulta[]> => {
+  manejar('consulta:persona', (_e, cedula: unknown): Promise<TicketConsulta[]> => {
     const texto = String(cedula ?? '').trim()
     if (!validarCedula(texto)) throw new Error('La cédula no es válida.')
     return ticketsDePersona(texto)
   })
-  manejarConSesion(
+  manejar(
     'consulta:numero',
     (_e, numero: unknown, anio: unknown): Promise<TicketConsulta | null> => {
       const n = Number(numero)
@@ -35,9 +34,9 @@ export function registrarIpcConsulta(): void {
     }
   )
   // Equipos ya devueltos (archivados con el equipo entregado), para "Equipos por devolver"
-  manejarConSesion('consulta:devueltos', (): Promise<TicketConsulta[]> => equiposDevueltos())
+  manejar('consulta:devueltos', (): Promise<TicketConsulta[]> => equiposDevueltos())
   // Etapas de un archivado sin solucion (029)
-  manejarConSesion('consulta:etapa', (_e, etapa: unknown): Promise<TicketsDeEtapa> => {
+  manejar('consulta:etapa', (_e, etapa: unknown): Promise<TicketsDeEtapa> => {
     if (etapa !== 'espera' && etapa !== 'archivados' && etapa !== 'cerrados') {
       throw new Error('Etapa no válida.')
     }

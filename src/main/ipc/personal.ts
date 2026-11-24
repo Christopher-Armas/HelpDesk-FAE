@@ -24,7 +24,6 @@ import type {
   Subseccion
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
-import { manejarConSesion } from '../ipcSesion'
 import { exigirAdministrador } from '../sesion'
 
 // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
@@ -44,7 +43,7 @@ function texto(valor: unknown, que: string): string {
 }
 
 export function registrarIpcPersonal(): void {
-  manejarConSesion('personal:buscar', async (_evento, cedula: unknown): Promise<Persona | null> => {
+  manejar('personal:buscar', async (_evento, cedula: unknown): Promise<Persona | null> => {
     const textoCedula = String(cedula ?? '').trim()
     const resultado = revisarCedula(textoCedula)
     if (!resultado.valida) throw new Error(resultado.motivo)
@@ -52,7 +51,7 @@ export function registrarIpcPersonal(): void {
   })
   // Buscar por nombre: al menos nombre y apellido (2 palabras de 2 letras o mas), asi no se puede
   // recorrer todo el escalafon con una sola letra. Sin tildes y en MAYUSCULAS, como en la base.
-  manejarConSesion(
+  manejar(
     'personal:buscarNombre',
     async (_evento, nombre: unknown): Promise<PersonaEncontrada[]> => {
       const palabras = palabrasDeBusqueda(String(nombre ?? ''))
@@ -60,13 +59,13 @@ export function registrarIpcPersonal(): void {
       return buscarPersonasPorNombre(palabras)
     }
   )
-  manejarConSesion('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
-  manejarConSesion('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
+  manejar('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
+  manejar('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 
   // Directorias y secciones (migracion 015). La lista ya viene cargada (024): agregar una nueva
   // queda solo para el administrador, asi no se crean nombres mal escritos (2026-10-31)
-  manejarConSesion('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
-  manejarConSesion('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
+  manejar('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
+  manejar('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
   manejar('directorias:agregar', (_e, nombre: unknown): Promise<number> => {
     exigirAdministrador()
     return agregarDirectoria(texto(nombre, 'la directoría'))
@@ -76,13 +75,13 @@ export function registrarIpcPersonal(): void {
     return agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
   })
   // Subsecciones (migracion 020)
-  manejarConSesion('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
+  manejar('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
   manejar('subsecciones:agregar', (_e, seccionId: unknown, nombre: unknown): Promise<number> => {
     exigirAdministrador()
     return agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
   })
 
-  manejarConSesion(
+  manejar(
     'personal:actualizar',
     async (_evento, cedula: unknown, datos: DatosPersona): Promise<number> => {
       const textoCedula = String(cedula ?? '').trim()

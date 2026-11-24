@@ -7,7 +7,7 @@ import type {
   DatosReactivar,
   TicketConsulta
 } from '../../shared/tipos'
-import { manejarConSesion } from '../ipcSesion'
+import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
 
 // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
@@ -26,28 +26,26 @@ function texto(valor: unknown, que: string): string {
 const opcional = (valor: unknown): string | null => String(valor ?? '').trim() || null
 
 export function registrarIpcModificacion(): void {
-  manejarConSesion('modificacion:orden', (_e, id: unknown): Promise<TicketConsulta | null> =>
+  manejar('modificacion:orden', (_e, id: unknown): Promise<TicketConsulta | null> =>
     ticketPorId(entero(id, 'el número'))
   )
 
-  manejarConSesion(
-    'modificacion:corregir',
-    (_e, id: unknown, trabajo: unknown, categoriaId: unknown) =>
-      corregirTrabajo(
-        hostname(),
-        entero(id, 'el ticket'),
-        texto(trabajo, 'el trabajo realizado'),
-        entero(categoriaId, 'la categoría')
-      )
+  manejar('modificacion:corregir', (_e, id: unknown, trabajo: unknown, categoriaId: unknown) =>
+    corregirTrabajo(
+      hostname(),
+      entero(id, 'el ticket'),
+      texto(trabajo, 'el trabajo realizado'),
+      entero(categoriaId, 'la categoría')
+    )
   )
 
-  manejarConSesion('modificacion:categoria', (_e, id: unknown, categoriaId: unknown) =>
+  manejar('modificacion:categoria', (_e, id: unknown, categoriaId: unknown) =>
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
 
   // Lo que se cambio de un ticket abierto, guardado junto. Se vuelve a validar:
   // si dejo el equipo, quien lo deja (con su cedula) y el modelo son obligatorios, como en Altas.
-  manejarConSesion('modificacion:guardar-abierto', (_e, id: unknown, cambios: unknown) => {
+  manejar('modificacion:guardar-abierto', (_e, id: unknown, cambios: unknown) => {
     const c = (cambios ?? {}) as Partial<CambiosAbierto>
     let equipo: CambiosAbierto['equipo'] = null
     if (c.equipo?.dejo === true) {
@@ -71,7 +69,7 @@ export function registrarIpcModificacion(): void {
     })
   })
 
-  manejarConSesion('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {
+  manejar('modificacion:reactivar', (_e, id: unknown, datos: DatosReactivar) => {
     // Si el equipo ya salio de TICs, quien lo trae de nuevo con su cedula (014 y 025)
     const trae =
       datos?.entregadoPor == null

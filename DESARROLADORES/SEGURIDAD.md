@@ -32,7 +32,7 @@ version 1.0.7 (`main` en `bccbbaf`).
 | CSP: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:` | `src/renderer/index.html` |
 | Validacion del remitente de cada IPC | `src/main/ipcSeguro.ts` |
 | `exigirAdministrador` en funciones de administracion | `src/main/ipc/*` |
-| `exigirSesion` (tecnico o administrador) en 36 canales de tickets, consultas, personal, listas y reportes, con `manejarConSesion` | `src/main/ipcSesion.ts`, `src/main/ipc/{tickets,atencion,modificacion,bajas,consulta,personal,reportes}.ts` |
+| Permisos centrales por canal (lista de permitidos): sin sesion solo los canales del ingreso; el usuario solicitante solo los suyos; todo lo demas exige sesion de tecnico o administrador, tambien los canales nuevos | `src/main/permisosIpc.ts` (desde el 2026-11-20), aplicado en `manejar` de `ipcSeguro.ts`; pruebas en `src/main/permisosIpc.test.ts` |
 | Fusibles: sin runAsNode, sin NODE_OPTIONS, sin inspect, integridad del asar, solo desde asar, cookies cifradas | `electron-builder.yml` |
 | Bloqueo de teclas de desarrollo y menu en el instalado | `src/main/bloqueos.ts` |
 | Clave de conexion cifrada con safeStorage (DPAPI) en `%APPDATA%\helpdesk-ti\config.json` | `src/main/configuracion.ts` |
@@ -64,7 +64,7 @@ version 1.0.7 (`main` en `bccbbaf`).
 
 ## Pendientes antes de la entrega
 
-1. ~~Acciones de tickets sin exigir sesion~~ (auditoria 2026-11-20, hallazgo 1). **Corregido el 2026-11-24:** los 22 canales del hallazgo y 14 mas del mismo tipo (consultas de tickets, buscar y actualizar personal, listas de catalogos, PDF de ordenes y abrir archivos) usan `manejarConSesion`. Quedan abiertos a proposito: ingreso, configuracion inicial, estado de conexion, aviso de actualizacion, imagenes y logos (sin datos sensibles; los usan el ingreso y el portal del solicitante). Ya protegidos dentro de su funcion: publicar versiones, solicitudes y el panel de conexiones. Falta: pruebas que rechacen esas llamadas sin sesion (no se agregaron sin pedido) y probar la app con un tecnico.
+1. ~~Acciones de tickets sin exigir sesion~~ (auditoria 2026-11-20, hallazgo 1). **Ya estaba corregido en casa el 2026-11-20 a las 15:16** (commit `03190de`) con `permisosIpc.ts`: una lista de permitidos aplicada a todos los canales en `ipcSeguro.ts`. El 2026-11-24 se reviso mal (solo el cuerpo de cada canal), se dio por abierto y se agrego una comprobacion repetida en 36 canales que rompia el ingreso de los tecnicos (`tecnicos:listar` es publico: la pantalla de ingreso lista los nombres). Se deshizo el mismo dia. Pruebas agregadas: `src/main/permisosIpc.test.ts` (8), que tambien revisan que todo canal registrado que no sea publico se rechace sin sesion.
 2. **Dependencias con avisos** (hallazgo 3): `npm audit --omit=dev` el 2026-11-24 da 4 (2 altas, 2 moderadas). Revisar cuales son y si hay version corregida sin romper.
 3. **TLS en la oficina:** su PostgreSQL tiene `ssl = off` y no hay `servidor-ca.crt`. Correr `seguridad_servidor.ps1` (con autorizacion: cambia PostgreSQL y Windows) y armar el instalador con `npm run perfil:conexion -- "RUTA\servidor-ca.crt"`. El instalador 1.0.7 armado hoy confia en la CA de casa.
 4. **La PC servidor de la oficina se conecta como `postgres`** en la seccion "db" de su config.json. Pasarla a `helpdesk_app`.

@@ -792,6 +792,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Correccion: el hallazgo 1 ya estaba resuelto; pruebas de permisos
+
+- **Error de esta sesion, corregido el mismo dia:** se dio por abierto el hallazgo 1 de la auditoria del 20 (acciones sobre tickets sin sesion) mirando solo el cuerpo de cada canal. Ya estaba corregido en casa el 2026-11-20 a las 15:16 (`03190de`) con `src/main/permisosIpc.ts`, que `manejar` de `ipcSeguro.ts` aplica a todos los canales: sin sesion solo pasan los del ingreso; el usuario solicitante solo los suyos; lo demas exige sesion.
+- El cambio del commit `35b86d0` (`manejarConSesion` en 36 canales) era una comprobacion repetida y **rompia el ingreso de los tecnicos**: `tecnicos:listar` es publico porque la pantalla de ingreso lista los nombres, y pasaba a exigir sesion. Estuvo en GitHub hasta este commit. Se deshizo: los 7 archivos de `src/main/ipc/` vuelven a como estaban en `d504567` y se borro `src/main/ipcSesion.ts`.
+- **Pruebas nuevas (pedido de Christopher):** `src/main/permisosIpc.test.ts`, 8 pruebas con Electron y la base simulados, el ingreso real por `sesion.ts` y los canales reales registrados.
+  - Sin sesion se rechazan 35 canales de tickets, consultas, personal y reportes, y cualquier canal registrado que no sea publico, sin consultar la base.
+  - El solicitante no puede usarlos; un tecnico no se rechaza; al cerrar sesion se vuelven a rechazar.
+  - El ingreso puede listar tecnicos sin sesion, y la clave temporal del solicitante impide generar ordenes.
+- Se comprobo que las pruebas detectan el error: con `atencion:tomar` agregado a los publicos fallan 2; al devolverlo pasan. `npm test` 135 de 135, tipos y lint sin errores.
+- `SEGURIDAD.md` corregido. El texto del manual tecnico (19.3) sigue siendo correcto: describe el control central.
+
 ### 2026-11-24 (PC de la oficina) - Sesion exigida en tickets, consultas y personal (pendiente 1 de seguridad)
 
 - Corregido el hallazgo 1 de la auditoria del 2026-11-20: acciones sobre tickets sin exigir sesion.

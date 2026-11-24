@@ -25,7 +25,6 @@ import type {
   Tecnico
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
-import { manejarConSesion } from '../ipcSesion'
 import { exigirSesion } from '../sesion'
 import { personaEquipo } from './personaEquipo'
 
@@ -43,15 +42,15 @@ function texto(valor: unknown, que: string): string {
 }
 
 export function registrarIpcAtencion(): void {
-  manejarConSesion('atencion:bandeja', (): Promise<BandejaAtencion> => listarBandeja())
+  manejar('atencion:bandeja', (): Promise<BandejaAtencion> => listarBandeja())
   // Los plazos de la configuracion (029), para el menu de Consulta de incidencias
-  manejarConSesion('atencion:plazos', (): Promise<Plazos> => leerPlazos())
+  manejar('atencion:plazos', (): Promise<Plazos> => leerPlazos())
   // Avisos de la campana: equipos por devolver
-  manejarConSesion('avisos:listar', (): Promise<AvisoCampana[]> => listarAvisos())
-  manejarConSesion('atencion:historial', (_e, id: unknown): Promise<EventoHistorial[]> =>
+  manejar('avisos:listar', (): Promise<AvisoCampana[]> => listarAvisos())
+  manejar('atencion:historial', (_e, id: unknown): Promise<EventoHistorial[]> =>
     listarHistorial(entero(id, 'el ticket'))
   )
-  manejarConSesion('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
+  manejar('tecnicos:listar', (): Promise<Tecnico[]> => listarTecnicos())
   manejar('tecnicos:agregar', (_e, nombres: unknown): Promise<number> => {
     // Agregar un colega al reparto lo hace el tecnico que entro, no una ventana sin sesion
     // (auditoria 2026-11-02, C3: exige sesion activa; solo-admin se decide con TICs
@@ -59,12 +58,12 @@ export function registrarIpcAtencion(): void {
     exigirSesion()
     return agregarTecnico(texto(nombres, 'el nombre del técnico'))
   })
-  manejarConSesion('atencion:archivar', (): Promise<number> => archivarVencidos(hostname()))
+  manejar('atencion:archivar', (): Promise<number> => archivarVencidos(hostname()))
 
-  manejarConSesion('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
+  manejar('atencion:tomar', (_e, id: unknown, tecnicoId: unknown) =>
     tomar(hostname(), entero(id, 'el ticket'), entero(tecnicoId, 'el técnico'))
   )
-  manejarConSesion('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) => {
+  manejar('atencion:solucionar', (_e, id: unknown, datos: DatosSolucion) => {
     // Si el equipo esta en TICs, quien se lo lleva y su cedula (la base exige el nombre, 013 y 025)
     const retira =
       datos?.retiradoPor == null
@@ -79,10 +78,10 @@ export function registrarIpcAtencion(): void {
       retiradoCedula: retira?.cedula ?? null
     })
   })
-  manejarConSesion('atencion:espera', (_e, id: unknown, motivo: unknown) =>
+  manejar('atencion:espera', (_e, id: unknown, motivo: unknown) =>
     ponerEnEspera(hostname(), entero(id, 'el ticket'), texto(motivo, 'el motivo'))
   )
-  manejarConSesion('atencion:retomar', (_e, id: unknown, equipo: DatosRetomar | null) => {
+  manejar('atencion:retomar', (_e, id: unknown, equipo: DatosRetomar | null) => {
     // Si el equipo se devolvio mientras esperaba, quien lo trae de nuevo con su cedula (029)
     const trae =
       equipo == null
@@ -98,14 +97,14 @@ export function registrarIpcAtencion(): void {
       }
     )
   })
-  manejarConSesion('atencion:reabrir', (_e, id: unknown, tecnicoId: unknown) =>
+  manejar('atencion:reabrir', (_e, id: unknown, tecnicoId: unknown) =>
     reabrir(
       hostname(),
       entero(id, 'el ticket'),
       tecnicoId == null ? null : entero(tecnicoId, 'el técnico')
     )
   )
-  manejarConSesion('atencion:devuelto', (_e, id: unknown, datos: DatosDevolucion) => {
+  manejar('atencion:devuelto', (_e, id: unknown, datos: DatosDevolucion) => {
     const retira = personaEquipo(
       datos?.retiradoPor,
       datos?.retiradoCedula,
