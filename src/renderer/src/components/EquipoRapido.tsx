@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Alert, Button, Checkbox, Collapse, Input, Radio, Space } from 'antd'
-import type { DatosEquipoNuevo, Equipo } from '../../../shared/tipos'
+import { useEffect, useState } from 'react'
+import { Alert, Button, Checkbox, Collapse, Input, Radio, Select, Space, Typography } from 'antd'
+import type { DatosEquipoNuevo, Equipo, ItemEscalafon } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
 
 // Formulario rapido para registrar desde Altas un equipo que no esta en el inventario (migracion
@@ -124,14 +124,27 @@ const VACIO: DatosEquipoNuevo = {
 
 function EquipoRapido({
   cedula,
+  repartoSugerido,
   alGuardar,
   alCancelar
 }: {
   cedula: string
+  // De que inventario es el equipo (054): el de sus otros equipos o, si no tiene, el de la persona.
+  // Se puede cambiar: un agregado usa un PC del reparto donde trabaja.
+  repartoSugerido: number | null
   alGuardar: (equipo: Equipo) => void
   alCancelar: () => void
 }): React.JSX.Element {
   const [d, setD] = useState<DatosEquipoNuevo>(VACIO)
+  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
+  const [repartoEquipo, setRepartoEquipo] = useState<number | null>(repartoSugerido)
+  useEffect(() => {
+    // Si no se puede leer la lista, el equipo queda con el reparto sugerido (o el de la persona)
+    window.api
+      .listarRepartos()
+      .then(setRepartos)
+      .catch(() => setRepartos([]))
+  }, [])
   // El disco se arma con el tipo (SSD o HDD) y la capacidad: "SSD 480 GB"
   const [tipoDisco, setTipoDisco] = useState<'SSD' | 'HDD'>('SSD')
   const [capacidad, setCapacidad] = useState('')
@@ -159,7 +172,8 @@ function EquipoRapido({
             ? `${d.procesador} ${modeloProcesador.trim()}`
             : d.procesador,
         serial: sinSerie ? '' : d.serial,
-        almacenamiento: capacidad.trim() ? `${tipoDisco} ${capacidad.trim()}` : ''
+        almacenamiento: capacidad.trim() ? `${tipoDisco} ${capacidad.trim()}` : '',
+        reparto_id: repartoEquipo ? String(repartoEquipo) : ''
       })
       alGuardar(equipo)
     } catch (err) {
@@ -180,6 +194,24 @@ function EquipoRapido({
       }}
     >
       <div>
+        <Fila etiqueta="Reparto del equipo">
+          <Select
+            showSearch
+            optionFilterProp="label"
+            style={{ width: 300 }}
+            value={repartoEquipo}
+            onChange={setRepartoEquipo}
+            options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+            placeholder="El de la persona"
+          />
+          <Typography.Text
+            type="secondary"
+            style={{ display: 'block', fontSize: 12, marginTop: 4 }}
+          >
+            El inventario al que pertenece el PC. Si la persona está agregada, elija el reparto
+            donde trabaja.
+          </Typography.Text>
+        </Fila>
         <Fila etiqueta="Tipo">
           <Opciones
             valores={['Escritorio', 'Laptop', 'Todo en uno', 'Servidor']}

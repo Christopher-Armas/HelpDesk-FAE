@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de casa de Christopher) - Migracion 054: reparto del equipo nuevo en Altas
+
+- Punto 2 del plan de escalabilidad. `054_reparto_del_equipo_nuevo`: `registrar_equipo` (la de la 041, con un cambio) acepta `reparto_id` opcional en p_datos y lo valida. Sin ese dato usa el de la persona, como antes. La directoria y la seccion siguen saliendo de la persona, porque es donde trabaja.
+- Altas, formulario "Registrar un equipo nuevo": campo "Reparto del equipo" con buscador y ayuda ("Si la persona esta agregada, elija el reparto donde trabaja"). Sugerencia por defecto: el reparto de los otros equipos de la persona y, si no tiene, el de la persona. Se descarto sugerir el reparto del tecnico porque muchos tecnicos y el administrador no tienen cedula vinculada. El canal `equipos:registrar` valida que `reparto_id` sea un entero o vacio.
+- Casa: respaldo `HelpDesk-antes-de-054_2026-11-24_0052.dump`, luego 054 y `usuario_app.sql`. Ensayo en una transaccion deshecha al final: con COMG elegido queda COMG con DIRACE; sin elegir, ETFA; con un reparto inexistente, error. Quedaron 0 restos. El primer ensayo estaba mal escrito: llamaba a la funcion dentro de un WHERE y se corto con el error esperado. Al no confirmarse nada se deshizo solo; se comprobo que seguian 317 equipos.
+- test:db 133 de 133, test 127 de 127, tipos y lint sin errores. Documentos y orden de puesta al dia piden hasta la 054. App recompilada y reabierta.
+
 ### 2026-11-24 (PC de casa de Christopher) - Migracion 053: pase de reparto en el escalafon
 
 - Objetivo pedido por Christopher: dejar el sistema listo para escalar a nivel Fuerza. Analisis: el inventario por reparto, el equipo independiente de la persona (052), el escalafon y el volumen ya estan listos. Faltaban tres cosas: (1) un pase de reparto dejaba la directoria y la seccion del reparto anterior; (2) registrar un equipo sin elegir reparto toma el de la persona; (3) TICs por reparto, con permisos por reparto. Se hace la 1 ahora, la 2 despues, y la 3 queda documentada como fase siguiente.

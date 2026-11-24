@@ -239,6 +239,8 @@ export interface DatosEquipoNuevo {
   sistema: string
   ip: string
   mac: string
+  // Reparto (inventario) del equipo, desde la 054. Vacio o sin poner: el de la persona
+  reparto_id?: string
 }
 
 // El archivo del inventario recien leido, para relacionar sus columnas (035). El archivo queda en

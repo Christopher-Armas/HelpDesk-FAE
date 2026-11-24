@@ -151,7 +151,8 @@ describe('migraciones', () => {
       '050_habilitacion_por_directoria',
       '051_rastreo_y_reemplazo',
       '052_ubicacion_independiente',
-      '053_pase_de_reparto'
+      '053_pase_de_reparto',
+      '054_reparto_del_equipo_nuevo'
     ])
   })
 

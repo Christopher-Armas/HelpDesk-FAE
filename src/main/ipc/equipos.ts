@@ -482,7 +482,9 @@ export function registrarIpcEquipos(): void {
       'almacenamiento',
       'sistema',
       'ip',
-      'mac'
+      'mac',
+      // De que reparto (inventario) es el equipo (054); vacio: el de la persona
+      'reparto_id'
     ]
     const entrada = (datos && typeof datos === 'object' ? datos : {}) as Record<string, unknown>
     const limpios: Record<string, string> = {}
@@ -493,6 +495,7 @@ export function registrarIpcEquipos(): void {
     if (!['', 'INSTITUCIONAL', 'PERSONAL'].includes(limpios.propiedad)) {
       throw new Error('Propiedad no válida.')
     }
+    if (!/^([1-9]\d{0,8})?$/.test(limpios.reparto_id)) throw new Error('Reparto no válido.')
     return registrarEquipo(c, limpios, hostname())
   })
   manejar('equipos:sin-responsable', (): Promise<Equipo[]> => {

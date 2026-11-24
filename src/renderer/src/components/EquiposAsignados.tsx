@@ -67,6 +67,7 @@ function EquiposAsignados({
   cedula,
   nombre,
   reparto,
+  repartoSugerido = null,
   equipos,
   eleccion,
   alElegir,
@@ -81,6 +82,8 @@ function EquiposAsignados({
   // Reparto de la persona en el escalafon: si su equipo es de otro inventario se avisa, sin cambiar
   // nada (puede estar agregada o con el escalafon desactualizado)
   reparto?: string | null
+  // Reparto sugerido para un equipo nuevo (054)
+  repartoSugerido?: number | null
   equipos: Equipo[]
   // Lo que ya quedo elegido para el ticket
   eleccion: EleccionEquipo
@@ -276,6 +279,7 @@ function EquiposAsignados({
         <div style={{ marginTop: 12 }}>
           <EquipoRapido
             cedula={cedula}
+            repartoSugerido={repartoSugerido}
             alCancelar={() => setRegistrando(false)}
             alGuardar={(e) => {
               setRegistrando(false)

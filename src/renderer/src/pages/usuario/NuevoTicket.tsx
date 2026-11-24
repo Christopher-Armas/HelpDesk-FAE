@@ -319,6 +319,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     lista.find((i) => i.id === id)?.nombre ?? otro
   const grado = persona ? nombreDe(grados, gradoId, persona.grado) : ''
   const reparto = persona ? nombreDe(repartos, repartoId, persona.reparto) : ''
+  // Un equipo nuevo queda por defecto en el inventario de sus otros equipos (donde trabaja); si no
+  // tiene ninguno, en el de su reparto (054)
+  const repartoEquipoNuevo = equiposPersona[0]?.repartoId ?? repartoId
   const directoria = persona ? nombreDe(directorias, directoriaId, persona.directoria ?? '') : ''
   const seccion = persona ? nombreDe(secciones, seccionId, persona.seccion ?? '') : ''
   const subseccion = persona ? nombreDe(subsecciones, subseccionId, persona.subseccion ?? '') : ''
@@ -815,6 +818,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               cedula={persona.cedula}
               nombre={`${grado} ${persona.nombres}`}
               reparto={reparto}
+              repartoSugerido={repartoEquipoNuevo}
               equipos={equiposPersona}
               eleccion={eleccion}
               alElegir={elegirDesdeAsignados}
@@ -941,6 +945,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   {eleccion === 'nuevo' && persona && (
                     <EquipoRapido
                       cedula={persona.cedula}
+                      repartoSugerido={repartoEquipoNuevo}
                       alCancelar={() => elegirEquipo('')}
                       alGuardar={(nuevo) => {
                         setEquiposPersona((lista) => [...lista, nuevo])
