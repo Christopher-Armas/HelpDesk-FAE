@@ -792,6 +792,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-23 (PC de casa de Christopher) - Manual de usuario con el formato de la plantilla
+
+- Manual de usuario rehecho con el formato de la plantilla: recuadro punteado, encabezado con el logo FAE y "Fuerza Aerea Ecuatoriana / Departamento de TICs", Times New Roman y secciones Introduccion, Implementacion, Pantalla principal, Ingreso, Modulos (Administrador, Tecnico y Usuario) y Salir. Son 19 paginas con 28 capturas reales.
+- Las capturas se tomaron con `generador/lote.js` por el puerto local 9333. Las tablas, los valores y la leyenda "por tecnico" de los graficos se difuminan antes de cada foto. Se revisaron todas a mano y no queda ningun dato personal legible.
+- Falta la captura del portal de usuario: necesita ingresar con una cuenta de Usuario. Por ahora va un recuadro "Insertar captura".
+
 ### 2026-11-23 (PC de casa de Christopher) - SRS con el formato IEEE 830 y capturas reales
 
 - Christopher entrega tres plantillas en `D:\Descargas` (formato IEEE 830 y los manuales de usuario y tecnico de otro sistema). Se hace primero el SRS; los manuales van despues.
