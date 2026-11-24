@@ -996,6 +996,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Imagenes: `cargar_imagenes.mjs --revisar` (15 imagenes, 3,8 MB) y `--cargar`; las 15 se guardaron con sus huellas.
 - Pendientes de la oficina: pasar la firma con certificado si se decide usarla, armar e instalar la 1.0.7 en esta PC (servidor) y comprobar hojas y PDF con las imagenes de la base.
 
+### 2026-11-24 (PC de casa de Christopher) - Base de casa en la flash de Christopher
+
+- Christopher pidio llevar la base en su flash (E:, Ventoy) para importarla en la oficina. En `E:\Respaldos_HelpDesk` quedaron dos archivos. El primero, `HelpDesk_2026-11-24_0107.backup.cifrado`, es de `respaldo.ps1 -CopiaEn` (AES-256 con la frase de casa) y se comprobo que es igual al original. El segundo, `HelpDesk_casa_2026-11-24_con_054.backup`, va sin cifrar porque lo pidio Christopher (es su flash); su indice se pudo leer. Se le advirtio que contiene datos personales: guardar la flash con cuidado y borrar la copia cuando ya no haga falta.
+- Antes de importar en la oficina: la base de la oficina es la oficial y puede tener tickets o cambios que la de casa no tiene. Primero respaldar la de oficina y comparar; no restaurar la de casa encima sin decidirlo con esa comparacion.
+
 ### 2026-11-24 (PC de casa de Christopher) - Subida de todo lo del 24 de noviembre
 
 - Subidos a `main` los 9 commits del dia: 052, 053 y 054, la ubicacion del equipo en Altas, la ficha con reparto, ubicacion y custodio, la creacion de directorias en la ficha del equipo, el arreglo de las pruebas y el diseno de TICs por reparto.
