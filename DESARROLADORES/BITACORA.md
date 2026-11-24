@@ -792,6 +792,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Ver la frase de la clave de firma, sin pedir la clave del administrador
+
+- Pedido de Christopher: al administrador no se le pide su clave otra vez (ya entro), y debe poder ver la frase por si la olvida. A las PCs cliente nunca se les pidio nada para actualizarse.
+- La frase del .pem se guarda cifrada (safeStorage asincrono, DPAPI) en `%APPDATA%\helpdesk-tiirma-frase.dat` al guardar la clave y al cambiarla. "Quitar la clave de esta PC" borra tambien la frase.
+- Actualizaciones del programa: "Frase de la clave: ••••" con "Ver" (se puede copiar; se oculta sola a los 30 s) y "Ocultar". Cada vista queda anotada en el registro ("Se mostro la frase de la clave de firma").
+- "Cambiar la frase" ya no pide la clave del administrador: frase nueva dos veces y donde guardar el .pem nuevo.
+- Riesgo aceptado y anotado en `SEGURIDAD.md`: con la sesion de administrador abierta y sin vigilar se puede ver la frase. Cerrar sesion al dejar la PC.
+- Tipos y lint sin errores. Manual tecnico (19.5) actualizado y 1.0.8 armada de nuevo.
+
 ### 2026-11-24 (PC de la oficina) - El administrador cambia la frase de la clave de firma
 
 - Pedido de Christopher: que el administrador maneje la frase y pueda cambiarla.

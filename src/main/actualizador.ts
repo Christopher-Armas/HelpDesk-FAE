@@ -172,6 +172,12 @@ async function instalar(): Promise<void> {
 // conexion a la base no puede firmar un instalador falso.
 const archivoClave = (): string => join(app.getPath('userData'), 'firma-actualizaciones.dat')
 const claveGuardada = (): boolean => existsSync(archivoClave())
+// La frase del .pem, guardada igual (cifrada para este usuario de Windows) para poder verla si el
+// administrador la olvida
+const archivoFrase = (): string => join(app.getPath('userData'), 'firma-frase.dat')
+async function guardarFrase(frase: string): Promise<void> {
+  writeFileSync(archivoFrase(), await safeStorage.encryptStringAsync(frase))
+}
 
 async function leerClaveGuardada(): Promise<KeyObject> {
   if (!claveGuardada()) {
@@ -208,31 +214,24 @@ async function guardarClave(frase: string): Promise<void> {
   const pem = clave.export({ type: 'pkcs8', format: 'pem' }).toString()
   mkdirSync(app.getPath('userData'), { recursive: true })
   writeFileSync(archivoClave(), await safeStorage.encryptStringAsync(pem))
+  await guardarFrase(frase)
   pemElegido = null
   anotar('AVISO', 'actualización', 'Se guardó la clave de firma de TICs en esta PC')
 }
 
 // Cambiar la frase de la clave de firma: se crea un .pem nuevo, cifrado con la frase nueva, a
 // partir de la clave guardada en esta PC (la clave es la misma; solo cambia la frase del archivo).
-// Sirve tambien si se olvido la frase. Para que nadie que encuentre la sesion abierta se lleve una
-// copia de la clave con una frase inventada, se pide otra vez la clave del administrador
-// (verificar_administrador de la base: cuenta los intentos fallidos y bloquea a los 5).
+// Sirve tambien si se olvido la frase. Basta la sesion de administrador (decision de entrega); queda
+// anotado en el registro.
 let destinoPem: string | null = null
 const FRASE_MINIMA = 12
 
-async function cambiarFrase(claveAdministrador: string, fraseNueva: string): Promise<void> {
+async function cambiarFrase(fraseNueva: string): Promise<void> {
   exigirAdministrador()
-  const usuario = obtenerSesion()?.usuario
-  if (!usuario) throw new Error('Entre como administrador.')
   if (fraseNueva.length < FRASE_MINIMA) {
     throw new Error(`La frase nueva debe tener ${FRASE_MINIMA} caracteres o más.`)
   }
   if (!destinoPem) throw new Error('Elija dónde guardar el archivo nuevo de la clave.')
-  const { rows } = await pool.query<{ id: number | null }>(
-    'SELECT id FROM verificar_administrador($1, $2)',
-    [usuario, claveAdministrador]
-  )
-  if (!rows[0]?.id) throw new Error('La clave de administrador no es correcta.')
   const clave = await leerClaveGuardada()
   const pem = clave.export({
     type: 'pkcs8',
@@ -241,12 +240,28 @@ async function cambiarFrase(claveAdministrador: string, fraseNueva: string): Pro
     passphrase: fraseNueva
   })
   writeFileSync(destinoPem, pem)
+  await guardarFrase(fraseNueva)
   anotar(
     'AVISO',
     'actualización',
     `Se cambió la frase de la clave de firma (archivo ${basename(destinoPem)})`
   )
   destinoPem = null
+}
+
+// Ver la frase guardada, por si el administrador la olvido. Cada vez queda anotado.
+async function verFrase(): Promise<string> {
+  exigirAdministrador()
+  if (!existsSync(archivoFrase())) {
+    throw new Error('La frase no está guardada en esta PC. Cámbiela para guardar una nueva.')
+  }
+  try {
+    const { result } = await safeStorage.decryptStringAsync(readFileSync(archivoFrase()))
+    anotar('AVISO', 'actualización', 'Se mostró la frase de la clave de firma')
+    return result
+  } catch {
+    throw new Error('La frase guardada no se puede leer con este usuario de Windows.')
+  }
 }
 
 // Sube las partes de a varias a la vez (mas rapido que de una en una), en orden de lectura
@@ -333,6 +348,7 @@ export function registrarIpcActualizador(): void {
       instalado: app.isPackaged,
       claveFirma: hayClaveFirma(),
       claveGuardada: claveGuardada(),
+      fraseGuardada: existsSync(archivoFrase()),
       publicadas: (await versionesListas()).map(aPublicada)
     }
   })
@@ -388,19 +404,16 @@ export function registrarIpcActualizador(): void {
     destinoPem = r.canceled || !r.filePath ? null : r.filePath
     return destinoPem ? basename(destinoPem) : null
   })
-  manejar(
-    'actualizacion:cambiarFrase',
-    (_e, claveAdministrador: unknown, fraseNueva: unknown): Promise<void> => {
-      if (typeof claveAdministrador !== 'string' || typeof fraseNueva !== 'string') {
-        throw new Error('Faltan datos para cambiar la frase.')
-      }
-      return cambiarFrase(claveAdministrador, fraseNueva)
-    }
-  )
+  manejar('actualizacion:cambiarFrase', (_e, fraseNueva: unknown): Promise<void> => {
+    if (typeof fraseNueva !== 'string') throw new Error('Escriba la frase nueva.')
+    return cambiarFrase(fraseNueva)
+  })
+  manejar('actualizacion:verFrase', (): Promise<string> => verFrase())
 
   manejar('actualizacion:olvidarClave', (): void => {
     exigirAdministrador()
     rmSync(archivoClave(), { force: true })
+    rmSync(archivoFrase(), { force: true })
     anotar('AVISO', 'actualización', 'Se quitó la clave de firma de esta PC')
   })
 

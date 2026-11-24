@@ -22,6 +22,8 @@ export interface EstadoActualizaciones {
   claveFirma: boolean
   // La clave privada de TICs esta guardada (cifrada) en esta PC: se puede publicar sin frase
   claveGuardada: boolean
+  // La frase del .pem esta guardada en esta PC: el administrador la puede ver
+  fraseGuardada: boolean
   publicadas: VersionPublicada[]
 }
 

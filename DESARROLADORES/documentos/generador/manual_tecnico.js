@@ -365,7 +365,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('19.5. ACTUALIZACIONES'),
     vineta('Solo el administrador publica versiones nuevas. Cada versión va firmada por TICs (**Ed25519**) sobre su número de versión y su huella **SHA-256**.'),
     vineta('La clave privada de firma se guarda una sola vez en la PC del administrador, cifrada con la protección de datos de Windows para su usuario. Después basta la sesión de administrador para publicar. La base de datos nunca tiene esa clave: quien conozca la clave de conexión no puede firmar un instalador.'),
-    vineta('El administrador puede cambiar la frase del archivo de la clave (o crear una copia nueva si se olvidó) confirmando su clave de administrador; la base cuenta los intentos fallidos y bloquea a los cinco.'),
+    vineta('El administrador puede ver la frase del archivo de la clave (se oculta sola a los 30 segundos) y cambiarla, o crear una copia nueva si se olvidó. La frase también queda cifrada solo en su PC, y cada vez que se ve o se cambia queda anotado en el registro.'),
     vineta('Antes de instalar, cada PC comprueba que el instalador llegó entero y con la firma de TICs. Si no coincide, no se instala. Un instalador falso escrito en la base no se instala en ninguna PC.'),
 
     h2('19.6. DATOS PERSONALES'),

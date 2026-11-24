@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   App as AntApp,
@@ -17,6 +17,8 @@ import {
 import {
   CheckCircleFilled,
   CloudUploadOutlined,
+  EyeInvisibleOutlined,
+  EyeOutlined,
   FileOutlined,
   KeyOutlined
 } from '@ant-design/icons'
@@ -52,11 +54,19 @@ function Actualizaciones(): React.JSX.Element {
   const [progreso, setProgreso] = useState<ProgresoActualizacion | null>(null)
   // Cambiar la frase de la clave: clave del administrador, frase nueva dos veces y donde guardar
   const [cambiando, setCambiando] = useState(false)
-  const [claveAdmin, setClaveAdmin] = useState('')
   const [fraseNueva, setFraseNueva] = useState('')
   const [fraseRepetida, setFraseRepetida] = useState('')
   const [destino, setDestino] = useState<string | null>(null)
   const [guardandoFrase, setGuardandoFrase] = useState(false)
+  // La frase guardada, a la vista: se oculta sola a los 30 segundos
+  const [fraseVista, setFraseVista] = useState<string | null>(null)
+  const reloj = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (reloj.current) clearTimeout(reloj.current)
+    },
+    []
+  )
   const [error, setError] = useState('')
 
   const pedir = useCallback(() => {
@@ -123,7 +133,7 @@ function Actualizaciones(): React.JSX.Element {
   async function cambiarFrase(): Promise<void> {
     setGuardandoFrase(true)
     await intentar(async () => {
-      await window.api.cambiarFraseFirma(claveAdmin, fraseNueva)
+      await window.api.cambiarFraseFirma(fraseNueva)
       aviso(
         `Listo: ${destino} tiene la frase nueva. Guárdelo en la USB y borre la copia con la frase vieja.`
       )
@@ -132,9 +142,20 @@ function Actualizaciones(): React.JSX.Element {
       setFraseNueva('')
       setFraseRepetida('')
     })
-    setClaveAdmin('')
     setGuardandoFrase(false)
+    pedir()
   }
+
+  function ocultarFrase(): void {
+    if (reloj.current) clearTimeout(reloj.current)
+    setFraseVista(null)
+  }
+  const verFrase = (): Promise<void> =>
+    intentar(async () => {
+      setFraseVista(await window.api.verFraseFirma())
+      if (reloj.current) clearTimeout(reloj.current)
+      reloj.current = setTimeout(() => setFraseVista(null), 30000)
+    })
 
   async function publicar(): Promise<void> {
     if (!instalador) return
@@ -285,6 +306,34 @@ function Actualizaciones(): React.JSX.Element {
               />
             )}
           </div>
+          {estado.fraseGuardada && (
+            <div style={{ marginTop: 16 }}>
+              <Typography.Text strong>Frase de la clave: </Typography.Text>
+              {fraseVista ? (
+                <>
+                  <Typography.Text code copyable style={{ fontSize: 15 }}>
+                    {fraseVista}
+                  </Typography.Text>
+                  <Button type="link" icon={<EyeInvisibleOutlined />} onClick={ocultarFrase}>
+                    Ocultar
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Typography.Text>••••••••••••</Typography.Text>
+                  <Button type="link" icon={<EyeOutlined />} onClick={verFrase}>
+                    Ver
+                  </Button>
+                </>
+              )}
+              <div>
+                <Typography.Text type="secondary">
+                  Se oculta sola a los 30 segundos y cada vez que se ve queda anotado. Cierre la
+                  sesión al dejar la PC.
+                </Typography.Text>
+              </div>
+            </div>
+          )}
           <div style={{ marginTop: 16 }}>
             {!cambiando ? (
               <Button
@@ -304,12 +353,6 @@ function Actualizaciones(): React.JSX.Element {
                   sirviendo. Guarde el archivo nuevo en la USB y borre la copia con la frase vieja.
                 </Typography.Paragraph>
                 <Space orientation="vertical" style={{ width: '100%' }}>
-                  <Input.Password
-                    placeholder="Su clave de administrador (la de entrar al HelpDesk)"
-                    value={claveAdmin}
-                    onChange={(e) => setClaveAdmin(e.target.value)}
-                    disabled={guardandoFrase}
-                  />
                   <Input.Password
                     placeholder="Frase nueva (12 caracteres o más)"
                     value={fraseNueva}
@@ -334,7 +377,7 @@ function Actualizaciones(): React.JSX.Element {
                       type="primary"
                       onClick={cambiarFrase}
                       loading={guardandoFrase}
-                      disabled={!claveAdmin || !fraseValida || !destino}
+                      disabled={!fraseValida || !destino}
                     >
                       Cambiar la frase
                     </Button>
