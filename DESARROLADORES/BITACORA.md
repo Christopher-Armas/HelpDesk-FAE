@@ -792,6 +792,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-23 (PC de casa de Christopher) - SRS, Manual de usuario y Manual tecnico en Word
+
+- Christopher pide para la entrega del 30 tres documentos en Word: SRS, Manual de usuario y Manual tecnico. Quedan en `DESARROLADORES/documentos/` (SRS 10 paginas, usuario 8, tecnico 7), escritos a partir del codigo y la base: menus por rol, 7 estados y sus transiciones, 38 tablas, parametros de `configuracion`, puertos y pasos reales de casa (`pg_hba`, firewall, activar la conexion automatica).
+- Las capturas van como recuadros "Insertar captura" con su numero de figura. Deben tomarse con datos ficticios, nunca con el escalafon real. La portada tiene "[nombres completos de los autores]" para completar.
+- El generador esta en `DESARROLADORES/documentos/generador/` (`node generar.js <carpeta>`, usa el paquete docx).
+
 ### 2026-11-23 (PC de casa de Christopher) - Orden de puesta al dia para Rosa y la oficina
 
 - Commit `f80d2c8` con los 80 archivos del 19 al 23 de noviembre: conexion automatica, imagenes en la base, instalador y marca del servidor en Conexiones. Se sube con `DESARROLADORES/` porque el repositorio es privado y Rosa y la oficina necesitan la bitacora y las instrucciones. La copia limpia para TICs se genera aparte con `preparar_entrega.mjs`.
