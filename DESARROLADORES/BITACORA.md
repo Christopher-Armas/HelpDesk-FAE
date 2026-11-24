@@ -798,6 +798,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Nuevo `DESARROLADORES/ACTUALIZAR_PC.md`. Pasos: guardar lo local en una rama de respaldo, dejar `main` igual a `origin/main` y borrar restos de las ubicaciones viejas, siempre confirmando con la persona de esa PC. Despues: `CLAUDE.md` de la raiz a `@DESARROLADORES/CLAUDE.md`, migraciones hasta la 051 y carga de imagenes. `AGENTS.md` lo pide al comenzar.
 - `pruebas/CLAUDE.md` vuelve como aviso temporal, para que las PCs que todavia apuntan ahi reciban la orden. Borrarlo cuando todas las PCs esten al dia.
 - Decision de Christopher: el ingreso automatico queda abierto a cualquier cuenta valida.
+- Version 1.0.7 con el codigo de hoy, incluida la marca del servidor en Conexiones: `dist/helpdesk-ti-1.0.7-setup.exe`, 112768020 bytes, SHA256 `c1bb7bbe2eba0d86c1fbdc865d3038a915f7347d29dc2bb6dabceccdc2cf9d9b`. El paquete no trae config, respaldos, claves ni DESARROLADORES. Trae el certificado de casa: para la oficina hay que armarlo con el de alla. El 1.0.6 del 20 queda viejo. El .exe no va en git; se publica como Release privada de GitHub.
 
 ### 2026-11-23 (PC de casa de Christopher) - La entrega se adelanta al 30 de noviembre
 
