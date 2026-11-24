@@ -130,8 +130,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // inventario, "otro" (se busca en todo el inventario: el asignado no es o usa otro PC) o
   // "ninguno" (red, cableado). Si tiene uno solo, se elige solo y se llena su codigo del bien.
   const [equiposPersona, setEquiposPersona] = useState<Equipo[]>([])
-  // Directoria y seccion completadas solas desde sus equipos (rastreo, 051): los codigos TIC usados
-  const [ubicacionDesde, setUbicacionDesde] = useState<string[]>([])
   // Cedula buscada ahora: una respuesta tardia de otra persona no se aplica
   const cedulaActual = useRef<string | null>(null)
   // El panel deslizable de equipos (EquiposAsignados) abierto
@@ -158,7 +156,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setEditando(false)
     setError('')
     setEquiposPersona([])
-    setUbicacionDesde([])
     setVerEquipos(false)
     setEleccion('')
     setEquipo(null)
@@ -166,7 +163,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     cedulaActual.current = p?.cedula ?? null
     if (!p) return
     // Sin directoria o seccion en el escalafon: se completan desde sus equipos si todos coinciden
-    // (misma regla del rastreo). Solo llena lo vacio; si falla, se sigue con lo que habia.
+    // (misma regla del rastreo). Es solo una ayuda: queda guardado en la persona y no depende del
+    // equipo despues (si el PC cambia o se da de baja, la persona conserva su directoria).
+    // Solo llena lo vacio; si falla, se sigue con lo que habia.
     if (p.directoriaId === null || p.seccionId === null) {
       Promise.resolve()
         .then(() => window.api.completarUbicacionPersona(p.cedula))
@@ -183,7 +182,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             seccionId,
             seccion: p.seccion ?? u.seccion
           })
-          setUbicacionDesde(u.equipos)
         })
         .catch(() => {})
     }
@@ -654,16 +652,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     />
                   </Form.Item>
                 </Space.Compact>
-              )}
-              {persona && ubicacionDesde.length > 0 && (
-                <Typography.Text
-                  type="success"
-                  style={{ display: 'block', marginTop: -16, marginBottom: 24 }}
-                >
-                  Directoría y sección completadas desde{' '}
-                  {ubicacionDesde.length === 1 ? 'su equipo' : 'sus equipos'}{' '}
-                  {ubicacionDesde.join(', ')}
-                </Typography.Text>
               )}
 
               {/* Subseccion (020), opcional: solo se muestra si la persona ya tiene una o si se

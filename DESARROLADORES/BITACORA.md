@@ -797,7 +797,8 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Pedido de Christopher: aprovechar el rastreo de PCs para que Altas no deje la directoria y la seccion en blanco. En la base de casa hay 289 personas vigentes con equipo y sin directoria. De ellas, 280 se pueden completar porque sus equipos coinciden; 7 tienen equipos sin directoria y 2 tienen equipos que no coinciden.
 - Nuevo canal `rastreo:completar-persona`, para tecnico o administrador. En el proceso principal calcula la propuesta con `proponerUbicaciones`, la misma regla del rastreo: todos los equipos activos de la persona en el mismo reparto y la misma directoria, ninguno en reparacion. Guarda con `completar_ubicacion_personal` (051), que solo llena datos vacios, revisa las versiones de los equipos y anota el cambio en `personal_historial`. Sin migracion nueva.
 - Altas lo llama al elegir a una persona sin directoria o sin seccion. Llena los campos y muestra "Directoria y seccion completadas desde su equipo TIC-...". Si falla o no aplica, sigue igual que antes. Una respuesta tardia de otra cedula no se aplica.
-- Tipos y lint sin errores; app recompilada y reabierta en modo normal, sin el puerto de depuracion. Falta probarlo en pantalla con una persona real.
+- Tipos y lint sin errores; app recompilada y reabierta en modo normal, sin el puerto de depuracion.
+- Christopher lo probo y pidio dos ajustes. Primero, quitar el aviso verde: es solo una ayuda, el dato queda en la persona y no depende del equipo; si el PC cambia o se da de baja, la directoria se conserva. Segundo, mostrar en la tarjeta del equipo de Altas donde esta el PC. Se agrego "Ubicacion del equipo" (reparto, directoria, seccion o lugar), que cuenta en "Faltan N datos" si esta vacia.
 
 ### 2026-11-23 (PC de casa de Christopher) - Manual tecnico con diagramas de la base
 

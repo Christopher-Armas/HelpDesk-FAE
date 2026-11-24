@@ -46,6 +46,11 @@ const DATOS: [string, (e: Equipo) => string | null][] = [
   ['Código del bien', (e) => e.codigo],
   ['Serie', (e) => e.serial],
   ['Marca y modelo', (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || null],
+  // Donde esta el PC ahora; puede cambiar, por eso se muestra aparte de los datos de la persona
+  [
+    'Ubicación del equipo',
+    (e) => [e.reparto, e.directoria, e.seccion, e.ubicacion].filter(Boolean).join(' · ') || null
+  ],
   ['Dispositivo', (e) => e.nombre],
   ['Usuario', (e) => e.usuario],
   ['Correo', (e) => e.correo],
