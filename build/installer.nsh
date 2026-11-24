@@ -145,4 +145,27 @@
     WriteRegStr HKLM "${HD_CLAVE_PROPIA}" "Rol" "$HdRol"
     WriteRegStr HKLM "${HD_CLAVE_PROPIA}" "Servidor" "$HdServidor"
   ${EndIf}
+
+  ; Certificado de firma de la oficina, "TICs FAE" (2026-11-19, scripts/crear_certificado_firma.ps1):
+  ; se deja confiado en esta PC para que Windows muestre "Editor comprobado: TICs FAE" al pedir
+  ; permiso. Solo sirve para firmar programas y no puede crear otros certificados. También en las
+  ; actualizaciones (no hace daño volver a ponerlo). Si todavía no se creó, no se hace nada.
+  !if /FileExists "${BUILD_RESOURCES_DIR}\certificado_firma.cer"
+    InitPluginsDir
+    File "/oname=$PLUGINSDIR\certificado_firma.cer" "${BUILD_RESOURCES_DIR}\certificado_firma.cer"
+    nsExec::ExecToLog '"$SYSDIR\certutil.exe" -f -addstore Root "$PLUGINSDIR\certificado_firma.cer"'
+    Pop $0
+    nsExec::ExecToLog '"$SYSDIR\certutil.exe" -f -addstore TrustedPublisher "$PLUGINSDIR\certificado_firma.cer"'
+    Pop $0
+  !endif
+!macroend
+
+; Al desinstalar de verdad (no al actualizar) se quita la confianza en el certificado
+!macro customUnInstall
+  ${ifNot} ${isUpdated}
+    nsExec::ExecToLog '"$SYSDIR\certutil.exe" -delstore TrustedPublisher "TICs FAE"'
+    Pop $0
+    nsExec::ExecToLog '"$SYSDIR\certutil.exe" -delstore Root "TICs FAE"'
+    Pop $0
+  ${endIf}
 !macroend
