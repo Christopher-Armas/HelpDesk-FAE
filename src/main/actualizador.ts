@@ -1,5 +1,4 @@
 import { app, BrowserWindow, dialog, safeStorage } from 'electron'
-import { createHash } from 'crypto'
 import {
   createReadStream,
   createWriteStream,
@@ -11,7 +10,7 @@ import {
   writeFileSync
 } from 'fs'
 import { basename, join } from 'path'
-import { createPrivateKey, type KeyObject } from 'crypto'
+import { createHash, createPrivateKey, generateKeyPairSync, type KeyObject } from 'crypto'
 import { pool } from './db'
 import { manejar } from './ipcSeguro'
 import { exigirAdministrador, obtenerSesion } from './sesion'
@@ -19,7 +18,9 @@ import { anotar } from './registroErrores'
 import { lanzarAparte } from './lanzarAparte'
 import {
   abrirClavePrivada,
+  claveVigenteDeLaCadena,
   esLaClaveDeTics,
+  textoClaveNueva,
   firmaValida,
   firmarCon,
   hayClaveFirma,
@@ -82,11 +83,28 @@ async function versionesListas(): Promise<FilaVersion[]> {
   return rows
 }
 
+// La clave publica vigente: la del programa y, si se cambio desde la app (055), la ultima de la
+// cadena que la base guarda firmada por la anterior. Sin la 055, la del programa.
+async function claveVigente(): Promise<string> {
+  try {
+    const { rows } = await pool.query<{ clave_publica: string; firma: string }>(
+      'SELECT clave_publica, firma FROM claves_firma ORDER BY id'
+    )
+    return claveVigenteDeLaCadena(rows)
+  } catch {
+    return claveVigenteDeLaCadena([])
+  }
+}
+const huellaClave = (clavePublicaPem: string): string =>
+  createHash('sha256').update(clavePublicaPem.trim()).digest('hex').slice(0, 16)
+
 // La version mas nueva publicada, si es mas nueva que la de esta PC y viene firmada por TICs
 async function pendiente(): Promise<FilaVersion | null> {
   const [ultima] = await versionesListas()
   if (!ultima || compararVersiones(ultima.version, app.getVersion()) <= 0) return null
-  if (!firmaValida(textoFirmado(ultima.version, ultima.sha256), ultima.firma)) {
+  if (
+    !firmaValida(textoFirmado(ultima.version, ultima.sha256), ultima.firma, await claveVigente())
+  ) {
     anotar('AVISO', 'actualización', `La versión ${ultima.version} no tiene la firma de TICs`)
     return null
   }
@@ -135,7 +153,7 @@ async function bajar(v: FilaVersion): Promise<string> {
     rmSync(ruta, { force: true })
     throw new Error('La actualización llegó dañada (no coincide su huella). Vuelva a intentar.')
   }
-  if (!firmaValida(textoFirmado(v.version, sha), v.firma)) {
+  if (!firmaValida(textoFirmado(v.version, sha), v.firma, await claveVigente())) {
     rmSync(ruta, { force: true })
     throw new Error('La actualización no tiene la firma de TICs. No se instaló.')
   }
@@ -205,7 +223,7 @@ async function guardarClave(frase: string): Promise<void> {
   }
   if (!pemElegido) throw new Error('Elija el archivo de la clave de firma (.pem).')
   const clave = abrirClavePrivada(readFileSync(pemElegido, 'utf8'), frase)
-  if (!esLaClaveDeTics(clave)) {
+  if (!esLaClaveDeTics(clave, await claveVigente())) {
     throw new Error('Esa clave no es la de TICs con la que se armo el programa.')
   }
   if (!(await safeStorage.isAsyncEncryptionAvailable())) {
@@ -247,6 +265,52 @@ async function cambiarFrase(fraseNueva: string): Promise<void> {
     `Se cambió la frase de la clave de firma (archivo ${basename(destinoPem)})`
   )
   destinoPem = null
+}
+
+// Cambiar la clave de firma (rotacion, migracion 055): si se perdio el archivo de la clave o alguien
+// pudo verla. Se crea una clave nueva y la vigente (guardada en esta PC) firma el traspaso; cada PC
+// acepta la nueva por esa firma, sin reinstalar. Despues, la vieja ya no sirve para publicar.
+// La nueva queda guardada en esta PC (cifrada) con su frase, y en un .pem nuevo donde se elija.
+async function cambiarClaveFirma(fraseNueva: string): Promise<string> {
+  exigirAdministrador()
+  if (fraseNueva.length < FRASE_MINIMA) {
+    throw new Error(`La frase debe tener ${FRASE_MINIMA} caracteres o más.`)
+  }
+  if (!destinoPem) throw new Error('Elija dónde guardar el archivo de la clave nueva.')
+  const actual = await leerClaveGuardada()
+  if (!esLaClaveDeTics(actual, await claveVigente())) {
+    throw new Error(
+      'La clave guardada en esta PC no es la vigente: no puede firmar el cambio. Guarde la clave vigente primero.'
+    )
+  }
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const publicaNueva = publicKey.export({ type: 'spki', format: 'pem' }).toString().trim()
+  const firma = firmarCon(actual, textoClaveNueva(publicaNueva))
+  // Primero el respaldo .pem y la clave cifrada; recien despues se registra en la base: si algo
+  // falla antes, la clave vigente sigue siendo la de antes
+  writeFileSync(
+    destinoPem,
+    privateKey.export({
+      type: 'pkcs8',
+      format: 'pem',
+      cipher: 'aes-256-cbc',
+      passphrase: fraseNueva
+    })
+  )
+  const cifrada = await safeStorage.encryptStringAsync(
+    privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
+  )
+  const usuario = obtenerSesion()?.usuario ?? obtenerSesion()?.nombre ?? ''
+  await pool.query('SELECT registrar_clave_firma($1, $2, $3)', [publicaNueva, firma, usuario])
+  writeFileSync(archivoClave(), cifrada)
+  await guardarFrase(fraseNueva)
+  anotar(
+    'AVISO',
+    'actualización',
+    `Se cambió la clave de firma (nueva ${huellaClave(publicaNueva)}, archivo ${basename(destinoPem)})`
+  )
+  destinoPem = null
+  return huellaClave(publicaNueva)
 }
 
 // Ver la frase guardada, por si el administrador la olvido. Cada vez queda anotado.
@@ -306,7 +370,7 @@ async function publicar(d: DatosPublicarVersion): Promise<void> {
     avisarProgreso({ etapa: 'revisando', porcentaje: 0 })
     const sha = await huellaArchivo(ruta)
     const firma = firmarCon(clave, textoFirmado(version, sha))
-    if (!firmaValida(textoFirmado(version, sha), firma)) {
+    if (!firmaValida(textoFirmado(version, sha), firma, await claveVigente())) {
       throw new Error('La clave guardada no es la de TICs. Vuelva a guardarla.')
     }
     const tamano = statSync(ruta).size
@@ -349,6 +413,7 @@ export function registrarIpcActualizador(): void {
       claveFirma: hayClaveFirma(),
       claveGuardada: claveGuardada(),
       fraseGuardada: existsSync(archivoFrase()),
+      huellaClave: huellaClave(await claveVigente()),
       publicadas: (await versionesListas()).map(aPublicada)
     }
   })
@@ -409,6 +474,10 @@ export function registrarIpcActualizador(): void {
     return cambiarFrase(fraseNueva)
   })
   manejar('actualizacion:verFrase', (): Promise<string> => verFrase())
+  manejar('actualizacion:cambiarClave', (_e, fraseNueva: unknown): Promise<string> => {
+    if (typeof fraseNueva !== 'string') throw new Error('Escriba la frase de la clave nueva.')
+    return cambiarClaveFirma(fraseNueva)
+  })
 
   manejar('actualizacion:olvidarClave', (): void => {
     exigirAdministrador()

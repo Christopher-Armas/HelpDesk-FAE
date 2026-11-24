@@ -366,12 +366,23 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('Solo el administrador publica versiones nuevas. Cada versión va firmada por TICs (**Ed25519**) sobre su número de versión y su huella **SHA-256**.'),
     vineta('La clave privada de firma se guarda una sola vez en la PC del administrador, cifrada con la protección de datos de Windows para su usuario. Después basta la sesión de administrador para publicar. La base de datos nunca tiene esa clave: quien conozca la clave de conexión no puede firmar un instalador.'),
     vineta('El administrador puede ver la frase del archivo de la clave (se oculta sola a los 30 segundos) y cambiarla, o crear una copia nueva si se olvidó. La frase también queda cifrada solo en su PC, y cada vez que se ve o se cambia queda anotado en el registro.'),
+    vineta('Si el archivo de la clave se pierde o alguien pudo verla, el administrador la cambia en **Actualizaciones del programa > Cambiar la clave de firma**: la clave vigente firma la nueva y todas las PCs la aceptan solas, sin reinstalar. Desde ese momento la clave anterior ya no sirve para publicar.'),
     vineta('Antes de instalar, cada PC comprueba que el instalador llegó entero y con la firma de TICs. Si no coincide, no se instala. Un instalador falso escrito en la base no se instala en ninguna PC.'),
 
     h2('19.6. DATOS PERSONALES'),
     vineta('Conservación limitada (LOPDP): la base borra sola el registro de ingresos de más de 12 meses, el detalle de las cargas del escalafón de más de 24 meses y las cargas preparadas que no se aplicaron.'),
     vineta('El registro de errores de cada PC tapa cédulas, teléfonos y correos antes de escribir. Se guardan 6 meses, con un máximo de 5 MB por mes.'),
     vineta('El código fuente, los documentos y las capturas no contienen datos reales del personal.'),
+
+    h2('19.7. CLAVES DEL SISTEMA'),
+    p('Los valores de las claves no van en este manual: se escriben a mano en la **Hoja de claves**, que se entrega en sobre cerrado al responsable de TICs y se guarda bajo llave. Esta tabla dice para qué sirve cada una, dónde se guarda y cómo se cambia.'),
+    ...tabla(['Clave', 'Para qué sirve', 'Dónde se guarda', 'Cómo se cambia'], [
+      ['Usuario y clave de cada administrador y técnico', 'Entrar al HelpDesk.', 'En la base, cifrada (bcrypt). Nadie la puede leer.', 'Cada persona: Cambiar mi clave. El administrador: **Usuarios y claves** (restablecer o desbloquear).'],
+      ['Clave de conexión (helpdesk_app)', 'Que cada PC se conecte a la base.', 'En cada PC, cifrada para su usuario de Windows.', 'TICs la cambia en PostgreSQL y cada PC la vuelve a pedir en la Configuración inicial.'],
+      ['Clave de postgres', 'Administrar la base, respaldos y restauración, solo en el servidor.', 'En el servidor (pgpass.conf de su usuario).', 'TICs la cambia en PostgreSQL y la guarda con **db/respaldos/guardar_clave_postgres.ps1**.'],
+      ['Frase de los respaldos', 'Cifrar y abrir los respaldos (disco y USB).', 'En el servidor, cifrada para su usuario de Windows.', '**db/respaldos/guardar_clave_respaldo.ps1**. Los respaldos anteriores siguen con la frase anterior: conservarla mientras sirvan.'],
+      ['Frase de la clave de firma', 'Abrir el archivo de la clave de firma de las actualizaciones (.pem).', 'Archivo .pem en la PC de TICs y en la USB; la clave y su frase, cifradas en la PC del administrador.', '**Actualizaciones del programa**: Ver la frase, Cambiar la frase o Cambiar la clave de firma.']
+    ], [1900, 2050, 2450, 2626]),
 
     h1('20. SOLUCIÓN DE PROBLEMAS'),
     ...tabla(['Síntoma', 'Causa probable', 'Qué revisar'], [

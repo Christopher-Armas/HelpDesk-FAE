@@ -416,6 +416,8 @@ const api = {
   cambiarFraseFirma: (fraseNueva: string): Promise<void> =>
     ipcRenderer.invoke('actualizacion:cambiarFrase', fraseNueva),
   verFraseFirma: (): Promise<string> => ipcRenderer.invoke('actualizacion:verFrase'),
+  cambiarClaveFirma: (fraseNueva: string): Promise<string> =>
+    ipcRenderer.invoke('actualizacion:cambiarClave', fraseNueva),
   publicarVersion: (datos: DatosPublicarVersion): Promise<void> =>
     ipcRenderer.invoke('actualizacion:publicar', datos),
   alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void): (() => void) => {

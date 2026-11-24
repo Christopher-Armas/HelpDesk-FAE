@@ -58,6 +58,11 @@ function Actualizaciones(): React.JSX.Element {
   const [fraseRepetida, setFraseRepetida] = useState('')
   const [destino, setDestino] = useState<string | null>(null)
   const [guardandoFrase, setGuardandoFrase] = useState(false)
+  // Cambiar la clave de firma (rotacion): frase de la clave nueva dos veces y donde guardarla
+  const [rotando, setRotando] = useState(false)
+  const [fraseClave, setFraseClave] = useState('')
+  const [fraseClaveRepetida, setFraseClaveRepetida] = useState('')
+  const [cambiandoClave, setCambiandoClave] = useState(false)
   // La frase guardada, a la vista: se oculta sola a los 30 segundos
   const [fraseVista, setFraseVista] = useState<string | null>(null)
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -146,6 +151,23 @@ function Actualizaciones(): React.JSX.Element {
     pedir()
   }
 
+  const fraseClaveValida = fraseClave.length >= 12 && fraseClave === fraseClaveRepetida
+  async function cambiarClave(): Promise<void> {
+    setCambiandoClave(true)
+    await intentar(async () => {
+      const huella = await window.api.cambiarClaveFirma(fraseClave)
+      aviso(
+        `Clave de firma cambiada (huella ${huella}). Guarde ${destino} en la USB y anote la frase nueva.`
+      )
+      setRotando(false)
+      setDestino(null)
+      setFraseClave('')
+      setFraseClaveRepetida('')
+      pedir()
+    })
+    setCambiandoClave(false)
+  }
+
   function ocultarFrase(): void {
     if (reloj.current) clearTimeout(reloj.current)
     setFraseVista(null)
@@ -188,6 +210,9 @@ function Actualizaciones(): React.JSX.Element {
           <Descriptions.Item label="Versión de esta PC">
             {estado.actual}
             {!estado.instalado && <Tag style={{ marginLeft: 8 }}>desarrollo</Tag>}
+          </Descriptions.Item>
+          <Descriptions.Item label="Clave de firma vigente">
+            <Typography.Text code>{estado.huellaClave}</Typography.Text>
           </Descriptions.Item>
           <Descriptions.Item label="Clave de firma en esta PC">
             {estado.claveGuardada ? (
@@ -340,7 +365,10 @@ function Actualizaciones(): React.JSX.Element {
                 type="link"
                 icon={<KeyOutlined />}
                 style={{ paddingLeft: 0 }}
-                onClick={() => setCambiando(true)}
+                onClick={() => {
+                  setRotando(false)
+                  setCambiando(true)
+                }}
                 disabled={subiendo}
               >
                 Cambiar la frase de la clave (o crear una copia nueva si se olvidó)
@@ -382,6 +410,76 @@ function Actualizaciones(): React.JSX.Element {
                       Cambiar la frase
                     </Button>
                     <Button onClick={() => setCambiando(false)} disabled={guardandoFrase}>
+                      Cancelar
+                    </Button>
+                  </Space>
+                </Space>
+              </Card>
+            )}
+          </div>
+          <div style={{ marginTop: 8 }}>
+            {!rotando ? (
+              <Button
+                type="link"
+                icon={<KeyOutlined />}
+                style={{ paddingLeft: 0 }}
+                onClick={() => {
+                  setCambiando(false)
+                  setRotando(true)
+                }}
+                disabled={subiendo}
+              >
+                Cambiar la clave de firma (si se perdió el archivo o alguien pudo verla)
+              </Button>
+            ) : (
+              <Card size="small" style={{ maxWidth: 560, marginBottom: 12 }}>
+                <Typography.Paragraph>
+                  Se crea una clave nueva y la actual firma el cambio: todas las PCs la aceptan
+                  solas, sin reinstalar. Desde ese momento la clave anterior ya no sirve para
+                  publicar versiones. La nueva queda guardada en esta PC con su frase, y en un
+                  archivo .pem donde usted elija (la USB).
+                </Typography.Paragraph>
+                <Space orientation="vertical" style={{ width: '100%' }}>
+                  <Input.Password
+                    placeholder="Frase de la clave nueva (12 caracteres o más)"
+                    value={fraseClave}
+                    onChange={(e) => setFraseClave(e.target.value)}
+                    disabled={cambiandoClave}
+                  />
+                  <Input.Password
+                    placeholder="Escriba otra vez la frase"
+                    value={fraseClaveRepetida}
+                    onChange={(e) => setFraseClaveRepetida(e.target.value)}
+                    disabled={cambiandoClave}
+                    status={
+                      fraseClaveRepetida && fraseClaveRepetida !== fraseClave ? 'error' : undefined
+                    }
+                  />
+                  {fraseClaveRepetida && fraseClaveRepetida !== fraseClave && (
+                    <Typography.Text type="danger">Las frases no coinciden.</Typography.Text>
+                  )}
+                  <Button icon={<FileOutlined />} onClick={elegirDestino} disabled={cambiandoClave}>
+                    {destino ?? 'Elegir dónde guardar la clave nueva (por ejemplo, la USB)'}
+                  </Button>
+                  <Space>
+                    <Popconfirm
+                      title="¿Cambiar la clave de firma?"
+                      description="La clave anterior dejará de servir para publicar versiones."
+                      okText="Cambiar"
+                      cancelText="Cancelar"
+                      onConfirm={cambiarClave}
+                      disabled={!fraseClaveValida || !destino}
+                    >
+                      <Button
+                        type="primary"
+                        danger
+                        loading={cambiandoClave}
+                        disabled={!fraseClaveValida || !destino}
+                      >
+                        Cambiar la clave
+                      </Button>
+                    </Popconfirm>
+                    <Button onClick={() => setRotando(false)} disabled={cambiandoClave}>
                       Cancelar
                     </Button>
                   </Space>

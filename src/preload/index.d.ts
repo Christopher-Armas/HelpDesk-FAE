@@ -268,6 +268,7 @@ declare global {
       elegirDestinoClaveFirma: () => Promise<string | null>
       cambiarFraseFirma: (fraseNueva: string) => Promise<void>
       verFraseFirma: () => Promise<string>
+      cambiarClaveFirma: (fraseNueva: string) => Promise<string>
       publicarVersion: (datos: DatosPublicarVersion) => Promise<void>
       alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void) => () => void
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void

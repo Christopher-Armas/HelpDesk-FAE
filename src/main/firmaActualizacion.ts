@@ -38,11 +38,27 @@ export function firmar(clavePrivadaPem: string, frase: string, texto: string): s
   return firmarCon(abrirClavePrivada(clavePrivadaPem, frase), texto)
 }
 
-// Si una clave privada es la pareja de la clave publica que trae el programa: firma un texto de
-// prueba y lo revisa con la publica
-export function esLaClaveDeTics(clave: KeyObject): boolean {
+// Si una clave privada es la pareja de una clave publica (por defecto, la que trae el programa):
+// firma un texto de prueba y lo revisa con la publica
+export function esLaClaveDeTics(clave: KeyObject, clavePublicaPem = CLAVE_PUBLICA_FIRMA): boolean {
   const prueba = `helpdesk-ti|prueba|${Date.now()}`
-  return firmaValida(prueba, firmarCon(clave, prueba))
+  return firmaValida(prueba, firmarCon(clave, prueba), clavePublicaPem)
+}
+
+// Lo que firma la clave vigente al pasar a una clave nueva (rotacion, migracion 055)
+export const textoClaveNueva = (clavePublicaPem: string): string =>
+  `helpdesk-ti|clave|${clavePublicaPem.trim()}`
+
+// La clave publica vigente: empieza por la que trae el programa y sigue la cadena de claves de la
+// base; una clave nueva vale solo si la firmo la vigente. Las filas que no pasan se ignoran.
+export function claveVigenteDeLaCadena(cadena: { clave_publica: string; firma: string }[]): string {
+  let vigente = CLAVE_PUBLICA_FIRMA
+  for (const fila of cadena) {
+    if (firmaValida(textoClaveNueva(fila.clave_publica), fila.firma, vigente)) {
+      vigente = fila.clave_publica.trim()
+    }
+  }
+  return vigente
 }
 
 export function firmaValida(

@@ -124,6 +124,11 @@ GRANT SELECT ON versiones_app, versiones_app_partes TO helpdesk_app;
 GRANT EXECUTE ON FUNCTION iniciar_version(TEXT, BOOLEAN, TEXT, TEXT, TEXT, BIGINT, INT, TEXT),
   guardar_parte_version(INT, INT, BYTEA), terminar_version(INT) TO helpdesk_app;
 
+-- Rotacion de la clave de firma (055): las PCs leen la cadena de claves; registrar una clave nueva
+-- solo con la funcion, que la app deja usar al administrador. Cada PC revisa las firmas.
+GRANT SELECT ON claves_firma TO helpdesk_app;
+GRANT EXECUTE ON FUNCTION registrar_clave_firma(TEXT, TEXT, TEXT) TO helpdesk_app;
+
 -- Presencia de clientes (048). Compatible con bases que todavia estan en la 047.
 DO $$ BEGIN
   IF to_regprocedure('public.registrar_presencia(text,text,text,text,text)') IS NOT NULL THEN

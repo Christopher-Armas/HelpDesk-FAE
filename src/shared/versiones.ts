@@ -24,6 +24,8 @@ export interface EstadoActualizaciones {
   claveGuardada: boolean
   // La frase del .pem esta guardada en esta PC: el administrador la puede ver
   fraseGuardada: boolean
+  // Huella corta de la clave publica vigente (cambia al cambiar la clave de firma)
+  huellaClave: string
   publicadas: VersionPublicada[]
 }
 

@@ -792,6 +792,23 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Clave de firma nueva, cambio de clave desde la app (055) y claves documentadas
+
+- **Clave nueva:** la frase de la clave del 2026-11-19 se olvido. La vieja se movio a `clave_vieja_del_2026-11-19` (en `D:\HelpDesk_firma` y en la USB) y Christopher creo otra con `npm run clave-firma`. La copia en la USB es identica. `src/main/clavePublicaFirma.ts` tiene la publica nueva. Nada se habia publicado: la 1.0.8 se instala con el .exe.
+- **Pedido de Christopher:** que cambiar la clave no sea por cmd sino en la misma pantalla, como un programa profesional.
+- **Migracion 055 (`055_rotacion_clave_firma.sql`):** tabla `claves_firma` (clave publica nueva y firma de la vigente) y `registrar_clave_firma`. `helpdesk_app` lee la tabla y registra solo por la funcion (sin INSERT directo). Aplicada en la oficina con respaldo `antes_055_20261124_1046.backup` y `usuario_app.sql`. Lista de `migraciones.test.ts` actualizada.
+- **Cadena de claves:**
+  - `claveVigenteDeLaCadena` (`firmaActualizacion.ts`) empieza por la clave del programa y acepta una nueva solo si la firmo la vigente.
+  - `actualizador.ts` revisa con la vigente las versiones al buscar, bajar y publicar, y al guardar la clave.
+  - "Cambiar la clave de firma" (`cambiarClaveFirma`) crea una Ed25519 nueva, la firma con la guardada y escribe primero el .pem nuevo y la clave cifrada; recien despues registra en la base y reemplaza la guardada y la frase.
+  - La pantalla muestra la huella de la clave vigente.
+- **Comprobado** compilando aparte el codigo real con una clave de prueba: sin cambios vale la del programa; tras dos traspasos vale la ultima; una fila falsa se ignora; las versiones firmadas con la vieja o la falsa se rechazan y con la vigente se aceptan; la anterior ya no es la vigente. Tipos y lint sin errores, `npm test` 135 de 135.
+- **Claves documentadas:**
+  - Por decision de Christopher, sin valores en el manual.
+  - Manual tecnico, seccion 19.7 "Claves del sistema": cada clave, para que sirve, donde se guarda y como se cambia (22 paginas).
+  - Hoja de claves (`generador/hoja_claves.js`): una pagina para llenar a mano, con fecha y firmas de entrega y recepcion, generada en el escritorio y fuera del repositorio.
+- **Aviso:** la frase nueva se escribio en el chat y se parece a la de los respaldos; se recomendo cambiarla desde la pantalla al guardar la clave.
+
 ### 2026-11-24 (PC de la oficina) - Ver la frase de la clave de firma, sin pedir la clave del administrador
 
 - Pedido de Christopher: al administrador no se le pide su clave otra vez (ya entro), y debe poder ver la frase por si la olvida. A las PCs cliente nunca se les pidio nada para actualizarse.
