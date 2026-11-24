@@ -12,6 +12,7 @@ import CambiarClave from '../../components/CambiarClave'
 import AvisoConexion from '../../components/AvisoConexion'
 import { limpiarError, numeroTicket } from '../../utils/formato'
 import { telefonoValido } from '../../../../shared/telefono'
+import { ubicacionDeEquipo } from '../../../../shared/inventario'
 import ImagenBase from '../../components/ImagenBase'
 import './NuevoTicket.css'
 
@@ -288,7 +289,12 @@ export default function PortalUsuario({
                             },
                             ...equipos.map((e) => ({
                               value: e.id,
-                              label: `${e.codigoTic} - ${[e.marca, e.modelo].filter(Boolean).join(' ')}`
+                              label: [
+                                `${e.codigoTic} - ${[e.marca, e.modelo].filter(Boolean).join(' ')}`,
+                                ubicacionDeEquipo(e)
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')
                             }))
                           ]}
                         />

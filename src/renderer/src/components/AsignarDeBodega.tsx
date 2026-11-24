@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, App as AntApp, Input, Modal, Table } from 'antd'
 import type { Equipo } from '../../../shared/tipos'
-import { nombreDeEquipo } from '../../../shared/inventario'
+import { nombreDeEquipo, ubicacionDeEquipo } from '../../../shared/inventario'
 import { limpiarError } from '../utils/formato'
 import { avisoGuardado } from '../utils/avisoGuardado'
 
@@ -115,6 +115,11 @@ function AsignarDeBodega({
             title: 'Marca y modelo',
             key: 'marca',
             render: (_: unknown, e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '-'
+          },
+          {
+            title: 'Ubicación',
+            key: 'ubicacion',
+            render: (_: unknown, e) => ubicacionDeEquipo(e) ?? '-'
           },
           {
             title: 'Características',

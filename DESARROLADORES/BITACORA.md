@@ -799,6 +799,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Altas lo llama al elegir a una persona sin directoria o sin seccion. Llena los campos y muestra "Directoria y seccion completadas desde su equipo TIC-...". Si falla o no aplica, sigue igual que antes. Una respuesta tardia de otra cedula no se aplica.
 - Tipos y lint sin errores; app recompilada y reabierta en modo normal, sin el puerto de depuracion.
 - Christopher lo probo y pidio dos ajustes. Primero, quitar el aviso verde: es solo una ayuda, el dato queda en la persona y no depende del equipo; si el PC cambia o se da de baja, la directoria se conserva. Segundo, mostrar en la tarjeta del equipo de Altas donde esta el PC. Se agrego "Ubicacion del equipo" (reparto, directoria, seccion o lugar), que cuenta en "Faltan N datos" si esta vacia.
+- Despues pidio que se vea de donde es cualquier dispositivo. Se agrego `ubicacionDeEquipo` en `src/shared/inventario.ts` y se usa en las opciones de equipo de Altas (su equipo, otro equipo y "Entra a TICs"), en el aviso del codigo de otra persona, en la columna nueva "Ubicacion" de "Asignarle un equipo de la bodega" y en la lista de equipos del portal de usuario. Las pantallas de administracion ya la mostraban: Panel, detalle por grupo, Consulta de equipos y Rastreo. Tipos y lint sin errores; app recompilada y reabierta.
 
 ### 2026-11-23 (PC de casa de Christopher) - Manual tecnico con diagramas de la base
 

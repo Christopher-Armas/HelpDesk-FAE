@@ -28,7 +28,7 @@ import EquipoRapido from '../../components/EquipoRapido'
 import EquiposAsignados from '../../components/EquiposAsignados'
 import AvisoCodigo from '../../components/AvisoCodigo'
 import { telefonoValido } from '../../../../shared/telefono'
-import { nombreDeEquipo } from '../../../../shared/inventario'
+import { nombreDeEquipo, ubicacionDeEquipo } from '../../../../shared/inventario'
 import type {
   Equipo,
   ItemEscalafon,
@@ -265,6 +265,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     [
       nombreDeEquipo(e),
       [e.marca, e.modelo].filter(Boolean).join(' '),
+      ubicacionDeEquipo(e),
       conResponsable ? (e.responsable ?? e.responsableTexto) : null
     ]
       .filter(Boolean)

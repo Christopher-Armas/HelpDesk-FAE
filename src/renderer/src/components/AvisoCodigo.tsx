@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, Typography } from 'antd'
 import type { Equipo } from '../../../shared/tipos'
-import { normalizarCodigo } from '../../../shared/inventario'
+import { normalizarCodigo, ubicacionDeEquipo } from '../../../shared/inventario'
 
 // Altas, debajo de "Codigo del equipo": si el codigo se escribe o se escanea a mano y no es del
 // equipo elegido, dice de quien es en el inventario (idea de la PC de la oficina, 2026-11-09, que
@@ -48,7 +48,7 @@ function AvisoCodigo({ codigo, codigoElegido }: Props): React.JSX.Element | null
       style={{ marginTop: 8 }}
       title={`El equipo ${deOtro.codigo} (${descripcion(deOtro.equipo)}) está a cargo de ${
         deOtro.equipo.responsable ?? 'nadie todavía'
-      }, ${deOtro.equipo.reparto}.`}
+      }, ${ubicacionDeEquipo(deOtro.equipo) ?? deOtro.equipo.reparto}.`}
       description="Puede registrarlo igual (por ejemplo, si lo trae un compañero). Revise que el código esté bien escrito."
     />
   ) : (

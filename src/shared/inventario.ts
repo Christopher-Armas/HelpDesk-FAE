@@ -325,6 +325,16 @@ export function normalizarSerie(valor: string): string | null {
 
 // Como se muestra un equipo: su codigo TIC (043) con el codigo del bien si lo tiene; sin codigo TIC
 // (filas de un archivo), su codigo, si no la serie, la MAC, el nombre o la IP
+// Donde esta el equipo ahora, "ETFA · DIRACE · TRANSPORTE" o el lugar si su custodio es un lugar.
+// Es del equipo y puede cambiar: no reemplaza la directoria de la persona.
+export const ubicacionDeEquipo = (e: {
+  reparto?: string | null
+  directoria: string | null
+  seccion: string | null
+  ubicacion: string | null
+}): string | null =>
+  [e.reparto, e.directoria, e.seccion, e.ubicacion].filter(Boolean).join(' · ') || null
+
 export const nombreDeEquipo = (e: {
   codigo: string | null
   serial: string | null

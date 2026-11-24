@@ -14,7 +14,7 @@ import {
   StopOutlined
 } from '@ant-design/icons'
 import type { Equipo } from '../../../shared/tipos'
-import { nombreDeEquipo } from '../../../shared/inventario'
+import { nombreDeEquipo, ubicacionDeEquipo } from '../../../shared/inventario'
 import FormularioEquipo from '../pages/admin/equipos/panel/FormularioEquipo'
 import TituloWidget from './TituloWidget'
 import AsignarDeBodega from './AsignarDeBodega'
@@ -47,10 +47,7 @@ const DATOS: [string, (e: Equipo) => string | null][] = [
   ['Serie', (e) => e.serial],
   ['Marca y modelo', (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || null],
   // Donde esta el PC ahora; puede cambiar, por eso se muestra aparte de los datos de la persona
-  [
-    'Ubicación del equipo',
-    (e) => [e.reparto, e.directoria, e.seccion, e.ubicacion].filter(Boolean).join(' · ') || null
-  ],
+  ['Ubicación del equipo', ubicacionDeEquipo],
   ['Dispositivo', (e) => e.nombre],
   ['Usuario', (e) => e.usuario],
   ['Correo', (e) => e.correo],
