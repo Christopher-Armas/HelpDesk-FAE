@@ -792,6 +792,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Puesta al dia del 2026-11-23 en la PC de la oficina
+
+- Seguido `DESARROLADORES/ACTUALIZAR_PC.md` con Christopher, que confirmo el reset y cada borrado.
+- Rama de respaldo `respaldo-oficina-2026-11-23` (subida a GitHub) con lo que no estaba en `main`: la firma de codigo con certificado propio "TICs FAE" del 19-nov (`scripts/crear_certificado_firma.ps1`, `scripts/armar_instalador.ps1`, el certificado confiado en cada PC desde `build/installer.nsh` y los scripts `certificado-firma` e `instalador` de package.json). Es trabajo nuevo: falta pasarlo a mano sobre el `installer.nsh` de la 1.0.7. Se probo el 19-nov con un certificado de prueba (ya borrado): electron-builder firmo el programa, `elevate.exe`, el desinstalador y el instalador. El certificado real no se creo todavia.
+- `main` igual a `origin/main` (`3ba0123`, version 1.0.7).
+- Borrados con su permiso: `pruebas/HelpDesk_Prueba2/` (ensayo viejo, 905 MB), `dist/` y `out/` (instaladores 1.0.1 de prueba), `dev-session.log` y `dev-session-error.log`. Se conservaron `config.json`, `node_modules/`, `db/respaldos/antes_033.backup` y el `CLAUDE.md` de la raiz.
+- `CLAUDE.md` de la raiz: `@DESARROLADORES/CLAUDE.md`, sigue oculto en `.git/info/exclude`.
+- `npm install`, tipos sin errores y lint con 0 errores. Los 35 345 avisos son todos de saltos de linea (`core.autocrlf=true` en esta PC), ninguno de codigo.
+- Base de la oficina: respaldo `D:\Respaldos_HelpDeskntes_048_054_20261124_0830.backup`, luego 048 a 054 en orden, todas sin error, y `usuario_app.sql`. Queda en la 054.
+- Imagenes: `cargar_imagenes.mjs --revisar` (15 imagenes, 3,8 MB) y `--cargar`; las 15 se guardaron con sus huellas.
+- Pendientes de la oficina: pasar la firma con certificado si se decide usarla, armar e instalar la 1.0.7 en esta PC (servidor) y comprobar hojas y PDF con las imagenes de la base.
+
 ### 2026-11-24 (PC de casa de Christopher) - Subida de todo lo del 24 de noviembre
 
 - Subidos a `main` los 9 commits del dia: 052, 053 y 054, la ubicacion del equipo en Altas, la ficha con reparto, ubicacion y custodio, la creacion de directorias en la ficha del equipo, el arreglo de las pruebas y el diseno de TICs por reparto.
