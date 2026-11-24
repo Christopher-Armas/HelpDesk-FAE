@@ -792,6 +792,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-23 (PC de casa de Christopher) - SRS con el formato IEEE 830 y capturas reales
+
+- Christopher entrega tres plantillas en `D:\Descargas` (formato IEEE 830 y los manuales de usuario y tecnico de otro sistema). Se hace primero el SRS; los manuales van despues.
+- SRS rehecho con la estructura de la plantilla: portada con lineas, ficha del documento, encabezado con "Pag. N", secciones 1.1 a 1.6, 2.1 a 2.5, interfaces 3.1.1 a 3.1.4, 27 RF y 14 RNF en fichas, y RNF agrupados como en la plantilla. Son 20 paginas. Faltan completar los apellidos de Rosa, el nombre del ingeniero, la carrera y los correos.
+- Capturas reales de la app con el puerto de depuracion local 9333; el 9222 lo usa Chrome. Para tomarlas se cerro y reabrio la app, y Christopher volvio a ingresar. Son la pantalla de ingreso y la principal con el menu, sin datos personales. El generador es `generador/srs_ieee.js` y `cdp.js` toma las capturas.
+
 ### 2026-11-23 (PC de casa de Christopher) - SRS, Manual de usuario y Manual tecnico en Word
 
 - Christopher pide para la entrega del 30 tres documentos en Word: SRS, Manual de usuario y Manual tecnico. Quedan en `DESARROLADORES/documentos/` (SRS 10 paginas, usuario 8, tecnico 7), escritos a partir del codigo y la base: menus por rol, 7 estados y sus transiciones, 38 tablas, parametros de `configuracion`, puertos y pasos reales de casa (`pg_hba`, firewall, activar la conexion automatica).
