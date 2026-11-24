@@ -155,7 +155,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['src/preload', 'Puente seguro: expone a las pantallas solo las funciones permitidas como window.api.'],
       ['src/renderer', 'Pantallas en React: pages (una por opción del menú) y components (piezas reutilizables).'],
       ['src/shared', 'Tipos y reglas comunes a las tres partes.'],
-      ['db/migraciones', '51 migraciones numeradas y usuario_app.sql con los permisos de la cuenta limitada.'],
+      ['db/migraciones', '52 migraciones numeradas y usuario_app.sql con los permisos de la cuenta limitada.'],
       ['db/imagenes', 'Lote de las 15 imágenes institucionales y su carga en la base.'],
       ['db/respaldos, db/servidor', 'Respaldos, restauración y preparación del servidor (TLS).'],
       ['scripts', 'Preparación del instalador, del certificado público y de la firma de actualizaciones.'],
@@ -274,7 +274,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('16.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
-      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 051). La tabla **migraciones** indica cuáles ya están.',
+      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 052). La tabla **migraciones** indica cuáles ya están.',
       'Ejecutar **db/migraciones/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',

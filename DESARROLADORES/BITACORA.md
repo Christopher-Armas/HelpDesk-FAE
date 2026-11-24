@@ -792,6 +792,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de casa de Christopher) - Migracion 052: el equipo y la persona por separado
+
+- Hallazgo: 39 PCs de la matriz de la JECIB (Comando General) tenian el reparto del escalafon de su responsable (ETFA, EPAE, COAD y otros). La matriz original no tiene columna de reparto y todas sus ubicaciones son direcciones del Comando General. Ese reparto se escribio al preparar la plantilla. Ademas, `poner_custodio` copiaba en el equipo el reparto, la directoria y la seccion de la persona al asignarlo.
+- Decision de Christopher, despues de comparar con la gestion de activos de TI (ITIL e ISO/IEC 19770) y con el reglamento de bienes de la Contraloria: equipo y persona independientes. El reparto del equipo es el inventario al que pertenece; su directoria y seccion son donde esta, y el responsable es el custodio. Lo que se relacione entre ellos solo sirve como ayuda o aviso; nunca se sobrescribe. Asi se puede escalar a nivel Fuerza: cada reparto carga su inventario y un agregado no mueve el PC de inventario.
+- `052_ubicacion_independiente`: `poner_custodio` ya no cambia el reparto. Con una persona solo llena la directoria y la seccion vacias, y la seccion solo si es de la misma directoria. Con un nombre escrito a mano no toca la ubicacion. Con un lugar, como la bodega, sigue quitando la directoria y la seccion. Correccion de datos con condiciones estrictas: vino de la matriz, el reparto no es COMG e igual al de la persona, y sin cambios despues de la carga (un historial y un movimiento). Cada equipo queda con su nota en el historial. `ingresar_equipo` y `registrar_equipo` siguen usando el reparto de la persona solo cuando no se elige uno; es una sugerencia que se corrige en la ficha.
+- Casa: respaldo `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-052_2026-11-24_0032.dump`, luego 052 y `usuario_app.sql`. Corrigio 39 equipos: quedan 316 en COMG y 1 en ESMA, que no es de la matriz. TIC-00267 tiene su historial ETFA a COMG.
+- Pantallas: la ficha del equipo muestra por separado "Reparto (inventario)", "Ubicacion" y "Custodio". En Altas, la tarjeta del equipo avisa en gris "La persona consta en ETFA; el equipo es del inventario de COMG" cuando no coinciden.
+- Pruebas: `test:db` y `test` corrian tambien las copias viejas de `DESARROLADORES/pruebas` y `DESARROLADORES/historial`; ahora usan `--dir db` y `--dir src`. La prueba de la 007 lee las imagenes desde `DESARROLADORES/imagenes_fuente`. La lista de versiones suma la 051, que faltaba, y la 052. Resultado: test:db 133 de 133, test 127 de 127, tipos y lint sin errores.
+- La orden de puesta al dia e `INSTALACION.md` ahora piden hasta la 052. El generador del manual tecnico ya dice 052, pero el .docx no se regenero porque estaba abierto en Word con datos completados a mano: hay que corregir esos dos datos en Word.
+
 ### 2026-11-24 (PC de casa de Christopher) - Altas completa la directoria y la seccion desde los equipos
 
 - Pedido de Christopher: aprovechar el rastreo de PCs para que Altas no deje la directoria y la seccion en blanco. En la base de casa hay 289 personas vigentes con equipo y sin directoria. De ellas, 280 se pueden completar porque sus equipos coinciden; 7 tienen equipos sin directoria y 2 tienen equipos que no coinciden.

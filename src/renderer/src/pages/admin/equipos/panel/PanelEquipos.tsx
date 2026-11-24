@@ -41,7 +41,7 @@ import type {
   SituacionEquipo,
   TipoMovimiento
 } from '../../../../../../shared/tipos'
-import { nombreDeEquipo } from '../../../../../../shared/inventario'
+import { nombreDeEquipo, ubicacionDeEquipo } from '../../../../../../shared/inventario'
 import CifraWidget from '../../../../components/CifraWidget'
 import TituloWidget from '../../../../components/TituloWidget'
 import BotonOpcion from '../../../../components/BotonOpcion'
@@ -178,6 +178,11 @@ function FichaDelPanel({
                 <Tag style={{ marginLeft: 6 }}>C.I. {equipo.responsableCedula}</Tag>
               )}
             </Descriptions.Item>
+            {/* Tres datos separados (052): de que inventario es, donde esta y quien lo tiene */}
+            <Descriptions.Item label="Reparto (inventario)">{equipo.reparto}</Descriptions.Item>
+            <Descriptions.Item label="Ubicación">
+              {ubicacionDeEquipo({ ...equipo, reparto: null }) ?? '-'}
+            </Descriptions.Item>
             <Descriptions.Item label="Usuario">{oGuion(equipo.usuario)}</Descriptions.Item>
             <Descriptions.Item label="Correo">{oGuion(equipo.correo)}</Descriptions.Item>
             <Descriptions.Item label="Código TIC">
@@ -202,10 +207,6 @@ function FichaDelPanel({
             <Descriptions.Item label="Conexión">{oGuion(equipo.conexion)}</Descriptions.Item>
             <Descriptions.Item label="Directorio Activo">
               {oGuion(equipo.directorioActivo)}
-            </Descriptions.Item>
-            <Descriptions.Item label="Reparto">{equipo.reparto}</Descriptions.Item>
-            <Descriptions.Item label="Directoría y sección">
-              {[equipo.directoria, equipo.seccion].filter(Boolean).join(' / ') || '-'}
             </Descriptions.Item>
             <Descriptions.Item label="Propiedad" span={2}>
               {equipo.propiedad === 'PERSONAL' ? (

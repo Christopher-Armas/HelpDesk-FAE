@@ -66,6 +66,7 @@ function EquiposAsignados({
   alCerrar,
   cedula,
   nombre,
+  reparto,
   equipos,
   eleccion,
   alElegir,
@@ -77,6 +78,9 @@ function EquiposAsignados({
   // El solicitante: los equipos de la bodega o los nuevos quedan a su nombre
   cedula: string
   nombre: string
+  // Reparto de la persona en el escalafon: si su equipo es de otro inventario se avisa, sin cambiar
+  // nada (puede estar agregada o con el escalafon desactualizado)
+  reparto?: string | null
   equipos: Equipo[]
   // Lo que ya quedo elegido para el ticket
   eleccion: EleccionEquipo
@@ -221,6 +225,11 @@ function EquiposAsignados({
                         </Descriptions.Item>
                       ))}
                     </Descriptions>
+                    {reparto && e.reparto !== reparto && (
+                      <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                        La persona consta en {reparto}; el equipo es del inventario de {e.reparto}.
+                      </Typography.Text>
+                    )}
                   </Card>
                 </Col>
               )

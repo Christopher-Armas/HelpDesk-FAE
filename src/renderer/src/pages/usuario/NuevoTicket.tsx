@@ -814,6 +814,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               alCerrar={() => setVerEquipos(false)}
               cedula={persona.cedula}
               nombre={`${grado} ${persona.nombres}`}
+              reparto={reparto}
               equipos={equiposPersona}
               eleccion={eleccion}
               alElegir={elegirDesdeAsignados}

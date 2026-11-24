@@ -148,7 +148,9 @@ describe('migraciones', () => {
       '047_actualizaciones',
       '048_presencia_clientes',
       '049_usuarios_solicitantes',
-      '050_habilitacion_por_directoria'
+      '050_habilitacion_por_directoria',
+      '051_rastreo_y_reemplazo',
+      '052_ubicacion_independiente'
     ])
   })
 
@@ -432,8 +434,10 @@ describe('migraciones', () => {
     const guardar = 'INSERT INTO imagenes (clave, descripcion, tipo, datos) VALUES ($1, $2, $3, $4)'
 
     it('guarda el sello y el icono reales con su huella SHA-256', async () => {
-      const sello = readFileSync(join(raiz, 'db', 'imagenes', 'sello_fae.svg'))
-      const icono = readFileSync(join(raiz, 'db', 'imagenes', 'icono_app.png'))
+      // Los originales de las imagenes estan en el material interno desde el 2026-11-20
+      const originales = join(raiz, 'DESARROLADORES', 'imagenes_fuente', 'db', 'imagenes')
+      const sello = readFileSync(join(originales, 'sello_fae.svg'))
+      const icono = readFileSync(join(originales, 'icono_app.png'))
       await db.query(guardar, ['sello_prueba', 'Sello', 'image/svg+xml', sello])
       await db.query(guardar, ['icono_prueba', 'Icono', 'image/png', icono])
       const fila = await uno<{ tamano: number; sha256: string }>(
