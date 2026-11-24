@@ -792,6 +792,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de casa de Christopher) - Subida de todo lo del 24 de noviembre
+
+- Subidos a `main` los 9 commits del dia: 052, 053 y 054, la ubicacion del equipo en Altas, la ficha con reparto, ubicacion y custodio, la creacion de directorias en la ficha del equipo, el arreglo de las pruebas y el diseno de TICs por reparto.
+- La base no se sube a GitHub porque tiene datos personales; los cambios viajan como migraciones. Respaldo verificado de casa con la 054: `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-con-054_2026-11-24_0103.dump`. La oficina conserva su base y aplica 052 a 054 al ponerse al dia.
+
 ### 2026-11-24 (PC de casa de Christopher) - Crear directorias y secciones desde la ficha del equipo
 
 - Pedido de Christopher: poder crear una directoria o seccion que no exista, tambien al ingresar o corregir un equipo. El formulario del Panel de equipos usa ahora `SelectorAbreviado`, el mismo de Altas: abreviado, en MAYUSCULAS, sin numeros, maximo 10 letras, y pregunta "Quiso decir" si se parece a uno que existe. Solo el administrador crea, como en Altas, con los canales `directorias:agregar` y `secciones:agregar`. El tecnico ve "Si no existe, pida al administrador que la cree". Sin migracion. Tipos y lint sin errores; app recompilada y reabierta.
