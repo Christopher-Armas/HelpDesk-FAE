@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Instalador 1.0.7 armado e instalado en el servidor de la oficina
+
+- `npm run build:win` en la oficina, 4 min 18 s: `dist\helpdesk-ti-1.0.7-setup.exe` (113 MB). `perfil:conexion` conservo el perfil publico que ya estaba en `resources/conexion-publica.json`: confia en la CA de casa ("HelpDesk TI FAE - autoridad del servidor", vence 2036). La oficina no tiene `servidor-ca.crt` y su PostgreSQL tiene `ssl = off`.
+- Instalado en esta PC con `/S` y permiso de administrador: `C:\Program Files\helpdesk-ti`, version 1.0.7 en Aplicaciones y acceso directo "HelpDesk TI" en el escritorio. Era la primera instalacion en esta PC.
+- Abierto: ventana visible a los 2 s, registro "HelpDesk 1.0.7 (instalado)" sin errores y 2 conexiones a la base. Usa el `config.json` de `%APPDATA%\helpdesk-ti` (127.0.0.1, sin TLS, todavia con el usuario postgres en "db").
+- Pendiente: la conexion automatica de las PCs de tecnicos en la oficina no funcionara con este instalador, porque confia en la CA de casa. Antes hay que preparar el TLS del servidor de la oficina (`db/servidor/seguridad_servidor.ps1`, cambia PostgreSQL y Windows: necesita autorizacion) y volver a armar con `npm run perfil:conexion -- "RUTA\servidor-ca.crt"`. Tambien queda pendiente pasar "db" a helpdesk_app en esta PC y revisar hojas y PDF con las imagenes de la base.
+
 ### 2026-11-24 (PC de la oficina) - Puesta al dia del 2026-11-23 en la PC de la oficina
 
 - Seguido `DESARROLADORES/ACTUALIZAR_PC.md` con Christopher, que confirmo el reset y cada borrado.
