@@ -792,6 +792,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de casa de Christopher) - Crear directorias y secciones desde la ficha del equipo
+
+- Pedido de Christopher: poder crear una directoria o seccion que no exista, tambien al ingresar o corregir un equipo. El formulario del Panel de equipos usa ahora `SelectorAbreviado`, el mismo de Altas: abreviado, en MAYUSCULAS, sin numeros, maximo 10 letras, y pregunta "Quiso decir" si se parece a uno que existe. Solo el administrador crea, como en Altas, con los canales `directorias:agregar` y `secciones:agregar`. El tecnico ve "Si no existe, pida al administrador que la cree". Sin migracion. Tipos y lint sin errores; app recompilada y reabierta.
+
 ### 2026-11-24 (PC de casa de Christopher) - Diseno de TICs por reparto en el manual tecnico
 
 - Punto 3 del plan de escalabilidad, solo documentado (no se programa antes de la entrega). Nueva seccion 16 del manual tecnico, "Fase siguiente: TICs por reparto": lo que ya esta listo, lo que falta, el modelo propuesto, donde se aplica el filtro, la red y los pasos de implementacion. Lo que falta es el ambito de las cuentas, el reparto en el ticket, la numeracion y la red entre repartos. El modelo propone `reparto_id` en tecnicos y administradores (vacio para nivel Fuerza), los roles de administrador general, administrador de reparto y tecnico de reparto, `tickets.reparto_id` como foto del reparto al registrar, y numeracion por reparto y ano ("COMG-015/2026"). El filtro va en las funciones SQL y lo verifica el proceso principal; mas adelante puede usarse Row Level Security. Se recomienda un servidor central.

@@ -11,6 +11,8 @@ import type {
 import { TIPOS_EQUIPO } from '../../../../../../shared/plantillaEquipos'
 import { limpiarError } from '../../../../utils/formato'
 import SelectorCustodio from './SelectorCustodio'
+import SelectorAbreviado from '../../../../components/SelectorAbreviado'
+import { useSesion } from '../../../../utils/sesion'
 
 // Ingresar un equipo o corregir su ficha (panel de equipos, 041 y 042). Los datos son los que pidio
 // TICs: nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco, RAM,
@@ -84,6 +86,20 @@ function FormularioEquipo({
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const directoriaId = Form.useWatch('directoriaId', form)
+  const seccionId = Form.useWatch('seccionId', form)
+  // Solo el administrador crea directorias y secciones nuevas (abreviadas, como en Altas)
+  const esAdmin = useSesion()?.rol === 'admin'
+
+  async function agregarDirectoria(nombre: string): Promise<number> {
+    const id = await window.api.agregarDirectoria(nombre)
+    setDirectorias(await window.api.listarDirectorias())
+    return id
+  }
+  async function agregarSeccion(nombre: string): Promise<number> {
+    const id = await window.api.agregarSeccion(directoriaId as number, nombre)
+    setSecciones(await window.api.listarSecciones())
+    return id
+  }
 
   useEffect(() => {
     Promise.all([
@@ -282,28 +298,36 @@ function FormularioEquipo({
             </Form.Item>
           </Col>
           <Col xs={24} md={8}>
-            <Form.Item name="directoriaId" label="Directoría">
-              <Select
-                allowClear
-                showSearch
-                optionFilterProp="label"
-                placeholder="Elija la directoría"
-                onChange={() => form.setFieldValue('seccionId', null)}
-                options={directorias.map((d) => ({ value: d.id, label: d.nombre }))}
+            <Form.Item
+              name="directoriaId"
+              label="Directoría"
+              extra={esAdmin ? undefined : 'Si no existe, pida al administrador que la cree.'}
+            >
+              <SelectorAbreviado
+                value={directoriaId ?? null}
+                opciones={directorias}
+                onChange={(id) => {
+                  if (id !== directoriaId) form.setFieldValue('seccionId', null)
+                  form.setFieldValue('directoriaId', id)
+                }}
+                onAgregar={agregarDirectoria}
+                que="directoría"
+                puedeAgregar={esAdmin}
+                alError={(m) => setError(limpiarError(m))}
               />
             </Form.Item>
           </Col>
           <Col xs={24} md={8}>
             <Form.Item name="seccionId" label="Sección">
-              <Select
-                allowClear
-                showSearch
-                optionFilterProp="label"
+              <SelectorAbreviado
+                value={seccionId ?? null}
+                opciones={secciones.filter((s) => s.directoriaId === directoriaId)}
+                onChange={(id) => form.setFieldValue('seccionId', id)}
+                onAgregar={agregarSeccion}
+                que="sección"
+                puedeAgregar={esAdmin}
                 disabled={!directoriaId}
-                placeholder={directoriaId ? 'Elija la sección' : 'Primero la directoría'}
-                options={secciones
-                  .filter((s) => s.directoriaId === directoriaId)
-                  .map((s) => ({ value: s.id, label: s.nombre }))}
+                alError={(m) => setError(limpiarError(m))}
               />
             </Form.Item>
           </Col>
