@@ -26,7 +26,7 @@ No se ha ejecutado ni verificado en ese Windows Server.
 2. Respaldar la base vigente de la oficina y ensayar los cambios sobre una copia.
    No reemplazarla con la base de casa, que puede contener datos de ensayo.
 3. Revisar PostgreSQL y las migraciones aplicadas. Esta version requiere las
-   funciones hasta `052_ubicacion_independiente` y `db/migraciones/usuario_app.sql`.
+   funciones hasta `053_pase_de_reparto` y `db/migraciones/usuario_app.sql`.
    Aplicar solamente las pendientes, en orden y con autorizacion.
 4. Comprobar las quince imagenes de `db/imagenes/imagenes.json`. Si faltan, cargar
    el lote primero en la copia. Desde `SERVIDOR`, con credenciales bajo custodia:

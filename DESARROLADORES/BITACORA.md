@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de casa de Christopher) - Migracion 053: pase de reparto en el escalafon
+
+- Objetivo pedido por Christopher: dejar el sistema listo para escalar a nivel Fuerza. Analisis: el inventario por reparto, el equipo independiente de la persona (052), el escalafon y el volumen ya estan listos. Faltaban tres cosas: (1) un pase de reparto dejaba la directoria y la seccion del reparto anterior; (2) registrar un equipo sin elegir reparto toma el de la persona; (3) TICs por reparto, con permisos por reparto. Se hace la 1 ahora, la 2 despues, y la 3 queda documentada como fase siguiente.
+- `053_pase_de_reparto`: son `clasificar_escalafon` y `aplicar_escalafon` de la 021, con un cambio. Si el escalafon nuevo cambia el reparto de una persona, se vacian su directoria, su seccion y su subseccion, y cada dato quedan en `personal_historial`, con pc "ESCALAFON <carga>". La vista previa avisa antes de aplicar: "reparto de X a Y (se vacian su directoria y su seccion)". El equipo no cambia (052), y Altas vuelve a completar la directoria desde el equipo si es del mismo reparto nuevo.
+- Casa: respaldo `HelpDesk-antes-de-053_2026-11-24_0046.dump`, luego 053 y `usuario_app.sql`. Ensayo dentro de una transaccion deshecha al final: un escalafon igual al actual con una persona pasada de ETFA a COMG. Resultado: 1 actualizado y 8.112 sin cambios, aviso en la vista previa, directoria y seccion vacias con su historial, PC sigue en COMG. Despues del rollback la base quedo igual.
+- test:db 133 de 133, tipos y lint sin errores. La orden de puesta al dia, `INSTALACION.md` y el generador del manual tecnico ahora piden hasta la 053.
+
 ### 2026-11-24 (PC de casa de Christopher) - Migracion 052: el equipo y la persona por separado
 
 - Hallazgo: 39 PCs de la matriz de la JECIB (Comando General) tenian el reparto del escalafon de su responsable (ETFA, EPAE, COAD y otros). La matriz original no tiene columna de reparto y todas sus ubicaciones son direcciones del Comando General. Ese reparto se escribio al preparar la plantilla. Ademas, `poner_custodio` copiaba en el equipo el reparto, la directoria y la seccion de la persona al asignarlo.

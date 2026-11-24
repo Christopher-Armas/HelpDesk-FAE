@@ -150,7 +150,8 @@ describe('migraciones', () => {
       '049_usuarios_solicitantes',
       '050_habilitacion_por_directoria',
       '051_rastreo_y_reemplazo',
-      '052_ubicacion_independiente'
+      '052_ubicacion_independiente',
+      '053_pase_de_reparto'
     ])
   })
 
