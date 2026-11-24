@@ -270,8 +270,45 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     ], [1800, 2200, 5026]),
     ...imagen('login', 'Ingreso al sistema de acuerdo al rol', 'Captura del sistema HelpDesk TI'),
 
-    h1('16. INSTALACIÓN Y PUESTA EN MARCHA'),
-    h2('16.1. PREPARAR EL SERVIDOR'),
+    h1('16. FASE SIGUIENTE: TICS POR REPARTO'),
+    p('Hoy el sistema funciona con un solo Departamento de TICs (Comando General). Esta sección deja diseñado cómo llevarlo a nivel Fuerza, cuando cada reparto tenga su propio TICs, para que quien continúe el desarrollo sepa qué cambiar y en qué orden.'),
+    h2('16.1. LO QUE YA ESTÁ LISTO'),
+    ...tabla(['Tema', 'Estado'], [
+      ['Escalafón central', 'Un solo escalafón para toda la Fuerza, con resumen previo y conservación de datos (021). Un pase de reparto vacía la directoría y la sección anteriores y lo anota (053).'],
+      ['Inventario por reparto', 'Cada reparto carga su propio Excel; el reparto del equipo es el inventario al que pertenece.'],
+      ['Equipo y persona independientes', 'Asignar un equipo no cambia su reparto ni su ubicación (052). Un agregado usa un PC de otro reparto sin moverlo de inventario.'],
+      ['Equipo nuevo', 'Al registrarlo en Altas se elige de qué reparto es (054).'],
+      ['Ayudas sin sobrescribir', 'La directoría de la persona se completa desde su equipo solo si está vacía; si los repartos no coinciden, solo se avisa.']
+    ], [2600, 6426]),
+    h2('16.2. LO QUE FALTA'),
+    vineta('**Ámbito de las cuentas:** los técnicos y administradores no tienen reparto; todos ven todo.'),
+    vineta('**Reparto del ticket:** el ticket no guarda el reparto; los reportes lo toman del escalafón actual. Si una persona cambia de reparto, sus tickets anteriores pasan a contarse en el nuevo.'),
+    vineta('**Numeración:** hay una sola secuencia por año para todos (015/2026).'),
+    vineta('**Red:** el descubrimiento automático (UDP 5444) no cruza a redes o VLAN de otros repartos.'),
+    h2('16.3. MODELO PROPUESTO'),
+    ...tabla(['Cambio', 'Detalle'], [
+      ['tecnicos.reparto_id y administradores.reparto_id', 'Ámbito de cada cuenta. Vacío significa nivel Fuerza (DIRTIC o administrador general).'],
+      ['Roles', 'Administrador general (todo), administrador de reparto (sus cuentas, su inventario y sus reportes) y técnico de reparto.'],
+      ['tickets.reparto_id', 'Foto del reparto del solicitante al registrar el ticket. Los reportes dejan de cambiar cuando la persona cambia de reparto.'],
+      ['tickets.reparto_atiende_id (opcional)', 'Qué TICs atiende, si un reparto atiende a otro.'],
+      ['Numeración por reparto', 'numeracion_anual con clave (reparto, año): "COMG-015/2026". Cada TICs lleva su secuencia.'],
+      ['Equipos', 'Sin cambios: ya tienen reparto (inventario) y ubicación.']
+    ], [3200, 5826]),
+    h2('16.4. DÓNDE SE APLICA EL FILTRO'),
+    p('Todas las PCs usan la misma cuenta limitada de la base, por eso el filtro por reparto debe ir en las funciones SQL, que reciben la cuenta que pide y devuelven solo su ámbito, y el proceso principal lo vuelve a verificar con la sesión, como ya hace con los roles. Más adelante se puede reforzar con Row Level Security de PostgreSQL usando una variable de sesión por conexión.'),
+    h2('16.5. RED E INSTALACIÓN'),
+    p('Se recomienda un solo servidor central (por ejemplo en la DIRTIC) para toda la Fuerza: un escalafón, un inventario y reportes consolidados. Las PCs de otros repartos se preparan con la dirección conocida del servidor, porque el descubrimiento por la red local no llega a otras redes. Un servidor por reparto no se recomienda: duplica el escalafón y separa los datos.'),
+    h2('16.6. PASOS DE IMPLEMENTACIÓN'),
+    ...pasos([
+      'Migración: columnas de ámbito en cuentas, tickets.reparto_id y numeración por reparto. Completar los datos existentes: tickets con el reparto actual de su solicitante y cuentas actuales con ámbito COMG o nivel Fuerza.',
+      'Funciones SQL con filtro por ámbito en Atención, Consulta, Modificación, Bajas, incidencias, reportes y equipos.',
+      'Pantallas: elegir el reparto de cada cuenta en Usuarios y claves, y filtro por reparto en reportes para el administrador general.',
+      'Pruebas de permisos por reparto (que un técnico no vea ni cambie tickets de otro reparto).',
+      'Piloto con dos repartos antes de extenderlo.'
+    ]),
+
+    h1('17. INSTALACIÓN Y PUESTA EN MARCHA'),
+    h2('17.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
       'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 054). La tabla **migraciones** indica cuáles ya están.',
@@ -280,22 +317,22 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
       'Preparar el certificado TLS con **db/servidor/seguridad_servidor.ps1** y configurar pg_hba.conf y el firewall (sección 10).'
     ]),
-    h2('16.2. GENERAR EL INSTALADOR'),
+    h2('17.2. GENERAR EL INSTALADOR'),
     ...codigo(['npm install', 'npm run perfil:conexion -- "RUTA\\servidor-ca.crt"', 'npm run build:win'], 'Comandos desde la carpeta del código fuente'),
     p('El instalador queda en **dist\\helpdesk-ti-<versión>-setup.exe**. Debe generarse con el certificado público del servidor de destino. Se anota su huella con **Get-FileHash** para comprobar las copias.'),
-    h2('16.3. INSTALAR EN LAS PCS'),
+    h2('17.3. INSTALAR EN LAS PCS'),
     ...pasos([
       'En el servidor: instalar HelpDesk, ingresar como administrador y pulsar **Activar en el equipo principal** en Conexiones del HelpDesk.',
       'En cada PC: ejecutar el instalador, abrir HelpDesk, esperar **Conexión encontrada** e ingresar con la cuenta habitual.',
       'Mantener HelpDesk abierto en el servidor: la conexión automática y el archivado automático dependen de él.'
     ]),
 
-    h1('17. RESPALDOS Y ACTUALIZACIONES'),
+    h1('18. RESPALDOS Y ACTUALIZACIONES'),
     vineta('Programar los respaldos con **db/respaldos/programar_respaldo.ps1**: dos veces al día, cifrados, y una copia semanal a USB.'),
     vineta('Desde la app, **Backup y restauración** revisa el estado, hace el respaldo externo y restaura el sistema.'),
     vineta('Las versiones nuevas se publican en **Actualizaciones del programa** firmadas con la clave de TICs (**scripts/crear_clave_firma.mjs**). El instalador no aplica migraciones: se aplican aparte con respaldo previo.'),
 
-    h1('18. SOLUCIÓN DE PROBLEMAS'),
+    h1('19. SOLUCIÓN DE PROBLEMAS'),
     ...tabla(['Síntoma', 'Causa probable', 'Qué revisar'], [
       ['La PC nueva no encuentra HelpDesk.', 'Servidor cerrado o red que bloquea UDP 5444 / TCP 5443.', 'HelpDesk abierto en el servidor, Conexiones activado, firewall y aislamiento de Wi-Fi.'],
       ['Encuentra el servidor pero no entra.', 'pg_hba.conf o firewall bloquean TCP 5432.', 'Línea hostssl para la red de la oficina y regla 5432.'],

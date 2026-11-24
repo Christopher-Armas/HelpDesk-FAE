@@ -792,6 +792,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de casa de Christopher) - Diseno de TICs por reparto en el manual tecnico
+
+- Punto 3 del plan de escalabilidad, solo documentado (no se programa antes de la entrega). Nueva seccion 16 del manual tecnico, "Fase siguiente: TICs por reparto": lo que ya esta listo, lo que falta, el modelo propuesto, donde se aplica el filtro, la red y los pasos de implementacion. Lo que falta es el ambito de las cuentas, el reparto en el ticket, la numeracion y la red entre repartos. El modelo propone `reparto_id` en tecnicos y administradores (vacio para nivel Fuerza), los roles de administrador general, administrador de reparto y tecnico de reparto, `tickets.reparto_id` como foto del reparto al registrar, y numeracion por reparto y ano ("COMG-015/2026"). El filtro va en las funciones SQL y lo verifica el proceso principal; mas adelante puede usarse Row Level Security. Se recomienda un servidor central.
+- Hallazgo anotado: hoy los reportes toman el reparto del escalafon actual. Si una persona cambia de reparto, sus tickets anteriores pasan a contarse en el nuevo.
+- Manual tecnico regenerado: Word estaba cerrado y sin cambios guardados. Son 19 paginas; las secciones 16 a 18 pasaron a 17 a 19 y ya dice "001 a 054".
+
 ### 2026-11-24 (PC de casa de Christopher) - Migracion 054: reparto del equipo nuevo en Altas
 
 - Punto 2 del plan de escalabilidad. `054_reparto_del_equipo_nuevo`: `registrar_equipo` (la de la 041, con un cambio) acepta `reparto_id` opcional en p_datos y lo valida. Sin ese dato usa el de la persona, como antes. La directoria y la seccion siguen saliendo de la persona, porque es donde trabaja.
