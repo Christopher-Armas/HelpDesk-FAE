@@ -1,6 +1,6 @@
 # Puesta al dia de cada PC (orden del 2026-11-23)
 
-**Para quien abra el proyecto en la laptop de Rosa o en la PC de la oficina.** Hacer esto una sola vez, antes de cualquier otro trabajo.
+**Para quien abra el proyecto en la laptop de Rosa o en la PC de la oficina.** Hacer esto una sola vez, antes de cualquier otro trabajo. Desde el 2026-11-24 ya no existe `pruebas/CLAUDE.md` con el aviso: en la laptop de Rosa, empezar por este archivo aunque las instrucciones locales no lo digan.
 
 Del 19 al 23 de noviembre Christopher trabajo en la PC de casa y dejo el proyecto ordenado y pulido. **La version de `origin/main` es la buena para todos.** Si algo de esta PC choca con ella, gana `origin/main`. Lo local no se pierde: se guarda en una rama de respaldo para revisarlo despues.
 
@@ -46,11 +46,11 @@ Del 19 al 23 de noviembre Christopher trabajo en la PC de casa y dejo el proyect
    - Si un archivo viejo tiene algo que no esta en `DESARROLADORES/` (por ejemplo, una bitacora local con entradas propias), copiar esas entradas a `DESARROLADORES/BITACORA.md` antes de borrar.
    - Borrar uno por uno con el explorador o `Remove-Item`, no con `git clean -f`.
 
-5. **Arreglar las instrucciones locales.** El `CLAUDE.md` de la raiz (no se sube) debe tener una sola linea:
+5. **Arreglar las instrucciones locales (raiz limpia, 2026-11-24).** En la raiz no queda ningun `CLAUDE.md` ni carpeta `pruebas/`. El acceso a las instrucciones va en `.claude/CLAUDE.md` (no se sube), con una sola linea:
    ```
-   @DESARROLADORES/CLAUDE.md
+   @../DESARROLADORES/CLAUDE.md
    ```
-   Antes decia `@pruebas/CLAUDE.md`. Debe seguir oculto con `/CLAUDE.md` en `.git/info/exclude`.
+   Borrar el `CLAUDE.md` de la raiz si existe (antes decia `@pruebas/CLAUDE.md` o `@DESARROLADORES/CLAUDE.md`) y la carpeta `pruebas/` si quedo vacia. En `.git/info/exclude` cambiar la linea `/CLAUDE.md` por `/.claude/`. El espacio de trabajo `DESARROLADORES/HelpDesk.code-workspace` esconde `.claude` en VS Code.
 
 6. **Dependencias y compilacion.** `npm install`, luego `npm run typecheck` y `npm run lint`.
 
@@ -64,4 +64,4 @@ Del 19 al 23 de noviembre Christopher trabajo en la PC de casa y dejo el proyect
 
 ## Como saber si ya se hizo
 
-El `CLAUDE.md` de la raiz dice `@DESARROLADORES/CLAUDE.md` y la bitacora tiene la entrada "Puesta al dia del 2026-11-23" de esa PC.
+Existe `.claude/CLAUDE.md` con `@../DESARROLADORES/CLAUDE.md`, la raiz no tiene `CLAUDE.md` ni `pruebas/`, y la bitacora tiene la entrada "Puesta al dia del 2026-11-23" de esa PC.

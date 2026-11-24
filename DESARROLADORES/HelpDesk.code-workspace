@@ -15,6 +15,7 @@
       "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
     "files.exclude": {
+      "**/.claude": true,
       "**/node_modules": true,
       "**/out": true,
       "**/dist": true,

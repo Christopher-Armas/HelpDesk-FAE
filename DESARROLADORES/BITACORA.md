@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Raiz limpia: sin CLAUDE.md ni pruebas/
+
+- Pedido de Christopher, prioridad 1 de la semana de entrega: que en la raiz no quede nada interno.
+- Se quito `pruebas/CLAUDE.md`, el aviso temporal "Instrucciones movidas", y con el la carpeta `pruebas/` de la raiz. Las instrucciones viejas siguen en `DESARROLADORES/pruebas/`.
+- El `CLAUDE.md` local de la raiz se borro. Su unica linea paso a `.claude/CLAUDE.md` (`@../DESARROLADORES/CLAUDE.md`), la otra ubicacion de donde se leen las instrucciones. En `.git/info/exclude`, `/CLAUDE.md` se cambio por `/.claude/`. `DESARROLADORES/HelpDesk.code-workspace` esconde `.claude` en VS Code.
+- `ACTUALIZAR_PC.md`, paso 5 y "Como saber si ya se hizo": ahora piden esta ubicacion. Como ya no hay aviso en `pruebas/`, la laptop de Rosa debe empezar por `DESARROLADORES/ACTUALIZAR_PC.md` (avisarle).
+
 ### 2026-11-24 (PC de la oficina) - Instalador 1.0.7 armado e instalado en el servidor de la oficina
 
 - `npm run build:win` en la oficina, 4 min 18 s: `dist\helpdesk-ti-1.0.7-setup.exe` (113 MB). `perfil:conexion` conservo el perfil publico que ya estaba en `resources/conexion-publica.json`: confia en la CA de casa ("HelpDesk TI FAE - autoridad del servidor", vence 2036). La oficina no tiene `servidor-ca.crt` y su PostgreSQL tiene `ssl = off`.
