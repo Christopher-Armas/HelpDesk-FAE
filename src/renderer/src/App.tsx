@@ -22,6 +22,7 @@ import ProblemasComunes from './pages/ProblemasComunes'
 import Actualizaciones from './pages/admin/Actualizaciones'
 import AvisoActualizacion from './components/AvisoActualizacion'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
+import InicioAutomatico from './pages/InicioAutomatico'
 import type { EstadoConfiguracion } from '../../shared/configuracionInicial'
 import PantallaConError from './components/PantallaConError'
 import CargarInventario from './pages/admin/equipos/CargarInventario'
@@ -33,7 +34,7 @@ import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
 import CambiarClave from './components/CambiarClave'
 import { mostrarCodigo } from './utils/codigoRecuperacion'
-import selloFae from '../../../resources/icon.png'
+import ImagenBase from './components/ImagenBase'
 
 const { Sider, Header, Content } = Layout
 const Reportes = lazy(() => import('./pages/admin/Reportes'))
@@ -276,7 +277,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       <Sider theme="dark" width={230} className="menu-lateral">
         <div className="marca">
           HelpDesk TI
-          <img src={selloFae} alt="Sello de la FAE" />
+          <ImagenBase clave="icono_app" alt="Sello de la FAE" />
           {/* Con quien se entro, en la barra azul (pedido de Christopher, 2026-11-18) */}
           <div className="sesion-menu">
             <span className="sesion-rol">{esAdmin ? 'Administrador' : 'Técnico'}</span>
@@ -627,13 +628,22 @@ function App(): React.JSX.Element {
       <AntApp className="ventana">
         {/* Barra de titulo propia: se arrastra para mover la ventana (main/index.ts) */}
         <div className="barra-titulo">
-          <img src={selloFae} alt="" />
+          {revisada && !configuracion?.falta && <ImagenBase clave="icono_app" alt="" />}
           <span>HelpDesk TI</span>
           <BotonesVentana />
         </div>
         <div className="ventana-cuerpo">
           {!revisada ? null : configuracion?.falta ? (
-            <ConfiguracionInicial estado={configuracion} />
+            configuracion.manual ? (
+              <ConfiguracionInicial estado={configuracion} />
+            ) : (
+              <InicioAutomatico
+                alEntrar={(s) => {
+                  setConfiguracion({ falta: false, problema: null, rol: 'tecnico', servidor: null })
+                  setSesion(s)
+                }}
+              />
+            )
           ) : sesion ? (
             <ContextoSesion.Provider value={sesion}>
               <HashRouter>

@@ -11,6 +11,9 @@ const publicos = new Set([
   'tecnicos:listar',
   'conexion:estado',
   'configuracion:estado',
+  'inicio:estado',
+  'inicio:entrar',
+  'inicio:tecnicos',
   'configuracion:probar',
   'configuracion:guardar',
   'restaurar:disponible',
@@ -21,6 +24,7 @@ const publicos = new Set([
   'ventana:maximizada'
 ])
 const paraUsuario = new Set([
+  'imagen:obtener',
   'sesion:obtener',
   'sesion:cerrar',
   'sesion:cambiar-clave',

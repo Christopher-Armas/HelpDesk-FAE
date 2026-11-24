@@ -5,12 +5,8 @@
 ;    errores) o "Desinstalar" (abre el desinstalador y cierra este asistente). Si encuentra la
 ;    instalacion vieja de un clic (solo para el usuario, versiones 1.0.0 de prueba), la quita sola
 ;    antes de instalar, para que no queden dos.
-; 2. "Tipo de PC" (despues de elegir la carpeta): PC de tecnico (con la IP del servidor) o PC
-;    servidor (administrador). No se pregunta la IP del servidor: nadie en la oficina la sabe y el
-;    HelpDesk la busca solo en la red. Queda en rol-instalacion.json junto al programa y en el
-;    registro (HKLM\Software\HelpDesk TI), sin claves: el instalador no las puede cifrar. La
-;    primera vez que se abre, el HelpDesk muestra la Configuracion inicial con eso ya marcado y pide
-;    ahi la clave de conexion. Al reparar, vuelve marcado lo que se eligio antes.
+; No pregunta el tipo de PC. Conserva la metadata de instalaciones anteriores o usa cliente.
+; La preparacion de conexion queda en una pantalla separada para TICs dentro del programa.
 ; En las actualizaciones (instalacion silenciosa, /S) estas paginas no aparecen y nada de esto se
 ; toca.
 
@@ -20,8 +16,6 @@
 
   Var HdRol
   Var HdServidor
-  Var HdOpcionTecnico
-  Var HdOpcionServidor
   Var HdDesinstalar
   Var HdVersionInstalada
   Var HdOpcionReparar
@@ -32,9 +26,13 @@
   !define HD_CLAVE_PROPIA "Software\HelpDesk TI"
 
   Function HdPaginaMantenimiento
-    ; Lo que se eligio en la instalacion anterior, para la pagina Tipo de PC
+    ; Conservar la metadata de la instalacion anterior sin preguntar al personal
     ReadRegStr $HdRol HKLM "${HD_CLAVE_PROPIA}" "Rol"
     ReadRegStr $HdServidor HKLM "${HD_CLAVE_PROPIA}" "Servidor"
+    ${If} $HdRol == ""
+      StrCpy $HdRol "tecnico"
+      StrCpy $HdServidor ""
+    ${EndIf}
 
     ; Instalacion vieja de un clic, solo para este usuario: se quita sola antes de seguir
     ReadRegStr $0 HKCU "${HD_CLAVE_DESINSTALAR}" "QuietUninstallString"
@@ -83,58 +81,10 @@
     ${EndIf}
   FunctionEnd
 
-  Function HdPaginaRol
-    ; Titulo de la pagina (arriba, en la franja blanca del asistente)
-    GetDlgItem $0 $HWNDPARENT 1037
-    SendMessage $0 ${WM_SETTEXT} 0 "STR:Tipo de PC"
-    GetDlgItem $0 $HWNDPARENT 1038
-    SendMessage $0 ${WM_SETTEXT} 0 "STR:Elija cómo se va a usar el HelpDesk en esta PC."
-    nsDialogs::Create 1018
-    Pop $0
-    ${If} $0 == error
-      Abort
-    ${EndIf}
-
-    ${NSD_CreateRadioButton} 0 0 100% 12u "PC de técnico"
-    Pop $HdOpcionTecnico
-    ${NSD_CreateLabel} 12u 13u 95% 18u "Se conecta a la PC servidor para registrar y atender tickets."
-    Pop $0
-
-    ${NSD_CreateRadioButton} 0 36u 100% 12u "PC servidor (administrador)"
-    Pop $HdOpcionServidor
-    ${NSD_CreateLabel} 12u 49u 95% 18u "Aquí está la base de datos. Tiene además el backup y la restauración."
-    Pop $0
-
-
-    ${NSD_CreateLabel} 0 80u 100% 30u "La PC servidor se busca sola en la red. La clave de conexión se pide la primera vez que se abre el HelpDesk."
-    Pop $0
-
-    ${If} $HdRol == "servidor"
-      ${NSD_Check} $HdOpcionServidor
-    ${Else}
-      ${NSD_Check} $HdOpcionTecnico
-    ${EndIf}
-    nsDialogs::Show
-  FunctionEnd
-
-  Function HdPaginaRolSalir
-    ${NSD_GetState} $HdOpcionServidor $1
-    ${If} $1 == ${BST_CHECKED}
-      StrCpy $HdRol "servidor"
-      StrCpy $HdServidor "127.0.0.1"
-    ${Else}
-      StrCpy $HdRol "tecnico"
-      StrCpy $HdServidor ""
-    ${EndIf}
-  FunctionEnd
 !endif
 
 !macro customWelcomePage
   Page custom HdPaginaMantenimiento HdPaginaMantenimientoSalir
-!macroend
-
-!macro customPageAfterChangeDir
-  Page custom HdPaginaRol HdPaginaRolSalir
 !macroend
 
 !macro customInstall

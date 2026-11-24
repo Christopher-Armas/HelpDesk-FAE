@@ -1,26 +1,31 @@
 import { Socket } from 'net'
 import { networkInterfaces } from 'os'
-import { Client } from 'pg'
+import { Client, type ClientConfig } from 'pg'
 import { direccionesARevisar, type RedLocal } from '../shared/buscarServidor'
+import { identificarServidor } from './identidadServidor'
 
 // Buscar la PC servidor en la red (2026-11-19, pedido de Christopher: quienes usan el HelpDesk no
 // saben de redes ni de IPs). Dos pasos:
 // 1. Se toca la puerta de la base (puerto 5432) en las PCs de la red, muchas a la vez y con poco
 //    tiempo de espera: unos segundos para toda la red.
-// 2. Las que responden se prueban con la base, el usuario y la clave del HelpDesk: la primera que
-//    acepta es el servidor. Asi no se confunde con otra PC que tenga PostgreSQL.
+// 2. Se comprueban la cuenta, las tablas y la identidad del HelpDesk. Si hay dos servidores
+//    candidatos y no hay identidad guardada, no se elige uno al azar.
 // Lo usan la Configuracion inicial (si no se escribe la IP) y conexion.ts (si el servidor cambio
 // de IP: lo vuelve a encontrar solo).
 
 const PUERTO = 5432
 const ESPERA_PUERTA_MS = 700
-const A_LA_VEZ = 64
+const A_LA_VEZ = 16
+const MAX_DIRECCIONES = 512
+const TIEMPO_BUSQUEDA_MS = 30_000
 
 export interface Credenciales {
   database: string
   user: string
   password: string | (() => string | Promise<string>)
   port?: number
+  ssl?: ClientConfig['ssl']
+  servidorId?: string
 }
 
 function puertaAbierta(host: string, puerto: number): Promise<boolean> {
@@ -39,15 +44,25 @@ function puertaAbierta(host: string, puerto: number): Promise<boolean> {
 }
 
 async function aceptaLaClave(host: string, c: Credenciales): Promise<boolean> {
-  const cliente = new Client({ ...c, host, port: c.port ?? PUERTO, connectionTimeoutMillis: 5000 })
+  const { servidorId, ...credenciales } = c
+  const cliente = new Client({
+    ...credenciales,
+    host,
+    port: c.port ?? PUERTO,
+    connectionTimeoutMillis: 3000,
+    query_timeout: 5000,
+    statement_timeout: 5000,
+    application_name: 'HelpDesk busqueda'
+  })
+  cliente.on('error', () => {})
   try {
     await cliente.connect()
-    await cliente.query('SELECT 1')
-    return true
+    const id = await identificarServidor(cliente)
+    return !servidorId || id === servidorId
   } catch {
     return false
   } finally {
-    cliente.end().catch(() => {})
+    await cliente.end().catch(() => {})
   }
 }
 
@@ -77,11 +92,33 @@ export async function buscarServidor(
       family: String(r.family),
       internal: r.internal
     }))
-  const conPuerta = await pcsConLaBase(direccionesARevisar(redes, primero), c.port ?? PUERTO)
-
-  // Paso 2: cual acepta la base y la clave del HelpDesk
-  for (const ip of conPuerta) {
-    if (await aceptaLaClave(ip, c)) return ip
+  // No se recorre Internet. Se limita la busqueda a direcciones privadas de la red local.
+  const esPrivada = (ip: string): boolean => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
+  // La base puede estar en esta misma PC. Las direcciones de red propias se omiten en el
+  // generador, por lo que se incluye loopback una vez y se valida igual que las demas.
+  const candidatas = [
+    '127.0.0.1',
+    ...direccionesARevisar(
+      redes.filter((r) => esPrivada(r.address)),
+      primero
+    ).filter((ip) => esPrivada(ip) && ip !== '127.0.0.1')
+  ]
+  // Sin identidad no se puede descartar un segundo servidor en una red que quedo sin revisar.
+  if (!c.servidorId && candidatas.length > MAX_DIRECCIONES) return null
+  const lista = candidatas.slice(0, MAX_DIRECCIONES)
+  const limite = Date.now() + TIEMPO_BUSQUEDA_MS
+  let encontrado: string | null = null
+  for (let i = 0; i < lista.length; i += A_LA_VEZ) {
+    if (Date.now() >= limite) return null
+    const abiertas = await pcsConLaBase(lista.slice(i, i + A_LA_VEZ), c.port ?? PUERTO)
+    for (const ip of abiertas) {
+      if (Date.now() >= limite) return null
+      if (!(await aceptaLaClave(ip, c))) continue
+      if (Date.now() >= limite) return null
+      if (c.servidorId) return ip
+      if (encontrado) return null
+      encontrado = ip
+    }
   }
-  return null
+  return encontrado
 }

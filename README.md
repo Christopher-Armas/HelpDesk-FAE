@@ -6,6 +6,9 @@ Electron, React, TypeScript y PostgreSQL.
 
 ## Uso e instalacion
 
+Consultar [INSTALACION.md](INSTALACION.md) para servidor, clientes y el orden de despliegue.
+El personal tiene una [guia corta de uso](COMO_USAR_HELPDESK.md); la preparacion de las PCs queda a cargo de TICs.
+
 El instalador de Windows permite elegir la carpeta y el tipo de PC. TICs configura
 la conexion al servidor y habilita las cuentas. La configuracion privada y los
 respaldos de una instalacion se entregan por separado del codigo fuente.
@@ -39,7 +42,9 @@ el programa ni modifica la base de datos.
   requieren las migraciones y los permisos correspondientes de `usuario_app.sql`.
 - `db/respaldos`: herramientas de respaldo y restauracion.
 - `db/servidor`: preparacion del servidor.
-- `resources` y `plantillas`: recursos y modelos de documentos.
+- `resources`: icono de arranque; `plantillas`: modelos de documentos.
+- `db/imagenes`: lote y procedimiento de carga de las imagenes institucionales
+  en PostgreSQL. Cargarlo en el servidor antes de activar esta version del cliente.
 - `scripts/crear_clave_firma.mjs`: preparacion de la firma de actualizaciones.
 
 Antes de actualizar una base existente, hacer y verificar un respaldo, ensayar en

@@ -148,7 +148,11 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           type="warning"
           showIcon
           title="No se pudo cargar la lista de usuarios"
-          description={error}
+          description={
+            lista.length > 0
+              ? `${error} La lista visible corresponde a la última consulta completada; no se pudo actualizar.`
+              : error
+          }
         />
       )}
       <Space wrap style={{ margin: '12px 0' }}>

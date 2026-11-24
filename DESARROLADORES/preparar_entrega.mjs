@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url'
 const raiz=path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const destino=path.join(raiz,'dist',`entrega-fuente-${new Date().toISOString().replace(/[:.]/g,'-')}`)
 const carpetas=['src','db','resources','build','scripts','plantillas']
-const archivos=['README.md','package.json','package-lock.json','electron-builder.yml','electron.vite.config.ts',
+const archivos=['README.md','INSTALACION.md','COMO_USAR_HELPDESK.md','package.json','package-lock.json','electron-builder.yml','electron.vite.config.ts',
   'eslint.config.mjs','tsconfig.json','tsconfig.node.json','tsconfig.web.json','.editorconfig',
   '.prettierrc.yaml','.prettierignore','.gitignore','config.example.json',
   'Abrir HelpDesk.bat','Copiar respaldos a USB.bat','Restaurar HelpDesk.bat']
 const excluido=nombre=>['DESARROLADORES','.git','.vscode','node_modules','out','dist'].includes(nombre)||
   (/^(?:\.env(?:\..*)?|config(?:[-.].*)?\.json|servidor-ca\.crt)$/i.test(nombre)&&nombre!=='config.example.json')||
-  /\.(?:backup|dump|log|pem|key|pfx|p12|crt)$/i.test(nombre)||nombre==='.eslintcache'
+  /\.(?:backup|dump|log|pem|key|pfx|p12|crt)$/i.test(nombre)||
+  /\.drawio(?:\.(?:png|svg|xml))?$/i.test(nombre)||nombre==='.eslintcache'
 function copiar(origen,destinoActual){
  const estado=fs.lstatSync(origen)
  if(estado.isSymbolicLink())throw Error('No se admiten enlaces en la entrega: '+path.relative(raiz,origen))

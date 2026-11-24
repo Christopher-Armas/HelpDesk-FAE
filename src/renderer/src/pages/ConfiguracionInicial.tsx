@@ -4,16 +4,15 @@ import { CheckCircleOutlined, DesktopOutlined, DatabaseOutlined } from '@ant-des
 import { limpiarError } from '../utils/formato'
 import type { EstadoConfiguracion, RolPc } from '../../../shared/configuracionInicial'
 
-// Configuracion inicial (2026-11-19): la primera vez que se abre el HelpDesk en una PC, o si su
-// configuracion se dano. Pregunta el tipo de PC, la IP del servidor y la clave de conexion; prueba
-// la conexion y, si funciona, la guarda (con la clave cifrada) y el HelpDesk se vuelve a abrir.
-// Lo que se eligio en el instalador viene ya marcado.
+// La preparacion se muestra aparte para TICs. El personal recibe una indicacion simple y no
+// necesita conocer los datos de conexion. La configuracion anterior puede sugerir el rol.
 
 interface Props {
   estado: EstadoConfiguracion
 }
 
 function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
+  const [preparacion, setPreparacion] = useState(false)
   const [rol, setRol] = useState<RolPc>(estado.rol ?? 'tecnico')
   // La IP del servidor no se pide: se busca sola en la red (nadie en la oficina la sabe). Escribirla
   // a mano queda escondido, solo si TICs lo indica.
@@ -71,11 +70,29 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
   const completo = clave.length > 0
   const trabajando = probando || guardando
 
+  if (!preparacion) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '48px 16px' }}>
+        <Card style={{ width: '100%', maxWidth: 520 }}>
+          <Typography.Title level={3}>Esta PC necesita preparación</Typography.Title>
+          <Typography.Paragraph>
+            Pida a TICs que deje listo HelpDesk en esta computadora. Después podrá entrar con su
+            cédula y su clave.
+          </Typography.Paragraph>
+          <Typography.Paragraph type="secondary">
+            Usted no necesita configurar nada.
+          </Typography.Paragraph>
+          <Button onClick={() => setPreparacion(true)}>Preparación de TICs</Button>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div style={{ display: 'flex', justifyContent: 'center', padding: '32px 16px' }}>
       <Card style={{ width: '100%', maxWidth: 560 }}>
         <Typography.Title level={3} style={{ marginTop: 0 }}>
-          Configuración inicial del HelpDesk
+          Preparación de esta PC · TICs
         </Typography.Title>
         <Typography.Paragraph style={{ fontSize: 15 }}>
           {estado.problema?.includes('dañado')
@@ -84,7 +101,7 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
         </Typography.Paragraph>
 
         <Typography.Text strong style={{ fontSize: 15 }}>
-          1. ¿Qué tipo de PC es esta?
+          1. Uso de esta computadora
         </Typography.Text>
         <Radio.Group
           value={rol}
@@ -96,12 +113,11 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
         >
           <Space orientation="vertical">
             <Radio value="tecnico" style={{ fontSize: 15 }}>
-              <DesktopOutlined /> <b>PC de técnico</b>: se conecta a la PC servidor para registrar y
-              atender tickets.
+              <DesktopOutlined /> <b>Equipo de trabajo</b>: para solicitar o atender ayuda.
             </Radio>
             <Radio value="servidor" style={{ fontSize: 15 }}>
-              <DatabaseOutlined /> <b>PC servidor</b> (administrador): aquí está la base de datos;
-              tiene además el backup y la restauración.
+              <DatabaseOutlined /> <b>Equipo principal</b>: solo la computadora que guarda la
+              información del sistema.
             </Radio>
           </Space>
         </Radio.Group>
@@ -110,7 +126,7 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
           2. Clave de conexión
         </Typography.Text>
         <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
-          La da TICs (usuario helpdesk_app). Se guarda cifrada: solo sirve en esta PC.
+          Use la clave que guarda el responsable del sistema. Este paso se hace una sola vez.
         </Typography.Paragraph>
         <Input.Password
           size="large"
@@ -170,6 +186,9 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
         )}
 
         <Space wrap>
+          <Button disabled={trabajando} onClick={() => setPreparacion(false)}>
+            Volver
+          </Button>
           <Button
             size="large"
             onClick={probar}

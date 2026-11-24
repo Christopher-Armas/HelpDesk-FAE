@@ -4,8 +4,9 @@ import { dirname, join } from 'path'
 import { Client } from 'pg'
 import { manejar } from './ipcSeguro'
 import { anotar } from './registroErrores'
-import { problemaConfig, rutaConfig } from './configuracion'
+import { certificadoParaPreparacion, problemaConfig, rutaConfig } from './configuracion'
 import { buscarServidor } from './buscarServidor'
+import { identificarServidor } from './identidadServidor'
 import type {
   DatosConfiguracion,
   EstadoConfiguracion,
@@ -13,13 +14,9 @@ import type {
   RolPc
 } from '../shared/configuracionInicial'
 
-// Configuracion inicial (2026-11-19): la primera vez que se abre el HelpDesk en una PC (o si su
-// config.json se dano), en vez de pedir que alguien copie el archivo, se muestra una pantalla que
-// pregunta si es PC de tecnico o PC servidor, la IP del servidor y la clave de conexion. Prueba la
-// conexion y dice en palabras simples que falla; si conecta, guarda config.json con la clave
-// cifrada y vuelve a abrir el HelpDesk.
-// El instalador deja el tipo de PC y la IP elegidos en rol-instalacion.json, junto al .exe (sin
-// claves: el instalador no puede cifrarlas), y aqui vienen ya marcados.
+// Preparacion reservada al responsable de TICs. Conserva metadata de instalaciones anteriores,
+// busca y comprueba la base, recuerda su identidad y guarda la clave protegida en esta PC.
+// El personal recibe la computadora ya preparada; no necesita conocer estos datos.
 
 const BASE = 'HelpDesk'
 const USUARIO_APP = 'helpdesk_app'
@@ -42,7 +39,13 @@ function sugerido(): { rol: RolPc | null; servidor: string | null } {
 async function hostDe(d: DatosConfiguracion): Promise<string | null> {
   if (d.rol === 'servidor') return '127.0.0.1'
   if (d.servidor.trim()) return d.servidor.trim()
-  return buscarServidor({ database: BASE, user: USUARIO_APP, password: d.clave, port: PUERTO })
+  return buscarServidor({
+    database: BASE,
+    user: USUARIO_APP,
+    password: d.clave,
+    port: PUERTO,
+    ssl: certificadoParaPreparacion()?.conexion
+  })
 }
 
 // Prueba la conexion: dice a que servidor se conecto o que falla
@@ -69,11 +72,13 @@ async function probarEn(host: string, d: DatosConfiguracion): Promise<string | n
     database: BASE,
     user: USUARIO_APP,
     password: d.clave,
+    ssl: certificadoParaPreparacion()?.conexion,
     connectionTimeoutMillis: 6000
   })
+  cliente.on('error', () => {})
   try {
     await cliente.connect()
-    await cliente.query('SELECT 1')
+    await identificarServidor(cliente)
     return null
   } catch (err) {
     const e = err as { code?: string; message?: string }
@@ -82,11 +87,15 @@ async function probarEn(host: string, d: DatosConfiguracion): Promise<string | n
         return 'La clave de conexión no es la correcta. Pídala a TICs.'
       case '3D000':
         return `En ${host} no está la base del HelpDesk.`
+      case 'HD_SERVIDOR_INVALIDO':
+      case '42P01':
+      case '42703':
+        return 'Esta computadora no tiene la base del HelpDesk preparada. Solicite ayuda a TICs.'
       case '28000':
         return `El servidor ${host} no deja entrar a esta PC. TICs debe permitir su red en PostgreSQL (pg_hba.conf).`
       case 'ECONNREFUSED':
         return d.rol === 'servidor'
-          ? 'En esta PC no está encendido PostgreSQL. Si esta no es la PC servidor, elija "PC de técnico".'
+          ? 'No se pudo conectar al equipo principal. Si esta es una computadora de trabajo, elija "Equipo de trabajo".'
           : `La PC ${host} no responde en el puerto de la base. Revise que sea la PC servidor y que su firewall deje entrar.`
       case 'ENOTFOUND':
         return `No se encontró la PC "${host}" en la red. Revise la IP o el nombre.`
@@ -96,7 +105,7 @@ async function probarEn(host: string, d: DatosConfiguracion): Promise<string | n
           : `No se pudo conectar: ${e.message ?? e.code ?? 'error desconocido'}`
     }
   } finally {
-    cliente.end().catch(() => {})
+    await cliente.end().catch(() => {})
   }
 }
 
@@ -108,6 +117,25 @@ async function guardar(d: DatosConfiguracion): Promise<string> {
     port: PUERTO,
     database: BASE,
     user: USUARIO_APP
+  }
+  const certificado = certificadoParaPreparacion()
+  if (certificado) db.ssl = certificado.guardado
+  const cliente = new Client({
+    host: servidor,
+    port: PUERTO,
+    database: BASE,
+    user: USUARIO_APP,
+    password: d.clave,
+    ssl: certificado?.conexion,
+    connectionTimeoutMillis: 5000,
+    query_timeout: 5000
+  })
+  cliente.on('error', () => {})
+  try {
+    await cliente.connect()
+    db.servidorId = await identificarServidor(cliente)
+  } finally {
+    await cliente.end().catch(() => {})
   }
   if (safeStorage.isEncryptionAvailable()) {
     db.passwordCifrada = safeStorage.encryptString(d.clave).toString('base64')
@@ -131,7 +159,7 @@ async function guardar(d: DatosConfiguracion): Promise<string> {
   anotar(
     'AVISO',
     'configuración',
-    `Configurada como ${d.rol === 'servidor' ? 'PC servidor' : 'PC de técnico'} (${servidor})`
+    `Configurada como ${d.rol === 'servidor' ? 'PC servidor' : 'PC cliente'} (${servidor})`
   )
   // Se vuelve a abrir con la configuracion nueva
   setTimeout(() => {
@@ -154,7 +182,12 @@ function validar(datos: unknown): DatosConfiguracion {
 export function registrarIpcConfiguracion(): void {
   manejar('configuracion:estado', (): EstadoConfiguracion => {
     const problema = problemaConfig()
-    return { falta: problema !== null, problema, ...sugerido() }
+    return {
+      falta: problema !== null,
+      problema,
+      manual: app.commandLine.hasSwitch('preparar-servidor'),
+      ...sugerido()
+    }
   })
   // Solo cuando falta la configuracion: con una ya hecha, esto no la cambia
   manejar('configuracion:probar', (_e, datos: unknown): Promise<ResultadoConexion> => {

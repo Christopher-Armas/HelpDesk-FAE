@@ -26,8 +26,8 @@ function AvisoConexion(): React.JSX.Element | null {
           type="error"
           showIcon
           banner
-          title="Sin conexión con el servidor"
-          description="Revise el cable de red o que la PC servidor esté encendida. El sistema se reconecta solo; no cierre la app."
+          title="Estamos intentando recuperar la conexión"
+          description="Mantenga esta ventana abierta. No tiene que configurar nada. Si el aviso continúa, comuníquese con TICs."
         />
       )}
     </>

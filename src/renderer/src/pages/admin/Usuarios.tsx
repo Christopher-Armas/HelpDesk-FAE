@@ -295,7 +295,7 @@ function Usuarios(): React.JSX.Element {
           },
           {
             key: 'admin',
-            label: `Administradores (${administradores.length})`,
+            label: error ? 'Administradores' : `Administradores (${administradores.length})`,
             children: (
               <>
                 <Button
@@ -317,7 +317,7 @@ function Usuarios(): React.JSX.Element {
           },
           {
             key: 'tecnicos',
-            label: `Técnicos (${tecnicos.length})`,
+            label: error ? 'Técnicos' : `Técnicos (${tecnicos.length})`,
             children: (
               <>
                 <Button

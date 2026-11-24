@@ -3,6 +3,7 @@
 export type RolPc = 'tecnico' | 'servidor'
 
 export interface EstadoConfiguracion {
+  manual?: boolean
   // Falta config.json o esta danado: se muestra la pantalla de Configuracion inicial
   falta: boolean
   problema: string | null

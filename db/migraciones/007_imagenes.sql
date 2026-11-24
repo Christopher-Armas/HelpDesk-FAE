@@ -5,7 +5,7 @@
 -- 2. Se guarda la huella SHA-256 de la imagen: la app la vuelve a calcular al leerla y, si no
 --    coincide, no la usa (imagen danada en el camino).
 -- 3. El usuario de la app (helpdesk_app) solo puede leerlas, no cambiarlas (usuario_app.sql).
--- Las imagenes se cargan con: node db/imagenes/cargar_imagenes.mjs
+-- Las imagenes se cargan con: node db/imagenes/cargar_imagenes.mjs --cargar
 -- Requiere 001 a 006. Ejecutar una sola vez, como postgres:
 --   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -f db/migraciones/007_imagenes.sql
 

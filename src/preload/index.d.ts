@@ -1,4 +1,10 @@
 import type { PanelConexiones } from '../shared/conexiones'
+import type {
+  EstadoInicio,
+  EstadoServidorAutomatico,
+  IngresoAutomatico
+} from '../shared/inicioAutomatico'
+import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type { CompletarUbicacion, PanelRastreo, ReemplazoEquipo } from '../shared/rastreoEquipos'
 import type {
@@ -217,6 +223,7 @@ declare global {
       proximoInformeTecnico: (codigo: string, anio: number) => Promise<string>
       ordenesPdf: (ids: number[]) => Promise<string | null>
       logosOrden: () => Promise<LogosOrden>
+      imagenBase: (clave: ClaveImagen) => Promise<string>
       abrirArchivo: (ruta: string) => Promise<string>
 
       avisarTicketEnCurso: (numero: string | null) => void
@@ -237,6 +244,12 @@ declare global {
       registroErrores: () => Promise<EntradaRegistro[]>
       abrirCarpetaRegistros: () => Promise<void>
       estadoConfiguracion: () => Promise<EstadoConfiguracion>
+      estadoInicioAutomatico: () => Promise<EstadoInicio>
+      tecnicosInicioAutomatico: () => Promise<Tecnico[]>
+      entrarAutomaticamente: (datos: IngresoAutomatico) => Promise<Sesion>
+      estadoServidorAutomatico: () => Promise<EstadoServidorAutomatico>
+      activarServidorAutomatico: () => Promise<EstadoServidorAutomatico>
+      desactivarServidorAutomatico: () => Promise<EstadoServidorAutomatico>
       probarConfiguracion: (datos: DatosConfiguracion) => Promise<ResultadoConexion>
       guardarConfiguracion: (datos: DatosConfiguracion) => Promise<string>
       buscarActualizacion: () => Promise<ActualizacionDisponible | null>

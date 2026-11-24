@@ -15,6 +15,7 @@ import { CopyOutlined, DesktopOutlined, ReloadOutlined } from '@ant-design/icons
 import { useNavigate } from 'react-router'
 import dayjs from 'dayjs'
 import type { PanelConexiones, PcConectada } from '../../../../shared/conexiones'
+import type { EstadoServidorAutomatico } from '../../../../shared/inicioAutomatico'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
@@ -23,6 +24,8 @@ function Conexiones(): React.JSX.Element {
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
   const [filtro, setFiltro] = useState('')
+  const [automatico, setAutomatico] = useState<EstadoServidorAutomatico | null>(null)
+  const [activando, setActivando] = useState(false)
   const [mensaje, contexto] = message.useMessage()
   const vigente = useRef(false)
   const ocupado = useRef(false)
@@ -33,8 +36,10 @@ function Conexiones(): React.JSX.Element {
     setCargando(true)
     try {
       const datos = await window.api.panelConexiones()
+      const inicio = await window.api.estadoServidorAutomatico()
       if (vigente.current) {
         setPanel(datos)
+        setAutomatico(inicio)
         setError('')
       }
     } catch (err) {
@@ -71,6 +76,24 @@ function Conexiones(): React.JSX.Element {
       mensaje.error(limpiarError(err))
     }
   }
+  async function activar(): Promise<void> {
+    setActivando(true)
+    try {
+      const r = automatico?.activo
+        ? await window.api.desactivarServidorAutomatico()
+        : await window.api.activarServidorAutomatico()
+      setAutomatico(r)
+      mensaje.success(
+        r.activo
+          ? 'Conexión automática activada para las PCs nuevas.'
+          : 'Conexión automática desactivada.'
+      )
+    } catch (err) {
+      mensaje.error(limpiarError(err))
+    } finally {
+      setActivando(false)
+    }
+  }
   return (
     <Card
       title={<TituloWidget icono={<DesktopOutlined />}>Conexiones del HelpDesk</TituloWidget>}
@@ -92,6 +115,17 @@ function Conexiones(): React.JSX.Element {
     >
       {contexto}
       <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+        <Alert
+          type={automatico?.activo ? 'success' : 'info'}
+          showIcon
+          title="Conexión automática de las PCs"
+          description={automatico?.mensaje ?? 'Consultando el estado…'}
+          action={
+            <Button loading={activando} onClick={() => void activar()}>
+              {automatico?.activo ? 'Desactivar' : 'Activar en el equipo principal'}
+            </Button>
+          }
+        />
         {error && (
           <Alert
             type="error"
@@ -103,7 +137,15 @@ function Conexiones(): React.JSX.Element {
         {panel && (
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
             <Descriptions.Item label="Servidor">
-              {panel.servidor}{' '}
+              {panel.esServidor ? (
+                <>
+                  Esta PC es el servidor
+                  {panel.direccionesServidor.length > 0 &&
+                    ` (${panel.direccionesServidor.join(', ')})`}{' '}
+                </>
+              ) : (
+                <>{panel.servidor} </>
+              )}
               <Tag color={error ? 'red' : 'green'}>{error ? 'Sin respuesta' : 'Disponible'}</Tag>
             </Descriptions.Item>
             <Descriptions.Item label="Base de datos">PostgreSQL {panel.postgres}</Descriptions.Item>
@@ -147,7 +189,19 @@ function Conexiones(): React.JSX.Element {
               pagination={{ pageSize: 15, showSizeChanger: false }}
               locale={{ emptyText: 'No hay PCs que coincidan con la búsqueda' }}
               columns={[
-                { title: 'PC', dataIndex: 'nombre' },
+                {
+                  title: 'PC',
+                  dataIndex: 'nombre',
+                  render: (v: string, p) =>
+                    p.id === panel?.estaPc ? (
+                      <Space size={6} wrap>
+                        {v}
+                        <Tag color="blue">{panel.esServidor ? 'Servidor' : 'Esta PC'}</Tag>
+                      </Space>
+                    ) : (
+                      v
+                    )
+                },
                 { title: 'IP', dataIndex: 'ip' },
                 {
                   title: 'Usuario',

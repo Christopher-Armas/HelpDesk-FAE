@@ -39,7 +39,7 @@ function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.El
 //   "¿Olvido su clave?": usuario + codigo de recuperacion + clave nueva (migracion 018).
 function Login({ alEntrar }: Props): React.JSX.Element {
   const { modal } = App.useApp()
-  const [pestana, setPestana] = useState('tecnico')
+  const [pestana, setPestana] = useState('usuario')
   // Formulario "¿Olvido su clave?"
   const [recuperando, setRecuperando] = useState(false)
   const [codigo, setCodigo] = useState('')
@@ -55,11 +55,20 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   const [entrando, setEntrando] = useState(false)
 
   useEffect(() => {
+    if (pestana !== 'tecnico') return
+    let vigente = true
     window.api
       .listarTecnicos()
-      .then(setTecnicos)
-      .catch((err) => setError(`No se pudo cargar la lista de técnicos: ${limpiarError(err)}`))
-  }, [])
+      .then((lista) => {
+        if (vigente) setTecnicos(lista)
+      })
+      .catch(() => {
+        if (vigente) setError('No se pudo cargar la lista de técnicos. Solicite ayuda a TICs.')
+      })
+    return () => {
+      vigente = false
+    }
+  }, [pestana])
 
   async function elegirTecnico(id: number): Promise<void> {
     setTecnicoId(id)
@@ -202,7 +211,11 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   return (
     <MarcoIngreso>
       <div className="login-grande">INGRESO</div>
-      <div className="login-indicacion">Elija cómo ingresa a la mesa de ayuda</div>
+      <div className="login-indicacion">
+        {pestana === 'usuario'
+          ? 'Escriba su cédula y su clave para pedir ayuda'
+          : 'Ingrese con su cuenta'}
+      </div>
       <Segmented
         block
         size="large"
@@ -291,6 +304,9 @@ function Login({ alEntrar }: Props): React.JSX.Element {
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
               placeholder={pestana === 'usuario' ? 'Su cédula de 10 dígitos' : 'Su usuario'}
+              autoFocus
+              inputMode={pestana === 'usuario' ? 'numeric' : undefined}
+              maxLength={pestana === 'usuario' ? 10 : undefined}
               prefix={<UserOutlined />}
               autoComplete="off"
               onPressEnter={entrar}
@@ -320,8 +336,8 @@ function Login({ alEntrar }: Props): React.JSX.Element {
           )}
           {pestana === 'usuario' && (
             <Typography.Paragraph type="secondary">
-              Su cuenta la habilita TICs. La primera vez, su clave es su número de cédula. Deberá
-              cambiarla por una clave personal antes de generar órdenes.
+              La primera vez, su clave es su número de cédula. Al entrar podrá elegir su propia
+              clave.
             </Typography.Paragraph>
           )}
         </Form>

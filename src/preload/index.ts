@@ -1,7 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type { CompletarUbicacion, PanelRastreo, ReemplazoEquipo } from '../shared/rastreoEquipos'
 import type { PanelConexiones } from '../shared/conexiones'
+import type {
+  EstadoInicio,
+  EstadoServidorAutomatico,
+  IngresoAutomatico
+} from '../shared/inicioAutomatico'
 import type {
   AvisoCampana,
   BandejaAtencion,
@@ -313,6 +319,7 @@ const api = {
     ipcRenderer.invoke('reportes:ordenes', ids),
   // Escudo y logo de la FAE para el encabezado de la orden en pantalla
   logosOrden: (): Promise<LogosOrden> => ipcRenderer.invoke('orden:logos'),
+  imagenBase: (clave: ClaveImagen): Promise<string> => ipcRenderer.invoke('imagen:obtener', clave),
   abrirArchivo: (ruta: string): Promise<string> => ipcRenderer.invoke('reportes:abrir', ruta),
 
   // Modificacion: traer una orden por su numero, corregir el trabajo realizado y reactivar (014)
@@ -371,6 +378,16 @@ const api = {
   // Configuracion inicial de la PC (2026-11-19)
   estadoConfiguracion: (): Promise<EstadoConfiguracion> =>
     ipcRenderer.invoke('configuracion:estado'),
+  estadoInicioAutomatico: (): Promise<EstadoInicio> => ipcRenderer.invoke('inicio:estado'),
+  tecnicosInicioAutomatico: (): Promise<Tecnico[]> => ipcRenderer.invoke('inicio:tecnicos'),
+  entrarAutomaticamente: (datos: IngresoAutomatico): Promise<Sesion> =>
+    ipcRenderer.invoke('inicio:entrar', datos),
+  estadoServidorAutomatico: (): Promise<EstadoServidorAutomatico> =>
+    ipcRenderer.invoke('inicio-servidor:estado'),
+  activarServidorAutomatico: (): Promise<EstadoServidorAutomatico> =>
+    ipcRenderer.invoke('inicio-servidor:activar'),
+  desactivarServidorAutomatico: (): Promise<EstadoServidorAutomatico> =>
+    ipcRenderer.invoke('inicio-servidor:desactivar'),
   probarConfiguracion: (datos: DatosConfiguracion): Promise<ResultadoConexion> =>
     ipcRenderer.invoke('configuracion:probar', datos),
   guardarConfiguracion: (datos: DatosConfiguracion): Promise<string> =>

@@ -20,15 +20,7 @@ import {
   PlusOutlined
 } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
-import discoDuro from '../../../assets/informe/disco_duro.png'
-import tarjetaDeRed from '../../../assets/informe/tarjeta_de_red.png'
-import fuenteDePoder from '../../../assets/informe/fuente_de_poder.png'
-import mainboard from '../../../assets/informe/mainboard.png'
-import memoriaRam from '../../../assets/informe/memoria_ram.png'
-import monitor from '../../../assets/informe/monitor.png'
-import teclado from '../../../assets/informe/teclado.png'
-import mouse from '../../../assets/informe/mouse.png'
-import logoInforme from '../../../assets/informe/logo_informe_tecnico.png'
+import ImagenBase from '../../../components/ImagenBase'
 import type { Equipo } from '../../../../../shared/tipos'
 import { fechaInforme, type DatosInformeTecnico } from '../../../../../shared/informeTecnico'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
@@ -45,16 +37,24 @@ import TituloWidget from '../../../components/TituloWidget'
 
 // Cada tipo con la imagen que eligio Rosa y la pieza que va en la tabla
 const TIPOS_INFORME = [
-  { nombre: 'Cambio o Daño de Disco Duro', pieza: 'Disco Duro', imagen: discoDuro },
-  { nombre: 'Cambio o Daño de Tarjeta de Red', pieza: 'Tarjeta de Red', imagen: tarjetaDeRed },
-  { nombre: 'Cambio o Daño de Fuente de Poder', pieza: 'Fuente de Poder', imagen: fuenteDePoder },
-  { nombre: 'Cambio o Daño de Mainboard', pieza: 'Mainboard', imagen: mainboard },
+  { nombre: 'Cambio o Daño de Disco Duro', pieza: 'Disco Duro', imagen: 'informe_disco_duro' },
+  {
+    nombre: 'Cambio o Daño de Tarjeta de Red',
+    pieza: 'Tarjeta de Red',
+    imagen: 'informe_tarjeta_de_red'
+  },
+  {
+    nombre: 'Cambio o Daño de Fuente de Poder',
+    pieza: 'Fuente de Poder',
+    imagen: 'informe_fuente_de_poder'
+  },
+  { nombre: 'Cambio o Daño de Mainboard', pieza: 'Mainboard', imagen: 'informe_mainboard' },
   // Agregada el 2026-11-17 (Rosa)
-  { nombre: 'Cambio o Daño de Memoria RAM', pieza: 'Memoria RAM', imagen: memoriaRam },
-  { nombre: 'Cambio o Daño de Monitor', pieza: 'Monitor', imagen: monitor },
-  { nombre: 'Cambio o Daño de Teclado', pieza: 'Teclado', imagen: teclado },
-  { nombre: 'Cambio o Daño de Mouse', pieza: 'Mouse', imagen: mouse }
-]
+  { nombre: 'Cambio o Daño de Memoria RAM', pieza: 'Memoria RAM', imagen: 'informe_memoria_ram' },
+  { nombre: 'Cambio o Daño de Monitor', pieza: 'Monitor', imagen: 'informe_monitor' },
+  { nombre: 'Cambio o Daño de Teclado', pieza: 'Teclado', imagen: 'informe_teclado' },
+  { nombre: 'Cambio o Daño de Mouse', pieza: 'Mouse', imagen: 'informe_mouse' }
+] as const
 
 // Un solo informe con varios equipos, cada uno con su pieza (Rosa, 2026-11-11)
 const VARIOS = 'GENERAL'
@@ -296,7 +296,7 @@ function FormularioInforme({
       {/* La hoja como el PDF (Rosa, 2026-11-18): se escribe directo en los espacios celestes */}
       <div className="hoja-informe">
         <div className="hoja-cabecera">
-          <img src={logoInforme} alt="" />
+          <ImagenBase clave="logo_informe_tecnico" alt="" />
           <h1>FUERZA AÉREA</h1>
           <h2>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL</h2>
           <div className="hoja-titulo">INFORME</div>
@@ -568,7 +568,7 @@ function InformeTecnico(): React.JSX.Element {
                 tabIndex={0}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTipo(t.nombre)}
               >
-                <img className="cuadro-informe-imagen" src={t.imagen} alt="" />
+                <ImagenBase className="cuadro-informe-imagen" clave={t.imagen} alt="" />
                 <div className="cuadro-informe-nombre">{t.nombre}</div>
               </Card>
             </Col>

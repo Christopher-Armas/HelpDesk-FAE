@@ -11,6 +11,12 @@ export function obtenerSesion(): Sesion | null {
   return sesionActual
 }
 
+// Solo lo llama el inicio cifrado, despues de verificar cuenta, certificado e identidad de base.
+export function adoptarSesionInicial(sesion: Sesion): void {
+  if (sesionActual) throw new Error('Ya hay una sesión iniciada.')
+  sesionActual = sesion
+}
+
 // Registro de ingresos (migracion 023): quien entro, quien fallo la clave y quien salio, y desde que
 // PC. Si no se puede anotar (por ejemplo, sin conexion), no impide entrar ni salir.
 function anotarIngreso(

@@ -6,6 +6,7 @@ import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } f
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
 import { proximoInforme } from '../datos/informes'
 import { logosOrden } from '../logos'
+import { CLAVES_IMAGEN, imagenComoDatos } from '../datos/imagenes'
 import { exigirAdministrador } from '../sesion'
 import {
   MAX_ORDENES,
@@ -114,6 +115,11 @@ function informeValido(datos: DatosInforme): DatosInforme {
 }
 
 export function registrarIpcReportes(): void {
+  manejar('imagen:obtener', (_e, clave: unknown): Promise<string> => {
+    const conocida = CLAVES_IMAGEN.find((permitida) => permitida === clave)
+    if (!conocida) throw new Error('La imagen solicitada no está disponible.')
+    return imagenComoDatos(conocida)
+  })
   // Reportes personalizados: solo el administrador (seccion "Consulta de incidencias", migracion 017).
   // Imprimir ordenes, los logos y abrir el archivo siguen libres: los usa tambien Consulta.
   manejar('reportes:tickets', (_e, desde: unknown, hasta: unknown): Promise<TicketConsulta[]> => {

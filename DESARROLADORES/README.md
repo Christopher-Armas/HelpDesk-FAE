@@ -10,6 +10,9 @@ entregar el programa. Puede retirarse sin afectar la aplicacion.
 - `AUDITORIA*.md`, `CORRECCIONES_SONARQUBE.md`, `PLAN_CIERRE_MENU.md`: revisiones y planes.
 - `pruebas`: prototipos, ensayos locales, capturas y evidencia historica.
 - `.vscode` y `HelpDesk.code-workspace`: configuracion del editor.
+- `modelos/modelo_base.drawio`: diagrama interno usado al disenar la base de datos.
+- `imagenes_fuente`: originales de logos e ilustraciones; no se entregan a los clientes.
+- `preparar_imagenes.mjs`: regenera el SQL y manifiesto de carga en `db/imagenes`.
 - `historial/antes_de_limpiar_comentarios`: originales antes de normalizar comentarios.
 - `TRASLADOS.json` y `NORMALIZACION_COMENTARIOS.json`: registro de la organizacion.
 
@@ -42,7 +45,7 @@ no necesita esta carpeta interna para compilar.
 Incluye codigo, migraciones, recursos, scripts operativos, plantillas, pruebas de
 mantenimiento y configuracion de compilacion. Excluye esta carpeta, `.git`,
 dependencias descargadas, salidas anteriores, configuracion privada, certificados
-locales, respaldos, logs y archivos de entorno.
+locales, respaldos, logs, archivos de entorno y diagramas de Draw.io.
 
 No copiar toda la raiz a mano: `.git` conserva el historial y la configuracion
 local contiene datos que no corresponden a la entrega.

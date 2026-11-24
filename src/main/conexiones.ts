@@ -1,6 +1,6 @@
 import { app, clipboard } from 'electron'
 import { createHash } from 'crypto'
-import { hostname } from 'os'
+import { hostname, networkInterfaces } from 'os'
 import { configDb, pool } from './db'
 import { manejar } from './ipcSeguro'
 import { exigirAdministrador, obtenerSesion } from './sesion'
@@ -9,6 +9,23 @@ import type { PanelConexiones } from '../shared/conexiones'
 let enviando = false
 let presenciaHabilitada = false
 const limiteConsulta = { query_timeout: 5000 }
+
+function idDeEstaPc(): string {
+  return createHash('sha256')
+    .update(hostname())
+    .update('\0')
+    .update(app.getPath('userData'))
+    .digest('hex')
+}
+
+// Direcciones IPv4 de red privada de esta PC, las que usan las demas para llegar al servidor
+function direccionesDeRed(): string[] {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((r) => r && r.family === 'IPv4' && !r.internal)
+    .map((r) => r!.address)
+    .filter((ip) => /^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(ip))
+}
 
 async function enviarPresencia(): Promise<void> {
   if (enviando) return
@@ -59,10 +76,14 @@ export function iniciarPresencia(): void {
     const base: PanelConexiones = {
       habilitado: estado[0].habilitado,
       servidor: String(configDb.host ?? ''),
+      esServidor: ['127.0.0.1', 'localhost', '::1'].includes(String(configDb.host ?? '')),
+      direccionesServidor: [],
+      estaPc: idDeEstaPc(),
       postgres: estado[0].version,
       consultadoEn: estado[0].fecha.toISOString(),
       pcs: []
     }
+    if (base.esServidor) base.direccionesServidor = direccionesDeRed()
     exigirAdministrador()
     if (!base.habilitado) return base
     const { rows } = await pool.query({
@@ -91,7 +112,7 @@ export function iniciarPresencia(): void {
     clipboard.writeText(
       [
         'Diagnostico de conexiones HelpDesk',
-        `Servidor: ${datos.servidor} - PostgreSQL ${datos.postgres}`,
+        `Servidor: ${datos.esServidor ? `esta PC (${datos.direccionesServidor.join(', ') || datos.servidor})` : datos.servidor} - PostgreSQL ${datos.postgres}`,
         `Fecha: ${datos.consultadoEn}`,
         `Registro de PCs: ${datos.habilitado ? 'Habilitado' : 'Pendiente'}`,
         ...datos.pcs.map(

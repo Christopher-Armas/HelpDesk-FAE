@@ -1,14 +1,12 @@
 import { BrowserWindow, dialog } from 'electron'
 import { randomUUID } from 'crypto'
-import { readFile, rm, writeFile } from 'fs/promises'
+import { rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { basename, join } from 'path'
 import ExcelJS from 'exceljs'
-import { obtenerImagen, type ClaveImagen } from './datos/imagenes'
+import { imagenComoDatos as imagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
-// Logo de los informes tecnicos que usa TICs (Rosa, 2026-11-17); va dentro del programa instalado
-import logoInformeTecnico from '../../resources/logo_informe_tecnico.png?asset'
 import { htmlActa } from './actaEntrega'
 import type {
   DatosInforme,
@@ -297,10 +295,10 @@ export async function informeTecnicoPdf(
     nombreInformeTecnico({ ...datos, numero: propuesto })
   )
   if (!ruta) return null
+  // Comprobar el logo antes de apartar el numero del informe.
+  const logo = await imagen('logo_informe_tecnico')
   const n = await emitirInforme(hostname(), anio, datos.codigo, datos.asunto)
   datos = { ...datos, numero: numeroInforme(datos.codigo, anio, n) }
-  // El logo de los informes tecnicos de TICs (no el sello de los otros reportes)
-  const logo = `data:image/png;base64,${(await readFile(logoInformeTecnico)).toString('base64')}`
   await guardarPdf(ruta, htmlInformeTecnico(datos, logo), {
     displayHeaderFooter: true,
     headerTemplate: '<div></div>',
@@ -344,14 +342,8 @@ async function guardarPdf(
   }
 }
 
-// Imagen de la base como direccion data:, o vacio si no esta cargada (migracion 007)
-async function imagen(clave: ClaveImagen): Promise<string> {
-  const img = await obtenerImagen(clave).catch(() => null)
-  return img ? `data:${img.tipo};base64,${img.datos.toString('base64')}` : ''
-}
-
 // Ordenes de trabajo de uno o varios tickets en un solo PDF, una por hoja, con el formato de la
-// hoja impresa (ordenTrabajo.ts). El escudo y el sello salen de la base; si falta uno, queda en blanco.
+// hoja impresa (ordenTrabajo.ts). Los logos se obtienen de la base.
 export async function ordenesPdf(
   ventana: BrowserWindow | null,
   ordenes: Orden[]
@@ -365,8 +357,7 @@ export async function ordenesPdf(
         ).replace('/', '-')}`
   const ruta = await preguntarRuta(ventana, 'pdf', 'PDF', nombre)
   if (!ruta) return null
-  // Escudo y logo de la FAE de Rosa, en PNG (con SVG cada hoja repetia el dibujo y el PDF pesaba unas
-  // 19 veces mas). Si la base no los tiene, salen los de respaldo de la app (logos.ts).
+  // Logos PNG de la base compartida, sin depender de archivos locales.
   const { logo, marcaAgua } = await logosOrden()
   const html = htmlOrdenes(ordenes, logo, marcaAgua)
   await guardarPdf(ruta, html, {

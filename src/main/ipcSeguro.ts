@@ -5,6 +5,7 @@ import { pathToFileURL } from 'url'
 import { anotarError, esInesperado } from './registroErrores'
 import { obtenerSesion } from './sesion'
 import { revisarPermisoIpc } from './permisosIpc'
+import { mensajeErrorConexion } from '../shared/erroresConexion'
 
 // Revisa quien envia cada mensaje a la base (lista de seguridad de Electron, punto 17: "validar el
 // remitente de todos los mensajes IPC"). Solo se atiende a la pantalla del HelpDesk, en su marco
@@ -40,6 +41,8 @@ export function manejar(canal: string, funcion: Manejador): void {
       return await funcion(evento, ...datos)
     } catch (err) {
       if (esInesperado(err)) anotarError(canal, err)
+      const mensaje = mensajeErrorConexion(err)
+      if (mensaje) throw new Error(mensaje)
       throw err
     }
   })

@@ -1,0 +1,110 @@
+{
+  "sqlSha256": "307207e7bab94b49bb92ff578046cc287f9c98db544ca034b9e088851021207c",
+  "imagenes": [
+    {
+      "clave": "sello_fae",
+      "tipo": "image/svg+xml",
+      "descripcion": "Sello institucional",
+      "tamano": 307557,
+      "sha256": "1194e06acede61f491d57397c7dae06e19449a6bc5881720a99e65b0e7eb9a45"
+    },
+    {
+      "clave": "icono_app",
+      "tipo": "image/png",
+      "descripcion": "Sello del menu y de la ventana",
+      "tamano": 71617,
+      "sha256": "ac9c42ed76d7ba6d558985447ef775f14084c65d23f6f114052d3a9dcb1884db"
+    },
+    {
+      "clave": "escudo_ecuador",
+      "tipo": "image/png",
+      "descripcion": "Escudo del Ecuador",
+      "tamano": 247553,
+      "sha256": "6474661f2c66be1746c0504e486a1b08ffb6811b18b7851b1ac4cbe40b927fa4"
+    },
+    {
+      "clave": "logo_fae",
+      "tipo": "image/png",
+      "descripcion": "Logo de la Fuerza Aerea",
+      "tamano": 387316,
+      "sha256": "b8c12fe6b86842faf4fe6ac1172116df74876810f5504b30749ec639c6bda4ed"
+    },
+    {
+      "clave": "hoja_logo",
+      "tipo": "image/png",
+      "descripcion": "Encabezado de la hoja de trabajo",
+      "tamano": 1045941,
+      "sha256": "f2cb5c4c8790776699f9633ab240a181fac863e67acdb6f0eb1efc5dcc6f870c"
+    },
+    {
+      "clave": "hoja_marca_agua",
+      "tipo": "image/png",
+      "descripcion": "Marca de agua de la hoja",
+      "tamano": 1647899,
+      "sha256": "2f818bafad40fe4790368f0a52681760f908832966a66db1509c0c9e2c1e1787"
+    },
+    {
+      "clave": "logo_informe_tecnico",
+      "tipo": "image/png",
+      "descripcion": "Logo del informe tecnico",
+      "tamano": 28923,
+      "sha256": "85329f4a36377652605a3f575401eedd82b6ffdd174453d87a5fabd83ce4ceef"
+    },
+    {
+      "clave": "informe_disco_duro",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion disco duro",
+      "tamano": 4728,
+      "sha256": "b796a5e8b38165c575909135caebd6cd6616a226248700379be801e5adbe595c"
+    },
+    {
+      "clave": "informe_tarjeta_de_red",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion tarjeta de red",
+      "tamano": 3260,
+      "sha256": "8374361536bb2355cc6c580192d3fc37c3135352af55d2cef534cda8f5d96ec6"
+    },
+    {
+      "clave": "informe_fuente_de_poder",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion fuente de poder",
+      "tamano": 4780,
+      "sha256": "b0589f4f4f2f3a2530508be153f36e5900e935275d0f524da532b5f87e28b1fe"
+    },
+    {
+      "clave": "informe_mainboard",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion mainboard",
+      "tamano": 5159,
+      "sha256": "05a89a5ec66e44efdff02422f9890f9739950794a3c977123523faa92a9a9244"
+    },
+    {
+      "clave": "informe_memoria_ram",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion memoria ram",
+      "tamano": 2720,
+      "sha256": "8a779d1941fd6864f8a8c600602f5bc14a8058c0aa508f8197ca345c5c6f0dd8"
+    },
+    {
+      "clave": "informe_monitor",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion monitor",
+      "tamano": 11046,
+      "sha256": "45894868cd04780214ef6be36ebc7b0f9907b18d4616ae581e0749b941ce4a86"
+    },
+    {
+      "clave": "informe_teclado",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion teclado",
+      "tamano": 11978,
+      "sha256": "29c295458a699f1eb55d2191b10733c78d296a82cd91ded86e3af35efcba2e19"
+    },
+    {
+      "clave": "informe_mouse",
+      "tipo": "image/png",
+      "descripcion": "Ilustracion mouse",
+      "tamano": 10719,
+      "sha256": "984e7687a26e352727f17c5101041a35f770e9132ce9616e94a4edebba7b3964"
+    }
+  ]
+}

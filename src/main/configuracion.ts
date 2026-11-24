@@ -16,6 +16,7 @@ import type { PoolConfig } from 'pg'
 
 interface ConexionGuardada extends Omit<PoolConfig, 'ssl'> {
   passwordCifrada?: string
+  servidorId?: string
   // Archivo del certificado de la autoridad del servidor (ruta relativa a config.json o absoluta)
   ssl?: { ca: string }
 }
@@ -38,8 +39,8 @@ export function rutaConfig(): string {
   return candidatas.find((c) => existsSync(c)) ?? candidatas[0]
 }
 
-function leer(): ArchivoConfig {
-  return JSON.parse(readFileSync(rutaConfig(), 'utf-8')) as ArchivoConfig
+function leer(ruta = rutaConfig()): ArchivoConfig {
+  return JSON.parse(readFileSync(ruta, 'utf-8')) as ArchivoConfig
 }
 
 // Si config.json falta o esta danado, la app no se cae al cargar: lo anota aqui y al abrir lo
@@ -50,7 +51,7 @@ export const problemaConfig = (): string | null => problema
 // Cifrado de la conexion. Solo se acepta un servidor con un certificado firmado por la autoridad
 // propia del HelpDesk (la de "ca"), asi nadie en la red puede hacerse pasar por el servidor. No se
 // revisa el nombre ni la IP del certificado porque la IP del servidor puede cambiar (se corrige en
-// config.json; la app todavia no la busca sola en la red); basta con que lo haya firmado esa
+// config.json; la busqueda automatica conserva esta misma CA); basta con que lo haya firmado esa
 // autoridad, que solo existe en el servidor.
 function datosTls(ssl: ConexionGuardada['ssl']): ConnectionOptions | undefined {
   if (!ssl?.ca) return undefined
@@ -62,12 +63,29 @@ function datosTls(ssl: ConexionGuardada['ssl']): ConnectionOptions | undefined {
   }
 }
 
+// Al reparar o preparar, reutilizar la CA local de confianza; nunca descargar una de la red.
+export function certificadoParaPreparacion():
+  { guardado: { ca: string }; conexion: ConnectionOptions } | undefined {
+  let ssl: ConexionGuardada['ssl']
+  try {
+    ssl = leer().db?.ssl
+  } catch {
+    // Una configuracion ausente o danada se puede preparar usando la CA local.
+  }
+  if (!ssl?.ca && existsSync(join(dirname(rutaConfig()), 'servidor-ca.crt'))) {
+    ssl = { ca: 'servidor-ca.crt' }
+  }
+  const conexion = datosTls(ssl)
+  return ssl && conexion ? { guardado: ssl, conexion } : undefined
+}
+
 // Datos para conectarse. La clave cifrada se descifra recien al conectar (pg acepta la clave como
 // funcion), cuando Electron ya esta listo.
 export function datosConexion(): PoolConfig {
+  const ruta = rutaConfig()
   let db: ConexionGuardada
   try {
-    const archivo = leer()
+    const archivo = leer(ruta)
     if (!archivo?.db?.host) throw new Error('sin "db"')
     db = archivo.db
   } catch (err) {
@@ -77,6 +95,7 @@ export function datosConexion(): PoolConfig {
     return {}
   }
   const { passwordCifrada, ssl, ...conexion } = db
+  delete conexion.servidorId
   let tls: ConnectionOptions | undefined
   try {
     tls = datosTls(ssl)
@@ -84,19 +103,44 @@ export function datosConexion(): PoolConfig {
     problema = `No se encontró el certificado del servidor (${ssl?.ca}) junto a config.json.`
     return {}
   }
+  problema = null
   const base: PoolConfig = tls ? { ...conexion, ssl: tls } : conexion
-  if (!passwordCifrada) return base
+  if (!passwordCifrada && typeof db.password !== 'string') return base
+  let ultimoCifrado: string | undefined
   let clave: string | null = null
   return {
     ...base,
     password: (): string => {
-      if (clave === null) {
+      let actual: ConexionGuardada
+      try {
+        actual = leer(ruta).db
+      } catch {
+        throw new Error('No se pudo leer la conexión guardada. Cierre y vuelva a abrir HelpDesk.')
+      }
+      // Solo renovar la clave de esta misma conexion. Los cambios de IP con la misma CA
+      // los administra conexion.ts; cambiar de base o de autoridad requiere volver a abrir.
+      if (
+        !actual ||
+        actual.user !== db.user ||
+        actual.database !== db.database ||
+        Number(actual.port ?? 5432) !== Number(db.port ?? 5432) ||
+        actual.ssl?.ca !== db.ssl?.ca ||
+        (actual.host !== db.host && !db.ssl?.ca) ||
+        (db.servidorId && actual.servidorId !== db.servidorId)
+      ) {
+        throw new Error('Se cambió la conexión guardada. Cierre y vuelva a abrir HelpDesk.')
+      }
+      if (!actual.passwordCifrada) {
+        if (typeof actual.password === 'string' && actual.password) return actual.password
+        throw new Error('Falta preparar la conexión de esta PC. Solicite ayuda a TICs.')
+      }
+      if (clave === null || ultimoCifrado !== actual.passwordCifrada) {
         try {
-          clave = safeStorage.decryptString(Buffer.from(passwordCifrada, 'base64'))
+          clave = safeStorage.decryptString(Buffer.from(actual.passwordCifrada, 'base64'))
+          ultimoCifrado = actual.passwordCifrada
         } catch {
           throw new Error(
-            'La clave de config.json se cifró en otra PC o con otro usuario de Windows. ' +
-              'Escríbala de nuevo en "password" y vuelva a abrir el programa.'
+            'No se pudo abrir la conexión guardada en esta PC. Solicite ayuda a TICs.'
           )
         }
       }
@@ -115,6 +159,21 @@ export function guardarHostServidor(host: string): void {
   } catch {
     // Sin guardar: funciona igual mientras este abierto
   }
+}
+
+export function identidadServidorGuardada(): string | undefined {
+  try {
+    return leer().db.servidorId
+  } catch {
+    return undefined
+  }
+}
+
+// Se recuerda el servidor que preparo TICs para no cambiar a otra base al buscar.
+export function guardarIdentidadServidor(id: string): void {
+  const archivo = leer()
+  archivo.db.servidorId = id
+  writeFileSync(rutaConfig(), `${JSON.stringify(archivo, null, 2)}\n`)
 }
 
 // Al abrir: si la clave esta en texto plano, se cifra y se borra del archivo. Si no se puede (sin

@@ -12,6 +12,11 @@ export interface PcConectada {
 export interface PanelConexiones {
   habilitado: boolean
   servidor: string
+  // Esta PC tiene la base: las demas PCs se conectan a ella por estas direcciones
+  esServidor: boolean
+  direccionesServidor: string[]
+  // Identificador de esta instalacion para marcar su fila en la lista
+  estaPc: string
   postgres: string
   consultadoEn: string
   pcs: PcConectada[]

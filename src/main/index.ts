@@ -30,6 +30,10 @@ import { anotar, anotarError, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
 import { registrarIpcActualizador } from './actualizador'
 import { registrarIpcConfiguracion } from './configuracionInicial'
+import { registrarInicioAutomatico } from './inicioCliente'
+import { registrarServidorAutomatico } from './inicioServidor'
+import { recargarConexionInicial } from './db'
+import { adoptarSesionInicial } from './sesion'
 
 // Ticket generado en Altas y todavia sin registrar (lo avisa la pantalla con su N.º, "001/2027")
 let ticketEnCurso: string | null = null
@@ -96,12 +100,13 @@ function createWindow(): void {
   })
 
   // Icono de la ventana y la barra de tareas desde la base. Si no se puede leer, queda el de respaldo.
-  obtenerImagen('icono_app')
-    .then((imagen) => {
-      const icono = imagen && nativeImage.createFromBuffer(imagen.datos)
-      if (icono && !icono.isEmpty() && !mainWindow.isDestroyed()) mainWindow.setIcon(icono)
-    })
-    .catch(() => {})
+  if (!problemaConfig())
+    obtenerImagen('icono_app')
+      .then((imagen) => {
+        const icono = imagen && nativeImage.createFromBuffer(imagen.datos)
+        if (icono && !icono.isEmpty() && !mainWindow.isDestroyed()) mainWindow.setIcon(icono)
+      })
+      .catch(() => {})
 
   // Si queda un ticket generado sin registrar, pregunta antes de cerrar
   mainWindow.on('close', (evento) => {
@@ -141,6 +146,35 @@ function createWindow(): void {
 // Some APIs can only be used after this event occurs.
 // Una sola ventana de la app por PC: si ya esta abierta y se vuelve a abrir (doble clic impaciente),
 // la segunda se cierra y se trae al frente la que ya estaba
+let sistemaIniciado = false
+function iniciarSistema(): void {
+  if (sistemaIniciado) return
+  sistemaIniciado = true
+  protegerClave()
+  registrarIpcSesion()
+  registrarIpcPersonal()
+  registrarIpcTickets()
+  registrarIpcAtencion()
+  registrarIpcConsulta()
+  registrarIpcModificacion()
+  registrarIpcBajas()
+  registrarIpcReportes()
+  registrarIpcEscalafon()
+  registrarIpcUsuarios()
+  registrarIpcSolicitudes()
+  registrarIpcHabilitacionSolicitantes()
+  registrarIpcEquipos()
+  registrarIpcRastreo()
+  registrarIpcRestaurar()
+  registrarIpcRegistro()
+  registrarIpcActualizador()
+  registrarServidorAutomatico()
+  escucharAvisos()
+  vigilarConexion()
+  iniciarPresencia()
+  iniciarTareasAutomaticas()
+}
+
 const unicaInstancia = app.requestSingleInstanceLock()
 if (!unicaInstancia) app.quit()
 app.on('second-instance', () => {
@@ -159,20 +193,25 @@ void app
     // Registro de errores de esta PC: anota el inicio y atrapa lo que se escape (registroErrores.ts)
     iniciarRegistro()
 
-    // Configuracion inicial (2026-11-19): sin config.json (o danado) se abre solo la pantalla que
-    // pregunta el tipo de PC, la IP del servidor y la clave, la prueba y la guarda
-    // (configuracionInicial.ts). No arranca nada que use la base hasta tenerla.
+    // Sin configuracion se busca el servidor y se pide solo la cuenta habitual.
+    // La preparacion manual del equipo principal queda disponible con --preparar-servidor.
     registrarIpcConfiguracion()
+    registrarInicioAutomatico(async (sesion) => {
+      await recargarConexionInicial()
+      adoptarSesionInicial(sesion)
+      iniciarSistema()
+    })
     const sinConfig = problemaConfig()
     if (sinConfig) {
-      anotar('AVISO', 'configuración', `${sinConfig} Se abre la Configuración inicial.`)
+      anotar(
+        'AVISO',
+        'configuración',
+        `${sinConfig} Se abre el ingreso con descubrimiento automático.`
+      )
       bloquearMenu()
       createWindow()
       return
     }
-
-    // Si la clave de la base esta en texto plano en config.json, se cifra (configuracion.ts)
-    protegerClave()
 
     // Identificador de la app en Windows (el mismo appId de electron-builder.yml)
     electronApp.setAppUserModelId('ec.fae.helpdesk')
@@ -185,38 +224,12 @@ void app
     })
 
     // Funciones que las pantallas llaman por IPC
-    registrarIpcSesion()
-    registrarIpcPersonal()
-    registrarIpcTickets()
-    registrarIpcAtencion()
-    registrarIpcConsulta()
-    registrarIpcModificacion()
-    registrarIpcBajas()
-    registrarIpcReportes()
-    registrarIpcEscalafon()
-    registrarIpcUsuarios()
-    registrarIpcSolicitudes()
-    registrarIpcHabilitacionSolicitantes()
-    registrarIpcEquipos()
-    registrarIpcRastreo()
-    registrarIpcRestaurar()
-    registrarIpcRegistro()
-    registrarIpcActualizador()
+    iniciarSistema()
 
     // Instalado, sin el menu de Electron (Alt ya no muestra Archivo, Editar, Ver…)
     bloquearMenu()
 
     createWindow()
-
-    // Avisos en tiempo real: Atencion y la campana se actualizan solas
-    escucharAvisos()
-
-    // Avisa en pantalla si el servidor no responde y cuando vuelve
-    vigilarConexion()
-    iniciarPresencia()
-
-    // El sistema archiva solo los tickets vencidos (al abrir y cada 2 minutos)
-    iniciarTareasAutomaticas()
 
     app.on('activate', function () {
       // On macOS it's common to re-create a window in the app when the

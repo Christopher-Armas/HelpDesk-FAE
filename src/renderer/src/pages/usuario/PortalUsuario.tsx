@@ -12,7 +12,7 @@ import CambiarClave from '../../components/CambiarClave'
 import AvisoConexion from '../../components/AvisoConexion'
 import { limpiarError, numeroTicket } from '../../utils/formato'
 import { telefonoValido } from '../../../../shared/telefono'
-import selloFae from '../../../../../resources/icon.png'
+import ImagenBase from '../../components/ImagenBase'
 import './NuevoTicket.css'
 
 interface Props {
@@ -135,7 +135,7 @@ export default function PortalUsuario({
       <Layout.Sider theme="dark" width={230} className="menu-lateral">
         <div className="marca">
           HelpDesk TI
-          <img src={selloFae} alt="Sello de la FAE" />
+          <ImagenBase clave="icono_app" alt="Sello de la FAE" />
           <div className="sesion-menu">
             <span className="sesion-rol">Usuario</span>
             <span className="sesion-nombre">{sesion.nombre}</span>

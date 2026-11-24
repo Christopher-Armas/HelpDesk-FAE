@@ -7,6 +7,19 @@ Cada viernes se hace una **demo corta al ingeniero** con lo que ya funciona.
 - **Horario:** lunes a viernes, de 08:00 a 14:00 (6 h diarias).
 - **Meta:** Fase 1 completa el **viernes 13 de noviembre**; después, piloto real, Fase 2 si el ingeniero la aprueba, y la última semana para la documentación de la ESPE.
 
+> **Cambio del 2026-11-23:** el proceso se redujo y la **entrega es el lunes 30 de noviembre**. Quedan 5 días de trabajo (23 al 27 de noviembre). Plan corto:
+>
+> | Día | Qué |
+> |---|---|
+> | Lun 23 | Probar la conexión automática con la laptop. Commit del trabajo pendiente y subirlo. |
+> | Mar 24 | Preparar el servidor de la oficina: respaldo, migraciones, imágenes, `usuario_app.sql`, `pg_hba`, firewall y certificado de la oficina. Instalador para la oficina. |
+> | Mié 25 | Instalar en 2 o 3 PCs de TICs y arrancar el piloto corto con tickets reales. |
+> | Jue 26 | Corregir lo que salga del piloto. Cambiar la clave GENERAL y borrar los tickets de prueba. |
+> | Vie 27 | Congelar la versión. Manual de usuario e instalación, capturas y evidencia del piloto. |
+> | Lun 30 | Entrega a TICs y demo. |
+>
+> Nada nuevo entra después del jueves 26: solo correcciones.
+
 ---
 
 ## Resumen por semana

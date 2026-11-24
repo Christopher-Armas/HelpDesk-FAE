@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import { ESTADOS, type TicketAtencion } from '../../../shared/tipos'
 import { equipoPorDevolver } from '../../../shared/etapas'
 import { numeroDelTicket } from '../../../shared/nombres'
+import { mensajeErrorConexion } from '../../../shared/erroresConexion'
 
 // Plazo del equipo en TICs (migraciones 005 y 006): cuenta desde que se recibio el equipo, en
 // PENDIENTE, EN PROCESO y EN ESPERA. Verde, amarillo y rojo al acercarse al plazo.
@@ -84,7 +85,7 @@ export const numeroTicket = (t: { numero: number; anio: number }): string =>
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
 export const limpiarError = (err: unknown): string =>
-  (err instanceof Error ? err.message : String(err)).replace(
+  (mensajeErrorConexion(err) ?? (err instanceof Error ? err.message : String(err))).replace(
     /^Error invoking remote method '[^']+': (Error: )?/,
     ''
   )
