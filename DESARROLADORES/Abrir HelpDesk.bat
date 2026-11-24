@@ -2,7 +2,8 @@
 rem Abre el proyecto HelpDesk TI: enciende PostgreSQL si esta apagado, abre la carpeta,
 rem VS Code y la app en modo desarrollo (npm run dev). Doble clic y listo.
 title HelpDesk TI
-cd /d "%~dp0"
+rem Desde DESARROLADORES: se trabaja en la raiz del proyecto, la carpeta de arriba
+cd /d "%~dp0.."
 
 rem 1. PostgreSQL
 sc query postgresql-x64-18 | find "RUNNING" >nul
@@ -22,8 +23,8 @@ if errorlevel 1 (
 echo PostgreSQL encendido.
 
 rem 2. La carpeta del proyecto y VS Code
-start "" explorer "%~dp0"
-where code >nul 2>&1 && start "" code "%~dp0"
+start "" explorer "%CD%"
+where code >nul 2>&1 && start "" code "%CD%\DESARROLADORES\HelpDesk.code-workspace"
 
 rem 3. Si quedo abierta una app de antes, se cierra: en la PC de la oficina falta memoria
 taskkill /im electron.exe /f >nul 2>&1

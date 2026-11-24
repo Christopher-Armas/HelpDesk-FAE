@@ -22,7 +22,8 @@ $Config = Resolve-ConfigHelpDesk $Config
 $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $db = if ($todo.admin) { $todo.admin } else { $todo.db }
 # La clave de postgres esta en config.json o, desde el 2026-11-09, en pgpass.conf (-w la lee sola).
-# Para una persona que no sabe de bases de datos esta el asistente: Restaurar HelpDesk.bat
+# Para una persona que no sabe de bases de datos esta el asistente (asistente_restaurar.ps1), que
+# se abre desde la app en Backup y restauracion.
 $bin = Find-BinPostgres
 if (-not $bin) { throw 'En esta PC no se encontro PostgreSQL (pg_dump, pg_restore y psql).' }
 

@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Los .bat de la raiz pasan a DESARROLADORES
+
+- Pedido de Christopher: `Abrir HelpDesk.bat`, `Copiar respaldos a USB.bat` y `Restaurar HelpDesk.bat` pasan a `DESARROLADORES/` y ya no se entregan. El backup externo y la restauracion estan en la app (Actualizar la base, Backup y restauracion) y en la pantalla de entrada; la app se abre instalada.
+- Ahora empiezan con `cd /d "%~dp0.."`, la raiz del proyecto. `Abrir HelpDesk.bat` abre VS Code con `DESARROLADORES/HelpDesk.code-workspace`. Probado con un .bat temporal en `DESARROLADORES`: encuentra la raiz, `asistente_restaurar.ps1`, `copiar_a_usb.ps1` y el workspace.
+- `preparar_entrega.mjs`: se quitaron de la lista de archivos de entrega (antes los incluia).
+- Comentarios que nombraban los .bat (`asistente_restaurar.ps1`, `copiar_a_usb.ps1`, `restaurar.ps1`, `main/restaurar.ts`): ahora dicen que se abren desde la app. Scripts sin errores de sintaxis y tipos sin errores.
+
 ### 2026-11-24 (PC de la oficina) - Raiz limpia: sin CLAUDE.md ni pruebas/
 
 - Pedido de Christopher, prioridad 1 de la semana de entrega: que en la raiz no quede nada interno.

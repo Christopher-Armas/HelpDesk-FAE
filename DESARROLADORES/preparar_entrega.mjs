@@ -7,8 +7,7 @@ const destino=path.join(raiz,'dist',`entrega-fuente-${new Date().toISOString().r
 const carpetas=['src','db','resources','build','scripts','plantillas']
 const archivos=['README.md','INSTALACION.md','COMO_USAR_HELPDESK.md','package.json','package-lock.json','electron-builder.yml','electron.vite.config.ts',
   'eslint.config.mjs','tsconfig.json','tsconfig.node.json','tsconfig.web.json','.editorconfig',
-  '.prettierrc.yaml','.prettierignore','.gitignore','config.example.json',
-  'Abrir HelpDesk.bat','Copiar respaldos a USB.bat','Restaurar HelpDesk.bat']
+  '.prettierrc.yaml','.prettierignore','.gitignore','config.example.json']
 const excluido=nombre=>['DESARROLADORES','.git','.vscode','node_modules','out','dist'].includes(nombre)||
   (/^(?:\.env(?:\..*)?|config(?:[-.].*)?\.json|servidor-ca\.crt)$/i.test(nombre)&&nombre!=='config.example.json')||
   /\.(?:backup|dump|log|pem|key|pfx|p12|crt)$/i.test(nombre)||

@@ -13,7 +13,7 @@ import { armarRevision, type DatosRevision, type Revision } from '../shared/revi
 
 // Backup y restauracion desde la app (pedido de Christopher, 2026-11-18: quienes se quedan con el
 // sistema no son tecnicos). Abre los scripts con ventanas de db/respaldos: asistente_restaurar.ps1
-// (el de "Restaurar HelpDesk.bat") y copiar_a_usb.ps1 (el de "Copiar respaldos a USB.bat").
+// (restaurar) y copiar_a_usb.ps1 (backup externo).
 // - Solo en la PC servidor: la que tiene la conexion "admin" en config.json y los scripts.
 // - Desde el menu (Actualizar la base, Backup y restauracion): solo el administrador.
 // - Restaurar desde la pantalla de inicio: solo cuando no hay conexion con la base (si la base esta
