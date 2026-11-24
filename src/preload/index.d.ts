@@ -263,6 +263,8 @@ declare global {
       estadoActualizaciones: () => Promise<EstadoActualizaciones>
       elegirInstalador: () => Promise<{ ruta: string; version: string; megas: number } | null>
       elegirClaveFirma: () => Promise<string | null>
+      guardarClaveFirma: (frase: string) => Promise<void>
+      olvidarClaveFirma: () => Promise<void>
       publicarVersion: (datos: DatosPublicarVersion) => Promise<void>
       alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void) => () => void
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void

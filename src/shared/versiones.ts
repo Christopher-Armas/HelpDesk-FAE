@@ -18,14 +18,16 @@ export interface ActualizacionDisponible extends VersionPublicada {
 export interface EstadoActualizaciones {
   actual: string
   instalado: boolean
+  // El programa trae la clave publica de TICs
   claveFirma: boolean
+  // La clave privada de TICs esta guardada (cifrada) en esta PC: se puede publicar sin frase
+  claveGuardada: boolean
   publicadas: VersionPublicada[]
 }
 
+// El instalador y la clave los recuerda el proceso principal (los elegidos en las ventanas de
+// Windows): la pantalla solo manda lo que se escribe
 export interface DatosPublicarVersion {
-  instalador: string
-  clave: string
-  frase: string
   obligatoria: boolean
   notas: string
 }

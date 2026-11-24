@@ -1,13 +1,30 @@
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, safeStorage } from 'electron'
 import { createHash } from 'crypto'
-import { createReadStream, createWriteStream, mkdirSync, readFileSync, rmSync, statSync } from 'fs'
-import { basename, extname, join } from 'path'
+import {
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'fs'
+import { basename, join } from 'path'
+import { createPrivateKey, type KeyObject } from 'crypto'
 import { pool } from './db'
 import { manejar } from './ipcSeguro'
 import { exigirAdministrador, obtenerSesion } from './sesion'
 import { anotar } from './registroErrores'
 import { lanzarAparte } from './lanzarAparte'
-import { firmaValida, firmar, hayClaveFirma, huellaArchivo } from './firmaActualizacion'
+import {
+  abrirClavePrivada,
+  esLaClaveDeTics,
+  firmaValida,
+  firmarCon,
+  hayClaveFirma,
+  huellaArchivo
+} from './firmaActualizacion'
 import {
   compararVersiones,
   textoFirmado,
@@ -148,51 +165,108 @@ async function instalar(): Promise<void> {
   }
 }
 
-// Publicar una version (solo administrador)
-async function publicar(d: DatosPublicarVersion): Promise<void> {
+// Clave de firma guardada en la PC del administrador (2026-11-24): se guarda UNA vez con el
+// archivo .pem y su frase; despues, para publicar basta la sesion de administrador. Queda cifrada
+// con la proteccion de datos de Windows (safeStorage, DPAPI) en la carpeta de datos de ese usuario:
+// copiada a otra PC u otro usuario no sirve, y la base nunca la ve. Asi, quien tenga la clave de
+// conexion a la base no puede firmar un instalador falso.
+const archivoClave = (): string => join(app.getPath('userData'), 'firma-actualizaciones.dat')
+const claveGuardada = (): boolean => existsSync(archivoClave())
+
+async function leerClaveGuardada(): Promise<KeyObject> {
+  if (!claveGuardada()) {
+    throw new Error('Primero guarde la clave de firma de TICs en esta PC.')
+  }
+  try {
+    const { result } = await safeStorage.decryptStringAsync(readFileSync(archivoClave()))
+    return createPrivateKey({ key: result, format: 'pem' })
+  } catch {
+    throw new Error(
+      'La clave de firma guardada no se puede leer con este usuario de Windows. Vuelva a guardarla.'
+    )
+  }
+}
+
+// Lo que se eligio en las ventanas de Windows queda aqui, en el proceso principal: la pantalla no
+// puede pedir que se firme o se suba otro archivo
+let instaladorElegido: { ruta: string; version: string } | null = null
+let pemElegido: string | null = null
+
+async function guardarClave(frase: string): Promise<void> {
   exigirAdministrador()
   if (!hayClaveFirma()) {
-    throw new Error('Todavía no se creó la clave de firma de TICs ("npm run clave-firma").')
+    throw new Error('Este programa no trae la clave publica de TICs: no se puede firmar.')
   }
+  if (!pemElegido) throw new Error('Elija el archivo de la clave de firma (.pem).')
+  const clave = abrirClavePrivada(readFileSync(pemElegido, 'utf8'), frase)
+  if (!esLaClaveDeTics(clave)) {
+    throw new Error('Esa clave no es la de TICs con la que se armo el programa.')
+  }
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+    throw new Error('Windows no permite cifrar la clave en esta PC.')
+  }
+  const pem = clave.export({ type: 'pkcs8', format: 'pem' }).toString()
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  writeFileSync(archivoClave(), await safeStorage.encryptStringAsync(pem))
+  pemElegido = null
+  anotar('AVISO', 'actualización', 'Se guardó la clave de firma de TICs en esta PC')
+}
+
+// Sube las partes de a varias a la vez (mas rapido que de una en una), en orden de lectura
+const A_LA_VEZ = 4
+async function subirPartes(id: number, ruta: string, partes: number): Promise<void> {
+  let n = 0
+  let listas = 0
+  const enCurso = new Set<Promise<void>>()
+  for await (const trozo of createReadStream(ruta, { highWaterMark: PARTE })) {
+    const numero = n++
+    const tarea: Promise<void> = pool
+      .query('SELECT guardar_parte_version($1, $2, $3)', [id, numero, trozo])
+      .then(() => {
+        listas++
+        avisarProgreso({ etapa: 'subiendo', porcentaje: Math.round((listas / partes) * 100) })
+      })
+      .finally(() => enCurso.delete(tarea))
+    enCurso.add(tarea)
+    if (enCurso.size >= A_LA_VEZ) await Promise.race(enCurso)
+  }
+  await Promise.all(enCurso)
+}
+
+// Publicar una version (solo administrador, con la clave guardada en esta PC)
+async function publicar(d: DatosPublicarVersion): Promise<void> {
+  exigirAdministrador()
   if (ocupado) throw new Error('Ya se está bajando o subiendo una actualización.')
-  const version = versionDeInstalador(basename(d.instalador))
-  if (!version) {
-    throw new Error('Elija el instalador que arma el HelpDesk: helpdesk-ti-X.Y.Z-setup.exe.')
+  if (!instaladorElegido || !existsSync(instaladorElegido.ruta)) {
+    throw new Error('Elija el instalador nuevo (helpdesk-ti-X.Y.Z-setup.exe).')
   }
+  const { ruta, version } = instaladorElegido
   const [ultima] = await versionesListas()
   if (ultima && compararVersiones(version, ultima.version) <= 0) {
     throw new Error(
       `La versión ${version} no es más nueva que la publicada (${ultima.version}). Suba el número en package.json y vuelva a armar el instalador.`
     )
   }
-  if (extname(d.clave).toLowerCase() !== '.pem')
-    throw new Error('La clave de firma es un archivo .pem.')
+  const clave = await leerClaveGuardada()
 
   ocupado = true
   try {
     avisarProgreso({ etapa: 'revisando', porcentaje: 0 })
-    const sha = await huellaArchivo(d.instalador)
-    const firma = firmar(readFileSync(d.clave, 'utf8'), d.frase, textoFirmado(version, sha))
+    const sha = await huellaArchivo(ruta)
+    const firma = firmarCon(clave, textoFirmado(version, sha))
     if (!firmaValida(textoFirmado(version, sha), firma)) {
-      throw new Error(
-        'Esa clave de firma no es la que lleva el programa. Use la clave de TICs con la que se armó.'
-      )
+      throw new Error('La clave guardada no es la de TICs. Vuelva a guardarla.')
     }
-    const tamano = statSync(d.instalador).size
+    const tamano = statSync(ruta).size
     const partes = Math.ceil(tamano / PARTE)
     const usuario = obtenerSesion()?.usuario ?? obtenerSesion()?.nombre ?? ''
     const { rows } = await pool.query<{ id: number }>(
       'SELECT iniciar_version($1, $2, $3, $4, $5, $6, $7, $8) AS id',
       [version, d.obligatoria, d.notas, sha, firma, tamano, partes, usuario]
     )
-    const id = rows[0].id
-    let n = 0
-    for await (const trozo of createReadStream(d.instalador, { highWaterMark: PARTE })) {
-      await pool.query('SELECT guardar_parte_version($1, $2, $3)', [id, n, trozo])
-      n++
-      avisarProgreso({ etapa: 'subiendo', porcentaje: Math.round((n / partes) * 100) })
-    }
-    await pool.query('SELECT terminar_version($1)', [id])
+    await subirPartes(rows[0].id, ruta, partes)
+    await pool.query('SELECT terminar_version($1)', [rows[0].id])
+    instaladorElegido = null
     anotar('AVISO', 'actualización', `Se publicó la versión ${version} (${partes} partes)`)
   } finally {
     ocupado = false
@@ -221,6 +295,7 @@ export function registrarIpcActualizador(): void {
       actual: app.getVersion(),
       instalado: app.isPackaged,
       claveFirma: hayClaveFirma(),
+      claveGuardada: claveGuardada(),
       publicadas: (await versionesListas()).map(aPublicada)
     }
   })
@@ -241,33 +316,36 @@ export function registrarIpcActualizador(): void {
           'Ese archivo no es un instalador del HelpDesk (helpdesk-ti-X.Y.Z-setup.exe).'
         )
       }
+      instaladorElegido = { ruta, version }
       return { ruta, version, megas: Math.round(statSync(ruta).size / 104857.6) / 10 }
     }
   )
 
+  // Guardar la clave de firma en esta PC: elegir el .pem (queda en el proceso principal) y escribir
+  // su frase una sola vez
   manejar('actualizacion:elegirClave', async (e): Promise<string | null> => {
     exigirAdministrador()
-    return elegir(e, {
+    pemElegido = await elegir(e, {
       title: 'Elegir la clave de firma de TICs (.pem)',
       filters: [{ name: 'Clave de firma', extensions: ['pem'] }],
       properties: ['openFile']
     })
+    return pemElegido ? basename(pemElegido) : null
+  })
+  manejar('actualizacion:guardarClave', (_e, frase: unknown): Promise<void> => {
+    if (typeof frase !== 'string' || !frase) throw new Error('Escriba la frase de la clave.')
+    return guardarClave(frase)
+  })
+  manejar('actualizacion:olvidarClave', (): void => {
+    exigirAdministrador()
+    rmSync(archivoClave(), { force: true })
+    anotar('AVISO', 'actualización', 'Se quitó la clave de firma de esta PC')
   })
 
-  manejar('actualizacion:publicar', (_e, datos: DatosPublicarVersion): Promise<void> => {
-    if (
-      typeof datos?.instalador !== 'string' ||
-      typeof datos?.clave !== 'string' ||
-      typeof datos?.frase !== 'string'
-    ) {
-      throw new Error('Faltan datos para publicar.')
-    }
-    return publicar({
-      instalador: datos.instalador,
-      clave: datos.clave,
-      frase: datos.frase,
-      obligatoria: datos.obligatoria === true,
-      notas: String(datos.notas ?? '').slice(0, 2000)
+  manejar('actualizacion:publicar', (_e, datos: DatosPublicarVersion): Promise<void> =>
+    publicar({
+      obligatoria: datos?.obligatoria === true,
+      notas: String(datos?.notas ?? '').slice(0, 2000)
     })
-  })
+  )
 }

@@ -1,4 +1,4 @@
-import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'crypto'
+import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from 'crypto'
 import { createReadStream } from 'fs'
 import { CLAVE_PUBLICA_FIRMA } from './clavePublicaFirma'
 
@@ -19,16 +19,30 @@ export function huellaArchivo(ruta: string): Promise<string> {
   })
 }
 
-export function firmar(clavePrivadaPem: string, frase: string, texto: string): string {
-  let clave
+// Abre la clave privada del archivo .pem con su frase
+export function abrirClavePrivada(clavePrivadaPem: string, frase: string): KeyObject {
   try {
-    clave = createPrivateKey({ key: clavePrivadaPem, format: 'pem', passphrase: frase })
+    return createPrivateKey({ key: clavePrivadaPem, format: 'pem', passphrase: frase })
   } catch {
     throw new Error(
       'La frase de la clave de firma no es la correcta, o el archivo no es esa clave.'
     )
   }
+}
+
+export function firmarCon(clave: KeyObject, texto: string): string {
   return sign(null, Buffer.from(texto, 'utf8'), clave).toString('base64')
+}
+
+export function firmar(clavePrivadaPem: string, frase: string, texto: string): string {
+  return firmarCon(abrirClavePrivada(clavePrivadaPem, frase), texto)
+}
+
+// Si una clave privada es la pareja de la clave publica que trae el programa: firma un texto de
+// prueba y lo revisa con la publica
+export function esLaClaveDeTics(clave: KeyObject): boolean {
+  const prueba = `helpdesk-ti|prueba|${Date.now()}`
+  return firmaValida(prueba, firmarCon(clave, prueba))
 }
 
 export function firmaValida(

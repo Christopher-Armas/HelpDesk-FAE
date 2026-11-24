@@ -408,6 +408,9 @@ const api = {
   elegirInstalador: (): Promise<{ ruta: string; version: string; megas: number } | null> =>
     ipcRenderer.invoke('actualizacion:elegirInstalador'),
   elegirClaveFirma: (): Promise<string | null> => ipcRenderer.invoke('actualizacion:elegirClave'),
+  guardarClaveFirma: (frase: string): Promise<void> =>
+    ipcRenderer.invoke('actualizacion:guardarClave', frase),
+  olvidarClaveFirma: (): Promise<void> => ipcRenderer.invoke('actualizacion:olvidarClave'),
   publicarVersion: (datos: DatosPublicarVersion): Promise<void> =>
     ipcRenderer.invoke('actualizacion:publicar', datos),
   alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void): (() => void) => {

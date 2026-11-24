@@ -792,6 +792,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Publicar actualizaciones sin frase, con la clave guardada en la PC del administrador
+
+- Pedido de Christopher: publicar mas rapido y sin clave si ya entro el administrador, manteniendolo seguro.
+- **Clave de firma guardada una sola vez** (Actualizaciones del programa, "Guardar la clave de firma en esta PC"):
+  - Se elige el .pem, se escribe la frase y se comprueba que sea la pareja de la clave publica del programa (`esLaClaveDeTics`).
+  - Se vuelve a cifrar con `safeStorage.encryptStringAsync` (DPAPI del usuario de Windows) en `%APPDATA%\helpdesk-tiirma-actualizaciones.dat`.
+  - Despues, publicar es elegir el instalador, escribir que trae y pulsar Publicar, sin frase. Hay "Quitar la clave de esta PC".
+- **Por que sigue siendo seguro:** la clave privada nunca va a la base ni sale de esa PC, y cifrada solo la lee ese usuario de Windows. Quien tenga la clave de conexion a la base no puede firmar; publicar exige la sesion de administrador (permisosIpc y `exigirAdministrador`).
+- **Mas seguro que antes:** el instalador y el .pem elegidos en las ventanas de Windows los recuerda el proceso principal. La pantalla ya no manda rutas, asi que no puede pedir que se firme o suba otro archivo. `DatosPublicarVersion` queda en { obligatoria, notas }.
+- **Mas rapido:** las partes se suben de a 4 a la vez (`subirPartes`).
+- Se usan las funciones nuevas de Electron 45 (`encryptStringAsync`, `decryptStringAsync`, `isAsyncEncryptionAvailable`). Probado aparte en esta PC con una clave Ed25519 de prueba: cifra, descifra y la firma se verifica. La clave de conexion de config.json sigue con `decryptString` (pendiente).
+- Tipos y lint sin errores, `npm test` 135 de 135. Manual tecnico (19.5) y `SEGURIDAD.md` actualizados. Falta probarlo en la app: guardar la clave y publicar la 1.0.8.
+
 ### 2026-11-24 (PC de la oficina) - Actualizar con solo abrir el instalador nuevo
 
 - Pedido de Christopher: que actualizar sea solo ejecutar el .exe nuevo y que, si detecta una version superior, diga "Actualizar".
