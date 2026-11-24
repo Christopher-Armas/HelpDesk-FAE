@@ -6,6 +6,7 @@ La aplicacion debe compilar, instalarse y funcionar aunque esta carpeta no exist
 ## Al comenzar
 
 1. Trabajar desde la raiz del repositorio, la carpeta superior a esta.
+   Si la bitacora no tiene la entrada "Puesta al dia del 2026-11-23" de esta PC, seguir primero `ACTUALIZAR_PC.md`.
 2. Leer `DESARROLADORES/BITACORA.md` y `DESARROLADORES/CRONOGRAMA.md`.
 3. Hacer `git fetch --all --prune` y revisar el estado antes de editar.
 4. Conservar cambios existentes. No ejecutar reset destructivo ni publicar sin autorizacion.

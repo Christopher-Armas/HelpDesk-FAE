@@ -7,6 +7,8 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Puesta al dia pendiente (2026-11-23):** la laptop de Rosa y la PC de la oficina deben seguir `DESARROLADORES/ACTUALIZAR_PC.md` antes de trabajar. La version de `origin/main` es la buena. Hecha en: casa.
+
 - **Conexion sin menu preparada en 1.0.5 (2026-11-20, casa):** nueva PC busca anuncios UDP del servidor, valida HTTPS con CA publica incluida y pide solo la cuenta de usuario/tecnico/admin. Tras autenticar prepara la conexion limitada con DPAPI y entra sin reiniciar ni repetir clave. Asistente de tipoPC/IP/clave queda solo para TICs con `--preparar-servidor`. Administrador activa el servicio una vez desde Conexiones; depende de HelpDesk abierto en el equipo principal. Servicio aun NO activado y flujo entre PCs NO verificado; consulta de autorizacion de pruebas aisladas pendiente. No cambiar firewall/Windows ni base real sin permiso. El instalador actual usa CA de casa y requiere perfil del servidor de oficina antes de desplegar alli.
 
 - **Facilidad para el personal y conexion automatica (2026-11-20, casa):** version de trabajo 1.0.3, login en Usuario por defecto y preparacion separada para TICs. Se refuerza recuperacion con identidad del servidor existente, TLS conservado, recorridos limitados, pausas progresivas y diagnostico en registros. El requisito aclarado de EXE de abrir y usar en una PC nueva NO esta completado: falta aprovisionamiento central de la conexion, hoy TICs prepara cada perfil. No incrustar credenciales ni confundir ocultar preguntas con resolver esa preparacion. No se modifico Windows ni el servidor de oficina.
@@ -789,6 +791,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-23 (PC de casa de Christopher) - Orden de puesta al dia para Rosa y la oficina
+
+- Commit `f80d2c8` con los 80 archivos del 19 al 23 de noviembre: conexion automatica, imagenes en la base, instalador y marca del servidor en Conexiones. Se sube con `DESARROLADORES/` porque el repositorio es privado y Rosa y la oficina necesitan la bitacora y las instrucciones. La copia limpia para TICs se genera aparte con `preparar_entrega.mjs`.
+- Nuevo `DESARROLADORES/ACTUALIZAR_PC.md`. Pasos: guardar lo local en una rama de respaldo, dejar `main` igual a `origin/main` y borrar restos de las ubicaciones viejas, siempre confirmando con la persona de esa PC. Despues: `CLAUDE.md` de la raiz a `@DESARROLADORES/CLAUDE.md`, migraciones hasta la 051 y carga de imagenes. `AGENTS.md` lo pide al comenzar.
+- `pruebas/CLAUDE.md` vuelve como aviso temporal, para que las PCs que todavia apuntan ahi reciban la orden. Borrarlo cuando todas las PCs esten al dia.
+- Decision de Christopher: el ingreso automatico queda abierto a cualquier cuenta valida.
 
 ### 2026-11-23 (PC de casa de Christopher) - La entrega se adelanta al 30 de noviembre
 
