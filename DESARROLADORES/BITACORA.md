@@ -792,6 +792,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - Actualizar con solo abrir el instalador nuevo
+
+- Pedido de Christopher: que actualizar sea solo ejecutar el .exe nuevo y que, si detecta una version superior, diga "Actualizar".
+- `build/installer.nsh`, pagina del inicio: compara la version instalada con la del instalador (`VersionCompare` de WordFunc.nsh).
+  - Mas vieja: "Hay una version nueva del HelpDesk TI" con "Actualizar a la version X" marcado.
+  - Igual: "Reparar o reinstalar".
+  - Mas nueva: "Volver a la version anterior", que pide confirmar.
+  - Siempre esta "Desinstalar" y se conservan configuracion, datos y registro.
+- Si ya habia una instalacion, la pagina de la carpeta se salta sola: `MUI_PAGE_CUSTOMFUNCTION_SHOW HdMostrarCarpeta` (consumido por el `MUI_PAGE_DIRECTORY` de electron-builder, que va justo despues), que envia "Siguiente" (0x408). Asi actualizar es: abrir el .exe, Siguiente o Instalar, y listo. Se usa la misma carpeta.
+- La regla `isUpdated` de electron-builder no se pudo reutilizar: la arma su programa interno (app-builder) y no esta en las plantillas.
+- `dist\helpdesk-ti-1.0.8-setup.exe` armado de nuevo con `--prepackaged`, sin errores de NSIS. **No probado haciendo clic:** probar instalando la 1.0.8 sobre la 1.0.7 de esta PC.
+- Se mantiene el otro camino: publicar la version en Actualizaciones del programa para que las PCs se actualicen solas.
+
 ### 2026-11-24 (PC de la oficina) - Version 1.0.8
 
 - `package.json` y `package-lock.json` en 1.0.8. `npm run build:win`, 4 min 32 s: `dist\helpdesk-ti-1.0.8-setup.exe` (131 MB; 19 MB mas que la 1.0.7 por Electron 45.4.1).

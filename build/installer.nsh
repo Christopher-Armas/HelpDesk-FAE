@@ -1,8 +1,12 @@
 ﻿; Páginas propias del instalador del HelpDesk. Las incluye
 ; electron-builder.yml (nsis.include).
-; 1. "HelpDesk TI ya esta instalado" (al inicio): si ya hay una instalacion, muestra su version y
-;    deja elegir "Reparar o reinstalar" (conserva la configuracion, los datos y el registro de
-;    errores) o "Desinstalar" (abre el desinstalador y cierra este asistente). Si encuentra la
+; 1. Si ya hay una instalacion (al inicio), compara su version con la de este instalador:
+;    - mas vieja: "Hay una version nueva", con "Actualizar" marcado. Actualizar es solo abrir el
+;      .exe nuevo y pulsar Siguiente: la carpeta no se vuelve a preguntar.
+;    - la misma: "Reparar o reinstalar".
+;    - mas nueva: avisa antes de volver a una version anterior.
+;    En los tres casos se conservan la configuracion, los datos y el registro de errores, y se
+;    puede elegir "Desinstalar" (abre el desinstalador y cierra este asistente). Si encuentra la
 ;    instalacion vieja de un clic (solo para el usuario, versiones 1.0.0 de prueba), la quita sola
 ;    antes de instalar, para que no queden dos.
 ; No pregunta el tipo de PC. Conserva la metadata de instalaciones anteriores o usa cliente.
@@ -13,6 +17,7 @@
 !ifndef BUILD_UNINSTALLER
   !include nsDialogs.nsh
   !include LogicLib.nsh
+  !include WordFunc.nsh
 
   Var HdRol
   Var HdServidor
@@ -20,6 +25,10 @@
   Var HdVersionInstalada
   Var HdOpcionReparar
   Var HdOpcionQuitar
+  ; Resultado de comparar versiones: 0 igual, 1 la instalada es mas nueva, 2 esta es mas nueva
+  Var HdComparacion
+  ; 1 cuando ya hay una instalacion: la pagina de la carpeta se salta (se usa la misma)
+  Var HdSaltarCarpeta
 
   ; Clave de "Aplicaciones" de Windows donde electron-builder anota la instalacion
   !define HD_CLAVE_DESINSTALAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\${UNINSTALL_APP_KEY}"
@@ -46,9 +55,25 @@
       Abort ; No hay nada instalado: esta página no se muestra
     ${EndIf}
     ReadRegStr $HdVersionInstalada HKLM "${HD_CLAVE_DESINSTALAR}" "DisplayVersion"
+    ${VersionCompare} "$HdVersionInstalada" "${VERSION}" $HdComparacion
+
+    ; Titulo, opcion principal y su explicacion segun la version instalada
+    ${If} $HdComparacion == 2
+      StrCpy $1 "Hay una versión nueva del HelpDesk TI"
+      StrCpy $2 "Actualizar a la versión ${VERSION}"
+      StrCpy $3 "Instala la versión nueva en la misma carpeta. Se conservan la configuración, los datos y el registro de errores. Si el HelpDesk está abierto, se cierra y se vuelve a abrir al terminar."
+    ${ElseIf} $HdComparacion == 1
+      StrCpy $1 "Ya tiene una versión más nueva"
+      StrCpy $2 "Volver a la versión ${VERSION} (anterior)"
+      StrCpy $3 "Solo si TICs lo indica. Se conservan la configuración, los datos y el registro de errores."
+    ${Else}
+      StrCpy $1 "HelpDesk TI ya está instalado"
+      StrCpy $2 "Reparar o reinstalar"
+      StrCpy $3 "Vuelve a copiar el programa (si algo se dañó). Se conservan la configuración, los datos y el registro de errores."
+    ${EndIf}
 
     GetDlgItem $0 $HWNDPARENT 1037
-    SendMessage $0 ${WM_SETTEXT} 0 "STR:HelpDesk TI ya está instalado"
+    SendMessage $0 ${WM_SETTEXT} 0 "STR:$1"
     GetDlgItem $0 $HWNDPARENT 1038
     SendMessage $0 ${WM_SETTEXT} 0 "STR:Versión instalada: $HdVersionInstalada. Esta es la ${VERSION}."
     nsDialogs::Create 1018
@@ -59,9 +84,9 @@
 
     ${NSD_CreateLabel} 0 0 100% 12u "¿Qué desea hacer?"
     Pop $0
-    ${NSD_CreateRadioButton} 0 18u 100% 12u "Reparar o reinstalar"
+    ${NSD_CreateRadioButton} 0 18u 100% 12u "$2"
     Pop $HdOpcionReparar
-    ${NSD_CreateLabel} 12u 31u 95% 26u "Vuelve a copiar el programa (si algo se dañó o para pasar a esta versión). Se conservan la configuración, los datos y el registro de errores."
+    ${NSD_CreateLabel} 12u 31u 95% 26u "$3"
     Pop $0
     ${NSD_CreateRadioButton} 0 62u 100% 12u "Desinstalar HelpDesk TI"
     Pop $HdOpcionQuitar
@@ -79,12 +104,29 @@
       Exec $HdDesinstalar
       Quit
     ${EndIf}
+    ${If} $HdComparacion == 1
+      MessageBox MB_ICONEXCLAMATION|MB_YESNO "Esta PC tiene la versión $HdVersionInstalada, más nueva que esta (${VERSION}). ¿Volver a la versión anterior?" IDYES +2
+      Abort
+    ${EndIf}
+    ; Ya instalado: se usa la misma carpeta, sin volver a preguntarla
+    StrCpy $HdSaltarCarpeta 1
+  FunctionEnd
+
+  ; Al mostrarse la pagina de la carpeta: si ya habia una instalacion, se pasa sola a la siguiente
+  ; (0x408 es el aviso de "Siguiente" del asistente)
+  Function HdMostrarCarpeta
+    ${If} $HdSaltarCarpeta == 1
+      SendMessage $HWNDPARENT 0x408 1 0
+    ${EndIf}
   FunctionEnd
 
 !endif
 
 !macro customWelcomePage
   Page custom HdPaginaMantenimiento HdPaginaMantenimientoSalir
+  ; La siguiente pagina del asistente es la de la carpeta (MUI_PAGE_DIRECTORY de electron-builder):
+  ; al mostrarse, HdMostrarCarpeta la salta si ya habia una instalacion
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW HdMostrarCarpeta
 !macroend
 
 !macro customInstall
