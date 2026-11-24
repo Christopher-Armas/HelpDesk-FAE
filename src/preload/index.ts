@@ -1,7 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
-import type { CompletarUbicacion, PanelRastreo, ReemplazoEquipo } from '../shared/rastreoEquipos'
+import type {
+  CompletarUbicacion,
+  PanelRastreo,
+  ReemplazoEquipo,
+  UbicacionCompletada
+} from '../shared/rastreoEquipos'
 import type { PanelConexiones } from '../shared/conexiones'
 import type {
   EstadoInicio,
@@ -184,6 +189,8 @@ const api = {
   consultarRastreo: (): Promise<PanelRastreo> => ipcRenderer.invoke('rastreo:consultar'),
   completarUbicaciones: (propuestas: CompletarUbicacion[]): Promise<number> =>
     ipcRenderer.invoke('rastreo:completar', propuestas),
+  completarUbicacionPersona: (cedula: string): Promise<UbicacionCompletada | null> =>
+    ipcRenderer.invoke('rastreo:completar-persona', cedula),
   reemplazarEquipo: (datos: ReemplazoEquipo): Promise<number[]> =>
     ipcRenderer.invoke('rastreo:reemplazar', datos),
   equipoDelPanel: (id: number): Promise<Equipo> => ipcRenderer.invoke('panel-equipos:equipo', id),

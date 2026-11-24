@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de casa de Christopher) - Altas completa la directoria y la seccion desde los equipos
+
+- Pedido de Christopher: aprovechar el rastreo de PCs para que Altas no deje la directoria y la seccion en blanco. En la base de casa hay 289 personas vigentes con equipo y sin directoria. De ellas, 280 se pueden completar porque sus equipos coinciden; 7 tienen equipos sin directoria y 2 tienen equipos que no coinciden.
+- Nuevo canal `rastreo:completar-persona`, para tecnico o administrador. En el proceso principal calcula la propuesta con `proponerUbicaciones`, la misma regla del rastreo: todos los equipos activos de la persona en el mismo reparto y la misma directoria, ninguno en reparacion. Guarda con `completar_ubicacion_personal` (051), que solo llena datos vacios, revisa las versiones de los equipos y anota el cambio en `personal_historial`. Sin migracion nueva.
+- Altas lo llama al elegir a una persona sin directoria o sin seccion. Llena los campos y muestra "Directoria y seccion completadas desde su equipo TIC-...". Si falla o no aplica, sigue igual que antes. Una respuesta tardia de otra cedula no se aplica.
+- Tipos y lint sin errores; app recompilada y reabierta en modo normal, sin el puerto de depuracion. Falta probarlo en pantalla con una persona real.
+
 ### 2026-11-23 (PC de casa de Christopher) - Manual tecnico con diagramas de la base
 
 - Manual tecnico rehecho con el formato de la plantilla (17 paginas). Tiene borde de pagina, portada con logo, "Para" y "Preparado por", contenido y tabla de ilustraciones. Sus 18 secciones van de la introduccion a la solucion de problemas, pasando por especificaciones, estructura, conexion, modelo de datos, controladores, modelo, vistas, roles, instalacion y respaldos.

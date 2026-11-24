@@ -36,6 +36,14 @@ export interface CompletarUbicacion {
   seccionId: number | null
   equipos: { id: number; version: string }[]
 }
+// Altas: directoria y seccion completadas desde los equipos de la persona
+export interface UbicacionCompletada {
+  directoriaId: number
+  directoria: string | null
+  seccionId: number | null
+  seccion: string | null
+  equipos: string[]
+}
 export interface ReemplazoEquipo {
   anteriorId: number
   nuevoId: number

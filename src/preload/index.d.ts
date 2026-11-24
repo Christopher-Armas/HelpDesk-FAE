@@ -6,7 +6,12 @@ import type {
 } from '../shared/inicioAutomatico'
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
-import type { CompletarUbicacion, PanelRastreo, ReemplazoEquipo } from '../shared/rastreoEquipos'
+import type {
+  CompletarUbicacion,
+  PanelRastreo,
+  ReemplazoEquipo,
+  UbicacionCompletada
+} from '../shared/rastreoEquipos'
 import type {
   AvisoCampana,
   BandejaAtencion,
@@ -133,6 +138,7 @@ declare global {
       paginaParque: (consulta: ConsultaParque) => Promise<PaginaParque>
       consultarRastreo: () => Promise<PanelRastreo>
       completarUbicaciones: (propuestas: CompletarUbicacion[]) => Promise<number>
+      completarUbicacionPersona: (cedula: string) => Promise<UbicacionCompletada | null>
       reemplazarEquipo: (datos: ReemplazoEquipo) => Promise<number[]>
       equipoDelPanel: (id: number) => Promise<Equipo>
       listarUbicaciones: () => Promise<ItemEscalafon[]>

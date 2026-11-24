@@ -1,6 +1,6 @@
 import { hostname } from 'os'
 import { pool } from '../db'
-import { equiposDelPanel } from '../datos/equipos'
+import { equiposDelPanel, equiposDePersona } from '../datos/equipos'
 import { manejar } from '../ipcSeguro'
 import { exigirAdministrador, exigirSesion, obtenerSesion } from '../sesion'
 import {
@@ -8,7 +8,8 @@ import {
   type CompletarUbicacion,
   type PanelRastreo,
   type PersonaRastreo,
-  type ReemplazoEquipo
+  type ReemplazoEquipo,
+  type UbicacionCompletada
 } from '../../shared/rastreoEquipos'
 
 function entero(v: unknown): v is number {
@@ -111,6 +112,67 @@ export function registrarIpcRastreo(): void {
       cliente.release()
     }
   })
+  // Altas: si la persona no tiene directoria o seccion y todos sus equipos activos coinciden,
+  // se completan desde el inventario con la misma regla del rastreo. Solo llena datos vacios;
+  // devuelve null cuando no hay nada que completar o los equipos no coinciden.
+  manejar(
+    'rastreo:completar-persona',
+    async (_e, cedula: unknown): Promise<UbicacionCompletada | null> => {
+      exigirSesion()
+      const sesion = obtenerSesion()
+      const c = String(cedula ?? '').trim()
+      if (!/^\d{10}$/.test(c)) throw new Error('La cédula no es válida.')
+      if (!(await disponible())) return null
+      const [equipos, persona] = await Promise.all([
+        equiposDePersona(c),
+        pool.query<PersonaRastreo>(
+          `SELECT p.cedula, concat_ws(' ',g.nombre,p.nombres) AS nombre,
+        p.reparto_id AS "repartoId", r.nombre AS reparto, p.directoria_id AS "directoriaId",
+        d.nombre AS directoria, p.seccion_id AS "seccionId", s.nombre AS seccion, p.vigente
+        FROM personal p JOIN grados g ON g.id=p.grado_id JOIN repartos r ON r.id=p.reparto_id
+        LEFT JOIN directorias d ON d.id=p.directoria_id LEFT JOIN secciones s ON s.id=p.seccion_id
+        WHERE p.cedula=$1`,
+          [c]
+        )
+      ])
+      if (!persona.rows[0]) return null
+      const propuesta = proponerUbicaciones(equipos, persona.rows)[0]
+      if (!propuesta?.aplicable || !propuesta.directoriaId) return null
+      const cliente = await pool.connect()
+      try {
+        await cliente.query('BEGIN')
+        await cliente.query("SET LOCAL lock_timeout = '5s'")
+        const { rows: versiones } = await cliente.query<{ id: number; version: string }>(
+          `SELECT id, actualizado_en::text AS version FROM equipos
+          WHERE responsable_cedula = $1 AND estado = 'ACTIVO' ORDER BY id`,
+          [c]
+        )
+        await cliente.query('SELECT completar_ubicacion_personal($1,$2,$3,$4,$5,$6)', [
+          c,
+          propuesta.persona.repartoId,
+          propuesta.directoriaId,
+          propuesta.seccionId,
+          JSON.stringify(versiones),
+          hostname()
+        ])
+        if (obtenerSesion() !== sesion)
+          throw new Error('La sesión cambió. No se guardaron cambios.')
+        await cliente.query('COMMIT')
+      } catch (err) {
+        await cliente.query('ROLLBACK')
+        throw err
+      } finally {
+        cliente.release()
+      }
+      return {
+        directoriaId: propuesta.directoriaId,
+        directoria: propuesta.directoria,
+        seccionId: propuesta.seccionId,
+        seccion: propuesta.seccion,
+        equipos: propuesta.equipos.map((e) => e.codigoTic)
+      }
+    }
+  )
   manejar('rastreo:reemplazar', async (_e, entrada: unknown): Promise<number[]> => {
     exigirSesion()
     const sesion = obtenerSesion()
