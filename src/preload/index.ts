@@ -411,6 +411,10 @@ const api = {
   guardarClaveFirma: (frase: string): Promise<void> =>
     ipcRenderer.invoke('actualizacion:guardarClave', frase),
   olvidarClaveFirma: (): Promise<void> => ipcRenderer.invoke('actualizacion:olvidarClave'),
+  elegirDestinoClaveFirma: (): Promise<string | null> =>
+    ipcRenderer.invoke('actualizacion:elegirDestinoClave'),
+  cambiarFraseFirma: (claveAdministrador: string, fraseNueva: string): Promise<void> =>
+    ipcRenderer.invoke('actualizacion:cambiarFrase', claveAdministrador, fraseNueva),
   publicarVersion: (datos: DatosPublicarVersion): Promise<void> =>
     ipcRenderer.invoke('actualizacion:publicar', datos),
   alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void): (() => void) => {

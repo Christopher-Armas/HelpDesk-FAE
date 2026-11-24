@@ -265,6 +265,8 @@ declare global {
       elegirClaveFirma: () => Promise<string | null>
       guardarClaveFirma: (frase: string) => Promise<void>
       olvidarClaveFirma: () => Promise<void>
+      elegirDestinoClaveFirma: () => Promise<string | null>
+      cambiarFraseFirma: (claveAdministrador: string, fraseNueva: string) => Promise<void>
       publicarVersion: (datos: DatosPublicarVersion) => Promise<void>
       alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void) => () => void
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void

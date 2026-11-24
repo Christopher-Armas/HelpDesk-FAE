@@ -54,6 +54,7 @@ version 1.0.7 (`main` en `bccbbaf`).
 | Firma Ed25519 de "helpdesk-ti, version, SHA-256"; cada PC verifica antes de instalar | `src/main/firmaActualizacion.ts`, `actualizador.ts`, 047 |
 | Clave privada cifrada con frase, fuera del proyecto (`D:\HelpDesk_firma`) | `scripts/crear_clave_firma.mjs` |
 | Para publicar: la clave se guarda una vez en la PC del administrador, cifrada con safeStorage asincrono (DPAPI) en `%APPDATA%\helpdesk-tiirma-actualizaciones.dat`; despues basta la sesion de administrador. El instalador y el .pem elegidos los recuerda el proceso principal (la pantalla no puede mandar rutas). Subida de 4 partes a la vez | `src/main/actualizador.ts` |
+| Cambiar la frase del .pem (o copia nueva si se olvido): exige la clave del administrador otra vez (`verificar_administrador`, bloqueo a los 5 intentos), frase de 12+ caracteres y destino elegido en la ventana de Windows | `src/main/actualizador.ts` `cambiarFrase` |
 
 ### Datos personales y repositorio
 | Medida | Donde |

@@ -212,6 +212,43 @@ async function guardarClave(frase: string): Promise<void> {
   anotar('AVISO', 'actualización', 'Se guardó la clave de firma de TICs en esta PC')
 }
 
+// Cambiar la frase de la clave de firma: se crea un .pem nuevo, cifrado con la frase nueva, a
+// partir de la clave guardada en esta PC (la clave es la misma; solo cambia la frase del archivo).
+// Sirve tambien si se olvido la frase. Para que nadie que encuentre la sesion abierta se lleve una
+// copia de la clave con una frase inventada, se pide otra vez la clave del administrador
+// (verificar_administrador de la base: cuenta los intentos fallidos y bloquea a los 5).
+let destinoPem: string | null = null
+const FRASE_MINIMA = 12
+
+async function cambiarFrase(claveAdministrador: string, fraseNueva: string): Promise<void> {
+  exigirAdministrador()
+  const usuario = obtenerSesion()?.usuario
+  if (!usuario) throw new Error('Entre como administrador.')
+  if (fraseNueva.length < FRASE_MINIMA) {
+    throw new Error(`La frase nueva debe tener ${FRASE_MINIMA} caracteres o más.`)
+  }
+  if (!destinoPem) throw new Error('Elija dónde guardar el archivo nuevo de la clave.')
+  const { rows } = await pool.query<{ id: number | null }>(
+    'SELECT id FROM verificar_administrador($1, $2)',
+    [usuario, claveAdministrador]
+  )
+  if (!rows[0]?.id) throw new Error('La clave de administrador no es correcta.')
+  const clave = await leerClaveGuardada()
+  const pem = clave.export({
+    type: 'pkcs8',
+    format: 'pem',
+    cipher: 'aes-256-cbc',
+    passphrase: fraseNueva
+  })
+  writeFileSync(destinoPem, pem)
+  anotar(
+    'AVISO',
+    'actualización',
+    `Se cambió la frase de la clave de firma (archivo ${basename(destinoPem)})`
+  )
+  destinoPem = null
+}
+
 // Sube las partes de a varias a la vez (mas rapido que de una en una), en orden de lectura
 const A_LA_VEZ = 4
 async function subirPartes(id: number, ruta: string, partes: number): Promise<void> {
@@ -336,6 +373,31 @@ export function registrarIpcActualizador(): void {
     if (typeof frase !== 'string' || !frase) throw new Error('Escriba la frase de la clave.')
     return guardarClave(frase)
   })
+  // Cambiar la frase: elegir donde guardar el .pem nuevo (queda en el proceso principal) y cambiarla
+  manejar('actualizacion:elegirDestinoClave', async (e): Promise<string | null> => {
+    exigirAdministrador()
+    const ventana = BrowserWindow.fromWebContents(e.sender)
+    const opciones: Electron.SaveDialogOptions = {
+      title: 'Guardar la clave de firma con la frase nueva',
+      defaultPath: 'clave_privada_firma.pem',
+      filters: [{ name: 'Clave de firma', extensions: ['pem'] }]
+    }
+    const r = ventana
+      ? await dialog.showSaveDialog(ventana, opciones)
+      : await dialog.showSaveDialog(opciones)
+    destinoPem = r.canceled || !r.filePath ? null : r.filePath
+    return destinoPem ? basename(destinoPem) : null
+  })
+  manejar(
+    'actualizacion:cambiarFrase',
+    (_e, claveAdministrador: unknown, fraseNueva: unknown): Promise<void> => {
+      if (typeof claveAdministrador !== 'string' || typeof fraseNueva !== 'string') {
+        throw new Error('Faltan datos para cambiar la frase.')
+      }
+      return cambiarFrase(claveAdministrador, fraseNueva)
+    }
+  )
+
   manejar('actualizacion:olvidarClave', (): void => {
     exigirAdministrador()
     rmSync(archivoClave(), { force: true })

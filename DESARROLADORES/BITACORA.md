@@ -792,6 +792,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-24 (PC de la oficina) - El administrador cambia la frase de la clave de firma
+
+- Pedido de Christopher: que el administrador maneje la frase y pueda cambiarla.
+- La frase protege el archivo .pem (la copia de la clave en la USB). Cambiarla es crear un .pem nuevo con la frase nueva desde la clave guardada en la PC. La clave es la misma: lo publicado y la clave guardada siguen sirviendo. Sirve tambien si se olvido la frase.
+- Actualizaciones del programa, "Cambiar la frase de la clave": clave del administrador, frase nueva dos veces (12 o mas) y donde guardar el archivo (ventana de Windows; la ruta la recuerda el proceso principal).
+- Seguridad: se pide otra vez la clave del administrador con `verificar_administrador` (cuenta los fallidos y bloquea a los 5), para que quien encuentre la sesion abierta no se lleve una copia de la clave con su propia frase. Queda anotado en el registro.
+- Comprobado aparte con una clave de prueba: el .pem nuevo esta cifrado, abre con la frase nueva y no con la vieja, y firma igual que antes. Tipos y lint sin errores. Manual tecnico (19.5) y `SEGURIDAD.md` actualizados; 1.0.8 armada de nuevo.
+
 ### 2026-11-24 (PC de la oficina) - Publicar actualizaciones sin frase, con la clave guardada en la PC del administrador
 
 - Pedido de Christopher: publicar mas rapido y sin clave si ya entro el administrador, manteniendolo seguro.

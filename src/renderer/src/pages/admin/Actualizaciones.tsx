@@ -35,6 +35,8 @@ import type {
 //   este usuario de Windows.
 // - Despues, publicar es elegir el instalador, escribir que trae y pulsar Publicar: basta la sesion
 //   de administrador, sin frase.
+// - El administrador puede cambiar la frase del archivo .pem (o hacer una copia nueva si se olvido)
+//   con su clave de administrador.
 
 type Instalador = { ruta: string; version: string; megas: number }
 
@@ -48,6 +50,13 @@ function Actualizaciones(): React.JSX.Element {
   const [obligatoria, setObligatoria] = useState(false)
   const [notas, setNotas] = useState('')
   const [progreso, setProgreso] = useState<ProgresoActualizacion | null>(null)
+  // Cambiar la frase de la clave: clave del administrador, frase nueva dos veces y donde guardar
+  const [cambiando, setCambiando] = useState(false)
+  const [claveAdmin, setClaveAdmin] = useState('')
+  const [fraseNueva, setFraseNueva] = useState('')
+  const [fraseRepetida, setFraseRepetida] = useState('')
+  const [destino, setDestino] = useState<string | null>(null)
+  const [guardandoFrase, setGuardandoFrase] = useState(false)
   const [error, setError] = useState('')
 
   const pedir = useCallback(() => {
@@ -103,6 +112,29 @@ function Actualizaciones(): React.JSX.Element {
       aviso('Se quitó la clave de firma de esta PC.')
       pedir()
     })
+
+  const elegirDestino = (): Promise<void> =>
+    intentar(async () => {
+      const r = await window.api.elegirDestinoClaveFirma()
+      if (r) setDestino(r)
+    })
+
+  const fraseValida = fraseNueva.length >= 12 && fraseNueva === fraseRepetida
+  async function cambiarFrase(): Promise<void> {
+    setGuardandoFrase(true)
+    await intentar(async () => {
+      await window.api.cambiarFraseFirma(claveAdmin, fraseNueva)
+      aviso(
+        `Listo: ${destino} tiene la frase nueva. Guárdelo en la USB y borre la copia con la frase vieja.`
+      )
+      setCambiando(false)
+      setDestino(null)
+      setFraseNueva('')
+      setFraseRepetida('')
+    })
+    setClaveAdmin('')
+    setGuardandoFrase(false)
+  }
 
   async function publicar(): Promise<void> {
     if (!instalador) return
@@ -254,6 +286,67 @@ function Actualizaciones(): React.JSX.Element {
             )}
           </div>
           <div style={{ marginTop: 16 }}>
+            {!cambiando ? (
+              <Button
+                type="link"
+                icon={<KeyOutlined />}
+                style={{ paddingLeft: 0 }}
+                onClick={() => setCambiando(true)}
+                disabled={subiendo}
+              >
+                Cambiar la frase de la clave (o crear una copia nueva si se olvidó)
+              </Button>
+            ) : (
+              <Card size="small" style={{ maxWidth: 560, marginBottom: 12 }}>
+                <Typography.Paragraph>
+                  Se crea un archivo nuevo de la clave (.pem) protegido con la frase nueva. La clave
+                  es la misma: las versiones ya publicadas y la clave guardada en esta PC siguen
+                  sirviendo. Guarde el archivo nuevo en la USB y borre la copia con la frase vieja.
+                </Typography.Paragraph>
+                <Space orientation="vertical" style={{ width: '100%' }}>
+                  <Input.Password
+                    placeholder="Su clave de administrador (la de entrar al HelpDesk)"
+                    value={claveAdmin}
+                    onChange={(e) => setClaveAdmin(e.target.value)}
+                    disabled={guardandoFrase}
+                  />
+                  <Input.Password
+                    placeholder="Frase nueva (12 caracteres o más)"
+                    value={fraseNueva}
+                    onChange={(e) => setFraseNueva(e.target.value)}
+                    disabled={guardandoFrase}
+                  />
+                  <Input.Password
+                    placeholder="Escriba otra vez la frase nueva"
+                    value={fraseRepetida}
+                    onChange={(e) => setFraseRepetida(e.target.value)}
+                    disabled={guardandoFrase}
+                    status={fraseRepetida && fraseRepetida !== fraseNueva ? 'error' : undefined}
+                  />
+                  {fraseRepetida && fraseRepetida !== fraseNueva && (
+                    <Typography.Text type="danger">Las frases no coinciden.</Typography.Text>
+                  )}
+                  <Button icon={<FileOutlined />} onClick={elegirDestino} disabled={guardandoFrase}>
+                    {destino ?? 'Elegir dónde guardar el archivo nuevo (por ejemplo, la USB)'}
+                  </Button>
+                  <Space>
+                    <Button
+                      type="primary"
+                      onClick={cambiarFrase}
+                      loading={guardandoFrase}
+                      disabled={!claveAdmin || !fraseValida || !destino}
+                    >
+                      Cambiar la frase
+                    </Button>
+                    <Button onClick={() => setCambiando(false)} disabled={guardandoFrase}>
+                      Cancelar
+                    </Button>
+                  </Space>
+                </Space>
+              </Card>
+            )}
+          </div>
+          <div style={{ marginTop: 8 }}>
             <Popconfirm
               title="¿Quitar la clave de firma de esta PC?"
               description="Para volver a publicar habrá que guardarla otra vez con su frase."
