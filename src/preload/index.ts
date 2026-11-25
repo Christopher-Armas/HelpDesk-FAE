@@ -73,12 +73,6 @@ import type {
   EstadoConfiguracion,
   ResultadoConexion
 } from '../shared/configuracionInicial'
-import type {
-  ActualizacionDisponible,
-  DatosPublicarVersion,
-  EstadoActualizaciones,
-  ProgresoActualizacion
-} from '../shared/versiones'
 
 // Funciones que la pantalla puede llamar en el proceso principal
 const api = {
@@ -399,32 +393,6 @@ const api = {
     ipcRenderer.invoke('configuracion:probar', datos),
   guardarConfiguracion: (datos: DatosConfiguracion): Promise<string> =>
     ipcRenderer.invoke('configuracion:guardar', datos),
-  // Actualizaciones del programa (2026-11-19, migracion 047)
-  buscarActualizacion: (): Promise<ActualizacionDisponible | null> =>
-    ipcRenderer.invoke('actualizacion:buscar'),
-  instalarActualizacion: (): Promise<void> => ipcRenderer.invoke('actualizacion:instalar'),
-  estadoActualizaciones: (): Promise<EstadoActualizaciones> =>
-    ipcRenderer.invoke('actualizacion:estado'),
-  elegirInstalador: (): Promise<{ ruta: string; version: string; megas: number } | null> =>
-    ipcRenderer.invoke('actualizacion:elegirInstalador'),
-  elegirClaveFirma: (): Promise<string | null> => ipcRenderer.invoke('actualizacion:elegirClave'),
-  guardarClaveFirma: (frase: string): Promise<void> =>
-    ipcRenderer.invoke('actualizacion:guardarClave', frase),
-  olvidarClaveFirma: (): Promise<void> => ipcRenderer.invoke('actualizacion:olvidarClave'),
-  elegirDestinoClaveFirma: (): Promise<string | null> =>
-    ipcRenderer.invoke('actualizacion:elegirDestinoClave'),
-  cambiarFraseFirma: (fraseNueva: string): Promise<void> =>
-    ipcRenderer.invoke('actualizacion:cambiarFrase', fraseNueva),
-  verFraseFirma: (): Promise<string> => ipcRenderer.invoke('actualizacion:verFrase'),
-  cambiarClaveFirma: (fraseNueva: string): Promise<string> =>
-    ipcRenderer.invoke('actualizacion:cambiarClave', fraseNueva),
-  publicarVersion: (datos: DatosPublicarVersion): Promise<void> =>
-    ipcRenderer.invoke('actualizacion:publicar', datos),
-  alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void): (() => void) => {
-    const oyente = (_e: Electron.IpcRendererEvent, p: ProgresoActualizacion): void => alCambiar(p)
-    ipcRenderer.on('actualizacion:progreso', oyente)
-    return () => ipcRenderer.removeListener('actualizacion:progreso', oyente)
-  },
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

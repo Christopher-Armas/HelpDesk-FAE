@@ -158,10 +158,11 @@ a la persona: cada perfil se prepara despues de verificar su cuenta.
   clave temporal, registro de una orden, logos y reconexion tras una caida.
 - Las cuentas habilitadas no equivalen a conexiones simultaneas. Medir el uso
   antes de extenderlo a todo el personal; no se ha comprobado carga masiva.
-- Las actualizaciones internas conservan su firma de TICs. Publicar una version
-  requiere autorizacion y la clave de firma correspondiente. El instalador no
+- Para pasar a una version nueva se abre el instalador nuevo en cada PC y se
+  pulsa Actualizar (cierra el HelpDesk abierto y conserva configuracion y datos).
+  No hay actualizacion desde el programa ni claves de firma. El instalador no
   aplica migraciones SQL.
-- La firma interna no reemplaza Authenticode. El instalador generado no tiene
+- El instalador no tiene firma de codigo. El instalador generado no tiene
   certificado de editor de Windows; verificar su origen y huella al distribuirlo.
 
 En esta sesion se compila e inspecciona el paquete. No se ejecuta el instalador,

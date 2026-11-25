@@ -792,6 +792,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (PC de la oficina) - Sin actualizacion desde el programa; clave de conexion unica
+
+- **Decision de Christopher:** la actualizacion por la base con firma y claves daba muchos problemas para el tiempo que queda. Una version nueva se instala abriendo el .exe nuevo (el instalador cierra el HelpDesk abierto y conserva todo).
+- **Quitado:** `actualizador.ts`, `firmaActualizacion.ts` (+ prueba), `clavePublicaFirma.ts`, `shared/versiones.ts` (+ prueba), `AvisoActualizacion.tsx`, `pages/admin/Actualizaciones.tsx`, `scripts/crear_clave_firma.mjs`, el script `clave-firma`, los canales `actualizacion:*` (preload y permisosIpc) y el menu "Actualizaciones del programa". Problemas comunes explica como instalar una version nueva.
+- La base conserva las tablas de 047 y 055 sin uso (migraciones aplicadas, no se tocan). Las claves en `D:\HelpDesk_firma` y la USB ya no hacen falta.
+- **Clave de conexion unica** (decision de Christopher): la de la cuenta helpdesk_app, que se escribe una sola vez en la Preparacion de TICs de la PC servidor. Cambiada en la base; comprobada en 127.0.0.1 y por la red cifrada. El valor no va en el repositorio. Cada tecnico sigue entrando con su cedula y su clave propia.
+- **Dos servidores en la misma red:** solo es servidor una PC con PostgreSQL y la base del HelpDesk; instalar el programa no la vuelve servidor. Si aparecen dos, las PCs nuevas no eligen al azar: muestran "Se encontro mas de un HelpDesk. Solicite ayuda a TICs". Las PCs ya preparadas guardan la identidad de su servidor (`servidor_id`) y siguen con el suyo.
+- Pendiente: manual tecnico y de usuario todavia describen la actualizacion desde el programa y la firma (capitulos de actualizaciones y 19.7).
+
 ### 2026-11-25 (PC de la oficina) - La PC servidor se reconoce sola, sin script
 
 - **Pedido de Christopher:** el personal no es tecnico y no debe abrir ningun script para usar el HelpDesk.

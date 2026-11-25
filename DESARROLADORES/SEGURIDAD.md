@@ -49,14 +49,10 @@ version 1.0.7 (`main` en `bccbbaf`).
 | Revision de la PC antes de usar backup o restauracion | `revisar.ps1`, `src/shared/revisionRespaldo.ts` |
 
 ### Actualizaciones
-| Medida | Donde |
-|---|---|
-| Firma Ed25519 de "helpdesk-ti, version, SHA-256"; cada PC verifica antes de instalar | `src/main/firmaActualizacion.ts`, `actualizador.ts`, 047 |
-| Clave privada cifrada con frase, fuera del proyecto (`D:\HelpDesk_firma` y la USB en `E:\HelpDesk_firma`). La primera clave se crea con `scripts/crear_clave_firma.mjs` (desarrollo); la del 2026-11-19 se abandono por frase olvidada y quedo en `clave_vieja_del_2026-11-19` | `scripts/crear_clave_firma.mjs` |
-| Rotacion de clave desde la app (055): la clave vigente firma la nueva (`helpdesk-ti|clave|<pem>`); cada PC sigue la cadena desde la clave del programa y verifica las versiones con la ultima valida. Filas falsas se ignoran; la clave anterior deja de servir para publicar. `helpdesk_app` solo registra por `registrar_clave_firma` | `db/migraciones/055_rotacion_clave_firma.sql`, `claveVigenteDeLaCadena`, `cambiarClaveFirma` |
-| Claves documentadas sin valores (manual tecnico 19.7) y Hoja de claves para llenar a mano y entregar en sobre cerrado | `documentos/generador/hoja_claves.js` (la hoja se genera fuera del repositorio) |
-| Para publicar: la clave se guarda una vez en la PC del administrador, cifrada con safeStorage asincrono (DPAPI) en `%APPDATA%\helpdesk-ti\firma-actualizaciones.dat`; despues basta la sesion de administrador. El instalador y el .pem elegidos los recuerda el proceso principal (la pantalla no puede mandar rutas). Subida de 4 partes a la vez | `src/main/actualizador.ts` |
-| Ver y cambiar la frase del .pem (o copia nueva si se olvido) con la sesion de administrador. La frase se guarda cifrada con DPAPI en `%APPDATA%\helpdesk-ti\firma-frase.dat`; se ve oculta, con "Ver" que se oculta a los 30 s, y cada vista o cambio queda en el registro. Frase de 12+ y destino elegido en la ventana de Windows. **Riesgo aceptado (decision de Christopher):** con la sesion de administrador abierta y sin vigilar, se puede ver la frase; cerrar sesion al dejar la PC | `src/main/actualizador.ts` `cambiarFrase`, `verFrase` |
+Se quito la actualizacion desde el programa (2026-11-25, decision de Christopher: demasiado
+compleja para el tiempo que queda). Una version nueva se instala abriendo el .exe nuevo en cada
+PC. Sin firma Ed25519, sin claves de firma ni frases. Las tablas de 047 y 055 quedan en la base
+sin uso (no se tocan migraciones aplicadas).
 
 ### Datos personales y repositorio
 | Medida | Donde |

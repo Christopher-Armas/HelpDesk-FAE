@@ -141,11 +141,11 @@ const PROBLEMAS: Problema[] = [
   },
   {
     tema: 'Actualizaciones',
-    problema: 'Aparece "Hay una versión nueva del HelpDesk"',
+    problema: 'Hay que pasar a una versión nueva del HelpDesk',
     pasos: [
-      'Termine o guarde lo que esté registrando.',
-      'Pulse "Actualizar ahora": se baja, se revisa y el HelpDesk se cierra y se vuelve a abrir solo con la versión nueva (unos minutos).',
-      'Si está ocupado, pulse "Más tarde": se lo vuelve a preguntar la próxima vez que abra el HelpDesk. Si TICs la marcó obligatoria, solo se puede actualizar.'
+      'TICs entrega el instalador nuevo (helpdesk-ti-…-setup.exe).',
+      'Ábralo en la PC y pulse "Actualizar" y luego "Instalar". Si el HelpDesk está abierto, se cierra solo.',
+      'Se conservan la configuración, los datos y el registro de errores. No pide ninguna clave.'
     ],
     quien: 'todos'
   },
