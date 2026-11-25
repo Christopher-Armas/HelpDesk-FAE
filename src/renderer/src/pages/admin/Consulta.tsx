@@ -32,6 +32,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import TicketsRecientes from '../../components/TicketsRecientes'
 import OrdenConsulta from '../../components/OrdenConsulta'
+import VistaOrdenes from '../../components/VistaOrdenes'
 import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import LineaEquipo from '../../components/LineaEquipo'
@@ -85,6 +86,8 @@ function Consulta(): React.JSX.Element {
   const [firmasPara, setFirmasPara] = useState<number[] | null>(null)
   const [supervisor, setSupervisor] = useState(() => leerFirma('supervisor'))
   const [jefe, setJefe] = useState(() => leerFirma('jefe'))
+  // La hoja de trabajo para escribir los nombres sobre ella; null mientras se arma
+  const [vistaHtml, setVistaHtml] = useState<string | null>(null)
 
   // CampoCedula avisa con la persona encontrada, o null si la cedula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => {
@@ -156,8 +159,17 @@ function Consulta(): React.JSX.Element {
 
   // Guarda las ordenes en un PDF (una por hoja, con el formato de la hoja impresa) y ofrece abrirlo
   // para verlas e imprimirlas
+  // Primero se muestra la hoja, para escribir en ella los nombres del supervisor y del jefe
   function imprimir(ids: number[]): void {
+    setVistaHtml(null)
     setFirmasPara(ids)
+    window.api
+      .vistaOrdenes(ids)
+      .then(setVistaHtml)
+      .catch((err) => {
+        setFirmasPara(null)
+        aviso.error(`No se pudo mostrar la hoja: ${limpiarError(err)}`)
+      })
   }
 
   async function guardarOrdenes(ids: number[]): Promise<void> {
@@ -389,33 +401,46 @@ function Consulta(): React.JSX.Element {
           </Checkbox.Group>
         </Modal>
         <Modal
-          title="Nombres para las firmas"
+          title="Hoja de trabajo: escriba los nombres en las firmas"
           open={firmasPara !== null}
-          okText="Imprimir"
+          width={860}
+          centered
+          okText={
+            firmasPara && firmasPara.length > 1
+              ? `Imprimir ${firmasPara.length} órdenes`
+              : 'Imprimir'
+          }
           cancelText="Cancelar"
           okButtonProps={{
             icon: <PrinterOutlined />,
-            disabled: !supervisor.trim() || !jefe.trim()
+            disabled: !vistaHtml || !supervisor.trim() || !jefe.trim()
           }}
           onOk={() => firmasPara && void guardarOrdenes(firmasPara)}
           onCancel={() => setFirmasPara(null)}
+          destroyOnHidden
         >
-          <Form layout="vertical">
-            <Form.Item label="Supervisor" required>
-              <Input
-                value={supervisor}
-                onChange={(e) => setSupervisor(e.target.value.toUpperCase())}
-                maxLength={150}
+          {!supervisor.trim() || !jefe.trim() ? (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 12 }}
+              title="Escriba el nombre del supervisor y del jefe de departamento en los cuadros celestes de las firmas."
+            />
+          ) : null}
+          <div className="vista-hoja-trabajo">
+            {vistaHtml ? (
+              <VistaOrdenes
+                html={vistaHtml}
+                firmas={{ supervisor, jefe }}
+                onCambio={(f) => {
+                  setSupervisor(f.supervisor)
+                  setJefe(f.jefe)
+                }}
               />
-            </Form.Item>
-            <Form.Item label="Jefe de departamento" required>
-              <Input
-                value={jefe}
-                onChange={(e) => setJefe(e.target.value.toUpperCase())}
-                maxLength={150}
-              />
-            </Form.Item>
-          </Form>
+            ) : (
+              <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
+            )}
+          </div>
         </Modal>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 

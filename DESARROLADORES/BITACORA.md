@@ -792,6 +792,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Los nombres de las firmas se escriben sobre la hoja de trabajo
+- **Pedido de Rosa:** en vez de la ventanita con dos campos, ver la hoja de trabajo como se imprime y escribir sobre ella, como en el informe tecnico. Al imprimir en **Consulta** se abre "Hoja de trabajo: escriba los nombres en las firmas" con la hoja tal cual (una por orden); los cuadros de FIRMA DEL SUPERVISOR y FIRMA JEFE DE DEPARTAMENTO tienen un campo celeste para el nombre. Con varias ordenes, lo escrito en una se copia en todas. "Imprimir" se activa con los dos nombres; se recuerdan en la PC.
+- `htmlOrdenes(..., editable)`: en la vista los nombres son `<input class="campo-firma">`; en el PDF salen como texto. Canal nuevo `reportes:vista-ordenes` y `window.api.vistaOrdenes`; `cargarOrdenes` lo comparten la vista y el PDF. `components/VistaOrdenes.tsx` dibuja la hoja dentro de un shadow DOM para que sus estilos no se mezclen con la app.
+- Typecheck y lint sin errores.
+
 ### 2026-11-25 (Laptop de Rosa) - Nombres del supervisor y del jefe al imprimir la hoja de trabajo
 - **Pedido de Rosa:** los jefes cambian seguido, asi que sus nombres se escriben al imprimir. En **Consulta**, al imprimir una o varias ordenes aparece "Nombres para las firmas" con **Supervisor** y **Jefe de departamento**, los dos obligatorios (no deja imprimir sin ellos), en mayusculas como en Usuarios y claves. Empiezan con los ultimos usados en esa PC (`localStorage`; no van a la base). Salen en sus cuadros, debajo del espacio para firmar.
 - Proceso principal: `FirmasOrden` en `shared/tipos.ts`; el canal `reportes:ordenes` recibe los nombres y exige los dos; `htmlOrdenes` y `ordenesPdf` los ponen. En el portal de solicitantes (`solicitudes:imprimir`) no se piden: salen con la raya "Nombre:" para escribirlos a mano.

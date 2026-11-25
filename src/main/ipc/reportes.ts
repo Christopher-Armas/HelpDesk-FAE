@@ -6,6 +6,7 @@ import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } f
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
 import { proximoInforme } from '../datos/informes'
 import { logosOrden } from '../logos'
+import { htmlOrdenes, type Orden } from '../ordenTrabajo'
 import { CLAVES_IMAGEN, imagenComoDatos } from '../datos/imagenes'
 import { exigirAdministrador } from '../sesion'
 import {
@@ -115,6 +116,31 @@ function informeValido(datos: DatosInforme): DatosInforme {
   }
 }
 
+// Las ordenes de trabajo de esos tickets, con su historial y la ficha de su equipo. La usan la
+// vista de la hoja en Consulta y el PDF.
+async function cargarOrdenes(ids: unknown): Promise<Orden[]> {
+  const numeros = Array.isArray(ids) ? [...new Set(ids.map(Number))] : []
+  if (numeros.length === 0 || !numeros.every((x) => Number.isInteger(x) && x > 0)) {
+    throw new Error('Elija al menos un ticket.')
+  }
+  if (numeros.length > MAX_ORDENES) {
+    throw new Error(`Son ${numeros.length} órdenes: imprima hasta ${MAX_ORDENES} a la vez.`)
+  }
+  const tickets = await ticketsPorNumeros(numeros)
+  if (tickets.length === 0) throw new Error('No se encontraron esos tickets.')
+  const historiales = await historialDeVarios(tickets.map((t) => t.id))
+  // La ficha del equipo de cada ticket, si esta en el inventario (marca, serie, RAM...)
+  const equipos = await Promise.all(
+    tickets.map((t) => (t.equipoCodigo ? equipoPorCodigo(t.equipoCodigo).catch(() => null) : null))
+  )
+  const ordenes = tickets.map((ticket, i) => ({
+    ticket,
+    eventos: historiales.get(ticket.id) ?? [],
+    equipo: equipos[i]
+  }))
+  return ordenes
+}
+
 export function registrarIpcReportes(): void {
   manejar('imagen:obtener', (_e, clave: unknown): Promise<string> => {
     const conocida = CLAVES_IMAGEN.find((permitida) => permitida === clave)
@@ -171,28 +197,15 @@ export function registrarIpcReportes(): void {
     if (!nombres.supervisor || !nombres.jefe) {
       throw new Error('Escriba el nombre del supervisor y del jefe de departamento.')
     }
-    const numeros = Array.isArray(ids) ? [...new Set(ids.map(Number))] : []
-    if (numeros.length === 0 || !numeros.every((x) => Number.isInteger(x) && x > 0)) {
-      throw new Error('Elija al menos un ticket.')
-    }
-    if (numeros.length > MAX_ORDENES) {
-      throw new Error(`Son ${numeros.length} órdenes: imprima hasta ${MAX_ORDENES} a la vez.`)
-    }
-    const tickets = await ticketsPorNumeros(numeros)
-    if (tickets.length === 0) throw new Error('No se encontraron esos tickets.')
-    const historiales = await historialDeVarios(tickets.map((t) => t.id))
-    // La ficha del equipo de cada ticket, si esta en el inventario (marca, serie, RAM...)
-    const equipos = await Promise.all(
-      tickets.map((t) =>
-        t.equipoCodigo ? equipoPorCodigo(t.equipoCodigo).catch(() => null) : null
-      )
-    )
-    const ordenes = tickets.map((ticket, i) => ({
-      ticket,
-      eventos: historiales.get(ticket.id) ?? [],
-      equipo: equipos[i]
-    }))
+    const ordenes = await cargarOrdenes(ids)
     return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes, nombres)
+  })
+  // La hoja de trabajo para verla en Consulta antes de imprimir, con los nombres del supervisor y
+  // del jefe como campos para escribir sobre ella (2026-11-25)
+  manejar('reportes:vista-ordenes', async (_e, ids: unknown): Promise<string> => {
+    const ordenes = await cargarOrdenes(ids)
+    const { logo, marcaAgua } = await logosOrden()
+    return htmlOrdenes(ordenes, logo, marcaAgua, { supervisor: '', jefe: '' }, true)
   })
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())
