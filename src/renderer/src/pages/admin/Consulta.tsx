@@ -21,6 +21,7 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
+  ArrowLeftOutlined,
   FileTextOutlined,
   FilterOutlined,
   PrinterOutlined,
@@ -31,7 +32,6 @@ import {
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import TicketsRecientes from '../../components/TicketsRecientes'
-import OrdenConsulta from '../../components/OrdenConsulta'
 import VistaOrdenes from '../../components/VistaOrdenes'
 import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
@@ -86,6 +86,8 @@ function Consulta(): React.JSX.Element {
   const [firmasPara, setFirmasPara] = useState<number[] | null>(null)
   const [supervisor, setSupervisor] = useState(() => leerFirma('supervisor'))
   const [jefe, setJefe] = useState(() => leerFirma('jefe'))
+  // La hoja del ticket abierto: se ve como se imprime (2026-11-25); id y su HTML
+  const [hojaAbierta, setHojaAbierta] = useState<{ id: number; html: string } | null>(null)
   // La hoja de trabajo para escribir los nombres sobre ella; null mientras se arma
   const [vistaHtml, setVistaHtml] = useState<string | null>(null)
 
@@ -145,6 +147,19 @@ function Consulta(): React.JSX.Element {
   ).map(([estado, total]) => ({ estado, total }))
   // La orden abierta: la elegida en la lista de la persona
   const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? reciente
+
+  const idAbierto = ticketAbierto?.id ?? null
+  useEffect(() => {
+    if (idAbierto === null) return
+    let vigente = true
+    window.api
+      .vistaOrdenes([idAbierto])
+      .then((html) => vigente && setHojaAbierta({ id: idAbierto, html }))
+      .catch((err) => vigente && setError(`No se pudo mostrar la hoja: ${limpiarError(err)}`))
+    return () => {
+      vigente = false
+    }
+  }, [idAbierto])
 
   function cerrarOrden(): void {
     setSeleccionado(null)
@@ -272,20 +287,45 @@ function Consulta(): React.JSX.Element {
       {/* Orden de trabajo abierta: reemplaza a la lista */}
       {contextoAviso}
       {ticketAbierto && (
-        <OrdenConsulta
-          ticket={ticketAbierto}
-          alCerrar={cerrarOrden}
-          acciones={
-            <Button
-              type="primary"
-              icon={<PrinterOutlined />}
-              loading={imprimiendo}
-              onClick={() => imprimir([ticketAbierto.id])}
-            >
-              Imprimir orden
+        // La orden abierta se ve como la hoja que se imprime (pedido de Rosa, 2026-11-25); los nombres
+        // del supervisor y del jefe se escriben en sus cuadros y "Imprimir orden" la guarda asi
+        <div className="vista-orden-consulta">
+          <div className="acciones-orden-consulta">
+            <Button icon={<ArrowLeftOutlined />} onClick={cerrarOrden}>
+              Volver a la lista
             </Button>
-          }
-        />
+            <Space wrap>
+              {(!supervisor.trim() || !jefe.trim()) && (
+                <Typography.Text type="secondary">
+                  Escriba el supervisor y el jefe en sus firmas para imprimir.
+                </Typography.Text>
+              )}
+              <Button
+                type="primary"
+                icon={<PrinterOutlined />}
+                loading={imprimiendo}
+                disabled={!supervisor.trim() || !jefe.trim()}
+                onClick={() => void guardarOrdenes([ticketAbierto.id])}
+              >
+                Imprimir orden
+              </Button>
+            </Space>
+          </div>
+          <div className="vista-hoja-trabajo vista-hoja-abierta">
+            {hojaAbierta?.id === ticketAbierto.id ? (
+              <VistaOrdenes
+                html={hojaAbierta.html}
+                firmas={{ supervisor, jefe }}
+                onCambio={(f) => {
+                  setSupervisor(f.supervisor)
+                  setJefe(f.jefe)
+                }}
+              />
+            ) : (
+              <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* La busqueda solo se oculta: al volver sigue lo que se escribio, con sus filtros */}

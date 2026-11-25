@@ -1397,3 +1397,6 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   background: #eef1f5;
   border-radius: 10px;
 }
+.vista-hoja-abierta {
+  max-height: none;
+}
