@@ -792,6 +792,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Puesta al dia del 2026-11-23 en la laptop de Rosa
+- Siguiendo `DESARROLADORES/ACTUALIZAR_PC.md`. No habia cambios locales ni commits sin subir: no hizo falta rama de respaldo ni `reset --hard`; `main` avanzo directo a `origin/main` (34 commits, hasta `433a6ed`).
+- Restos en ubicaciones viejas: ninguno. Solo quedan `config.json` (no se borra) y `out/` (compilacion que se regenera). No se borro nada.
+- Instrucciones locales: `.claude/CLAUDE.md` con `@../DESARROLADORES/CLAUDE.md`, y `/.claude/` en `.git/info/exclude`. En la raiz no habia `CLAUDE.md` ni `pruebas/`.
+- `npm install`; `npm run typecheck` sin errores y `npm run lint` 0 errores.
+- Base `HelpDesk_prueba_respaldo`: respaldo `DocumentosHelpDesk respaldosHelpDesk_prueba_respaldo-antes-de-puesta-al-dia_2026-11-25.dump`; aplicadas de la **048 a la 055** con `PGCLIENTENCODING=UTF8` y despues `usuario_app.sql` (queda en la 055). Imagenes: `cargar_imagenes.mjs --revisar` y `--cargar`, 15 imagenes guardadas y verificadas.
+- Pendiente en esta PC: el correo de git es el de la ESPE (`rsquito@espe.edu.ec`), no el de la tabla; los commits de Rosa se hacen con `-c user.email=169621552+RositaQuito@users.noreply.github.com`.
+
 ### 2026-11-25 (PC de la oficina) - TLS en el servidor de la oficina, instalador con su certificado y cierre del HelpDesk al actualizar
 
 - **Lo que se vio:**
