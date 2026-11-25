@@ -2,6 +2,7 @@ import { app, safeStorage } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import { Client } from 'pg'
+import { Socket } from 'net'
 import { manejar } from './ipcSeguro'
 import { anotar } from './registroErrores'
 import { certificadoParaPreparacion, problemaConfig, rutaConfig } from './configuracion'
@@ -31,6 +32,38 @@ function sugerido(): { rol: RolPc | null; servidor: string | null } {
     return { rol, servidor: typeof leido.servidor === 'string' ? leido.servidor : null }
   } catch {
     return { rol: null, servidor: null }
+  }
+}
+
+// Si esta PC tiene la base: PostgreSQL responde en ella misma (127.0.0.1:5432). Asi la PC servidor
+// muestra sola la Configuracion inicial de servidor, sin abrir ningun script (las PCs de los
+// tecnicos no tienen PostgreSQL). Prueba corta: si no responde en 0,8 s, no es servidor.
+function baseEnEstaPc(): Promise<boolean> {
+  return new Promise((resolver) => {
+    const s = new Socket()
+    const fin = (si: boolean): void => {
+      s.destroy()
+      resolver(si)
+    }
+    s.setTimeout(800)
+    s.once('connect', () => fin(true))
+    s.once('timeout', () => fin(false))
+    s.once('error', () => fin(false))
+    s.connect(PUERTO, '127.0.0.1')
+  })
+}
+
+// La conexion automatica para las PCs nuevas queda activada: al abrirse otra vez, el HelpDesk la
+// arranca solo (inicioServidor.ts lee este archivo). Si faltara algo (certificados), queda anotado
+// en el registro y se ve en Conexiones del HelpDesk; no impide entrar.
+function activarConexionAutomatica(): void {
+  try {
+    writeFileSync(
+      join(app.getPath('userData'), 'inicio-servidor.json'),
+      JSON.stringify({ activo: true }) + '\n'
+    )
+  } catch {
+    // Se puede activar despues desde Conexiones del HelpDesk
   }
 }
 
@@ -148,6 +181,7 @@ async function guardar(d: DatosConfiguracion): Promise<string> {
   // su clave no va aqui: la guarda TICs con guardar_clave_postgres.ps1
   if (d.rol === 'servidor') {
     config.admin = { host: '127.0.0.1', port: PUERTO, database: BASE, user: 'postgres' }
+    activarConexionAutomatica()
   }
   const ruta = rutaConfig()
   mkdirSync(dirname(ruta), { recursive: true })
@@ -180,13 +214,18 @@ function validar(datos: unknown): DatosConfiguracion {
 }
 
 export function registrarIpcConfiguracion(): void {
-  manejar('configuracion:estado', (): EstadoConfiguracion => {
+  manejar('configuracion:estado', async (): Promise<EstadoConfiguracion> => {
     const problema = problemaConfig()
+    // Sin configuracion: si la base esta en esta PC, es la PC servidor y se muestra su
+    // Configuracion inicial (antes habia que abrirla con un script, --preparar-servidor)
+    const esServidor = problema !== null && (await baseEnEstaPc())
+    const s = sugerido()
     return {
       falta: problema !== null,
       problema,
-      manual: app.commandLine.hasSwitch('preparar-servidor'),
-      ...sugerido()
+      manual: app.commandLine.hasSwitch('preparar-servidor') || esServidor,
+      ...s,
+      rol: esServidor ? 'servidor' : s.rol
     }
   })
   // Solo cuando falta la configuracion: con una ya hecha, esto no la cambia

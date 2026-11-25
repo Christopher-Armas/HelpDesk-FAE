@@ -792,6 +792,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (PC de la oficina) - La PC servidor se reconoce sola, sin script
+
+- **Pedido de Christopher:** el personal no es tecnico y no debe abrir ningun script para usar el HelpDesk.
+- **Cambio (`src/main/configuracionInicial.ts`):** sin config.json, `configuracion:estado` prueba si PostgreSQL responde en 127.0.0.1:5432 (0,8 s). Si responde, es la PC servidor: se muestra la Configuracion inicial con "Equipo principal" ya marcado (antes solo con `--preparar-servidor`). Las PCs de los tecnicos no tienen PostgreSQL y siguen con el ingreso automatico.
+- Al guardar como PC servidor se deja activada la conexion automatica (`inicio-servidor.json`): arranca sola al volver a abrirse, sin buscar el boton en Conexiones del HelpDesk.
+- `INSTALACION.md`: el paso del servidor ya no manda al .bat (queda como respaldo).
+- `SEGURIDAD.md`: arregladas rutas con la barra invertida convertida en caracteres de control.
+- **Probado en esta PC** (1.0.8 armada de nuevo e instalada): al abrir el HelpDesk normal sale "Esta PC necesita preparacion" y, con "Preparacion de TICs", "Equipo principal" marcado.
+- **Falta:** escribir la clave de helpdesk_app (Christopher) y comprobar que la conexion automatica arranque sola.
+
 ### 2026-11-25 (PC de la oficina) - La actualizacion con ventanas quitaba la version vieja sin instalar la nueva (corregido)
 
 - **Lo que paso:** Christopher actualizo esta PC de la 1.0.7 a la 1.0.8 con el .exe ("Hay una version nueva", Actualizar). La 1.0.7 se desinstalo pero la 1.0.8 no se instalo: `C:\Program Files\helpdesk-ti` quedo vacia, sin registro en Aplicaciones y sin acceso directo.
