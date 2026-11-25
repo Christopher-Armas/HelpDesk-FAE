@@ -13,7 +13,8 @@ import type {
   DatosReporte,
   Equipo,
   MovimientoEquipo,
-  TicketConsulta
+  TicketConsulta,
+  FirmasOrden
 } from '../shared/tipos'
 import { nombreDeEquipo } from '../shared/inventario'
 import { TODAS_LAS_COLUMNAS, columnasElegidas } from '../shared/columnasEquipo'
@@ -345,7 +346,9 @@ async function guardarPdf(
 // hoja impresa (ordenTrabajo.ts). Los logos se obtienen de la base.
 export async function ordenesPdf(
   ventana: BrowserWindow | null,
-  ordenes: Orden[]
+  ordenes: Orden[],
+  // Vacios en el portal de solicitantes: salen con la raya para escribirlos a mano
+  firmas: FirmasOrden = { supervisor: '', jefe: '' }
 ): Promise<string | null> {
   const nombre =
     ordenes.length === 1
@@ -358,7 +361,7 @@ export async function ordenesPdf(
   if (!ruta) return null
   // Logos PNG de la base compartida, sin depender de archivos locales.
   const { logo, marcaAgua } = await logosOrden()
-  const html = htmlOrdenes(ordenes, logo, marcaAgua)
+  const html = htmlOrdenes(ordenes, logo, marcaAgua, firmas)
   await guardarPdf(ruta, html, {
     margins: { top: 8 / 25.4, bottom: 8 / 25.4, left: 8 / 25.4, right: 8 / 25.4 }
   })

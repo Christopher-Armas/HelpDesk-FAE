@@ -53,6 +53,15 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
 // Tres recuadros, cada uno con su fondo: el solicitante, los filtros de
 // busqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
 // titulo "Opciones", y la tabla centrada.
+// Los nombres de las firmas que se usaron la ultima vez en esta PC (no van a la base)
+function leerFirma(cual: 'supervisor' | 'jefe'): string {
+  try {
+    return localStorage.getItem(cual === 'supervisor' ? 'firmaSupervisor' : 'firmaJefe') ?? ''
+  } catch {
+    return ''
+  }
+}
+
 function Consulta(): React.JSX.Element {
   const [persona, setPersona] = useState<Persona | null>(null)
   // Tickets de la persona, guardados junto a su cedula para no mezclar con una busqueda vieja
@@ -71,6 +80,11 @@ function Consulta(): React.JSX.Element {
   const [eligiendo, setEligiendo] = useState(false)
   const [elegidos, setElegidos] = useState<number[]>([])
   const [imprimiendo, setImprimiendo] = useState(false)
+  // Nombres del supervisor y del jefe de departamento, que se piden al imprimir (2026-11-25):
+  // cambian seguido, por eso se escriben cada vez. Empiezan con los ultimos usados en esta PC.
+  const [firmasPara, setFirmasPara] = useState<number[] | null>(null)
+  const [supervisor, setSupervisor] = useState(() => leerFirma('supervisor'))
+  const [jefe, setJefe] = useState(() => leerFirma('jefe'))
 
   // CampoCedula avisa con la persona encontrada, o null si la cedula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => {
@@ -142,10 +156,22 @@ function Consulta(): React.JSX.Element {
 
   // Guarda las ordenes en un PDF (una por hoja, con el formato de la hoja impresa) y ofrece abrirlo
   // para verlas e imprimirlas
-  async function imprimir(ids: number[]): Promise<void> {
+  function imprimir(ids: number[]): void {
+    setFirmasPara(ids)
+  }
+
+  async function guardarOrdenes(ids: number[]): Promise<void> {
+    const firmas = { supervisor: supervisor.trim(), jefe: jefe.trim() }
+    setFirmasPara(null)
+    try {
+      localStorage.setItem('firmaSupervisor', firmas.supervisor)
+      localStorage.setItem('firmaJefe', firmas.jefe)
+    } catch {
+      // Si no se puede guardar, solo no se recuerda para la proxima vez
+    }
     setImprimiendo(true)
     try {
-      const ruta = await window.api.ordenesPdf(ids)
+      const ruta = await window.api.ordenesPdf(ids, firmas)
       // null: se cancelo la ventana de guardar
       if (!ruta) return
       // No se abre solo: el aviso da la opcion "Abrir" para verlo e imprimirlo
@@ -361,6 +387,35 @@ function Consulta(): React.JSX.Element {
               </Checkbox>
             ))}
           </Checkbox.Group>
+        </Modal>
+        <Modal
+          title="Nombres para las firmas"
+          open={firmasPara !== null}
+          okText="Imprimir"
+          cancelText="Cancelar"
+          okButtonProps={{
+            icon: <PrinterOutlined />,
+            disabled: !supervisor.trim() || !jefe.trim()
+          }}
+          onOk={() => firmasPara && void guardarOrdenes(firmasPara)}
+          onCancel={() => setFirmasPara(null)}
+        >
+          <Form layout="vertical">
+            <Form.Item label="Supervisor" required>
+              <Input
+                value={supervisor}
+                onChange={(e) => setSupervisor(e.target.value.toUpperCase())}
+                maxLength={150}
+              />
+            </Form.Item>
+            <Form.Item label="Jefe de departamento" required>
+              <Input
+                value={jefe}
+                onChange={(e) => setJefe(e.target.value.toUpperCase())}
+                maxLength={150}
+              />
+            </Form.Item>
+          </Form>
         </Modal>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 

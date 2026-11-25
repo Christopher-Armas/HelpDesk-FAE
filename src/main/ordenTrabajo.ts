@@ -1,4 +1,4 @@
-import type { Equipo, EventoHistorial, TicketConsulta } from '../shared/tipos'
+import type { Equipo, EventoHistorial, FirmasOrden, TicketConsulta } from '../shared/tipos'
 
 // Hoja de trabajo del ticket: "Formulario de registro de soporte tecnico y tickets" (diseno
 // con barras azul marino y doradas en las esquinas, cuadro del ticket con
@@ -32,8 +32,11 @@ const dato = (etiqueta: string, valor: string, clase = ''): string =>
 const casilla = (texto: string, marcada = false): string =>
   `<span class="opcion"><span class="casilla${marcada ? ' marcada' : ''}"></span>${texto}</span>`
 
-function hoja({ ticket: t, eventos, equipo }: Orden): string {
+function hoja({ ticket: t, eventos, equipo }: Orden, firmas: FirmasOrden): string {
   const e = (texto: string | null | undefined): string => escapar(texto ?? '')
+  // El nombre escrito al imprimir; si no hay (portal de solicitantes), la raya para escribirlo a mano
+  const nombreFirma = (nombre: string): string =>
+    nombre.trim() ? `<div>${e(nombre)}</div>` : dato('Nombre', '')
   const creado = new Date(t.creadoEn)
   // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
   const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
@@ -156,10 +159,10 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
         <div class="firma-pie"><div>${e(t.tecnico)}</div></div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie">${dato('Nombre', '')}</div></div>
+        <div class="firma-pie">${nombreFirma(firmas.supervisor)}</div></div>
       <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie">${dato('Nombre', '')}</div></div>
+        <div class="firma-pie">${nombreFirma(firmas.jefe)}</div></div>
     </div>
     </div>
   </section>`
@@ -167,7 +170,13 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
 
 // Todas las ordenes en un solo documento, una por hoja. logo y marcaAgua son direcciones data: de la
 // imagen (o vacio si no esta). Cada imagen va una sola vez en el estilo, aunque haya muchas ordenes.
-export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): string {
+// firmas: los nombres del supervisor y del jefe de departamento que se escribieron al imprimir
+export function htmlOrdenes(
+  ordenes: Orden[],
+  logo: string,
+  marcaAgua: string,
+  firmas: FirmasOrden
+): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111; margin: 0; }
     /* Una hoja A4 por orden con márgenes de 8 mm. */
@@ -239,6 +248,6 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
       padding: 1mm 2mm 2mm; font-size: 8pt; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
     .firma-pie .dato { margin-top: 3px; }
   </style></head><body>
-    ${ordenes.map(hoja).join('')}
+    ${ordenes.map((o) => hoja(o, firmas)).join('')}
   </body></html>`
 }

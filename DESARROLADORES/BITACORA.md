@@ -792,6 +792,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Nombres del supervisor y del jefe al imprimir la hoja de trabajo
+- **Pedido de Rosa:** los jefes cambian seguido, asi que sus nombres se escriben al imprimir. En **Consulta**, al imprimir una o varias ordenes aparece "Nombres para las firmas" con **Supervisor** y **Jefe de departamento**, los dos obligatorios (no deja imprimir sin ellos), en mayusculas como en Usuarios y claves. Empiezan con los ultimos usados en esa PC (`localStorage`; no van a la base). Salen en sus cuadros, debajo del espacio para firmar.
+- Proceso principal: `FirmasOrden` en `shared/tipos.ts`; el canal `reportes:ordenes` recibe los nombres y exige los dos; `htmlOrdenes` y `ordenesPdf` los ponen. En el portal de solicitantes (`solicitudes:imprimir`) no se piden: salen con la raya "Nombre:" para escribirlos a mano.
+- Muestras en PDF con nombres y sin nombres revisadas. Typecheck y lint sin errores.
+
 ### 2026-11-25 (PC de la oficina) - Sin actualizacion desde el programa; clave de conexion unica
 
 - **Decision de Christopher:** la actualizacion por la base con firma y claves daba muchos problemas para el tiempo que queda. Una version nueva se instala abriendo el .exe nuevo (el instalador cierra el HelpDesk abierto y conserva todo).

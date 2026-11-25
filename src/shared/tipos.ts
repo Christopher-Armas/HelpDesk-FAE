@@ -626,3 +626,10 @@ export interface RecordatorioEscalafon {
   meses: number
   toca: boolean
 }
+
+// Nombres que se escriben al imprimir la hoja de trabajo (2026-11-25): el supervisor y el jefe de
+// departamento cambian seguido, por eso no se guardan en la base y se piden cada vez
+export interface FirmasOrden {
+  supervisor: string
+  jefe: string
+}

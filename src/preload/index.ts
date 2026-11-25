@@ -63,7 +63,8 @@ import type {
   MovimientoEquipo,
   ResumenEquipos,
   SituacionEquipo,
-  TipoMovimiento
+  TipoMovimiento,
+  FirmasOrden
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
@@ -316,8 +317,8 @@ const api = {
     ipcRenderer.invoke('reportes:proximo-informe', codigo, anio),
   // Ordenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
-  ordenesPdf: (ids: number[]): Promise<string | null> =>
-    ipcRenderer.invoke('reportes:ordenes', ids),
+  ordenesPdf: (ids: number[], firmas: FirmasOrden): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:ordenes', ids, firmas),
   // Escudo y logo de la FAE para el encabezado de la orden en pantalla
   logosOrden: (): Promise<LogosOrden> => ipcRenderer.invoke('orden:logos'),
   imagenBase: (clave: ClaveImagen): Promise<string> => ipcRenderer.invoke('imagen:obtener', clave),

@@ -62,7 +62,8 @@ import type {
   MovimientoEquipo,
   ResumenEquipos,
   SituacionEquipo,
-  TipoMovimiento
+  TipoMovimiento,
+  FirmasOrden
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
@@ -221,7 +222,7 @@ declare global {
       informePdf: (datos: DatosInforme) => Promise<string | null>
       informeTecnicoPdf: (datos: DatosInformeTecnico) => Promise<string | null>
       proximoInformeTecnico: (codigo: string, anio: number) => Promise<string>
-      ordenesPdf: (ids: number[]) => Promise<string | null>
+      ordenesPdf: (ids: number[], firmas: FirmasOrden) => Promise<string | null>
       logosOrden: () => Promise<LogosOrden>
       imagenBase: (clave: ClaveImagen) => Promise<string>
       abrirArchivo: (ruta: string) => Promise<string>

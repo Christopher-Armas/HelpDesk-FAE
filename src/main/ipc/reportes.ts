@@ -13,7 +13,8 @@ import {
   type DatosInforme,
   type DatosReporte,
   type LogosOrden,
-  type TicketConsulta
+  type TicketConsulta,
+  FirmasOrden
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 
@@ -156,7 +157,20 @@ export function registrarIpcReportes(): void {
   })
   // Ordenes de trabajo de uno o varios tickets (los de un mes, un ano o los elegidos), en un solo
   // PDF con el formato de la hoja impresa. null si se cancelo.
-  manejar('reportes:ordenes', async (e, ids: unknown): Promise<string | null> => {
+  manejar('reportes:ordenes', async (e, ids: unknown, firmas: unknown): Promise<string | null> => {
+    // Los nombres del supervisor y del jefe de departamento son obligatorios (2026-11-25)
+    const f = (firmas ?? {}) as Partial<FirmasOrden>
+    const nombres: FirmasOrden = {
+      supervisor: String(f.supervisor ?? '')
+        .trim()
+        .slice(0, 150),
+      jefe: String(f.jefe ?? '')
+        .trim()
+        .slice(0, 150)
+    }
+    if (!nombres.supervisor || !nombres.jefe) {
+      throw new Error('Escriba el nombre del supervisor y del jefe de departamento.')
+    }
     const numeros = Array.isArray(ids) ? [...new Set(ids.map(Number))] : []
     if (numeros.length === 0 || !numeros.every((x) => Number.isInteger(x) && x > 0)) {
       throw new Error('Elija al menos un ticket.')
@@ -178,7 +192,7 @@ export function registrarIpcReportes(): void {
       eventos: historiales.get(ticket.id) ?? [],
       equipo: equipos[i]
     }))
-    return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes)
+    return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes, nombres)
   })
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())
