@@ -110,6 +110,13 @@
     ${EndIf}
     ; Ya instalado: se usa la misma carpeta, sin volver a preguntarla
     StrCpy $HdSaltarCarpeta 1
+    ; Si el HelpDesk esta abierto (de cualquier usuario), se cierra antes de seguir: abierto bloquea
+    ; sus archivos y el desinstalador de la version anterior falla ("No se puede cerrar helpdesk-ti",
+    ; "Fallo al desinstalar archivos antiguos", visto el 2026-11-25). El instalador ya tiene permiso
+    ; de administrador, asi que puede cerrarlo.
+    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM helpdesk-ti.exe'
+    Pop $0
+    Sleep 1500
   FunctionEnd
 
   ; Al mostrarse la pagina de la carpeta: si ya habia una instalacion, se pasa sola a la siguiente

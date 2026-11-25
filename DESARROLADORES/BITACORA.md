@@ -792,6 +792,28 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (PC de la oficina) - TLS en el servidor de la oficina, instalador con su certificado y cierre del HelpDesk al actualizar
+
+- **Lo que se vio:**
+  - "Activar en el equipo principal" fallo. El registro dice "Se requiere la cuenta limitada de la aplicacion": esta PC se conecta como postgres. Ademas no habia certificados en `C:\ProgramData\HelpDesk	ls`.
+  - En la laptop de Rosa (Windows 11), el instalador 1.0.8 no pudo cerrar el HelpDesk abierto ("No se puede cerrar helpdesk-ti"), salio un mensaje "all" y fallo "desinstalar archivos antiguos". El mensaje "all" no esta en nuestro codigo ni en las plantillas de electron-builder.
+- **Instalador (`build/installer.nsh`):** al elegir reparar o actualizar, cierra el HelpDesk de cualquier usuario (`taskkill /F /T /IM helpdesk-ti.exe`) y espera 1,5 s. El instalador ya tiene permiso de administrador.
+- **`db/servidor/seguridad_servidor.ps1` ajustado:**
+  - Acepta la clave de postgres en pgpass.conf, no solo en config.json.
+  - Da lectura de `servidor.crt` y `servidor.key` (no de `ca.key`) al usuario que abre el HelpDesk (`-UsuarioHelpDesk`, por defecto el actual), porque `inicioServidor.ts` los lee.
+- **TLS aplicado en la oficina** con autorizacion de Christopher.
+  - Antes: respaldo de la base y copia de `pg_hba.conf`, `postgresql.conf` y `postgresql.auto.conf` en `D:\Respaldos_HelpDeskntes_tls_*`.
+  - El script creo la CA (10 anos) y el certificado del servidor (5 anos), activo `ssl` con TLS 1.2 como minimo y cambio 1 linea de pg_hba a `hostssl` (guardo una copia).
+- **Comprobado:**
+  - postgres desde la red: rechazado. helpdesk_app sin cifrar: rechazado (28000). Cifrado verificando la CA de la oficina: llega a la clave.
+  - Permisos: CETEL lee `servidor.key` y no `ca.key`.
+  - El HelpDesk abierto sigue conectado (127.0.0.1 sin cambios).
+- **Instalador con la CA de la oficina:** `npm run perfil:conexion -- servidor-ca.crt` (`resources/conexion-publica.json`; `servidor-ca.crt` queda fuera de git) y 1.0.8 armada de nuevo.
+- **Las PCs con instaladores anteriores ya no se conectan a la oficina** (confiaban en la CA de casa o se conectaban sin cifrar): instalarles la 1.0.8.
+- **Pendiente:**
+  - Pasar esta PC a helpdesk_app: cerrar el HelpDesk, apartar `%APPDATA%\helpdesk-ti\config.json`, abrir `scripts/Preparar equipo principal.bat`, elegir PC servidor y escribir la clave de helpdesk_app.
+  - Despues, Conexiones del HelpDesk, "Activar en el equipo principal".
+
 ### 2026-11-24 (PC de la oficina) - Clave de firma nueva, cambio de clave desde la app (055) y claves documentadas
 
 - **Clave nueva:** la frase de la clave del 2026-11-19 se olvido. La vieja se movio a `clave_vieja_del_2026-11-19` (en `D:\HelpDesk_firma` y en la USB) y Christopher creo otra con `npm run clave-firma`. La copia en la USB es identica. `src/main/clavePublicaFirma.ts` tiene la publica nueva. Nada se habia publicado: la 1.0.8 se instala con el .exe.

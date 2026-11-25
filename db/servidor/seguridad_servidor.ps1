@@ -18,15 +18,20 @@
 
 param(
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
-  [string]$Carpeta = 'C:\ProgramData\HelpDesk\tls'
+  [string]$Carpeta = 'C:\ProgramData\HelpDesk\tls',
+  # Usuario de Windows que abre el HelpDesk en esta PC: necesita leer el certificado y la clave del
+  # servidor para la conexion automatica (inicioServidor.ts). No recibe la clave de la autoridad.
+  [string]$UsuarioHelpDesk = "$env:USERDOMAIN\$env:USERNAME"
 )
 
 $ErrorActionPreference = 'Stop'
 
 $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $admin = if ($todo.admin) { $todo.admin } else { $todo.db }
-if ($admin.user -ne 'postgres' -or -not $admin.password) {
-  throw 'Falta la seccion admin (usuario postgres con su clave) en config.json.'
+# La clave de postgres puede estar en config.json o en pgpass.conf de este usuario de Windows
+# (guardar_clave_postgres.ps1); psql -w la lee de ahi
+if ($admin.user -ne 'postgres') {
+  throw 'Falta la seccion admin (usuario postgres) en config.json.'
 }
 
 $psql = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\psql.exe' |
@@ -52,7 +57,7 @@ function Openssl([string]$queHace) {
 }
 
 function Sql([string]$consulta) {
-  $env:PGPASSWORD = $admin.password
+  if ($admin.password) { $env:PGPASSWORD = $admin.password }
   try {
     $r = & $psql -w -h $admin.host -p $admin.port -U $admin.user -d $admin.database -At -c $consulta
     if ($LASTEXITCODE -ne 0) { throw "psql fallo: $consulta" }
@@ -111,6 +116,11 @@ $cuenta = if ($servicio) { $servicio.StartName } else { 'NT AUTHORITY\NetworkSer
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron poner los permisos de la carpeta de certificados.' }
 & icacls (Join-Path $Carpeta '*') /reset /Q | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron poner los permisos de los certificados.' }
+# El HelpDesk de esta PC lee el certificado y la clave del servidor (no la de la autoridad, ca.key)
+foreach ($f in $crt, $clave) {
+  & icacls $f /grant "${UsuarioHelpDesk}:R" /Q | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "No se pudo dar lectura de $f a $UsuarioHelpDesk." }
+}
 
 # 2. TLS en PostgreSQL. ALTER SYSTEM lo guarda en postgresql.auto.conf; se aplica sin reiniciar.
 $crtSql = $crt -replace '\\', '/'
