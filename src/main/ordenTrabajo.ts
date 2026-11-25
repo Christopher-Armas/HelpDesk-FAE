@@ -159,7 +159,7 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
         <div class="firma-pie">${dato('Nombre', '')}</div></div>
       <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie"></div></div>
+        <div class="firma-pie">${dato('Nombre', '')}</div></div>
     </div>
     </div>
   </section>`

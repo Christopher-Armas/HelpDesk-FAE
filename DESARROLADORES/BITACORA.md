@@ -792,6 +792,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Nombre del jefe de departamento en la hoja de trabajo
+- **Pedido de Rosa:** en las firmas de la hoja del ticket, el cuadro del jefe de departamento tiene ahora la linea "Nombre:" abajo, igual que el del supervisor. `src/main/ordenTrabajo.ts`. Muestra en PDF revisada; typecheck y lint sin errores.
+
 ### 2026-11-25 (Laptop de Rosa) - Puesta al dia del 2026-11-23 en la laptop de Rosa
 - Siguiendo `DESARROLADORES/ACTUALIZAR_PC.md`. No habia cambios locales ni commits sin subir: no hizo falta rama de respaldo ni `reset --hard`; `main` avanzo directo a `origin/main` (34 commits, hasta `433a6ed`).
 - Restos en ubicaciones viejas: ninguno. Solo quedan `config.json` (no se borra) y `out/` (compilacion que se regenera). No se borro nada.
