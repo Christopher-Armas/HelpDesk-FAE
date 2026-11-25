@@ -792,6 +792,9 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Nombres de las firmas en varias lineas
+- **Pedido de Rosa:** en los cuadros del supervisor y del jefe se puede dar Enter para escribir debajo, por ejemplo la cedula, y el nombre largo ya no se corta. El campo es un cuadro de varias lineas que crece al escribir; en el PDF cada linea sale igual (`white-space: pre-line`). Hasta 200 caracteres. `ordenTrabajo.ts`, `VistaOrdenes.tsx` y la revision del canal. Muestra en PDF revisada; typecheck y lint sin errores.
+
 ### 2026-11-25 (Laptop de Rosa) - En Consulta la orden abierta se ve como la hoja de trabajo
 - **Pedido de Rosa (con una captura):** al abrir un ticket en **Consulta** se ve la hoja de trabajo tal como se imprime, en lugar de la lista de datos. Arriba, "Volver a la lista" e "Imprimir orden"; los nombres del supervisor y del jefe se escriben en sus cuadros de firma sobre la misma hoja y "Imprimir orden" guarda el PDF directo (se activa con los dos nombres). Al imprimir varias ordenes sigue la ventana con las hojas.
 - Solo en Consulta: Bajas, Reportes, Esperando pieza, Equipos devueltos y Consulta de equipos siguen con `OrdenConsulta`. `pages/admin/Consulta.tsx` (pide la hoja con `vistaOrdenes` al abrir el ticket). Typecheck y lint sin errores.

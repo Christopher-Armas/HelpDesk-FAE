@@ -42,9 +42,10 @@ function hoja(
   // En la vista de Consulta (editable) es un campo para escribir el nombre sobre la hoja
   const nombreFirma = (nombre: string, cual?: 'supervisor' | 'jefe'): string =>
     editable && cual
-      ? `<input class="campo-firma" data-firma="${cual}" maxlength="150" aria-label="Nombre">`
+      ? // Varias lineas: con Enter se escribe debajo, por ejemplo la cedula (2026-11-25)
+        `<textarea class="campo-firma" data-firma="${cual}" rows="1" maxlength="200" aria-label="Nombre"></textarea>`
       : nombre.trim()
-        ? `<div>${e(nombre)}</div>`
+        ? `<div class="nombre-firma">${e(nombre)}</div>`
         : dato('Nombre', '')
   const creado = new Date(t.creadoEn)
   // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
@@ -258,6 +259,8 @@ export function htmlOrdenes(
     .firma-pie { margin-top: auto; min-height: 11mm; box-sizing: border-box;
       padding: 1mm 2mm 2mm; font-size: 8pt; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
     .firma-pie .dato { margin-top: 3px; }
+    /* El nombre escrito en la vista, con sus saltos de linea */
+    .nombre-firma { white-space: pre-line; }
   </style></head><body>
     ${ordenes.map((o) => hoja(o, firmas, editable)).join('')}
   </body></html>`

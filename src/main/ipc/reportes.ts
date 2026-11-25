@@ -189,10 +189,10 @@ export function registrarIpcReportes(): void {
     const nombres: FirmasOrden = {
       supervisor: String(f.supervisor ?? '')
         .trim()
-        .slice(0, 150),
+        .slice(0, 200),
       jefe: String(f.jefe ?? '')
         .trim()
-        .slice(0, 150)
+        .slice(0, 200)
     }
     if (!nombres.supervisor || !nombres.jefe) {
       throw new Error('Escriba el nombre del supervisor y del jefe de departamento.')

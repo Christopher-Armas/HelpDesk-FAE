@@ -37,20 +37,31 @@ function VistaOrdenes({
       .vista-hojas { padding: 12px 0; }
       .hoja { width: 194mm; margin: 0 auto 14px; background: #fff;
         box-shadow: 0 3px 14px rgba(15, 35, 70, 0.14); }
-      .campo-firma { width: 100%; box-sizing: border-box; border: none;
+      .campo-firma { width: 100%; box-sizing: border-box; border: none; resize: none;
+        overflow: hidden; display: block; line-height: 1.3;
         border-bottom: 1px dashed #1677ff; background: #eef5ff; text-align: center;
         font: inherit; text-transform: uppercase; padding: 2px; outline: none; }
       .campo-firma:focus { background: #dcebff; }
     </style><div class="vista-hojas">${doc.body.innerHTML}</div>`
 
-    const campos = Array.from(raiz.querySelectorAll<HTMLInputElement>('input.campo-firma'))
+    const campos = Array.from(raiz.querySelectorAll<HTMLTextAreaElement>('textarea.campo-firma'))
+    // El cuadro crece con cada linea (Enter para escribir debajo, por ejemplo la cedula)
+    const ajustar = (c: HTMLTextAreaElement): void => {
+      c.style.height = 'auto'
+      c.style.height = `${c.scrollHeight}px`
+    }
     for (const campo of campos) {
       const cual = campo.dataset.firma as keyof FirmasOrden
       campo.value = actuales.current[cual] ?? ''
+      ajustar(campo)
       campo.addEventListener('input', () => {
         const valor = campo.value.toUpperCase()
         // El mismo nombre en todas las hojas
-        for (const otro of campos) if (otro.dataset.firma === cual) otro.value = valor
+        for (const otro of campos) {
+          if (otro.dataset.firma !== cual) continue
+          if (otro !== campo) otro.value = valor
+          ajustar(otro)
+        }
         actuales.current = { ...actuales.current, [cual]: valor }
         avisar.current(actuales.current)
       })
