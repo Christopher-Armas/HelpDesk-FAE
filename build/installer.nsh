@@ -2,7 +2,7 @@
 ; electron-builder.yml (nsis.include).
 ; 1. Si ya hay una instalacion (al inicio), compara su version con la de este instalador:
 ;    - mas vieja: "Hay una version nueva", con "Actualizar" marcado. Actualizar es solo abrir el
-;      .exe nuevo y pulsar Siguiente: la carpeta no se vuelve a preguntar.
+;      .exe nuevo, Siguiente e Instalar (la carpeta viene puesta: la de siempre).
 ;    - la misma: "Reparar o reinstalar".
 ;    - mas nueva: avisa antes de volver a una version anterior.
 ;    En los tres casos se conservan la configuracion, los datos y el registro de errores, y se
@@ -27,8 +27,6 @@
   Var HdOpcionQuitar
   ; Resultado de comparar versiones: 0 igual, 1 la instalada es mas nueva, 2 esta es mas nueva
   Var HdComparacion
-  ; 1 cuando ya hay una instalacion: la pagina de la carpeta se salta (se usa la misma)
-  Var HdSaltarCarpeta
 
   ; Clave de "Aplicaciones" de Windows donde electron-builder anota la instalacion
   !define HD_CLAVE_DESINSTALAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\${UNINSTALL_APP_KEY}"
@@ -108,8 +106,6 @@
       MessageBox MB_ICONEXCLAMATION|MB_YESNO "Esta PC tiene la versión $HdVersionInstalada, más nueva que esta (${VERSION}). ¿Volver a la versión anterior?" IDYES +2
       Abort
     ${EndIf}
-    ; Ya instalado: se usa la misma carpeta, sin volver a preguntarla
-    StrCpy $HdSaltarCarpeta 1
     ; Si el HelpDesk esta abierto (de cualquier usuario), se cierra antes de seguir: abierto bloquea
     ; sus archivos y el desinstalador de la version anterior falla ("No se puede cerrar helpdesk-ti",
     ; "Fallo al desinstalar archivos antiguos", visto el 2026-11-25). El instalador ya tiene permiso
@@ -119,21 +115,13 @@
     Sleep 1500
   FunctionEnd
 
-  ; Al mostrarse la pagina de la carpeta: si ya habia una instalacion, se pasa sola a la siguiente
-  ; (0x408 es el aviso de "Siguiente" del asistente)
-  Function HdMostrarCarpeta
-    ${If} $HdSaltarCarpeta == 1
-      SendMessage $HWNDPARENT 0x408 1 0
-    ${EndIf}
-  FunctionEnd
 
 !endif
 
 !macro customWelcomePage
   Page custom HdPaginaMantenimiento HdPaginaMantenimientoSalir
-  ; La siguiente pagina del asistente es la de la carpeta (MUI_PAGE_DIRECTORY de electron-builder):
-  ; al mostrarse, HdMostrarCarpeta la salta si ya habia una instalacion
-  !define MUI_PAGE_CUSTOMFUNCTION_SHOW HdMostrarCarpeta
+  ; No se salta la pagina de la carpeta: saltarla con "Siguiente" (0x408) al mostrarla hacia que se
+  ; desinstalara la version anterior sin instalar la nueva (visto en la oficina el 2026-11-25).
 !macroend
 
 !macro customInstall

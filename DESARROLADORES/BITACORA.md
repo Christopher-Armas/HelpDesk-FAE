@@ -792,6 +792,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (PC de la oficina) - La actualizacion con ventanas quitaba la version vieja sin instalar la nueva (corregido)
+
+- **Lo que paso:** Christopher actualizo esta PC de la 1.0.7 a la 1.0.8 con el .exe ("Hay una version nueva", Actualizar). La 1.0.7 se desinstalo pero la 1.0.8 no se instalo: `C:\Program Files\helpdesk-ti` quedo vacia, sin registro en Aplicaciones y sin acceso directo.
+- **Causa:** el salto automatico de la pagina de la carpeta agregado el 2026-11-24. Enviaba "Siguiente" (0x408) al mostrarse la pagina (`MUI_PAGE_CUSTOMFUNCTION_SHOW HdMostrarCarpeta`). Comprobado por descarte:
+  - La 1.0.8 instalada limpia con `/S` funciono.
+  - Reinstalada encima con `/S` (el camino del actualizador automatico, sin ventanas) tambien funciono.
+  - Solo fallo el camino con ventanas, que es el unico que tenia el salto.
+- **Arreglo:** se quito el salto (`HdSaltarCarpeta`, `HdMostrarCarpeta` y el define). Al actualizar se ve la pagina de la carpeta con la carpeta de siempre y se pulsa Instalar. Se mantiene el cierre del HelpDesk abierto (`taskkill`) al reparar o actualizar.
+- Esta PC quedo con la 1.0.8 instalada limpia (Program Files, Aplicaciones 1.0.8, acceso directo) y sin config.json: falta "Preparar equipo principal".
+- Instalador 1.0.8 armado de nuevo (`--prepackaged`). **Falta probar la actualizacion con ventanas** desde una version anterior.
+
 ### 2026-11-25 (PC de la oficina) - TLS en el servidor de la oficina, instalador con su certificado y cierre del HelpDesk al actualizar
 
 - **Lo que se vio:**
