@@ -70,13 +70,17 @@ No entregar copias manuales de la carpeta de trabajo ni su historial Git.
 
 1. Instalar HelpDesk en el equipo que tiene PostgreSQL y la base preparada.
 2. Si esa PC ya tiene conexion valida, abrir HelpDesk normalmente.
-3. Si es una instalacion nueva, cerrar HelpDesk y abrir
-   `SERVIDOR/Preparar equipo principal.bat`. El responsable usa el asistente
-   local una sola vez y elige **Equipo principal**. El acceso equivale a iniciar
-   el programa con `--preparar-servidor`; ese asistente no se muestra al personal.
-4. Ingresar como administrador. Abrir **Actualizar la base > Conexiones del
-   HelpDesk > Activar en el equipo principal**.
-5. Confirmar que indique que las PCs nuevas pueden encontrar HelpDesk.
+3. Si es una instalacion nueva, abrir HelpDesk normalmente. Como la base esta en
+   esa misma PC, aparece sola la **Configuracion inicial** con **PC servidor**
+   marcado. El responsable escribe una sola vez la clave de conexion
+   (helpdesk_app) y pulsa **Guardar y entrar**. No hace falta abrir ningun
+   script (`SERVIDOR/Preparar equipo principal.bat` queda solo como respaldo).
+4. Al guardar como PC servidor, la conexion automatica para las PCs nuevas
+   queda activada y arranca sola. Ingresar como administrador y revisar en
+   **Actualizar la base > Conexiones del HelpDesk** que indique que las PCs
+   nuevas pueden encontrar HelpDesk. Si dice que no se pudo activar, revisar
+   los certificados (paso 5 de la seccion 1).
+5. Si se desactivo, se vuelve a activar ahi con **Activar en el equipo principal**.
 6. Mantener HelpDesk abierto en el equipo principal durante el uso. El servicio
    de descubrimiento se recuerda para la siguiente apertura, pero no es un
    servicio de Windows y no funciona si el programa esta cerrado.
@@ -154,10 +158,11 @@ a la persona: cada perfil se prepara despues de verificar su cuenta.
   clave temporal, registro de una orden, logos y reconexion tras una caida.
 - Las cuentas habilitadas no equivalen a conexiones simultaneas. Medir el uso
   antes de extenderlo a todo el personal; no se ha comprobado carga masiva.
-- Las actualizaciones internas conservan su firma de TICs. Publicar una version
-  requiere autorizacion y la clave de firma correspondiente. El instalador no
+- Para pasar a una version nueva se abre el instalador nuevo en cada PC y se
+  pulsa Actualizar (cierra el HelpDesk abierto y conserva configuracion y datos).
+  No hay actualizacion desde el programa ni claves de firma. El instalador no
   aplica migraciones SQL.
-- La firma interna no reemplaza Authenticode. El instalador generado no tiene
+- El instalador no tiene firma de codigo. El instalador generado no tiene
   certificado de editor de Windows; verificar su origen y huella al distribuirlo.
 
 En esta sesion se compila e inspecciona el paquete. No se ejecuta el instalador,

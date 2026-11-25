@@ -8,8 +8,7 @@ import { join } from 'path'
 // - con spawn "detached", PowerShell se cerraba solo al instante y no aparecia ninguna ventana;
 // - con windowsHide, Windows aplica "oculto" a la PRIMERA ventana del programa y quedaba invisible.
 // Los argumentos van en -EncodedCommand para que las comillas de las rutas lleguen enteras.
-// Lo usan los scripts de backup y restauracion (restaurar.ts) y el instalador de las
-// actualizaciones (actualizador.ts).
+// Lo usan los scripts de backup y restauracion (restaurar.ts).
 
 // PowerShell por su ruta completa: si el PATH de la PC esta danado, igual se encuentra
 export function powershell(): string {

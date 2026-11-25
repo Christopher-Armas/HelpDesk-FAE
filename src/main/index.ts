@@ -28,7 +28,6 @@ import { iniciarPresencia } from './conexiones'
 import { escuchar, manejar } from './ipcSeguro'
 import { anotar, anotarError, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
-import { registrarIpcActualizador } from './actualizador'
 import { registrarIpcConfiguracion } from './configuracionInicial'
 import { registrarInicioAutomatico } from './inicioCliente'
 import { registrarServidorAutomatico } from './inicioServidor'
@@ -167,7 +166,6 @@ function iniciarSistema(): void {
   registrarIpcRastreo()
   registrarIpcRestaurar()
   registrarIpcRegistro()
-  registrarIpcActualizador()
   registrarServidorAutomatico()
   escucharAvisos()
   vigilarConexion()

@@ -151,7 +151,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
     p('Los módulos que integran el sistema se encuentran en el menú lateral. El administrador ve todos; el técnico ve Ingreso de tickets, Control de equipos y Ayuda; el usuario solo ve su portal.'),
 
     h2('5.1 Módulo de Administrador'),
-    p('Este módulo permite manejar todas las funciones del sistema: incidencias, reportes, equipos, escalafón, cuentas, conexiones, respaldos y actualizaciones. Además, el administrador tiene todas las opciones del técnico (sección 5.2).'),
+    p('Este módulo permite manejar todas las funciones del sistema: incidencias, reportes, equipos, escalafón, cuentas, conexiones y respaldos. Además, el administrador tiene todas las opciones del técnico (sección 5.2).'),
     h3('5.1.1 Sección Consulta de incidencias'),
     vineta('**Equipos por devolver:** equipos de tickets que cumplieron su plazo en TICs sin solución. Se abre el ticket y se usa "Equipo devuelto" al entregarlo; los entregados quedan en "Ya devueltos".'),
     ...captura('equipos-por-devolver', 'Equipos por devolver'),
@@ -189,8 +189,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
     ...captura('conexiones', 'Conexiones del HelpDesk'),
     p('**Backup y restauración:** revisa el estado de los respaldos de la PC servidor, hace un **Backup externo** a una memoria USB y permite **Restaurar sistema**. Los respaldos van cifrados.'),
     ...captura('backup', 'Backup y restauración'),
-    p('**Actualizaciones del programa:** publica una versión nueva firmada con la clave de TICs. Todas las PCs la bajan por la base de datos y preguntan "Actualizar ahora" o "Más tarde".'),
-    ...captura('actualizaciones', 'Actualizaciones del programa'),
+    p('**Versión nueva del programa:** TICs entrega el instalador nuevo. Se abre en cada PC y se pulsa **Actualizar** y luego **Instalar**. Si el HelpDesk está abierto, se cierra solo; no se pierde nada y no pide ninguna clave.'),
     h3('5.1.5 Sección Ayuda'),
     p('**Registro de errores:** muestra lo que falló en esa PC durante el mes actual y el anterior, sin datos personales. **Copiar para TICs** copia la lista para pedir soporte.'),
     ...captura('registro-errores', 'Registro de errores'),

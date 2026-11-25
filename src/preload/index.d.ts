@@ -72,12 +72,6 @@ import type {
   EstadoConfiguracion,
   ResultadoConexion
 } from '../shared/configuracionInicial'
-import type {
-  ActualizacionDisponible,
-  DatosPublicarVersion,
-  EstadoActualizaciones,
-  ProgresoActualizacion
-} from '../shared/versiones'
 
 declare global {
   interface Window {
@@ -258,19 +252,6 @@ declare global {
       desactivarServidorAutomatico: () => Promise<EstadoServidorAutomatico>
       probarConfiguracion: (datos: DatosConfiguracion) => Promise<ResultadoConexion>
       guardarConfiguracion: (datos: DatosConfiguracion) => Promise<string>
-      buscarActualizacion: () => Promise<ActualizacionDisponible | null>
-      instalarActualizacion: () => Promise<void>
-      estadoActualizaciones: () => Promise<EstadoActualizaciones>
-      elegirInstalador: () => Promise<{ ruta: string; version: string; megas: number } | null>
-      elegirClaveFirma: () => Promise<string | null>
-      guardarClaveFirma: (frase: string) => Promise<void>
-      olvidarClaveFirma: () => Promise<void>
-      elegirDestinoClaveFirma: () => Promise<string | null>
-      cambiarFraseFirma: (fraseNueva: string) => Promise<void>
-      verFraseFirma: () => Promise<string>
-      cambiarClaveFirma: (fraseNueva: string) => Promise<string>
-      publicarVersion: (datos: DatosPublicarVersion) => Promise<void>
-      alProgresoActualizacion: (alCambiar: (p: ProgresoActualizacion) => void) => () => void
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
       // Actualizar escalafon (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>

@@ -792,6 +792,36 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (PC de la oficina) - Sin actualizacion desde el programa; clave de conexion unica
+
+- **Decision de Christopher:** la actualizacion por la base con firma y claves daba muchos problemas para el tiempo que queda. Una version nueva se instala abriendo el .exe nuevo (el instalador cierra el HelpDesk abierto y conserva todo).
+- **Quitado:** `actualizador.ts`, `firmaActualizacion.ts` (+ prueba), `clavePublicaFirma.ts`, `shared/versiones.ts` (+ prueba), `AvisoActualizacion.tsx`, `pages/admin/Actualizaciones.tsx`, `scripts/crear_clave_firma.mjs`, el script `clave-firma`, los canales `actualizacion:*` (preload y permisosIpc) y el menu "Actualizaciones del programa". Problemas comunes explica como instalar una version nueva.
+- La base conserva las tablas de 047 y 055 sin uso (migraciones aplicadas, no se tocan). Las claves en `D:\HelpDesk_firma` y la USB ya no hacen falta.
+- **Clave de conexion unica** (decision de Christopher): la de la cuenta helpdesk_app, que se escribe una sola vez en la Preparacion de TICs de la PC servidor. Cambiada en la base; comprobada en 127.0.0.1 y por la red cifrada. El valor no va en el repositorio. Cada tecnico sigue entrando con su cedula y su clave propia.
+- **Dos servidores en la misma red:** solo es servidor una PC con PostgreSQL y la base del HelpDesk; instalar el programa no la vuelve servidor. Si aparecen dos, las PCs nuevas no eligen al azar: muestran "Se encontro mas de un HelpDesk. Solicite ayuda a TICs". Las PCs ya preparadas guardan la identidad de su servidor (`servidor_id`) y siguen con el suyo.
+- Manuales corregidos el mismo dia: manual tecnico (18, 19.5 y la tabla de claves de 19.7), manual de usuario (5.1.4), SRS (RF26, RNF13 y alcance) y Hoja de claves (sin la frase de firma; la clave de conexion se escribe solo en la PC servidor). Regenerados, indices actualizados con Word y copiados al escritorio.
+
+### 2026-11-25 (PC de la oficina) - La PC servidor se reconoce sola, sin script
+
+- **Pedido de Christopher:** el personal no es tecnico y no debe abrir ningun script para usar el HelpDesk.
+- **Cambio (`src/main/configuracionInicial.ts`):** sin config.json, `configuracion:estado` prueba si PostgreSQL responde en 127.0.0.1:5432 (0,8 s). Si responde, es la PC servidor: se muestra la Configuracion inicial con "Equipo principal" ya marcado (antes solo con `--preparar-servidor`). Las PCs de los tecnicos no tienen PostgreSQL y siguen con el ingreso automatico.
+- Al guardar como PC servidor se deja activada la conexion automatica (`inicio-servidor.json`): arranca sola al volver a abrirse, sin buscar el boton en Conexiones del HelpDesk.
+- `INSTALACION.md`: el paso del servidor ya no manda al .bat (queda como respaldo).
+- `SEGURIDAD.md`: arregladas rutas con la barra invertida convertida en caracteres de control.
+- **Probado en esta PC** (1.0.8 armada de nuevo e instalada): al abrir el HelpDesk normal sale "Esta PC necesita preparacion" y, con "Preparacion de TICs", "Equipo principal" marcado.
+- **Falta:** escribir la clave de helpdesk_app (Christopher) y comprobar que la conexion automatica arranque sola.
+
+### 2026-11-25 (PC de la oficina) - La actualizacion con ventanas quitaba la version vieja sin instalar la nueva (corregido)
+
+- **Lo que paso:** Christopher actualizo esta PC de la 1.0.7 a la 1.0.8 con el .exe ("Hay una version nueva", Actualizar). La 1.0.7 se desinstalo pero la 1.0.8 no se instalo: `C:\Program Files\helpdesk-ti` quedo vacia, sin registro en Aplicaciones y sin acceso directo.
+- **Causa:** el salto automatico de la pagina de la carpeta agregado el 2026-11-24. Enviaba "Siguiente" (0x408) al mostrarse la pagina (`MUI_PAGE_CUSTOMFUNCTION_SHOW HdMostrarCarpeta`). Comprobado por descarte:
+  - La 1.0.8 instalada limpia con `/S` funciono.
+  - Reinstalada encima con `/S` (el camino del actualizador automatico, sin ventanas) tambien funciono.
+  - Solo fallo el camino con ventanas, que es el unico que tenia el salto.
+- **Arreglo:** se quito el salto (`HdSaltarCarpeta`, `HdMostrarCarpeta` y el define). Al actualizar se ve la pagina de la carpeta con la carpeta de siempre y se pulsa Instalar. Se mantiene el cierre del HelpDesk abierto (`taskkill`) al reparar o actualizar.
+- Esta PC quedo con la 1.0.8 instalada limpia (Program Files, Aplicaciones 1.0.8, acceso directo) y sin config.json: falta "Preparar equipo principal".
+- Instalador 1.0.8 armado de nuevo (`--prepackaged`). **Falta probar la actualizacion con ventanas** desde una version anterior.
+
 ### 2026-11-25 (Laptop de Rosa) - Nombre del jefe de departamento en la hoja de trabajo
 - **Pedido de Rosa:** en las firmas de la hoja del ticket, el cuadro del jefe de departamento tiene ahora la linea "Nombre:" abajo, igual que el del supervisor. `src/main/ordenTrabajo.ts`. Muestra en PDF revisada; typecheck y lint sin errores.
 

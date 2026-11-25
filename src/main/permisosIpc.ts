@@ -18,8 +18,6 @@ const publicos = new Set([
   'configuracion:guardar',
   'restaurar:disponible',
   'restaurar:abrir',
-  'actualizacion:buscar',
-  'actualizacion:instalar',
   'imagen:obtener',
   'ventana:maximizada'
 ])
@@ -30,8 +28,6 @@ const paraUsuario = new Set([
   'sesion:cambiar-clave',
   'conexion:estado',
   'configuracion:estado',
-  'actualizacion:buscar',
-  'actualizacion:instalar',
   'orden:logos',
   'solicitudes:datos',
   'solicitudes:registrar',

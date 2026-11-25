@@ -19,8 +19,6 @@ import Usuarios from './pages/admin/Usuarios'
 import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
 import ProblemasComunes from './pages/ProblemasComunes'
-import Actualizaciones from './pages/admin/Actualizaciones'
-import AvisoActualizacion from './components/AvisoActualizacion'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
 import InicioAutomatico from './pages/InicioAutomatico'
 import type { EstadoConfiguracion } from '../../shared/configuracionInicial'
@@ -122,9 +120,7 @@ const secciones: {
       { key: '/conexiones', label: 'Conexiones del HelpDesk' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
-      { key: '/backup', label: 'Backup y restauración' },
-      // Publicar versiones nuevas: las PCs se actualizan por la base (047, 2026-11-19)
-      { key: '/actualizaciones', label: 'Actualizaciones del programa' }
+      { key: '/backup', label: 'Backup y restauración' }
     ]
   },
   {
@@ -458,14 +454,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                   />
                   <Route path="/problemas-comunes" element={<ProblemasComunes />} />
                   <Route
-                    path="/actualizaciones"
-                    element={
-                      <RutaProtegida permitido={esAdmin}>
-                        <Actualizaciones />
-                      </RutaProtegida>
-                    }
-                  />
-                  <Route
                     path="/registro-errores"
                     element={
                       <RutaProtegida permitido={esAdmin}>
@@ -666,7 +654,6 @@ function App(): React.JSX.Element {
           )}
         </div>
         {/* Version nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
-        {revisada && !configuracion?.falta && <AvisoActualizacion />}
       </AntApp>
     </ConfigProvider>
   )
