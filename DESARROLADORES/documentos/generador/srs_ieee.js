@@ -133,7 +133,7 @@ module.exports = function generar(salida, capturas = {}) {
     ['RF23', 'Actualizar escalafón.', 'Carga del personal desde Excel.', 'Muestra un resumen de altas, cambios y bajas antes de confirmar y pide confirmación si el archivo trae menos personas de lo esperado.', ['RNF06', 'RNF12'], 'Alta'],
     ['RF24', 'Respaldo y restauración.', 'Protección de la información.', 'Respaldos automáticos de la base, respaldo externo a USB y asistente para restaurar el sistema desde la PC servidor.', ['RNF10'], 'Alta'],
     ['RF25', 'Conexiones del HelpDesk.', 'Panel de PCs conectadas.', 'Muestra las PCs con contacto reciente, cuál es el servidor y permite activar o desactivar la conexión automática de PCs nuevas.', ['RNF09'], 'Media'],
-    ['RF26', 'Actualizaciones del programa.', 'Distribución de versiones nuevas.', 'El administrador publica una versión firmada por TICs en la base y las PCs se actualizan desde allí.', ['RNF05', 'RNF13'], 'Media'],
+    ['RF26', 'Versiones nuevas.', 'Instalar una versión nueva sin perder nada.', 'TICs entrega el instalador nuevo; al abrirlo en una PC ofrece Actualizar, cierra el HelpDesk abierto y conserva la configuración y los datos.', ['RNF13', 'RNF14'], 'Media'],
     ['RF27', 'Ayuda y registro de errores.', 'Apoyo al usuario.', 'Problemas comunes con lo que hay que hacer en cada caso y registro de errores de cada PC, sin datos personales.', ['RNF07', 'RNF12'], 'Baja']
   ]
   const RNF = {
@@ -158,7 +158,7 @@ module.exports = function generar(salida, capturas = {}) {
     Mantenibilidad: [
       ['RNF11', 'Reglas en la base de datos.', 'La lógica de negocio está centralizada.', 'Estados, transiciones, plazos y numeración están en funciones SQL; los cambios de la base se aplican con migraciones numeradas y probadas.', 'Alta'],
       ['RNF12', 'Protección de datos personales.', 'Cumplimiento de la LOPDP.', 'Los datos personales tienen plazos de conservación configurables y no aparecen en registros de errores ni en el código.', 'Alta'],
-      ['RNF13', 'Actualizaciones firmadas.', 'Solo se instalan versiones de TICs.', 'Cada versión publicada lleva una firma digital que las PCs verifican antes de actualizarse.', 'Media']
+      ['RNF13', 'Actualización sin pérdida.', 'Una versión nueva conserva todo.', 'El instalador reconoce la versión instalada, cierra el programa abierto y conserva la configuración, los datos y el registro de errores.', 'Media']
     ],
     Portabilidad: [
       ['RNF14', 'Un solo instalador.', 'El mismo programa para todos los roles.', 'Instalador para Windows de 64 bits; las PCs cliente no necesitan PostgreSQL, Node.js ni otras herramientas.', 'Alta']
@@ -171,7 +171,7 @@ module.exports = function generar(salida, capturas = {}) {
     h2('1.1 Propósito'),
     p('El presente documento tiene como propósito definir las especificaciones funcionales y no funcionales del sistema HelpDesk TI, que permite registrar, atender y dar seguimiento a las solicitudes de soporte técnico del personal y llevar el control de los equipos informáticos. Está dirigido al ingeniero responsable de TICs, a los técnicos que mantendrán el sistema y a la Universidad de las Fuerzas Armadas ESPE como parte de las prácticas preprofesionales.'),
     h2('1.2 Alcance'),
-    p('HelpDesk TI es una aplicación de escritorio para Windows que funciona en la red interna y reemplaza el registro manual de las solicitudes de soporte. Gestiona los tickets desde su registro hasta su cierre, los reportes e informes, el inventario de equipos con sus responsables, el escalafón del personal, las cuentas de acceso, los respaldos y las actualizaciones del programa. No gestiona compras, garantías ni proveedores, y no reemplaza los sistemas institucionales de personal.'),
+    p('HelpDesk TI es una aplicación de escritorio para Windows que funciona en la red interna y reemplaza el registro manual de las solicitudes de soporte. Gestiona los tickets desde su registro hasta su cierre, los reportes e informes, el inventario de equipos con sus responsables, el escalafón del personal, las cuentas de acceso y los respaldos. No gestiona compras, garantías ni proveedores, y no reemplaza los sistemas institucionales de personal.'),
     h2('1.3 Personal involucrado'),
     ...tabla(null, [['Nombre', 'Christopher Armas'], ['Rol', 'Analista, diseñador y programador de la base de datos, el proceso principal y el servidor'], ['Categoría profesional', '[Carrera], Universidad de las Fuerzas Armadas ESPE'], ['Responsabilidad', 'Base de datos, seguridad, conexión, instalación y respaldos'], ['Información de contacto', '[Correo institucional]']], [2500, 6526]),
     ...tabla(null, [['Nombre', 'Rosa [apellidos]'], ['Rol', 'Diseñadora y programadora de pantallas y reportes'], ['Categoría profesional', '[Carrera], Universidad de las Fuerzas Armadas ESPE'], ['Responsabilidad', 'Interfaz de usuario, reportes, hoja de trabajo e informe técnico'], ['Información de contacto', '[Correo institucional]']], [2500, 6526]),
@@ -211,12 +211,12 @@ module.exports = function generar(salida, capturas = {}) {
       ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
       ['Reportes', 'Reporte personalizado, informe del mes, informe del trimestre e informe técnico.'],
       ['Control de equipos', 'Panel de equipos, consulta de equipos, equipos sin responsable, carga de inventario y reporte de equipos.'],
-      ['Actualizar la base', 'Escalafón, usuarios y claves, conexiones, backup y restauración, y actualizaciones del programa.'],
+      ['Actualizar la base', 'Escalafón, usuarios y claves, conexiones, y backup y restauración.'],
       ['Ayuda', 'Problemas comunes y registro de errores.'],
       ['Portal de usuario', 'Registro de la orden de trabajo por el propio solicitante.']
     ], [2700, 6326]),
     h2('2.3 Características de los usuarios'),
-    ...tabla(null, [['Tipo de usuario', 'Administrador'], ['Formación', 'Responsable del Departamento de TICs'], ['Actividades', 'Control y manejo del sistema en general: cuentas, escalafón, inventario, reportes, respaldos y actualizaciones.']], [2500, 6526]),
+    ...tabla(null, [['Tipo de usuario', 'Administrador'], ['Formación', 'Responsable del Departamento de TICs'], ['Actividades', 'Control y manejo del sistema en general: cuentas, escalafón, inventario, reportes y respaldos.']], [2500, 6526]),
     ...tabla(null, [['Tipo de usuario', 'Técnico'], ['Formación', 'Personal técnico de TICs'], ['Actividades', 'Registra y atiende los tickets, consulta y modifica órdenes y revisa el panel de equipos.']], [2500, 6526]),
     ...tabla(null, [['Tipo de usuario', 'Usuario (solicitante)'], ['Formación', 'Personal de la institución, sin conocimientos técnicos'], ['Actividades', 'Ingresa con su cédula y registra su orden de trabajo cuando necesita soporte.']], [2500, 6526]),
     h2('2.4 Restricciones'),

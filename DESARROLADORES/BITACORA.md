@@ -799,7 +799,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - La base conserva las tablas de 047 y 055 sin uso (migraciones aplicadas, no se tocan). Las claves en `D:\HelpDesk_firma` y la USB ya no hacen falta.
 - **Clave de conexion unica** (decision de Christopher): la de la cuenta helpdesk_app, que se escribe una sola vez en la Preparacion de TICs de la PC servidor. Cambiada en la base; comprobada en 127.0.0.1 y por la red cifrada. El valor no va en el repositorio. Cada tecnico sigue entrando con su cedula y su clave propia.
 - **Dos servidores en la misma red:** solo es servidor una PC con PostgreSQL y la base del HelpDesk; instalar el programa no la vuelve servidor. Si aparecen dos, las PCs nuevas no eligen al azar: muestran "Se encontro mas de un HelpDesk. Solicite ayuda a TICs". Las PCs ya preparadas guardan la identidad de su servidor (`servidor_id`) y siguen con el suyo.
-- Pendiente: manual tecnico y de usuario todavia describen la actualizacion desde el programa y la firma (capitulos de actualizaciones y 19.7).
+- Manuales corregidos el mismo dia: manual tecnico (18, 19.5 y la tabla de claves de 19.7), manual de usuario (5.1.4), SRS (RF26, RNF13 y alcance) y Hoja de claves (sin la frase de firma; la clave de conexion se escribe solo en la PC servidor). Regenerados, indices actualizados con Word y copiados al escritorio.
 
 ### 2026-11-25 (PC de la oficina) - La PC servidor se reconoce sola, sin script
 

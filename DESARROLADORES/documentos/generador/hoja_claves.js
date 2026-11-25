@@ -34,10 +34,9 @@ const celda = (t, ancho, cabecera = false) =>
 
 const CLAVES = [
   ['Usuario y clave del administrador "general"', 'Entrar al HelpDesk como administrador.'],
-  ['Clave de conexión (helpdesk_app)', 'Configurar cada PC (Configuración inicial).'],
+  ['Clave de conexión (helpdesk_app)', 'Preparar la PC servidor (una sola vez).'],
   ['Clave de postgres', 'Administrar la base en el servidor.'],
-  ['Frase de los respaldos', 'Abrir los respaldos (disco y USB).'],
-  ['Frase de la clave de firma', 'Abrir el archivo clave_privada_firma.pem.']
+  ['Frase de los respaldos', 'Abrir los respaldos (disco y USB).']
 ]
 const anchos = [2900, 3000, 3826]
 
@@ -62,7 +61,7 @@ const doc = new Document({
           children: [texto('CONFIDENCIAL: llenar a mano. No escanear, fotografiar ni enviar por correo.', { bold: true, color: 'C00000' })]
         }),
         parrafo(
-          'Se entrega en sobre cerrado al responsable de TICs y se guarda bajo llave, separada de la USB con la clave de firma. Si una clave cambia, se tacha y se escribe la nueva con la fecha. Cómo se cambia cada clave está en el manual técnico, sección 19.7.'
+          'Se entrega en sobre cerrado al responsable de TICs y se guarda bajo llave, separada de la USB de los respaldos. Si una clave cambia, se tacha y se escribe la nueva con la fecha. Cómo se cambia cada clave está en el manual técnico, sección 19.7.'
         ),
         new Table({
           width: { size: anchos.reduce((a, b) => a + b, 0), type: WidthType.DXA },

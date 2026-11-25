@@ -143,7 +143,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
       ['Reportes', 'Reporte personalizado, informes del mes y del trimestre, informe técnico.'],
       ['Control de equipos', 'Inventario por reparto, carga desde Excel, responsables, movimientos y reporte.'],
-      ['Actualizar la base', 'Escalafón, usuarios y claves, conexiones, respaldos y actualizaciones del programa.'],
+      ['Actualizar la base', 'Escalafón, usuarios y claves, conexiones y respaldos.'],
       ['Portal de usuario', 'El personal registra su propia orden de trabajo.']
     ], [2600, 6426]),
 
@@ -151,14 +151,14 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     p('El código fuente se organiza en las tres partes de una aplicación Electron: las pantallas, el puente seguro y el proceso principal, más la carpeta de la base de datos.'),
     ...imagen('estructura', 'Estructura de la aplicación de escritorio'),
     ...tabla(['Carpeta', 'Contenido'], [
-      ['src/main', 'Proceso principal: conexión a la base, canales IPC por módulo, sesión y permisos, respaldos, conexión automática y actualizaciones.'],
+      ['src/main', 'Proceso principal: conexión a la base, canales IPC por módulo, sesión y permisos, respaldos y conexión automática.'],
       ['src/preload', 'Puente seguro: expone a las pantallas solo las funciones permitidas como window.api.'],
       ['src/renderer', 'Pantallas en React: pages (una por opción del menú) y components (piezas reutilizables).'],
       ['src/shared', 'Tipos y reglas comunes a las tres partes.'],
       ['db/migraciones', '54 migraciones numeradas y usuario_app.sql con los permisos de la cuenta limitada.'],
       ['db/imagenes', 'Lote de las 15 imágenes institucionales y su carga en la base.'],
       ['db/respaldos, db/servidor', 'Respaldos, restauración y preparación del servidor (TLS).'],
-      ['scripts', 'Preparación del instalador, del certificado público y de la firma de actualizaciones.'],
+      ['scripts', 'Preparación del instalador y del certificado público.'],
       ['build, resources, plantillas', 'Configuración del instalador, ícono y plantillas de documentos.']
     ], [2700, 6326]),
     p('Comandos principales: **npm install**, **npm run dev** (desarrollo), **npm run typecheck** y **npm run lint** (revisión), **npm test** y **npm run test:db** (pruebas) y **npm run build:win** (instalador).'),
@@ -330,7 +330,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h1('18. RESPALDOS Y ACTUALIZACIONES'),
     vineta('Programar los respaldos con **db/respaldos/programar_respaldo.ps1**: dos veces al día, cifrados, y una copia semanal a USB.'),
     vineta('Desde la app, **Backup y restauración** revisa el estado, hace el respaldo externo y restaura el sistema.'),
-    vineta('Las versiones nuevas se publican en **Actualizaciones del programa** firmadas con la clave de TICs (**scripts/crear_clave_firma.mjs**). El instalador no aplica migraciones: se aplican aparte con respaldo previo.'),
+    vineta('Una versión nueva se instala abriendo el instalador nuevo en cada PC y pulsando **Actualizar**: cierra el HelpDesk abierto y conserva la configuración, los datos y el registro de errores. El instalador no aplica migraciones: se aplican aparte con respaldo previo.'),
 
     h1('19. SEGURIDAD DEL SISTEMA'),
     p('La seguridad del HelpDesk TI se organiza por capas: quién puede entrar, qué puede hacer la aplicación en la base de datos, cómo se protege el programa instalado, cómo se guardan los respaldos, cómo llegan las actualizaciones y cómo se cuidan los datos personales. Cada medida de este capítulo está implementada en esta versión.'),
@@ -363,11 +363,9 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('Una prueba automática de restauración cada cuatro semanas comprueba que los respaldos se pueden recuperar.'),
 
     h2('19.5. ACTUALIZACIONES'),
-    vineta('Solo el administrador publica versiones nuevas. Cada versión va firmada por TICs (**Ed25519**) sobre su número de versión y su huella **SHA-256**.'),
-    vineta('La clave privada de firma se guarda una sola vez en la PC del administrador, cifrada con la protección de datos de Windows para su usuario. Después basta la sesión de administrador para publicar. La base de datos nunca tiene esa clave: quien conozca la clave de conexión no puede firmar un instalador.'),
-    vineta('El administrador puede ver la frase del archivo de la clave (se oculta sola a los 30 segundos) y cambiarla, o crear una copia nueva si se olvidó. La frase también queda cifrada solo en su PC, y cada vez que se ve o se cambia queda anotado en el registro.'),
-    vineta('Si el archivo de la clave se pierde o alguien pudo verla, el administrador la cambia en **Actualizaciones del programa > Cambiar la clave de firma**: la clave vigente firma la nueva y todas las PCs la aceptan solas, sin reinstalar. Desde ese momento la clave anterior ya no sirve para publicar.'),
-    vineta('Antes de instalar, cada PC comprueba que el instalador llegó entero y con la firma de TICs. Si no coincide, no se instala. Un instalador falso escrito en la base no se instala en ninguna PC.'),
+    vineta('El programa no se actualiza solo ni baja versiones por la red: TICs entrega el instalador nuevo y se abre en cada PC. Así ninguna PC instala algo que no haya traído TICs.'),
+    vineta('El instalador pide permiso de administrador de Windows, cierra el HelpDesk abierto y conserva la configuración, los datos y el registro de errores.'),
+    vineta('El instalador no tiene firma de código: Windows puede mostrar "Editor desconocido". Distribuirlo solo desde TICs (USB o carpeta de la red).'),
 
     h2('19.6. DATOS PERSONALES'),
     vineta('Conservación limitada (LOPDP): la base borra sola el registro de ingresos de más de 12 meses, el detalle de las cargas del escalafón de más de 24 meses y las cargas preparadas que no se aplicaron.'),
@@ -378,10 +376,9 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     p('Los valores de las claves no van en este manual: se escriben a mano en la **Hoja de claves**, que se entrega en sobre cerrado al responsable de TICs y se guarda bajo llave. Esta tabla dice para qué sirve cada una, dónde se guarda y cómo se cambia.'),
     ...tabla(['Clave', 'Para qué sirve', 'Dónde se guarda', 'Cómo se cambia'], [
       ['Usuario y clave de cada administrador y técnico', 'Entrar al HelpDesk.', 'En la base, cifrada (bcrypt). Nadie la puede leer.', 'Cada persona: Cambiar mi clave. El administrador: **Usuarios y claves** (restablecer o desbloquear).'],
-      ['Clave de conexión (helpdesk_app)', 'Que cada PC se conecte a la base.', 'En cada PC, cifrada para su usuario de Windows.', 'TICs la cambia en PostgreSQL y cada PC la vuelve a pedir en la Configuración inicial.'],
+      ['Clave de conexión (helpdesk_app)', 'Que cada PC se conecte a la base. Es una sola para todo el sistema.', 'Se escribe una sola vez, en la Preparación de TICs de la PC servidor. Las demás PCs la reciben al encontrar el servidor. En cada PC queda cifrada para su usuario de Windows.', 'TICs la cambia en PostgreSQL y la vuelve a escribir en la PC servidor.'],
       ['Clave de postgres', 'Administrar la base, respaldos y restauración, solo en el servidor.', 'En el servidor (pgpass.conf de su usuario).', 'TICs la cambia en PostgreSQL y la guarda con **db/respaldos/guardar_clave_postgres.ps1**.'],
-      ['Frase de los respaldos', 'Cifrar y abrir los respaldos (disco y USB).', 'En el servidor, cifrada para su usuario de Windows.', '**db/respaldos/guardar_clave_respaldo.ps1**. Los respaldos anteriores siguen con la frase anterior: conservarla mientras sirvan.'],
-      ['Frase de la clave de firma', 'Abrir el archivo de la clave de firma de las actualizaciones (.pem).', 'Archivo .pem en la PC de TICs y en la USB; la clave y su frase, cifradas en la PC del administrador.', '**Actualizaciones del programa**: Ver la frase, Cambiar la frase o Cambiar la clave de firma.']
+      ['Frase de los respaldos', 'Cifrar y abrir los respaldos (disco y USB).', 'En el servidor, cifrada para su usuario de Windows.', '**db/respaldos/guardar_clave_respaldo.ps1**. Los respaldos anteriores siguen con la frase anterior: conservarla mientras sirvan.']
     ], [1900, 2050, 2450, 2626]),
 
     h1('20. SOLUCIÓN DE PROBLEMAS'),
