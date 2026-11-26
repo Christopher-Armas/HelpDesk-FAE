@@ -794,6 +794,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Puesta al dia con casa: 056 en la oficina y version 1.0.9
+
+- `pull` de los 4 commits de casa (correo en Altas, cedula y correo del tecnico, 056, limpieza de datos de prueba).
+- Respaldo `D:\Respaldos_HelpDeskntes_056_20261126_0807` (legible con pg_restore). Aplicadas `056_cedula_del_tecnico` y `usuario_app.sql`; helpdesk_app puede ejecutar `vincular_cedula_tecnico`.
+- Version 1.0.9 (para que el instalador ofrezca Actualizar sobre la 1.0.8). Tipos sin errores; instalador armado con la CA de la oficina (comprobado).
+- **No se aplico** `limpiar_datos_de_prueba.sql` en la oficina: borra tickets y tecnicos, falta la autorizacion de Christopher.
+- Pendiente: instalar la 1.0.9 con ventanas en esta PC (prueba el arreglo del salto de carpeta) y en la laptop de Rosa.
+
 ### 2026-11-25 (PC de casa de Christopher) - Base de casa sin tickets ni tecnicos de prueba
 
 - Pedido de Christopher: dejar todo limpio desde hoy, con 0 tecnicos y 0 tickets, porque los tickets eran inventados. Respaldo previo verificado `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-limpiar-pruebas_2026-11-25_2336.dump`.
