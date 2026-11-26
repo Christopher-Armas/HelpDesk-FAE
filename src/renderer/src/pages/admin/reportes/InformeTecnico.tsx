@@ -276,11 +276,14 @@ function FormularioInforme({
     valor: string,
     cambiar: (v: string) => void,
     clase = '',
-    largo = 300
+    largo = 300,
+    // Texto gris que dice que va en el campo vacio; no sale en el informe
+    guia = ''
   ): React.JSX.Element => (
     <Input
       className={`campo-hoja ${clase}`}
       variant="borderless"
+      placeholder={guia}
       value={valor}
       onChange={(e) => cambiar(e.target.value)}
       maxLength={largo}
@@ -330,12 +333,12 @@ function FormularioInforme({
         <div className="hoja-para">
           <b>PARA:</b>
           <div>
-            {linea(paraNombre, setParaNombre)}
-            {linea(paraCargo, setParaCargo, 'campo-mayusculas')}
+            {linea(paraNombre, setParaNombre, '', 300, 'Grado y nombre de a quién va dirigido')}
+            {linea(paraCargo, setParaCargo, 'campo-mayusculas', 300, 'Su cargo')}
           </div>
           <b>ASUNTO:</b>
           <div className="hoja-asunto">
-            {linea(asunto, setAsunto)}
+            {linea(asunto, setAsunto, '', 300, 'De qué trata el informe')}
             <span>. -</span>
           </div>
         </div>
@@ -469,9 +472,15 @@ function FormularioInforme({
         <div className="hoja-seccion">{texto(recomendacion, setRecomendacion, 3)}</div>
 
         <div className="hoja-firma">
-          {linea(firmaNombre, setFirmaNombre)}
-          {linea(firmaGrado, setFirmaGrado)}
-          {linea(firmaCargo, setFirmaCargo, 'campo-mayusculas campo-negrita')}
+          {linea(firmaNombre, setFirmaNombre, '', 300, 'Nombre de quien firma')}
+          {linea(firmaGrado, setFirmaGrado, '', 300, 'Grado de quien firma')}
+          {linea(
+            firmaCargo,
+            setFirmaCargo,
+            'campo-mayusculas campo-negrita',
+            300,
+            'Cargo de quien firma'
+          )}
         </div>
       </div>
 
