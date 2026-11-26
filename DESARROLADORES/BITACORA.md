@@ -794,6 +794,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Botones de la barra fija siempre azules
+
+- "Generar ticket" salia blanco. Desactivado, le ganaba el estilo de antd. Activo, le ganaba `relieve.css`, que deja blancos los botones principales de `.area-contenido`.
+- `main.css`: reglas de `.acciones-fijas` con mas prioridad (tambien con `.area-contenido` y `.ant-btn-variant-solid`). Solo en la barra fija los botones quedan azules: activo azul, desactivado el mismo azul mas claro. El resto del programa no cambia.
+- Comprobado en el programa instalado (puerto de depuracion solo para la prueba, despues cerrado): un boton con las clases reales dentro de `.area-contenido .acciones-fijas` sale con degradado y letra blanca, activo y desactivado.
+- 1.0.9 armada de nuevo, instalada en esta PC y subida a GitHub.
+
 ### 2026-11-26 (PC de la oficina) - Bajas por cedula primero, botones de la barra fija en azul y 1.0.9 instalada
 
 - Bajas: "Por cedula" primero y elegido al abrir; "Por N.o de ticket" despues.
