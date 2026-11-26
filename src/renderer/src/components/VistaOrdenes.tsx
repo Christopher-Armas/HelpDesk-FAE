@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { FirmasOrden } from '../../../shared/tipos'
+import { revisarCedula } from '../utils/cedula'
 
 // La hoja de trabajo tal como se imprime, para verla en Consulta y escribir sobre ella los nombres
 // del supervisor y del jefe de departamento (2026-11-25), como en el informe tecnico. El HTML lo
@@ -48,6 +49,7 @@ function VistaOrdenes({
         font: inherit; text-transform: uppercase; padding: 2px; outline: none; }
       .campo-ci { width: 12ch; display: inline-block; text-align: left; letter-spacing: 1px; }
       .campo-firma:focus { background: #dcebff; }
+      .campo-firma.invalida { background: #fff1f0; border-bottom-color: #cf1322; color: #cf1322; }
     </style><div class="vista-hojas">${doc.body.innerHTML}</div>`
 
     const campos = Array.from(
@@ -71,6 +73,14 @@ function VistaOrdenes({
             .replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '')
             .replace(/ {2,}/g, ' ')
             .replace(/^ /, '')
+    // La cedula se revisa como en Altas (provincia y digito verificador): roja, y al pasar el mouse
+    // dice por que, mientras no sea valida
+    const marcar = (c: HTMLTextAreaElement | HTMLInputElement): void => {
+      if (!/Ci(-\d+)?$/.test(c.dataset.firma ?? '')) return
+      const r = c.value ? revisarCedula(c.value) : null
+      c.classList.toggle('invalida', Boolean(r && !r.valida))
+      c.title = r && !r.valida ? r.motivo : ''
+    }
     for (const campo of campos) {
       const cual = campo.dataset.firma ?? ''
       // Los del tecnico ("tecnico-<id>", "tecnicoCi-<id>") van aparte, por ticket
@@ -83,9 +93,11 @@ function VistaOrdenes({
             )
       campo.value = leer()
       ajustar(campo)
+      marcar(campo)
       campo.addEventListener('input', () => {
         const valor = limpiar(cual, campo.value)
         if (campo.value !== valor) campo.value = valor
+        marcar(campo)
         // El mismo nombre en todas las hojas
         for (const otro of campos) {
           if (otro.dataset.firma !== cual) continue

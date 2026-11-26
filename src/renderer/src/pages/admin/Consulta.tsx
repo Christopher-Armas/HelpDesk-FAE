@@ -33,6 +33,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import TicketsRecientes from '../../components/TicketsRecientes'
 import VistaOrdenes from '../../components/VistaOrdenes'
+import { validarCedula } from '../../utils/cedula'
 import {
   ESTADOS,
   type FirmasOrden,
@@ -72,11 +73,12 @@ function leerFirmas(): FirmasOrden {
   }
 }
 
-// Las firmas estan completas: nombre (letras) y cedula (10 numeros) de los dos
+// Las firmas estan completas: nombre (letras) y cedula valida (provincia y digito verificador,
+// como en Altas) de los dos
 const firmasCompletas = (f: FirmasOrden): boolean =>
   Boolean(f.supervisor.trim() && f.jefe.trim()) &&
-  /^\d{10}$/.test(f.supervisorCi) &&
-  /^\d{10}$/.test(f.jefeCi)
+  validarCedula(f.supervisorCi) &&
+  validarCedula(f.jefeCi)
 
 function Consulta(): React.JSX.Element {
   const [persona, setPersona] = useState<Persona | null>(null)
@@ -106,7 +108,7 @@ function Consulta(): React.JSX.Element {
     firmasCompletas(firmas) &&
     camposTecnico.every((c) => {
       const v = firmas.porTicket?.[c] ?? ''
-      return c.startsWith('tecnicoCi-') ? /^\d{10}$/.test(v) : v.trim() !== ''
+      return c.startsWith('tecnicoCi-') ? validarCedula(v) : v.trim() !== ''
     })
   // La hoja del ticket abierto: se ve como se imprime (2026-11-25); id y su HTML
   const [hojaAbierta, setHojaAbierta] = useState<{ id: number; html: string } | null>(null)
@@ -325,7 +327,7 @@ function Consulta(): React.JSX.Element {
             <Space wrap>
               {!listas && (
                 <Typography.Text type="secondary">
-                  Escriba los nombres y las C.I. que faltan en las firmas para imprimir.
+                  Escriba los nombres y las C.I. válidas que faltan en las firmas para imprimir.
                 </Typography.Text>
               )}
               <Button
@@ -490,7 +492,7 @@ function Consulta(): React.JSX.Element {
               type="info"
               showIcon
               style={{ marginBottom: 12 }}
-              title="Escriba los nombres y las C.I. que faltan en los cuadros celestes de las firmas."
+              title="Escriba los nombres y las C.I. válidas que faltan en los cuadros celestes de las firmas. Una C.I. en rojo no es válida."
             />
           ) : null}
           <div className="vista-hoja-trabajo">

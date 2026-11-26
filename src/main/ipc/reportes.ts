@@ -18,6 +18,7 @@ import {
   FirmasOrden
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { validarCedula } from '../../shared/cedula'
 
 // Los datos se vuelven a revisar aqui: no se confia solo en la pantalla
 function fechaValida(valor: unknown, que: string): Date {
@@ -196,7 +197,8 @@ export function registrarIpcReportes(): void {
     // El nombre solo con letras (con tildes y la Ñ) y espacios; la cedula con 10 cifras
     const nombreValido = (n: string): boolean =>
       /^[A-ZÁÉÍÓÚÜÑ]+( [A-ZÁÉÍÓÚÜÑ]+)*$/.test(n) && n.length <= 150
-    const ciValida = (c: string): boolean => /^\d{10}$/.test(c)
+    // Cedula ecuatoriana valida (provincia y digito verificador), como en Altas
+    const ciValida = (c: string): boolean => validarCedula(c)
     if (
       !nombreValido(nombres.supervisor) ||
       !nombreValido(nombres.jefe) ||
@@ -204,7 +206,7 @@ export function registrarIpcReportes(): void {
       !ciValida(nombres.jefeCi)
     ) {
       throw new Error(
-        'Escriba el nombre (solo letras) y la cédula (10 números) del supervisor y del jefe de departamento.'
+        'Escriba el nombre (solo letras) y una cédula válida del supervisor y del jefe de departamento.'
       )
     }
     const ordenes = await cargarOrdenes(ids)
@@ -221,9 +223,7 @@ export function registrarIpcReportes(): void {
       if (!ticket.tecnicoCedula) {
         const c = texto(escritos[`tecnicoCi-${ticket.id}`])
         if (!ciValida(c))
-          throw new Error(
-            `Escriba la cédula (10 números) del técnico de la orden ${ticket.numero}.`
-          )
+          throw new Error(`Escriba una cédula válida del técnico de la orden ${ticket.numero}.`)
         porTicket[`tecnicoCi-${ticket.id}`] = c
       }
     }

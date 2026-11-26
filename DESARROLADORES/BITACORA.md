@@ -792,6 +792,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Cedulas de las firmas validadas
+- **Pedido de Rosa:** que no se pueda escribir un numero cualquiera. Las C.I. del supervisor, del jefe y del tecnico se revisan con `revisarCedula` de `shared/cedula.ts` (provincia y digito verificador, la misma de Altas). En la hoja, una C.I. que no es valida se pinta de rojo y al pasar el mouse dice por que; "Imprimir" no se activa hasta que todas sean validas. El canal `reportes:ordenes` usa `validarCedula` tambien.
+- Comprobado: `1234567890` se rechaza. Typecheck y lint sin errores, `npm test` 128 de 128.
+
 ### 2026-11-25 (Laptop de Rosa) - Firma del tecnico con nombre y C.I.
 - **Rosa vio** que en un ticket solucionado la firma del tecnico salia sin cedula. Los 2 tecnicos de la base no tienen `cedula` guardada. Ahora la firma del tecnico va como las otras: nombre y debajo "C.I.: ...". El nombre sale del ticket; la C.I., de la base si el tecnico la tiene. Si falta, en la hoja de Consulta aparece el espacio para escribirla (10 numeros), y si el ticket no tiene tecnico, tambien el del nombre (solo letras).
 - Estos datos van **por ticket** (`FirmasOrden.porTicket`, claves `tecnico-<id>` y `tecnicoCi-<id>`): no se copian a otras hojas ni se recuerdan. "Imprimir" los exige; el canal `reportes:ordenes` tambien. En el portal de solicitantes quedan las rayas.
