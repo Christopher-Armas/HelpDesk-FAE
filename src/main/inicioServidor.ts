@@ -128,6 +128,23 @@ function admite(ip: string): boolean {
   return valor.cantidad <= 5 && enCurso < 8
 }
 
+// Mensaje con la causa real de la falla, para no mandar a revisar todo
+function causaDeLaFalla(err: unknown): string {
+  const e = err as NodeJS.ErrnoException
+  if (e?.code === 'ENOENT')
+    return 'No se pudo activar: faltan los certificados del servidor en C:\\ProgramData\\HelpDesk\\tls (db/servidor/seguridad_servidor.ps1).'
+  if (e?.code === 'EACCES' || e?.code === 'EPERM')
+    return 'No se pudo activar: este usuario de Windows no puede leer los certificados del servidor.'
+  if (e?.code === 'EADDRINUSE')
+    return 'No se pudo activar: los puertos 5443 o 5444 están ocupados. ¿Hay otro HelpDesk abierto en esta PC?'
+  if (
+    e instanceof Error &&
+    /computadora principal|cuenta postgres|certificado no corresponde/.test(e.message)
+  )
+    return `No se pudo activar. ${e.message}`
+  return 'No se pudo activar. TICs debe revisar los certificados, la base y la disponibilidad de los puertos.'
+}
+
 async function iniciar(): Promise<void> {
   if (servidor || preparando) return
   preparando = true
@@ -138,7 +155,9 @@ async function iniciar(): Promise<void> {
       throw new Error('Active esta opción solamente en la computadora principal.')
     }
     if (configDb.user !== 'helpdesk_app')
-      throw new Error('Se requiere la cuenta limitada de la aplicacion.')
+      throw new Error(
+        'Esta PC se conecta a la base con la cuenta postgres. Vuelva a prepararla como Equipo principal con la clave de conexión.'
+      )
     const carpeta = join(process.env.ProgramData ?? 'C:\\ProgramData', 'HelpDesk', 'tls')
     const cert = readFileSync(join(carpeta, 'servidor.crt'))
     const key = readFileSync(join(carpeta, 'servidor.key'))
@@ -291,8 +310,7 @@ async function iniciar(): Promise<void> {
     } catch {
       /* El socket puede no haberse abierto. */
     }
-    mensaje =
-      'No se pudo activar. TICs debe revisar los certificados, la base y la disponibilidad de los puertos.'
+    mensaje = causaDeLaFalla(err)
     anotarError('activar inicio automático', err)
     throw new Error(mensaje)
   } finally {

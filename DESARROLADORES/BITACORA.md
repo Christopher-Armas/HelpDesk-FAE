@@ -794,6 +794,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - "No se pudo activar" en desarrollo y aviso con la causa real
+
+- Christopher vio "No se pudo activar. TICs debe revisar los certificados, la base y la disponibilidad de los puertos" en la ventana de desarrollo. El registro decia "Se requiere la cuenta limitada de la aplicacion": el `config.json` del proyecto (desarrollo) seguia con `db.user` postgres. El HelpDesk instalado ya estaba activado desde el 2026-11-25.
+- `config.json` del proyecto pasado a helpdesk_app (la app cifro la clave al abrir; "admin" sigue con postgres para scripts y pruebas). Copia previa en `D:\Respaldos_HelpDesk\config_proyecto_antes_helpdesk_app_*.json`. Reiniciado: "Activado el descubrimiento local", puerto 5443 escuchando.
+- `inicioServidor.ts`, `causaDeLaFalla()`: el aviso dice la causa real (faltan certificados, sin permiso para leerlos, puertos ocupados, cuenta postgres, PC que no es la principal, certificado de otra red) en vez del mensaje general.
+
 ### 2026-11-26 (PC de la oficina) - Dos tipos de administrador: maestro y normal (057)
 
 - **Pedido de Christopher:** un administrador maestro y otro con menos poder. Decidio que el normal no maneje administradores ni use Backup y restauracion, y que el maestro cree administradores desde el programa.
