@@ -208,9 +208,9 @@
   background: #dcebff !important;
   outline: 1px solid #91b9eb;
 }
-.registro-ticket-documento > .acciones-final {
+.registro-ticket-documento > .acciones-fijas {
   max-width: 210mm;
-  margin: 18px auto 0;
+  margin: 0 auto 12px;
 }
 @media (max-width: 680px) {
   .registro-ticket-datos {

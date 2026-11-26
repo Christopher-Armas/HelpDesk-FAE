@@ -1018,6 +1018,21 @@ body .ant-card.widget > .ant-card-head {
 }
 /* Botones al final de un formulario (Generar ticket y Cancelar en Altas), a la derecha y separados
    del formulario por una linea */
+/* Boton principal arriba que queda a la vista al bajar por la hoja */
+.acciones-fijas {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: #f5f7fb;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
 .acciones-final {
   display: flex;
   justify-content: flex-end;
