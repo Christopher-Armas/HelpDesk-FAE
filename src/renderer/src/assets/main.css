@@ -1033,26 +1033,44 @@ body .ant-card.widget > .ant-card-head {
   border-radius: 9px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
 }
-/* Botones de la barra fija con el azul del menu lateral, para que resalten sobre la hoja. Con
-   "body" y .ant-btn delante para ganarle al estilo propio de antd (sobre todo al de desactivado) */
-body .acciones-fijas .ant-btn.ant-btn-primary:not(.ant-btn-dangerous) {
+/* Botones de la barra fija con el azul del menu lateral, activos y desactivados, para que resalten
+   sobre la hoja. Con mas prioridad que el estilo de antd y que relieve.css (que deja blancos los
+   botones principales del contenido): aqui siempre azules */
+body .acciones-fijas .ant-btn.ant-btn-primary:not(.ant-btn-dangerous),
+body
+  .area-contenido
+  .acciones-fijas
+  .ant-btn.ant-btn-primary.ant-btn-variant-solid:not(.ant-btn-dangerous) {
   background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%);
   border: none;
   color: #fff;
   box-shadow: 0 4px 10px rgba(22, 119, 255, 0.3);
 }
-body .acciones-fijas .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover {
+body .acciones-fijas .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover,
+body
+  .area-contenido
+  .acciones-fijas
+  .ant-btn.ant-btn-primary.ant-btn-variant-solid:not(.ant-btn-dangerous):not(:disabled):hover {
   background: linear-gradient(90deg, #0f4a8a 0%, #4096ff 100%);
+  color: #fff;
 }
-/* Desactivado (falta llenar algo): sigue azul, mas claro, en vez de blanco o gris */
+/* Desactivado (falta llenar algo): el mismo azul, mas claro */
 body .acciones-fijas .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):disabled,
-body .acciones-fijas .ant-btn.ant-btn-primary:not(.ant-btn-dangerous).ant-btn-disabled {
+body .acciones-fijas .ant-btn.ant-btn-primary:not(.ant-btn-dangerous).ant-btn-disabled,
+body
+  .area-contenido
+  .acciones-fijas
+  .ant-btn.ant-btn-primary.ant-btn-variant-solid:not(.ant-btn-dangerous):disabled {
   background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%);
   color: #fff;
   opacity: 0.45;
   box-shadow: none;
 }
-body .acciones-fijas .ant-btn.ant-btn-default:not(.ant-btn-dangerous):not(:disabled) {
+body .acciones-fijas .ant-btn.ant-btn-default:not(.ant-btn-dangerous):not(:disabled),
+body
+  .area-contenido
+  .acciones-fijas
+  .ant-btn.ant-btn-default:not(.ant-btn-dangerous):not(:disabled) {
   border-color: #0b3a6e;
   color: #0b3a6e;
   font-weight: 500;
