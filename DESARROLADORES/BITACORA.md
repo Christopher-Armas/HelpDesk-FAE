@@ -7,7 +7,9 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
-- **Puesta al dia pendiente (2026-11-23):** la laptop de Rosa y la PC de la oficina deben seguir `DESARROLADORES/ACTUALIZAR_PC.md` antes de trabajar. La version de `origin/main` es la buena. Hecha en: casa.
+- **Puesta al dia pendiente (2026-11-23):** la laptop de Rosa debe seguir `DESARROLADORES/ACTUALIZAR_PC.md` antes de trabajar. Hecha en: casa y oficina (2026-11-24).
+
+- **Base de casa limpia (2026-11-25):** 0 tickets, 0 tecnicos y 0 informes tecnicos; el proximo ticket es el 001/2026. Para la entrega falta lo mismo en la base de la oficina.
 
 - **Conexion sin menu preparada en 1.0.5 (2026-11-20, casa):** nueva PC busca anuncios UDP del servidor, valida HTTPS con CA publica incluida y pide solo la cuenta de usuario/tecnico/admin. Tras autenticar prepara la conexion limitada con DPAPI y entra sin reiniciar ni repetir clave. Asistente de tipoPC/IP/clave queda solo para TICs con `--preparar-servidor`. Administrador activa el servicio una vez desde Conexiones; depende de HelpDesk abierto en el equipo principal. Servicio aun NO activado y flujo entre PCs NO verificado; consulta de autorizacion de pruebas aisladas pendiente. No cambiar firewall/Windows ni base real sin permiso. El instalador actual usa CA de casa y requiere perfil del servidor de oficina antes de desplegar alli.
 
@@ -791,6 +793,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-11-25 (PC de casa de Christopher) - Base de casa sin tickets ni tecnicos de prueba
+
+- Pedido de Christopher: dejar todo limpio desde hoy, con 0 tecnicos y 0 tickets, porque los tickets eran inventados. Respaldo previo verificado `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-limpiar-pruebas_2026-11-25_2336.dump`.
+- En una sola transaccion se borraron 13 tickets, 27 filas de su historial, 19 reservas de numero, la numeracion de 2026 (iba en 19), 2 tecnicos y 1 informe tecnico de prueba con su numeracion. Los contadores internos de tickets, historial, tecnicos e informes volvieron a 1. Ningun disparador impide borrar: todos son de alta o modificacion.
+- Se conservan el administrador, el escalafon (8.113 vigentes), los 317 equipos, las directorias, las cuentas de usuarios, las imagenes, la configuracion y el cierre del ano 2025 (registro del sistema con 0 tickets). Se comprobo sin guardar que el proximo ticket es 001/2026.
+- En la oficina hay que hacer lo mismo en su base antes de la entrega, con respaldo antes: `DESARROLADORES/limpiar_datos_de_prueba.sql`. Despues se vuelven a crear los tecnicos reales y se vinculan sus cedulas (056).
 
 ### 2026-11-25 (PC de casa de Christopher) - Correo de la persona y del tecnico en la orden de trabajo (056)
 
