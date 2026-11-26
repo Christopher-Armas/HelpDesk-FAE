@@ -45,6 +45,7 @@ import type {
   TicketRegistrado,
   RecordatorioEscalafon,
   UsuarioAdministrador,
+  EntradaActividad,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -123,6 +124,9 @@ const api = {
   }> => ipcRenderer.invoke('usuarios:listar'),
   crearAdministrador: (usuario: string, nombre: string, maestro: boolean): Promise<string> =>
     ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre, maestro),
+  // Registro de actividad (058, solo el administrador maestro)
+  listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
+    ipcRenderer.invoke('actividad:listar', desde, hasta, texto),
   tipoAdministrador: (id: number, maestro: boolean): Promise<void> =>
     ipcRenderer.invoke('usuarios:tipo-admin', id, maestro),
   restablecerAdministrador: (id: number): Promise<string> =>

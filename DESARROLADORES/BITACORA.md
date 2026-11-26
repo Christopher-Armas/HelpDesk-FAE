@@ -794,6 +794,25 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Registro de actividad: quien entro y que hizo (058)
+
+- **Pedido de Christopher:** saber quien entra, quien fue el ultimo y que hizo, para que ningun tecnico pueda hacer dano sin que se sepa.
+- **Antes:**
+  - `ingresos` (023) ya guardaba entrada, clave equivocada y salida con la PC, pero no habia pantalla;
+  - `ticket_historial` guarda la PC y el tecnico del ticket, no quien estaba conectado.
+- **`058_registro_de_actividad`:**
+  - tabla `actividad` (fecha, rol, usuario, pc, accion, detalle);
+  - `registrar_actividad`: borra lo de mas de 12 meses al anotar;
+  - `ver_actividad`: ingresos y actividad juntos, lo mas nuevo primero, con busqueda;
+  - helpdesk_app solo ejecuta las dos funciones: no lee, cambia ni borra la tabla (comprobado).
+- **App:**
+  - `src/main/actividad.ts`: lista de canales que cambian datos, descargan informacion o tocan la seguridad, con la frase que se anota y el detalle (ticket N.o, tecnico o administrador afectado);
+  - `ipcSeguro.ts` lo anota despues de cada accion que salio bien, sin demorar la respuesta. Las consultas no se anotan;
+  - canal `actividad:listar` con `exigirMaestro`;
+  - pantalla Actualizar la base > Registro de actividad (solo maestro): fechas, busqueda y tabla con quien, que hizo y PC.
+- **Oficina:** respaldo `D:\Respaldos_HelpDeskntes_058_20261126_0953`. El primer intento fallo dentro de su transaccion (columnas sin nombre en la union) sin dejar nada; corregido y aplicado con `usuario_app.sql`. Prueba deshecha como helpdesk_app.
+- Manuales: tecnico 19.1 y 001 a 058; usuario, Registro de actividad.
+
 ### 2026-11-26 (PC de la oficina) - Ajustes de pantallas pedidos por Christopher
 
 - **Altas:**

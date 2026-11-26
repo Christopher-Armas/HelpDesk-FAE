@@ -44,6 +44,7 @@ import type {
   TicketRegistrado,
   RecordatorioEscalafon,
   UsuarioAdministrador,
+  EntradaActividad,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -104,6 +105,7 @@ declare global {
       }>
       crearAdministrador: (usuario: string, nombre: string, maestro: boolean) => Promise<string>
       tipoAdministrador: (id: number, maestro: boolean) => Promise<void>
+      listarActividad: (desde: string, hasta: string, texto: string) => Promise<EntradaActividad[]>
       restablecerAdministrador: (id: number) => Promise<string>
       activarAdministrador: (id: number, activo: boolean) => Promise<void>
       desbloquearAdministrador: (id: number) => Promise<void>

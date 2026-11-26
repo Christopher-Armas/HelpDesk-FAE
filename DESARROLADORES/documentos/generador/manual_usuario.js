@@ -187,6 +187,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
     ...captura('usuarios', 'Usuarios y claves'),
     p('**Conexiones del HelpDesk:** indica qué PC es el servidor y qué PCs tienen contacto reciente. Desde aquí se activa la conexión automática de las PCs nuevas.'),
     ...captura('conexiones', 'Conexiones del HelpDesk'),
+    p('**Registro de actividad** (solo el administrador maestro): quién entró, quién se equivocó de clave, quién salió y qué hizo cada uno (por ejemplo, «Solucionó un ticket · Ticket 015/2026»), desde qué PC y a qué hora. Se elige el rango de fechas y se puede buscar por persona, PC o ticket. Lo más reciente sale arriba.'),
     p('**Backup y restauración** (solo el administrador maestro): revisa el estado de los respaldos de la PC servidor, hace un **Backup externo** a una memoria USB y permite **Restaurar sistema**. Los respaldos van cifrados.'),
     ...captura('backup', 'Backup y restauración'),
     p('**Versión nueva del programa:** TICs entrega el instalador nuevo. Se abre en cada PC y se pulsa **Actualizar** y luego **Instalar**. Si el HelpDesk está abierto, se cierra solo; no se pierde nada y no pide ninguna clave.'),

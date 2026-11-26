@@ -5,6 +5,7 @@ import { pathToFileURL } from 'url'
 import { anotarError, esInesperado } from './registroErrores'
 import { obtenerSesion } from './sesion'
 import { revisarPermisoIpc } from './permisosIpc'
+import { registrarActividad } from './actividad'
 import { mensajeErrorConexion } from '../shared/erroresConexion'
 
 // Revisa quien envia cada mensaje a la base (lista de seguridad de Electron, punto 17: "validar el
@@ -38,7 +39,10 @@ export function manejar(canal: string, funcion: Manejador): void {
     }
     try {
       revisarPermisoIpc(canal, obtenerSesion())
-      return await funcion(evento, ...datos)
+      const resultado = await funcion(evento, ...datos)
+      // Quien hizo que (058): solo las acciones que cambian datos; no demora la respuesta
+      void registrarActividad(canal, datos, resultado)
+      return resultado
     } catch (err) {
       if (esInesperado(err)) anotarError(canal, err)
       const mensaje = mensajeErrorConexion(err)

@@ -350,7 +350,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('17.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
-      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 057). La tabla **migraciones** indica cuáles ya están.',
+      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 058). La tabla **migraciones** indica cuáles ya están.',
       'Ejecutar **db/migraciones/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
@@ -383,6 +383,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('**Cinco intentos fallidos bloquean la cuenta cinco minutos.** El administrador puede desbloquearla antes desde **Usuarios y claves**.'),
     vineta('Las claves temporales (cuentas nuevas o restablecidas) se deben cambiar al entrar.'),
     vineta('Cada ingreso, intento fallido y salida queda registrado con la PC de origen, y se conserva 12 meses.'),
+    vineta('**Registro de actividad** (migración 058): cada acción que cambia datos (registrar, atender, solucionar, anular, modificar, cuentas, equipos, escalafón), cada reporte descargado y cada cambio de seguridad queda anotado con quién estaba conectado, la PC y la hora. El administrador maestro lo ve en **Actualizar la base > Registro de actividad**, junto con los ingresos, lo más reciente arriba. La aplicación solo puede agregar filas: no las cambia ni las borra. Se conserva 12 meses.'),
 
     h2('19.2. BASE DE DATOS Y CONEXIÓN'),
     vineta('La aplicación se conecta con la cuenta limitada **helpdesk_app**, que solo ejecuta las funciones permitidas y lee las tablas necesarias (**db/migraciones/usuario_app.sql**). No puede leer las claves ni crear administradores.'),

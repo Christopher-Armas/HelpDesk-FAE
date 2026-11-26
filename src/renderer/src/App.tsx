@@ -18,6 +18,7 @@ import Escalafon from './pages/admin/Escalafon'
 import Usuarios from './pages/admin/Usuarios'
 import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
+import RegistroActividad from './pages/admin/RegistroActividad'
 import ProblemasComunes from './pages/ProblemasComunes'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
 import InicioAutomatico from './pages/InicioAutomatico'
@@ -121,7 +122,9 @@ const secciones: {
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
       // Solo el administrador maestro (057)
-      { key: '/backup', label: 'Backup y restauración', soloMaestro: true }
+      { key: '/backup', label: 'Backup y restauración', soloMaestro: true },
+      // Quien entro y que hizo (058)
+      { key: '/actividad', label: 'Registro de actividad', soloMaestro: true }
     ]
   },
   {
@@ -470,6 +473,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     element={
                       <RutaProtegida permitido={esMaestro}>
                         <BackupYRestauracion />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/actividad"
+                    element={
+                      <RutaProtegida permitido={esMaestro}>
+                        <RegistroActividad />
                       </RutaProtegida>
                     }
                   />

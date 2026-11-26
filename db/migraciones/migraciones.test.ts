@@ -155,7 +155,8 @@ describe('migraciones', () => {
       '054_reparto_del_equipo_nuevo',
       '055_rotacion_clave_firma',
       '056_cedula_del_tecnico',
-      '057_administrador_maestro'
+      '057_administrador_maestro',
+      '058_registro_de_actividad'
     ])
   })
 

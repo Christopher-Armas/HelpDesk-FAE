@@ -174,4 +174,14 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Registro de actividad (058): la app agrega con registrar_actividad() y lee con ver_actividad()
+-- (solo para el administrador maestro); no puede cambiar ni borrar filas
+REVOKE ALL ON actividad FROM helpdesk_app;
+DO $$ BEGIN
+  IF to_regprocedure('registrar_actividad(text,text,text,text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION registrar_actividad(TEXT, TEXT, TEXT, TEXT, TEXT),
+      ver_actividad(DATE, DATE, TEXT, INT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

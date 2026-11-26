@@ -55,6 +55,16 @@ export interface ResultadoHabilitacion {
 }
 
 // Pantalla "Usuarios y claves" (migracion 032): lo que se ve de cada usuario. Nunca la clave.
+// Registro de actividad (058): un ingreso o una accion de alguien
+export interface EntradaActividad {
+  fecha: string
+  rol: 'tecnico' | 'admin' | 'usuario'
+  usuario: string
+  pc: string | null
+  accion: string
+  detalle: string | null
+}
+
 export interface UsuarioAdministrador {
   id: number
   usuario: string
