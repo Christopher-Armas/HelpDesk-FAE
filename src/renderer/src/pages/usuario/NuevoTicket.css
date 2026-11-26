@@ -226,3 +226,25 @@
     font-size: 12px;
   }
 }
+
+/* "¿La persona deja el equipo en TICs?": recuadro que se ve y botones grandes. Mientras no se
+   responde, el recuadro queda en amarillo para que no se pase por alto */
+.pregunta-equipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px 14px;
+  border: 2px solid #91b9eb;
+  border-radius: 10px;
+  background: #eef5ff;
+}
+.pregunta-equipo.sin-responder {
+  border-color: #faad14;
+  background: #fffbe6;
+}
+.pregunta-equipo-texto {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0b2a5b;
+}

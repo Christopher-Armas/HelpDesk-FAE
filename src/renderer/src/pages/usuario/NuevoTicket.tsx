@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
-  Checkbox,
+  Radio,
   Button,
   Card,
   Form,
@@ -120,6 +120,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const [descripcion, setDescripcion] = useState('')
   // La persona deja el equipo en TICs: empieza el plazo de 7 dias (migracion 006)
   const [equipoEnTics, setEquipoEnTics] = useState(false)
+  // Si ya se respondio "¿deja el equipo?" (2026-11-26): es obligatorio para registrar, asi no se
+  // olvida marcarlo y el equipo queda en TICs sin plazo
+  const [respondioEquipo, setRespondioEquipo] = useState(false)
   // Si hoy se reciben equipos: no en los ultimos dias del ano (cierre de ano, migracion 031)
   const [recepcion, setRecepcion] = useState<{ permitido: boolean; dias: number } | null>(null)
   const sinRecibirEquipos = recepcion !== null && !recepcion.permitido
@@ -138,6 +141,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // El panel deslizable de equipos (EquiposAsignados) abierto
   const [verEquipos, setVerEquipos] = useState(false)
   const [eleccion, setEleccion] = useState<string>('')
+  // Con un equipo de por medio hay que responder si lo deja (no aplica a red, impresora u otro
+  // servicio, ni cuando no se reciben equipos)
+  const faltaRespuestaEquipo =
+    !respondioEquipo && !sinRecibirEquipos && !eleccion.startsWith('ninguno')
   const [equipo, setEquipo] = useState<Equipo | null>(null)
   const [encontrados, setEncontrados] = useState<Equipo[]>([])
   const [buscandoEquipo, setBuscandoEquipo] = useState(false)
@@ -244,6 +251,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     const e = equiposPersona.find((x) => `p${x.id}` === valor)
     if (e && !sinRecibirEquipos) {
       setEquipoEnTics(true)
+      setRespondioEquipo(true)
       setModelo([e.marca, e.modelo].filter(Boolean).join(' '))
     }
   }
@@ -451,6 +459,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setNumero(null)
     setDescripcion('')
     setEquipoEnTics(false)
+    setRespondioEquipo(false)
     setEntregado(null)
     setModelo('')
     setCodigoEquipo('')
@@ -873,7 +882,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 setEleccion(`p${nuevo.id}`)
                 setEquipo(nuevo)
                 setCodigoEquipo(nuevo.codigo ?? nuevo.codigoTic)
-                if (!sinRecibirEquipos) setEquipoEnTics(true)
+                if (!sinRecibirEquipos) {
+                  setEquipoEnTics(true)
+                  setRespondioEquipo(true)
+                }
                 setModelo([nuevo.marca, nuevo.modelo].filter(Boolean).join(' '))
                 setVerEquipos(false)
               }}
@@ -890,7 +902,11 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           <div className="acciones-fijas">
             <Button
               type="primary"
-              disabled={!descripcion.trim() || (equipoEnTics && !datosEquipoCompletos)}
+              disabled={
+                !descripcion.trim() ||
+                faltaRespuestaEquipo ||
+                (equipoEnTics && !datosEquipoCompletos)
+              }
               onClick={confirmar}
             >
               Registrar ticket
@@ -1059,23 +1075,39 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                           ? `En los últimos ${recepcion?.dias} días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.`
                           : equipoEnTics
                             ? 'Desde ahora corren 7 días para solucionarlo. Si no, el sistema avisa que hay que devolver el equipo.'
-                            : undefined
+                            : faltaRespuestaEquipo
+                              ? 'Responda para poder registrar el ticket.'
+                              : undefined
                       }
                     >
-                      <Checkbox
-                        checked={equipoEnTics && !sinRecibirEquipos}
-                        disabled={sinRecibirEquipos}
-                        onChange={(e) => {
-                          setEquipoEnTics(e.target.checked)
-                          if (!e.target.checked) setEntregado(null)
-                          // El modelo, del equipo del inventario si se sabe
-                          if (e.target.checked && !modelo.trim() && equipo) {
-                            setModelo([equipo.marca, equipo.modelo].filter(Boolean).join(' '))
-                          }
-                        }}
+                      <div
+                        className={`pregunta-equipo${faltaRespuestaEquipo ? ' sin-responder' : ''}`}
                       >
-                        La persona deja el equipo en TICs
-                      </Checkbox>
+                        <span className="pregunta-equipo-texto">
+                          ¿La persona deja el equipo en TICs?
+                        </span>
+                        <Radio.Group
+                          optionType="button"
+                          buttonStyle="solid"
+                          size="large"
+                          disabled={sinRecibirEquipos}
+                          value={respondioEquipo ? equipoEnTics && !sinRecibirEquipos : undefined}
+                          onChange={(e) => {
+                            const deja = e.target.value === true
+                            setRespondioEquipo(true)
+                            setEquipoEnTics(deja)
+                            if (!deja) setEntregado(null)
+                            // El modelo, del equipo del inventario si se sabe
+                            if (deja && !modelo.trim() && equipo) {
+                              setModelo([equipo.marca, equipo.modelo].filter(Boolean).join(' '))
+                            }
+                          }}
+                          options={[
+                            { value: true, label: 'Sí, deja el equipo' },
+                            { value: false, label: 'No, se lo lleva' }
+                          ]}
+                        />
+                      </div>
                     </Form.Item>
 
                     {/* Datos del equipo: se despliegan aqui mismo al marcar la casilla, sin ventana aparte */}
