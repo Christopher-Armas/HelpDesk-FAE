@@ -87,7 +87,8 @@ function Bajas(): React.JSX.Element {
   const esAdmin = sesion?.rol === 'admin'
   const [modal, contextoModal] = Modal.useModal()
   const [aviso, contextoAviso] = message.useMessage()
-  const [modo, setModo] = useState<Modo>('numero')
+  // Primero por cedula (2026-11-26): es lo que la persona sabe; el N.o de ticket, despues
+  const [modo, setModo] = useState<Modo>('cedula')
   const [error, setError] = useState('')
   const [seleccionado, setSeleccionado] = useState<TicketConsulta | null>(null)
   const [motivo, setMotivo] = useState('')
@@ -369,8 +370,8 @@ function Bajas(): React.JSX.Element {
                 value={modo}
                 onChange={setModo}
                 options={[
-                  { value: 'numero', label: 'Por N.º de ticket' },
-                  { value: 'cedula', label: 'Por cédula' }
+                  { value: 'cedula', label: 'Por cédula' },
+                  { value: 'numero', label: 'Por N.º de ticket' }
                 ]}
               />
             </div>
