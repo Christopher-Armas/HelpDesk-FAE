@@ -794,6 +794,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - "¿La persona deja el equipo en TICs?" obligatoria
+
+- Christopher temia que no se marcara la casilla y el equipo quedara en TICs sin plazo.
+- Altas, hoja del ticket: la casilla pasa a ser una pregunta obligatoria con "Si, deja el equipo" y "No, se lo lleva" (`respondioEquipo`). "Registrar ticket" no se activa sin respuesta.
+- Mientras no se responde, el fondo queda amarillo suave y se avisa "Responda para poder registrar el ticket".
+- Viene respondida "Si" al elegir un equipo de la lista de asignados o al registrar uno nuevo. No aplica a red, impresora u otro servicio, ni a los dias de fin de ano sin recepcion.
+- Primera version con botones grandes; a Christopher le parecio ajena a la hoja. Queda como un campo mas: titulo con la letra de la hoja y opciones con el fondo celeste de los campos.
+
 ### 2026-11-26 (PC de la oficina) - Botones de la barra fija siempre azules
 
 - "Generar ticket" salia blanco. Desactivado, le ganaba el estilo de antd. Activo, le ganaba `relieve.css`, que deja blancos los botones principales de `.area-contenido`.

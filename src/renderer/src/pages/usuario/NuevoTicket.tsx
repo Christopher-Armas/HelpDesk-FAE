@@ -1070,6 +1070,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
 
                     {/* Si deja el equipo, el plazo empieza aqui: el tecnico no tiene que marcar nada */}
                     <Form.Item
+                      label="¿La persona deja el equipo en TICs?"
+                      required={!sinRecibirEquipos}
                       extra={
                         sinRecibirEquipos
                           ? `En los últimos ${recepcion?.dias} días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.`
@@ -1083,13 +1085,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                       <div
                         className={`pregunta-equipo${faltaRespuestaEquipo ? ' sin-responder' : ''}`}
                       >
-                        <span className="pregunta-equipo-texto">
-                          ¿La persona deja el equipo en TICs?
-                        </span>
                         <Radio.Group
-                          optionType="button"
-                          buttonStyle="solid"
-                          size="large"
                           disabled={sinRecibirEquipos}
                           value={respondioEquipo ? equipoEnTics && !sinRecibirEquipos : undefined}
                           onChange={(e) => {

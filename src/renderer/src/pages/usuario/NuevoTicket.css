@@ -227,24 +227,19 @@
   }
 }
 
-/* "¿La persona deja el equipo en TICs?": recuadro que se ve y botones grandes. Mientras no se
-   responde, el recuadro queda en amarillo para que no se pase por alto */
+/* "¿La persona deja el equipo en TICs?": como los demas campos de la hoja (fondo celeste, letra
+   de la hoja). Mientras no se responde, el fondo queda amarillo suave para que no se pase */
 .pregunta-equipo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 12px 14px;
-  border: 2px solid #91b9eb;
-  border-radius: 10px;
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 3px;
   background: #eef5ff;
 }
 .pregunta-equipo.sin-responder {
-  border-color: #faad14;
-  background: #fffbe6;
+  background: #fff1b8;
 }
-.pregunta-equipo-texto {
-  font-size: 15px;
-  font-weight: 600;
-  color: #0b2a5b;
+.pregunta-equipo .ant-radio-wrapper {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 11pt;
+  margin-inline-end: 24px;
 }
