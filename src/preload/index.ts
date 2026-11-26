@@ -46,6 +46,7 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
+  FirmasOrden,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -124,6 +125,10 @@ const api = {
   }> => ipcRenderer.invoke('usuarios:listar'),
   crearAdministrador: (usuario: string, nombre: string, maestro: boolean): Promise<string> =>
     ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre, maestro),
+  // Firmas de la orden de trabajo (059): leer con sesion, guardar solo el administrador
+  firmasOrden: (): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:obtener'),
+  guardarFirmaOrden: (quien: 'supervisor' | 'jefe', nombre: string): Promise<FirmasOrden> =>
+    ipcRenderer.invoke('firmas:guardar', quien, nombre),
   // Registro de actividad (058, solo el administrador maestro)
   listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
     ipcRenderer.invoke('actividad:listar', desde, hasta, texto),

@@ -187,6 +187,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
     ...captura('usuarios', 'Usuarios y claves'),
     p('**Conexiones del HelpDesk:** indica qué PC es el servidor y qué PCs tienen contacto reciente. Desde aquí se activa la conexión automática de las PCs nuevas.'),
     ...captura('conexiones', 'Conexiones del HelpDesk'),
+    p('**Firmas de la orden:** el grado y nombre del supervisor y del jefe de departamento, que salen impresos bajo su línea de firma en todas las órdenes de trabajo. Se escriben una vez y se pulsa **Guardar**; cuando cambie la persona, se escribe el nuevo. **Quitar** deja la línea para firmar y escribir a mano.'),
     p('**Registro de actividad** (solo el administrador maestro): quién entró, quién se equivocó de clave, quién salió y qué hizo cada uno (por ejemplo, «Solucionó un ticket · Ticket 015/2026»), desde qué PC y a qué hora. Se elige el rango de fechas y se puede buscar por persona, PC o ticket. Lo más reciente sale arriba.'),
     p('**Backup y restauración** (solo el administrador maestro): revisa el estado de los respaldos de la PC servidor, hace un **Backup externo** a una memoria USB y permite **Restaurar sistema**. Los respaldos van cifrados.'),
     ...captura('backup', 'Backup y restauración'),

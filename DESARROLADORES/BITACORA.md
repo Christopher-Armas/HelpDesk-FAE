@@ -794,6 +794,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Nombres del supervisor y del jefe en la orden de trabajo (059)
+
+- Pedido de Christopher: quitar "Nombre: ___" del recuadro del supervisor y que el supervisor y el jefe de departamento se escriban en un lugar visible y facil. Cambian cada 8 meses o mas.
+- `059_firmas_de_la_orden`: `guardar_firma_orden(clave, nombre)` solo acepta `firma_supervisor` y `firma_jefe` en `configuracion`. Guarda en mayusculas y sin espacios de mas; vacio borra. Permiso en `usuario_app.sql`.
+- App:
+  - `src/main/firmasOrden.ts`: `firmas:obtener` con sesion y `firmas:guardar` solo administrador; queda en el registro de actividad;
+  - `htmlOrdenes` recibe las firmas y las imprime bajo la linea; sin nombre, queda la linea sola;
+  - pantalla Actualizar la base > Firmas de la orden: dos tarjetas con lo que sale hoy, campo, Guardar y Quitar.
+- Oficina: respaldo `D:\Respaldos_HelpDeskntes_059_20261126_1014`, aplicadas 059 y `usuario_app.sql`. Prueba deshecha como helpdesk_app: mayusculas y espacios, quitar, y otra clave de configuracion rechazada. Orden de ejemplo dibujada con Edge: bien.
+
 ### 2026-11-26 (PC de la oficina) - Registro de actividad: quien entro y que hizo (058)
 
 - **Pedido de Christopher:** saber quien entra, quien fue el ultimo y que hizo, para que ningun tecnico pueda hacer dano sin que se sepa.

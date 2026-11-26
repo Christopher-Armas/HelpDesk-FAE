@@ -45,6 +45,7 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
+  FirmasOrden,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -105,6 +106,8 @@ declare global {
       }>
       crearAdministrador: (usuario: string, nombre: string, maestro: boolean) => Promise<string>
       tipoAdministrador: (id: number, maestro: boolean) => Promise<void>
+      firmasOrden: () => Promise<FirmasOrden>
+      guardarFirmaOrden: (quien: 'supervisor' | 'jefe', nombre: string) => Promise<FirmasOrden>
       listarActividad: (desde: string, hasta: string, texto: string) => Promise<EntradaActividad[]>
       restablecerAdministrador: (id: number) => Promise<string>
       activarAdministrador: (id: number, activo: boolean) => Promise<void>

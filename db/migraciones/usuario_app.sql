@@ -184,4 +184,11 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Firmas de la orden de trabajo (059): la app las guarda solo con esta funcion (administrador)
+DO $$ BEGIN
+  IF to_regprocedure('guardar_firma_orden(text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION guardar_firma_orden(TEXT, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

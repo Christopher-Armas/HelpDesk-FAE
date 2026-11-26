@@ -19,6 +19,7 @@ import Usuarios from './pages/admin/Usuarios'
 import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
 import RegistroActividad from './pages/admin/RegistroActividad'
+import FirmasOrden from './pages/admin/FirmasOrden'
 import ProblemasComunes from './pages/ProblemasComunes'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
 import InicioAutomatico from './pages/InicioAutomatico'
@@ -119,6 +120,8 @@ const secciones: {
       // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
       { key: '/conexiones', label: 'Conexiones del HelpDesk' },
+      // Nombres del supervisor y del jefe en la orden de trabajo (059)
+      { key: '/firmas-orden', label: 'Firmas de la orden' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
       // Solo el administrador maestro (057)
@@ -473,6 +476,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     element={
                       <RutaProtegida permitido={esMaestro}>
                         <BackupYRestauracion />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/firmas-orden"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <FirmasOrden />
                       </RutaProtegida>
                     }
                   />

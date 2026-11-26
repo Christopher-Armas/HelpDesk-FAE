@@ -156,7 +156,8 @@ describe('migraciones', () => {
       '055_rotacion_clave_firma',
       '056_cedula_del_tecnico',
       '057_administrador_maestro',
-      '058_registro_de_actividad'
+      '058_registro_de_actividad',
+      '059_firmas_de_la_orden'
     ])
   })
 

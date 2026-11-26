@@ -7,6 +7,7 @@ import ExcelJS from 'exceljs'
 import { imagenComoDatos as imagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
+import { leerFirmasOrden } from './firmasOrden'
 import { htmlActa } from './actaEntrega'
 import type {
   DatosInforme,
@@ -358,7 +359,9 @@ export async function ordenesPdf(
   if (!ruta) return null
   // Logos PNG de la base compartida, sin depender de archivos locales.
   const { logo, marcaAgua } = await logosOrden()
-  const html = htmlOrdenes(ordenes, logo, marcaAgua)
+  // Si no se pueden leer las firmas, la orden sale igual, para firmar a mano
+  const firmas = await leerFirmasOrden().catch(() => ({ supervisor: '', jefe: '' }))
+  const html = htmlOrdenes(ordenes, logo, marcaAgua, firmas)
   await guardarPdf(ruta, html, {
     margins: { top: 8 / 25.4, bottom: 8 / 25.4, left: 8 / 25.4, right: 8 / 25.4 }
   })

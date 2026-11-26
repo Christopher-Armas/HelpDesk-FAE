@@ -70,6 +70,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'reportes:equipos': ['Descargó un reporte de equipos'],
   'respaldo:usb': ['Sacó el backup externo'],
   'restaurar:abrir': ['Abrió Restaurar sistema'],
+  'firmas:guardar': ['Cambió una firma de la orden de trabajo', 'texto'],
   'inicio-servidor:activar': ['Activó la conexión automática'],
   'inicio-servidor:desactivar': ['Desactivó la conexión automática']
 }
