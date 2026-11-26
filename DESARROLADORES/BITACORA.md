@@ -792,6 +792,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - En Modificacion la orden se ve como la hoja de trabajo
+- **Pedido de Rosa:** en Modificacion se veian solo algunos datos ("Identificacion del usuario solicitante" y "Mantenimiento TIC DIRACE") y la hoja impresa tiene mas. Ahora arriba se ve **la misma hoja que se imprime**, solo para verla (sin campos para escribir), con la etiqueta del estado debajo; despues siguen la categoria, el trabajo realizado, el equipo y "Guardar cambios". Al guardar se vuelve a pedir la hoja, asi muestra lo corregido. La tarjeta pasa a 900 px de ancho.
+- `reportes:vista-ordenes` y `window.api.vistaOrdenes(ids, editable)`: con `false` la hoja sale sin campos (las firmas con sus rayas). En `Modificacion.tsx` se quitaron los dos bloques de datos y lo que solo usaban (historial, fechas de inicio y culminacion). Typecheck y lint sin errores, `npm test` 128 de 128.
+
 ### 2026-11-25 (Laptop de Rosa) - Cedulas de las firmas validadas
 - **Pedido de Rosa:** que no se pueda escribir un numero cualquiera. Las C.I. del supervisor, del jefe y del tecnico se revisan con `revisarCedula` de `shared/cedula.ts` (provincia y digito verificador, la misma de Altas). En la hoja, una C.I. que no es valida se pinta de rojo y al pasar el mouse dice por que; "Imprimir" no se activa hasta que todas sean validas. El canal `reportes:ordenes` usa `validarCedula` tambien.
 - Comprobado: `1234567890` se rechaza. Typecheck y lint sin errores, `npm test` 128 de 128.

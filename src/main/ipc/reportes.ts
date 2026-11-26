@@ -232,7 +232,8 @@ export function registrarIpcReportes(): void {
   })
   // La hoja de trabajo para verla en Consulta antes de imprimir, con los nombres del supervisor y
   // del jefe como campos para escribir sobre ella (2026-11-25)
-  manejar('reportes:vista-ordenes', async (_e, ids: unknown): Promise<string> => {
+  // editable false: solo para verla (Modificacion)
+  manejar('reportes:vista-ordenes', async (_e, ids: unknown, editable: unknown): Promise<string> => {
     const ordenes = await cargarOrdenes(ids)
     const { logo, marcaAgua } = await logosOrden()
     return htmlOrdenes(
@@ -240,7 +241,7 @@ export function registrarIpcReportes(): void {
       logo,
       marcaAgua,
       { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' },
-      true
+      editable !== false
     )
   })
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa

@@ -222,7 +222,7 @@ declare global {
       informePdf: (datos: DatosInforme) => Promise<string | null>
       informeTecnicoPdf: (datos: DatosInformeTecnico) => Promise<string | null>
       proximoInformeTecnico: (codigo: string, anio: number) => Promise<string>
-      vistaOrdenes: (ids: number[]) => Promise<string>
+      vistaOrdenes: (ids: number[], editable?: boolean) => Promise<string>
       ordenesPdf: (ids: number[], firmas: FirmasOrden) => Promise<string | null>
       logosOrden: () => Promise<LogosOrden>
       imagenBase: (clave: ClaveImagen) => Promise<string>

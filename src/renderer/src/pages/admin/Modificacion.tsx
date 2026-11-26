@@ -26,14 +26,12 @@ import {
   UnorderedListOutlined,
   UserOutlined
 } from '@ant-design/icons'
-import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import SelectorTecnico from '../../components/SelectorTecnico'
 import {
   ESTADOS,
   type Categoria,
-  type EventoHistorial,
   type Persona,
   type TicketConsulta
 } from '../../../../shared/tipos'
@@ -41,6 +39,7 @@ import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
+import VistaOrdenes from '../../components/VistaOrdenes'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cedula: salen los tickets de esa persona, solo con
@@ -50,9 +49,6 @@ import TituloWidget from '../../components/TituloWidget'
 // - En la orden (migracion 014): se corrige el "Trabajo realizado" (la solucion) de los
 //   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo numero y un motivo.
 // - De los SOLUCIONADOS tambien se corrige la categoria (migracion 038).
-
-// Lo que aun no tiene dato se muestra con un guion
-const oGuion = (texto: string | null): string => texto || '-'
 
 function Modificacion(): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
@@ -68,7 +64,7 @@ function Modificacion(): React.JSX.Element {
 
   // Orden abierta, con su historial (solo para las fechas de inicio y culminacion)
   const [orden, setOrden] = useState<TicketConsulta | null>(null)
-  const [eventos, setEventos] = useState<EventoHistorial[]>([])
+  const [hojaHtml, setHojaHtml] = useState<string | null>(null)
   const [trabajo, setTrabajo] = useState('')
   // Categoria de la orden y las vigentes para elegir (038)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
@@ -142,7 +138,15 @@ function Modificacion(): React.JSX.Element {
     setDejoEquipo(!!encontrada?.equipoRecibidoEn)
     setDejaEquipo(null)
     setModeloEquipo('')
-    setEventos(encontrada ? await window.api.historialTicket(id) : [])
+    // La hoja de trabajo tal como se imprime, solo para verla (2026-11-25); se vuelve a pedir
+    // despues de guardar, asi muestra lo corregido
+    setHojaHtml(null)
+    if (encontrada) {
+      window.api
+        .vistaOrdenes([id], false)
+        .then(setHojaHtml)
+        .catch(() => setHojaHtml(null))
+    }
   }, [])
 
   function abrirOrden(id: number): void {
@@ -246,13 +250,6 @@ function Modificacion(): React.JSX.Element {
         ? [{ value: o.categoriaId, label: `${o.categoria} (ya no se usa)`, disabled: true }]
         : [])
     ]
-    // Inicio: la primera vez que el tecnico lo tomo; culminacion: la ultima vez que se cerro
-    const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
-    const culminacion =
-      solucionado || o.estadoId === ESTADOS.ANULADO
-        ? [...eventos].reverse().find((e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO')
-            ?.fecha
-        : undefined
 
     function guardarTrabajo(): void {
       modal.confirm({
@@ -417,49 +414,24 @@ function Modificacion(): React.JSX.Element {
               Buscar otra orden
             </Button>
           }
-          style={{ maxWidth: 760, margin: '0 auto' }}
+          style={{ maxWidth: 900, margin: '0 auto' }}
         >
-          <Descriptions
-            title="Identificación del usuario solicitante"
-            bordered
-            size="small"
-            column={{ xs: 1, sm: 2 }}
-            extra={<Tag color={colorEstado(o.estado)}>{o.estado}</Tag>}
-          >
-            <Descriptions.Item label="Usuario" span={2}>
-              {o.solicitante}
-            </Descriptions.Item>
-            <Descriptions.Item label="Cédula" span={2}>
-              {o.cedula}
-            </Descriptions.Item>
-            <Descriptions.Item label="Dirección / Dpto.">{o.reparto}</Descriptions.Item>
-            <Descriptions.Item label="Teléfono">{o.telefono}</Descriptions.Item>
-            <Descriptions.Item label="Fecha">
-              {dayjs(o.creadoEn).format('DD/MM/YYYY')}
-            </Descriptions.Item>
-            <Descriptions.Item label="Hora">{dayjs(o.creadoEn).format('HH:mm')}</Descriptions.Item>
-            <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
-              {o.descripcion}
-            </Descriptions.Item>
-          </Descriptions>
-
-          <Descriptions
-            title="Mantenimiento TIC DIRACE"
-            bordered
-            size="small"
-            column={{ xs: 1, sm: 2 }}
-            style={{ marginTop: 24 }}
-          >
-            <Descriptions.Item label="Técnico designado" span={2}>
-              {oGuion(o.tecnico)}
-            </Descriptions.Item>
-            <Descriptions.Item label="Fecha de inicio">
-              {inicio ? fechaHora(inicio) : '-'}
-            </Descriptions.Item>
-            <Descriptions.Item label="Fecha de culminación">
-              {culminacion ? fechaHora(culminacion) : '-'}
-            </Descriptions.Item>
-          </Descriptions>
+          {/* La misma hoja que se imprime, solo para verla; debajo, lo que se puede corregir
+              (pedido de Rosa, 2026-11-25) */}
+          <div className="vista-hoja-trabajo vista-hoja-abierta">
+            {hojaHtml ? (
+              <VistaOrdenes
+                html={hojaHtml}
+                firmas={{ supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' }}
+                onCambio={() => {}}
+              />
+            ) : (
+              <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
+            )}
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <Tag color={colorEstado(o.estado)}>{o.estado}</Tag>
+          </div>
 
           {/* Categoria y trabajo realizado: se corrigen solo en los solucionados */}
           {solucionado ? (
