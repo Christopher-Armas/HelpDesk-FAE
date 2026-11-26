@@ -133,6 +133,8 @@ const api = {
     ipcRenderer.invoke('usuarios:crear-tecnico', nombres),
   restablecerTecnico: (id: number): Promise<void> =>
     ipcRenderer.invoke('usuarios:restablecer-tecnico', id),
+  vincularCedulaTecnico: (id: number, cedula: string): Promise<void> =>
+    ipcRenderer.invoke('usuarios:cedula-tecnico', id, cedula),
   activarTecnico: (id: number, activo: boolean): Promise<void> =>
     ipcRenderer.invoke('usuarios:activar-tecnico', id, activo),
   desbloquearTecnico: (id: number): Promise<void> =>
@@ -230,6 +232,8 @@ const api = {
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
     ipcRenderer.invoke('personal:actualizar', cedula, datos),
+  guardarCorreo: (cedula: string, correo: string): Promise<boolean> =>
+    ipcRenderer.invoke('personal:correo', cedula, correo),
   // Directorias y secciones (migracion 015)
   listarDirectorias: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('directorias:listar'),
   listarSecciones: (): Promise<Seccion[]> => ipcRenderer.invoke('secciones:listar'),

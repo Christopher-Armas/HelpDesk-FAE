@@ -4,6 +4,7 @@ import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import {
   actualizarPersona,
+  guardarCorreo,
   agregarDirectoria,
   agregarSeccion,
   agregarSubseccion,
@@ -24,7 +25,7 @@ import type {
   Subseccion
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
-import { exigirAdministrador } from '../sesion'
+import { exigirAdministrador, exigirSesion } from '../sesion'
 
 // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -80,6 +81,20 @@ export function registrarIpcPersonal(): void {
     exigirAdministrador()
     return agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
   })
+
+  // Correo de la persona (045), desde Altas: tecnicos y administradores
+  manejar(
+    'personal:correo',
+    async (_evento, cedula: unknown, correo: unknown): Promise<boolean> => {
+      exigirSesion()
+      const textoCedula = String(cedula ?? '').trim()
+      const resultado = revisarCedula(textoCedula)
+      if (!resultado.valida) throw new Error(resultado.motivo)
+      const texto = String(correo ?? '').trim()
+      if (texto.length > 150) throw new Error('El correo es muy largo.')
+      return guardarCorreo(textoCedula, texto, hostname())
+    }
+  )
 
   manejar(
     'personal:actualizar',

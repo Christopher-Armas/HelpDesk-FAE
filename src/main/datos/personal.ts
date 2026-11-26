@@ -19,7 +19,7 @@ export async function buscarPersonaPorCedula(cedula: string): Promise<Persona | 
             p.reparto_id AS "repartoId", r.nombre AS reparto, p.telefono,
             p.directoria_id AS "directoriaId", d.nombre AS directoria,
             p.seccion_id AS "seccionId", s.nombre AS seccion,
-            p.subseccion_id AS "subseccionId", ss.nombre AS subseccion, p.vigente
+            p.subseccion_id AS "subseccionId", ss.nombre AS subseccion, p.vigente, p.correo
      FROM personal p
      JOIN grados g ON g.id = p.grado_id
      JOIN repartos r ON r.id = p.reparto_id
@@ -60,6 +60,16 @@ export async function buscarPersonasPorNombre(palabras: string[]): Promise<Perso
 // "Actualizar datos" en Altas: cambia el grado, el reparto, el telefono, la directoria y la seccion
 // en el escalafon, y la base anota cada cambio en personal_historial (migraciones 009 y 015).
 // Devuelve cuantos datos cambiaron.
+// Guarda el correo de una persona con guardar_correo (045): valida el formato y lo anota en su
+// historial. Vacio lo quita. Devuelve si cambio.
+export async function guardarCorreo(cedula: string, correo: string, pc: string): Promise<boolean> {
+  const { rows } = await pool.query<{ cambio: boolean }>(
+    'SELECT guardar_correo($1, $2, $3) AS cambio',
+    [cedula, correo, pc]
+  )
+  return rows[0].cambio
+}
+
 export async function actualizarPersona(
   cedula: string,
   datos: DatosPersona,

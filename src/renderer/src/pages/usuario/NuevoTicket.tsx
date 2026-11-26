@@ -93,6 +93,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   }, [paso])
   const [persona, setPersona] = useState<Persona | null>(null)
   const [telefono, setTelefono] = useState('')
+  // Correo de la persona (045): opcional. Si no lo tiene, se sugiere el de su equipo y se guarda
+  // al generar el ticket o con "Actualizar datos"; sale en la orden de trabajo
+  const [correo, setCorreo] = useState('')
   // Grado y reparto: empiezan con los del escalafon y se corrigen con "Modificar datos"
   const [gradoId, setGradoId] = useState<number | null>(null)
   const [repartoId, setRepartoId] = useState<number | null>(null)
@@ -147,6 +150,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const alCambiarPersona = useCallback((p: Persona | null) => {
     setPersona(p)
     setTelefono(p?.telefono ?? '')
+    setCorreo(p?.correo ?? '')
     setGradoId(p?.gradoId ?? null)
     setRepartoId(p?.repartoId ?? null)
     setDirectoriaId(p?.directoriaId ?? null)
@@ -192,6 +196,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       .then((lista) => {
         setEquiposPersona(lista)
         setVerEquipos(lista.length > 0)
+        // Sin correo en el escalafon: se sugiere el de su equipo (no pisa lo que ya se escribio)
+        const delEquipo = lista.find((x) => x.correo)?.correo
+        if (!p.correo && delEquipo && cedulaActual.current === p.cedula)
+          setCorreo((actual) => actual || delEquipo.toLowerCase())
         if (lista.length === 1) {
           setEleccion(`p${lista[0].id}`)
           setEquipo(lista[0])
@@ -313,6 +321,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   }
 
   const telefonoCorrecto = telefonoValido(telefono)
+  // Mismo formato que valida guardar_correo en la base
+  const correoCorrecto = !correo || /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)
+  const correoNuevo = !!persona && correo !== (persona.correo ?? '')
   const datosEquipoCompletos = entregado !== null && !!modelo.trim()
 
   const nombreDe = (lista: ItemEscalafon[], id: number | null, otro: string): string =>
@@ -359,6 +370,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             ? `${subseccion}, ahora de la sección ${seccion}`
             : deA(persona.subseccion, subseccion)
       })
+    if (correoNuevo) cambios.push({ dato: 'Correo', texto: deA(persona.correo, correo) })
     if (telefono !== (persona.telefono ?? ''))
       cambios.push({ dato: 'Teléfono', texto: deA(persona.telefono, telefono) })
   }
@@ -404,6 +416,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             seccionId,
             subseccionId
           })
+          if (correoNuevo) await window.api.guardarCorreo(persona.cedula, correo)
           // Desde ahora estos son los datos del escalafon
           setPersona({
             ...persona,
@@ -417,7 +430,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             seccionId,
             seccion: seccion || null,
             subseccionId,
-            subseccion: subseccion || null
+            subseccion: subseccion || null,
+            correo: correo || null
           })
           setEditando(false)
           setError('')
@@ -470,6 +484,11 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       onOk: async () => {
         setGenerando(true)
         try {
+          // El correo escrito o sugerido queda guardado en la persona antes de generar
+          if (correoNuevo && correo) {
+            await window.api.guardarCorreo(persona.cedula, correo)
+            setPersona({ ...persona, correo })
+          }
           const reservado = await window.api.reservarNumeroTicket()
           setNumero(reservado)
           setPaso(1)
@@ -731,6 +750,24 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 </Form.Item>
               )}
 
+              {/* Correo: opcional. Si la persona lo tiene, se cambia con Modificar datos */}
+              {persona && (
+                <Form.Item
+                  label="Correo"
+                  validateStatus={correoCorrecto ? undefined : 'error'}
+                  help={correoCorrecto ? undefined : 'Escríbalo como nombre@fae.mil.ec'}
+                >
+                  <Input
+                    value={correo}
+                    onChange={(e) => setCorreo(e.target.value.trim().toLowerCase())}
+                    maxLength={150}
+                    inputMode="email"
+                    placeholder="nombre@fae.mil.ec"
+                    disabled={!!persona.correo && !editando}
+                  />
+                </Form.Item>
+              )}
+
               {/* Los equipos se ven en un panel que se desliza encima (EquiposAsignados), sin
                     cambiar esta pantalla. Aqui: cuantos tiene (o que no tiene), el boton para
                     verlos y elegir el que entra a TICs, y debajo asignar o registrar uno. */}
@@ -778,7 +815,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                         type="primary"
                         icon={<SaveOutlined />}
                         loading={guardando}
-                        disabled={!telefonoCorrecto}
+                        disabled={!telefonoCorrecto || !correoCorrecto}
                         onClick={actualizarDatos}
                       >
                         Actualizar datos
@@ -801,7 +838,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               <Button onClick={limpiar}>Cancelar</Button>
               <Button
                 type="primary"
-                disabled={!persona || !telefonoCorrecto || editando}
+                disabled={!persona || !telefonoCorrecto || !correoCorrecto || editando}
                 loading={generando}
                 onClick={generar}
               >

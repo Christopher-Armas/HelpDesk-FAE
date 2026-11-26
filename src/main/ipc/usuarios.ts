@@ -20,10 +20,15 @@ export function registrarIpcUsuarios(): void {
     'usuarios:listar',
     async (): Promise<{ administradores: UsuarioAdministrador[]; tecnicos: UsuarioTecnico[] }> => {
       exigirAdministrador()
-      const [a, t] = await Promise.all([
+      const [a, t, v] = await Promise.all([
         pool.query('SELECT * FROM usuarios_administradores()'),
-        pool.query('SELECT * FROM usuarios_tecnicos()')
+        pool.query('SELECT * FROM usuarios_tecnicos()'),
+        // Cedula vinculada (056) y el correo de esa persona (045)
+        pool.query<{ id: number; cedula: string | null; correo: string | null }>(
+          'SELECT t.id, t.cedula, p.correo FROM tecnicos t LEFT JOIN personal p ON p.cedula = t.cedula'
+        )
       ])
+      const vinculo = new Map(v.rows.map((f) => [f.id, f]))
       return {
         administradores: a.rows.map((f) => ({
           id: f.id,
@@ -40,7 +45,9 @@ export function registrarIpcUsuarios(): void {
           activo: f.activo,
           tieneClave: f.tiene_clave,
           bloqueado: f.bloqueado,
-          ultimoIngreso: iso(f.ultimo_ingreso)
+          ultimoIngreso: iso(f.ultimo_ingreso),
+          cedula: vinculo.get(f.id)?.cedula ?? null,
+          correo: vinculo.get(f.id)?.correo ?? null
         }))
       }
     }
@@ -96,6 +103,16 @@ export function registrarIpcUsuarios(): void {
     async (_e, tecnico: unknown, activo: unknown): Promise<void> => {
       exigirAdministrador()
       await pool.query('SELECT activar_tecnico($1, $2)', [id(tecnico), activo === true])
+    }
+  )
+  // Vincular (o con vacio, desvincular) la cedula del escalafon de un tecnico (056)
+  manejar(
+    'usuarios:cedula-tecnico',
+    async (_e, tecnico: unknown, cedula: unknown): Promise<void> => {
+      exigirAdministrador()
+      const c = String(cedula ?? '').trim()
+      if (c && !/^\d{10}$/.test(c)) throw new Error('La cédula debe tener 10 dígitos.')
+      await pool.query('SELECT vincular_cedula_tecnico($1, $2)', [id(tecnico), c])
     }
   )
   manejar('usuarios:desbloquear-tecnico', async (_e, tecnico: unknown): Promise<void> => {

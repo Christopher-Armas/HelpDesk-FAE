@@ -19,7 +19,8 @@ const SELECCION = `SELECT t.id, t.anio, t.numero, t.creado_en, t.estado_id, e.no
            WHERE h.ticket_id = t.id AND h.estado_nuevo = 5) AS solucionado_en,
          (SELECT min(h.fecha) FROM ticket_historial h
            WHERE h.ticket_id = t.id AND h.estado_anterior = 1 AND h.estado_nuevo <> 6) AS atendido_en,
-         d.nombre AS directoria, s.nombre AS seccion, tc.cedula AS tecnico_cedula, p.correo
+         d.nombre AS directoria, s.nombre AS seccion, tc.cedula AS tecnico_cedula, p.correo,
+         tp.correo AS tecnico_correo
   FROM tickets t
   JOIN estados e ON e.id = t.estado_id
   JOIN personal p ON p.cedula = t.cedula
@@ -28,6 +29,7 @@ const SELECCION = `SELECT t.id, t.anio, t.numero, t.creado_en, t.estado_id, e.no
   LEFT JOIN directorias d ON d.id = p.directoria_id
   LEFT JOIN secciones s ON s.id = p.seccion_id
   LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
+  LEFT JOIN personal tp ON tp.cedula = tc.cedula
   LEFT JOIN categorias c ON c.id = t.categoria_id`
 
 function aTicket(f: QueryResultRow): TicketConsulta {
@@ -67,7 +69,8 @@ function aTicket(f: QueryResultRow): TicketConsulta {
     directoria: f.directoria,
     seccion: f.seccion,
     tecnicoCedula: f.tecnico_cedula,
-    correo: f.correo
+    correo: f.correo,
+    tecnicoCorreo: f.tecnico_correo
   }
 }
 

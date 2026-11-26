@@ -70,6 +70,9 @@ export interface UsuarioTecnico {
   tieneClave: boolean
   bloqueado: boolean
   ultimoIngreso: string | null
+  // Su cedula del escalafon (056) y el correo de esa persona (045): salen en la orden de trabajo
+  cedula: string | null
+  correo: string | null
 }
 
 // Control de equipos (migraciones 033 y 035)
@@ -288,6 +291,9 @@ export interface Persona {
   // Subseccion (migracion 020); null si no tiene
   subseccionId: number | null
   subseccion: string | null
+  // Correo institucional (045); null si no lo tiene. El escalafon no lo trae: se llena desde la
+  // ficha de sus equipos o en Altas, y sale en la orden de trabajo
+  correo: string | null
   // false si ya no consta en el escalafon (migracion 021): no puede generar tickets, pero sus
   // tickets viejos se siguen consultando
   vigente: boolean
@@ -490,6 +496,8 @@ export interface TicketConsulta extends TicketAtencion {
   seccion: string | null
   tecnicoCedula: string | null
   correo: string | null
+  // Correo del tecnico: el de su cedula en el escalafon (un solo correo por persona)
+  tecnicoCorreo: string | null
 }
 
 // Lo que se guarda junto de un ticket abierto en Modificacion, con un solo

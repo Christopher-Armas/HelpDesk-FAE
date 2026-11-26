@@ -153,7 +153,8 @@ describe('migraciones', () => {
       '052_ubicacion_independiente',
       '053_pase_de_reparto',
       '054_reparto_del_equipo_nuevo',
-      '055_rotacion_clave_firma'
+      '055_rotacion_clave_firma',
+      '056_cedula_del_tecnico'
     ])
   })
 

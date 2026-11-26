@@ -105,7 +105,7 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
         <div class="cuadro">
           ${dato('Nombre del Técnico', e(t.tecnico))}
           ${dato('Cédula', e(t.tecnicoCedula))}
-          ${dato('Correo / Contacto', '')}
+          ${dato('Correo / Contacto', e(t.tecnicoCorreo))}
           ${dato('Fecha/Hora Inicio', conFecha(inicio))}
           ${dato('Fecha/Hora Fin', conFecha(fin))}
         </div>

@@ -158,4 +158,11 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Cedula del tecnico (056): la vincula el administrador desde Usuarios y claves
+DO $$ BEGIN
+  IF to_regprocedure('vincular_cedula_tecnico(integer,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION vincular_cedula_tecnico(INT, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

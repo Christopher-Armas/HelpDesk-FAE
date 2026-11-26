@@ -108,6 +108,7 @@ declare global {
       desbloquearAdministrador: (id: number) => Promise<void>
       crearTecnico: (nombres: string) => Promise<number>
       restablecerTecnico: (id: number) => Promise<void>
+      vincularCedulaTecnico: (id: number, cedula: string) => Promise<void>
       activarTecnico: (id: number, activo: boolean) => Promise<void>
       desbloquearTecnico: (id: number) => Promise<void>
       abrirInventario: () => Promise<ArchivoInventario | null>
@@ -167,6 +168,7 @@ declare global {
       listarGrados: () => Promise<ItemEscalafon[]>
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
+      guardarCorreo: (cedula: string, correo: string) => Promise<boolean>
       listarDirectorias: () => Promise<ItemEscalafon[]>
       listarSecciones: () => Promise<Seccion[]>
       agregarDirectoria: (nombre: string) => Promise<number>

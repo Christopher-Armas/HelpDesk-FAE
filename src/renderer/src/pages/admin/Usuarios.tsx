@@ -16,13 +16,14 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import {
   CheckCircleOutlined,
+  IdcardOutlined,
   KeyOutlined,
   PlusOutlined,
   StopOutlined,
   UnlockOutlined
 } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
-import type { UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/tipos'
+import type { Persona, UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/tipos'
 import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import TituloWidget from '../../components/TituloWidget'
@@ -49,6 +50,12 @@ function Usuarios(): React.JSX.Element {
   const [usuario, setUsuario] = useState('')
   const [nombre, setNombre] = useState('')
   const [guardando, setGuardando] = useState(false)
+  // Ventana "Cedula y correo" de un tecnico (056): su persona del escalafon y su correo (045)
+  const [vinculando, setVinculando] = useState<UsuarioTecnico | null>(null)
+  const [cedulaVin, setCedulaVin] = useState('')
+  const [personaVin, setPersonaVin] = useState<Persona | null>(null)
+  const [correoVin, setCorreoVin] = useState('')
+  const [buscandoVin, setBuscandoVin] = useState(false)
 
   const cargar = useCallback(async (): Promise<void> => {
     try {
@@ -128,6 +135,51 @@ function Usuarios(): React.JSX.Element {
       onOk: () =>
         hacer(() => window.api.restablecerTecnico(t.id), `${t.nombres} creará una clave nueva`)
     })
+  }
+
+  function abrirVinculo(t: UsuarioTecnico): void {
+    setVinculando(t)
+    setCedulaVin(t.cedula ?? '')
+    setCorreoVin(t.correo ?? '')
+    setPersonaVin(null)
+    if (t.cedula) void buscarVinculo(t.cedula)
+  }
+
+  // Con los 10 digitos busca a la persona para confirmar el nombre y traer su correo
+  async function buscarVinculo(cedula: string): Promise<void> {
+    setPersonaVin(null)
+    if (!/^\d{10}$/.test(cedula)) return
+    setBuscandoVin(true)
+    try {
+      const p = await window.api.buscarPersona(cedula)
+      setPersonaVin(p)
+      if (p?.correo) setCorreoVin((actual) => actual || p.correo || '')
+    } catch {
+      setPersonaVin(null)
+    } finally {
+      setBuscandoVin(false)
+    }
+  }
+
+  async function guardarVinculo(quitar: boolean): Promise<void> {
+    if (!vinculando) return
+    setGuardando(true)
+    try {
+      await window.api.vincularCedulaTecnico(vinculando.id, quitar ? '' : cedulaVin)
+      if (!quitar && personaVin && correoVin !== (personaVin.correo ?? ''))
+        await window.api.guardarCorreo(cedulaVin, correoVin)
+      message.success(
+        quitar
+          ? `${vinculando.nombres}: cédula desvinculada`
+          : `${vinculando.nombres}: cédula y correo guardados`
+      )
+      setVinculando(null)
+    } catch (err) {
+      message.error(limpiarError(err))
+    } finally {
+      setGuardando(false)
+      await cargar()
+    }
   }
 
   function cerrarNuevo(): void {
@@ -217,6 +269,22 @@ function Usuarios(): React.JSX.Element {
   const columnasTecnico: ColumnsType<UsuarioTecnico> = [
     { title: 'Nombre', dataIndex: 'nombres' },
     {
+      title: 'Cédula y correo',
+      key: 'cedula',
+      width: 240,
+      render: (_: unknown, t) =>
+        t.cedula ? (
+          <>
+            {t.cedula}
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+              {t.correo ?? 'Sin correo'}
+            </Typography.Text>
+          </>
+        ) : (
+          <Typography.Text type="secondary">Sin vincular</Typography.Text>
+        )
+    },
+    {
       title: 'Estado',
       key: 'estado',
       width: 230,
@@ -240,6 +308,12 @@ function Usuarios(): React.JSX.Element {
       width: 170,
       render: (_: unknown, t) => (
         <Space size={8} wrap>
+          <BotonOpcion
+            tipo="ver"
+            titulo="Cédula y correo"
+            icono={<IdcardOutlined />}
+            onClick={() => abrirVinculo(t)}
+          />
           {t.tieneClave && (
             <BotonOpcion
               tipo="editar"
@@ -382,6 +456,78 @@ function Usuarios(): React.JSX.Element {
           {nuevo === 'admin'
             ? 'Al guardar se mostrará una clave temporal para entregarle. Al entrar, la cambiará.'
             : 'La primera vez que entre, el técnico creará su propia clave.'}
+        </Typography.Text>
+      </Modal>
+
+      <Modal
+        open={vinculando !== null}
+        title={vinculando ? `Cédula y correo de ${vinculando.nombres}` : ''}
+        onCancel={() => setVinculando(null)}
+        footer={
+          <Space>
+            {vinculando?.cedula && (
+              <Button danger disabled={guardando} onClick={() => void guardarVinculo(true)}>
+                Quitar cédula
+              </Button>
+            )}
+            <Button onClick={() => setVinculando(null)}>Cancelar</Button>
+            <Button
+              type="primary"
+              loading={guardando}
+              disabled={
+                !personaVin ||
+                (!!correoVin && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correoVin))
+              }
+              onClick={() => void guardarVinculo(false)}
+            >
+              Guardar
+            </Button>
+          </Space>
+        }
+      >
+        <Form layout="vertical">
+          <Form.Item
+            label="Cédula del técnico"
+            required
+            help={
+              buscandoVin
+                ? 'Buscando en el escalafón...'
+                : personaVin
+                  ? `${personaVin.grado} ${personaVin.nombres}`
+                  : cedulaVin.length === 10
+                    ? 'No consta en el escalafón'
+                    : undefined
+            }
+            validateStatus={
+              cedulaVin.length === 10 && !buscandoVin && !personaVin ? 'error' : undefined
+            }
+          >
+            <Input
+              value={cedulaVin}
+              maxLength={10}
+              inputMode="numeric"
+              placeholder="0000000000"
+              onChange={(e) => {
+                const c = e.target.value.replace(/\D/g, '')
+                setCedulaVin(c)
+                void buscarVinculo(c)
+              }}
+            />
+          </Form.Item>
+          <Form.Item label="Correo">
+            <Input
+              value={correoVin}
+              maxLength={150}
+              inputMode="email"
+              placeholder="nombre@fae.mil.ec"
+              disabled={!personaVin}
+              onChange={(e) => setCorreoVin(e.target.value.trim().toLowerCase())}
+            />
+          </Form.Item>
+        </Form>
+        <Typography.Text type="secondary">
+          La cédula y el correo salen en la orden de trabajo de los tickets que atiende. El correo
+          es el de su ficha en el escalafón: si se cambia aquí, se cambia también allí.
         </Typography.Text>
       </Modal>
     </Card>
