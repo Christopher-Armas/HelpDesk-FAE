@@ -41,21 +41,36 @@ function VistaOrdenes({
         overflow: hidden; display: block; line-height: 1.3;
         border-bottom: 1px dashed #1677ff; background: #eef5ff; text-align: center;
         font: inherit; text-transform: uppercase; padding: 2px; outline: none; }
+      .campo-ci { width: 12ch; display: inline-block; text-align: left; letter-spacing: 1px; }
       .campo-firma:focus { background: #dcebff; }
     </style><div class="vista-hojas">${doc.body.innerHTML}</div>`
 
-    const campos = Array.from(raiz.querySelectorAll<HTMLTextAreaElement>('textarea.campo-firma'))
+    const campos = Array.from(
+      raiz.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('.campo-firma')
+    )
     // El cuadro crece con cada linea (Enter para escribir debajo, por ejemplo la cedula)
-    const ajustar = (c: HTMLTextAreaElement): void => {
+    const ajustar = (c: HTMLTextAreaElement | HTMLInputElement): void => {
+      if (c.tagName !== 'TEXTAREA') return
       c.style.height = 'auto'
       c.style.height = `${c.scrollHeight}px`
     }
+    // Nombre: solo letras en mayuscula (con tildes y la Ñ) y un espacio entre palabras.
+    // Cedula: solo numeros, hasta 10.
+    const limpiar = (cual: string, valor: string): string =>
+      cual.endsWith('Ci')
+        ? valor.replace(/\D/g, '').slice(0, 10)
+        : valor
+            .toUpperCase()
+            .replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '')
+            .replace(/ {2,}/g, ' ')
+            .replace(/^ /, '')
     for (const campo of campos) {
       const cual = campo.dataset.firma as keyof FirmasOrden
       campo.value = actuales.current[cual] ?? ''
       ajustar(campo)
       campo.addEventListener('input', () => {
-        const valor = campo.value.toUpperCase()
+        const valor = limpiar(cual, campo.value)
+        if (campo.value !== valor) campo.value = valor
         // El mismo nombre en todas las hojas
         for (const otro of campos) {
           if (otro.dataset.firma !== cual) continue

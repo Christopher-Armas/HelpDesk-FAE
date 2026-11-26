@@ -33,7 +33,12 @@ import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import TicketsRecientes from '../../components/TicketsRecientes'
 import VistaOrdenes from '../../components/VistaOrdenes'
-import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
+import {
+  ESTADOS,
+  type FirmasOrden,
+  type Persona,
+  type TicketConsulta
+} from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
@@ -55,13 +60,23 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
 // busqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
 // titulo "Opciones", y la tabla centrada.
 // Los nombres de las firmas que se usaron la ultima vez en esta PC (no van a la base)
-function leerFirma(cual: 'supervisor' | 'jefe'): string {
+function leerFirmas(): FirmasOrden {
+  const vacias = { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' }
   try {
-    return localStorage.getItem(cual === 'supervisor' ? 'firmaSupervisor' : 'firmaJefe') ?? ''
+    return {
+      ...vacias,
+      ...(JSON.parse(localStorage.getItem('firmasOrden') ?? '{}') as Partial<FirmasOrden>)
+    }
   } catch {
-    return ''
+    return vacias
   }
 }
+
+// Las firmas estan completas: nombre (letras) y cedula (10 numeros) de los dos
+const firmasCompletas = (f: FirmasOrden): boolean =>
+  Boolean(f.supervisor.trim() && f.jefe.trim()) &&
+  /^\d{10}$/.test(f.supervisorCi) &&
+  /^\d{10}$/.test(f.jefeCi)
 
 function Consulta(): React.JSX.Element {
   const [persona, setPersona] = useState<Persona | null>(null)
@@ -84,8 +99,8 @@ function Consulta(): React.JSX.Element {
   // Nombres del supervisor y del jefe de departamento, que se piden al imprimir (2026-11-25):
   // cambian seguido, por eso se escriben cada vez. Empiezan con los ultimos usados en esta PC.
   const [firmasPara, setFirmasPara] = useState<number[] | null>(null)
-  const [supervisor, setSupervisor] = useState(() => leerFirma('supervisor'))
-  const [jefe, setJefe] = useState(() => leerFirma('jefe'))
+  const [firmas, setFirmas] = useState<FirmasOrden>(leerFirmas)
+  const listas = firmasCompletas(firmas)
   // La hoja del ticket abierto: se ve como se imprime (2026-11-25); id y su HTML
   const [hojaAbierta, setHojaAbierta] = useState<{ id: number; html: string } | null>(null)
   // La hoja de trabajo para escribir los nombres sobre ella; null mientras se arma
@@ -188,17 +203,21 @@ function Consulta(): React.JSX.Element {
   }
 
   async function guardarOrdenes(ids: number[]): Promise<void> {
-    const firmas = { supervisor: supervisor.trim(), jefe: jefe.trim() }
+    const elegidas: FirmasOrden = {
+      supervisor: firmas.supervisor.trim(),
+      supervisorCi: firmas.supervisorCi,
+      jefe: firmas.jefe.trim(),
+      jefeCi: firmas.jefeCi
+    }
     setFirmasPara(null)
     try {
-      localStorage.setItem('firmaSupervisor', firmas.supervisor)
-      localStorage.setItem('firmaJefe', firmas.jefe)
+      localStorage.setItem('firmasOrden', JSON.stringify(elegidas))
     } catch {
       // Si no se puede guardar, solo no se recuerda para la proxima vez
     }
     setImprimiendo(true)
     try {
-      const ruta = await window.api.ordenesPdf(ids, firmas)
+      const ruta = await window.api.ordenesPdf(ids, elegidas)
       // null: se cancelo la ventana de guardar
       if (!ruta) return
       // No se abre solo: el aviso da la opcion "Abrir" para verlo e imprimirlo
@@ -295,16 +314,16 @@ function Consulta(): React.JSX.Element {
               Volver a la lista
             </Button>
             <Space wrap>
-              {(!supervisor.trim() || !jefe.trim()) && (
+              {!listas && (
                 <Typography.Text type="secondary">
-                  Escriba el supervisor y el jefe en sus firmas para imprimir.
+                  Escriba el nombre y la C.I. del supervisor y del jefe en sus firmas para imprimir.
                 </Typography.Text>
               )}
               <Button
                 type="primary"
                 icon={<PrinterOutlined />}
                 loading={imprimiendo}
-                disabled={!supervisor.trim() || !jefe.trim()}
+                disabled={!listas}
                 onClick={() => void guardarOrdenes([ticketAbierto.id])}
               >
                 Imprimir orden
@@ -313,14 +332,7 @@ function Consulta(): React.JSX.Element {
           </div>
           <div className="vista-hoja-trabajo vista-hoja-abierta">
             {hojaAbierta?.id === ticketAbierto.id ? (
-              <VistaOrdenes
-                html={hojaAbierta.html}
-                firmas={{ supervisor, jefe }}
-                onCambio={(f) => {
-                  setSupervisor(f.supervisor)
-                  setJefe(f.jefe)
-                }}
-              />
+              <VistaOrdenes html={hojaAbierta.html} firmas={firmas} onCambio={setFirmas} />
             ) : (
               <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
             )}
@@ -453,30 +465,23 @@ function Consulta(): React.JSX.Element {
           cancelText="Cancelar"
           okButtonProps={{
             icon: <PrinterOutlined />,
-            disabled: !vistaHtml || !supervisor.trim() || !jefe.trim()
+            disabled: !vistaHtml || !listas
           }}
           onOk={() => firmasPara && void guardarOrdenes(firmasPara)}
           onCancel={() => setFirmasPara(null)}
           destroyOnHidden
         >
-          {!supervisor.trim() || !jefe.trim() ? (
+          {!listas ? (
             <Alert
               type="info"
               showIcon
               style={{ marginBottom: 12 }}
-              title="Escriba el nombre del supervisor y del jefe de departamento en los cuadros celestes de las firmas."
+              title="Escriba el nombre y la C.I. del supervisor y del jefe de departamento en los cuadros celestes de las firmas."
             />
           ) : null}
           <div className="vista-hoja-trabajo">
             {vistaHtml ? (
-              <VistaOrdenes
-                html={vistaHtml}
-                firmas={{ supervisor, jefe }}
-                onCambio={(f) => {
-                  setSupervisor(f.supervisor)
-                  setJefe(f.jefe)
-                }}
-              />
+              <VistaOrdenes html={vistaHtml} firmas={firmas} onCambio={setFirmas} />
             ) : (
               <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
             )}

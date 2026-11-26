@@ -348,7 +348,7 @@ export async function ordenesPdf(
   ventana: BrowserWindow | null,
   ordenes: Orden[],
   // Vacios en el portal de solicitantes: salen con la raya para escribirlos a mano
-  firmas: FirmasOrden = { supervisor: '', jefe: '' }
+  firmas: FirmasOrden = { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' }
 ): Promise<string | null> {
   const nombre =
     ordenes.length === 1

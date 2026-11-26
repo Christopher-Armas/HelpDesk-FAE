@@ -186,16 +186,26 @@ export function registrarIpcReportes(): void {
   manejar('reportes:ordenes', async (e, ids: unknown, firmas: unknown): Promise<string | null> => {
     // Los nombres del supervisor y del jefe de departamento son obligatorios (2026-11-25)
     const f = (firmas ?? {}) as Partial<FirmasOrden>
+    const texto = (v: unknown): string => String(v ?? '').trim()
     const nombres: FirmasOrden = {
-      supervisor: String(f.supervisor ?? '')
-        .trim()
-        .slice(0, 200),
-      jefe: String(f.jefe ?? '')
-        .trim()
-        .slice(0, 200)
+      supervisor: texto(f.supervisor).toUpperCase(),
+      supervisorCi: texto(f.supervisorCi),
+      jefe: texto(f.jefe).toUpperCase(),
+      jefeCi: texto(f.jefeCi)
     }
-    if (!nombres.supervisor || !nombres.jefe) {
-      throw new Error('Escriba el nombre del supervisor y del jefe de departamento.')
+    // El nombre solo con letras (con tildes y la Ñ) y espacios; la cedula con 10 cifras
+    const nombreValido = (n: string): boolean =>
+      /^[A-ZÁÉÍÓÚÜÑ]+( [A-ZÁÉÍÓÚÜÑ]+)*$/.test(n) && n.length <= 150
+    const ciValida = (c: string): boolean => /^\d{10}$/.test(c)
+    if (
+      !nombreValido(nombres.supervisor) ||
+      !nombreValido(nombres.jefe) ||
+      !ciValida(nombres.supervisorCi) ||
+      !ciValida(nombres.jefeCi)
+    ) {
+      throw new Error(
+        'Escriba el nombre (solo letras) y la cédula (10 números) del supervisor y del jefe de departamento.'
+      )
     }
     const ordenes = await cargarOrdenes(ids)
     return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes, nombres)
@@ -205,7 +215,13 @@ export function registrarIpcReportes(): void {
   manejar('reportes:vista-ordenes', async (_e, ids: unknown): Promise<string> => {
     const ordenes = await cargarOrdenes(ids)
     const { logo, marcaAgua } = await logosOrden()
-    return htmlOrdenes(ordenes, logo, marcaAgua, { supervisor: '', jefe: '' }, true)
+    return htmlOrdenes(
+      ordenes,
+      logo,
+      marcaAgua,
+      { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' },
+      true
+    )
   })
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())

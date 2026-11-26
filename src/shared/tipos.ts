@@ -630,6 +630,9 @@ export interface RecordatorioEscalafon {
 // Nombres que se escriben al imprimir la hoja de trabajo (2026-11-25): el supervisor y el jefe de
 // departamento cambian seguido, por eso no se guardan en la base y se piden cada vez
 export interface FirmasOrden {
+  // El nombre (solo letras en mayuscula) y la cedula (10 cifras) de cada uno (2026-11-25)
   supervisor: string
+  supervisorCi: string
   jefe: string
+  jefeCi: string
 }

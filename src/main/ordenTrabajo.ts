@@ -40,13 +40,16 @@ function hoja(
   const e = (texto: string | null | undefined): string => escapar(texto ?? '')
   // El nombre escrito al imprimir; si no hay (portal de solicitantes), la raya para escribirlo a mano
   // En la vista de Consulta (editable) es un campo para escribir el nombre sobre la hoja
-  const nombreFirma = (nombre: string, cual?: 'supervisor' | 'jefe'): string =>
+  // Nombre y C.I. de quien firma. En la vista de Consulta (editable) son dos campos para escribir
+  // sobre la hoja: el nombre solo con letras en mayuscula y la cedula con 10 cifras (2026-11-25).
+  // Sin datos (portal de solicitantes) quedan las rayas para escribirlos a mano.
+  const nombreFirma = (nombre: string, ci: string, cual?: 'supervisor' | 'jefe'): string =>
     editable && cual
-      ? // Varias lineas: con Enter se escribe debajo, por ejemplo la cedula (2026-11-25)
-        `<textarea class="campo-firma" data-firma="${cual}" rows="1" maxlength="200" aria-label="Nombre"></textarea>`
+      ? `<textarea class="campo-firma" data-firma="${cual}" rows="1" maxlength="150" aria-label="Nombre"></textarea>
+         <div class="ci-firma">C.I.: <input class="campo-firma campo-ci" data-firma="${cual}Ci" maxlength="10" inputmode="numeric" aria-label="Cédula"></div>`
       : nombre.trim()
-        ? `<div class="nombre-firma">${e(nombre)}</div>`
-        : dato('Nombre', '')
+        ? `<div class="nombre-firma">${e(nombre)}</div><div>C.I.: ${e(ci)}</div>`
+        : dato('Nombre', '') + dato('C.I.', '')
   const creado = new Date(t.creadoEn)
   // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
   const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
@@ -169,10 +172,10 @@ function hoja(
         <div class="firma-pie"><div>${e(t.tecnico)}</div></div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie">${nombreFirma(firmas.supervisor, 'supervisor')}</div></div>
+        <div class="firma-pie">${nombreFirma(firmas.supervisor, firmas.supervisorCi, 'supervisor')}</div></div>
       <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie">${nombreFirma(firmas.jefe, 'jefe')}</div></div>
+        <div class="firma-pie">${nombreFirma(firmas.jefe, firmas.jefeCi, 'jefe')}</div></div>
     </div>
     </div>
   </section>`
@@ -261,6 +264,7 @@ export function htmlOrdenes(
     .firma-pie .dato { margin-top: 3px; }
     /* El nombre escrito en la vista, con sus saltos de linea */
     .nombre-firma { white-space: pre-line; }
+    .ci-firma { display: flex; align-items: baseline; justify-content: center; gap: 3px; margin-top: 2px; }
   </style></head><body>
     ${ordenes.map((o) => hoja(o, firmas, editable)).join('')}
   </body></html>`

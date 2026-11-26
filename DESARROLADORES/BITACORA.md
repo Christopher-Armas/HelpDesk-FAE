@@ -792,6 +792,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Firmas del supervisor y del jefe con nombre y C.I.
+- **Pedido de Rosa:** en cada cuadro, un espacio para el **nombre** que solo admite letras en mayuscula (con tildes y la Ñ, un espacio entre palabras) y debajo **"C.I.:"** con un espacio que solo admite **10 numeros**. Lo que no cumple no se escribe. "Imprimir" se activa con los dos nombres y las dos cedulas de 10 cifras; el canal `reportes:ordenes` revisa lo mismo. En el PDF sale el nombre y debajo "C.I.: ...", como la firma del usuario. En el portal de solicitantes quedan las rayas "Nombre:" y "C.I.:".
+- `FirmasOrden` con `supervisorCi` y `jefeCi`; se recuerdan en la PC (`localStorage` `firmasOrden`). Reemplaza al Enter de la entrada anterior. Muestra en PDF revisada; typecheck y lint sin errores.
+
 ### 2026-11-25 (Laptop de Rosa) - Nombres de las firmas en varias lineas
 - **Pedido de Rosa:** en los cuadros del supervisor y del jefe se puede dar Enter para escribir debajo, por ejemplo la cedula, y el nombre largo ya no se corta. El campo es un cuadro de varias lineas que crece al escribir; en el PDF cada linea sale igual (`white-space: pre-line`). Hasta 200 caracteres. `ordenTrabajo.ts`, `VistaOrdenes.tsx` y la revision del canal. Muestra en PDF revisada; typecheck y lint sin errores.
 
