@@ -792,6 +792,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (PC de casa de Christopher) - Correo de la persona y del tecnico en la orden de trabajo (056)
+
+- Al empezar: casa estaba 20 commits atras de la oficina (1.0.8, sin actualizador, TLS de la oficina). Se puso al dia con `pull --rebase`. Hubo un choque en la bitacora y se conservaron las dos entradas.
+- Pregunta de Christopher: hay correos en la base? En casa, 231 de 8.113 personas vigentes tienen correo; vienen de la matriz del Comando General por sus equipos (045). El escalafon no trae correos. La orden de trabajo ya mostraba el correo del solicitante, pero el del tecnico salia siempre vacio y ninguna pantalla permitia escribir un correo (`guardar_correo` existia sin uso).
+- Altas: campo "Correo", opcional y debajo del telefono. Si la persona no tiene, se sugiere el de su equipo. Se guarda con `guardar_correo` al generar el ticket o con "Actualizar datos", y queda en `personal_historial`. Si tiene correo, se cambia con "Modificar datos". Canal nuevo `personal:correo`, para tecnico o administrador. `Persona` trae `correo`.
+- Correo del tecnico sin duplicar datos: es el de su ficha de persona, por su cedula. Los tecnicos se creaban solo con nombre y `tecnicos.cedula` (de la 001) nunca se llenaba. Por eso en la orden salian vacios la cedula y el correo del tecnico. `056_cedula_del_tecnico`: funcion `vincular_cedula_tecnico` (exige que la persona sea vigente, que la cedula no sea de otro tecnico, y vacio desvincula), con permiso en `usuario_app.sql`. Usuarios y claves, pestana Tecnicos: columna "Cedula y correo" y boton para vincular. Busca a la persona, muestra su grado y nombre y permite escribir o corregir su correo. La orden de trabajo toma `tecnicoCorreo` de esa ficha.
+- Casa: respaldo `HelpDesk-antes-de-056_2026-11-25_2318.dump`, luego 055 (de la oficina, que faltaba en casa) y 056, y `usuario_app.sql`. Ensayo en una transaccion deshecha al final: vincular, correo del tecnico, cedula inexistente rechazada y desvincular. test:db 133 de 133, test 128 de 128, tipos y lint sin errores.
+- Manual tecnico regenerado: se comparo antes con el guardado y solo cambiaban el indice y los cortes de linea. La orden de puesta al dia, `INSTALACION.md` y el manual piden hasta la 056.
+- En casa, la conexion automatica ya no se activa ("El certificado no corresponde al instalador de esta red") porque `resources/conexion-publica.json` tiene ahora el certificado de la oficina. Es lo esperado; el HelpDesk de casa funciona igual.
+
 ### 2026-11-25 (PC de la oficina) - Sin actualizacion desde el programa; clave de conexion unica
 
 - **Decision de Christopher:** la actualizacion por la base con firma y claves daba muchos problemas para el tiempo que queda. Una version nueva se instala abriendo el .exe nuevo (el instalador cierra el HelpDesk abierto y conserva todo).
