@@ -324,6 +324,12 @@ function PanelTicket({
         }
         style={{ maxWidth: 760, margin: '0 auto' }}
       >
+        {/* Acciones arriba y fijas al bajar (2026-11-26): se ven sin buscarlas al final */}
+        {!soloLectura && (
+          <div className="acciones-fijas">
+            <Space wrap>{botones[ticket.estadoId]}</Space>
+          </div>
+        )}
         <Descriptions
           title="Identificación del usuario solicitante"
           bordered
@@ -495,12 +501,6 @@ function PanelTicket({
           </>
         )}
 
-        {!soloLectura && (
-          <>
-            <Divider titlePlacement="start">Acciones</Divider>
-            <Space wrap>{botones[ticket.estadoId]}</Space>
-          </>
-        )}
         {/* El historial no se muestra en Atencion: la base lo
             sigue guardando y de el sale la "Fecha de inicio". Se vera en Consulta. */}
       </Card>

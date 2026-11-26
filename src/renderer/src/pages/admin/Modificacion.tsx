@@ -419,6 +419,55 @@ function Modificacion(): React.JSX.Element {
           }
           style={{ maxWidth: 760, margin: '0 auto' }}
         >
+          {/* Guardar arriba y fijo al bajar (2026-11-26), en solucionados y abiertos */}
+          {(solucionado || abierto) && (
+            <div className="acciones-fijas">
+              {solucionado ? (
+                <Space>
+                  <Button
+                    type="primary"
+                    disabled={
+                      !hayCambio || !trabajo.trim() || !categorias.some((c) => c.id === categoriaId)
+                    }
+                    loading={guardando}
+                    onClick={guardarTrabajo}
+                  >
+                    Guardar cambios
+                  </Button>
+                  <Button
+                    disabled={!hayCambio}
+                    onClick={() => {
+                      setTrabajo(o.solucion ?? '')
+                      setCategoriaId(o.categoriaId ?? undefined)
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                </Space>
+              ) : (
+                <Space>
+                  <Button
+                    type="primary"
+                    disabled={!hayCambioAbierto || !cambioAbiertoCompleto}
+                    loading={guardando}
+                    onClick={guardarAbierto}
+                  >
+                    Guardar cambios
+                  </Button>
+                  <Button
+                    disabled={!hayCambioAbierto}
+                    onClick={() => {
+                      setCategoriaId(o.categoriaId ?? undefined)
+                      setTrabajo(o.solucion ?? '')
+                      setDejoEquipo(teniaEquipo)
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                </Space>
+              )}
+            </div>
+          )}
           <Descriptions
             title="Identificación del usuario solicitante"
             bordered
@@ -482,27 +531,6 @@ function Modificacion(): React.JSX.Element {
                   />
                 </Form.Item>
               </Form>
-              <Space>
-                <Button
-                  type="primary"
-                  disabled={
-                    !hayCambio || !trabajo.trim() || !categorias.some((c) => c.id === categoriaId)
-                  }
-                  loading={guardando}
-                  onClick={guardarTrabajo}
-                >
-                  Guardar cambios
-                </Button>
-                <Button
-                  disabled={!hayCambio}
-                  onClick={() => {
-                    setTrabajo(o.solucion ?? '')
-                    setCategoriaId(o.categoriaId ?? undefined)
-                  }}
-                >
-                  Cancelar
-                </Button>
-              </Space>
             </>
           ) : abierto ? (
             // Abierto: se pone o cambia la categoria antes de solucionarlo (038)
@@ -576,29 +604,6 @@ function Modificacion(): React.JSX.Element {
                   </Form>
                 </>
               )}
-
-              {/* Un solo boton para todo lo que se cambio */}
-              <Divider />
-              <Space>
-                <Button
-                  type="primary"
-                  disabled={!hayCambioAbierto || !cambioAbiertoCompleto}
-                  loading={guardando}
-                  onClick={guardarAbierto}
-                >
-                  Guardar cambios
-                </Button>
-                <Button
-                  disabled={!hayCambioAbierto}
-                  onClick={() => {
-                    setCategoriaId(o.categoriaId ?? undefined)
-                    setTrabajo(o.solucion ?? '')
-                    setDejoEquipo(teniaEquipo)
-                  }}
-                >
-                  Cancelar
-                </Button>
-              </Space>
             </>
           ) : (
             <Alert

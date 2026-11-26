@@ -606,6 +606,18 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
             style={{ maxWidth: 640, margin: '0 auto' }}
           >
+            {/* Generar y Cancelar arriba y fijos al bajar (2026-11-26) */}
+            <div className="acciones-fijas">
+              <Button onClick={limpiar}>Cancelar</Button>
+              <Button
+                type="primary"
+                disabled={!persona || !telefonoCorrecto || !correoCorrecto || editando}
+                loading={generando}
+                onClick={generar}
+              >
+                Generar ticket
+              </Button>
+            </div>
             {pasos}
             <Form layout="vertical">
               <Form.Item label="Cédula del solicitante" required>
@@ -832,19 +844,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
 
               {error && <Alert type="error" showIcon title={error} />}
             </Form>
-            {/* Generar y Cancelar al final, donde termina de llenarse el formulario: arriba, en el
-                encabezado, no se veian al bajar */}
-            <div className="acciones-final">
-              <Button onClick={limpiar}>Cancelar</Button>
-              <Button
-                type="primary"
-                disabled={!persona || !telefonoCorrecto || !correoCorrecto || editando}
-                loading={generando}
-                onClick={generar}
-              >
-                Generar ticket
-              </Button>
-            </div>
           </Card>
           {/* Panel deslizable con los equipos: se abre solo si tiene equipos, o con el boton */}
           {persona && (

@@ -1402,5 +1402,7 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
 .hoja-acciones {
   width: 21cm;
   max-width: 100%;
-  margin: 16px auto 0;
+  margin: 0 auto 12px;
+  box-sizing: border-box;
+  align-items: center;
 }

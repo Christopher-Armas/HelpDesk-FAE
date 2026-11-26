@@ -794,6 +794,24 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Ajustes de pantallas pedidos por Christopher
+
+- **Altas:**
+  - opciones del equipo mas claras: "Otro equipo ya registrado: buscarlo" y "Equipo sin registrar: agregarlo al inventario";
+  - "Red o internet", "Impresora compartida" y "Otro servicio (no es un equipo)" van directas (valores `ninguno:*`), en vez de "No es de un equipo".
+- **Atencion tecnica:**
+  - botones "Empezar a atender" (antes "Tomar") y "Ya quedo solucionado" (antes "Solucionar (arreglo rapido)");
+  - "Falla y solucion" en un solo campo: se guarda en `falla_encontrada` y en `solucion`, que la base exige. Si son iguales, la orden impresa muestra una fila "Diagnostico y Solucion Aplicada" y Consulta una "Falla y solucion".
+- **Orden de trabajo impresa:** la X de las casillas se dibuja con dos diagonales (centrada con cualquier fuente) y cada recuadro de firma tiene su linea para firmar.
+- **Informe tecnico:** textos guia en los campos de firma, destinatario y asunto.
+- **Botones de accion arriba y fijos al bajar** (clase `acciones-fijas`):
+  - Altas (Generar ticket y Registrar ticket);
+  - Atencion tecnica (acciones del ticket);
+  - Modificacion (Guardar cambios, en solucionados y abiertos);
+  - Informe tecnico (Descargar PDF, fuera de `hoja-informe-fondo`, que tiene su propio desplazamiento).
+  - Consulta ya lo tenia. Reactivar en Modificacion queda en su seccion.
+- Tipos y lint sin errores. Falta verlo en la app con sesion y armar el instalador.
+
 ### 2026-11-26 (PC de la oficina) - "No se pudo activar" en desarrollo y aviso con la causa real
 
 - Christopher vio "No se pudo activar. TICs debe revisar los certificados, la base y la disponibilidad de los puertos" en la ventana de desarrollo. El registro decia "Se requiere la cuenta limitada de la aplicacion": el `config.json` del proyecto (desarrollo) seguia con `db.user` postgres. El HelpDesk instalado ya estaba activado desde el 2026-11-25.
