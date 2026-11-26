@@ -794,6 +794,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Bajas por cedula primero, botones de la barra fija en azul y 1.0.9 instalada
+
+- Bajas: "Por cedula" primero y elegido al abrir; "Por N.o de ticket" despues.
+- `.acciones-fijas`: boton principal con el degradado azul del menu lateral (desactivado, el mismo azul mas claro en vez de gris) y secundario con borde y letra azul oscuro.
+- Subido a GitHub. Instalador 1.0.9 armado de nuevo (CA de la oficina comprobada) e instalado en esta PC: abre y activa la conexion automatica.
+- Pendiente: llevar la 1.0.9 a la laptop de Rosa (no habia flash conectada) y decidir la limpieza de los datos de prueba de la oficina.
+
 ### 2026-11-26 (PC de la oficina) - Nombres del supervisor y del jefe en la orden de trabajo (059)
 
 - Pedido de Christopher: quitar "Nombre: ___" del recuadro del supervisor y que el supervisor y el jefe de departamento se escriban en un lugar visible y facil. Cambian cada 8 meses o mas.
