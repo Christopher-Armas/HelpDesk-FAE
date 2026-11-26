@@ -135,8 +135,13 @@ function hoja({ ticket: t, eventos, equipo }: Orden): string {
 
     <h3>5. DIAGNÓSTICO, INTERVENCIÓN Y SOLUCIÓN</h3>
     <div class="cuadro">
-      ${dato('Hallazgo / Diagnóstico Técnico', e(t.fallaEncontrada), 'largo')}
-      ${dato('Acción Realizada / Solución Aplicada', e(t.solucion), 'largo')}
+      ${
+        // Desde 2026-11-26 la falla y la solucion se escriben en un solo campo: si son iguales, una fila
+        t.fallaEncontrada && t.fallaEncontrada === t.solucion
+          ? dato('Diagnóstico y Solución Aplicada', e(t.solucion), 'largo')
+          : `${dato('Hallazgo / Diagnóstico Técnico', e(t.fallaEncontrada), 'largo')}
+      ${dato('Acción Realizada / Solución Aplicada', e(t.solucion), 'largo')}`
+      }
       <div class="dato una-linea"><b>Repuestos / Componentes Utilizados:</b>
         ${casilla('Fuente de poder')}${casilla('Disco duro')}${casilla('Memoria RAM')}${casilla('Cableado')}${casilla('Otro:')}<span class="raya corta"></span>
       </div>

@@ -84,8 +84,8 @@ function PanelTicket({
   const tecnicoPropuesto = ticket.tecnicoId ?? (sesion?.rol === 'tecnico' ? sesion.id : undefined)
   const [tecnicoId, setTecnicoId] = useState<number | undefined>(tecnicoPropuesto)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
-  const [falla, setFalla] = useState('')
-  // Empieza con el trabajo realizado que se anoto en Modificacion, si lo hay
+  // Falla y solucion en un solo campo (2026-11-26): se escribe una vez y se guarda en las dos
+  // columnas, que la base exige al solucionar. Empieza con lo anotado en Modificacion, si lo hay.
   const [solucion, setSolucion] = useState(ticket.solucion ?? '')
   // Quien se lleva el equipo al solucionar, con su cedula (migraciones 013 y 025):
   // casi siempre el mismo solicitante. null mientras falte la cedula o el nombre.
@@ -201,11 +201,7 @@ function PanelTicket({
   // PENDIENTE o EN PROCESO: el tecnico llena la hoja directamente (sin ventanas aparte)
   const abierto = pendiente || ticket.estadoId === ESTADOS.EN_PROCESO
   const faltaParaSolucionar =
-    !tecnicoId ||
-    !categoriaId ||
-    !falla.trim() ||
-    !solucion.trim() ||
-    (!sinEquipo && retirado === null)
+    !tecnicoId || !categoriaId || !solucion.trim() || (!sinEquipo && retirado === null)
 
   // Solucionar es final: se pregunta antes, con lo que se lleno en la hoja
   function solucionar(): void {
@@ -219,7 +215,7 @@ function PanelTicket({
           // El de la hoja: el elegido al tomar o el que se cambio despues (la base lo acepta)
           tecnicoId: tecnicoId as number,
           categoriaId: categoriaId as number,
-          falla,
+          falla: solucion,
           solucion,
           retiradoPor: sinEquipo ? null : (retirado?.nombre ?? null),
           retiradoCedula: sinEquipo ? null : (retirado?.cedula ?? null)
@@ -473,20 +469,12 @@ function PanelTicket({
                   options={categorias.map((c) => ({ value: c.id, label: c.nombre }))}
                 />
               </Form.Item>
-              <Form.Item label="Falla encontrada" required>
-                <Input.TextArea
-                  value={falla}
-                  onChange={(e) => setFalla(e.target.value)}
-                  autoSize={{ minRows: 2 }}
-                  placeholder="Ej.: cable de poder dañado"
-                />
-              </Form.Item>
-              <Form.Item label="Trabajo realizado" required>
+              <Form.Item label="Falla y solución" required>
                 <Input.TextArea
                   value={solucion}
                   onChange={(e) => setSolucion(e.target.value)}
                   autoSize={{ minRows: 3 }}
-                  placeholder="Ej.: se cambió el cable de poder"
+                  placeholder="Ej.: cable de poder dañado, se cambió"
                 />
               </Form.Item>
               {/* Con el equipo en TICs, al solucionar se entrega: se anota quien se lo lleva */}

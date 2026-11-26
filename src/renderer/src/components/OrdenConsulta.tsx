@@ -208,12 +208,21 @@ function OrdenConsulta({
           <Descriptions.Item label="Categoría" span={2}>
             {oGuion(ticket.categoria)}
           </Descriptions.Item>
-          <Descriptions.Item label="Falla encontrada" span={2}>
-            {oGuion(ticket.fallaEncontrada)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Solución aplicada" span={2}>
-            {oGuion(ticket.solucion)}
-          </Descriptions.Item>
+          {/* Desde 2026-11-26 se escriben en un solo campo: si son iguales, una sola fila */}
+          {ticket.fallaEncontrada && ticket.fallaEncontrada === ticket.solucion ? (
+            <Descriptions.Item label="Falla y solución" span={2}>
+              {ticket.solucion}
+            </Descriptions.Item>
+          ) : (
+            <>
+              <Descriptions.Item label="Falla encontrada" span={2}>
+                {oGuion(ticket.fallaEncontrada)}
+              </Descriptions.Item>
+              <Descriptions.Item label="Solución aplicada" span={2}>
+                {oGuion(ticket.solucion)}
+              </Descriptions.Item>
+            </>
+          )}
           {ticket.motivoEspera && (
             <Descriptions.Item label="En espera por" span={2}>
               {ticket.motivoEspera}
