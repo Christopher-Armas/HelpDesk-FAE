@@ -8,6 +8,11 @@ import type { Equipo, EventoHistorial, FirmasOrden, TicketConsulta } from '../sh
 // Solo arma el HTML (no toca la base): una hoja A4 por ticket. De fondo, claro, el escudo de
 // Comunicaciones.
 
+// Lo que hace falta para corregir la orden sobre la hoja en Modificacion: las categorias vigentes
+export interface Edicion {
+  categorias: { id: number; nombre: string }[]
+}
+
 export interface Orden {
   ticket: TicketConsulta
   eventos: EventoHistorial[]
@@ -35,7 +40,9 @@ const casilla = (texto: string, marcada = false): string =>
 function hoja(
   { ticket: t, eventos, equipo }: Orden,
   firmas: FirmasOrden,
-  editable: boolean
+  editable: boolean,
+  // Modificacion (2026-11-25): la categoria y el trabajo realizado se corrigen sobre la hoja
+  edicion?: Edicion
 ): string {
   const e = (texto: string | null | undefined): string => escapar(texto ?? '')
   // El nombre escrito al imprimir; si no hay (portal de solicitantes), la raya para escribirlo a mano
@@ -65,6 +72,26 @@ function hoja(
     : nombreTec || escrito('tecnico')
       ? `<div class="nombre-firma">${e(nombreTec || escrito('tecnico'))}</div><div>C.I.: ${e(ciTec || escrito('tecnicoCi'))}</div>`
       : dato('Nombre', '') + dato('C.I.', '')
+  // Categoria y trabajo realizado: en Modificacion se corrigen sobre la hoja si el ticket esta
+  // abierto o solucionado (como antes en el formulario); si no, solo se leen
+  const corrige = Boolean(edicion) && [1, 2, 3, 5].includes(t.estadoId)
+  const opcionesCategoria = (edicion?.categorias ?? [])
+    .map(
+      (c) =>
+        `<option value="${c.id}"${c.id === t.categoriaId ? ' selected' : ''}>${e(c.nombre)}</option>`
+    )
+    .join('')
+  // Si la orden tiene una categoria que ya no se usa, se ve pero no se puede volver a elegir
+  const categoriaVieja =
+    t.categoriaId && !edicion?.categorias.some((c) => c.id === t.categoriaId)
+      ? `<option value="${t.categoriaId}" selected disabled>${e(t.categoria)} (ya no se usa)</option>`
+      : ''
+  const categoriaHtml = corrige
+    ? `<div class="dato"><b>Categoría:</b><select class="campo-hoja" data-campo="categoria"><option value=""${t.categoriaId ? '' : ' selected'} disabled>Elija la categoría</option>${categoriaVieja}${opcionesCategoria}</select></div>`
+    : dato('Categoría', e(t.categoria))
+  const trabajoHtml = corrige
+    ? `<div class="dato largo"><b>Acción Realizada / Solución Aplicada:</b><textarea class="campo-hoja" data-campo="trabajo" rows="2" maxlength="2000">${e(t.solucion)}</textarea></div>`
+    : dato('Acción Realizada / Solución Aplicada', e(t.solucion), 'largo')
   const creado = new Date(t.creadoEn)
   // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
   const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
@@ -166,8 +193,9 @@ function hoja(
 
     <h3>5. DIAGNÓSTICO, INTERVENCIÓN Y SOLUCIÓN</h3>
     <div class="cuadro">
+      ${categoriaHtml}
       ${dato('Hallazgo / Diagnóstico Técnico', e(t.fallaEncontrada), 'largo')}
-      ${dato('Acción Realizada / Solución Aplicada', e(t.solucion), 'largo')}
+      ${trabajoHtml}
       <div class="dato una-linea"><b>Repuestos / Componentes Utilizados:</b>
         ${casilla('Fuente de poder')}${casilla('Disco duro')}${casilla('Memoria RAM')}${casilla('Cableado')}${casilla('Otro:')}<span class="raya corta"></span>
       </div>
@@ -205,7 +233,8 @@ export function htmlOrdenes(
   marcaAgua: string,
   firmas: FirmasOrden,
   // true: para verla en Consulta con los nombres de las firmas para escribir
-  editable = false
+  editable = false,
+  edicion?: Edicion
 ): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111; margin: 0; }
@@ -281,6 +310,6 @@ export function htmlOrdenes(
     .nombre-firma { white-space: pre-line; }
     .ci-firma { display: flex; align-items: baseline; justify-content: center; gap: 3px; margin-top: 2px; }
   </style></head><body>
-    ${ordenes.map((o) => hoja(o, firmas, editable)).join('')}
+    ${ordenes.map((o) => hoja(o, firmas, editable, edicion)).join('')}
   </body></html>`
 }

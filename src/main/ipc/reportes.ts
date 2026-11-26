@@ -18,6 +18,7 @@ import {
   FirmasOrden
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { listarCategorias } from '../datos/tickets'
 import { validarCedula } from '../../shared/cedula'
 
 // Los datos se vuelven a revisar aqui: no se confia solo en la pantalla
@@ -233,17 +234,22 @@ export function registrarIpcReportes(): void {
   // La hoja de trabajo para verla en Consulta antes de imprimir, con los nombres del supervisor y
   // del jefe como campos para escribir sobre ella (2026-11-25)
   // editable false: solo para verla (Modificacion)
-  manejar('reportes:vista-ordenes', async (_e, ids: unknown, editable: unknown): Promise<string> => {
-    const ordenes = await cargarOrdenes(ids)
-    const { logo, marcaAgua } = await logosOrden()
-    return htmlOrdenes(
-      ordenes,
-      logo,
-      marcaAgua,
-      { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' },
-      editable !== false
-    )
-  })
+  // modificar true: con la categoria y el trabajo realizado para corregir (Modificacion)
+  manejar(
+    'reportes:vista-ordenes',
+    async (_e, ids: unknown, editable: unknown, modificar: unknown): Promise<string> => {
+      const ordenes = await cargarOrdenes(ids)
+      const { logo, marcaAgua } = await logosOrden()
+      return htmlOrdenes(
+        ordenes,
+        logo,
+        marcaAgua,
+        { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' },
+        editable !== false,
+        modificar === true ? { categorias: await listarCategorias() } : undefined
+      )
+    }
+  )
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())
   // Abre el archivo recien guardado con su programa de Windows (Excel o el lector de PDF).

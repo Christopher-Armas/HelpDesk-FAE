@@ -792,6 +792,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - En Modificacion se corrige sobre la hoja de trabajo
+- **Pedido de Rosa:** sin el formulario de abajo; que se modifique en la misma hoja. En la seccion 5 de la hoja, la **categoria** es una lista (las vigentes; la que ya no se usa se ve pero no se elige) y **"Accion Realizada / Solucion Aplicada"** es el trabajo realizado, para escribir. Solo en tickets abiertos o solucionados; en los demas la hoja se lee. Arriba de la hoja: el estado, **"Equipo en TICs: Si/No"** (abiertos; abre una ventanita con las mismas preguntas de antes), **Cancelar** (vuelve a dibujar la hoja con lo guardado) y un solo **Guardar cambios**. "Reactivar" sigue debajo.
+- **La categoria sale tambien en la hoja impresa**, en la seccion 5 (decision de Rosa).
+- `htmlOrdenes(..., edicion)` con `Edicion { categorias }`; canal `reportes:vista-ordenes` con `modificar`; `VistaOrdenes` con `onCampo` para los campos `data-campo`. Comprobado: la hoja de un solucionado trae los dos campos con lo guardado, la de un archivado no, y el PDF trae la categoria. Typecheck y lint sin errores, `npm test` 128 de 128.
+
 ### 2026-11-25 (Laptop de Rosa) - En Modificacion la orden se ve como la hoja de trabajo
 - **Pedido de Rosa:** en Modificacion se veian solo algunos datos ("Identificacion del usuario solicitante" y "Mantenimiento TIC DIRACE") y la hoja impresa tiene mas. Ahora arriba se ve **la misma hoja que se imprime**, solo para verla (sin campos para escribir), con la etiqueta del estado debajo; despues siguen la categoria, el trabajo realizado, el equipo y "Guardar cambios". Al guardar se vuelve a pedir la hoja, asi muestra lo corregido. La tarjeta pasa a 900 px de ancho.
 - `reportes:vista-ordenes` y `window.api.vistaOrdenes(ids, editable)`: con `false` la hoja sale sin campos (las firmas con sus rayas). En `Modificacion.tsx` se quitaron los dos bloques de datos y lo que solo usaban (historial, fechas de inicio y culminacion). Typecheck y lint sin errores, `npm test` 128 de 128.

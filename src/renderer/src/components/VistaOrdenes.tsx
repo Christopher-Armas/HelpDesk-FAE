@@ -11,23 +11,28 @@ function VistaOrdenes({
   html,
   firmas,
   onCambio,
-  onCampos
+  onCampos,
+  onCampo
 }: {
   html: string
   firmas: FirmasOrden
   onCambio: (firmas: FirmasOrden) => void
   // Las claves de los campos del tecnico que hay en la hoja
   onCampos?: (claves: string[]) => void
+  // Modificacion: la categoria o el trabajo realizado que se cambio sobre la hoja
+  onCampo?: (campo: string, valor: string) => void
 }): React.JSX.Element {
   const caja = useRef<HTMLDivElement>(null)
   // Lo ultimo escrito, sin volver a dibujar la hoja en cada tecla
   const actuales = useRef(firmas)
   const avisar = useRef(onCambio)
   const avisarCampos = useRef(onCampos ?? ((): void => {}))
+  const avisarCampo = useRef(onCampo ?? ((): void => {}))
   useEffect(() => {
     avisar.current = onCambio
     avisarCampos.current = onCampos ?? ((): void => {})
-  }, [onCambio, onCampos])
+    avisarCampo.current = onCampo ?? ((): void => {})
+  }, [onCambio, onCampos, onCampo])
 
   useEffect(() => {
     const div = caja.current
@@ -49,6 +54,11 @@ function VistaOrdenes({
         font: inherit; text-transform: uppercase; padding: 2px; outline: none; }
       .campo-ci { width: 12ch; display: inline-block; text-align: left; letter-spacing: 1px; }
       .campo-firma:focus { background: #dcebff; }
+      .campo-hoja { flex: 1; box-sizing: border-box; border: none; border-bottom: 1px dashed #1677ff;
+        background: #eef5ff; font: inherit; padding: 2px 4px; outline: none; resize: none;
+        overflow: hidden; min-width: 0; }
+      .campo-hoja:focus { background: #dcebff; }
+      select.campo-hoja { cursor: pointer; }
       .campo-firma.invalida { background: #fff1f0; border-bottom-color: #cf1322; color: #cf1322; }
     </style><div class="vista-hojas">${doc.body.innerHTML}</div>`
 
@@ -112,6 +122,25 @@ function VistaOrdenes({
           : { ...actuales.current, [cual]: valor }
         avisar.current(actuales.current)
       })
+    }
+    // Categoria y trabajo realizado de Modificacion: cada cambio se avisa; el cuadro crece
+    for (const campo of Array.from(
+      raiz.querySelectorAll<HTMLSelectElement | HTMLTextAreaElement>('[data-campo]')
+    )) {
+      const nombre = campo.dataset.campo ?? ''
+      if (campo instanceof HTMLTextAreaElement) {
+        const crecer = (): void => {
+          campo.style.height = 'auto'
+          campo.style.height = `${campo.scrollHeight}px`
+        }
+        crecer()
+        campo.addEventListener('input', () => {
+          crecer()
+          avisarCampo.current(nombre, campo.value)
+        })
+      } else {
+        campo.addEventListener('change', () => avisarCampo.current(nombre, campo.value))
+      }
     }
     // El cursor en el primer nombre que falte
     campos.find((c) => !c.value)?.focus()
