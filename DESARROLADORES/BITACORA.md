@@ -792,6 +792,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-25 (Laptop de Rosa) - Los espacios en blanco de la hoja se llenan antes de imprimir
+- **Pedido de Rosa:** lo que la hoja tiene por llenar, que se pueda llenar en Modificacion. Rosa decidio que sea **solo para imprimir** (no se guarda), y que los datos del equipo del inventario se corrijan en su ficha.
+- En la hoja (Consulta y Modificacion) cada dato que la base no tiene es un espacio celeste: oficina/ubicacion, correo del usuario, cedula y correo del tecnico, marca, modelo, serie, RAM, disco y sistema (si la ficha no los tiene), detalles adicionales y hallazgo (si estan vacios), y otro tipo y otro repuesto. **Casillas con un clic**: prioridad, tipo de equipo (si la ficha no lo tiene), repuestos (varias) y estado final (marcado "Operativo al 100%" si se soluciono). En el PDF sale lo escrito y lo marcado; si no se escribe nada, la raya como antes. Van por ticket (`porTicket`, claves `x-<campo>-<id>`) y no se recuerdan.
+- **Modificacion imprime:** boton "Imprimir orden" arriba, junto a "Buscar otra orden". Se activa con las firmas completas y validas y **despues de guardar** los cambios (lo no guardado no sale en el PDF).
+- `utils/firmas.ts` (leer, recordar y revisar las firmas) lo comparten Consulta y Modificacion. El canal `reportes:ordenes` acepta los `x-` de los tickets que se imprimen (texto de hasta 500).
+- Comprobado con un PDF de muestra. Typecheck y lint sin errores, `npm test` 128 de 128.
+
 ### 2026-11-25 (Laptop de Rosa) - En Modificacion se corrige sobre la hoja de trabajo
 - **Pedido de Rosa:** sin el formulario de abajo; que se modifique en la misma hoja. En la seccion 5 de la hoja, la **categoria** es una lista (las vigentes; la que ya no se usa se ve pero no se elige) y **"Accion Realizada / Solucion Aplicada"** es el trabajo realizado, para escribir. Solo en tickets abiertos o solucionados; en los demas la hoja se lee. Arriba de la hoja: el estado, **"Equipo en TICs: Si/No"** (abiertos; abre una ventanita con las mismas preguntas de antes), **Cancelar** (vuelve a dibujar la hoja con lo guardado) y un solo **Guardar cambios**. "Reactivar" sigue debajo.
 - **La categoria sale tambien en la hoja impresa**, en la seccion 5 (decision de Rosa).

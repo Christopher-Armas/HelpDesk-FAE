@@ -92,6 +92,51 @@ function hoja(
   const trabajoHtml = corrige
     ? `<div class="dato largo"><b>Acción Realizada / Solución Aplicada:</b><textarea class="campo-hoja" data-campo="trabajo" rows="2" maxlength="2000">${e(t.solucion)}</textarea></div>`
     : dato('Acción Realizada / Solución Aplicada', e(t.solucion), 'largo')
+  // Espacios que la base no tiene (2026-11-25): en la vista se llenan sobre la hoja y salen en el
+  // PDF, pero no se guardan. Van por ticket en porTicket con la clave "x-<campo>-<id>".
+  const clave = (campo: string): string => `x-${campo}-${t.id}`
+  const xv = (campo: string): string => firmas.porTicket?.[clave(campo)] ?? ''
+  // Un dato: el de la base si lo hay; si no, un espacio para escribir (vista) o lo escrito (PDF)
+  const llenar = (
+    etiqueta: string,
+    campo: string,
+    base: string | null | undefined,
+    clase = ''
+  ): string => {
+    if (base) return dato(etiqueta, e(base), clase)
+    if (!editable) return dato(etiqueta, e(xv(campo)), clase)
+    const caja =
+      clase === 'largo'
+        ? `<textarea class="campo-hoja" data-firma="${clave(campo)}" rows="1" maxlength="500"></textarea>`
+        : `<input class="campo-hoja" data-firma="${clave(campo)}" maxlength="150">`
+    return `<div class="dato ${clase}"><b>${etiqueta}:</b>${caja}</div>`
+  }
+  // Casillas: en la vista se marcan con un clic (una sola o varias); en el PDF salen marcadas
+  // las que se eligieron. base: las que ya vienen marcadas por la base.
+  const casillas = (
+    campo: string,
+    lista: string[],
+    base: string[] = [],
+    varias = false
+  ): string => {
+    if (!editable) {
+      const elegidas = xv(campo) ? xv(campo).split('|') : base
+      return lista.map((x) => casilla(x, elegidas.includes(x))).join('')
+    }
+    return lista
+      .map(
+        (x) =>
+          `<label class="opcion"><input type="${varias ? 'checkbox' : 'radio'}" name="${clave(campo)}" data-firma="${clave(campo)}" value="${e(x)}"${base.includes(x) ? ' checked' : ''}>${x}</label>`
+      )
+      .join('')
+  }
+  // "Otro:" con su espacio corto
+  const otro = (campo: string, base = ''): string =>
+    base
+      ? `<span class="lleno corta">${e(base)}</span>`
+      : editable
+        ? `<input class="campo-hoja corta" data-firma="${clave(campo)}" maxlength="60">`
+        : `<span class="${xv(campo) ? 'lleno' : 'raya'} corta">${e(xv(campo))}</span>`
   const creado = new Date(t.creadoEn)
   // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
   const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
@@ -142,7 +187,7 @@ function hoja(
         <div class="ticket-numero">TICKET N.°: <span>${String(t.numero).padStart(3, '0')} / ${t.anio}</span></div>
         <div class="ticket-fecha"><b>FECHA DE REPORTE:</b> ${soloFecha(creado)}</div>
       </div>
-      <div class="ticket-fila"><b>PRIORIDAD:</b> ${casilla('Baja')}${casilla('Media')}${casilla('Alta')}${casilla('Crítica')}</div>
+      <div class="ticket-fila"><b>PRIORIDAD:</b> ${casillas('prioridad', ['Baja', 'Media', 'Alta', 'Crítica'])}</div>
       <div class="ticket-fila"><b>ESTADO:</b> ${casilla('Pendiente', pendiente)}${casilla('En Proceso', enProceso)}${casilla('Resuelto', resuelto)}${casilla('Cerrado', cerrado)}</div>
     </div>
 
@@ -153,17 +198,23 @@ function hoja(
           ${dato('Nombre Completo', e(t.solicitante))}
           ${dato('Cédula / ID', e(t.cedula))}
           ${dato('Dirección / Dependencia', e(dependencia))}
-          ${dato('Oficina / Ubicación', e(equipo?.ubicacion ?? equipo?.area))}
+          ${llenar('Oficina / Ubicación', 'ubicacion', equipo?.ubicacion ?? equipo?.area)}
           ${dato('Teléfono / Ext.', e(t.telefono))}
-          ${dato('Correo Electrónico', e(t.correo))}
+          ${llenar('Correo Electrónico', 'correo', t.correo)}
         </div>
       </div>
       <div>
         <h3>2. DATOS DEL TÉCNICO ASIGNADO</h3>
         <div class="cuadro">
           ${dato('Nombre del Técnico', e(t.tecnico))}
-          ${dato('Cédula', e(t.tecnicoCedula))}
-          ${dato('Correo / Contacto', '')}
+          ${
+            ciTec
+              ? dato('Cédula', e(ciTec))
+              : editable
+                ? `<div class="dato"><b>Cédula:</b><input class="campo-firma campo-ci" data-firma="tecnicoCi-${t.id}" maxlength="10" inputmode="numeric" aria-label="Cédula del técnico"></div>`
+                : dato('Cédula', e(escrito('tecnicoCi')))
+          }
+          ${llenar('Correo / Contacto', 'correoTec', '')}
           ${dato('Fecha/Hora Inicio', conFecha(inicio))}
           ${dato('Fecha/Hora Fin', conFecha(fin))}
         </div>
@@ -173,34 +224,38 @@ function hoja(
     <h3>3. DETALLES DEL EQUIPO AFECTADO</h3>
     <div class="cuadro">
       <div class="dato una-linea"><b>Tipo de Equipo:</b>
-        ${casilla('PC Escritorio', tipo === 'ESCRITORIO')}${casilla('Laptop', tipo === 'LAPTOP' || tipo === 'PORTATIL')}${casilla('Impresora', tipo === 'IMPRESORA')}${casilla('Red/Comunicaciones')}${casilla('Servidor', tipo === 'SERVIDOR')}${casilla('Otro:', Boolean(otroTipo))}<span class="${otroTipo ? 'lleno' : 'raya'} corta">${e(otroTipo)}</span>
+        ${
+          tipo
+            ? `${casilla('PC Escritorio', tipo === 'ESCRITORIO')}${casilla('Laptop', tipo === 'LAPTOP' || tipo === 'PORTATIL')}${casilla('Impresora', tipo === 'IMPRESORA')}${casilla('Red/Comunicaciones')}${casilla('Servidor', tipo === 'SERVIDOR')}${casilla('Otro:', Boolean(otroTipo))}<span class="${otroTipo ? 'lleno' : 'raya'} corta">${e(otroTipo)}</span>`
+            : `${casillas('tipo', ['PC Escritorio', 'Laptop', 'Impresora', 'Red/Comunicaciones', 'Servidor', 'Otro:'])}${otro('tipoOtro')}`
+        }
       </div>
       <div class="tres">
-        ${dato('Marca', e(marca))}${dato('Modelo', e(modelo))}${dato('N.° de Serie', e(equipo?.serial))}
+        ${llenar('Marca', 'marca', marca)}${llenar('Modelo', 'modelo', modelo)}${llenar('N.° de Serie', 'serie', equipo?.serial)}
       </div>
       <div class="tres">
-        ${dato('Código de Inventario / Activo', e(codigo))}${dato('Memoria RAM', e(equipo?.memoria))}${dato('Disco Duro / Almacenamiento', e(equipo?.almacenamiento))}
+        ${llenar('Código de Inventario / Activo', 'codigo', codigo)}${llenar('Memoria RAM', 'ram', equipo?.memoria)}${llenar('Disco Duro / Almacenamiento', 'disco', equipo?.almacenamiento)}
       </div>
-      ${dato('Sistema Operativo', e(equipo?.sistema), 'mitad')}
+      ${llenar('Sistema Operativo', 'sistema', equipo?.sistema, 'mitad')}
     </div>
 
     <h3>4. DESCRIPCIÓN DEL PROBLEMA (REPORTE DEL USUARIO)</h3>
     <div class="cuadro">
       ${dato('Falla Reportada', e(t.descripcion), 'largo')}
-      <div class="dato largo"><b>Detalles adicionales:</b><span class="${detalles ? 'lleno' : ''}">${e(detalles)}</span></div>
-      <div class="renglon"></div><div class="renglon"></div>
+      ${llenar('Detalles adicionales', 'detalles', detalles, 'largo')}
+      ${editable && !detalles ? '' : '<div class="renglon"></div><div class="renglon"></div>'}
     </div>
 
     <h3>5. DIAGNÓSTICO, INTERVENCIÓN Y SOLUCIÓN</h3>
     <div class="cuadro">
       ${categoriaHtml}
-      ${dato('Hallazgo / Diagnóstico Técnico', e(t.fallaEncontrada), 'largo')}
+      ${llenar('Hallazgo / Diagnóstico Técnico', 'hallazgo', t.fallaEncontrada, 'largo')}
       ${trabajoHtml}
       <div class="dato una-linea"><b>Repuestos / Componentes Utilizados:</b>
-        ${casilla('Fuente de poder')}${casilla('Disco duro')}${casilla('Memoria RAM')}${casilla('Cableado')}${casilla('Otro:')}<span class="raya corta"></span>
+        ${casillas('repuestos', ['Fuente de poder', 'Disco duro', 'Memoria RAM', 'Cableado', 'Otro:'], [], true)}${otro('repuestoOtro')}
       </div>
       <div class="dato"><b>Estado Final del Equipo:</b>
-        ${casilla('Operativo al 100%', resuelto)}${casilla('Requiere Taller')}${casilla('Baja / No Reparable')}
+        ${casillas('estadoFinal', ['Operativo al 100%', 'Requiere Taller', 'Baja / No Reparable'], resuelto ? ['Operativo al 100%'] : [])}
       </div>
     </div>
 
@@ -308,6 +363,8 @@ export function htmlOrdenes(
     .firma-pie .dato { margin-top: 3px; }
     /* El nombre escrito en la vista, con sus saltos de linea */
     .nombre-firma { white-space: pre-line; }
+    .opcion input { margin: 0 3px 0 0; width: 11px; height: 11px; vertical-align: middle; }
+    .dato .campo-hoja.corta { flex: 1 1 50px; min-width: 50px; }
     .ci-firma { display: flex; align-items: baseline; justify-content: center; gap: 3px; margin-top: 2px; }
   </style></head><body>
     ${ordenes.map((o) => hoja(o, firmas, editable, edicion)).join('')}

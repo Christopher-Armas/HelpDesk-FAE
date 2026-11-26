@@ -33,7 +33,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import TicketsRecientes from '../../components/TicketsRecientes'
 import VistaOrdenes from '../../components/VistaOrdenes'
-import { validarCedula } from '../../utils/cedula'
+import { firmasListas, leerFirmas, recordarFirmas } from '../../utils/firmas'
 import {
   ESTADOS,
   type FirmasOrden,
@@ -60,25 +60,6 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
 // Tres recuadros, cada uno con su fondo: el solicitante, los filtros de
 // busqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
 // titulo "Opciones", y la tabla centrada.
-// Los nombres de las firmas que se usaron la ultima vez en esta PC (no van a la base)
-function leerFirmas(): FirmasOrden {
-  const vacias = { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' }
-  try {
-    return {
-      ...vacias,
-      ...(JSON.parse(localStorage.getItem('firmasOrden') ?? '{}') as Partial<FirmasOrden>)
-    }
-  } catch {
-    return vacias
-  }
-}
-
-// Las firmas estan completas: nombre (letras) y cedula valida (provincia y digito verificador,
-// como en Altas) de los dos
-const firmasCompletas = (f: FirmasOrden): boolean =>
-  Boolean(f.supervisor.trim() && f.jefe.trim()) &&
-  validarCedula(f.supervisorCi) &&
-  validarCedula(f.jefeCi)
 
 function Consulta(): React.JSX.Element {
   const [persona, setPersona] = useState<Persona | null>(null)
@@ -104,12 +85,7 @@ function Consulta(): React.JSX.Element {
   const [firmas, setFirmas] = useState<FirmasOrden>(leerFirmas)
   // Campos del tecnico que tiene la hoja que se ve (los que faltan en la base)
   const [camposTecnico, setCamposTecnico] = useState<string[]>([])
-  const listas =
-    firmasCompletas(firmas) &&
-    camposTecnico.every((c) => {
-      const v = firmas.porTicket?.[c] ?? ''
-      return c.startsWith('tecnicoCi-') ? validarCedula(v) : v.trim() !== ''
-    })
+  const listas = firmasListas(firmas, camposTecnico)
   // La hoja del ticket abierto: se ve como se imprime (2026-11-25); id y su HTML
   const [hojaAbierta, setHojaAbierta] = useState<{ id: number; html: string } | null>(null)
   // La hoja de trabajo para escribir los nombres sobre ella; null mientras se arma
@@ -220,12 +196,7 @@ function Consulta(): React.JSX.Element {
       porTicket: firmas.porTicket
     }
     setFirmasPara(null)
-    try {
-      // Los del tecnico son de cada ticket: no se recuerdan
-      localStorage.setItem('firmasOrden', JSON.stringify({ ...elegidas, porTicket: undefined }))
-    } catch {
-      // Si no se puede guardar, solo no se recuerda para la proxima vez
-    }
+    recordarFirmas(elegidas)
     setImprimiendo(true)
     try {
       const ruta = await window.api.ordenesPdf(ids, elegidas)

@@ -228,6 +228,13 @@ export function registrarIpcReportes(): void {
         porTicket[`tecnicoCi-${ticket.id}`] = c
       }
     }
+    // Lo que la base no tiene y se lleno sobre la hoja solo para imprimir ("x-<campo>-<id>"): de
+    // los tickets que se imprimen, como texto corto
+    const impresos = new Set(ordenes.map((o) => String(o.ticket.id)))
+    for (const [k, v] of Object.entries(escritos)) {
+      const m = /^x-[a-zA-Z]+-(\d+)$/.exec(k)
+      if (m && impresos.has(m[1])) porTicket[k] = texto(v).slice(0, 500)
+    }
     nombres.porTicket = porTicket
     return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes, nombres)
   })

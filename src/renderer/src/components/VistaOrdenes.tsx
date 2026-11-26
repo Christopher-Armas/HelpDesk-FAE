@@ -63,10 +63,15 @@ function VistaOrdenes({
     </style><div class="vista-hojas">${doc.body.innerHTML}</div>`
 
     const campos = Array.from(
-      raiz.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('.campo-firma')
+      raiz.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('[data-firma]')
+    ).filter(
+      (c) => !(c instanceof HTMLInputElement && (c.type === 'radio' || c.type === 'checkbox'))
     )
-    // Que campos de tecnico tiene esta hoja: la pantalla los exige para imprimir
-    avisarCampos.current(campos.map((c) => c.dataset.firma ?? '').filter((c) => c.includes('-')))
+    // Que campos de tecnico tiene esta hoja: la pantalla los exige para imprimir. Los "x-" (lo que la
+    // base no tiene, solo para imprimir) no son obligatorios.
+    avisarCampos.current(
+      [...new Set(campos.map((c) => c.dataset.firma ?? ''))].filter((c) => c.startsWith('tecnico'))
+    )
     // El cuadro crece con cada linea (Enter para escribir debajo, por ejemplo la cedula)
     const ajustar = (c: HTMLTextAreaElement | HTMLInputElement): void => {
       if (c.tagName !== 'TEXTAREA') return
@@ -75,14 +80,17 @@ function VistaOrdenes({
     }
     // Nombre: solo letras en mayuscula (con tildes y la Ñ) y un espacio entre palabras.
     // Cedula: solo numeros, hasta 10.
+    // Los "x-" (oficina, correo, serie, detalles...) se dejan como se escriben.
     const limpiar = (cual: string, valor: string): string =>
-      /Ci(-\d+)?$/.test(cual)
-        ? valor.replace(/\D/g, '').slice(0, 10)
-        : valor
-            .toUpperCase()
-            .replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '')
-            .replace(/ {2,}/g, ' ')
-            .replace(/^ /, '')
+      cual.startsWith('x-')
+        ? valor
+        : /Ci(-\d+)?$/.test(cual)
+          ? valor.replace(/\D/g, '').slice(0, 10)
+          : valor
+              .toUpperCase()
+              .replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '')
+              .replace(/ {2,}/g, ' ')
+              .replace(/^ /, '')
     // La cedula se revisa como en Altas (provincia y digito verificador): roja, y al pasar el mouse
     // dice por que, mientras no sea valida
     const marcar = (c: HTMLTextAreaElement | HTMLInputElement): void => {
@@ -123,6 +131,29 @@ function VistaOrdenes({
         avisar.current(actuales.current)
       })
     }
+    // Casillas para marcar con un clic (prioridad, tipo de equipo, repuestos, estado final): se
+    // guarda lo marcado, separado por "|"
+    const marcas = Array.from(
+      raiz.querySelectorAll<HTMLInputElement>(
+        'input[type=radio][data-firma], input[type=checkbox][data-firma]'
+      )
+    )
+    for (const marca of marcas) {
+      const cual = marca.dataset.firma ?? ''
+      const guardado = actuales.current.porTicket?.[cual]
+      if (guardado !== undefined) marca.checked = guardado.split('|').includes(marca.value)
+      marca.addEventListener('change', () => {
+        const valor = marcas
+          .filter((m) => m.dataset.firma === cual && m.checked)
+          .map((m) => m.value)
+          .join('|')
+        actuales.current = {
+          ...actuales.current,
+          porTicket: { ...actuales.current.porTicket, [cual]: valor }
+        }
+        avisar.current(actuales.current)
+      })
+    }
     // Categoria y trabajo realizado de Modificacion: cada cambio se avisa; el cuadro crece
     for (const campo of Array.from(
       raiz.querySelectorAll<HTMLSelectElement | HTMLTextAreaElement>('[data-campo]')
@@ -143,7 +174,7 @@ function VistaOrdenes({
       }
     }
     // El cursor en el primer nombre que falte
-    campos.find((c) => !c.value)?.focus()
+    campos.find((c) => !c.value && !(c.dataset.firma ?? '').startsWith('x-'))?.focus()
   }, [html])
 
   return <div ref={caja} />

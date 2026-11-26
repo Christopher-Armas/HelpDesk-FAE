@@ -22,6 +22,7 @@ import {
   ArrowLeftOutlined,
   EditOutlined,
   FileTextOutlined,
+  PrinterOutlined,
   UnorderedListOutlined,
   UserOutlined
 } from '@ant-design/icons'
@@ -31,6 +32,7 @@ import SelectorTecnico from '../../components/SelectorTecnico'
 import {
   ESTADOS,
   type Categoria,
+  type FirmasOrden,
   type Persona,
   type TicketConsulta
 } from '../../../../shared/tipos'
@@ -39,6 +41,7 @@ import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
 import VistaOrdenes from '../../components/VistaOrdenes'
+import { firmasListas, leerFirmas, recordarFirmas } from '../../utils/firmas'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cedula: salen los tickets de esa persona, solo con
@@ -66,6 +69,11 @@ function Modificacion(): React.JSX.Element {
   const [hojaHtml, setHojaHtml] = useState<string | null>(null)
   // Al cancelar, la hoja se vuelve a dibujar con lo guardado
   const [vueltaHoja, setVueltaHoja] = useState(0)
+  // Firmas y lo que la base no tiene (oficina, serie, repuestos...): se llenan sobre la hoja solo
+  // para imprimir desde aqui (2026-11-25), igual que en Consulta
+  const [firmas, setFirmas] = useState<FirmasOrden>(leerFirmas)
+  const [camposTecnico, setCamposTecnico] = useState<string[]>([])
+  const [imprimiendo, setImprimiendo] = useState(false)
   // Ventana "Equipo en TICs" (abiertos), sobre la hoja
   const [viendoEquipo, setViendoEquipo] = useState(false)
   const [trabajo, setTrabajo] = useState('')
@@ -144,9 +152,10 @@ function Modificacion(): React.JSX.Element {
     // La hoja de trabajo tal como se imprime, solo para verla (2026-11-25); se vuelve a pedir
     // despues de guardar, asi muestra lo corregido
     setHojaHtml(null)
+    setFirmas((f) => ({ ...f, porTicket: {} }))
     if (encontrada) {
       window.api
-        .vistaOrdenes([id], false, true)
+        .vistaOrdenes([id], true, true)
         .then(setHojaHtml)
         .catch(() => setHojaHtml(null))
     }
@@ -398,6 +407,33 @@ function Modificacion(): React.JSX.Element {
       }
     }
 
+    // Lo que se corrigio y no se guardo no sale en el PDF: primero "Guardar cambios"
+    const sinGuardar = solucionado ? hayCambio : abierto ? hayCambioAbierto : false
+    const listasFirmas = firmasListas(firmas, camposTecnico)
+    async function imprimirOrden(): Promise<void> {
+      recordarFirmas(firmas)
+      setImprimiendo(true)
+      try {
+        const ruta = await window.api.ordenesPdf([o.id], firmas)
+        if (!ruta) return
+        aviso.success({
+          content: (
+            <>
+              Orden de trabajo guardada.{' '}
+              <Button type="link" size="small" onClick={() => window.api.abrirArchivo(ruta)}>
+                Abrir
+              </Button>
+            </>
+          ),
+          duration: 10
+        })
+      } catch (err) {
+        aviso.error(`No se pudo imprimir: ${limpiarError(err)}`)
+      } finally {
+        setImprimiendo(false)
+      }
+    }
+
     return (
       <>
         <Card
@@ -405,9 +441,29 @@ function Modificacion(): React.JSX.Element {
             <TituloWidget icono={<FileTextOutlined />}>{`Orden de trabajo N.º ${n}`}</TituloWidget>
           }
           extra={
-            <Button icon={<ArrowLeftOutlined />} onClick={volver}>
-              Buscar otra orden
-            </Button>
+            <Space wrap>
+              <Tooltip
+                title={
+                  sinGuardar
+                    ? 'Guarde los cambios antes de imprimir.'
+                    : !listasFirmas
+                      ? 'Escriba en las firmas los nombres y las C.I. válidas que faltan.'
+                      : ''
+                }
+              >
+                <Button
+                  icon={<PrinterOutlined />}
+                  loading={imprimiendo}
+                  disabled={sinGuardar || !listasFirmas || !hojaHtml}
+                  onClick={() => void imprimirOrden()}
+                >
+                  Imprimir orden
+                </Button>
+              </Tooltip>
+              <Button icon={<ArrowLeftOutlined />} onClick={volver}>
+                Buscar otra orden
+              </Button>
+            </Space>
           }
           style={{ maxWidth: 900, margin: '0 auto' }}
         >
@@ -419,7 +475,8 @@ function Modificacion(): React.JSX.Element {
               <Tag color={colorEstado(o.estado)}>{o.estado}</Tag>
               {(solucionado || abierto) && (
                 <Typography.Text type="secondary">
-                  Corrija en la hoja, sección 5, la categoría y el trabajo realizado.
+                  Corrija en la hoja, sección 5, la categoría y el trabajo realizado. Lo demás en
+                  celeste es solo para imprimir.
                 </Typography.Text>
               )}
             </Space>
@@ -463,8 +520,9 @@ function Modificacion(): React.JSX.Element {
               <VistaOrdenes
                 key={vueltaHoja}
                 html={hojaHtml}
-                firmas={{ supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' }}
-                onCambio={() => {}}
+                firmas={firmas}
+                onCambio={setFirmas}
+                onCampos={setCamposTecnico}
                 onCampo={(campo, valor) => {
                   if (campo === 'categoria') setCategoriaId(Number(valor) || undefined)
                   if (campo === 'trabajo') setTrabajo(valor)
