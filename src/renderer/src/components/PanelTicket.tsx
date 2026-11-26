@@ -244,10 +244,10 @@ function PanelTicket({
             )
           }
         >
-          Tomar
+          Empezar a atender
         </Button>
         <Button disabled={faltaParaSolucionar} loading={enviando} onClick={solucionar}>
-          Solucionar (arreglo rápido)
+          Ya quedó solucionado
         </Button>
       </>
     ),

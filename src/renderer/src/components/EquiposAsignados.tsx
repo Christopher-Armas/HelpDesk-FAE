@@ -271,7 +271,7 @@ function EquiposAsignados({
         >
           Registrar un equipo nuevo a su nombre
         </Button>
-        {opcion('ninguno', 'Ningún equipo: falla de red, internet o cableado', <StopOutlined />)}
+        {opcion('ninguno', 'Red, internet o impresora compartida', <StopOutlined />)}
       </Space>
 
       {/* El formulario rapido de Altas (037): el equipo queda a nombre del solicitante */}

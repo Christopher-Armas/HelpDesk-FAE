@@ -210,7 +210,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   }, [])
 
   // Elegir el equipo del problema llena el codigo del bien (si lo tiene). "otro" espera a que se
-  // busque y se elija; "ninguno" deja el codigo vacio.
+  // busque y se elija; "ninguno:..." (red, impresora, otro servicio) deja el codigo vacio.
   function elegirEquipo(valor: string): void {
     setEleccion(valor)
     const e = equiposPersona.find((x) => `p${x.id}` === valor) ?? null
@@ -218,7 +218,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setCodigoEquipo(e ? (e.codigo ?? e.codigoTic) : '')
     if (valor !== 'otro') setEncontrados([])
     // Sin equipo no se deja nada en TICs
-    if (valor === 'ninguno') {
+    if (valor.startsWith('ninguno')) {
       setEquipoEnTics(false)
       setEntregado(null)
     }
@@ -951,10 +951,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                         value: 'nuevo',
                         label: 'Equipo sin registrar: agregarlo al inventario'
                       },
-                      {
-                        value: 'ninguno',
-                        label: 'Ningún equipo: falla de red, internet o cableado'
-                      }
+                      // No es de un equipo: el tipo se elige directo (todos dejan el codigo vacio)
+                      { value: 'ninguno:red', label: 'Red o internet' },
+                      { value: 'ninguno:impresora', label: 'Impresora compartida' },
+                      { value: 'ninguno:otro', label: 'Otro servicio (no es un equipo)' }
                     ]}
                   />
                   {eleccion === 'otro' && (
@@ -1017,7 +1017,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
 
                 {/* Si el problema no es de un equipo (red, cableado...), no hay codigo ni equipo que
                 dejar en TICs: estos campos no se muestran */}
-                {eleccion !== 'ninguno' && (
+                {!eleccion.startsWith('ninguno') && (
                   <>
                     {/* El lector de codigo de barras escribe aqui como un teclado. Mientras se llena
                     "Equipo nuevo" no se muestra: el codigo va en su "Codigo del bien" y, al
