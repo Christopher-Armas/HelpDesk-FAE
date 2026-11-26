@@ -208,6 +208,26 @@ export function registrarIpcReportes(): void {
       )
     }
     const ordenes = await cargarOrdenes(ids)
+    // Datos del tecnico escritos sobre la hoja: obligatorios para cada ticket al que le faltan
+    const escritos = ((f.porTicket ?? {}) as Record<string, unknown>) || {}
+    const porTicket: Record<string, string> = {}
+    for (const { ticket } of ordenes) {
+      if (!ticket.tecnico) {
+        const n = texto(escritos[`tecnico-${ticket.id}`]).toUpperCase()
+        if (!nombreValido(n))
+          throw new Error(`Escriba el nombre del técnico de la orden ${ticket.numero}.`)
+        porTicket[`tecnico-${ticket.id}`] = n
+      }
+      if (!ticket.tecnicoCedula) {
+        const c = texto(escritos[`tecnicoCi-${ticket.id}`])
+        if (!ciValida(c))
+          throw new Error(
+            `Escriba la cédula (10 números) del técnico de la orden ${ticket.numero}.`
+          )
+        porTicket[`tecnicoCi-${ticket.id}`] = c
+      }
+    }
+    nombres.porTicket = porTicket
     return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes, nombres)
   })
   // La hoja de trabajo para verla en Consulta antes de imprimir, con los nombres del supervisor y

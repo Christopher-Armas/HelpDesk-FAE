@@ -50,6 +50,21 @@ function hoja(
       : nombre.trim()
         ? `<div class="nombre-firma">${e(nombre)}</div><div>C.I.: ${e(ci)}</div>`
         : dato('Nombre', '') + dato('C.I.', '')
+  // Firma del tecnico (2026-11-25): su nombre y su C.I. salen de la base; si faltan, en la vista
+  // de Consulta se escriben sobre la hoja (por ticket) y en el PDF salen los escritos
+  const escrito = (clave: string): string => firmas.porTicket?.[`${clave}-${t.id}`] ?? ''
+  const nombreTec = t.tecnico ?? ''
+  const ciTec = t.tecnicoCedula ?? ''
+  const firmaTecnico = editable
+    ? (nombreTec
+        ? `<div class="nombre-firma">${e(nombreTec)}</div>`
+        : `<textarea class="campo-firma" data-firma="tecnico-${t.id}" rows="1" maxlength="150" aria-label="Nombre del técnico"></textarea>`) +
+      (ciTec
+        ? `<div>C.I.: ${e(ciTec)}</div>`
+        : `<div class="ci-firma">C.I.: <input class="campo-firma campo-ci" data-firma="tecnicoCi-${t.id}" maxlength="10" inputmode="numeric" aria-label="Cédula del técnico"></div>`)
+    : nombreTec || escrito('tecnico')
+      ? `<div class="nombre-firma">${e(nombreTec || escrito('tecnico'))}</div><div>C.I.: ${e(ciTec || escrito('tecnicoCi'))}</div>`
+      : dato('Nombre', '') + dato('C.I.', '')
   const creado = new Date(t.creadoEn)
   // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
   const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
@@ -169,7 +184,7 @@ function hoja(
         <div class="firma-pie"><div>${e(t.solicitante)}</div><div>C.I.: ${e(t.cedula)}</div></div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL TÉCNICO</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie"><div>${e(t.tecnico)}</div></div></div>
+        <div class="firma-pie">${firmaTecnico}</div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
         <div class="firma-espacio"></div>
         <div class="firma-pie">${nombreFirma(firmas.supervisor, firmas.supervisorCi, 'supervisor')}</div></div>

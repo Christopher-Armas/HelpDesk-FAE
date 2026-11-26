@@ -9,19 +9,24 @@ import type { FirmasOrden } from '../../../shared/tipos'
 function VistaOrdenes({
   html,
   firmas,
-  onCambio
+  onCambio,
+  onCampos
 }: {
   html: string
   firmas: FirmasOrden
   onCambio: (firmas: FirmasOrden) => void
+  // Las claves de los campos del tecnico que hay en la hoja
+  onCampos?: (claves: string[]) => void
 }): React.JSX.Element {
   const caja = useRef<HTMLDivElement>(null)
   // Lo ultimo escrito, sin volver a dibujar la hoja en cada tecla
   const actuales = useRef(firmas)
   const avisar = useRef(onCambio)
+  const avisarCampos = useRef(onCampos ?? ((): void => {}))
   useEffect(() => {
     avisar.current = onCambio
-  }, [onCambio])
+    avisarCampos.current = onCampos ?? ((): void => {})
+  }, [onCambio, onCampos])
 
   useEffect(() => {
     const div = caja.current
@@ -48,6 +53,8 @@ function VistaOrdenes({
     const campos = Array.from(
       raiz.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('.campo-firma')
     )
+    // Que campos de tecnico tiene esta hoja: la pantalla los exige para imprimir
+    avisarCampos.current(campos.map((c) => c.dataset.firma ?? '').filter((c) => c.includes('-')))
     // El cuadro crece con cada linea (Enter para escribir debajo, por ejemplo la cedula)
     const ajustar = (c: HTMLTextAreaElement | HTMLInputElement): void => {
       if (c.tagName !== 'TEXTAREA') return
@@ -57,7 +64,7 @@ function VistaOrdenes({
     // Nombre: solo letras en mayuscula (con tildes y la Ñ) y un espacio entre palabras.
     // Cedula: solo numeros, hasta 10.
     const limpiar = (cual: string, valor: string): string =>
-      cual.endsWith('Ci')
+      /Ci(-\d+)?$/.test(cual)
         ? valor.replace(/\D/g, '').slice(0, 10)
         : valor
             .toUpperCase()
@@ -65,8 +72,16 @@ function VistaOrdenes({
             .replace(/ {2,}/g, ' ')
             .replace(/^ /, '')
     for (const campo of campos) {
-      const cual = campo.dataset.firma as keyof FirmasOrden
-      campo.value = actuales.current[cual] ?? ''
+      const cual = campo.dataset.firma ?? ''
+      // Los del tecnico ("tecnico-<id>", "tecnicoCi-<id>") van aparte, por ticket
+      const deTicket = cual.includes('-')
+      const leer = (): string =>
+        deTicket
+          ? (actuales.current.porTicket?.[cual] ?? '')
+          : String(
+              actuales.current[cual as 'supervisor' | 'supervisorCi' | 'jefe' | 'jefeCi'] ?? ''
+            )
+      campo.value = leer()
       ajustar(campo)
       campo.addEventListener('input', () => {
         const valor = limpiar(cual, campo.value)
@@ -77,7 +92,12 @@ function VistaOrdenes({
           if (otro !== campo) otro.value = valor
           ajustar(otro)
         }
-        actuales.current = { ...actuales.current, [cual]: valor }
+        actuales.current = deTicket
+          ? {
+              ...actuales.current,
+              porTicket: { ...actuales.current.porTicket, [cual]: valor }
+            }
+          : { ...actuales.current, [cual]: valor }
         avisar.current(actuales.current)
       })
     }

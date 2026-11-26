@@ -100,7 +100,14 @@ function Consulta(): React.JSX.Element {
   // cambian seguido, por eso se escriben cada vez. Empiezan con los ultimos usados en esta PC.
   const [firmasPara, setFirmasPara] = useState<number[] | null>(null)
   const [firmas, setFirmas] = useState<FirmasOrden>(leerFirmas)
-  const listas = firmasCompletas(firmas)
+  // Campos del tecnico que tiene la hoja que se ve (los que faltan en la base)
+  const [camposTecnico, setCamposTecnico] = useState<string[]>([])
+  const listas =
+    firmasCompletas(firmas) &&
+    camposTecnico.every((c) => {
+      const v = firmas.porTicket?.[c] ?? ''
+      return c.startsWith('tecnicoCi-') ? /^\d{10}$/.test(v) : v.trim() !== ''
+    })
   // La hoja del ticket abierto: se ve como se imprime (2026-11-25); id y su HTML
   const [hojaAbierta, setHojaAbierta] = useState<{ id: number; html: string } | null>(null)
   // La hoja de trabajo para escribir los nombres sobre ella; null mientras se arma
@@ -207,11 +214,13 @@ function Consulta(): React.JSX.Element {
       supervisor: firmas.supervisor.trim(),
       supervisorCi: firmas.supervisorCi,
       jefe: firmas.jefe.trim(),
-      jefeCi: firmas.jefeCi
+      jefeCi: firmas.jefeCi,
+      porTicket: firmas.porTicket
     }
     setFirmasPara(null)
     try {
-      localStorage.setItem('firmasOrden', JSON.stringify(elegidas))
+      // Los del tecnico son de cada ticket: no se recuerdan
+      localStorage.setItem('firmasOrden', JSON.stringify({ ...elegidas, porTicket: undefined }))
     } catch {
       // Si no se puede guardar, solo no se recuerda para la proxima vez
     }
@@ -316,7 +325,7 @@ function Consulta(): React.JSX.Element {
             <Space wrap>
               {!listas && (
                 <Typography.Text type="secondary">
-                  Escriba el nombre y la C.I. del supervisor y del jefe en sus firmas para imprimir.
+                  Escriba los nombres y las C.I. que faltan en las firmas para imprimir.
                 </Typography.Text>
               )}
               <Button
@@ -332,7 +341,12 @@ function Consulta(): React.JSX.Element {
           </div>
           <div className="vista-hoja-trabajo vista-hoja-abierta">
             {hojaAbierta?.id === ticketAbierto.id ? (
-              <VistaOrdenes html={hojaAbierta.html} firmas={firmas} onCambio={setFirmas} />
+              <VistaOrdenes
+                html={hojaAbierta.html}
+                firmas={firmas}
+                onCambio={setFirmas}
+                onCampos={setCamposTecnico}
+              />
             ) : (
               <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
             )}
@@ -476,12 +490,17 @@ function Consulta(): React.JSX.Element {
               type="info"
               showIcon
               style={{ marginBottom: 12 }}
-              title="Escriba el nombre y la C.I. del supervisor y del jefe de departamento en los cuadros celestes de las firmas."
+              title="Escriba los nombres y las C.I. que faltan en los cuadros celestes de las firmas."
             />
           ) : null}
           <div className="vista-hoja-trabajo">
             {vistaHtml ? (
-              <VistaOrdenes html={vistaHtml} firmas={firmas} onCambio={setFirmas} />
+              <VistaOrdenes
+                html={vistaHtml}
+                firmas={firmas}
+                onCambio={setFirmas}
+                onCampos={setCamposTecnico}
+              />
             ) : (
               <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
             )}

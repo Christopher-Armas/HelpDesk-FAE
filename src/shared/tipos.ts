@@ -635,4 +635,7 @@ export interface FirmasOrden {
   supervisorCi: string
   jefe: string
   jefeCi: string
+  // Del tecnico de cada ticket, si la base no los tiene: "tecnico-<id>" (nombre, si el ticket no
+  // tiene tecnico) y "tecnicoCi-<id>" (su cedula). Van por ticket: cada uno puede tener otro tecnico.
+  porTicket?: Record<string, string>
 }
