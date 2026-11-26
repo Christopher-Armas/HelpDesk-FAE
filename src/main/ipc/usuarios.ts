@@ -1,11 +1,12 @@
 import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
-import { exigirAdministrador, obtenerSesion } from '../sesion'
+import { exigirAdministrador, exigirMaestro, obtenerSesion } from '../sesion'
 import type { UsuarioAdministrador, UsuarioTecnico } from '../../shared/tipos'
 
 // Pantalla "Usuarios y claves" (migracion 032): todo es solo para el administrador. Las claves
 // nunca salen de la base: aqui solo se ve si hay clave, si esta bloqueado y el ultimo ingreso.
 // Las claves temporales nuevas de un administrador se devuelven para mostrarlas una sola vez.
+// Los administradores solo los maneja el administrador maestro (057); el normal no los ve.
 
 const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() : null)
 
@@ -20,14 +21,22 @@ export function registrarIpcUsuarios(): void {
     'usuarios:listar',
     async (): Promise<{ administradores: UsuarioAdministrador[]; tecnicos: UsuarioTecnico[] }> => {
       exigirAdministrador()
-      const [a, t, v] = await Promise.all([
-        pool.query('SELECT * FROM usuarios_administradores()'),
+      const maestro = await exigirMaestro().then(
+        () => true,
+        () => false
+      )
+      const [a, t, v, m] = await Promise.all([
+        maestro ? pool.query('SELECT * FROM usuarios_administradores()') : { rows: [] },
         pool.query('SELECT * FROM usuarios_tecnicos()'),
         // Cedula vinculada (056) y el correo de esa persona (045)
         pool.query<{ id: number; cedula: string | null; correo: string | null }>(
           'SELECT t.id, t.cedula, p.correo FROM tecnicos t LEFT JOIN personal p ON p.cedula = t.cedula'
-        )
+        ),
+        maestro
+          ? pool.query<{ id: number }>('SELECT id FROM administradores_maestros() AS id')
+          : { rows: [] as { id: number }[] }
       ])
+      const maestros = new Set(m.rows.map((f) => f.id))
       const vinculo = new Map(v.rows.map((f) => [f.id, f]))
       return {
         administradores: a.rows.map((f) => ({
@@ -37,7 +46,8 @@ export function registrarIpcUsuarios(): void {
           activo: f.activo,
           bloqueado: f.bloqueado,
           claveTemporal: f.clave_temporal,
-          ultimoIngreso: iso(f.ultimo_ingreso)
+          ultimoIngreso: iso(f.ultimo_ingreso),
+          maestro: maestros.has(f.id)
         })),
         tecnicos: t.rows.map((f) => ({
           id: f.id,
@@ -56,17 +66,47 @@ export function registrarIpcUsuarios(): void {
   // Administradores: crear y restablecer devuelven la clave temporal nueva
   manejar(
     'usuarios:crear-admin',
-    async (_e, usuario: unknown, nombre: unknown): Promise<string> => {
-      exigirAdministrador()
-      const { rows } = await pool.query<{ clave: string }>(
-        'SELECT crear_administrador($1, $2) AS clave',
-        [String(usuario ?? ''), String(nombre ?? '')]
-      )
-      return rows[0].clave
+    async (_e, usuario: unknown, nombre: unknown, maestro: unknown): Promise<string> => {
+      await exigirMaestro()
+      const u = String(usuario ?? '')
+      // Se crea normal; si es maestro se le cambia el tipo en la misma transaccion
+      const cliente = await pool.connect()
+      try {
+        await cliente.query('BEGIN')
+        const { rows } = await cliente.query<{ clave: string }>(
+          'SELECT crear_administrador($1, $2) AS clave',
+          [u, String(nombre ?? '')]
+        )
+        if (maestro === true) {
+          const nuevo = await cliente.query<{ id: number }>(
+            'SELECT id FROM usuarios_administradores() WHERE usuario = lower(btrim($1))',
+            [u]
+          )
+          await cliente.query('SELECT cambiar_tipo_administrador($1, true, $2)', [
+            nuevo.rows[0]?.id,
+            obtenerSesion()?.id
+          ])
+        }
+        await cliente.query('COMMIT')
+        return rows[0].clave
+      } catch (err) {
+        await cliente.query('ROLLBACK').catch(() => {})
+        throw err
+      } finally {
+        cliente.release()
+      }
     }
   )
+  manejar('usuarios:tipo-admin', async (_e, admin: unknown, maestro: unknown): Promise<void> => {
+    await exigirMaestro()
+    await pool.query('SELECT cambiar_tipo_administrador($1, $2, $3)', [
+      id(admin),
+      maestro === true,
+      obtenerSesion()?.id
+    ])
+  })
   manejar('usuarios:restablecer-admin', async (_e, admin: unknown): Promise<string> => {
-    exigirAdministrador()
+    await exigirMaestro()
     const { rows } = await pool.query<{ clave: string }>(
       'SELECT restablecer_clave_administrador($1) AS clave',
       [id(admin)]
@@ -74,7 +114,7 @@ export function registrarIpcUsuarios(): void {
     return rows[0].clave
   })
   manejar('usuarios:activar-admin', async (_e, admin: unknown, activo: unknown): Promise<void> => {
-    exigirAdministrador()
+    await exigirMaestro()
     await pool.query('SELECT activar_administrador($1, $2, $3)', [
       id(admin),
       activo === true,
@@ -82,7 +122,7 @@ export function registrarIpcUsuarios(): void {
     ])
   })
   manejar('usuarios:desbloquear-admin', async (_e, admin: unknown): Promise<void> => {
-    exigirAdministrador()
+    await exigirMaestro()
     await pool.query('SELECT desbloquear_administrador($1)', [id(admin)])
   })
 

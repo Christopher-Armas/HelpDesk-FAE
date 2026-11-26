@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { manejar } from './ipcSeguro'
-import { exigirAdministrador } from './sesion'
+import { exigirMaestro } from './sesion'
 import { estaConectado } from './conexion'
 import { anotar } from './registroErrores'
 import { lanzarAparte, powershell } from './lanzarAparte'
@@ -157,14 +157,14 @@ export function registrarIpcRestaurar(): void {
   manejar('restaurar:disponible', (): boolean => esPcServidor())
 
   // Revision de esta PC: que falta para sacar el backup externo o restaurar
-  manejar('respaldo:revisar', (): Promise<Revision> => {
-    exigirAdministrador()
+  manejar('respaldo:revisar', async (): Promise<Revision> => {
+    await exigirMaestro()
     return revisar()
   })
 
   // Los respaldos mas recientes, para que el administrador vea cual se va a usar
-  manejar('restaurar:respaldos', (): RespaldoDisponible[] => {
-    exigirAdministrador()
+  manejar('restaurar:respaldos', async (): Promise<RespaldoDisponible[]> => {
+    await exigirMaestro()
     const carpeta = carpetaRespaldos()
     try {
       return readdirSync(carpeta)
@@ -182,8 +182,8 @@ export function registrarIpcRestaurar(): void {
 
   // Hacer Backup externo (2026-11-18): saca un respaldo en ese momento y lo copia, con los que
   // falten, a la memoria o disco conectado
-  manejar('respaldo:usb', (): Promise<void> => {
-    exigirAdministrador()
+  manejar('respaldo:usb', async (): Promise<void> => {
+    await exigirMaestro()
     if (!esPcServidor()) throw new Error('El backup externo solo se puede sacar en la PC servidor.')
     return abrirScript(
       'copiar_a_usb.ps1',
@@ -192,7 +192,7 @@ export function registrarIpcRestaurar(): void {
     )
   })
 
-  manejar('restaurar:abrir', (_e, desde: unknown): Promise<void> => {
+  manejar('restaurar:abrir', async (_e, desde: unknown): Promise<void> => {
     if (!esPcServidor()) throw new Error('Restaurar el sistema solo se puede en la PC servidor.')
     const deInicio = desde === 'inicio'
     if (deInicio) {
@@ -203,7 +203,7 @@ export function registrarIpcRestaurar(): void {
         )
       }
     } else {
-      exigirAdministrador()
+      await exigirMaestro()
     }
     return abrirScript(
       'asistente_restaurar.ps1',

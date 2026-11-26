@@ -35,6 +35,26 @@ export function exigirAdministrador(): void {
   if (sesionActual?.rol !== 'admin') throw new Error('Solo el administrador puede hacer esto.')
 }
 
+// Administrador maestro (057): manejar administradores y Backup y restauracion. Se pregunta a la
+// base cada vez, asi un cambio de tipo vale enseguida aunque la sesion ya estuviera abierta.
+export async function exigirMaestro(): Promise<void> {
+  exigirAdministrador()
+  const { rows } = await pool.query<{ maestro: boolean }>(
+    'SELECT administrador_es_maestro($1) AS maestro',
+    [sesionActual?.id]
+  )
+  if (!rows[0]?.maestro) throw new Error('Solo el administrador maestro puede hacer esto.')
+}
+
+// Tipo del administrador al entrar (057)
+export async function esMaestro(id: number): Promise<boolean> {
+  const { rows } = await pool.query<{ maestro: boolean }>(
+    'SELECT administrador_es_maestro($1) AS maestro',
+    [id]
+  )
+  return rows[0]?.maestro === true
+}
+
 // Para acciones que piden haber entrado a la app, con tecnico o administrador (agregar un tecnico
 // nuevo al elegirlo en el selector, auditoria 2026-11-02, C3)
 export function exigirSesion(): void {
@@ -148,7 +168,8 @@ export function registrarIpcSesion(): void {
       id: rows[0].id,
       nombre: rows[0].nombre ?? u,
       usuario: u.toLowerCase(),
-      claveTemporal: rows[0].clave_temporal === true
+      claveTemporal: rows[0].clave_temporal === true,
+      maestro: await esMaestro(rows[0].id)
     }
     anotarIngreso('admin', u.toLowerCase(), 'ENTRADA')
     return sesionActual

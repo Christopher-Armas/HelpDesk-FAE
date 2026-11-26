@@ -304,7 +304,8 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     ...tabla(['Rol', 'Ingresa con', 'Acceso'], [
       ['Usuario', 'Cédula y clave', 'Portal para registrar su orden de trabajo.'],
       ['Técnico', 'Su nombre y clave', 'Ingreso de tickets, panel de equipos y problemas comunes.'],
-      ['Administrador', 'Usuario y clave', 'Todo el sistema, incluidas la administración, los reportes y el inventario.']
+      ['Administrador maestro', 'Usuario y clave', 'Todo el sistema: administración, reportes, inventario, manejo de administradores y Backup y restauración.'],
+      ['Administrador', 'Usuario y clave', 'Todo lo del maestro, menos manejar otros administradores y Backup y restauración.']
     ], [1800, 2200, 5026]),
     ...imagen('login', 'Ingreso al sistema de acuerdo al rol', 'Captura del sistema HelpDesk TI'),
 
@@ -349,7 +350,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('17.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
-      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 056). La tabla **migraciones** indica cuáles ya están.',
+      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 057). La tabla **migraciones** indica cuáles ya están.',
       'Ejecutar **db/migraciones/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
@@ -376,6 +377,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h2('19.1. ACCESO Y CUENTAS'),
     vineta('Tres roles: **administrador**, **técnico** y **usuario solicitante**. Cada uno ve solo las opciones de su rol (sección 15).'),
+    vineta('Dos tipos de administrador (migración 057). El **maestro** puede todo. El **administrador** normal no maneja otros administradores ni usa **Backup y restauración**. El programa le pregunta a la base el tipo en cada una de esas acciones, así que un cambio de tipo vale enseguida. Solo un maestro cambia el tipo de otro (nunca el propio) y la base no deja que quede ningún maestro activo.'),
     vineta('Las claves se guardan cifradas en la base con **bcrypt** (pgcrypto, costo 10). La aplicación no puede leerlas: solo pide a la base que verifique una clave.'),
     vineta('Reglas de clave segura que revisa la base: al menos 8 caracteres, una mayúscula, una minúscula y un número, sin espacios y distinta de la anterior.'),
     vineta('**Cinco intentos fallidos bloquean la cuenta cinco minutos.** El administrador puede desbloquearla antes desde **Usuarios y claves**.'),

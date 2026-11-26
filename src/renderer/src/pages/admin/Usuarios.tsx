@@ -7,6 +7,7 @@ import {
   Form,
   Input,
   Modal,
+  Radio,
   Space,
   Table,
   Tabs,
@@ -16,6 +17,7 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import {
   CheckCircleOutlined,
+  CrownOutlined,
   IdcardOutlined,
   KeyOutlined,
   PlusOutlined,
@@ -49,6 +51,8 @@ function Usuarios(): React.JSX.Element {
   const [nuevo, setNuevo] = useState<'admin' | 'tecnico' | null>(null)
   const [usuario, setUsuario] = useState('')
   const [nombre, setNombre] = useState('')
+  // Tipo del administrador nuevo (057)
+  const [nuevoMaestro, setNuevoMaestro] = useState(false)
   const [guardando, setGuardando] = useState(false)
   // Ventana "Cedula y correo" de un tecnico (056): su persona del escalafon y su correo (045)
   const [vinculando, setVinculando] = useState<UsuarioTecnico | null>(null)
@@ -186,13 +190,14 @@ function Usuarios(): React.JSX.Element {
     setNuevo(null)
     setUsuario('')
     setNombre('')
+    setNuevoMaestro(false)
   }
 
   async function guardarNuevo(): Promise<void> {
     setGuardando(true)
     try {
       if (nuevo === 'admin') {
-        const clave = await window.api.crearAdministrador(usuario, nombre)
+        const clave = await window.api.crearAdministrador(usuario, nombre, nuevoMaestro)
         cerrarNuevo()
         mostrarClaveTemporal(nombre.trim().toUpperCase(), clave)
       } else {
@@ -210,6 +215,7 @@ function Usuarios(): React.JSX.Element {
 
   const estadoAdmin = (a: UsuarioAdministrador): React.ReactNode => (
     <Space size={4} wrap>
+      {a.maestro ? <Tag color="purple">Maestro</Tag> : <Tag color="blue">Normal</Tag>}
       {a.activo ? <Tag color="green">Activo</Tag> : <Tag>Desactivado</Tag>}
       {a.bloqueado && <Tag color="red">Bloqueado</Tag>}
       {a.claveTemporal && <Tag color="gold">Clave temporal</Tag>}
@@ -219,7 +225,12 @@ function Usuarios(): React.JSX.Element {
   const columnasAdmin: ColumnsType<UsuarioAdministrador> = [
     { title: 'Usuario', dataIndex: 'usuario', width: 150 },
     { title: 'Nombre', dataIndex: 'nombre' },
-    { title: 'Estado', key: 'estado', width: 230, render: (_: unknown, a) => estadoAdmin(a) },
+    {
+      title: 'Tipo y estado',
+      key: 'estado',
+      width: 260,
+      render: (_: unknown, a) => estadoAdmin(a)
+    },
     {
       title: 'Último ingreso',
       dataIndex: 'ultimoIngreso',
@@ -229,9 +240,24 @@ function Usuarios(): React.JSX.Element {
     {
       title: 'Opciones',
       key: 'acciones',
-      width: 170,
+      width: 210,
       render: (_: unknown, a) => (
         <Space size={8} wrap>
+          {a.id !== sesion?.id && (
+            <BotonOpcion
+              tipo="ver"
+              titulo={a.maestro ? 'Pasar a administrador normal' : 'Pasar a administrador maestro'}
+              icono={<CrownOutlined />}
+              onClick={() =>
+                hacer(
+                  () => window.api.tipoAdministrador(a.id, !a.maestro),
+                  a.maestro
+                    ? `${a.nombre} ahora es administrador normal`
+                    : `${a.nombre} ahora es administrador maestro`
+                )
+              }
+            />
+          )}
           <BotonOpcion
             tipo="editar"
             titulo="Restablecer la clave"
@@ -367,7 +393,8 @@ function Usuarios(): React.JSX.Element {
             label: 'Usuarios solicitantes',
             children: <CuentasSolicitantes />
           },
-          {
+          // Solo el administrador maestro maneja administradores (057)
+          sesion?.maestro && {
             key: 'admin',
             label: error ? 'Administradores' : `Administradores (${administradores.length})`,
             children: (
@@ -411,7 +438,7 @@ function Usuarios(): React.JSX.Element {
               </>
             )
           }
-        ]}
+        ].filter((t) => !!t)}
       />
 
       <Modal
@@ -441,6 +468,21 @@ function Usuarios(): React.JSX.Element {
                 onChange={(e) => setUsuario(e.target.value.toLowerCase())}
                 autoComplete="off"
               />
+            </Form.Item>
+          )}
+          {nuevo === 'admin' && (
+            <Form.Item label="Tipo" required>
+              <Radio.Group value={nuevoMaestro} onChange={(e) => setNuevoMaestro(e.target.value)}>
+                <Space direction="vertical">
+                  <Radio value={false}>
+                    <b>Administrador</b>: todo, menos manejar administradores y Backup y
+                    restauración
+                  </Radio>
+                  <Radio value={true}>
+                    <b>Administrador maestro</b>: todo
+                  </Radio>
+                </Space>
+              </Radio.Group>
             </Form.Item>
           )}
           <Form.Item label="Grado y nombre" required>

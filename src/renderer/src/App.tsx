@@ -55,7 +55,7 @@ const secciones: {
   key: string
   label: string
   soloAdmin: boolean
-  opciones: { key: string; label: string; soloAdmin?: boolean }[]
+  opciones: { key: string; label: string; soloAdmin?: boolean; soloMaestro?: boolean }[]
 }[] = [
   {
     key: 'ingreso',
@@ -120,7 +120,8 @@ const secciones: {
       { key: '/conexiones', label: 'Conexiones del HelpDesk' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
-      { key: '/backup', label: 'Backup y restauración' }
+      // Solo el administrador maestro (057)
+      { key: '/backup', label: 'Backup y restauración', soloMaestro: true }
     ]
   },
   {
@@ -148,6 +149,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   // Omitio el cambio de la clave temporal en esta sesion
   const [omitioClave, setOmitioClave] = useState(false)
   const esAdmin = sesion.rol === 'admin'
+  const esMaestro = esAdmin && sesion.maestro === true
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const { pathname } = ubicacion
@@ -248,7 +250,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       key: s.key,
       label: s.label,
       children: s.opciones
-        .filter((o) => esAdmin || !o.soloAdmin)
+        .filter((o) => (esAdmin || !o.soloAdmin) && (esMaestro || !o.soloMaestro))
         .map(({ key, label }) => ({ key, label }))
         .map((o) =>
           o.key === '/altas' && enCurso !== null
@@ -275,7 +277,9 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
           <ImagenBase clave="icono_app" alt="Sello de la FAE" />
           {/* Con quien se entro, en la barra azul */}
           <div className="sesion-menu">
-            <span className="sesion-rol">{esAdmin ? 'Administrador' : 'Técnico'}</span>
+            <span className="sesion-rol">
+              {esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
+            </span>
             <span className="sesion-nombre">{sesion.nombre}</span>
           </div>
         </div>
@@ -464,7 +468,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                   <Route
                     path="/backup"
                     element={
-                      <RutaProtegida permitido={esAdmin}>
+                      <RutaProtegida permitido={esMaestro}>
                         <BackupYRestauracion />
                       </RutaProtegida>
                     }

@@ -102,7 +102,8 @@ declare global {
         administradores: UsuarioAdministrador[]
         tecnicos: UsuarioTecnico[]
       }>
-      crearAdministrador: (usuario: string, nombre: string) => Promise<string>
+      crearAdministrador: (usuario: string, nombre: string, maestro: boolean) => Promise<string>
+      tipoAdministrador: (id: number, maestro: boolean) => Promise<void>
       restablecerAdministrador: (id: number) => Promise<string>
       activarAdministrador: (id: number, activo: boolean) => Promise<void>
       desbloquearAdministrador: (id: number) => Promise<void>

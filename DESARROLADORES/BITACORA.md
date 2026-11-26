@@ -794,6 +794,27 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Dos tipos de administrador: maestro y normal (057)
+
+- **Pedido de Christopher:** un administrador maestro y otro con menos poder. Decidio que el normal no maneje administradores ni use Backup y restauracion, y que el maestro cree administradores desde el programa.
+- **`057_administrador_maestro`:**
+  - columna `administradores.maestro`; los que ya existian pasan a maestro (en la oficina, "general");
+  - disparador diferido `queda_un_maestro`: siempre queda un maestro activo;
+  - `administrador_es_maestro`, `administradores_maestros` y `cambiar_tipo_administrador`, que exige que quien cambia sea maestro y no se cambie a si mismo;
+  - permisos en `usuario_app.sql`.
+- **App:**
+  - `Sesion.maestro`, puesto al entrar por `sesion:admin` y por el primer ingreso automatico;
+  - `exigirMaestro()` pregunta a la base cada vez y se usa en los canales de administradores y de backup y restauracion (`respaldo:revisar`, `respaldo:usb`, `restaurar:respaldos`, `restaurar:abrir` con sesion);
+  - la restauracion de emergencia sin sesion, cuando no hay base, queda igual;
+  - `usuarios:listar` solo devuelve administradores al maestro; canal nuevo `usuarios:tipo-admin`;
+  - Usuarios y claves: la pestana Administradores solo para el maestro, etiqueta Maestro o Normal, boton de corona para cambiar el tipo y "Tipo" al crear;
+  - el menu oculta Backup y restauracion al normal; la barra dice "Administrador maestro".
+- **Oficina:**
+  - respaldo `D:\Respaldos_HelpDeskntes_057_20261126_0833`, aplicadas 057 y `usuario_app.sql`;
+  - ensayo como helpdesk_app en una transaccion deshecha: crear normal; el normal no puede cambiar tipos; nadie su propio tipo; dejar 0 maestros se rechaza.
+- Tipos y lint sin errores. Manuales: tecnico (15, 19.1, 001 a 057) y usuario (Usuarios y claves, Backup).
+- Falta: probar en la app con un administrador normal y armar el instalador nuevo.
+
 ### 2026-11-26 (PC de la oficina) - Manual tecnico: como funciona la conexion y seguridad de la conexion
 
 - Pedido de Christopher: explicar en el Word como funciona la conexion con la base y actualizar la seguridad.

@@ -10,6 +10,8 @@ export interface Sesion {
   usuario?: string
   claveTemporal?: boolean
   cedula?: string
+  // Solo administrador (057): el maestro maneja administradores y Backup y restauracion
+  maestro?: boolean
 }
 
 export interface UsuarioSolicitante {
@@ -61,6 +63,7 @@ export interface UsuarioAdministrador {
   bloqueado: boolean
   claveTemporal: boolean
   ultimoIngreso: string | null
+  maestro: boolean
 }
 
 export interface UsuarioTecnico {

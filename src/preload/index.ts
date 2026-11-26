@@ -121,8 +121,10 @@ const api = {
     administradores: UsuarioAdministrador[]
     tecnicos: UsuarioTecnico[]
   }> => ipcRenderer.invoke('usuarios:listar'),
-  crearAdministrador: (usuario: string, nombre: string): Promise<string> =>
-    ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre),
+  crearAdministrador: (usuario: string, nombre: string, maestro: boolean): Promise<string> =>
+    ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre, maestro),
+  tipoAdministrador: (id: number, maestro: boolean): Promise<void> =>
+    ipcRenderer.invoke('usuarios:tipo-admin', id, maestro),
   restablecerAdministrador: (id: number): Promise<string> =>
     ipcRenderer.invoke('usuarios:restablecer-admin', id),
   activarAdministrador: (id: number, activo: boolean): Promise<void> =>

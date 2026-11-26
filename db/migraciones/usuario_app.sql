@@ -165,4 +165,13 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Administrador maestro (057): la app pregunta el tipo y solo deja al maestro manejar
+-- administradores; cambiar el tipo lo vuelve a revisar la base
+DO $$ BEGIN
+  IF to_regprocedure('cambiar_tipo_administrador(integer,boolean,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION administrador_es_maestro(INT), administradores_maestros(),
+      cambiar_tipo_administrador(INT, BOOLEAN, INT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

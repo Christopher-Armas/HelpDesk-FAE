@@ -11,7 +11,7 @@ import type { QueryResult } from 'pg'
 import { identificarServidor } from './identidadServidor'
 import { autoridadInicio, direccionInterna } from './inicioComun'
 import { manejar } from './ipcSeguro'
-import { exigirAdministrador } from './sesion'
+import { esMaestro, exigirAdministrador } from './sesion'
 import { anotar, anotarError } from './registroErrores'
 import {
   GRUPO_DESCUBRIMIENTO,
@@ -96,7 +96,8 @@ async function autenticar(d: IngresoAutomatico): Promise<Sesion | null> {
           id: rows[0].id,
           nombre: rows[0].nombre,
           usuario: d.usuario.toLowerCase(),
-          claveTemporal: rows[0].clave_temporal === true
+          claveTemporal: rows[0].clave_temporal === true,
+          maestro: await esMaestro(rows[0].id)
         }
       : null
   }
