@@ -931,7 +931,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     equipo && !equipo.codigo
                       ? 'Este equipo no tiene código del bien en el inventario: si lo ve en el CPU, escríbalo abajo.'
                       : equiposPersona.length === 0 && eleccion === ''
-                        ? 'No tiene un equipo asignado en el inventario. Si el problema es de un equipo, elija "Otro equipo" y búsquelo.'
+                        ? 'No tiene un equipo asignado en el inventario. Si el problema es de un equipo, elija "Otro equipo ya registrado" y búsquelo.'
                         : undefined
                   }
                 >
@@ -946,14 +946,14 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                         value: `p${e.id}`,
                         label: `Su equipo: ${etiquetaEquipo(e, false)}`
                       })),
-                      { value: 'otro', label: 'Otro equipo (buscar en el inventario)' },
+                      { value: 'otro', label: 'Otro equipo ya registrado: buscarlo' },
                       {
                         value: 'nuevo',
-                        label: 'Equipo nuevo (no está en el inventario): registrarlo'
+                        label: 'Equipo sin registrar: agregarlo al inventario'
                       },
                       {
                         value: 'ninguno',
-                        label: 'No es de un equipo (red, cableado, impresora compartida…)'
+                        label: 'Ningún equipo: falla de red, internet o cableado'
                       }
                     ]}
                   />
