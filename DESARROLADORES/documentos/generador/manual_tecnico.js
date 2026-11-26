@@ -164,15 +164,53 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     p('Comandos principales: **npm install**, **npm run dev** (desarrollo), **npm run typecheck** y **npm run lint** (revisión), **npm test** y **npm run test:db** (pruebas) y **npm run build:win** (instalador).'),
 
     h1('10. CONEXIÓN DE BASE DE DATOS'),
-    p('La aplicación usa la cuenta limitada **helpdesk_app**, que solo puede ejecutar las funciones permitidas. La cuenta administrativa de PostgreSQL nunca se distribuye. La configuración de cada PC se guarda en **%APPDATA%\\helpdesk-ti** con la clave cifrada por Windows (DPAPI).'),
+    p('La base de datos vive en una sola computadora, la **PC servidor**, que tiene PostgreSQL 18. Las demás PCs (técnicos, administrador, solicitantes) solo tienen el programa: no tienen PostgreSQL y no guardan datos. Nadie en la oficina necesita saber direcciones IP ni claves de conexión: cada PC encuentra sola el servidor.'),
+    ...tabla(['Pieza', 'Qué es'], [
+      ['PC servidor', 'La única con PostgreSQL y la base **HelpDesk**. Tiene HelpDesk abierto durante la jornada: responde a las PCs nuevas y archiva los tickets vencidos.'],
+      ['PCs de trabajo', 'Solo el programa. Al abrirlo por primera vez buscan el servidor; después se conectan directo a la base.'],
+      ['Cuenta helpdesk_app', 'La cuenta limitada de PostgreSQL con la que entran todas las PCs. Su clave (clave de conexión) es una sola para todo el sistema.'],
+      ['Autoridad de certificados', 'Certificado propio del HelpDesk. Su parte pública va dentro del instalador; con ella cada PC comprueba que habla con el servidor verdadero.']
+    ], [2600, 6426]),
+
+    h2('10.1. PREPARAR LA PC SERVIDOR (UNA SOLA VEZ)'),
+    ...pasos([
+      'Con PostgreSQL y la base listos (sección 17.1), se crean los certificados con **db/servidor/seguridad_servidor.ps1**. Quedan en **C:\\ProgramData\\HelpDesk\\tls**; el usuario de Windows que abre HelpDesk solo puede leer el certificado y la clave del servidor, no la de la autoridad.',
+      'Se instala HelpDesk y se abre normalmente, sin scripts. Como no tiene configuración, comprueba si PostgreSQL responde en la misma PC (127.0.0.1, puerto 5432). Si responde, sabe que es la PC servidor y muestra **Esta PC necesita preparación**.',
+      'TICs pulsa **Preparación de TICs**. **Equipo principal** viene marcado. Escribe la clave de conexión, pulsa **Probar la conexión** y **Guardar y entrar**.',
+      'La clave se guarda cifrada con la protección de datos de Windows (DPAPI) en **%APPDATA%\\helpdesk-ti\\config.json**. Queda activada la conexión automática para las PCs nuevas y HelpDesk se vuelve a abrir solo.',
+      'Se revisa en **Actualizar la base > Conexiones del HelpDesk** que diga que las PCs nuevas pueden encontrar HelpDesk.'
+    ]),
+    p('En las PCs de trabajo PostgreSQL no responde, por eso nunca ven esta preparación: siguen el camino de la sección 10.2.'),
+
+    h2('10.2. CÓMO UNA PC NUEVA ENCUENTRA EL SERVIDOR'),
+    ...pasos([
+      '**Pregunta por la red.** Envía un aviso UDP al grupo 239.192.77.77, puerto 5444, con un número al azar. El HelpDesk del servidor contesta repitiendo ese número; los mensajes ajenos se ignoran.',
+      '**Plan B.** Si nadie contesta (redes que bloquean ese tipo de aviso), revisa las direcciones de la red local, hasta 512, buscando el puerto 5443 abierto.',
+      '**Comprueba que sea el servidor verdadero.** Se conecta por HTTPS (puerto 5443) y solo acepta el certificado firmado por la autoridad del HelpDesk que trae el instalador. Le pide su identidad (**servidor_id**, un código único de esa base).',
+      '**Uno solo.** Si encuentra exactamente un servidor muestra **Conexión encontrada** y la lista de técnicos. Si encuentra dos o más, no elige: muestra **Se encontró más de un HelpDesk. Solicite ayuda a TICs** (sección 10.4).',
+      '**La persona entra con su cuenta habitual.** El servidor verifica usuario y clave en la base con las mismas reglas de siempre (intentos fallidos y bloqueo). Solo si son correctos le entrega los datos de conexión de helpdesk_app.',
+      '**La PC prueba y guarda.** Se conecta a PostgreSQL con TLS, confirma que la identidad sea la misma y guarda la conexión: la clave cifrada con DPAPI, el certificado y el **servidor_id**. Desde ahí abre directo, sin volver a buscar.'
+    ]),
+
+    h2('10.3. USO DIARIO Y CAMBIO DE IP'),
+    vineta('Cada PC se conecta directo a PostgreSQL (puerto 5432) con **TLS**, verificando el certificado del servidor. Los avisos en tiempo real usan las notificaciones de PostgreSQL (LISTEN/NOTIFY).'),
+    vineta('Si el servidor cambia de IP, la PC lo vuelve a buscar sola en la red y solo acepta el que tenga la misma identidad (**servidor_id**). No hay que tocar nada en las PCs.'),
+    vineta('Si se cae la red o el servidor, la PC muestra que perdió la conexión y se reconecta sola cuando vuelve.'),
+
+    h2('10.4. MÁS DE UN SERVIDOR EN LA RED'),
+    vineta('Instalar HelpDesk **no** convierte una PC en servidor. Solo es servidor la PC que tiene PostgreSQL con la base del HelpDesk, y eso lo instala TICs a propósito.'),
+    vineta('Si aun así hubiera dos servidores, las PCs nuevas no eligen uno al azar: muestran **Se encontró más de un HelpDesk. Solicite ayuda a TICs** y no entran hasta que quede uno.'),
+    vineta('Las PCs ya preparadas no se confunden: guardaron la identidad de su servidor y solo se conectan a ese, aunque aparezca otro.'),
+
+    h2('10.5. PUERTOS Y CONFIGURACIÓN DEL SERVIDOR'),
     ...tabla(['Puerto', 'Uso'], [
-      ['TCP 5432', 'Conexión de las PCs a PostgreSQL con TLS.'],
-      ['TCP 5443', 'Ingreso inicial cifrado de las PCs nuevas.'],
-      ['UDP 5444', 'Descubrimiento del servidor en la red local (multicast 239.192.77.77).']
+      ['TCP 5432', 'Conexión de las PCs a PostgreSQL, siempre cifrada (TLS).'],
+      ['TCP 5443', 'Primer ingreso cifrado de las PCs nuevas (HelpDesk del servidor).'],
+      ['UDP 5444', 'Descubrimiento del servidor en la red local (grupo 239.192.77.77).']
     ], [2000, 7026]),
-    p('En el servidor, **postgresql.conf** debe tener listen_addresses = \'*\' y ssl = on con el certificado en **C:\\ProgramData\\HelpDesk\\tls**. En **pg_hba.conf** se permite solo la cuenta de la aplicación, con SSL y desde la red de la oficina, por ejemplo:'),
-    ...codigo(['hostssl  "HelpDesk"  helpdesk_app  192.168.1.0/24  scram-sha-256'], 'pg_hba.conf del servidor'),
-    p('Después se recarga la configuración con **SELECT pg_reload_conf();** y se permite en el Firewall de Windows la entrada en TCP 5432 solo desde la subred local, y en TCP 5443 y UDP 5444 para HelpDesk. Con HelpDesk abierto en el servidor, el administrador activa la conexión automática en **Actualizar la base > Conexiones del HelpDesk**.'),
+    p('**db/servidor/seguridad_servidor.ps1** deja en **postgresql.conf** ssl = on con TLS 1.2 como mínimo y el certificado en **C:\\ProgramData\\HelpDesk\\tls**. En **pg_hba.conf** solo se admite la cuenta de la aplicación, cifrada y desde la red de la oficina:'),
+    ...codigo(['hostssl  "HelpDesk"  helpdesk_app  192.168.0.0/24  scram-sha-256'], 'pg_hba.conf del servidor'),
+    p('La cuenta **postgres** solo entra desde la misma PC (127.0.0.1). En el Firewall de Windows se permite la entrada en TCP 5432, TCP 5443 y UDP 5444 solo desde la red local.'),
     ...imagen('conexiones', 'Conexiones del HelpDesk con la conexión automática activada', 'Captura del sistema HelpDesk TI'),
 
     h1('11. MODELO DE DATOS'),
@@ -315,15 +353,16 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       'Ejecutar **db/migraciones/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
-      'Preparar el certificado TLS con **db/servidor/seguridad_servidor.ps1** y configurar pg_hba.conf y el firewall (sección 10).'
+      'Preparar el certificado TLS con **db/servidor/seguridad_servidor.ps1** y configurar pg_hba.conf y el firewall (sección 10.5).',
+      'Instalar HelpDesk, abrirlo y completar la **Preparación de TICs** con la clave de conexión (sección 10.1).'
     ]),
     h2('17.2. GENERAR EL INSTALADOR'),
     ...codigo(['npm install', 'npm run perfil:conexion -- "RUTA\\servidor-ca.crt"', 'npm run build:win'], 'Comandos desde la carpeta del código fuente'),
     p('El instalador queda en **dist\\helpdesk-ti-<versión>-setup.exe**. Debe generarse con el certificado público del servidor de destino. Se anota su huella con **Get-FileHash** para comprobar las copias.'),
     h2('17.3. INSTALAR EN LAS PCS'),
     ...pasos([
-      'En el servidor: instalar HelpDesk, ingresar como administrador y pulsar **Activar en el equipo principal** en Conexiones del HelpDesk.',
-      'En cada PC: ejecutar el instalador, abrir HelpDesk, esperar **Conexión encontrada** e ingresar con la cuenta habitual.',
+      'En el servidor: preparado como en la sección 10.1 (la conexión automática queda activada sola).',
+      'En cada PC: ejecutar el instalador, abrir HelpDesk, esperar **Conexión encontrada** e ingresar con la cuenta habitual. No se escribe ninguna IP ni clave de conexión.',
       'Mantener HelpDesk abierto en el servidor: la conexión automática y el archivado automático dependen de él.'
     ]),
 
@@ -343,11 +382,15 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('Las claves temporales (cuentas nuevas o restablecidas) se deben cambiar al entrar.'),
     vineta('Cada ingreso, intento fallido y salida queda registrado con la PC de origen, y se conserva 12 meses.'),
 
-    h2('19.2. BASE DE DATOS'),
+    h2('19.2. BASE DE DATOS Y CONEXIÓN'),
     vineta('La aplicación se conecta con la cuenta limitada **helpdesk_app**, que solo ejecuta las funciones permitidas y lee las tablas necesarias (**db/migraciones/usuario_app.sql**). No puede leer las claves ni crear administradores.'),
     vineta('Las reglas del negocio (estados, plazos, numeración, permisos de cada operación) están en funciones de PostgreSQL. Aunque alguien manipulara la aplicación, la base rechaza lo que no cumple sus reglas.'),
     vineta('La cuenta **postgres** solo entra desde el propio servidor; desde la red solo entra **helpdesk_app**.'),
-    vineta('Con **db/servidor/seguridad_servidor.ps1** las conexiones por la red quedan cifradas con **TLS 1.2 o superior**, con una autoridad de certificados propia del HelpDesk, y las claves de PostgreSQL usan **SCRAM-SHA-256**. Las PCs solo aceptan el servidor cuyo certificado firmó esa autoridad.'),
+    vineta('Todas las conexiones por la red van cifradas con **TLS 1.2 o superior**, con una autoridad de certificados propia del HelpDesk, y las claves de PostgreSQL usan **SCRAM-SHA-256** (**db/servidor/seguridad_servidor.ps1**). Desde la red, PostgreSQL rechaza las conexiones sin cifrar, la cuenta postgres y las direcciones fuera de la red de la oficina.'),
+    vineta('Las PCs solo aceptan el servidor cuyo certificado firmó esa autoridad y cuya identidad (**servidor_id**) es la guardada. Un equipo que se haga pasar por el servidor no recibe ninguna clave.'),
+    vineta('El primer ingreso de una PC nueva (puerto 5443) solo responde a direcciones de la red interna, rechaza pedidos que vengan de un navegador web, admite como máximo 5 intentos por minuto desde cada PC y entrega la clave de conexión solo después de verificar la cuenta de la persona.'),
+    vineta('La clave de conexión es una sola y se escribe una sola vez, en la PC servidor. El personal nunca la ve ni la escribe; en cada PC queda cifrada con DPAPI.'),
+    vineta('Los certificados del servidor están en **C:\\ProgramData\\HelpDesk\\tls** con permisos limitados: la clave de la autoridad solo la leen el sistema, los administradores de Windows y el servicio de PostgreSQL.'),
 
     h2('19.3. PROGRAMA INSTALADO'),
     vineta('La pantalla funciona aislada del sistema: **sandbox**, aislamiento de contexto y sin acceso directo a Node. Una política de contenido (CSP) solo permite recursos propios del programa y se bloquean las ventanas emergentes.'),
@@ -384,6 +427,8 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h1('20. SOLUCIÓN DE PROBLEMAS'),
     ...tabla(['Síntoma', 'Causa probable', 'Qué revisar'], [
       ['La PC nueva no encuentra HelpDesk.', 'Servidor cerrado o red que bloquea UDP 5444 / TCP 5443.', 'HelpDesk abierto en el servidor, Conexiones activado, firewall y aislamiento de Wi-Fi.'],
+      ['Se encontró más de un HelpDesk.', 'Hay otra PC con PostgreSQL y una base del HelpDesk en la red.', 'Apagar o desconectar el servidor que no corresponde (sección 10.4).'],
+      ['No se pudo activar la conexión automática.', 'Faltan los certificados o el servidor no usa helpdesk_app.', 'Ejecutar seguridad_servidor.ps1 y volver a preparar la PC servidor (sección 10.1).'],
       ['Encuentra el servidor pero no entra.', 'pg_hba.conf o firewall bloquean TCP 5432.', 'Línea hostssl para la red de la oficina y regla 5432.'],
       ['El certificado no corresponde.', 'Instalador con el certificado de otro servidor.', 'Generar el instalador con el certificado del servidor de destino.'],
       ['Error 28P01 en el registro.', 'Cambió la clave de helpdesk_app.', 'Cerrar y abrir HelpDesk; si sigue, volver a preparar esa PC.'],

@@ -794,6 +794,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-26 (PC de la oficina) - Manual tecnico: como funciona la conexion y seguridad de la conexion
+
+- Pedido de Christopher: explicar en el Word como funciona la conexion con la base y actualizar la seguridad.
+- Capitulo 10 reescrito, revisado contra `inicioCliente.ts`, `inicioServidor.ts`, `buscarServidor.ts`, `conexion.ts` y `configuracionInicial.ts`:
+  - piezas del sistema;
+  - 10.1 preparar la PC servidor sin script;
+  - 10.2 como una PC nueva encuentra el servidor (UDP 5444, plan B por 5443, certificado, identidad, ingreso, guardado);
+  - 10.3 uso diario y cambio de IP;
+  - 10.4 mas de un servidor;
+  - 10.5 puertos, pg_hba con 192.168.0.0/24 y firewall.
+- 17.1 y 17.3 sin "Activar en el equipo principal" a mano. 19.2 pasa a "Base de datos y conexion", con TLS aplicado, identidad del servidor, limites del primer ingreso, clave de conexion unica y permisos de los certificados. 20 con "mas de un HelpDesk" y "no se pudo activar".
+- Regenerado (23 paginas), indice actualizado con Word, copiado al escritorio.
+
 ### 2026-11-26 (PC de la oficina) - Puesta al dia con casa: 056 en la oficina y version 1.0.9
 
 - `pull` de los 4 commits de casa (correo en Altas, cedula y correo del tecnico, 056, limpieza de datos de prueba).
