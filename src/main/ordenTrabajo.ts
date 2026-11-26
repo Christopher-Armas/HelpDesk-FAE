@@ -229,14 +229,17 @@ export function htmlOrdenes(ordenes: Orden[], logo: string, marcaAgua: string): 
     .tres .dato { border-bottom: none !important; }
     .opcion { display: inline-flex; align-items: center; gap: 3px; margin-right: 7px; white-space: nowrap; }
     .casilla { display: inline-block; width: 9px; height: 9px; border: 1px solid #333; position: relative; }
-    .casilla.marcada::after { content: "X"; position: absolute; top: -3px; left: 1px; font-size: 9px;
-      font-weight: bold; color: #0b2a5b; }
+    /* La X se dibuja con dos diagonales (no con una letra): queda centrada con cualquier fuente */
+    .casilla.marcada { background:
+      linear-gradient(45deg, transparent 43%, #0b2a5b 43%, #0b2a5b 57%, transparent 57%),
+      linear-gradient(-45deg, transparent 43%, #0b2a5b 43%, #0b2a5b 57%, transparent 57%); }
     /* Firmas: un cuadro por firma con el título centrado arriba, el espacio en blanco para la firma
        electrónica y abajo quién firma */
     .firmas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; break-inside: avoid; }
     .firma { border: 1px solid #555; display: flex; flex-direction: column; }
     .seccion-firmas { break-inside: avoid; }
-    .firma-espacio { min-height: 25mm; margin: 1mm 2mm; flex: 1; }
+    /* Espacio para firmar con su linea abajo, sobre el nombre de quien firma */
+    .firma-espacio { min-height: 25mm; margin: 1mm 5mm 0; flex: 1; border-bottom: 1px solid #333; }
     .firma-titulo { text-align: center; font-weight: bold; font-size: 8pt; padding: 4px 3px;
       min-height: 2.4em; display: flex; align-items: center; justify-content: center;
       border-bottom: 1px solid #555; color: #0b2a5b; }
