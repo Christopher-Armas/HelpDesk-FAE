@@ -153,7 +153,8 @@ function Consulta(): React.JSX.Element {
     if (idAbierto === null) return
     let vigente = true
     window.api
-      .vistaOrdenes([idAbierto])
+      // Consulta es solo para ver (2026-11-27): la hoja sin campos para escribir
+      .vistaOrdenes([idAbierto], false)
       .then((html) => vigente && setHojaAbierta({ id: idAbierto, html }))
       .catch((err) => vigente && setError(`No se pudo mostrar la hoja: ${limpiarError(err)}`))
     return () => {
@@ -179,7 +180,7 @@ function Consulta(): React.JSX.Element {
     setVistaHtml(null)
     setFirmasPara(ids)
     window.api
-      .vistaOrdenes(ids)
+      .vistaOrdenes(ids, false)
       .then(setVistaHtml)
       .catch((err) => {
         setFirmasPara(null)
@@ -287,8 +288,8 @@ function Consulta(): React.JSX.Element {
       {/* Orden de trabajo abierta: reemplaza a la lista */}
       {contextoAviso}
       {ticketAbierto && (
-        // La orden abierta se ve como la hoja que se imprime (pedido de Rosa, 2026-11-25); los nombres
-        // del supervisor y del jefe se escriben en sus cuadros y "Imprimir orden" la guarda asi
+        // La orden abierta se ve como la hoja que se imprime (pedido de Rosa, 2026-11-25). Solo para
+        // ver (2026-11-27): las firmas salen de Firmas de la orden; escribir sobre la hoja, en Modificacion
         <div className="vista-orden-consulta">
           <div className="acciones-orden-consulta">
             <Button icon={<ArrowLeftOutlined />} onClick={cerrarOrden}>
@@ -439,7 +440,7 @@ function Consulta(): React.JSX.Element {
           </Checkbox.Group>
         </Modal>
         <Modal
-          title="Hoja de trabajo: escriba los nombres en las firmas"
+          title="Hoja de trabajo: así se imprime"
           open={firmasPara !== null}
           width={860}
           centered

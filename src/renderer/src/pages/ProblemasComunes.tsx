@@ -80,7 +80,7 @@ const PROBLEMAS: Problema[] = [
     problema: 'La cédula no aparece al registrar un ticket',
     pasos: [
       'Use "¿No sabe la cédula? Buscar por nombre" y búsquela por sus apellidos.',
-      'Si la persona es nueva en la unidad, el administrador actualiza el escalafón (Actualizar la base, Actualizar escalafón) con el Excel más reciente.'
+      'Si la persona es nueva en la unidad, el administrador actualiza el escalafón (Actualizar la base, Escalafón del personal) con el Excel más reciente.'
     ],
     quien: 'todos'
   },

@@ -116,7 +116,7 @@ const secciones: {
     label: 'Actualizar la base',
     soloAdmin: true,
     opciones: [
-      { key: '/escalafon', label: 'Actualizar escalafón' },
+      { key: '/escalafon', label: 'Escalafón del personal' },
       // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
       { key: '/conexiones', label: 'Conexiones del HelpDesk' },

@@ -6,6 +6,7 @@ import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } f
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
 import { proximoInforme } from '../datos/informes'
 import { logosOrden } from '../logos'
+import { leerFirmasOrden } from '../firmasOrden'
 import { htmlOrdenes, type Orden } from '../ordenTrabajo'
 import { CLAVES_IMAGEN, imagenComoDatos } from '../datos/imagenes'
 import { exigirAdministrador } from '../sesion'
@@ -247,12 +248,23 @@ export function registrarIpcReportes(): void {
     async (_e, ids: unknown, editable: unknown, modificar: unknown): Promise<string> => {
       const ordenes = await cargarOrdenes(ids)
       const { logo, marcaAgua } = await logosOrden()
+      // Solo para ver (Consulta, 2026-11-27): con las firmas guardadas. Para escribir sobre ella
+      // (Modificacion), la pantalla pone las firmas en los campos.
+      const verSolo = editable === false
+      const firmas = verSolo
+        ? await leerFirmasOrden().catch(() => ({
+            supervisor: '',
+            supervisorCi: '',
+            jefe: '',
+            jefeCi: ''
+          }))
+        : { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' }
       return htmlOrdenes(
         ordenes,
         logo,
         marcaAgua,
-        { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' },
-        editable !== false,
+        firmas,
+        !verSolo,
         modificar === true ? { categorias: await listarCategorias() } : undefined
       )
     }

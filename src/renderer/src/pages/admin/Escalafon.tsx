@@ -273,7 +273,7 @@ function Escalafon(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<TeamOutlined />}>Actualizar escalafón</TituloWidget>}
+      title={<TituloWidget icono={<TeamOutlined />}>Escalafón del personal</TituloWidget>}
       // Con un Excel en revision, los botones van en la cabecera (guia de estilo), lejos del resumen
       extra={
         preparada && (
