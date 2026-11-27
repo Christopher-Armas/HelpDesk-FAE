@@ -20,6 +20,7 @@ import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
 import RegistroActividad from './pages/admin/RegistroActividad'
 import FirmasOrden from './pages/admin/FirmasOrden'
+import EncerarSistema from './pages/admin/EncerarSistema'
 import ProblemasComunes from './pages/ProblemasComunes'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
 import InicioAutomatico from './pages/InicioAutomatico'
@@ -127,7 +128,9 @@ const secciones: {
       // Solo el administrador maestro (057)
       { key: '/backup', label: 'Backup y restauración', soloMaestro: true },
       // Quien entro y que hizo (058)
-      { key: '/actividad', label: 'Registro de actividad', soloMaestro: true }
+      { key: '/actividad', label: 'Registro de actividad', soloMaestro: true },
+      // Dejar en cero lo de prueba antes del uso real (061)
+      { key: '/encerar', label: 'Encerar el sistema', soloMaestro: true }
     ]
   },
   {
@@ -484,6 +487,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     element={
                       <RutaProtegida permitido={esAdmin}>
                         <FirmasOrden />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/encerar"
+                    element={
+                      <RutaProtegida permitido={esMaestro}>
+                        <EncerarSistema />
                       </RutaProtegida>
                     }
                   />

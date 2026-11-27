@@ -55,6 +55,16 @@ export interface ResultadoHabilitacion {
 }
 
 // Pantalla "Usuarios y claves" (migracion 032): lo que se ve de cada usuario. Nunca la clave.
+// Encerar el sistema (061): lo que se borraria y si ya esta bloqueado por el uso real
+export interface EstadoEncerado {
+  tickets: number
+  tecnicos: number
+  informes: number
+  bloqueado: boolean
+  // Solo en la PC servidor se puede sacar el respaldo de antes
+  enServidor: boolean
+}
+
 // Registro de actividad (058): un ingreso o una accion de alguien
 export interface EntradaActividad {
   fecha: string

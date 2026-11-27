@@ -802,6 +802,26 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-27 (PC de la oficina) - Encerar el sistema desde la app (061)
+
+- **Pedido de Christopher:** una opcion para borrar los tickets ("encerar"). Recomendacion aceptada:
+  - no se borran tickets sueltos (para uno equivocado esta Anular en Bajas);
+  - se encera todo lo de prueba antes del uso real, y despues se bloquea.
+- **`061_encerar_sistema`:**
+  - `estado_encerado()` (cuantos tickets, tecnicos e informes; si esta bloqueado);
+  - `encerar_sistema(quien)`: exige maestro y que no este bloqueado. Lo mismo que `limpiar_datos_de_prueba.sql`: tickets, historial, reservas, numeracion, informes y tecnicos; contadores a 1;
+  - `bloquear_encerado(quien)`: guarda `encerado_bloqueado` en configuracion. Solo TICs lo desbloquea borrando esa clave;
+  - permisos en `usuario_app.sql`.
+- **App:**
+  - `src/main/encerar.ts`: solo maestro, en la PC servidor y con la palabra ENCERAR;
+  - `respaldoAhora()` en `restaurar.ts`: corre `respaldo.ps1` sin ventana y espera el archivo nuevo. Si no aparece, no se borra nada;
+  - pantalla Administracion del sistema > Encerar el sistema, con cuanto se borra, la palabra, confirmacion y el boton "Ya empezo el uso real: bloquear";
+  - queda en el registro de actividad.
+- **Oficina:**
+  - respaldo `D:\Respaldos_HelpDeskntes_061_20261127_0918`, 061 aplicada;
+  - probados como helpdesk_app, en una transaccion deshecha, solo los candados: quien no es maestro, rechazado; bloqueado, rechazado. El borrado no se probo en la base real: `setval` no se deshace con ROLLBACK y los contadores quedarian en 1 con 15 tickets;
+  - `respaldo.ps1` sin ventana con el config instalado: 6 s, archivo cifrado. Siguen 15 tickets y 3 tecnicos, sin bloqueo.
+
 ### 2026-11-27 (PC de la oficina) - Consulta solo para ver y seccion "Administracion del sistema"
 
 - **Consulta es solo para ver:** la hoja va sin campos (`vistaOrdenes(ids, false)`). `reportes:vista-ordenes` pone en ese caso las firmas guardadas. Escribir sobre la hoja (espacios, firmas para una impresion, categoria y trabajo) queda solo en Modificacion.

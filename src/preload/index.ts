@@ -46,6 +46,7 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
+  EstadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -132,6 +133,11 @@ const api = {
     nombre: string,
     cedula: string
   ): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:guardar', quien, nombre, cedula),
+  // Encerar el sistema (061, solo el administrador maestro)
+  estadoEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:estado'),
+  encerarSistema: (palabra: string): Promise<string> =>
+    ipcRenderer.invoke('encerar:ejecutar', palabra),
+  bloquearEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:bloquear'),
   // Registro de actividad (058, solo el administrador maestro)
   listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
     ipcRenderer.invoke('actividad:listar', desde, hasta, texto),

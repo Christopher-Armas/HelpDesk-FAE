@@ -43,7 +43,7 @@ function leerConfig(): { admin?: unknown; respaldo?: { carpeta?: string } } | nu
   }
 }
 
-function esPcServidor(): boolean {
+export function esPcServidor(): boolean {
   return Boolean(leerConfig()?.admin) && existsSync(script('asistente_restaurar.ps1'))
 }
 
@@ -104,6 +104,49 @@ async function abrirScript(nombre: string, extra: string[], aMano: string): Prom
   }
   anotar('ERROR', nombre, 'La ventana no llegó a abrirse en 30 segundos (no llegó la señal)')
   throw new Error(`La ventana no llegó a abrirse en 30 segundos. ${aMano}`)
+}
+
+// Saca un respaldo ahora con respaldo.ps1 (el mismo de la tarea diaria, cifrado) y espera a que
+// termine. Devuelve el nombre del archivo nuevo; si no aparece, falla y no se sigue (lo usa
+// encerar.ts antes de borrar).
+export function respaldoAhora(): Promise<string> {
+  const ruta = script('respaldo.ps1')
+  if (!existsSync(ruta)) {
+    return Promise.reject(
+      new Error('Falta el archivo respaldo.ps1. Vuelva a instalar el HelpDesk en esta PC.')
+    )
+  }
+  const desde = Date.now() - 5000
+  return new Promise((resolver, rechazar) => {
+    execFile(
+      powershell(),
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ruta, '-Config', rutaConfig()],
+      { windowsHide: true, timeout: 10 * 60000, encoding: 'utf8' },
+      (err) => {
+        const carpeta = carpetaRespaldos()
+        let nuevo: string | undefined
+        try {
+          nuevo = readdirSync(carpeta)
+            .filter((n) => n.startsWith('HelpDesk_') && statSync(join(carpeta, n)).mtimeMs >= desde)
+            .sort()
+            .pop()
+        } catch {
+          nuevo = undefined
+        }
+        if (nuevo) {
+          resolver(join(carpeta, nuevo))
+          return
+        }
+        const motivo = err ? err.message.split('\n')[0] : 'no apareció el archivo del respaldo'
+        anotar('ERROR', 'respaldo antes de encerar', motivo)
+        rechazar(
+          new Error(
+            'No se pudo sacar el respaldo, así que no se borró nada. Revise Backup y restauración.'
+          )
+        )
+      }
+    )
+  })
 }
 
 // Corre revisar.ps1 y arma la lista. No falla nunca: si algo sale mal, eso mismo es lo que muestra.

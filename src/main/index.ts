@@ -15,6 +15,7 @@ import { registrarIpcEscalafon } from './ipc/escalafon'
 import { registrarIpcUsuarios } from './ipc/usuarios'
 import { registrarIpcActividad } from './actividad'
 import { registrarIpcFirmasOrden } from './firmasOrden'
+import { registrarIpcEncerar } from './encerar'
 import { registrarIpcSolicitudes } from './ipc/solicitudes'
 import { registrarIpcHabilitacionSolicitantes } from './ipc/habilitacionSolicitantes'
 import { registrarIpcEquipos } from './ipc/equipos'
@@ -164,6 +165,7 @@ function iniciarSistema(): void {
   registrarIpcUsuarios()
   registrarIpcActividad()
   registrarIpcFirmasOrden()
+  registrarIpcEncerar()
   registrarIpcSolicitudes()
   registrarIpcHabilitacionSolicitantes()
   registrarIpcEquipos()

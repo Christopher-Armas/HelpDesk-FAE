@@ -45,6 +45,7 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
+  EstadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -112,6 +113,9 @@ declare global {
         nombre: string,
         cedula: string
       ) => Promise<FirmasOrden>
+      estadoEncerado: () => Promise<EstadoEncerado>
+      encerarSistema: (palabra: string) => Promise<string>
+      bloquearEncerado: () => Promise<EstadoEncerado>
       listarActividad: (desde: string, hasta: string, texto: string) => Promise<EntradaActividad[]>
       restablecerAdministrador: (id: number) => Promise<string>
       activarAdministrador: (id: number, activo: boolean) => Promise<void>
