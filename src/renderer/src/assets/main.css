@@ -1448,3 +1448,14 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   box-sizing: border-box;
   align-items: center;
 }
+
+/* Consulta: la hoja de trabajo antes de imprimir, con fondo gris como una hoja sobre la mesa */
+.vista-hoja-trabajo {
+  max-height: 70vh;
+  overflow: auto;
+  background: #eef1f5;
+  border-radius: 10px;
+}
+.vista-hoja-abierta {
+  max-height: none;
+}

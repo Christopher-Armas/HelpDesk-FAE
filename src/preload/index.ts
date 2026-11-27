@@ -46,7 +46,6 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
-  FirmasOrden,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -65,7 +64,8 @@ import type {
   MovimientoEquipo,
   ResumenEquipos,
   SituacionEquipo,
-  TipoMovimiento
+  TipoMovimiento,
+  FirmasOrden
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
@@ -127,8 +127,11 @@ const api = {
     ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre, maestro),
   // Firmas de la orden de trabajo (059): leer con sesion, guardar solo el administrador
   firmasOrden: (): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:obtener'),
-  guardarFirmaOrden: (quien: 'supervisor' | 'jefe', nombre: string): Promise<FirmasOrden> =>
-    ipcRenderer.invoke('firmas:guardar', quien, nombre),
+  guardarFirmaOrden: (
+    quien: 'supervisor' | 'jefe',
+    nombre: string,
+    cedula: string
+  ): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:guardar', quien, nombre, cedula),
   // Registro de actividad (058, solo el administrador maestro)
   listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
     ipcRenderer.invoke('actividad:listar', desde, hasta, texto),
@@ -331,8 +334,11 @@ const api = {
     ipcRenderer.invoke('reportes:proximo-informe', codigo, anio),
   // Ordenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
-  ordenesPdf: (ids: number[]): Promise<string | null> =>
-    ipcRenderer.invoke('reportes:ordenes', ids),
+  // La hoja de trabajo para verla y escribir los nombres de las firmas antes de imprimir
+  vistaOrdenes: (ids: number[], editable = true, modificar = false): Promise<string> =>
+    ipcRenderer.invoke('reportes:vista-ordenes', ids, editable, modificar),
+  ordenesPdf: (ids: number[], firmas: FirmasOrden): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:ordenes', ids, firmas),
   // Escudo y logo de la FAE para el encabezado de la orden en pantalla
   logosOrden: (): Promise<LogosOrden> => ipcRenderer.invoke('orden:logos'),
   imagenBase: (clave: ClaveImagen): Promise<string> => ipcRenderer.invoke('imagen:obtener', clave),

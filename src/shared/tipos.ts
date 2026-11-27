@@ -55,12 +55,6 @@ export interface ResultadoHabilitacion {
 }
 
 // Pantalla "Usuarios y claves" (migracion 032): lo que se ve de cada usuario. Nunca la clave.
-// Nombres bajo las firmas del supervisor y del jefe en la orden de trabajo (059); vacio si no hay
-export interface FirmasOrden {
-  supervisor: string
-  jefe: string
-}
-
 // Registro de actividad (058): un ingreso o una accion de alguien
 export interface EntradaActividad {
   fecha: string
@@ -652,4 +646,18 @@ export interface RecordatorioEscalafon {
   ultima: string | null
   meses: number
   toca: boolean
+}
+
+// Firmas de la orden de trabajo. Supervisor y jefe: guardados en Firmas de la orden (059 y 060),
+// se pueden cambiar sobre la hoja solo para esa impresion (2026-11-25 y 26). Vacios: queda la linea
+// para firmar a mano.
+export interface FirmasOrden {
+  // El nombre (solo letras en mayuscula) y la cedula (10 cifras) de cada uno (2026-11-25)
+  supervisor: string
+  supervisorCi: string
+  jefe: string
+  jefeCi: string
+  // Del tecnico de cada ticket, si la base no los tiene: "tecnico-<id>" (nombre, si el ticket no
+  // tiene tecnico) y "tecnicoCi-<id>" (su cedula). Van por ticket: cada uno puede tener otro tecnico.
+  porTicket?: Record<string, string>
 }

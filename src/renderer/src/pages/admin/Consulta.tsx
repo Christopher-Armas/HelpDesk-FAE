@@ -21,6 +21,7 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
+  ArrowLeftOutlined,
   FileTextOutlined,
   FilterOutlined,
   PrinterOutlined,
@@ -31,8 +32,14 @@ import {
 import dayjs, { type Dayjs } from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import TicketsRecientes from '../../components/TicketsRecientes'
-import OrdenConsulta from '../../components/OrdenConsulta'
-import { ESTADOS, type Persona, type TicketConsulta } from '../../../../shared/tipos'
+import VistaOrdenes from '../../components/VistaOrdenes'
+import { firmasListas, useFirmasOrden } from '../../utils/firmas'
+import {
+  ESTADOS,
+  type FirmasOrden,
+  type Persona,
+  type TicketConsulta
+} from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
@@ -53,6 +60,7 @@ const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
 // Tres recuadros, cada uno con su fondo: el solicitante, los filtros de
 // busqueda y los resultados. En cada fila, iconos para ver la orden o imprimir solo esa, bajo el
 // titulo "Opciones", y la tabla centrada.
+
 function Consulta(): React.JSX.Element {
   const [persona, setPersona] = useState<Persona | null>(null)
   // Tickets de la persona, guardados junto a su cedula para no mezclar con una busqueda vieja
@@ -71,6 +79,17 @@ function Consulta(): React.JSX.Element {
   const [eligiendo, setEligiendo] = useState(false)
   const [elegidos, setElegidos] = useState<number[]>([])
   const [imprimiendo, setImprimiendo] = useState(false)
+  // Firmas del supervisor y del jefe de departamento al imprimir: empiezan con las guardadas en
+  // Firmas de la orden y se pueden cambiar sobre la hoja solo para esa impresion (2026-11-27)
+  const [firmasPara, setFirmasPara] = useState<number[] | null>(null)
+  const [firmas, setFirmas] = useFirmasOrden()
+  // Campos del tecnico que tiene la hoja que se ve (los que faltan en la base)
+  const [camposTecnico, setCamposTecnico] = useState<string[]>([])
+  const listas = firmasListas(firmas, camposTecnico)
+  // La hoja del ticket abierto: se ve como se imprime (2026-11-25); id y su HTML
+  const [hojaAbierta, setHojaAbierta] = useState<{ id: number; html: string } | null>(null)
+  // La hoja de trabajo para escribir los nombres sobre ella; null mientras se arma
+  const [vistaHtml, setVistaHtml] = useState<string | null>(null)
 
   // CampoCedula avisa con la persona encontrada, o null si la cedula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => {
@@ -129,6 +148,19 @@ function Consulta(): React.JSX.Element {
   // La orden abierta: la elegida en la lista de la persona
   const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? reciente
 
+  const idAbierto = ticketAbierto?.id ?? null
+  useEffect(() => {
+    if (idAbierto === null) return
+    let vigente = true
+    window.api
+      .vistaOrdenes([idAbierto])
+      .then((html) => vigente && setHojaAbierta({ id: idAbierto, html }))
+      .catch((err) => vigente && setError(`No se pudo mostrar la hoja: ${limpiarError(err)}`))
+    return () => {
+      vigente = false
+    }
+  }, [idAbierto])
+
   function cerrarOrden(): void {
     setSeleccionado(null)
     setReciente(null)
@@ -142,10 +174,31 @@ function Consulta(): React.JSX.Element {
 
   // Guarda las ordenes en un PDF (una por hoja, con el formato de la hoja impresa) y ofrece abrirlo
   // para verlas e imprimirlas
-  async function imprimir(ids: number[]): Promise<void> {
+  // Primero se muestra la hoja, para escribir en ella los nombres del supervisor y del jefe
+  function imprimir(ids: number[]): void {
+    setVistaHtml(null)
+    setFirmasPara(ids)
+    window.api
+      .vistaOrdenes(ids)
+      .then(setVistaHtml)
+      .catch((err) => {
+        setFirmasPara(null)
+        aviso.error(`No se pudo mostrar la hoja: ${limpiarError(err)}`)
+      })
+  }
+
+  async function guardarOrdenes(ids: number[]): Promise<void> {
+    const elegidas: FirmasOrden = {
+      supervisor: firmas.supervisor.trim(),
+      supervisorCi: firmas.supervisorCi,
+      jefe: firmas.jefe.trim(),
+      jefeCi: firmas.jefeCi,
+      porTicket: firmas.porTicket
+    }
+    setFirmasPara(null)
     setImprimiendo(true)
     try {
-      const ruta = await window.api.ordenesPdf(ids)
+      const ruta = await window.api.ordenesPdf(ids, elegidas)
       // null: se cancelo la ventana de guardar
       if (!ruta) return
       // No se abre solo: el aviso da la opcion "Abrir" para verlo e imprimirlo
@@ -234,20 +287,43 @@ function Consulta(): React.JSX.Element {
       {/* Orden de trabajo abierta: reemplaza a la lista */}
       {contextoAviso}
       {ticketAbierto && (
-        <OrdenConsulta
-          ticket={ticketAbierto}
-          alCerrar={cerrarOrden}
-          acciones={
-            <Button
-              type="primary"
-              icon={<PrinterOutlined />}
-              loading={imprimiendo}
-              onClick={() => imprimir([ticketAbierto.id])}
-            >
-              Imprimir orden
+        // La orden abierta se ve como la hoja que se imprime (pedido de Rosa, 2026-11-25); los nombres
+        // del supervisor y del jefe se escriben en sus cuadros y "Imprimir orden" la guarda asi
+        <div className="vista-orden-consulta">
+          <div className="acciones-orden-consulta">
+            <Button icon={<ArrowLeftOutlined />} onClick={cerrarOrden}>
+              Volver a la lista
             </Button>
-          }
-        />
+            <Space wrap>
+              {!listas && (
+                <Typography.Text type="secondary">
+                  Corrija la C.I. en rojo de las firmas: no es válida.
+                </Typography.Text>
+              )}
+              <Button
+                type="primary"
+                icon={<PrinterOutlined />}
+                loading={imprimiendo}
+                disabled={!listas}
+                onClick={() => void guardarOrdenes([ticketAbierto.id])}
+              >
+                Imprimir orden
+              </Button>
+            </Space>
+          </div>
+          <div className="vista-hoja-trabajo vista-hoja-abierta">
+            {hojaAbierta?.id === ticketAbierto.id ? (
+              <VistaOrdenes
+                html={hojaAbierta.html}
+                firmas={firmas}
+                onCambio={setFirmas}
+                onCampos={setCamposTecnico}
+              />
+            ) : (
+              <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* La busqueda solo se oculta: al volver sigue lo que se escribio, con sus filtros */}
@@ -361,6 +437,46 @@ function Consulta(): React.JSX.Element {
               </Checkbox>
             ))}
           </Checkbox.Group>
+        </Modal>
+        <Modal
+          title="Hoja de trabajo: escriba los nombres en las firmas"
+          open={firmasPara !== null}
+          width={860}
+          centered
+          okText={
+            firmasPara && firmasPara.length > 1
+              ? `Imprimir ${firmasPara.length} órdenes`
+              : 'Imprimir'
+          }
+          cancelText="Cancelar"
+          okButtonProps={{
+            icon: <PrinterOutlined />,
+            disabled: !vistaHtml || !listas
+          }}
+          onOk={() => firmasPara && void guardarOrdenes(firmasPara)}
+          onCancel={() => setFirmasPara(null)}
+          destroyOnHidden
+        >
+          {!listas ? (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 12 }}
+              title="Hay una C.I. en rojo en las firmas: corríjala o bórrela para imprimir. Lo que quede vacío sale con la línea para firmar a mano."
+            />
+          ) : null}
+          <div className="vista-hoja-trabajo">
+            {vistaHtml ? (
+              <VistaOrdenes
+                html={vistaHtml}
+                firmas={firmas}
+                onCambio={setFirmas}
+                onCampos={setCamposTecnico}
+              />
+            ) : (
+              <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
+            )}
+          </div>
         </Modal>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 

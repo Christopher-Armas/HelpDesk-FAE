@@ -6,6 +6,7 @@ import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } f
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
 import { proximoInforme } from '../datos/informes'
 import { logosOrden } from '../logos'
+import { htmlOrdenes, type Orden } from '../ordenTrabajo'
 import { CLAVES_IMAGEN, imagenComoDatos } from '../datos/imagenes'
 import { exigirAdministrador } from '../sesion'
 import {
@@ -13,9 +14,12 @@ import {
   type DatosInforme,
   type DatosReporte,
   type LogosOrden,
-  type TicketConsulta
+  type TicketConsulta,
+  FirmasOrden
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { listarCategorias } from '../datos/tickets'
+import { validarCedula } from '../../shared/cedula'
 
 // Los datos se vuelven a revisar aqui: no se confia solo en la pantalla
 function fechaValida(valor: unknown, que: string): Date {
@@ -114,6 +118,31 @@ function informeValido(datos: DatosInforme): DatosInforme {
   }
 }
 
+// Las ordenes de trabajo de esos tickets, con su historial y la ficha de su equipo. La usan la
+// vista de la hoja en Consulta y el PDF.
+async function cargarOrdenes(ids: unknown): Promise<Orden[]> {
+  const numeros = Array.isArray(ids) ? [...new Set(ids.map(Number))] : []
+  if (numeros.length === 0 || !numeros.every((x) => Number.isInteger(x) && x > 0)) {
+    throw new Error('Elija al menos un ticket.')
+  }
+  if (numeros.length > MAX_ORDENES) {
+    throw new Error(`Son ${numeros.length} órdenes: imprima hasta ${MAX_ORDENES} a la vez.`)
+  }
+  const tickets = await ticketsPorNumeros(numeros)
+  if (tickets.length === 0) throw new Error('No se encontraron esos tickets.')
+  const historiales = await historialDeVarios(tickets.map((t) => t.id))
+  // La ficha del equipo de cada ticket, si esta en el inventario (marca, serie, RAM...)
+  const equipos = await Promise.all(
+    tickets.map((t) => (t.equipoCodigo ? equipoPorCodigo(t.equipoCodigo).catch(() => null) : null))
+  )
+  const ordenes = tickets.map((ticket, i) => ({
+    ticket,
+    eventos: historiales.get(ticket.id) ?? [],
+    equipo: equipos[i]
+  }))
+  return ordenes
+}
+
 export function registrarIpcReportes(): void {
   manejar('imagen:obtener', (_e, clave: unknown): Promise<string> => {
     const conocida = CLAVES_IMAGEN.find((permitida) => permitida === clave)
@@ -156,30 +185,78 @@ export function registrarIpcReportes(): void {
   })
   // Ordenes de trabajo de uno o varios tickets (los de un mes, un ano o los elegidos), en un solo
   // PDF con el formato de la hoja impresa. null si se cancelo.
-  manejar('reportes:ordenes', async (e, ids: unknown): Promise<string | null> => {
-    const numeros = Array.isArray(ids) ? [...new Set(ids.map(Number))] : []
-    if (numeros.length === 0 || !numeros.every((x) => Number.isInteger(x) && x > 0)) {
-      throw new Error('Elija al menos un ticket.')
+  manejar('reportes:ordenes', async (e, ids: unknown, firmas: unknown): Promise<string | null> => {
+    // Las firmas escritas sobre la hoja (2026-11-25), que empiezan con las guardadas en Firmas de la
+    // orden. No son obligatorias (2026-11-27): lo que falte sale con la linea para firmar a mano.
+    // Lo que se escribe si se revisa: el nombre solo con letras y la cedula valida.
+    const f = (firmas ?? {}) as Partial<FirmasOrden>
+    const texto = (v: unknown): string => String(v ?? '').trim()
+    const nombres: FirmasOrden = {
+      supervisor: texto(f.supervisor).toUpperCase(),
+      supervisorCi: texto(f.supervisorCi),
+      jefe: texto(f.jefe).toUpperCase(),
+      jefeCi: texto(f.jefeCi)
     }
-    if (numeros.length > MAX_ORDENES) {
-      throw new Error(`Son ${numeros.length} órdenes: imprima hasta ${MAX_ORDENES} a la vez.`)
+    // El nombre solo con letras (con tildes y la Ñ), espacios y puntos del grado (TCRN.)
+    const nombreValido = (n: string): boolean =>
+      n === '' || (/^[A-ZÁÉÍÓÚÜÑ.]+( [A-ZÁÉÍÓÚÜÑ.]+)*$/.test(n) && n.length <= 150)
+    // Cedula ecuatoriana valida (provincia y digito verificador), como en Altas
+    const ciValida = (c: string): boolean => c === '' || validarCedula(c)
+    if (!nombreValido(nombres.supervisor) || !nombreValido(nombres.jefe)) {
+      throw new Error('Los nombres de las firmas van solo con letras.')
     }
-    const tickets = await ticketsPorNumeros(numeros)
-    if (tickets.length === 0) throw new Error('No se encontraron esos tickets.')
-    const historiales = await historialDeVarios(tickets.map((t) => t.id))
-    // La ficha del equipo de cada ticket, si esta en el inventario (marca, serie, RAM...)
-    const equipos = await Promise.all(
-      tickets.map((t) =>
-        t.equipoCodigo ? equipoPorCodigo(t.equipoCodigo).catch(() => null) : null
-      )
-    )
-    const ordenes = tickets.map((ticket, i) => ({
-      ticket,
-      eventos: historiales.get(ticket.id) ?? [],
-      equipo: equipos[i]
-    }))
-    return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes)
+    if (!ciValida(nombres.supervisorCi) || !ciValida(nombres.jefeCi)) {
+      throw new Error('Corrija la cédula del supervisor o del jefe: no es válida.')
+    }
+    const ordenes = await cargarOrdenes(ids)
+    // Datos del tecnico escritos sobre la hoja, si la base no los tiene (por ticket)
+    const escritos = ((f.porTicket ?? {}) as Record<string, unknown>) || {}
+    const porTicket: Record<string, string> = {}
+    for (const { ticket } of ordenes) {
+      if (!ticket.tecnico) {
+        const n = texto(escritos[`tecnico-${ticket.id}`]).toUpperCase()
+        if (!nombreValido(n))
+          throw new Error(`El nombre del técnico de la orden ${ticket.numero} va solo con letras.`)
+        if (n) porTicket[`tecnico-${ticket.id}`] = n
+      }
+      if (!ticket.tecnicoCedula) {
+        const c = texto(escritos[`tecnicoCi-${ticket.id}`])
+        if (!ciValida(c))
+          throw new Error(
+            `Corrija la cédula del técnico de la orden ${ticket.numero}: no es válida.`
+          )
+        if (c) porTicket[`tecnicoCi-${ticket.id}`] = c
+      }
+    }
+    // Lo que la base no tiene y se lleno sobre la hoja solo para imprimir ("x-<campo>-<id>"): de
+    // los tickets que se imprimen, como texto corto
+    const impresos = new Set(ordenes.map((o) => String(o.ticket.id)))
+    for (const [k, v] of Object.entries(escritos)) {
+      const m = /^x-[a-zA-Z]+-(\d+)$/.exec(k)
+      if (m && impresos.has(m[1])) porTicket[k] = texto(v).slice(0, 500)
+    }
+    nombres.porTicket = porTicket
+    return ordenesPdf(BrowserWindow.fromWebContents(e.sender), ordenes, nombres)
   })
+  // La hoja de trabajo para verla en Consulta antes de imprimir, con los nombres del supervisor y
+  // del jefe como campos para escribir sobre ella (2026-11-25)
+  // editable false: solo para verla (Modificacion)
+  // modificar true: con la categoria y el trabajo realizado para corregir (Modificacion)
+  manejar(
+    'reportes:vista-ordenes',
+    async (_e, ids: unknown, editable: unknown, modificar: unknown): Promise<string> => {
+      const ordenes = await cargarOrdenes(ids)
+      const { logo, marcaAgua } = await logosOrden()
+      return htmlOrdenes(
+        ordenes,
+        logo,
+        marcaAgua,
+        { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' },
+        editable !== false,
+        modificar === true ? { categorias: await listarCategorias() } : undefined
+      )
+    }
+  )
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())
   // Abre el archivo recien guardado con su programa de Windows (Excel o el lector de PDF).

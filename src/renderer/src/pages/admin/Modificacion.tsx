@@ -11,7 +11,6 @@ import {
   message,
   Modal,
   Radio,
-  Select,
   Space,
   Table,
   Tag,
@@ -23,17 +22,16 @@ import {
   ArrowLeftOutlined,
   EditOutlined,
   FileTextOutlined,
+  PrinterOutlined,
   UnorderedListOutlined,
   UserOutlined
 } from '@ant-design/icons'
-import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import SelectorTecnico from '../../components/SelectorTecnico'
 import {
   ESTADOS,
   type Categoria,
-  type EventoHistorial,
   type Persona,
   type TicketConsulta
 } from '../../../../shared/tipos'
@@ -41,6 +39,8 @@ import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
+import VistaOrdenes from '../../components/VistaOrdenes'
+import { firmasListas, useFirmasOrden } from '../../utils/firmas'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cedula: salen los tickets de esa persona, solo con
@@ -50,9 +50,6 @@ import TituloWidget from '../../components/TituloWidget'
 // - En la orden (migracion 014): se corrige el "Trabajo realizado" (la solucion) de los
 //   SOLUCIONADOS, y se reactivan los ARCHIVADOS y los SOLUCIONADOS con el mismo numero y un motivo.
 // - De los SOLUCIONADOS tambien se corrige la categoria (migracion 038).
-
-// Lo que aun no tiene dato se muestra con un guion
-const oGuion = (texto: string | null): string => texto || '-'
 
 function Modificacion(): React.JSX.Element {
   const [modal, contextoModal] = Modal.useModal()
@@ -68,7 +65,17 @@ function Modificacion(): React.JSX.Element {
 
   // Orden abierta, con su historial (solo para las fechas de inicio y culminacion)
   const [orden, setOrden] = useState<TicketConsulta | null>(null)
-  const [eventos, setEventos] = useState<EventoHistorial[]>([])
+  const [hojaHtml, setHojaHtml] = useState<string | null>(null)
+  // Al cancelar, la hoja se vuelve a dibujar con lo guardado
+  const [vueltaHoja, setVueltaHoja] = useState(0)
+  // Firmas y lo que la base no tiene (oficina, serie, repuestos...): se llenan sobre la hoja solo
+  // para imprimir desde aqui (2026-11-25), igual que en Consulta
+  // Empiezan con las guardadas en Firmas de la orden (2026-11-27)
+  const [firmas, setFirmas] = useFirmasOrden()
+  const [camposTecnico, setCamposTecnico] = useState<string[]>([])
+  const [imprimiendo, setImprimiendo] = useState(false)
+  // Ventana "Equipo en TICs" (abiertos), sobre la hoja
+  const [viendoEquipo, setViendoEquipo] = useState(false)
   const [trabajo, setTrabajo] = useState('')
   // Categoria de la orden y las vigentes para elegir (038)
   const [categoriaId, setCategoriaId] = useState<number | undefined>()
@@ -142,7 +149,16 @@ function Modificacion(): React.JSX.Element {
     setDejoEquipo(!!encontrada?.equipoRecibidoEn)
     setDejaEquipo(null)
     setModeloEquipo('')
-    setEventos(encontrada ? await window.api.historialTicket(id) : [])
+    // La hoja de trabajo tal como se imprime, solo para verla (2026-11-25); se vuelve a pedir
+    // despues de guardar, asi muestra lo corregido
+    setHojaHtml(null)
+    setFirmas((f) => ({ ...f, porTicket: {} }))
+    if (encontrada) {
+      window.api
+        .vistaOrdenes([id], true, true)
+        .then(setHojaHtml)
+        .catch(() => setHojaHtml(null))
+    }
   }, [])
 
   function abrirOrden(id: number): void {
@@ -238,21 +254,6 @@ function Modificacion(): React.JSX.Element {
       (!equipoCambio || equipoCompleto)
     const nombreCategoria = (id: number | undefined): string =>
       categorias.find((c) => c.id === id)?.nombre ?? o.categoria ?? '-'
-    // Las vigentes; si la orden tiene una que ya no se usa (como Mantenimiento), se muestra aparte
-    // y no se puede volver a elegir
-    const opcionesCategoria = [
-      ...categorias.map((c) => ({ value: c.id, label: c.nombre })),
-      ...(o.categoriaId && !categorias.some((c) => c.id === o.categoriaId)
-        ? [{ value: o.categoriaId, label: `${o.categoria} (ya no se usa)`, disabled: true }]
-        : [])
-    ]
-    // Inicio: la primera vez que el tecnico lo tomo; culminacion: la ultima vez que se cerro
-    const inicio = eventos.find((e) => e.estado === 'SIENDO ATENDIDO')?.fecha
-    const culminacion =
-      solucionado || o.estadoId === ESTADOS.ANULADO
-        ? [...eventos].reverse().find((e) => e.estado === 'SOLUCIONADO' || e.estado === 'ANULADO')
-            ?.fecha
-        : undefined
 
     function guardarTrabajo(): void {
       modal.confirm({
@@ -406,6 +407,32 @@ function Modificacion(): React.JSX.Element {
       }
     }
 
+    // Lo que se corrigio y no se guardo no sale en el PDF: primero "Guardar cambios"
+    const sinGuardar = solucionado ? hayCambio : abierto ? hayCambioAbierto : false
+    const listasFirmas = firmasListas(firmas, camposTecnico)
+    async function imprimirOrden(): Promise<void> {
+      setImprimiendo(true)
+      try {
+        const ruta = await window.api.ordenesPdf([o.id], firmas)
+        if (!ruta) return
+        aviso.success({
+          content: (
+            <>
+              Orden de trabajo guardada.{' '}
+              <Button type="link" size="small" onClick={() => window.api.abrirArchivo(ruta)}>
+                Abrir
+              </Button>
+            </>
+          ),
+          duration: 10
+        })
+      } catch (err) {
+        aviso.error(`No se pudo imprimir: ${limpiarError(err)}`)
+      } finally {
+        setImprimiendo(false)
+      }
+    }
+
     return (
       <>
         <Card
@@ -413,206 +440,155 @@ function Modificacion(): React.JSX.Element {
             <TituloWidget icono={<FileTextOutlined />}>{`Orden de trabajo N.º ${n}`}</TituloWidget>
           }
           extra={
-            <Button icon={<ArrowLeftOutlined />} onClick={volver}>
-              Buscar otra orden
-            </Button>
+            <Space wrap>
+              <Tooltip
+                title={
+                  sinGuardar
+                    ? 'Guarde los cambios antes de imprimir.'
+                    : !listasFirmas
+                      ? 'Corrija la C.I. en rojo de las firmas: no es válida.'
+                      : ''
+                }
+              >
+                <Button
+                  icon={<PrinterOutlined />}
+                  loading={imprimiendo}
+                  disabled={sinGuardar || !listasFirmas || !hojaHtml}
+                  onClick={() => void imprimirOrden()}
+                >
+                  Imprimir orden
+                </Button>
+              </Tooltip>
+              <Button icon={<ArrowLeftOutlined />} onClick={volver}>
+                Buscar otra orden
+              </Button>
+            </Space>
           }
-          style={{ maxWidth: 760, margin: '0 auto' }}
+          style={{ maxWidth: 900, margin: '0 auto' }}
         >
-          {/* Guardar arriba y fijo al bajar (2026-11-26), en solucionados y abiertos */}
-          {(solucionado || abierto) && (
-            <div className="acciones-fijas">
-              {solucionado ? (
-                <Space>
-                  <Button
-                    type="primary"
-                    disabled={
-                      !hayCambio || !trabajo.trim() || !categorias.some((c) => c.id === categoriaId)
-                    }
-                    loading={guardando}
-                    onClick={guardarTrabajo}
-                  >
-                    Guardar cambios
-                  </Button>
-                  <Button
-                    disabled={!hayCambio}
-                    onClick={() => {
-                      setTrabajo(o.solucion ?? '')
-                      setCategoriaId(o.categoriaId ?? undefined)
-                    }}
-                  >
-                    Cancelar
-                  </Button>
-                </Space>
-              ) : (
-                <Space>
-                  <Button
-                    type="primary"
-                    disabled={!hayCambioAbierto || !cambioAbiertoCompleto}
-                    loading={guardando}
-                    onClick={guardarAbierto}
-                  >
-                    Guardar cambios
-                  </Button>
-                  <Button
-                    disabled={!hayCambioAbierto}
-                    onClick={() => {
-                      setCategoriaId(o.categoriaId ?? undefined)
-                      setTrabajo(o.solucion ?? '')
-                      setDejoEquipo(teniaEquipo)
-                    }}
-                  >
-                    Cancelar
-                  </Button>
-                </Space>
+          {/* La orden se corrige sobre la misma hoja que se imprime (pedido de Rosa, 2026-11-25):
+              en la seccion 5 la categoria y el trabajo realizado. Arriba, el estado, el equipo en
+              TICs (abiertos) y un solo "Guardar cambios". */}
+          {/* Arriba y fijo al bajar por la hoja (2026-11-26), con los botones azules */}
+          <div
+            className="acciones-fijas"
+            style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}
+          >
+            <Space wrap>
+              <Tag color={colorEstado(o.estado)}>{o.estado}</Tag>
+              {(solucionado || abierto) && (
+                <Typography.Text type="secondary">
+                  Corrija en la hoja, sección 5, la categoría y el trabajo realizado. Lo demás en
+                  celeste es solo para imprimir.
+                </Typography.Text>
               )}
-            </div>
-          )}
-          <Descriptions
-            title="Identificación del usuario solicitante"
-            bordered
-            size="small"
-            column={{ xs: 1, sm: 2 }}
-            extra={<Tag color={colorEstado(o.estado)}>{o.estado}</Tag>}
+            </Space>
+            {(solucionado || abierto) && (
+              <Space wrap>
+                {abierto && corrigeEquipo && (
+                  <Button onClick={() => setViendoEquipo(true)}>
+                    Equipo en TICs: {dejoEquipo ? 'Sí' : 'No'}
+                  </Button>
+                )}
+                <Button
+                  disabled={solucionado ? !hayCambio : !hayCambioAbierto}
+                  onClick={() => {
+                    setCategoriaId(o.categoriaId ?? undefined)
+                    setTrabajo(o.solucion ?? '')
+                    setDejoEquipo(teniaEquipo)
+                    setVueltaHoja((v) => v + 1)
+                  }}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="primary"
+                  loading={guardando}
+                  disabled={
+                    solucionado
+                      ? !hayCambio ||
+                        !trabajo.trim() ||
+                        !categorias.some((c) => c.id === categoriaId)
+                      : !hayCambioAbierto || !cambioAbiertoCompleto
+                  }
+                  onClick={solucionado ? guardarTrabajo : guardarAbierto}
+                >
+                  Guardar cambios
+                </Button>
+              </Space>
+            )}
+          </div>
+          <div className="vista-hoja-trabajo vista-hoja-abierta">
+            {hojaHtml ? (
+              <VistaOrdenes
+                key={vueltaHoja}
+                html={hojaHtml}
+                firmas={firmas}
+                onCambio={setFirmas}
+                onCampos={setCamposTecnico}
+                onCampo={(campo, valor) => {
+                  if (campo === 'categoria') setCategoriaId(Number(valor) || undefined)
+                  if (campo === 'trabajo') setTrabajo(valor)
+                }}
+              />
+            ) : (
+              <div style={{ padding: 40, textAlign: 'center' }}>Preparando la hoja...</div>
+            )}
+          </div>
+
+          <Modal
+            title="Equipo en TICs"
+            open={viendoEquipo}
+            okText="Aceptar"
+            cancelText="Cancelar"
+            okButtonProps={{ disabled: !equipoCompleto }}
+            onOk={() => setViendoEquipo(false)}
+            onCancel={() => {
+              setDejoEquipo(teniaEquipo)
+              setViendoEquipo(false)
+            }}
           >
-            <Descriptions.Item label="Usuario" span={2}>
-              {o.solicitante}
-            </Descriptions.Item>
-            <Descriptions.Item label="Cédula" span={2}>
-              {o.cedula}
-            </Descriptions.Item>
-            <Descriptions.Item label="Dirección / Dpto.">{o.reparto}</Descriptions.Item>
-            <Descriptions.Item label="Teléfono">{o.telefono}</Descriptions.Item>
-            <Descriptions.Item label="Fecha">
-              {dayjs(o.creadoEn).format('DD/MM/YYYY')}
-            </Descriptions.Item>
-            <Descriptions.Item label="Hora">{dayjs(o.creadoEn).format('HH:mm')}</Descriptions.Item>
-            <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
-              {o.descripcion}
-            </Descriptions.Item>
-          </Descriptions>
-
-          <Descriptions
-            title="Mantenimiento TIC DIRACE"
-            bordered
-            size="small"
-            column={{ xs: 1, sm: 2 }}
-            style={{ marginTop: 24 }}
-          >
-            <Descriptions.Item label="Técnico designado" span={2}>
-              {oGuion(o.tecnico)}
-            </Descriptions.Item>
-            <Descriptions.Item label="Fecha de inicio">
-              {inicio ? fechaHora(inicio) : '-'}
-            </Descriptions.Item>
-            <Descriptions.Item label="Fecha de culminación">
-              {culminacion ? fechaHora(culminacion) : '-'}
-            </Descriptions.Item>
-          </Descriptions>
-
-          {/* Categoria y trabajo realizado: se corrigen solo en los solucionados */}
-          {solucionado ? (
-            <>
-              <Form layout="vertical" style={{ marginTop: 24 }}>
-                <Form.Item label="Categoría" required>
-                  <Select
-                    value={categoriaId}
-                    onChange={setCategoriaId}
-                    placeholder="¿De qué tipo fue el problema?"
-                    options={opcionesCategoria}
-                  />
-                </Form.Item>
-                <Form.Item label="Trabajo realizado" required>
-                  <Input.TextArea
-                    value={trabajo}
-                    onChange={(e) => setTrabajo(e.target.value)}
-                    autoSize={{ minRows: 3 }}
-                    placeholder="Ej.: se cambió el tóner y se imprimió una página de prueba"
-                  />
-                </Form.Item>
-              </Form>
-            </>
-          ) : abierto ? (
-            // Abierto: se pone o cambia la categoria antes de solucionarlo (038)
-            <>
-              <Form layout="vertical" style={{ marginTop: 24 }}>
-                <Form.Item label="Categoría">
-                  <Select
-                    value={categoriaId}
-                    onChange={setCategoriaId}
-                    placeholder="¿De qué tipo es el problema?"
-                    options={opcionesCategoria}
-                  />
-                </Form.Item>
-              </Form>
-
-              <Divider titlePlacement="start">Trabajo realizado</Divider>
-              <Form layout="vertical">
-                <Form.Item extra="Se puede ir anotando mientras el ticket está abierto. Al solucionarlo en Atención técnica, la solución empieza con este texto.">
-                  <Input.TextArea
-                    value={trabajo}
-                    onChange={(e) => setTrabajo(e.target.value)}
-                    autoSize={{ minRows: 3 }}
-                    placeholder="Ej.: se revisó la fuente de poder; falta el repuesto"
-                  />
-                </Form.Item>
-              </Form>
-
-              {corrigeEquipo && (
+            <Form layout="vertical">
+              <Form.Item
+                label="¿Dejó el equipo en TICs?"
+                extra={
+                  recibe && !recibe.permitido && !teniaEquipo
+                    ? `En los últimos ${recibe.dias} días del año no se reciben equipos.`
+                    : 'El cambio se guarda con "Guardar cambios".'
+                }
+              >
+                <Radio.Group
+                  value={dejoEquipo}
+                  onChange={(e) => setDejoEquipo(e.target.value)}
+                  options={[
+                    {
+                      value: true,
+                      label: 'Sí, lo dejó',
+                      disabled: !teniaEquipo && recibe?.permitido === false
+                    },
+                    { value: false, label: 'No lo dejó' }
+                  ]}
+                />
+              </Form.Item>
+              {dejoEquipo && !teniaEquipo && (
                 <>
-                  <Divider titlePlacement="start">Equipo en TICs</Divider>
-                  <Form layout="vertical">
-                    <Form.Item
-                      label="¿Dejó el equipo en TICs?"
-                      extra={
-                        recibe && !recibe.permitido && !teniaEquipo
-                          ? `En los últimos ${recibe.dias} días del año no se reciben equipos.`
-                          : undefined
-                      }
-                    >
-                      <Radio.Group
-                        value={dejoEquipo}
-                        onChange={(e) => setDejoEquipo(e.target.value)}
-                        options={[
-                          {
-                            value: true,
-                            label: 'Sí, lo dejó',
-                            disabled: !teniaEquipo && recibe?.permitido === false
-                          },
-                          { value: false, label: 'No lo dejó' }
-                        ]}
-                      />
-                    </Form.Item>
-                    {dejoEquipo && !teniaEquipo && (
-                      <>
-                        <Form.Item label="Quién deja el equipo" required>
-                          <CampoPersonaEquipo
-                            solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
-                            onChange={setDejaEquipo}
-                          />
-                        </Form.Item>
-                        <Form.Item label="Modelo del equipo" required>
-                          <Input
-                            value={modeloEquipo}
-                            onChange={(e) => setModeloEquipo(e.target.value)}
-                            placeholder="Por ejemplo: HP ProDesk 400"
-                            maxLength={120}
-                          />
-                        </Form.Item>
-                      </>
-                    )}
-                  </Form>
+                  <Form.Item label="Quién deja el equipo" required>
+                    <CampoPersonaEquipo
+                      solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
+                      onChange={setDejaEquipo}
+                    />
+                  </Form.Item>
+                  <Form.Item label="Modelo del equipo" required>
+                    <Input
+                      value={modeloEquipo}
+                      onChange={(e) => setModeloEquipo(e.target.value)}
+                      maxLength={120}
+                    />
+                  </Form.Item>
                 </>
               )}
-            </>
-          ) : (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginTop: 24 }}
-              title="La categoría y el trabajo realizado se corrigen en los tickets solucionados, y la categoría también en los abiertos."
-            />
-          )}
+            </Form>
+          </Modal>
 
           {sePuedeReactivar && (
             <>

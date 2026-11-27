@@ -157,7 +157,8 @@ describe('migraciones', () => {
       '056_cedula_del_tecnico',
       '057_administrador_maestro',
       '058_registro_de_actividad',
-      '059_firmas_de_la_orden'
+      '059_firmas_de_la_orden',
+      '060_cedula_en_firmas_de_la_orden'
     ])
   })
 

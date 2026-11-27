@@ -14,7 +14,8 @@ import type {
   DatosReporte,
   Equipo,
   MovimientoEquipo,
-  TicketConsulta
+  TicketConsulta,
+  FirmasOrden
 } from '../shared/tipos'
 import { nombreDeEquipo } from '../shared/inventario'
 import { TODAS_LAS_COLUMNAS, columnasElegidas } from '../shared/columnasEquipo'
@@ -346,7 +347,10 @@ async function guardarPdf(
 // hoja impresa (ordenTrabajo.ts). Los logos se obtienen de la base.
 export async function ordenesPdf(
   ventana: BrowserWindow | null,
-  ordenes: Orden[]
+  ordenes: Orden[],
+  // Las escritas sobre la hoja antes de imprimir (Consulta y Modificacion). Sin ellas (portal de
+  // solicitantes) salen las guardadas en Firmas de la orden (059 y 060)
+  firmas?: FirmasOrden
 ): Promise<string | null> {
   const nombre =
     ordenes.length === 1
@@ -359,9 +363,16 @@ export async function ordenesPdf(
   if (!ruta) return null
   // Logos PNG de la base compartida, sin depender de archivos locales.
   const { logo, marcaAgua } = await logosOrden()
-  // Si no se pueden leer las firmas, la orden sale igual, para firmar a mano
-  const firmas = await leerFirmasOrden().catch(() => ({ supervisor: '', jefe: '' }))
-  const html = htmlOrdenes(ordenes, logo, marcaAgua, firmas)
+  // Si no se pueden leer las firmas, la orden sale igual, con la linea para firmar a mano
+  const usadas =
+    firmas ??
+    (await leerFirmasOrden().catch(() => ({
+      supervisor: '',
+      supervisorCi: '',
+      jefe: '',
+      jefeCi: ''
+    })))
+  const html = htmlOrdenes(ordenes, logo, marcaAgua, usadas)
   await guardarPdf(ruta, html, {
     margins: { top: 8 / 25.4, bottom: 8 / 25.4, left: 8 / 25.4, right: 8 / 25.4 }
   })

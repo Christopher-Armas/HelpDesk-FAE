@@ -10,6 +10,14 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 - **Puesta al dia pendiente (2026-11-23):** la laptop de Rosa debe seguir `DESARROLADORES/ACTUALIZAR_PC.md` antes de trabajar. Hecha en: casa y oficina (2026-11-24).
 
 - **Base de casa limpia (2026-11-25):** 0 tickets, 0 tecnicos y 0 informes tecnicos; el proximo ticket es el 001/2026. Para la entrega falta lo mismo en la base de la oficina.
+- **Al cierre del 2026-11-25 (Laptop de Rosa):** trabajo de Rosa en la rama **`rosa-hoja-trabajo-2026-11-25`** (pedido de Rosa: subir a su rama, no a `main`). **Christopher: revisarla y unirla a `main`.** Sale del `main` del 2026-11-25 (`433a6ed` y los 3 commits de Christopher de ese dia); no trae migraciones nuevas. Lo del dia, con detalle en el Historial:
+  - **Puesta al dia del 2026-11-23** en la laptop (`ACTUALIZAR_PC.md`): base en la 055 e imagenes cargadas.
+  - **Hoja de trabajo (`src/main/ordenTrabajo.ts`):** la categoria sale en la seccion 5; las 4 firmas con nombre y "C.I.:" (las cedulas se validan como en Altas). Lo que la base no tiene (prioridad, oficina, correos, cedula del tecnico, tipo, serie, RAM, disco, sistema, detalles, hallazgo vacio, repuestos, estado final) se llena **sobre la hoja solo para imprimir**, sin guardarse.
+  - **Consulta:** la orden abierta se ve como la hoja; los nombres del supervisor y del jefe (y lo que falte del tecnico) se escriben en sus firmas; "Imprimir orden" guarda el PDF.
+  - **Modificacion:** la orden se ve como la hoja; la **categoria** y el **trabajo realizado** se corrigen en la seccion 5 de la misma hoja; "Equipo en TICs" es un boton que abre una ventanita; un solo "Guardar cambios" y **"Imprimir orden"** (despues de guardar).
+  - Codigo nuevo: `components/VistaOrdenes.tsx` (la hoja dentro de la app, en shadow DOM), `utils/firmas.ts`, canal `reportes:vista-ordenes`; `FirmasOrden` con cedulas y `porTicket`. Typecheck y lint sin errores, `npm test` 128 de 128.
+  - **Pendiente:** cargar la cedula de cada tecnico en la base (hoy los 2 la tienen vacia); el correo de git de la laptop es el de la ESPE (los commits se hacen con el de la tabla).
+- **Puesta al dia pendiente (2026-11-23):** la laptop de Rosa y la PC de la oficina deben seguir `DESARROLADORES/ACTUALIZAR_PC.md` antes de trabajar. La version de `origin/main` es la buena. Hecha en: casa.
 
 - **Conexion sin menu preparada en 1.0.5 (2026-11-20, casa):** nueva PC busca anuncios UDP del servidor, valida HTTPS con CA publica incluida y pide solo la cuenta de usuario/tecnico/admin. Tras autenticar prepara la conexion limitada con DPAPI y entra sin reiniciar ni repetir clave. Asistente de tipoPC/IP/clave queda solo para TICs con `--preparar-servidor`. Administrador activa el servicio una vez desde Conexiones; depende de HelpDesk abierto en el equipo principal. Servicio aun NO activado y flujo entre PCs NO verificado; consulta de autorizacion de pruebas aisladas pendiente. No cambiar firewall/Windows ni base real sin permiso. El instalador actual usa CA de casa y requiere perfil del servidor de oficina antes de desplegar alli.
 
@@ -794,6 +802,28 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-27 (PC de la oficina) - Union de la rama de Rosa del 25 de noviembre (hoja de trabajo y firmas)
+
+- **Pedido de Christopher:** revisar y unir `rosa-hoja-trabajo-2026-11-25` (14 commits) con lo mejor de cada lado. Antes, rama de respaldo local `respaldo-antes-de-unir-rosa-2026-11-27`.
+- **De Rosa se conserva:**
+  - la orden en Consulta y Modificacion se ve como la hoja impresa (`VistaOrdenes`, `reportes:vista-ordenes`);
+  - los espacios en blanco se llenan sobre la hoja solo para imprimir (`x-<campo>-<id>`);
+  - casillas con un clic;
+  - Modificacion corrige categoria y trabajo sobre la hoja e imprime;
+  - firmas con nombre y C.I.
+- **De la oficina se conserva:**
+  - X dibujada y linea para firmar;
+  - fila unica "Diagnostico y Solucion Aplicada" cuando falla y solucion son iguales;
+  - correo del tecnico de su ficha (056);
+  - barra fija azul en Modificacion.
+- **Decisiones de Christopher para unir:**
+  - supervisor y jefe guardados en la base, con cedula. Nueva `060_cedula_en_firmas_de_la_orden`: `guardar_firma_orden` acepta `firma_supervisor_ci` y `firma_jefe_ci` (10 cifras; la app revisa el digito verificador). Firmas de la orden pide nombre y C.I.;
+  - en la hoja salen ya llenos (`useFirmasOrden`; `VistaOrdenes` llena los vacios cuando llegan) y se pueden cambiar solo para esa impresion. Se quita lo recordado por PC (localStorage);
+  - imprimir no se traba: lo vacio sale con la linea; solo se pide corregir una C.I. escrita que no sea valida (pantalla y `reportes:ordenes`). Los nombres admiten el punto del grado;
+  - cedula y correo del tecnico de su ficha; si faltan, se escriben sobre la hoja.
+- **Choques resueltos:** `ordenTrabajo.ts` (base de Rosa mas los cambios de la oficina), `reportes.ts` (sin firmas escritas, como en el portal, usa las guardadas), `Modificacion.tsx` (la hoja de Rosa con la barra fija) y la bitacora (las dos entradas). Un solo `FirmasOrden` en `tipos.ts`.
+- **Oficina:** respaldo `D:\Respaldos_HelpDeskntes_060_20261127_0859`, 060 aplicada y probada (cedula de 10 cifras; otra, rechazada). Orden de ejemplo dibujada con Edge: bien. Tipos y lint sin errores.
+
 ### 2026-11-26 (PC de la oficina) - "¿La persona deja el equipo en TICs?" obligatoria
 
 - Christopher temia que no se marcara la casilla y el equipo quedara en TICs sin plazo.
@@ -927,6 +957,52 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Casa: respaldo `HelpDesk-antes-de-056_2026-11-25_2318.dump`, luego 055 (de la oficina, que faltaba en casa) y 056, y `usuario_app.sql`. Ensayo en una transaccion deshecha al final: vincular, correo del tecnico, cedula inexistente rechazada y desvincular. test:db 133 de 133, test 128 de 128, tipos y lint sin errores.
 - Manual tecnico regenerado: se comparo antes con el guardado y solo cambiaban el indice y los cortes de linea. La orden de puesta al dia, `INSTALACION.md` y el manual piden hasta la 056.
 - En casa, la conexion automatica ya no se activa ("El certificado no corresponde al instalador de esta red") porque `resources/conexion-publica.json` tiene ahora el certificado de la oficina. Es lo esperado; el HelpDesk de casa funciona igual.
+### 2026-11-25 (Laptop de Rosa) - Los espacios en blanco de la hoja se llenan antes de imprimir
+- **Pedido de Rosa:** lo que la hoja tiene por llenar, que se pueda llenar en Modificacion. Rosa decidio que sea **solo para imprimir** (no se guarda), y que los datos del equipo del inventario se corrijan en su ficha.
+- En la hoja (Consulta y Modificacion) cada dato que la base no tiene es un espacio celeste: oficina/ubicacion, correo del usuario, cedula y correo del tecnico, marca, modelo, serie, RAM, disco y sistema (si la ficha no los tiene), detalles adicionales y hallazgo (si estan vacios), y otro tipo y otro repuesto. **Casillas con un clic**: prioridad, tipo de equipo (si la ficha no lo tiene), repuestos (varias) y estado final (marcado "Operativo al 100%" si se soluciono). En el PDF sale lo escrito y lo marcado; si no se escribe nada, la raya como antes. Van por ticket (`porTicket`, claves `x-<campo>-<id>`) y no se recuerdan.
+- **Modificacion imprime:** boton "Imprimir orden" arriba, junto a "Buscar otra orden". Se activa con las firmas completas y validas y **despues de guardar** los cambios (lo no guardado no sale en el PDF).
+- `utils/firmas.ts` (leer, recordar y revisar las firmas) lo comparten Consulta y Modificacion. El canal `reportes:ordenes` acepta los `x-` de los tickets que se imprimen (texto de hasta 500).
+- Comprobado con un PDF de muestra. Typecheck y lint sin errores, `npm test` 128 de 128.
+
+### 2026-11-25 (Laptop de Rosa) - En Modificacion se corrige sobre la hoja de trabajo
+- **Pedido de Rosa:** sin el formulario de abajo; que se modifique en la misma hoja. En la seccion 5 de la hoja, la **categoria** es una lista (las vigentes; la que ya no se usa se ve pero no se elige) y **"Accion Realizada / Solucion Aplicada"** es el trabajo realizado, para escribir. Solo en tickets abiertos o solucionados; en los demas la hoja se lee. Arriba de la hoja: el estado, **"Equipo en TICs: Si/No"** (abiertos; abre una ventanita con las mismas preguntas de antes), **Cancelar** (vuelve a dibujar la hoja con lo guardado) y un solo **Guardar cambios**. "Reactivar" sigue debajo.
+- **La categoria sale tambien en la hoja impresa**, en la seccion 5 (decision de Rosa).
+- `htmlOrdenes(..., edicion)` con `Edicion { categorias }`; canal `reportes:vista-ordenes` con `modificar`; `VistaOrdenes` con `onCampo` para los campos `data-campo`. Comprobado: la hoja de un solucionado trae los dos campos con lo guardado, la de un archivado no, y el PDF trae la categoria. Typecheck y lint sin errores, `npm test` 128 de 128.
+
+### 2026-11-25 (Laptop de Rosa) - En Modificacion la orden se ve como la hoja de trabajo
+- **Pedido de Rosa:** en Modificacion se veian solo algunos datos ("Identificacion del usuario solicitante" y "Mantenimiento TIC DIRACE") y la hoja impresa tiene mas. Ahora arriba se ve **la misma hoja que se imprime**, solo para verla (sin campos para escribir), con la etiqueta del estado debajo; despues siguen la categoria, el trabajo realizado, el equipo y "Guardar cambios". Al guardar se vuelve a pedir la hoja, asi muestra lo corregido. La tarjeta pasa a 900 px de ancho.
+- `reportes:vista-ordenes` y `window.api.vistaOrdenes(ids, editable)`: con `false` la hoja sale sin campos (las firmas con sus rayas). En `Modificacion.tsx` se quitaron los dos bloques de datos y lo que solo usaban (historial, fechas de inicio y culminacion). Typecheck y lint sin errores, `npm test` 128 de 128.
+
+### 2026-11-25 (Laptop de Rosa) - Cedulas de las firmas validadas
+- **Pedido de Rosa:** que no se pueda escribir un numero cualquiera. Las C.I. del supervisor, del jefe y del tecnico se revisan con `revisarCedula` de `shared/cedula.ts` (provincia y digito verificador, la misma de Altas). En la hoja, una C.I. que no es valida se pinta de rojo y al pasar el mouse dice por que; "Imprimir" no se activa hasta que todas sean validas. El canal `reportes:ordenes` usa `validarCedula` tambien.
+- Comprobado: `1234567890` se rechaza. Typecheck y lint sin errores, `npm test` 128 de 128.
+
+### 2026-11-25 (Laptop de Rosa) - Firma del tecnico con nombre y C.I.
+- **Rosa vio** que en un ticket solucionado la firma del tecnico salia sin cedula. Los 2 tecnicos de la base no tienen `cedula` guardada. Ahora la firma del tecnico va como las otras: nombre y debajo "C.I.: ...". El nombre sale del ticket; la C.I., de la base si el tecnico la tiene. Si falta, en la hoja de Consulta aparece el espacio para escribirla (10 numeros), y si el ticket no tiene tecnico, tambien el del nombre (solo letras).
+- Estos datos van **por ticket** (`FirmasOrden.porTicket`, claves `tecnico-<id>` y `tecnicoCi-<id>`): no se copian a otras hojas ni se recuerdan. "Imprimir" los exige; el canal `reportes:ordenes` tambien. En el portal de solicitantes quedan las rayas.
+- Comprobado: tecnico sin cedula pide solo la C.I.; ticket sin tecnico pide nombre y C.I.; el PDF sale con el nombre y la C.I. escrita. Typecheck y lint sin errores.
+- Pendiente: cargar la cedula de cada tecnico en la base para que salga sola.
+
+### 2026-11-25 (Laptop de Rosa) - Firmas del supervisor y del jefe con nombre y C.I.
+- **Pedido de Rosa:** en cada cuadro, un espacio para el **nombre** que solo admite letras en mayuscula (con tildes y la Ñ, un espacio entre palabras) y debajo **"C.I.:"** con un espacio que solo admite **10 numeros**. Lo que no cumple no se escribe. "Imprimir" se activa con los dos nombres y las dos cedulas de 10 cifras; el canal `reportes:ordenes` revisa lo mismo. En el PDF sale el nombre y debajo "C.I.: ...", como la firma del usuario. En el portal de solicitantes quedan las rayas "Nombre:" y "C.I.:".
+- `FirmasOrden` con `supervisorCi` y `jefeCi`; se recuerdan en la PC (`localStorage` `firmasOrden`). Reemplaza al Enter de la entrada anterior. Muestra en PDF revisada; typecheck y lint sin errores.
+
+### 2026-11-25 (Laptop de Rosa) - Nombres de las firmas en varias lineas
+- **Pedido de Rosa:** en los cuadros del supervisor y del jefe se puede dar Enter para escribir debajo, por ejemplo la cedula, y el nombre largo ya no se corta. El campo es un cuadro de varias lineas que crece al escribir; en el PDF cada linea sale igual (`white-space: pre-line`). Hasta 200 caracteres. `ordenTrabajo.ts`, `VistaOrdenes.tsx` y la revision del canal. Muestra en PDF revisada; typecheck y lint sin errores.
+
+### 2026-11-25 (Laptop de Rosa) - En Consulta la orden abierta se ve como la hoja de trabajo
+- **Pedido de Rosa (con una captura):** al abrir un ticket en **Consulta** se ve la hoja de trabajo tal como se imprime, en lugar de la lista de datos. Arriba, "Volver a la lista" e "Imprimir orden"; los nombres del supervisor y del jefe se escriben en sus cuadros de firma sobre la misma hoja y "Imprimir orden" guarda el PDF directo (se activa con los dos nombres). Al imprimir varias ordenes sigue la ventana con las hojas.
+- Solo en Consulta: Bajas, Reportes, Esperando pieza, Equipos devueltos y Consulta de equipos siguen con `OrdenConsulta`. `pages/admin/Consulta.tsx` (pide la hoja con `vistaOrdenes` al abrir el ticket). Typecheck y lint sin errores.
+
+### 2026-11-25 (Laptop de Rosa) - Los nombres de las firmas se escriben sobre la hoja de trabajo
+- **Pedido de Rosa:** en vez de la ventanita con dos campos, ver la hoja de trabajo como se imprime y escribir sobre ella, como en el informe tecnico. Al imprimir en **Consulta** se abre "Hoja de trabajo: escriba los nombres en las firmas" con la hoja tal cual (una por orden); los cuadros de FIRMA DEL SUPERVISOR y FIRMA JEFE DE DEPARTAMENTO tienen un campo celeste para el nombre. Con varias ordenes, lo escrito en una se copia en todas. "Imprimir" se activa con los dos nombres; se recuerdan en la PC.
+- `htmlOrdenes(..., editable)`: en la vista los nombres son `<input class="campo-firma">`; en el PDF salen como texto. Canal nuevo `reportes:vista-ordenes` y `window.api.vistaOrdenes`; `cargarOrdenes` lo comparten la vista y el PDF. `components/VistaOrdenes.tsx` dibuja la hoja dentro de un shadow DOM para que sus estilos no se mezclen con la app.
+- Typecheck y lint sin errores.
+
+### 2026-11-25 (Laptop de Rosa) - Nombres del supervisor y del jefe al imprimir la hoja de trabajo
+- **Pedido de Rosa:** los jefes cambian seguido, asi que sus nombres se escriben al imprimir. En **Consulta**, al imprimir una o varias ordenes aparece "Nombres para las firmas" con **Supervisor** y **Jefe de departamento**, los dos obligatorios (no deja imprimir sin ellos), en mayusculas como en Usuarios y claves. Empiezan con los ultimos usados en esa PC (`localStorage`; no van a la base). Salen en sus cuadros, debajo del espacio para firmar.
+- Proceso principal: `FirmasOrden` en `shared/tipos.ts`; el canal `reportes:ordenes` recibe los nombres y exige los dos; `htmlOrdenes` y `ordenesPdf` los ponen. En el portal de solicitantes (`solicitudes:imprimir`) no se piden: salen con la raya "Nombre:" para escribirlos a mano.
+- Muestras en PDF con nombres y sin nombres revisadas. Typecheck y lint sin errores.
 
 ### 2026-11-25 (PC de la oficina) - Sin actualizacion desde el programa; clave de conexion unica
 
@@ -957,6 +1033,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Arreglo:** se quito el salto (`HdSaltarCarpeta`, `HdMostrarCarpeta` y el define). Al actualizar se ve la pagina de la carpeta con la carpeta de siempre y se pulsa Instalar. Se mantiene el cierre del HelpDesk abierto (`taskkill`) al reparar o actualizar.
 - Esta PC quedo con la 1.0.8 instalada limpia (Program Files, Aplicaciones 1.0.8, acceso directo) y sin config.json: falta "Preparar equipo principal".
 - Instalador 1.0.8 armado de nuevo (`--prepackaged`). **Falta probar la actualizacion con ventanas** desde una version anterior.
+
+### 2026-11-25 (Laptop de Rosa) - Nombre del jefe de departamento en la hoja de trabajo
+- **Pedido de Rosa:** en las firmas de la hoja del ticket, el cuadro del jefe de departamento tiene ahora la linea "Nombre:" abajo, igual que el del supervisor. `src/main/ordenTrabajo.ts`. Muestra en PDF revisada; typecheck y lint sin errores.
+
+### 2026-11-25 (Laptop de Rosa) - Puesta al dia del 2026-11-23 en la laptop de Rosa
+- Siguiendo `DESARROLADORES/ACTUALIZAR_PC.md`. No habia cambios locales ni commits sin subir: no hizo falta rama de respaldo ni `reset --hard`; `main` avanzo directo a `origin/main` (34 commits, hasta `433a6ed`).
+- Restos en ubicaciones viejas: ninguno. Solo quedan `config.json` (no se borra) y `out/` (compilacion que se regenera). No se borro nada.
+- Instrucciones locales: `.claude/CLAUDE.md` con `@../DESARROLADORES/CLAUDE.md`, y `/.claude/` en `.git/info/exclude`. En la raiz no habia `CLAUDE.md` ni `pruebas/`.
+- `npm install`; `npm run typecheck` sin errores y `npm run lint` 0 errores.
+- Base `HelpDesk_prueba_respaldo`: respaldo `DocumentosHelpDesk respaldosHelpDesk_prueba_respaldo-antes-de-puesta-al-dia_2026-11-25.dump`; aplicadas de la **048 a la 055** con `PGCLIENTENCODING=UTF8` y despues `usuario_app.sql` (queda en la 055). Imagenes: `cargar_imagenes.mjs --revisar` y `--cargar`, 15 imagenes guardadas y verificadas.
+- Pendiente en esta PC: el correo de git es el de la ESPE (`rsquito@espe.edu.ec`), no el de la tabla; los commits de Rosa se hacen con `-c user.email=169621552+RositaQuito@users.noreply.github.com`.
 
 ### 2026-11-25 (PC de la oficina) - TLS en el servidor de la oficina, instalador con su certificado y cierre del HelpDesk al actualizar
 

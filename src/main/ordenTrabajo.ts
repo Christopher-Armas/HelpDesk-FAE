@@ -8,6 +8,11 @@ import type { Equipo, EventoHistorial, FirmasOrden, TicketConsulta } from '../sh
 // Solo arma el HTML (no toca la base): una hoja A4 por ticket. De fondo, claro, el escudo de
 // Comunicaciones.
 
+// Lo que hace falta para corregir la orden sobre la hoja en Modificacion: las categorias vigentes
+export interface Edicion {
+  categorias: { id: number; nombre: string }[]
+}
+
 export interface Orden {
   ticket: TicketConsulta
   eventos: EventoHistorial[]
@@ -32,8 +37,112 @@ const dato = (etiqueta: string, valor: string, clase = ''): string =>
 const casilla = (texto: string, marcada = false): string =>
   `<span class="opcion"><span class="casilla${marcada ? ' marcada' : ''}"></span>${texto}</span>`
 
-function hoja({ ticket: t, eventos, equipo }: Orden, firmas: FirmasOrden): string {
+function hoja(
+  { ticket: t, eventos, equipo }: Orden,
+  firmas: FirmasOrden,
+  editable: boolean,
+  // Modificacion (2026-11-25): la categoria y el trabajo realizado se corrigen sobre la hoja
+  edicion?: Edicion
+): string {
   const e = (texto: string | null | undefined): string => escapar(texto ?? '')
+  // El nombre escrito al imprimir; si no hay (portal de solicitantes), la raya para escribirlo a mano
+  // En la vista de Consulta (editable) es un campo para escribir el nombre sobre la hoja
+  // Nombre y C.I. de quien firma. En la vista de Consulta (editable) son dos campos para escribir
+  // sobre la hoja: el nombre solo con letras en mayuscula y la cedula con 10 cifras (2026-11-25).
+  // Sin datos (portal de solicitantes) quedan las rayas para escribirlos a mano.
+  const nombreFirma = (nombre: string, ci: string, cual?: 'supervisor' | 'jefe'): string =>
+    editable && cual
+      ? `<textarea class="campo-firma" data-firma="${cual}" rows="1" maxlength="150" aria-label="Nombre"></textarea>
+         <div class="ci-firma">C.I.: <input class="campo-firma campo-ci" data-firma="${cual}Ci" maxlength="10" inputmode="numeric" aria-label="Cédula"></div>`
+      : nombre.trim()
+        ? `<div class="nombre-firma">${e(nombre)}</div>${ci.trim() ? `<div>C.I.: ${e(ci)}</div>` : ''}`
+        : ''
+  // Firma del tecnico (2026-11-25): su nombre y su C.I. salen de la base; si faltan, en la vista
+  // de Consulta se escriben sobre la hoja (por ticket) y en el PDF salen los escritos
+  const escrito = (clave: string): string => firmas.porTicket?.[`${clave}-${t.id}`] ?? ''
+  const nombreTec = t.tecnico ?? ''
+  const ciTec = t.tecnicoCedula ?? ''
+  const firmaTecnico = editable
+    ? (nombreTec
+        ? `<div class="nombre-firma">${e(nombreTec)}</div>`
+        : `<textarea class="campo-firma" data-firma="tecnico-${t.id}" rows="1" maxlength="150" aria-label="Nombre del técnico"></textarea>`) +
+      (ciTec
+        ? `<div>C.I.: ${e(ciTec)}</div>`
+        : `<div class="ci-firma">C.I.: <input class="campo-firma campo-ci" data-firma="tecnicoCi-${t.id}" maxlength="10" inputmode="numeric" aria-label="Cédula del técnico"></div>`)
+    : nombreTec || escrito('tecnico')
+      ? `<div class="nombre-firma">${e(nombreTec || escrito('tecnico'))}</div>${ciTec || escrito('tecnicoCi') ? `<div>C.I.: ${e(ciTec || escrito('tecnicoCi'))}</div>` : ''}`
+      : ''
+  // Categoria y trabajo realizado: en Modificacion se corrigen sobre la hoja si el ticket esta
+  // abierto o solucionado (como antes en el formulario); si no, solo se leen
+  const corrige = Boolean(edicion) && [1, 2, 3, 5].includes(t.estadoId)
+  const opcionesCategoria = (edicion?.categorias ?? [])
+    .map(
+      (c) =>
+        `<option value="${c.id}"${c.id === t.categoriaId ? ' selected' : ''}>${e(c.nombre)}</option>`
+    )
+    .join('')
+  // Si la orden tiene una categoria que ya no se usa, se ve pero no se puede volver a elegir
+  const categoriaVieja =
+    t.categoriaId && !edicion?.categorias.some((c) => c.id === t.categoriaId)
+      ? `<option value="${t.categoriaId}" selected disabled>${e(t.categoria)} (ya no se usa)</option>`
+      : ''
+  const categoriaHtml = corrige
+    ? `<div class="dato"><b>Categoría:</b><select class="campo-hoja" data-campo="categoria"><option value=""${t.categoriaId ? '' : ' selected'} disabled>Elija la categoría</option>${categoriaVieja}${opcionesCategoria}</select></div>`
+    : dato('Categoría', e(t.categoria))
+  // Desde 2026-11-26 la falla y la solucion se escriben en un solo campo (Atencion tecnica): si son
+  // iguales, va una sola fila "Diagnostico y Solucion Aplicada"
+  const unificado = Boolean(t.fallaEncontrada) && t.fallaEncontrada === t.solucion
+  const etiquetaTrabajo = unificado
+    ? 'Diagnóstico y Solución Aplicada'
+    : 'Acción Realizada / Solución Aplicada'
+  const trabajoHtml = corrige
+    ? `<div class="dato largo"><b>${etiquetaTrabajo}:</b><textarea class="campo-hoja" data-campo="trabajo" rows="2" maxlength="2000">${e(t.solucion)}</textarea></div>`
+    : dato(etiquetaTrabajo, e(t.solucion), 'largo')
+  // Espacios que la base no tiene (2026-11-25): en la vista se llenan sobre la hoja y salen en el
+  // PDF, pero no se guardan. Van por ticket en porTicket con la clave "x-<campo>-<id>".
+  const clave = (campo: string): string => `x-${campo}-${t.id}`
+  const xv = (campo: string): string => firmas.porTicket?.[clave(campo)] ?? ''
+  // Un dato: el de la base si lo hay; si no, un espacio para escribir (vista) o lo escrito (PDF)
+  const llenar = (
+    etiqueta: string,
+    campo: string,
+    base: string | null | undefined,
+    clase = ''
+  ): string => {
+    if (base) return dato(etiqueta, e(base), clase)
+    if (!editable) return dato(etiqueta, e(xv(campo)), clase)
+    const caja =
+      clase === 'largo'
+        ? `<textarea class="campo-hoja" data-firma="${clave(campo)}" rows="1" maxlength="500"></textarea>`
+        : `<input class="campo-hoja" data-firma="${clave(campo)}" maxlength="150">`
+    return `<div class="dato ${clase}"><b>${etiqueta}:</b>${caja}</div>`
+  }
+  // Casillas: en la vista se marcan con un clic (una sola o varias); en el PDF salen marcadas
+  // las que se eligieron. base: las que ya vienen marcadas por la base.
+  const casillas = (
+    campo: string,
+    lista: string[],
+    base: string[] = [],
+    varias = false
+  ): string => {
+    if (!editable) {
+      const elegidas = xv(campo) ? xv(campo).split('|') : base
+      return lista.map((x) => casilla(x, elegidas.includes(x))).join('')
+    }
+    return lista
+      .map(
+        (x) =>
+          `<label class="opcion"><input type="${varias ? 'checkbox' : 'radio'}" name="${clave(campo)}" data-firma="${clave(campo)}" value="${e(x)}"${base.includes(x) ? ' checked' : ''}>${x}</label>`
+      )
+      .join('')
+  }
+  // "Otro:" con su espacio corto
+  const otro = (campo: string, base = ''): string =>
+    base
+      ? `<span class="lleno corta">${e(base)}</span>`
+      : editable
+        ? `<input class="campo-hoja corta" data-firma="${clave(campo)}" maxlength="60">`
+        : `<span class="${xv(campo) ? 'lleno' : 'raya'} corta">${e(xv(campo))}</span>`
   const creado = new Date(t.creadoEn)
   // Inicio: cuando el tecnico lo tomo por primera vez; fin: cuando se cerro
   const inicio = t.atendidoEn ?? eventos.find((x) => x.estado === 'SIENDO ATENDIDO')?.fecha
@@ -84,7 +193,7 @@ function hoja({ ticket: t, eventos, equipo }: Orden, firmas: FirmasOrden): strin
         <div class="ticket-numero">TICKET N.°: <span>${String(t.numero).padStart(3, '0')} / ${t.anio}</span></div>
         <div class="ticket-fecha"><b>FECHA DE REPORTE:</b> ${soloFecha(creado)}</div>
       </div>
-      <div class="ticket-fila"><b>PRIORIDAD:</b> ${casilla('Baja')}${casilla('Media')}${casilla('Alta')}${casilla('Crítica')}</div>
+      <div class="ticket-fila"><b>PRIORIDAD:</b> ${casillas('prioridad', ['Baja', 'Media', 'Alta', 'Crítica'])}</div>
       <div class="ticket-fila"><b>ESTADO:</b> ${casilla('Pendiente', pendiente)}${casilla('En Proceso', enProceso)}${casilla('Resuelto', resuelto)}${casilla('Cerrado', cerrado)}</div>
     </div>
 
@@ -95,17 +204,23 @@ function hoja({ ticket: t, eventos, equipo }: Orden, firmas: FirmasOrden): strin
           ${dato('Nombre Completo', e(t.solicitante))}
           ${dato('Cédula / ID', e(t.cedula))}
           ${dato('Dirección / Dependencia', e(dependencia))}
-          ${dato('Oficina / Ubicación', e(equipo?.ubicacion ?? equipo?.area))}
+          ${llenar('Oficina / Ubicación', 'ubicacion', equipo?.ubicacion ?? equipo?.area)}
           ${dato('Teléfono / Ext.', e(t.telefono))}
-          ${dato('Correo Electrónico', e(t.correo))}
+          ${llenar('Correo Electrónico', 'correo', t.correo)}
         </div>
       </div>
       <div>
         <h3>2. DATOS DEL TÉCNICO ASIGNADO</h3>
         <div class="cuadro">
           ${dato('Nombre del Técnico', e(t.tecnico))}
-          ${dato('Cédula', e(t.tecnicoCedula))}
-          ${dato('Correo / Contacto', e(t.tecnicoCorreo))}
+          ${
+            ciTec
+              ? dato('Cédula', e(ciTec))
+              : editable
+                ? `<div class="dato"><b>Cédula:</b><input class="campo-firma campo-ci" data-firma="tecnicoCi-${t.id}" maxlength="10" inputmode="numeric" aria-label="Cédula del técnico"></div>`
+                : dato('Cédula', e(escrito('tecnicoCi')))
+          }
+          ${llenar('Correo / Contacto', 'correoTec', t.tecnicoCorreo)}
           ${dato('Fecha/Hora Inicio', conFecha(inicio))}
           ${dato('Fecha/Hora Fin', conFecha(fin))}
         </div>
@@ -115,38 +230,38 @@ function hoja({ ticket: t, eventos, equipo }: Orden, firmas: FirmasOrden): strin
     <h3>3. DETALLES DEL EQUIPO AFECTADO</h3>
     <div class="cuadro">
       <div class="dato una-linea"><b>Tipo de Equipo:</b>
-        ${casilla('PC Escritorio', tipo === 'ESCRITORIO')}${casilla('Laptop', tipo === 'LAPTOP' || tipo === 'PORTATIL')}${casilla('Impresora', tipo === 'IMPRESORA')}${casilla('Red/Comunicaciones')}${casilla('Servidor', tipo === 'SERVIDOR')}${casilla('Otro:', Boolean(otroTipo))}<span class="${otroTipo ? 'lleno' : 'raya'} corta">${e(otroTipo)}</span>
+        ${
+          tipo
+            ? `${casilla('PC Escritorio', tipo === 'ESCRITORIO')}${casilla('Laptop', tipo === 'LAPTOP' || tipo === 'PORTATIL')}${casilla('Impresora', tipo === 'IMPRESORA')}${casilla('Red/Comunicaciones')}${casilla('Servidor', tipo === 'SERVIDOR')}${casilla('Otro:', Boolean(otroTipo))}<span class="${otroTipo ? 'lleno' : 'raya'} corta">${e(otroTipo)}</span>`
+            : `${casillas('tipo', ['PC Escritorio', 'Laptop', 'Impresora', 'Red/Comunicaciones', 'Servidor', 'Otro:'])}${otro('tipoOtro')}`
+        }
       </div>
       <div class="tres">
-        ${dato('Marca', e(marca))}${dato('Modelo', e(modelo))}${dato('N.° de Serie', e(equipo?.serial))}
+        ${llenar('Marca', 'marca', marca)}${llenar('Modelo', 'modelo', modelo)}${llenar('N.° de Serie', 'serie', equipo?.serial)}
       </div>
       <div class="tres">
-        ${dato('Código de Inventario / Activo', e(codigo))}${dato('Memoria RAM', e(equipo?.memoria))}${dato('Disco Duro / Almacenamiento', e(equipo?.almacenamiento))}
+        ${llenar('Código de Inventario / Activo', 'codigo', codigo)}${llenar('Memoria RAM', 'ram', equipo?.memoria)}${llenar('Disco Duro / Almacenamiento', 'disco', equipo?.almacenamiento)}
       </div>
-      ${dato('Sistema Operativo', e(equipo?.sistema), 'mitad')}
+      ${llenar('Sistema Operativo', 'sistema', equipo?.sistema, 'mitad')}
     </div>
 
     <h3>4. DESCRIPCIÓN DEL PROBLEMA (REPORTE DEL USUARIO)</h3>
     <div class="cuadro">
       ${dato('Falla Reportada', e(t.descripcion), 'largo')}
-      <div class="dato largo"><b>Detalles adicionales:</b><span class="${detalles ? 'lleno' : ''}">${e(detalles)}</span></div>
-      <div class="renglon"></div><div class="renglon"></div>
+      ${llenar('Detalles adicionales', 'detalles', detalles, 'largo')}
+      ${editable && !detalles ? '' : '<div class="renglon"></div><div class="renglon"></div>'}
     </div>
 
     <h3>5. DIAGNÓSTICO, INTERVENCIÓN Y SOLUCIÓN</h3>
     <div class="cuadro">
-      ${
-        // Desde 2026-11-26 la falla y la solucion se escriben en un solo campo: si son iguales, una fila
-        t.fallaEncontrada && t.fallaEncontrada === t.solucion
-          ? dato('Diagnóstico y Solución Aplicada', e(t.solucion), 'largo')
-          : `${dato('Hallazgo / Diagnóstico Técnico', e(t.fallaEncontrada), 'largo')}
-      ${dato('Acción Realizada / Solución Aplicada', e(t.solucion), 'largo')}`
-      }
+      ${categoriaHtml}
+      ${unificado ? '' : llenar('Hallazgo / Diagnóstico Técnico', 'hallazgo', t.fallaEncontrada, 'largo')}
+      ${trabajoHtml}
       <div class="dato una-linea"><b>Repuestos / Componentes Utilizados:</b>
-        ${casilla('Fuente de poder')}${casilla('Disco duro')}${casilla('Memoria RAM')}${casilla('Cableado')}${casilla('Otro:')}<span class="raya corta"></span>
+        ${casillas('repuestos', ['Fuente de poder', 'Disco duro', 'Memoria RAM', 'Cableado', 'Otro:'], [], true)}${otro('repuestoOtro')}
       </div>
       <div class="dato"><b>Estado Final del Equipo:</b>
-        ${casilla('Operativo al 100%', resuelto)}${casilla('Requiere Taller')}${casilla('Baja / No Reparable')}
+        ${casillas('estadoFinal', ['Operativo al 100%', 'Requiere Taller', 'Baja / No Reparable'], resuelto ? ['Operativo al 100%'] : [])}
       </div>
     </div>
 
@@ -158,13 +273,13 @@ function hoja({ ticket: t, eventos, equipo }: Orden, firmas: FirmasOrden): strin
         <div class="firma-pie"><div>${e(t.solicitante)}</div><div>C.I.: ${e(t.cedula)}</div></div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL TÉCNICO</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie"><div>${e(t.tecnico)}</div></div></div>
+        <div class="firma-pie">${firmaTecnico}</div></div>
       <div class="firma"><div class="firma-titulo">FIRMA DEL SUPERVISOR</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie"><div>${e(firmas.supervisor)}</div></div></div>
+        <div class="firma-pie">${nombreFirma(firmas.supervisor, firmas.supervisorCi, 'supervisor')}</div></div>
       <div class="firma"><div class="firma-titulo">FIRMA JEFE DE DEPARTAMENTO</div>
         <div class="firma-espacio"></div>
-        <div class="firma-pie"><div>${e(firmas.jefe)}</div></div></div>
+        <div class="firma-pie">${nombreFirma(firmas.jefe, firmas.jefeCi, 'jefe')}</div></div>
     </div>
     </div>
   </section>`
@@ -172,12 +287,16 @@ function hoja({ ticket: t, eventos, equipo }: Orden, firmas: FirmasOrden): strin
 
 // Todas las ordenes en un solo documento, una por hoja. logo y marcaAgua son direcciones data: de la
 // imagen (o vacio si no esta). Cada imagen va una sola vez en el estilo, aunque haya muchas ordenes.
-// firmas: los nombres del supervisor y del jefe (059); vacios, se firma y escribe a mano.
+// firmas: nombre y C.I. del supervisor y del jefe. Salen de Firmas de la orden (059 y 060) y se
+// pueden cambiar sobre la hoja solo para esa impresion. Vacios: queda la linea para firmar a mano.
 export function htmlOrdenes(
   ordenes: Orden[],
   logo: string,
   marcaAgua: string,
-  firmas: FirmasOrden = { supervisor: '', jefe: '' }
+  firmas: FirmasOrden,
+  // true: para verla en Consulta con los nombres de las firmas para escribir
+  editable = false,
+  edicion?: Edicion
 ): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111; margin: 0; }
@@ -252,7 +371,12 @@ export function htmlOrdenes(
     .firma-pie { margin-top: auto; min-height: 11mm; box-sizing: border-box;
       padding: 1mm 2mm 2mm; font-size: 8pt; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
     .firma-pie .dato { margin-top: 3px; }
+    /* El nombre escrito en la vista, con sus saltos de linea */
+    .nombre-firma { white-space: pre-line; }
+    .opcion input { margin: 0 3px 0 0; width: 11px; height: 11px; vertical-align: middle; }
+    .dato .campo-hoja.corta { flex: 1 1 50px; min-width: 50px; }
+    .ci-firma { display: flex; align-items: baseline; justify-content: center; gap: 3px; margin-top: 2px; }
   </style></head><body>
-    ${ordenes.map((o) => hoja(o, firmas)).join('')}
+    ${ordenes.map((o) => hoja(o, firmas, editable, edicion)).join('')}
   </body></html>`
 }
