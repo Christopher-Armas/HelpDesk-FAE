@@ -127,13 +127,32 @@ export function registrarIpcUsuarios(): void {
   })
 
   // Tecnicos: restablecer borra la clave y el tecnico crea una nueva al entrar
-  manejar('usuarios:crear-tecnico', async (_e, nombres: unknown): Promise<number> => {
-    exigirAdministrador()
-    const texto = String(nombres ?? '').trim()
-    if (!texto) throw new Error('Escriba el nombre del técnico.')
-    const { rows } = await pool.query<{ id: number }>('SELECT agregar_tecnico($1) AS id', [texto])
-    return rows[0].id
-  })
+  // Con la cedula (2026-11-27) queda vinculado a su ficha del escalafon en la misma transaccion:
+  // si la cedula no sirve, no se crea a medias
+  manejar(
+    'usuarios:crear-tecnico',
+    async (_e, nombres: unknown, cedula: unknown): Promise<number> => {
+      exigirAdministrador()
+      const texto = String(nombres ?? '').trim()
+      if (!texto) throw new Error('Escriba el nombre del técnico.')
+      const ci = String(cedula ?? '').trim()
+      const cliente = await pool.connect()
+      try {
+        await cliente.query('BEGIN')
+        const { rows } = await cliente.query<{ id: number }>('SELECT agregar_tecnico($1) AS id', [
+          texto
+        ])
+        if (ci) await cliente.query('SELECT vincular_cedula_tecnico($1, $2)', [rows[0].id, ci])
+        await cliente.query('COMMIT')
+        return rows[0].id
+      } catch (err) {
+        await cliente.query('ROLLBACK').catch(() => {})
+        throw err
+      } finally {
+        cliente.release()
+      }
+    }
+  )
   manejar('usuarios:restablecer-tecnico', async (_e, tecnico: unknown): Promise<void> => {
     exigirAdministrador()
     await pool.query('SELECT restablecer_clave_tecnico($1)', [id(tecnico)])

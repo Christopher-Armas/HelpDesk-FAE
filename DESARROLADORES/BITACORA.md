@@ -802,6 +802,20 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-27 (PC de la oficina) - Tecnico nuevo con cedula y desbloquear encerar con clave (062)
+
+- **Nuevo tecnico** (Usuarios y claves): primero la cedula.
+  - Busca a la persona en el escalafon, llena grado y nombre y muestra reparto y correo, que se puede corregir.
+  - `usuarios:crear-tecnico(nombres, cedula)` crea y vincula la cedula (056) en una transaccion: si la cedula no sirve, no se crea a medias. El correo se guarda en su ficha.
+  - Sin cedula del escalafon se sigue pudiendo crear solo con el nombre.
+- **Desbloquear encerar con clave** (pedido de Christopher): `062_desbloquear_encerado`. `desbloquear_encerado(quien)` exige un maestro.
+  - Canal `encerar:desbloquear(clave)`: verifica la clave del maestro conectado con `verificar_administrador`, que cuenta los intentos fallidos y bloquea como al entrar.
+  - Queda en el registro de actividad. La pantalla muestra el campo de clave y "Desbloquear" cuando esta bloqueado.
+- **Oficina:**
+  - respaldo `D:\Respaldos_HelpDeskntes_062_20261127_0933`, 062 aplicada;
+  - prueba deshecha: quien no es maestro, rechazado; el maestro desbloquea. Siguen 15 tickets y 3 tecnicos, sin bloqueo.
+- Tipos y lint sin errores.
+
 ### 2026-11-27 (PC de la oficina) - Encerar el sistema desde la app (061)
 
 - **Pedido de Christopher:** una opcion para borrar los tickets ("encerar"). Recomendacion aceptada:

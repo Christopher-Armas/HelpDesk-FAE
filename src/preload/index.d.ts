@@ -116,11 +116,12 @@ declare global {
       estadoEncerado: () => Promise<EstadoEncerado>
       encerarSistema: (palabra: string) => Promise<string>
       bloquearEncerado: () => Promise<EstadoEncerado>
+      desbloquearEncerado: (clave: string) => Promise<EstadoEncerado>
       listarActividad: (desde: string, hasta: string, texto: string) => Promise<EntradaActividad[]>
       restablecerAdministrador: (id: number) => Promise<string>
       activarAdministrador: (id: number, activo: boolean) => Promise<void>
       desbloquearAdministrador: (id: number) => Promise<void>
-      crearTecnico: (nombres: string) => Promise<number>
+      crearTecnico: (nombres: string, cedula: string) => Promise<number>
       restablecerTecnico: (id: number) => Promise<void>
       vincularCedulaTecnico: (id: number, cedula: string) => Promise<void>
       activarTecnico: (id: number, activo: boolean) => Promise<void>

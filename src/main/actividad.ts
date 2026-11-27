@@ -73,6 +73,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'firmas:guardar': ['Cambió una firma de la orden de trabajo', 'texto'],
   'encerar:ejecutar': ['Enceró el sistema (borró tickets, técnicos e informes de prueba)'],
   'encerar:bloquear': ['Bloqueó encerar: empezó el uso real'],
+  'encerar:desbloquear': ['Desbloqueó encerar con su clave'],
   'inicio-servidor:activar': ['Activó la conexión automática'],
   'inicio-servidor:desactivar': ['Desactivó la conexión automática']
 }

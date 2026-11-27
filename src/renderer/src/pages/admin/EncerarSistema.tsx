@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, App as AntApp, Button, Card, Input, Popconfirm, Space, Typography } from 'antd'
-import { ClearOutlined, LockOutlined } from '@ant-design/icons'
+import { ClearOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 import type { EstadoEncerado } from '../../../../shared/tipos'
 
 // Encerar el sistema (061, solo el administrador maestro): borra los tickets, tecnicos e informes
 // de prueba antes del uso real y la numeracion vuelve a 001. Saca un respaldo antes y pide escribir
-// ENCERAR. Cuando empieza el uso real se bloquea; solo TICs lo desbloquea en la base.
+// ENCERAR. Cuando empieza el uso real se bloquea; el maestro lo desbloquea con su clave (062).
 
 function EncerarSistema(): React.JSX.Element {
   const { message, modal } = AntApp.useApp()
@@ -15,6 +15,8 @@ function EncerarSistema(): React.JSX.Element {
   const [palabra, setPalabra] = useState('')
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
+  // Clave del maestro para desbloquear (062)
+  const [clave, setClave] = useState('')
 
   const cargar = useCallback(() => {
     window.api
@@ -60,6 +62,19 @@ function EncerarSistema(): React.JSX.Element {
     }
   }
 
+  async function desbloquear(): Promise<void> {
+    setTrabajando(true)
+    try {
+      setEstado(await window.api.desbloquearEncerado(clave))
+      setClave('')
+      message.success('Desbloqueado: se puede volver a encerar')
+    } catch (err) {
+      message.error(limpiarError(err))
+    } finally {
+      setTrabajando(false)
+    }
+  }
+
   const listo = palabra === 'ENCERAR' && estado !== null && !estado.bloqueado && estado.enServidor
 
   return (
@@ -73,13 +88,33 @@ function EncerarSistema(): React.JSX.Element {
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
 
       {estado?.bloqueado ? (
-        <Alert
-          type="info"
-          showIcon
-          icon={<LockOutlined />}
-          title="El sistema ya está en uso real: encerar está bloqueado."
-          description="Para volver a encerar hay que pedirlo a TICs, que lo desbloquea en la base."
-        />
+        <Space direction="vertical" size={16} style={{ width: '100%', maxWidth: 560 }}>
+          <Alert
+            type="info"
+            showIcon
+            icon={<LockOutlined />}
+            title="El sistema ya está en uso real: encerar está bloqueado."
+            description="Para volver a habilitarlo, escriba su clave de administrador maestro."
+          />
+          <Space.Compact style={{ maxWidth: 380 }}>
+            <Input.Password
+              placeholder="Su clave"
+              value={clave}
+              maxLength={72}
+              onChange={(e) => setClave(e.target.value)}
+              onPressEnter={() => clave && void desbloquear()}
+              autoComplete="current-password"
+            />
+            <Button
+              icon={<UnlockOutlined />}
+              disabled={!clave}
+              loading={trabajando}
+              onClick={() => void desbloquear()}
+            >
+              Desbloquear
+            </Button>
+          </Space.Compact>
+        </Space>
       ) : (
         estado && (
           <Space direction="vertical" size={16} style={{ width: '100%', maxWidth: 560 }}>
@@ -131,7 +166,8 @@ function EncerarSistema(): React.JSX.Element {
             <Card size="small" title="¿Ya empezó el uso real?">
               <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
                 Cuando se registre el primer ticket de verdad, bloquee esta opción para que nadie
-                pueda borrar los tickets reales. Después solo TICs puede desbloquearla.
+                pueda borrar los tickets reales. Después se desbloquea solo con la clave del
+                administrador maestro.
               </Typography.Paragraph>
               <Popconfirm
                 title="¿Bloquear encerar para siempre?"

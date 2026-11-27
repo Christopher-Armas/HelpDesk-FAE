@@ -159,7 +159,8 @@ describe('migraciones', () => {
       '058_registro_de_actividad',
       '059_firmas_de_la_orden',
       '060_cedula_en_firmas_de_la_orden',
-      '061_encerar_sistema'
+      '061_encerar_sistema',
+      '062_desbloquear_encerado'
     ])
   })
 

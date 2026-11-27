@@ -191,6 +191,29 @@ function Usuarios(): React.JSX.Element {
     setUsuario('')
     setNombre('')
     setNuevoMaestro(false)
+    setCedulaVin('')
+    setCorreoVin('')
+    setPersonaVin(null)
+  }
+
+  // Tecnico nuevo (2026-11-27): con la cedula se busca en el escalafon y se llenan solos el grado y
+  // nombre; su reparto y correo se ven aqui y la cedula queda vinculada (salen en la orden)
+  async function buscarTecnicoNuevo(cedula: string): Promise<void> {
+    setPersonaVin(null)
+    if (!/^\d{10}$/.test(cedula)) return
+    setBuscandoVin(true)
+    try {
+      const p = await window.api.buscarPersona(cedula)
+      setPersonaVin(p)
+      if (p) {
+        setNombre(`${p.grado} ${p.nombres}`)
+        setCorreoVin(p.correo ?? '')
+      }
+    } catch {
+      setPersonaVin(null)
+    } finally {
+      setBuscandoVin(false)
+    }
   }
 
   async function guardarNuevo(): Promise<void> {
@@ -201,7 +224,9 @@ function Usuarios(): React.JSX.Element {
         cerrarNuevo()
         mostrarClaveTemporal(nombre.trim().toUpperCase(), clave)
       } else {
-        await window.api.crearTecnico(nombre)
+        await window.api.crearTecnico(nombre, personaVin ? cedulaVin : '')
+        if (personaVin && correoVin !== (personaVin.correo ?? ''))
+          await window.api.guardarCorreo(cedulaVin, correoVin)
         cerrarNuevo()
         message.success('Técnico agregado: creará su clave la primera vez que entre')
       }
@@ -375,7 +400,11 @@ function Usuarios(): React.JSX.Element {
   ]
 
   const usuarioValido = /^[a-z0-9._-]{3,30}$/.test(usuario.trim().toLowerCase())
-  const nuevoListo = !!nombre.trim() && (nuevo === 'tecnico' || usuarioValido)
+  const nuevoListo =
+    !!nombre.trim() &&
+    (nuevo === 'tecnico'
+      ? !buscandoVin && (!correoVin || /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correoVin))
+      : usuarioValido)
 
   return (
     <Card title={<TituloWidget icono={<KeyOutlined />}>Usuarios y claves</TituloWidget>}>
@@ -483,6 +512,46 @@ function Usuarios(): React.JSX.Element {
                   </Radio>
                 </Space>
               </Radio.Group>
+            </Form.Item>
+          )}
+          {nuevo === 'tecnico' && (
+            <Form.Item
+              label="Cédula del técnico"
+              help={
+                buscandoVin
+                  ? 'Buscando en el escalafón...'
+                  : personaVin
+                    ? `${personaVin.grado} ${personaVin.nombres} · ${personaVin.reparto}`
+                    : cedulaVin.length === 10
+                      ? 'No consta en el escalafón: escriba el grado y nombre abajo'
+                      : 'Con la cédula se llenan solos su grado, nombre, reparto y correo'
+              }
+              validateStatus={
+                cedulaVin.length === 10 && !buscandoVin && !personaVin ? 'warning' : undefined
+              }
+            >
+              <Input
+                value={cedulaVin}
+                maxLength={10}
+                inputMode="numeric"
+                placeholder="0000000000"
+                onChange={(e) => {
+                  const c = e.target.value.replace(/\D/g, '')
+                  setCedulaVin(c)
+                  void buscarTecnicoNuevo(c)
+                }}
+              />
+            </Form.Item>
+          )}
+          {nuevo === 'tecnico' && personaVin && (
+            <Form.Item label="Correo">
+              <Input
+                value={correoVin}
+                maxLength={150}
+                inputMode="email"
+                placeholder="nombre@fae.mil.ec"
+                onChange={(e) => setCorreoVin(e.target.value.trim().toLowerCase())}
+              />
             </Form.Item>
           )}
           <Form.Item label="Grado y nombre" required>

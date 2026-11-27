@@ -190,6 +190,10 @@ DO $$ BEGIN
     GRANT EXECUTE ON FUNCTION estado_encerado(), encerar_sistema(INT), bloquear_encerado(INT)
       TO helpdesk_app;
   END IF;
+  -- Desbloquear con la clave del maestro (062)
+  IF to_regprocedure('desbloquear_encerado(integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION desbloquear_encerado(INT) TO helpdesk_app;
+  END IF;
 END $$;
 
 -- Firmas de la orden de trabajo (059): la app las guarda solo con esta funcion (administrador)

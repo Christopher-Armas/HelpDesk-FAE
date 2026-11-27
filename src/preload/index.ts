@@ -138,6 +138,8 @@ const api = {
   encerarSistema: (palabra: string): Promise<string> =>
     ipcRenderer.invoke('encerar:ejecutar', palabra),
   bloquearEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:bloquear'),
+  desbloquearEncerado: (clave: string): Promise<EstadoEncerado> =>
+    ipcRenderer.invoke('encerar:desbloquear', clave),
   // Registro de actividad (058, solo el administrador maestro)
   listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
     ipcRenderer.invoke('actividad:listar', desde, hasta, texto),
@@ -149,8 +151,8 @@ const api = {
     ipcRenderer.invoke('usuarios:activar-admin', id, activo),
   desbloquearAdministrador: (id: number): Promise<void> =>
     ipcRenderer.invoke('usuarios:desbloquear-admin', id),
-  crearTecnico: (nombres: string): Promise<number> =>
-    ipcRenderer.invoke('usuarios:crear-tecnico', nombres),
+  crearTecnico: (nombres: string, cedula: string): Promise<number> =>
+    ipcRenderer.invoke('usuarios:crear-tecnico', nombres, cedula),
   restablecerTecnico: (id: number): Promise<void> =>
     ipcRenderer.invoke('usuarios:restablecer-tecnico', id),
   vincularCedulaTecnico: (id: number, cedula: string): Promise<void> =>

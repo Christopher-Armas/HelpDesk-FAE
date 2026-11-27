@@ -7,7 +7,8 @@ import type { EstadoEncerado } from '../shared/tipos'
 
 // Encerar el sistema (061): deja en cero los tickets, tecnicos e informes de prueba antes del uso
 // real. Solo el administrador maestro, en la PC servidor, con un respaldo recien sacado y la palabra
-// ENCERAR escrita. Despues del primer uso real se bloquea y solo TICs lo desbloquea en la base.
+// ENCERAR escrita. Despues del primer uso real se bloquea; el maestro lo desbloquea con su clave
+// (062).
 
 async function estado(): Promise<EstadoEncerado> {
   const { rows } = await pool.query<{
@@ -43,6 +44,21 @@ export function registrarIpcEncerar(): void {
     await pool.query('SELECT encerar_sistema($1)', [obtenerSesion()?.id])
     anotar('AVISO', 'encerar', `Sistema encerado. Respaldo previo: ${respaldo}`)
     return respaldo
+  })
+  // Volver a habilitarlo: el maestro conectado escribe su clave. verificar_administrador cuenta
+  // los intentos fallidos y bloquea la cuenta como al entrar.
+  manejar('encerar:desbloquear', async (_e, clave: unknown): Promise<EstadoEncerado> => {
+    await exigirMaestro()
+    const sesion = obtenerSesion()
+    const c = String(clave ?? '')
+    if (!c || Buffer.byteLength(c, 'utf8') > 72) throw new Error('Escriba su clave.')
+    const { rows } = await pool.query<{ id: number | null }>(
+      'SELECT id FROM verificar_administrador($1, $2)',
+      [sesion?.usuario ?? '', c]
+    )
+    if (!rows[0]?.id || rows[0].id !== sesion?.id) throw new Error('La clave no es correcta.')
+    await pool.query('SELECT desbloquear_encerado($1)', [sesion.id])
+    return estado()
   })
   manejar('encerar:bloquear', async (): Promise<EstadoEncerado> => {
     await exigirMaestro()
