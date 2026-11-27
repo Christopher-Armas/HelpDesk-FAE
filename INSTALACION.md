@@ -77,7 +77,7 @@ No entregar copias manuales de la carpeta de trabajo ni su historial Git.
    script (`SERVIDOR/Preparar equipo principal.bat` queda solo como respaldo).
 4. Al guardar como PC servidor, la conexion automatica para las PCs nuevas
    queda activada y arranca sola. Ingresar como administrador y revisar en
-   **Actualizar la base > Conexiones del HelpDesk** que indique que las PCs
+   **Administración del sistema > Conexiones del HelpDesk** que indique que las PCs
    nuevas pueden encontrar HelpDesk. Si dice que no se pudo activar, revisar
    los certificados (paso 5 de la seccion 1).
 5. Si se desactivo, se vuelve a activar ahi con **Activar en el equipo principal**.

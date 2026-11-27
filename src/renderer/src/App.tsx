@@ -50,7 +50,7 @@ const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos')
 //    equipo en TICs, 30 dias EN ESPERA y 3 meses ARCHIVADO, migracion 029) y los anulados.
 // 3. Reportes: la lista de tickets para descargar (personalizado) y el informe con las cifras
 //    del mes o del trimestre.
-// 4. Actualizar la base: el escalafon cambia seguido porque el personal se mueve mucho.
+// 4. Administracion del sistema: el escalafon cambia seguido porque el personal se mueve mucho.
 // El tecnico ve solo "Ingreso de tickets" y el Panel de equipos; el administrador, todo (migracion
 // 017). Una opcion con soloAdmin se esconde al tecnico aunque su seccion se vea.
 const secciones: {
@@ -113,10 +113,10 @@ const secciones: {
   },
   {
     key: 'base',
-    label: 'Actualizar la base',
+    label: 'Administración del sistema',
     soloAdmin: true,
     opciones: [
-      { key: '/escalafon', label: 'Escalafón del personal' },
+      { key: '/escalafon', label: 'Actualizar escalafón' },
       // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
       { key: '/conexiones', label: 'Conexiones del HelpDesk' },

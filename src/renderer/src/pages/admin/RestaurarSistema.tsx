@@ -6,7 +6,7 @@ import 'dayjs/locale/es'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 
-// Restaurar sistema (Actualizar la base, solo administrador):
+// Restaurar sistema (Administracion del sistema, solo administrador):
 // para quien se queda con el sistema y no es tecnico. Explica en 3 pasos que va a pasar, muestra los
 // respaldos que hay y abre el asistente con ventanas (asistente_restaurar.ps1), que restaura aparte,
 // muestra que trae, pide confirmar y guarda los datos actuales sin borrarlos.

@@ -802,6 +802,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-27 (PC de la oficina) - Consulta solo para ver y seccion "Administracion del sistema"
+
+- **Consulta es solo para ver:** la hoja va sin campos (`vistaOrdenes(ids, false)`). `reportes:vista-ordenes` pone en ese caso las firmas guardadas. Escribir sobre la hoja (espacios, firmas para una impresion, categoria y trabajo) queda solo en Modificacion.
+- **Menu:** la seccion "Actualizar la base" pasa a "Administracion del sistema" (tiene escalafon, usuarios, conexiones, firmas, backup y actividad), en el programa, Problemas comunes, INSTALACION.md y los tres documentos. La opcion de adentro sigue como "Actualizar escalafon".
+- Documentos regenerados, con indice actualizado; SRS y manual de usuario copiados al escritorio. El manual tecnico del escritorio no se pudo copiar porque estaba abierto en Word. Tipos y lint sin errores.
+
 ### 2026-11-27 (PC de la oficina) - Union de la rama de Rosa del 25 de noviembre (hoja de trabajo y firmas)
 
 - **Pedido de Christopher:** revisar y unir `rosa-hoja-trabajo-2026-11-25` (14 commits) con lo mejor de cada lado. Antes, rama de respaldo local `respaldo-antes-de-unir-rosa-2026-11-27`.

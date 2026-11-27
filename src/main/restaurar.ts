@@ -14,7 +14,7 @@ import { armarRevision, type DatosRevision, type Revision } from '../shared/revi
 // Backup y restauracion desde la app: quienes se quedan con el sistema no son tecnicos. Abre los scripts con ventanas de db/respaldos: asistente_restaurar.ps1
 // (restaurar) y copiar_a_usb.ps1 (backup externo).
 // - Solo en la PC servidor: la que tiene la conexion "admin" en config.json y los scripts.
-// - Desde el menu (Actualizar la base, Backup y restauracion): solo el administrador.
+// - Desde el menu (Administracion del sistema, Backup y restauracion): solo el administrador.
 // - Restaurar desde la pantalla de inicio: solo cuando no hay conexion con la base (si la base esta
 //   danada no se puede iniciar sesion). Ahi el asistente pide siempre la frase del respaldo.
 // A prueba de fallas en otras PCs (2026-11-18): antes de usarlo, la Revision de esta PC

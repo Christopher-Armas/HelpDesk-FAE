@@ -5,7 +5,7 @@ import { validarCedula } from '../shared/cedula'
 import type { FirmasOrden } from '../shared/tipos'
 
 // Nombre y C.I. del supervisor y del jefe de departamento que salen en la orden de trabajo (059 y
-// 060). Los escribe el administrador en Actualizar la base > Firmas de la orden; en la hoja se
+// 060). Los escribe el administrador en Administracion del sistema > Firmas de la orden; en la hoja se
 // pueden cambiar solo para esa impresion. Vacio, el recuadro queda para firmar a mano.
 
 export async function leerFirmasOrden(): Promise<FirmasOrden> {

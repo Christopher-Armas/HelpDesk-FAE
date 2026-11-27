@@ -211,7 +211,7 @@ module.exports = function generar(salida, capturas = {}) {
       ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
       ['Reportes', 'Reporte personalizado, informe del mes, informe del trimestre e informe técnico.'],
       ['Control de equipos', 'Panel de equipos, consulta de equipos, equipos sin responsable, carga de inventario y reporte de equipos.'],
-      ['Actualizar la base', 'Escalafón, usuarios y claves, conexiones, y backup y restauración.'],
+      ['Administración del sistema', 'Escalafón, usuarios y claves, conexiones, y backup y restauración.'],
       ['Ayuda', 'Problemas comunes y registro de errores.'],
       ['Portal de usuario', 'Registro de la orden de trabajo por el propio solicitante.']
     ], [2700, 6326]),

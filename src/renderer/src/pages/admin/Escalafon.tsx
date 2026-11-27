@@ -38,7 +38,7 @@ import { fechaHora, limpiarError, soloFecha } from '../../utils/formato'
 import TituloWidget from '../../components/TituloWidget'
 import CifraWidget from '../../components/CifraWidget'
 
-// "Actualizar la base", opcion "Actualizar escalafon" (solo administrador, migracion 021).
+// "Administracion del sistema", opcion "Actualizar escalafon" (solo administrador, migracion 021).
 // El escalafon lo maneja Desarrollo de Software; aqui se carga el Excel que entreguen (unas 2 veces al
 // ano) en 3 pasos:
 // 1. Elegir el Excel: se lee, se revisa cada fila y se carga en una tabla de paso. No cambia nada.
@@ -273,7 +273,7 @@ function Escalafon(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<TeamOutlined />}>Escalafón del personal</TituloWidget>}
+      title={<TituloWidget icono={<TeamOutlined />}>Actualizar escalafón</TituloWidget>}
       // Con un Excel en revision, los botones van en la cabecera (guia de estilo), lejos del resumen
       extra={
         preparada && (

@@ -124,7 +124,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     check('Campana de avisos'), check('Cambiar clave'), check('Cerrar sesión'),
     p('En el menú lateral, según el rol:'),
     check('Ingreso de tickets: Altas, Atención técnica, Modificación, Consulta y Bajas'),
-    check('Consulta de incidencias'), check('Reportes'), check('Control de equipos'), check('Actualizar la base'), check('Ayuda'),
+    check('Consulta de incidencias'), check('Reportes'), check('Control de equipos'), check('Administración del sistema'), check('Ayuda'),
 
     h1('7. DESCRIPCIÓN DE CONTENIDO DEL SISTEMA HELPDESK TI'),
     p('El sistema se desarrolló según las necesidades del Departamento de TICs: un programa sencillo para el personal, que funcione en la red interna sin Internet y que proteja los datos personales. Para ello se usaron las siguientes tecnologías:'),
@@ -143,7 +143,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
       ['Reportes', 'Reporte personalizado, informes del mes y del trimestre, informe técnico.'],
       ['Control de equipos', 'Inventario por reparto, carga desde Excel, responsables, movimientos y reporte.'],
-      ['Actualizar la base', 'Escalafón, usuarios y claves, conexiones y respaldos.'],
+      ['Administración del sistema', 'Escalafón, usuarios y claves, conexiones y respaldos.'],
       ['Portal de usuario', 'El personal registra su propia orden de trabajo.']
     ], [2600, 6426]),
 
@@ -178,7 +178,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       'Se instala HelpDesk y se abre normalmente, sin scripts. Como no tiene configuración, comprueba si PostgreSQL responde en la misma PC (127.0.0.1, puerto 5432). Si responde, sabe que es la PC servidor y muestra **Esta PC necesita preparación**.',
       'TICs pulsa **Preparación de TICs**. **Equipo principal** viene marcado. Escribe la clave de conexión, pulsa **Probar la conexión** y **Guardar y entrar**.',
       'La clave se guarda cifrada con la protección de datos de Windows (DPAPI) en **%APPDATA%\\helpdesk-ti\\config.json**. Queda activada la conexión automática para las PCs nuevas y HelpDesk se vuelve a abrir solo.',
-      'Se revisa en **Actualizar la base > Conexiones del HelpDesk** que diga que las PCs nuevas pueden encontrar HelpDesk.'
+      'Se revisa en **Administración del sistema > Conexiones del HelpDesk** que diga que las PCs nuevas pueden encontrar HelpDesk.'
     ]),
     p('En las PCs de trabajo PostgreSQL no responde, por eso nunca ven esta preparación: siguen el camino de la sección 10.2.'),
 
@@ -383,7 +383,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('**Cinco intentos fallidos bloquean la cuenta cinco minutos.** El administrador puede desbloquearla antes desde **Usuarios y claves**.'),
     vineta('Las claves temporales (cuentas nuevas o restablecidas) se deben cambiar al entrar.'),
     vineta('Cada ingreso, intento fallido y salida queda registrado con la PC de origen, y se conserva 12 meses.'),
-    vineta('**Registro de actividad** (migración 058): cada acción que cambia datos (registrar, atender, solucionar, anular, modificar, cuentas, equipos, escalafón), cada reporte descargado y cada cambio de seguridad queda anotado con quién estaba conectado, la PC y la hora. El administrador maestro lo ve en **Actualizar la base > Registro de actividad**, junto con los ingresos, lo más reciente arriba. La aplicación solo puede agregar filas: no las cambia ni las borra. Se conserva 12 meses.'),
+    vineta('**Registro de actividad** (migración 058): cada acción que cambia datos (registrar, atender, solucionar, anular, modificar, cuentas, equipos, escalafón), cada reporte descargado y cada cambio de seguridad queda anotado con quién estaba conectado, la PC y la hora. El administrador maestro lo ve en **Administración del sistema > Registro de actividad**, junto con los ingresos, lo más reciente arriba. La aplicación solo puede agregar filas: no las cambia ni las borra. Se conserva 12 meses.'),
 
     h2('19.2. BASE DE DATOS Y CONEXIÓN'),
     vineta('La aplicación se conecta con la cuenta limitada **helpdesk_app**, que solo ejecuta las funciones permitidas y lee las tablas necesarias (**db/migraciones/usuario_app.sql**). No puede leer las claves ni crear administradores.'),

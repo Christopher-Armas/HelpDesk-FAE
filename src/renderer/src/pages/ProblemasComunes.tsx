@@ -30,7 +30,7 @@ const PROBLEMAS: Problema[] = [
     pasos: [
       'Después de 5 claves equivocadas seguidas, el usuario se bloquea 5 minutos.',
       'Espere los 5 minutos y entre con la clave correcta.',
-      'Si no puede esperar, el administrador lo quita antes con "Desbloquear" (Actualizar la base, Usuarios y claves).',
+      'Si no puede esperar, el administrador lo quita antes con "Desbloquear" (Administración del sistema, Usuarios y claves).',
       'Si no recuerda la clave, el administrador la restablece (siguiente problema).'
     ],
     quien: 'todos'
@@ -39,7 +39,7 @@ const PROBLEMAS: Problema[] = [
     tema: 'Entrar al sistema',
     problema: 'Olvidé mi clave',
     pasos: [
-      'El administrador entra a Actualizar la base, Usuarios y claves.',
+      'El administrador entra a Administración del sistema, Usuarios y claves.',
       'Busca a la persona y usa "Restablecer la clave". El sistema muestra una clave temporal una sola vez: anótela.',
       'La persona entra con esa clave temporal y crea su clave nueva.'
     ],
@@ -80,7 +80,7 @@ const PROBLEMAS: Problema[] = [
     problema: 'La cédula no aparece al registrar un ticket',
     pasos: [
       'Use "¿No sabe la cédula? Buscar por nombre" y búsquela por sus apellidos.',
-      'Si la persona es nueva en la unidad, el administrador actualiza el escalafón (Actualizar la base, Escalafón del personal) con el Excel más reciente.'
+      'Si la persona es nueva en la unidad, el administrador actualiza el escalafón (Administración del sistema, Actualizar escalafón) con el Excel más reciente.'
     ],
     quien: 'todos'
   },
@@ -114,7 +114,7 @@ const PROBLEMAS: Problema[] = [
     tema: 'Backup y restauración',
     problema: 'El botón de backup o de restaurar está gris',
     pasos: [
-      'Entre a Actualizar la base, Backup y restauración y mire la "Revisión de esta PC": en rojo dice qué falta y cómo arreglarlo.',
+      'Entre a Administración del sistema, Backup y restauración y mire la "Revisión de esta PC": en rojo dice qué falta y cómo arreglarlo.',
       'Después de arreglarlo, pulse "Volver a revisar".',
       'Recuerde: solo funciona en la PC servidor.'
     ],
@@ -163,7 +163,7 @@ const PROBLEMAS: Problema[] = [
     problema: 'Los datos quedaron mal o se borró algo por error',
     pasos: [
       'No siga registrando: avise al administrador.',
-      'El administrador puede recuperar el último respaldo (se sacan solos a las 10:00 y a las 13:30) en Actualizar la base, Backup y restauración.',
+      'El administrador puede recuperar el último respaldo (se sacan solos a las 10:00 y a las 13:30) en Administración del sistema, Backup y restauración.',
       'Lo registrado después de ese respaldo se vuelve a registrar con las órdenes de trabajo impresas.'
     ],
     quien: 'admin'
