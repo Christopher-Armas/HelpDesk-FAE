@@ -271,7 +271,8 @@ const api = {
   // Si hoy se reciben equipos o ya son los ultimos dias del ano (031)
   recibeEquipos: (): Promise<{ permitido: boolean; dias: number }> =>
     ipcRenderer.invoke('tickets:recibeEquipos'),
-  reservarNumeroTicket: (): Promise<NumeroReservado> => ipcRenderer.invoke('tickets:reservar'),
+  reservarNumeroTicket: (repartoId: number): Promise<NumeroReservado> =>
+    ipcRenderer.invoke('tickets:reservar', repartoId),
   registrarTicket: (
     numero: number,
     cedula: string,
@@ -311,8 +312,12 @@ const api = {
   ticketsDePersona: (cedula: string): Promise<TicketConsulta[]> =>
     ipcRenderer.invoke('consulta:persona', cedula),
   // Consulta (solo lectura): un ticket por su numero; null si no existe
-  ticketPorNumero: (numero: number, anio: number): Promise<TicketConsulta | null> =>
-    ipcRenderer.invoke('consulta:numero', numero, anio),
+  ticketPorNumero: (
+    numero: number,
+    anio: number,
+    repartoId: number
+  ): Promise<TicketConsulta | null> =>
+    ipcRenderer.invoke('consulta:numero', numero, anio, repartoId),
   // Equipos por devolver: los archivados cuyo equipo ya se devolvio
   equiposDevueltos: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:devueltos'),
   ticketsRecientes: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('consulta:recientes'),

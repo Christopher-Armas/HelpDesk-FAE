@@ -802,6 +802,33 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Numeracion de tickets por reparto (063, 064 y 065)
+
+- **Pedido del ingeniero de TICs:** cada reparto con su propio contador (Manta 001, Latacunga 001, Comando General 001). Cada ano todos vuelven a 001.
+- **Decisiones de Christopher:**
+  - solo la numeracion: los tecnicos siguen viendo todos los tickets;
+  - el reparto sale de la persona y se puede cambiar al generar;
+  - formato "BAMAS-001/2026".
+- **`063_numeracion_por_reparto`:**
+  - `tickets.reparto_id` (foto al generar, no se puede cambiar: `tickets_reparto_fijo`) y `ticket_reservas.reparto_id`;
+  - lo existente toma el reparto actual del solicitante (sin pasar por los disparadores);
+  - `numeracion_anual` con clave (reparto, ano), seguido desde el mayor N.o usado o reservado;
+  - unico de tickets (reparto, ano, numero);
+  - `siguiente_numero_anual(reparto, ano)`, `reservar_numero_ticket(pc, reparto)` y `reservar_ticket_del_anio(pc, reparto)` devuelve tambien las siglas;
+  - permisos en `usuario_app.sql` y pruebas de la base adaptadas.
+- **064 y 065:** dos fallas que encontro la prueba de la 063, antes de usarla: el unico de las reservas seguia por ano (ahora por reparto) y una columna ambigua al traer las siglas.
+- **App:**
+  - `numeroDelTicket` y `numeroTicket` con las siglas; tipos con `sigla`; las consultas de Atencion, avisos y Consulta la traen;
+  - Altas: "Reparto del N.o de ticket", con el de la persona, y "Generar ticket" lo pide;
+  - portal: el reparto de la persona;
+  - Bajas busca por reparto, N.o y ano;
+  - orden impresa, nombre del archivo y registro de actividad con siglas.
+- **Oficina:**
+  - respaldo `D:\Respaldos_HelpDeskntes_063_20261130_0835`, 063 a 065 aplicadas;
+  - contadores: AL23 6, BAMAS 3, COMG 21, ESMA 19;
+  - prueba deshecha como helpdesk_app: BAMAS-004 y 005, AGA-001 (reparto nuevo), COMG-022, reparto inexistente rechazado. Reservar y registrar guardo AGA-001/2026 con su reparto. Siguen 15 tickets.
+- Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Reportes de tickets y reportes de equipos separados en el menu
 
 - Pedido de Christopher: no mezclar los reportes de tickets con los de equipos.

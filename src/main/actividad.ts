@@ -1,6 +1,7 @@
 import { hostname } from 'os'
 import { pool } from './db'
 import { exigirMaestro, obtenerSesion } from './sesion'
+import { numeroDelTicket } from '../shared/nombres'
 import { manejar } from './ipcSeguro'
 import type { EntradaActividad, Sesion } from '../shared/tipos'
 
@@ -92,16 +93,19 @@ async function detalleDe(
   const id = Number(datos[0])
   if (tipo === 'texto') return String(datos[0] ?? '').slice(0, 150) || null
   if (tipo === 'registrado') {
-    const r = resultado as { numero?: number; anio?: number } | null
-    return r?.numero ? `Ticket ${String(r.numero).padStart(3, '0')}/${r.anio}` : null
+    const r = resultado as { numero?: number; anio?: number; sigla?: string } | null
+    return r?.numero && r.anio
+      ? `Ticket ${numeroDelTicket({ numero: r.numero, anio: r.anio, sigla: r.sigla })}`
+      : null
   }
   if (!Number.isInteger(id) || id <= 0) return null
   if (tipo === 'ticket') {
-    const { rows } = await pool.query<{ numero: number; anio: number }>(
-      'SELECT numero, anio FROM tickets WHERE id = $1',
+    const { rows } = await pool.query<{ numero: number; anio: number; sigla: string }>(
+      `SELECT numero, anio, (SELECT nombre FROM repartos WHERE id = reparto_id) AS sigla
+       FROM tickets WHERE id = $1`,
       [id]
     )
-    return rows[0] ? `Ticket ${String(rows[0].numero).padStart(3, '0')}/${rows[0].anio}` : null
+    return rows[0] ? `Ticket ${numeroDelTicket(rows[0])}` : null
   }
   if (tipo === 'tecnico') {
     const { rows } = await pool.query<{ nombres: string }>(

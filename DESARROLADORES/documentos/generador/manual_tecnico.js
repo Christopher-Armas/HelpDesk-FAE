@@ -322,8 +322,8 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     ], [2600, 6426]),
     h2('16.2. LO QUE FALTA'),
     vineta('**Ámbito de las cuentas:** los técnicos y administradores no tienen reparto; todos ven todo.'),
-    vineta('**Reparto del ticket:** el ticket no guarda el reparto; los reportes lo toman del escalafón actual. Si una persona cambia de reparto, sus tickets anteriores pasan a contarse en el nuevo.'),
-    vineta('**Numeración:** hay una sola secuencia por año para todos (015/2026).'),
+    vineta('**Reportes por reparto:** el ticket ya guarda su reparto (063), pero los reportes todavía lo toman del escalafón actual de la persona.'),
+    vineta('**Numeración:** ya está hecha (migraciones 063 a 065): cada reparto lleva su contador por año y el N.º se muestra con sus siglas (BAMAS-001/2026). El ticket guarda su reparto (foto al generar) y no cambia aunque la persona cambie de reparto.'),
     vineta('**Red:** el descubrimiento automático (UDP 5444) no cruza a redes o VLAN de otros repartos.'),
     h2('16.3. MODELO PROPUESTO'),
     ...tabla(['Cambio', 'Detalle'], [
@@ -351,7 +351,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('17.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
-      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 062). La tabla **migraciones** indica cuáles ya están.',
+      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 065). La tabla **migraciones** indica cuáles ya están.',
       'Ejecutar **db/migraciones/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',

@@ -20,7 +20,8 @@ const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() 
 // mas antiguo.
 export async function listarBandeja(): Promise<BandejaAtencion> {
   const { rows } = await pool.query(
-    `SELECT t.id, t.anio, t.numero, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
+    `SELECT t.id, t.anio, t.numero, (SELECT nombre FROM repartos WHERE id = t.reparto_id) AS sigla, t.creado_en, t.estado_id,
+            e.nombre AS estado, t.cedula,
             g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
             t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
             t.en_espera_desde, t.equipo_recibido_en, t.archivado_en, t.equipo_entregado_por,
@@ -41,6 +42,7 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
     id: f.id,
     numero: f.numero,
     anio: f.anio,
+    sigla: f.sigla,
     creadoEn: f.creado_en.toISOString(),
     estadoId: f.estado_id,
     estado: f.estado,
@@ -144,7 +146,8 @@ export async function listarTecnicos(): Promise<Tecnico[]> {
 // El aviso se quita solo al marcar "Equipo devuelto". Del mas nuevo al mas antiguo.
 export async function listarAvisos(): Promise<AvisoCampana[]> {
   const { rows } = await pool.query(
-    `SELECT t.id, t.anio, t.numero, g.nombre || ' ' || p.nombres AS solicitante, t.descripcion,
+    `SELECT t.id, t.anio, t.numero, (SELECT nombre FROM repartos WHERE id = t.reparto_id) AS sigla,
+            g.nombre || ' ' || p.nombres AS solicitante, t.descripcion,
             coalesce(t.archivado_en, t.equipo_recibido_en + make_interval(days => dias_espera()))
               AS archivado_en
      FROM tickets t
@@ -160,6 +163,7 @@ export async function listarAvisos(): Promise<AvisoCampana[]> {
     ticketId: f.id,
     numero: f.numero,
     anio: f.anio,
+    sigla: f.sigla,
     solicitante: f.solicitante,
     descripcion: f.descripcion,
     fecha: f.archivado_en.toISOString()

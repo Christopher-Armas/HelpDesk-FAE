@@ -1,4 +1,5 @@
 import type { Equipo, EventoHistorial, FirmasOrden, TicketConsulta } from '../shared/tipos'
+import { numeroDelTicket } from '../shared/nombres'
 
 // Hoja de trabajo del ticket: "Formulario de registro de soporte tecnico y tickets" (diseno
 // con barras azul marino y doradas en las esquinas, cuadro del ticket con
@@ -190,7 +191,7 @@ function hoja(
 
     <div class="ticket">
       <div class="ticket-cabecera">
-        <div class="ticket-numero">TICKET N.°: <span>${String(t.numero).padStart(3, '0')} / ${t.anio}</span></div>
+        <div class="ticket-numero">TICKET N.°: <span>${e(numeroDelTicket(t))}</span></div>
         <div class="ticket-fecha"><b>FECHA DE REPORTE:</b> ${soloFecha(creado)}</div>
       </div>
       <div class="ticket-fila"><b>PRIORIDAD:</b> ${casillas('prioridad', ['Baja', 'Media', 'Alta', 'Crítica'])}</div>

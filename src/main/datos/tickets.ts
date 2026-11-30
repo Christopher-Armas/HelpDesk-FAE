@@ -2,11 +2,11 @@ import { pool } from '../db'
 import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
 
 // Aparta el numero del ticket al presionar "Generar ticket" (migracion 003), con su N.º del ano
-// (034). Nunca se repite, aunque varias PCs generen a la vez.
-export async function reservarNumero(pc: string): Promise<NumeroReservado> {
+// (034) en el contador del reparto elegido (063). Nunca se repite, aunque varias PCs generen a la vez.
+export async function reservarNumero(pc: string, repartoId: number): Promise<NumeroReservado> {
   const { rows } = await pool.query<NumeroReservado>(
-    'SELECT id, anio, numero FROM reservar_ticket_del_anio($1)',
-    [pc]
+    'SELECT id, anio, numero, sigla FROM reservar_ticket_del_anio($1, $2)',
+    [pc, repartoId]
   )
   return rows[0]
 }
@@ -48,12 +48,13 @@ export async function guardarTicket(
   // El N.º del ano se lee aparte, ya guardado el ticket: en la misma consulta que lo registra la
   // base todavia no ve la fila nueva (por eso el 2026-11-09 el 009 se guardo pero la app aviso un
   // error, y al reintentar dijo que el numero ya se uso)
-  const ticket = await pool.query<{ anio: number; numero: number }>(
-    'SELECT anio, numero FROM tickets WHERE id = $1',
+  const ticket = await pool.query<{ anio: number; numero: number; sigla: string }>(
+    `SELECT anio, numero, (SELECT nombre FROM repartos WHERE id = reparto_id) AS sigla
+     FROM tickets WHERE id = $1`,
     [id]
   )
-  const { anio, numero: numeroDelAnio } = ticket.rows[0]
-  return { id, numero: numeroDelAnio, anio, creadoEn: creado.toISOString() }
+  const { anio, numero: numeroDelAnio, sigla } = ticket.rows[0]
+  return { id, numero: numeroDelAnio, anio, sigla, creadoEn: creado.toISOString() }
 }
 
 // Si hoy se reciben equipos (migracion 031): no en los ultimos dias del ano, porque su plazo de 7

@@ -380,6 +380,8 @@ export interface TicketRegistrado {
   id: number
   numero: number
   anio: number
+  // Siglas del reparto del N.º (063)
+  sigla: string
   creadoEn: string
 }
 
@@ -388,6 +390,8 @@ export interface NumeroReservado {
   id: number
   numero: number
   anio: number
+  // Siglas del reparto del N.º (063)
+  sigla: string
 }
 
 // Estados del ticket (tabla estados, migracion 001)
@@ -438,6 +442,8 @@ export interface TicketAtencion {
   // N.º del ticket dentro de su ano (migracion 034): se muestra "001/2027"
   numero: number
   anio: number
+  // Siglas del reparto del que salio el N.º (063): "BAMAS-001/2027"
+  sigla: string
   creadoEn: string
   estadoId: number
   estado: string
@@ -485,6 +491,7 @@ export interface AvisoCampana {
   ticketId: number
   numero: number
   anio: number
+  sigla: string
   solicitante: string
   descripcion: string
   // Cuando se archivo (se cumplio el plazo)

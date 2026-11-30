@@ -103,9 +103,12 @@ export function registrarIpcSolicitudes(): void {
         const estado = await cliente.query('SELECT * FROM estado_solicitante($1)', [sesion.id])
         if (estado.rows[0]?.cedula !== s.cedula || estado.rows[0]?.clave_temporal)
           throw new Error('Su acceso no está habilitado.')
-        const reserva = await cliente.query('SELECT * FROM reservar_ticket_del_anio($1)', [
-          hostname()
-        ])
+        // El N.º sale del contador del reparto de la persona (063)
+        const reserva = await cliente.query(
+          `SELECT * FROM reservar_ticket_del_anio($1,
+             (SELECT reparto_id FROM personal WHERE cedula = $2))`,
+          [hostname(), s.cedula]
+        )
         const id = reserva.rows[0].id
         const resultado = await cliente.query(
           'SELECT * FROM registrar_ticket($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
@@ -122,12 +125,17 @@ export function registrarIpcSolicitudes(): void {
             null
           ]
         )
-        const { rows } = await cliente.query('SELECT anio, numero FROM tickets WHERE id = $1', [id])
+        const { rows } = await cliente.query(
+          `SELECT anio, numero, (SELECT nombre FROM repartos WHERE id = reparto_id) AS sigla
+           FROM tickets WHERE id = $1`,
+          [id]
+        )
         await cliente.query('COMMIT')
         return {
           id,
           anio: rows[0].anio,
           numero: rows[0].numero,
+          sigla: rows[0].sigla,
           creadoEn: resultado.rows[0].creado.toISOString()
         }
       } catch (err) {

@@ -99,6 +99,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Grado y reparto: empiezan con los del escalafon y se corrigen con "Modificar datos"
   const [gradoId, setGradoId] = useState<number | null>(null)
   const [repartoId, setRepartoId] = useState<number | null>(null)
+  // Reparto del N.º del ticket (063): cada reparto lleva su contador. Empieza con el de la persona y
+  // se puede elegir otro (pedido del ingeniero de TICs, 2026-11-30)
+  const [repartoTicket, setRepartoTicket] = useState<number | null>(null)
   // Directoria y seccion (migracion 015): tambien se corrigen con "Modificar datos"
   const [directoriaId, setDirectoriaId] = useState<number | null>(null)
   const [seccionId, setSeccionId] = useState<number | null>(null)
@@ -160,6 +163,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setCorreo(p?.correo ?? '')
     setGradoId(p?.gradoId ?? null)
     setRepartoId(p?.repartoId ?? null)
+    setRepartoTicket(p?.repartoId ?? null)
     setDirectoriaId(p?.directoriaId ?? null)
     setSeccionId(p?.seccionId ?? null)
     setSubseccionId(p?.subseccionId ?? null)
@@ -497,7 +501,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       content: (
         <>
           <p>
-            Se asignará el número del ticket para{' '}
+            Se asignará el número del ticket de{' '}
+            <b>{repartos.find((r) => r.id === repartoTicket)?.nombre}</b> para{' '}
             <b>
               {grado} {persona.nombres}
             </b>
@@ -518,7 +523,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             await window.api.guardarCorreo(persona.cedula, correo)
             setPersona({ ...persona, correo })
           }
-          const reservado = await window.api.reservarNumeroTicket()
+          const reservado = await window.api.reservarNumeroTicket(repartoTicket as number)
           setNumero(reservado)
           setPaso(1)
           alCambiarEnCurso(numeroTicket(reservado))
@@ -640,7 +645,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               <Button onClick={limpiar}>Cancelar</Button>
               <Button
                 type="primary"
-                disabled={!persona || !telefonoCorrecto || !correoCorrecto || editando}
+                disabled={
+                  !persona || !telefonoCorrecto || !correoCorrecto || editando || !repartoTicket
+                }
                 loading={generando}
                 onClick={generar}
               >
@@ -670,13 +677,32 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               <Form.Item label="Reparto">
                 <Select
                   value={repartoId}
-                  onChange={setRepartoId}
+                  onChange={(v) => {
+                    setRepartoId(v)
+                    setRepartoTicket(v)
+                  }}
                   options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
                   showSearch
                   optionFilterProp="label"
                   disabled={!editando}
                 />
               </Form.Item>
+              {persona && (
+                <Form.Item
+                  label="Reparto del N.º de ticket"
+                  required
+                  extra="Cada reparto lleva su propia numeración (por ejemplo BAMAS-001). Sale el de la persona; cámbielo si el ticket es de otro reparto."
+                >
+                  <Select
+                    value={repartoTicket}
+                    onChange={setRepartoTicket}
+                    options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                    showSearch
+                    optionFilterProp="label"
+                    placeholder="Elija el reparto"
+                  />
+                </Form.Item>
+              )}
 
               {/* Directoria, seccion (015) y subseccion (020): abreviadas, en MAYUSCULAS y sin
                 numeros. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}

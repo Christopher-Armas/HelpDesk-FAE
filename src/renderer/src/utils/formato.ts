@@ -80,8 +80,11 @@ export const soloFecha = (fecha: string): string => dayjs(fecha).format('DD/MM/Y
 // N.º del ticket en pantalla: solo el numero si es de este ano ("011"),
 // y con el ano si es de otro ("011/2025"), porque la numeracion vuelve a 001 cada ano (034). Los PDF,
 // el Excel y los nombres de archivo los arma el proceso principal y siempre llevan el ano.
-export const numeroTicket = (t: { numero: number; anio: number }): string =>
-  t.anio === new Date().getFullYear() ? String(t.numero).padStart(3, '0') : numeroDelTicket(t)
+// Desde la 063 con las siglas del reparto del ticket: "BAMAS-011" (o "BAMAS-011/2025").
+export const numeroTicket = (t: { numero: number; anio: number; sigla?: string | null }): string =>
+  t.anio === new Date().getFullYear()
+    ? `${t.sigla ? `${t.sigla}-` : ''}${String(t.numero).padStart(3, '0')}`
+    : numeroDelTicket(t)
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
 export const limpiarError = (err: unknown): string =>

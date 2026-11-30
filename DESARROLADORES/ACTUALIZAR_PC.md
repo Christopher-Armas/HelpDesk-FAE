@@ -55,7 +55,7 @@ Del 19 al 23 de noviembre Christopher trabajo en la PC de casa y dejo el proyect
 6. **Dependencias y compilacion.** `npm install`, luego `npm run typecheck` y `npm run lint`.
 
 7. **Base de datos de esa PC.** Hacer respaldo y despues:
-   - Aplicar las migraciones que falten hasta la `062`, en orden, comparando `db/migraciones/` con la tabla `migraciones`. Despues, `usuario_app.sql`.
+   - Aplicar las migraciones que falten hasta la `065`, en orden, comparando `db/migraciones/` con la tabla `migraciones`. Despues, `usuario_app.sql`.
    - Cargar las imagenes: `node db/imagenes/cargar_imagenes.mjs --revisar` y despues `node db/imagenes/cargar_imagenes.mjs --cargar`. **Sin esto las hojas, actas, reportes e informes salen sin logos.**
 
 8. **Revisar la rama de respaldo, si se creo en el paso 2.** Con `git diff origin/main respaldo-<pc>-2026-11-23` ver si hay algo que no este en `main`. Si es trabajo nuevo que sirve, pasarlo a mano sobre la version nueva, sin traer los archivos viejos completos. Si es solo una version vieja de lo mismo, no se usa.

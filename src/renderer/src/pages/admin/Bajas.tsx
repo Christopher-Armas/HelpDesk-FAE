@@ -26,7 +26,7 @@ import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import OrdenConsulta from '../../components/OrdenConsulta'
 import { ESTADOS } from '../../../../shared/tipos'
-import type { Persona, TicketConsulta } from '../../../../shared/tipos'
+import type { ItemEscalafon, Persona, TicketConsulta } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
@@ -97,6 +97,23 @@ function Bajas(): React.JSX.Element {
   // Por N.º de ticket y su ano (empieza en el ano actual)
   const [numero, setNumero] = useState('')
   const [anio, setAnio] = useState(() => dayjs().year())
+  // Reparto del N.º (063): cada reparto tiene su numeracion. Empieza en el Comando General.
+  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
+  const [repartoBuscar, setRepartoBuscar] = useState<number | null>(null)
+  useEffect(() => {
+    let vigente = true
+    window.api
+      .listarRepartos()
+      .then((lista) => {
+        if (!vigente) return
+        setRepartos(lista)
+        setRepartoBuscar((actual) => actual ?? lista.find((r) => r.nombre === 'COMG')?.id ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [])
   const [buscando, setBuscando] = useState(false)
   // Numero buscado que no existe ('' = sin aviso)
   const [noEncontrado, setNoEncontrado] = useState('')
@@ -111,13 +128,14 @@ function Bajas(): React.JSX.Element {
   const [anulados, setAnulados] = useState<TicketConsulta[] | null>(null)
 
   async function buscar(): Promise<void> {
-    if (!numero) return
+    if (!numero || !repartoBuscar) return
     setBuscando(true)
     try {
-      // "7" o "007" abren el ticket 007 del ano elegido
-      const ticket = await window.api.ticketPorNumero(Number(numero), anio)
+      // "7" o "007" abren el ticket 007 del reparto y del ano elegidos
+      const ticket = await window.api.ticketPorNumero(Number(numero), anio, repartoBuscar)
       abrir(ticket)
-      setNoEncontrado(ticket ? '' : numeroTicket({ numero: Number(numero), anio }))
+      const sigla = repartos.find((r) => r.id === repartoBuscar)?.nombre
+      setNoEncontrado(ticket ? '' : numeroTicket({ numero: Number(numero), anio, sigla }))
       setError('')
     } catch (err) {
       setError(`No se pudo buscar: ${limpiarError(err)}`)
@@ -378,9 +396,22 @@ function Bajas(): React.JSX.Element {
 
             {/* Por N.º de ticket: se va directo al ticket */}
             <div style={{ display: modo === 'numero' ? undefined : 'none' }}>
-              <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-                <Form.Item label="N.º de ticket y año">
+              <Form layout="vertical" style={{ maxWidth: 520, margin: '0 auto' }}>
+                <Form.Item label="Reparto, N.º de ticket y año">
                   <Space.Compact style={{ width: '100%' }}>
+                    <Select
+                      size="large"
+                      value={repartoBuscar}
+                      onChange={(r) => {
+                        setRepartoBuscar(r)
+                        setNoEncontrado('')
+                      }}
+                      options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                      showSearch
+                      optionFilterProp="label"
+                      style={{ width: 120 }}
+                      aria-label="Reparto del ticket"
+                    />
                     <Input
                       size="large"
                       value={numero}
@@ -437,7 +468,7 @@ function Bajas(): React.JSX.Element {
 
             {/* Por cedula: los tickets de esa persona, para elegir cual dar de baja */}
             <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
-              <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
+              <Form layout="vertical" style={{ maxWidth: 520, margin: '0 auto' }}>
                 <Form.Item label="Cédula del solicitante" style={{ marginBottom: 0 }}>
                   <CampoCedula onPersona={alPersona} />
                 </Form.Item>

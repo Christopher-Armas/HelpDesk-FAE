@@ -12,7 +12,13 @@ export function registrarIpcTickets(): void {
   manejar('tickets:recibeEquipos', () => recibeEquipos())
 
   // "Generar ticket": aparta el numero para mostrarlo desde el principio
-  manejar('tickets:reservar', (): Promise<NumeroReservado> => reservarNumero(hostname()))
+  // El N.º sale del contador del reparto elegido en Altas (063)
+  manejar('tickets:reservar', (_e, reparto: unknown): Promise<NumeroReservado> => {
+    const repartoId = Number(reparto)
+    if (!Number.isInteger(repartoId) || repartoId <= 0)
+      throw new Error('Elija el reparto del ticket.')
+    return reservarNumero(hostname(), repartoId)
+  })
 
   // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
   manejar(

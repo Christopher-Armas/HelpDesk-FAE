@@ -192,7 +192,7 @@ declare global {
       agregarSubseccion: (seccionId: number, nombre: string) => Promise<number>
       listarCategorias: () => Promise<Categoria[]>
       recibeEquipos: () => Promise<{ permitido: boolean; dias: number }>
-      reservarNumeroTicket: () => Promise<NumeroReservado>
+      reservarNumeroTicket: (repartoId: number) => Promise<NumeroReservado>
       registrarTicket: (
         numero: number,
         cedula: string,
@@ -224,7 +224,11 @@ declare global {
       guardarAbierto: (id: number, cambios: CambiosAbierto) => Promise<void>
       reactivarTicket: (id: number, datos: DatosReactivar) => Promise<void>
       // Consulta (solo lectura): un ticket por su numero; null si no existe
-      ticketPorNumero: (numero: number, anio: number) => Promise<TicketConsulta | null>
+      ticketPorNumero: (
+        numero: number,
+        anio: number,
+        repartoId: number
+      ) => Promise<TicketConsulta | null>
       equiposDevueltos: () => Promise<TicketConsulta[]>
       ticketsRecientes: () => Promise<TicketConsulta[]>
       ticketsDeEtapa: (etapa: EtapaSinSolucion) => Promise<TicketsDeEtapa>

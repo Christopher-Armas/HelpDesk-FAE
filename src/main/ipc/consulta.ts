@@ -25,12 +25,15 @@ export function registrarIpcConsulta(): void {
   })
   manejar(
     'consulta:numero',
-    (_e, numero: unknown, anio: unknown): Promise<TicketConsulta | null> => {
+    (_e, numero: unknown, anio: unknown, reparto: unknown): Promise<TicketConsulta | null> => {
       const n = Number(numero)
       const a = Number(anio)
+      const r = Number(reparto)
       if (!Number.isInteger(n) || n <= 0) throw new Error('Escriba un N.º de ticket válido.')
       if (!Number.isInteger(a) || a < 2000 || a > 2999) throw new Error('Elija el año del ticket.')
-      return ticketPorNumero(n, a)
+      // Desde la 063 cada reparto tiene su N.º: hay que decir de que reparto es
+      if (!Number.isInteger(r) || r <= 0) throw new Error('Elija el reparto del ticket.')
+      return ticketPorNumero(n, a, r)
     }
   )
   // Equipos ya devueltos (archivados con el equipo entregado), para "Equipos por devolver"

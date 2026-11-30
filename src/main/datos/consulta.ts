@@ -7,7 +7,8 @@ const iso = (fecha: Date | null): string | null => (fecha ? fecha.toISOString() 
 
 // Todo lo que tiene la orden de trabajo de un ticket. Se completa con el WHERE de cada busqueda.
 // Lo usan Consulta, Modificacion, Bajas y Reportes.
-const SELECCION = `SELECT t.id, t.anio, t.numero, t.creado_en, t.estado_id, e.nombre AS estado, t.cedula,
+const SELECCION = `SELECT t.id, t.anio, t.numero, (SELECT nombre FROM repartos WHERE id = t.reparto_id) AS sigla, t.creado_en, t.estado_id,
+         e.nombre AS estado, t.cedula,
          g.nombre || ' ' || p.nombres AS solicitante, r.nombre AS reparto, t.telefono,
          t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
          t.en_espera_desde, t.equipo_recibido_en, t.archivado_en,
@@ -37,6 +38,7 @@ function aTicket(f: QueryResultRow): TicketConsulta {
     id: f.id,
     numero: f.numero,
     anio: f.anio,
+    sigla: f.sigla,
     creadoEn: f.creado_en.toISOString(),
     estadoId: f.estado_id,
     estado: f.estado,
@@ -101,16 +103,17 @@ export async function ticketPorId(id: number): Promise<TicketConsulta | null> {
   return rows.length > 0 ? aTicket(rows[0]) : null
 }
 
-// Un ticket por su N.º y su ano (034), como lo escribe la persona: "7" de 2027 es el 007/2027.
-// null si no existe. Lo usa Bajas. Solo lee.
+// Un ticket por su reparto, su N.º y su ano (034 y 063), como lo escribe la persona: "7" de 2027
+// de BAMAS es el BAMAS-007/2027. null si no existe. Lo usa Bajas. Solo lee.
 export async function ticketPorNumero(
   numero: number,
-  anio: number
+  anio: number,
+  repartoId: number
 ): Promise<TicketConsulta | null> {
-  const { rows } = await pool.query(`${SELECCION} WHERE t.numero = $1 AND t.anio = $2`, [
-    numero,
-    anio
-  ])
+  const { rows } = await pool.query(
+    `${SELECCION} WHERE t.numero = $1 AND t.anio = $2 AND t.reparto_id = $3`,
+    [numero, anio, repartoId]
+  )
   return rows.length > 0 ? aTicket(rows[0]) : null
 }
 
