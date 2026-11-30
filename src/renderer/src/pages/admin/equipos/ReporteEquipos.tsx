@@ -416,9 +416,35 @@ function ReporteEquipos(): React.JSX.Element {
         size="small"
         className="recuadro"
         title={
-          <TituloWidget icono={<DatabaseOutlined />}>
+          <TituloWidget
+            icono={<DatabaseOutlined />}
+            ayuda="El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas."
+          >
             {`3. Lo que lleva el reporte (${lista.length} equipos, ${elegidas.length} columnas)`}
           </TituloWidget>
+        }
+        // Exportar arriba, en la cabecera de los resultados (especificacion UX, 2026-11-30): sin
+        // barra fija abajo que tape la tabla
+        extra={
+          <Space wrap>
+            <Button
+              type="primary"
+              icon={<FileExcelOutlined />}
+              disabled={lista.length === 0 || sinColumnas}
+              loading={guardando === 'excel'}
+              onClick={() => exportar('excel')}
+            >
+              Exportar Excel
+            </Button>
+            <Button
+              icon={<FilePdfOutlined />}
+              disabled={lista.length === 0 || sinColumnas}
+              loading={guardando === 'pdf'}
+              onClick={() => exportar('pdf')}
+            >
+              Exportar PDF
+            </Button>
+          </Space>
         }
       >
         <div style={{ marginBottom: 12, opacity: 0.8 }}>{lineaDe(f)}</div>
@@ -475,42 +501,6 @@ function ReporteEquipos(): React.JSX.Element {
           }}
         />
       </Card>
-
-      {/* Pulido 3 (2026-11-30): la descarga queda pegada abajo mientras se baja por la tabla */}
-      <Card
-        type="inner"
-        size="small"
-        className="recuadro barra-descarga-fija"
-        title={
-          <TituloWidget
-            icono={<FileExcelOutlined />}
-            ayuda="El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas."
-          >
-            4. Exportar
-          </TituloWidget>
-        }
-        extra={
-          <Space wrap>
-            <Button
-              type="primary"
-              icon={<FileExcelOutlined />}
-              disabled={lista.length === 0 || sinColumnas}
-              loading={guardando === 'excel'}
-              onClick={() => exportar('excel')}
-            >
-              Exportar Excel
-            </Button>
-            <Button
-              icon={<FilePdfOutlined />}
-              disabled={lista.length === 0 || sinColumnas}
-              loading={guardando === 'pdf'}
-              onClick={() => exportar('pdf')}
-            >
-              Exportar PDF
-            </Button>
-          </Space>
-        }
-      />
     </Card>
   )
 }

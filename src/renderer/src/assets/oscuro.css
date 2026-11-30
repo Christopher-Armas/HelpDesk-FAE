@@ -487,3 +487,34 @@ html[data-tema='oscuro'] .ant-typography-expand:hover,
 html[data-tema='oscuro'] .ant-btn-link:not(:disabled):hover {
   color: #93c5fd;
 }
+
+/* Lista de personas del buscador */
+html[data-tema='oscuro'] .lista-personas {
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .lista-personas-titulo {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .lista-personas-fila {
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .lista-personas-dato {
+  color: var(--oscuro-texto-2);
+}
+
+/* Ingresar equipo en tarjetas */
+html[data-tema='oscuro'] .tarjeta-formulario .equipo-rapido-fila {
+  border-color: var(--oscuro-borde) !important;
+}
+html[data-tema='oscuro']
+  .tarjeta-formulario
+  .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-checked):not(
+    .ant-radio-button-wrapper-disabled
+  ) {
+  background: var(--oscuro-superficie-2);
+}
+html[data-tema='oscuro'] .disco-tarjeta {
+  border-color: var(--oscuro-borde);
+}

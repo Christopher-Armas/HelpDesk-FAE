@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, AutoComplete, Button, Card, Input, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Input, Table, Tag, Typography } from 'antd'
 import {
   CheckCircleFilled,
   CloseCircleFilled,
@@ -190,7 +190,8 @@ export function BuscarPorNombre({
 // normal donde se escribe la cedula o el apellido y nombre. Con numeros valida el digito
 // verificador mientras se escribe y, si la cedula es valida, busca a la persona. Con letras, 300 ms
 // despues de dejar de escribir (al menos dos palabras, como pide la base) muestra las personas que
-// coinciden: GRADO. APELLIDOS NOMBRES - C.I. (REPARTO); al elegir una, su cedula pasa al campo.
+// coinciden en una lista en la pagina, con [Usar persona]; al elegir, su cedula pasa al campo y sale
+// [Cambiar].
 // Reemplaza el campo grande "0000000000" y el enlace aparte "¿No sabe la cédula?".
 function CampoCedula({ onPersona, soloVigentes = false, inicial = '' }: Props): React.JSX.Element {
   const [texto, setTexto] = useState(inicial)
@@ -330,64 +331,75 @@ function CampoCedula({ onPersona, soloVigentes = false, inicial = '' }: Props): 
   else mensaje = { texto: 'Elija a la persona de la lista.', tipo: 'secondary' }
 
   const hayMas = (resultado?.lista.length ?? 0) > MAX_ENCONTRADOS
-  const opciones = [
-    ...(resultado?.lista.slice(0, MAX_ENCONTRADOS) ?? []).map((p) => ({
-      value: p.cedula,
-      label: (
-        <span>
-          <b>{p.grado && p.grado !== 'SINDE' ? `${p.grado}. ${p.nombres}` : p.nombres}</b>
-          <span style={{ opacity: 0.7 }}>{` — C.I. ${p.cedula} (${p.reparto})`}</span>
-          {!p.vigente && (
-            <Tag color="orange" style={{ marginLeft: 6 }}>
-              No vigente
-            </Tag>
-          )}
-        </span>
-      )
-    })),
-    ...(hayMas
-      ? [
-          {
-            value: '__mas',
-            disabled: true,
-            label: `Hay más de ${MAX_ENCONTRADOS}: escriba también el segundo apellido o nombre.`
-          }
-        ]
-      : [])
-  ]
+  const lista = resultado?.lista.slice(0, MAX_ENCONTRADOS) ?? []
+  // Ya hay una persona elegida (o una cedula valida que consta): se ofrece [Cambiar]
+  const elegida =
+    esCedula && (estado.tipo === 'encontrada' || estado.tipo === 'encontrada-no-vigente')
 
   return (
     <div className="campo-funcionario">
-      <AutoComplete
+      <Input
+        size="large"
         value={texto}
-        options={opciones}
-        onChange={alEscribir}
-        onSelect={(valor: string) => {
-          if (valor !== '__mas') setTexto(valor)
-        }}
-        popupMatchSelectWidth={620}
-        style={{ width: '100%', maxWidth: 480 }}
-      >
-        <Input
-          size="large"
-          placeholder="Cédula o apellido y nombre"
-          aria-label="Buscar funcionario por cédula o apellidos"
-          prefix={<SearchOutlined />}
-          suffix={esCedula ? iconos[estado.tipo] : null}
-          autoComplete="off"
-          autoFocus
-          allowClear
-          status={
-            esCedula &&
-            (estado.tipo === 'invalida' || estado.tipo === 'error' || estado.tipo === 'no-vigente')
-              ? 'error'
-              : undefined
-          }
-        />
-      </AutoComplete>
-      <Typography.Text type={mensaje.tipo} style={{ display: 'block', marginTop: 6 }}>
-        {mensaje.texto}
-      </Typography.Text>
+        onChange={(e) => alEscribir(e.target.value)}
+        placeholder="Cédula o apellido y nombre"
+        aria-label="Buscar funcionario por cédula o apellidos"
+        prefix={<SearchOutlined />}
+        suffix={esCedula ? iconos[estado.tipo] : null}
+        autoComplete="off"
+        autoFocus
+        allowClear
+        readOnly={elegida}
+        status={
+          esCedula &&
+          (estado.tipo === 'invalida' || estado.tipo === 'error' || estado.tipo === 'no-vigente')
+            ? 'error'
+            : undefined
+        }
+        style={{ maxWidth: 480 }}
+      />
+      <div className="campo-funcionario-pie">
+        <Typography.Text type={mensaje.tipo}>{mensaje.texto}</Typography.Text>
+        {elegida && (
+          <Button size="small" onClick={() => alEscribir('')}>
+            Cambiar
+          </Button>
+        )}
+      </div>
+      {/* Lista en la pagina (especificacion UX, 2026-11-30): empuja el formulario hacia abajo en vez
+          de flotar encima. Cada persona en dos lineas y un boton explicito, para no confundir
+          homonimos. */}
+      {lista.length > 0 && (
+        <div className="lista-personas" role="list">
+          <div className="lista-personas-titulo">
+            {lista.length === 1 ? '1 persona encontrada' : `${lista.length} personas encontradas`} ·
+            Confirme el reparto antes de elegir:
+          </div>
+          {lista.map((p) => (
+            <div className="lista-personas-fila" role="listitem" key={p.cedula}>
+              <div>
+                <div className="lista-personas-nombre">
+                  {p.grado && p.grado !== 'SINDE' ? `${p.grado}. ${p.nombres}` : p.nombres}
+                  {!p.vigente && (
+                    <Tag color="orange" style={{ marginLeft: 8 }}>
+                      No vigente
+                    </Tag>
+                  )}
+                </div>
+                <div className="lista-personas-dato">
+                  C.I. {p.cedula} · Reparto: {p.reparto}
+                </div>
+              </div>
+              <Button onClick={() => setTexto(p.cedula)}>Usar persona</Button>
+            </div>
+          ))}
+          {hayMas && (
+            <div className="lista-personas-dato" style={{ padding: '8px 12px' }}>
+              Hay más de {MAX_ENCONTRADOS}: escriba también el segundo apellido o nombre.
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

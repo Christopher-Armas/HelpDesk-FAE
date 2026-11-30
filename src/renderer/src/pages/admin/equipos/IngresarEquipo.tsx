@@ -32,34 +32,36 @@ function IngresarEquipo(): React.JSX.Element {
   }
 
   return (
-    <Card
-      className="formulario-pantalla"
-      title={
-        <TituloWidget icono={<PlusOutlined />}>
-          Ingresar un equipo (el código TIC se genera solo)
-        </TituloWidget>
-      }
-    >
-      <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
-        Custodio, quién está a cargo (cédula o apellidos)
-      </Typography.Text>
-      <CampoCedula inicial={desde?.cedula} onPersona={setPersona} />
-      {persona ? (
-        <div style={{ marginTop: 12 }}>
-          <EquipoRapido
-            key={persona.cedula}
-            cedula={persona.cedula}
-            repartoSugerido={persona.repartoId}
-            alGuardar={guardado}
-            alCancelar={cerrar}
-          />
-        </div>
-      ) : (
-        <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
-          Escriba la cédula para llenar el equipo.
-        </Typography.Paragraph>
+    <>
+      <Card
+        className="formulario-pantalla"
+        title={
+          <TituloWidget icono={<PlusOutlined />}>
+            Ingresar un equipo (el código TIC se genera solo)
+          </TituloWidget>
+        }
+      >
+        <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
+          Custodio, quién está a cargo (cédula o apellidos)
+        </Typography.Text>
+        <CampoCedula inicial={desde?.cedula} onPersona={setPersona} />
+        {!persona && (
+          <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+            Busque al custodio para llenar el equipo.
+          </Typography.Paragraph>
+        )}
+      </Card>
+      {/* Las tarjetas del equipo van debajo, fuera de la del custodio (especificacion UX) */}
+      {persona && (
+        <EquipoRapido
+          key={persona.cedula}
+          cedula={persona.cedula}
+          repartoSugerido={persona.repartoId}
+          alGuardar={guardado}
+          alCancelar={cerrar}
+        />
       )}
-    </Card>
+    </>
   )
 }
 

@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Checkbox, Collapse, Input, Radio, Select, Space, Typography } from 'antd'
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Collapse,
+  Input,
+  Radio,
+  Select,
+  Space,
+  Typography
+} from 'antd'
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import type { DatosEquipoNuevo, Equipo, ItemEscalafon } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
@@ -198,17 +209,11 @@ function EquipoRapido({
   }
 
   return (
-    <div
-      className="equipo-rapido"
-      style={{
-        border: '1px solid var(--borde-recuadro-claro, #e6edf6)',
-        borderRadius: 8,
-        padding: 16,
-        background: 'var(--fondo-recuadro-claro, #fafcff)',
-        marginBottom: 8
-      }}
-    >
-      <div>
+    <div className="equipo-rapido">
+      {/* En tarjetas (especificacion UX, 2026-11-30): en vez de 12 filas seguidas, tres grupos
+          sobre el fondo gris. Los campos y su logica no cambian. */}
+      <div className="tarjetas-formulario">
+        <Card size="small" className="tarjeta-formulario" title="Ubicación administrativa">
         <Fila etiqueta="Reparto del equipo">
           <Select
             showSearch
@@ -227,14 +232,6 @@ function EquipoRapido({
             donde trabaja.
           </Typography.Text>
         </Fila>
-        <Fila etiqueta="Tipo">
-          <Opciones
-            valores={['Escritorio', 'Laptop', 'Todo en uno', 'Servidor']}
-            valor={d.tipo}
-            onChange={poner('tipo')}
-            queEscribir="Escriba el tipo (ej.: tablet)"
-          />
-        </Fila>
         <Fila etiqueta="Propiedad">
           <Radio.Group
             optionType="button"
@@ -247,106 +244,14 @@ function EquipoRapido({
             ]}
           />
         </Fila>
-        <Fila etiqueta="Procesador">
+        </Card>
+        <Card size="small" className="tarjeta-formulario" title="Identificación del equipo">
+        <Fila etiqueta="Tipo">
           <Opciones
-            valores={FAMILIAS}
-            valor={d.procesador}
-            onChange={poner('procesador')}
-            queEscribir="Escriba el procesador (ej.: Core i5-7500)"
-            ancho={300}
-          />
-          {/* Con la familia elegida, el modelo exacto: no es lo mismo un i3 6600U que un i3
-              1165G7 (dice la generacion y si esta obsoleto). Con "Otro" ya se escribe todo. */}
-          {FAMILIAS.includes(d.procesador) && (
-            <Input
-              style={{ width: 300, marginTop: 8 }}
-              addonBefore={d.procesador}
-              value={modeloProcesador}
-              onChange={(e) => setModeloProcesador(e.target.value.toUpperCase())}
-              maxLength={40}
-              placeholder="Modelo (ej.: 6600U, 1165G7)"
-            />
-          )}
-        </Fila>
-        <Fila etiqueta="Memoria RAM">
-          <Opciones
-            valores={['2', '4', '6', '8', '12', '16', '32']}
-            sufijo="GB"
-            valor={d.memoria}
-            onChange={poner('memoria')}
-            queEscribir="Cuántos GB"
-            ancho={150}
-          />
-        </Fila>
-        <Fila etiqueta={discos.length > 1 ? 'Discos' : 'Disco'}>
-          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-            {discos.map((x, i) => (
-              <Space key={x.id} wrap size={8}>
-                {discos.length > 1 && <b style={{ minWidth: 56 }}>Disco {i + 1}</b>}
-                <Radio.Group
-                  optionType="button"
-                  buttonStyle="solid"
-                  value={x.tipo}
-                  onChange={(e) => cambiarDisco(x.id, { tipo: e.target.value })}
-                  options={['SSD', 'HDD']}
-                />
-                <Opciones
-                  valores={[
-                    '120 GB',
-                    '240 GB',
-                    '256 GB',
-                    '480 GB',
-                    '500 GB',
-                    '512 GB',
-                    '1 TB',
-                    '2 TB'
-                  ]}
-                  valor={x.capacidad}
-                  onChange={(v) => cambiarDisco(x.id, { capacidad: v })}
-                  queEscribir="Ej.: 320 GB"
-                  ancho={150}
-                />
-                {discos.length > 1 && (
-                  <Button
-                    danger
-                    type="text"
-                    icon={<CloseOutlined />}
-                    aria-label={`Quitar el disco ${i + 1}`}
-                    onClick={() => setDiscos((lista) => lista.filter((d) => d.id !== x.id))}
-                  />
-                )}
-              </Space>
-            ))}
-            {discos.length < 4 && (
-              <Button
-                type="dashed"
-                icon={<PlusOutlined />}
-                onClick={() =>
-                  setDiscos((lista) => [
-                    ...lista,
-                    { id: Math.max(...lista.map((d) => d.id)) + 1, tipo: 'HDD', capacidad: '' }
-                  ])
-                }
-              >
-                Agregar otro disco
-              </Button>
-            )}
-          </Space>
-        </Fila>
-        <Fila etiqueta="Sistema">
-          <Opciones
-            valores={[
-              'Windows 11',
-              'Windows 10',
-              'Windows 8.1',
-              'Windows 7',
-              'Windows XP',
-              'Linux'
-            ]}
-            valor={d.sistema}
-            onChange={poner('sistema')}
-            queEscribir="Escriba el sistema (ej.: Windows Vista)"
-            ancho={300}
+            valores={['Escritorio', 'Laptop', 'Todo en uno', 'Servidor']}
+            valor={d.tipo}
+            onChange={poner('tipo')}
+            queEscribir="Escriba el tipo (ej.: tablet)"
           />
         </Fila>
         <Fila etiqueta="Marca">
@@ -396,34 +301,139 @@ function EquipoRapido({
             </Checkbox>
           </Space>
         </Fila>
+        </Card>
+        <Card size="small" className="tarjeta-formulario" title="Especificaciones técnicas">
+        <Fila etiqueta="Procesador">
+          <Opciones
+            valores={FAMILIAS}
+            valor={d.procesador}
+            onChange={poner('procesador')}
+            queEscribir="Escriba el procesador (ej.: Core i5-7500)"
+            ancho={300}
+          />
+          {/* Con la familia elegida, el modelo exacto: no es lo mismo un i3 6600U que un i3
+              1165G7 (dice la generacion y si esta obsoleto). Con "Otro" ya se escribe todo. */}
+          {FAMILIAS.includes(d.procesador) && (
+            <Input
+              style={{ width: 300, marginTop: 8 }}
+              addonBefore={d.procesador}
+              value={modeloProcesador}
+              onChange={(e) => setModeloProcesador(e.target.value.toUpperCase())}
+              maxLength={40}
+              placeholder="Modelo (ej.: 6600U, 1165G7)"
+            />
+          )}
+        </Fila>
+        <Fila etiqueta="Memoria RAM">
+          <Opciones
+            valores={['2', '4', '6', '8', '12', '16', '32']}
+            sufijo="GB"
+            valor={d.memoria}
+            onChange={poner('memoria')}
+            queEscribir="Cuántos GB"
+            ancho={150}
+          />
+        </Fila>
+        <Fila etiqueta={discos.length > 1 ? 'Discos' : 'Disco'}>
+          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+            {discos.map((x, i) => (
+              <div key={x.id} className="disco-tarjeta">
+                <b style={{ minWidth: 56 }}>Disco {i + 1}</b>
+                <Radio.Group
+                  optionType="button"
+                  buttonStyle="solid"
+                  value={x.tipo}
+                  onChange={(e) => cambiarDisco(x.id, { tipo: e.target.value })}
+                  options={['SSD', 'HDD']}
+                />
+                <Opciones
+                  valores={[
+                    '120 GB',
+                    '240 GB',
+                    '256 GB',
+                    '480 GB',
+                    '500 GB',
+                    '512 GB',
+                    '1 TB',
+                    '2 TB'
+                  ]}
+                  valor={x.capacidad}
+                  onChange={(v) => cambiarDisco(x.id, { capacidad: v })}
+                  queEscribir="Ej.: 320 GB"
+                  ancho={150}
+                />
+                {discos.length > 1 && (
+                  <Button
+                    danger
+                    type="text"
+                    icon={<CloseOutlined />}
+                    aria-label={`Quitar el disco ${i + 1}`}
+                    onClick={() => setDiscos((lista) => lista.filter((d) => d.id !== x.id))}
+                  />
+                )}
+              </div>
+            ))}
+            {discos.length < 4 && (
+              <Button
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={() =>
+                  setDiscos((lista) => [
+                    ...lista,
+                    { id: Math.max(...lista.map((d) => d.id)) + 1, tipo: 'HDD', capacidad: '' }
+                  ])
+                }
+              >
+                Agregar otro disco
+              </Button>
+            )}
+          </Space>
+        </Fila>
+        <Fila etiqueta="Sistema">
+          <Opciones
+            valores={[
+              'Windows 11',
+              'Windows 10',
+              'Windows 8.1',
+              'Windows 7',
+              'Windows XP',
+              'Linux'
+            ]}
+            valor={d.sistema}
+            onChange={poner('sistema')}
+            queEscribir="Escriba el sistema (ej.: Windows Vista)"
+            ancho={300}
+          />
+        </Fila>
+        <Collapse
+          style={{ marginTop: 4 }}
+          ghost
+          size="small"
+          items={[
+            {
+              key: 'red',
+              label: 'IP y MAC (opcional)',
+              children: (
+                <Space wrap>
+                  <Input
+                    addonBefore="IP"
+                    value={d.ip}
+                    onChange={(e) => poner('ip')(e.target.value)}
+                    style={{ width: 220 }}
+                  />
+                  <Input
+                    addonBefore="MAC"
+                    value={d.mac}
+                    onChange={(e) => poner('mac')(e.target.value)}
+                    style={{ width: 260 }}
+                  />
+                </Space>
+              )
+            }
+          ]}
+        />
+        </Card>
       </div>
-      <Collapse
-        style={{ marginTop: 4 }}
-        ghost
-        size="small"
-        items={[
-          {
-            key: 'red',
-            label: 'IP y MAC (opcional)',
-            children: (
-              <Space wrap>
-                <Input
-                  addonBefore="IP"
-                  value={d.ip}
-                  onChange={(e) => poner('ip')(e.target.value)}
-                  style={{ width: 220 }}
-                />
-                <Input
-                  addonBefore="MAC"
-                  value={d.mac}
-                  onChange={(e) => poner('mac')(e.target.value)}
-                  style={{ width: 260 }}
-                />
-              </Space>
-            )
-          }
-        ]}
-      />
       {error && <Alert type="error" showIcon title={error} style={{ marginTop: 8 }} />}
       {/* Guia de botones: abajo a la derecha, Cancelar a la izquierda y Guardar a la derecha */}
       <div className="pie-formulario">
