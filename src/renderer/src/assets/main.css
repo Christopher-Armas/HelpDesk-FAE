@@ -1662,3 +1662,13 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
 .barra-descarga-fija > .ant-card-body {
   display: none;
 }
+
+/* Pie de formulario (guia de botones): botones abajo a la derecha; el principal al final */
+.pie-formulario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Card, DatePicker, Input, Space, Table, Tag, Typography } from 'antd'
-import { ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { useEffect, useState } from 'react'
+import { Alert, Card, DatePicker, Input, Space, Table, Tag, Typography } from 'antd'
+import { SafetyCertificateOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs, { type Dayjs } from 'dayjs'
 import TituloWidget from '../../components/TituloWidget'
+import BotonRecargar from '../../components/BotonRecargar'
 import { limpiarError } from '../../utils/formato'
 import type { EntradaActividad } from '../../../../shared/tipos'
 
@@ -23,25 +24,34 @@ function RegistroActividad(): React.JSX.Element {
   const [filas, setFilas] = useState<EntradaActividad[] | null>(null)
   const [error, setError] = useState('')
 
-  // Al abrir se pide sin borrar antes; "Ver" y buscar borran primero (ver)
-  const pedir = useCallback((desde: Dayjs, hasta: Dayjs, buscar: string) => {
-    window.api
-      .listarActividad(desde.format('YYYY-MM-DD'), hasta.format('YYYY-MM-DD'), buscar)
-      .then((f) => {
-        setError('')
-        setFilas(f)
-      })
-      .catch((err) => {
-        setFilas([])
-        setError(limpiarError(err))
-      })
-  }, [])
-  useEffect(() => pedir(rango[0], rango[1], ''), [pedir]) // eslint-disable-line react-hooks/exhaustive-deps
-  function ver(buscar: string): void {
-    setFilas(null)
-    setError('')
-    pedir(rango[0], rango[1], buscar)
-  }
+  const [vuelta, setVuelta] = useState(0)
+
+  // Guia de botones (2026-11-30): sin boton "Filtrar". Se busca solo al cambiar las fechas o 300 ms
+  // despues de dejar de escribir; el boton de actualizar (vuelta) trae lo nuevo. Si llega una
+  // respuesta vieja despues de una nueva, se descarta (vigente).
+  const desde = rango[0].format('YYYY-MM-DD')
+  const hasta = rango[1].format('YYYY-MM-DD')
+  useEffect(() => {
+    let vigente = true
+    const espera = setTimeout(() => {
+      window.api
+        .listarActividad(desde, hasta, texto.trim())
+        .then((f) => {
+          if (!vigente) return
+          setError('')
+          setFilas(f)
+        })
+        .catch((err) => {
+          if (!vigente) return
+          setFilas([])
+          setError(limpiarError(err))
+        })
+    }, 300)
+    return () => {
+      vigente = false
+      clearTimeout(espera)
+    }
+  }, [desde, hasta, texto, vuelta])
 
   const columnas: ColumnsType<EntradaActividad> = [
     {
@@ -92,12 +102,15 @@ function RegistroActividad(): React.JSX.Element {
           allowClear
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          onSearch={ver}
           style={{ width: 300 }}
         />
-        <Button type="primary" icon={<ReloadOutlined />} onClick={() => ver(texto)}>
-          Filtrar
-        </Button>
+        <BotonRecargar
+          cargando={filas === null}
+          onClick={() => {
+            setFilas(null)
+            setVuelta((v) => v + 1)
+          }}
+        />
       </div>
       <Typography.Paragraph type="secondary">
         Quién entró, quién se equivocó de clave, quién salió y qué hizo cada uno, desde qué PC. Lo

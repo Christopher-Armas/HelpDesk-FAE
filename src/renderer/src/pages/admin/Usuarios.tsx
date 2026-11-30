@@ -25,6 +25,7 @@ import {
   UnlockOutlined
 } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
+import MenuAcciones from '../../components/MenuAcciones'
 import type { Persona, UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/tipos'
 import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
@@ -269,22 +270,7 @@ function Usuarios(): React.JSX.Element {
       key: 'acciones',
       width: 210,
       render: (_: unknown, a) => (
-        <Space size={8} wrap>
-          {a.id !== sesion?.id && (
-            <BotonOpcion
-              tipo="ver"
-              titulo={a.maestro ? 'Pasar a administrador normal' : 'Pasar a administrador maestro'}
-              icono={<CrownOutlined />}
-              onClick={() =>
-                hacer(
-                  () => window.api.tipoAdministrador(a.id, !a.maestro),
-                  a.maestro
-                    ? `${a.nombre} ahora es administrador normal`
-                    : `${a.nombre} ahora es administrador maestro`
-                )
-              }
-            />
-          )}
+        <Space size={8}>
           <BotonOpcion
             tipo="editar"
             titulo="Restablecer la clave"
@@ -301,19 +287,39 @@ function Usuarios(): React.JSX.Element {
               }
             />
           )}
-          {a.id !== sesion?.id && (
-            <BotonOpcion
-              tipo={a.activo ? 'baja' : 'equipo'}
-              titulo={a.activo ? 'Desactivar' : 'Activar'}
-              icono={a.activo ? <StopOutlined /> : <CheckCircleOutlined />}
-              onClick={() =>
-                hacer(
-                  () => window.api.activarAdministrador(a.id, !a.activo),
-                  a.activo ? `${a.nombre} desactivado` : `${a.nombre} activado`
-                )
-              }
-            />
-          )}
+          <MenuAcciones
+            acciones={
+              a.id === sesion?.id
+                ? []
+                : [
+                    {
+                      clave: 'tipo',
+                      texto: a.maestro
+                        ? 'Pasar a administrador normal'
+                        : 'Pasar a administrador maestro',
+                      icono: <CrownOutlined />,
+                      alElegir: () =>
+                        hacer(
+                          () => window.api.tipoAdministrador(a.id, !a.maestro),
+                          a.maestro
+                            ? `${a.nombre} ahora es administrador normal`
+                            : `${a.nombre} ahora es administrador maestro`
+                        )
+                    },
+                    {
+                      clave: 'activo',
+                      texto: a.activo ? 'Desactivar' : 'Activar',
+                      icono: a.activo ? <StopOutlined /> : <CheckCircleOutlined />,
+                      peligro: a.activo,
+                      alElegir: () =>
+                        hacer(
+                          () => window.api.activarAdministrador(a.id, !a.activo),
+                          a.activo ? `${a.nombre} desactivado` : `${a.nombre} activado`
+                        )
+                    }
+                  ]
+            }
+          />
         </Space>
       )
     }
@@ -360,21 +366,13 @@ function Usuarios(): React.JSX.Element {
       key: 'acciones',
       width: 170,
       render: (_: unknown, t) => (
-        <Space size={8} wrap>
+        <Space size={8}>
           <BotonOpcion
             tipo="ver"
             titulo="Cédula y correo"
             icono={<IdcardOutlined />}
             onClick={() => abrirVinculo(t)}
           />
-          {t.tieneClave && (
-            <BotonOpcion
-              tipo="editar"
-              titulo="Restablecer la clave"
-              icono={<KeyOutlined />}
-              onClick={() => restablecerTecnico(t)}
-            />
-          )}
           {t.bloqueado && (
             <BotonOpcion
               tipo="ver"
@@ -385,16 +383,31 @@ function Usuarios(): React.JSX.Element {
               }
             />
           )}
-          <BotonOpcion
-            tipo={t.activo ? 'baja' : 'equipo'}
-            titulo={t.activo ? 'Desactivar' : 'Activar'}
-            icono={t.activo ? <StopOutlined /> : <CheckCircleOutlined />}
-            onClick={() =>
-              hacer(
-                () => window.api.activarTecnico(t.id, !t.activo),
-                t.activo ? `${t.nombres} desactivado` : `${t.nombres} activado`
-              )
-            }
+          <MenuAcciones
+            acciones={[
+              ...(t.tieneClave
+                ? [
+                    {
+                      clave: 'clave',
+                      texto: 'Restablecer la clave',
+                      icono: <KeyOutlined />,
+                      peligro: true,
+                      alElegir: () => restablecerTecnico(t)
+                    }
+                  ]
+                : []),
+              {
+                clave: 'activo',
+                texto: t.activo ? 'Desactivar' : 'Activar',
+                icono: t.activo ? <StopOutlined /> : <CheckCircleOutlined />,
+                peligro: t.activo,
+                alElegir: () =>
+                  hacer(
+                    () => window.api.activarTecnico(t.id, !t.activo),
+                    t.activo ? `${t.nombres} desactivado` : `${t.nombres} activado`
+                  )
+              }
+            ]}
           />
         </Space>
       )

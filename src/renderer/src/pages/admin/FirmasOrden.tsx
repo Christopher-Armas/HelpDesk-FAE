@@ -99,16 +99,7 @@ function FirmasOrden(): React.JSX.Element {
               {motivoCedula}
             </Typography.Text>
           )}
-          <Space>
-            <Button
-              type="primary"
-              icon={<SaveOutlined />}
-              disabled={!listo}
-              loading={guardando === quien}
-              onClick={() => guardar(quien, nombre, cedula)}
-            >
-              Guardar
-            </Button>
+          <div className="pie-formulario">
             <Popconfirm
               title={`¿Quitar el nombre y la cédula de la ${TITULO[quien].toLowerCase()}?`}
               okText="Quitar"
@@ -120,7 +111,16 @@ function FirmasOrden(): React.JSX.Element {
                 Quitar
               </Button>
             </Popconfirm>
-          </Space>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              disabled={!listo}
+              loading={guardando === quien}
+              onClick={() => guardar(quien, nombre, cedula)}
+            >
+              Guardar
+            </Button>
+          </div>
         </Space>
       </Card>
     )

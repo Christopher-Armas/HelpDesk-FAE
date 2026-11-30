@@ -804,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Guia de botones (segunda parte)
+
+- Registro de actividad: sin boton "Filtrar". Busca solo al cambiar las fechas o 300 ms despues de dejar de escribir, y descarta respuestas viejas. El boton de actualizar (icono) trae lo nuevo. Comprobado: con un texto que no existe quedan 0 filas y al borrarlo vuelven las 11.
+- Formularios: botones abajo a la derecha, con Cancelar (o Quitar) a la izquierda y el principal a la derecha (`.pie-formulario`). Aplicado en Ingresar equipo (`EquipoRapido`, que solo usa esa pantalla) y en Firmas de la orden. La ventana Corregir datos del equipo ya cumplia (pie de Ant Design).
+- Tablas: nuevo `components/MenuAcciones.tsx` (boton con menu). En Usuarios y claves quedan a la vista como mucho 2 iconos: administradores (Restablecer clave y Desbloquear si esta bloqueado) y tecnicos (Cedula y correo y Desbloquear). Pasar a maestro o normal, Restablecer la clave del tecnico y Activar o Desactivar van al menu. Las opciones peligrosas van en rojo. La propia cuenta no tiene menu. No se pudo ver con datos porque la base tiene solo el administrador propio y 0 tecnicos, y no se crearon cuentas de prueba.
+- El Panel de equipos se dejo con sus 3 iconos (ficha, cambiar custodio y corregir): caben bien y los tecnicos usan los tres a diario. Ninguna otra tabla pasa de 2 botones.
+- Tipos y lint sin errores, test 128 de 128, app recompilada.
+
 ### 2026-11-30 (PC de casa de Christopher) - Guia de botones (primera parte)
 
 - Christopher paso una guia de estandarizacion de botones. Esta es la parte que no choca con decisiones ya tomadas.

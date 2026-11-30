@@ -425,18 +425,19 @@ function EquipoRapido({
         ]}
       />
       {error && <Alert type="error" showIcon title={error} style={{ marginTop: 8 }} />}
-      <Space wrap style={{ marginTop: 12 }}>
-        <Button type="primary" disabled={!listo} loading={guardando} onClick={guardar}>
-          Guardar equipo
-        </Button>
-        <Button onClick={alCancelar}>Cancelar</Button>
+      {/* Guia de botones: abajo a la derecha, Cancelar a la izquierda y Guardar a la derecha */}
+      <div className="pie-formulario">
         {!listo && (
-          <span style={{ fontSize: 12, opacity: 0.65 }}>
+          <span style={{ fontSize: 12, opacity: 0.65, marginRight: 'auto' }}>
             Falta el procesador o la marca, y el código del bien, la serie o marcar que no tiene
             serie.
           </span>
         )}
-      </Space>
+        <Button onClick={alCancelar}>Cancelar</Button>
+        <Button type="primary" disabled={!listo} loading={guardando} onClick={guardar}>
+          Guardar equipo
+        </Button>
+      </div>
     </div>
   )
 }
