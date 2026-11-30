@@ -907,6 +907,8 @@ describe('migraciones', () => {
       await db.query(`GRANT SELECT, UPDATE ON tickets TO helpdesk_app`)
       await db.query(`REVOKE INSERT ON tickets FROM helpdesk_app`)
       await db.query(`GRANT SELECT ON ticket_reservas TO helpdesk_app`)
+      // Desde la 063 la funcion ya no es publica: la app la usa con el permiso de usuario_app.sql
+      await db.query(`GRANT EXECUTE ON FUNCTION reservar_numero_ticket(TEXT, INT) TO helpdesk_app`)
       await db.query('SAVEPOINT rol')
       await db.query('SET LOCAL ROLE helpdesk_app')
       await debeFallar(

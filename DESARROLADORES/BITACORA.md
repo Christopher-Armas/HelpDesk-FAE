@@ -802,6 +802,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Casa al dia (1.0.11 y 065) y limpieza de lo viejo
+
+- Casa estaba 56 commits atras. Se puso al dia con `pull --ff-only` (1.0.11) y `npm install`. Electron 45.4.1 quedo bien. npm no corrio los scripts de instalacion de esbuild ni de electron-winstaller, pero la app compila igual.
+- Base de casa: respaldo `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-057_2026-11-30_1501.dump`, luego 057 a 065 en orden, todas sin error, y `usuario_app.sql`. Queda en la 065. Ninguna borra datos al aplicarse; la 061 solo crea la funcion de encerar.
+- test:db fallaba (93 de 133) por una sola causa: la 063 vuelve a crear `reservar_numero_ticket(TEXT, INT)` sin permiso publico, y la prueba "la app registra solo con un numero reservado" entra como `helpdesk_app` sin ese permiso. La app real si lo tiene: `usuario_app.sql` lo da (comprobado con `has_function_privilege`). Se agrego el GRANT dentro de esa prueba y quedo en 133 de 133. Tambien: test 128 de 128, tipos y lint sin errores.
+- Limpieza autorizada por Christopher. Primero se guardo en la etiqueta `archivo/firma-instalador` el commit sin unir de `respaldo-oficina-2026-11-23` (firma del instalador con certificado propio). Despues se borraron en GitHub las 11 ramas viejas: `respaldo-oficina-2026-11-23`, `rosa-categorias-reportes`, `rosa-escalafon-csv`, `rosa-hoja-orden-trabajo` (su commit ya estaba en `archivo/rosa-hoja-orden-trabajo`), `rosa-hoja-trabajo-2026-11-25`, `rosa-modificacion-equipo`, `rosa-orden-trabajo`, `rosita-bajas-reportes`, `rosita-consulta`, `rosita-consulta-numero` y `rosita-modificacion`. En GitHub queda solo `main`.
+- `dist/` de casa vaciado (2,3 GB): instaladores y kits 1.0.2 a 1.0.7 y 10 copias "entrega-fuente". Se vuelven a generar; la 1.0.7 sigue en la Release de GitHub. Los 32 respaldos de la base (51 MB) se conservaron.
+
 ### 2026-11-30 (PC de la oficina) - Cabecera gris azulada en modo oscuro
 
 - Pedido de Christopher: la cabecera un poco azulada para que contraste (#26303f, combina con el menu azul).
