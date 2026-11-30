@@ -108,8 +108,8 @@ const secciones: {
     opciones: [
       // Con su plazo debajo: lo pone itemsConPlazo con la configuracion
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
-      { key: '/incidencias-del-mes', label: 'En espera de repuesto (30 días)' },
-      { key: '/esperando-pieza', label: 'Tickets archivados (3 meses)' },
+      { key: '/incidencias-del-mes', label: 'En espera de repuesto' },
+      { key: '/esperando-pieza', label: 'Tickets archivados' },
       { key: '/tickets-anulados', label: 'Tickets anulados' }
     ]
   },
