@@ -804,6 +804,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Guia de botones (primera parte)
+
+- Christopher paso una guia de estandarizacion de botones. Esta es la parte que no choca con decisiones ya tomadas.
+- Navegacion repetida: "Rastreo de equipos" pasa al menu, dentro de Inventario de equipos. Antes solo se llegaba con el boton del Panel. Por eso se quitaron "Rastreo y cambio de PC" (Panel), "Volver al Panel de equipos" (Rastreo) y "Revisar respaldos del servidor" (Conexiones). Al entrar a Rastreo, el menu marca su opcion.
+- Recargar: nuevo `components/BotonRecargar.tsx`, solo el icono, con la nota "Actualizar datos". Reemplaza "Actualizar datos" (Cuentas de usuarios y Registro de errores), "Actualizar estado" (Conexiones) y "Actualizar rastreo".
+- Descargar: unas mismas palabras, "Descargar Excel" y "Descargar PDF", en el Panel de equipos y el Reporte de equipos. "Exportar N anulados" pasa a "Descargar (N anulados)". Se dejo "Descargar" y no "Exportar" como dice la guia, porque ya era la palabra de 6 pantallas.
+- "Limpiar filtros" queda desactivado si no hay filtros puestos, igual que en Consulta: Cuentas de usuarios, Reporte de equipos y los reportes de tickets (VistaPasos). Se desactiva en vez de ocultarse, para que la pantalla no salte.
+- No se aplico, por chocar con decisiones ya tomadas: "Copiar diagnostico" y "Encerar sistema" (el glosario de hoy los cambio), los colores de la guia (el acento blanco del modo oscuro es el estilo de la oficina), botones de 38 px (cambiaria todo el sistema) y los cambios en Altas, Bajas, Modificacion y Consulta (por ahora no se tocan).
+- Comprobado en la app. Tipos y lint sin errores, test 128 de 128.
+
 ### 2026-11-30 (PC de casa de Christopher) - Pulido 3: descarga fija en Reporte de equipos
 
 - El recuadro "4. Descargar" del Reporte de equipos queda pegado abajo (`.barra-descarga-fija`, position sticky) mientras se baja por la tabla. Asi se descarga sin bajar hasta el final.

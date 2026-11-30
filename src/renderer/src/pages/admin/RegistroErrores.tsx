@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, App as AntApp, Button, Card, Segmented, Space, Table, Tag, Typography } from 'antd'
-import {
-  CopyOutlined,
-  FolderOpenOutlined,
-  ReloadOutlined,
-  FileSearchOutlined
-} from '@ant-design/icons'
+import { CopyOutlined, FolderOpenOutlined, FileSearchOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
+import BotonRecargar from '../../components/BotonRecargar'
 import { limpiarError } from '../../utils/formato'
 import type { EntradaRegistro, NivelRegistro } from '../../../../shared/registroErrores'
 
@@ -67,9 +63,7 @@ function RegistroErrores(): React.JSX.Element {
       }
       extra={
         <Space wrap>
-          <Button icon={<ReloadOutlined />} onClick={recargar}>
-            Actualizar datos
-          </Button>
+          <BotonRecargar onClick={recargar} />
           <Button icon={<CopyOutlined />} onClick={copiar} disabled={!visibles.length}>
             Copiar reporte técnico
           </Button>

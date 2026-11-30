@@ -50,7 +50,13 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
     ? 'de todas las fechas'
     : `del ${p.fechas[0].format('DD/MM/YYYY')} al ${p.fechas[1].format('DD/MM/YYYY')}`
 
-  // Limpiar: todos los estados, este mes, sin categoria ni tecnico
+  // Limpiar: todos los estados, este mes, sin categoria ni tecnico. Activo solo si se cambio algo.
+  const hayFiltros =
+    estados.length > 0 ||
+    !!categoria ||
+    !!tecnico ||
+    !p.fechas[0].isSame(p.periodos[0].value[0], 'day') ||
+    !p.fechas[1].isSame(p.periodos[0].value[1], 'day')
   function limpiar(): void {
     setEstados([])
     setCategoria(undefined)
@@ -62,7 +68,11 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
   return (
     <Card
       title={<TituloWidget icono={<FileTextOutlined />}>{p.titulo}</TituloWidget>}
-      extra={<Button onClick={limpiar}>Limpiar filtros</Button>}
+      extra={
+        <Button onClick={limpiar} disabled={!hayFiltros}>
+          Limpiar filtros
+        </Button>
+      }
     >
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <div style={paso}>

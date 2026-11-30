@@ -125,7 +125,7 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
           disabled={lista.length === 0 || p.guardando !== null}
         >
           <Button type="primary" icon={<DownloadOutlined />} loading={p.guardando !== null}>
-            Exportar {lista.length} anulados
+            Descargar ({lista.length} anulados)
           </Button>
         </Dropdown>
       </div>

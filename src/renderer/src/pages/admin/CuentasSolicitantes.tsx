@@ -3,6 +3,7 @@ import { Alert, App, Button, Col, Input, Row, Select, Space, Table, Tag, Typogra
 import type { UsuarioSolicitante } from '../../../../shared/tipos'
 import { limpiarError } from '../../utils/formato'
 import HabilitarSolicitantes from './HabilitarSolicitantes'
+import BotonRecargar from '../../components/BotonRecargar'
 
 type Estado = 'todos' | 'activos' | 'desactivados' | 'temporal' | 'bloqueados' | 'noVigentes'
 const normalizar = (texto: string): string =>
@@ -158,9 +159,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
       )}
       <Space wrap style={{ margin: '12px 0' }}>
         <HabilitarSolicitantes alCambiar={cargar} />
-        <Button loading={cargando} onClick={cargar}>
-          Actualizar datos
-        </Button>
+        <BotonRecargar cargando={cargando} onClick={cargar} />
       </Space>
       <Typography.Paragraph type="secondary">
         Habilite usuarios por reparto, por directoría, individualmente o de todo el personal
@@ -240,6 +239,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
         </Row>
         <Space wrap style={{ marginTop: 16 }}>
           <Button
+            disabled={!reparto && !directoria && !busqueda && estado === 'todos'}
             onClick={() => {
               setReparto(undefined)
               setDirectoria(undefined)
@@ -272,7 +272,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
         scroll={{ x: 1150 }}
         locale={{
           emptyText: error
-            ? 'No se pudo obtener la lista. Pulse Actualizar datos.'
+            ? 'No se pudo obtener la lista. Pulse el botón de actualizar (↻).'
             : 'No hay cuentas que coincidan con estos filtros.'
         }}
         pagination={{

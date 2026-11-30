@@ -135,6 +135,8 @@ const secciones: {
     soloAdmin: false,
     opciones: [
       { key: '/panel-equipos', label: 'Panel de equipos' },
+      // Rastreo al menu (guia de botones, 2026-11-30): antes solo se llegaba con un boton del Panel
+      { key: '/rastreo-equipos', label: 'Rastreo de equipos' },
       { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
       { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true }
       // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).

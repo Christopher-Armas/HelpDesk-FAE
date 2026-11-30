@@ -19,7 +19,7 @@ import type { Equipo } from '../../../../../../shared/tipos'
 import type { PanelRastreo, PropuestaUbicacion } from '../../../../../../shared/rastreoEquipos'
 import { limpiarError } from '../../../../utils/formato'
 import { useSesion } from '../../../../utils/sesion'
-import BotonVolver from '../../../../components/BotonVolver'
+import BotonRecargar from '../../../../components/BotonRecargar'
 
 const normalizar = (v: string): string =>
   v
@@ -34,9 +34,6 @@ const lugar = (reparto: string, directoria: string | null, seccion: string | nul
 // vuelve al Panel con la ficha de ese equipo abierta.
 export default function RastreoEquipos(): React.JSX.Element {
   const navegar = useNavigate()
-  const alCerrar = (): void => {
-    navegar('/panel-equipos')
-  }
   const alVer = (e: Equipo): void => {
     navegar('/panel-equipos', { state: { buscar: e.codigoTic, abrirId: e.id } })
   }
@@ -195,18 +192,13 @@ export default function RastreoEquipos(): React.JSX.Element {
   return (
     <Card
       title={<TituloWidget icono={<AimOutlined />}>Rastreo de equipos y personal</TituloWidget>}
-      extra={
-        <BotonVolver texto="Volver al Panel de equipos" onClick={alCerrar} disabled={guardando} />
-      }
     >
       <Typography.Paragraph type="secondary">
         Ubicaciones registradas en el inventario y el escalafón. TICs debe confirmar cada traslado
         físico.
       </Typography.Paragraph>
       <Space wrap style={{ marginBottom: 16 }}>
-        <Button loading={cargando} disabled={guardando} onClick={cargar}>
-          Actualizar rastreo
-        </Button>
+        <BotonRecargar cargando={cargando} disabled={guardando} onClick={cargar} />
         <Typography.Text>
           {equipos.length} equipos · {datos?.personas.length ?? 0} personas vinculadas
         </Typography.Text>

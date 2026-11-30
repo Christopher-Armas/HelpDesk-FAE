@@ -485,12 +485,9 @@ function PanelEquipos(): React.JSX.Element {
       extra={
         <Space wrap>
           {desdeAltas && <BotonVolver texto="Volver a Altas" onClick={() => navegar('/altas')} />}
-          <Button icon={<UserOutlined />} onClick={() => navegar('/rastreo-equipos')}>
-            Rastreo y cambio de PC
-          </Button>
           {esAdmin && (
             <Button icon={<FileExcelOutlined />} loading={exportando} onClick={descargarExcel}>
-              Descargar en Excel
+              Descargar Excel
             </Button>
           )}
           <Button

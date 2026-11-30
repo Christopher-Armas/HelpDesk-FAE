@@ -262,7 +262,11 @@ function ReporteEquipos(): React.JSX.Element {
         className="recuadro"
         title={<TituloWidget icono={<FilterOutlined />}>1. Qué equipos</TituloWidget>}
         extra={
-          <Button size="small" onClick={() => setF(SIN_FILTROS)}>
+          <Button
+            size="small"
+            disabled={JSON.stringify(f) === JSON.stringify(SIN_FILTROS)}
+            onClick={() => setF(SIN_FILTROS)}
+          >
             Limpiar filtros
           </Button>
         }
@@ -491,7 +495,7 @@ function ReporteEquipos(): React.JSX.Element {
               loading={guardando === 'excel'}
               onClick={() => exportar('excel')}
             >
-              Descargar en Excel
+              Descargar Excel
             </Button>
             <Button
               icon={<FilePdfOutlined />}
@@ -499,7 +503,7 @@ function ReporteEquipos(): React.JSX.Element {
               loading={guardando === 'pdf'}
               onClick={() => exportar('pdf')}
             >
-              Descargar en PDF
+              Descargar PDF
             </Button>
           </Space>
         }

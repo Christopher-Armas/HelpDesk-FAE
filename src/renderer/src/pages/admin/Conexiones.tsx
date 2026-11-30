@@ -11,12 +11,12 @@ import {
   Tag,
   Typography
 } from 'antd'
-import { CopyOutlined, DesktopOutlined, ReloadOutlined } from '@ant-design/icons'
-import { useNavigate } from 'react-router'
+import { CopyOutlined, DesktopOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { PanelConexiones, PcConectada } from '../../../../shared/conexiones'
 import type { EstadoServidorAutomatico } from '../../../../shared/inicioAutomatico'
 import TituloWidget from '../../components/TituloWidget'
+import BotonRecargar from '../../components/BotonRecargar'
 import { limpiarError } from '../../utils/formato'
 
 function Conexiones(): React.JSX.Element {
@@ -29,7 +29,6 @@ function Conexiones(): React.JSX.Element {
   const [mensaje, contexto] = message.useMessage()
   const vigente = useRef(false)
   const ocupado = useRef(false)
-  const navegar = useNavigate()
   const cargar = useCallback(async (): Promise<void> => {
     if (ocupado.current) return
     ocupado.current = true
@@ -102,14 +101,7 @@ function Conexiones(): React.JSX.Element {
           <Button icon={<CopyOutlined />} disabled={!panel || !!error} onClick={copiar}>
             Copiar reporte técnico
           </Button>
-          <Button
-            type="primary"
-            icon={<ReloadOutlined />}
-            loading={cargando}
-            onClick={() => void cargar()}
-          >
-            Actualizar estado
-          </Button>
+          <BotonRecargar cargando={cargando} onClick={() => void cargar()} />
         </Space>
       }
     >
@@ -229,8 +221,7 @@ function Conexiones(): React.JSX.Element {
           </>
         )}
         <div>
-          <Button onClick={() => navegar('/backup')}>Revisar respaldos del servidor</Button>
-          <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
             La revisión de archivos y tareas de respaldo se realiza desde la PC servidor.
           </Typography.Paragraph>
         </div>
