@@ -1,11 +1,22 @@
-import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Input, Popconfirm, Space, Typography } from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Alert,
+  App as AntApp,
+  AutoComplete,
+  Button,
+  Card,
+  Input,
+  Popconfirm,
+  Space,
+  Typography
+} from 'antd'
 import { DeleteOutlined, EditOutlined, IdcardOutlined, SaveOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 import { revisarCedula } from '../../utils/cedula'
 import { FIRMAS_VACIAS } from '../../utils/firmas'
-import type { FirmasOrden as Firmas } from '../../../../shared/tipos'
+import type { FirmasOrden as Firmas, PersonaEncontrada } from '../../../../shared/tipos'
+import { palabrasDeBusqueda } from '../../../../shared/busquedaNombre'
 
 // Firmas de la orden de trabajo (059 y 060): el grado y nombre y la C.I. del supervisor y del jefe
 // de departamento salen impresos bajo su linea de firma en todas las ordenes. Cambian cada varios
@@ -13,6 +24,12 @@ import type { FirmasOrden as Firmas } from '../../../../shared/tipos'
 // Rosa, 2026-11-25). "Quitar" deja el recuadro para firmar a mano.
 
 type Quien = 'supervisor' | 'jefe'
+
+// Pulido 6 (2026-11-30): al escribir el nombre se busca en el escalafon y, al elegir a la persona,
+// se llenan el grado y la cedula. El grado va abreviado como en el escalafon ("CRNL."). Se puede
+// seguir escribiendo a mano si la persona no esta (por ejemplo, un civil).
+const firmaDe = (p: PersonaEncontrada): string =>
+  (p.grado && p.grado !== 'SINDE' ? `${p.grado}. ${p.nombres}` : p.nombres).toUpperCase()
 const TITULO: Record<Quien, string> = {
   supervisor: 'Firma del supervisor',
   jefe: 'Firma del jefe de departamento'
@@ -24,6 +41,28 @@ function FirmasOrden(): React.JSX.Element {
   const [texto, setTexto] = useState<Firmas>(FIRMAS_VACIAS)
   const [guardando, setGuardando] = useState<Quien | null>(null)
   const [error, setError] = useState('')
+  const [encontrados, setEncontrados] = useState<{ quien: Quien; lista: PersonaEncontrada[] }>({
+    quien: 'supervisor',
+    lista: []
+  })
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Busca 300 ms despues de dejar de escribir, con al menos un nombre y un apellido
+  function buscar(quien: Quien, valor: string): void {
+    if (espera.current) clearTimeout(espera.current)
+    // Si ya trae grado ("CRNL. PEREZ ..."), se busca sin el
+    const sinGrado = valor.replace(/^[A-ZÁÉÍÓÚÑ]{2,6}\.\s*/i, '')
+    if (palabrasDeBusqueda(sinGrado).length < 2) {
+      setEncontrados({ quien, lista: [] })
+      return
+    }
+    espera.current = setTimeout(() => {
+      window.api
+        .buscarPersonasPorNombre(sinGrado)
+        .then((lista) => setEncontrados({ quien, lista: lista.filter((p) => p.vigente) }))
+        .catch(() => setEncontrados({ quien, lista: [] }))
+    }, 300)
+  }
 
   useEffect(() => {
     window.api
@@ -73,14 +112,37 @@ function FirmasOrden(): React.JSX.Element {
           )}
         </Typography.Paragraph>
         <Space direction="vertical" size={8} style={{ width: '100%' }}>
-          <Input
-            prefix={<EditOutlined />}
-            placeholder="Grado y nombre. Ej.: TCRN. PÉREZ LÓPEZ JUAN"
+          <AutoComplete
             value={texto[quien]}
-            maxLength={150}
-            onChange={(e) => setTexto((t) => ({ ...t, [quien]: e.target.value }))}
-            onPressEnter={() => listo && guardar(quien, nombre, cedula)}
-          />
+            style={{ width: '100%' }}
+            options={(encontrados.quien === quien ? encontrados.lista : []).map((p) => ({
+              value: p.cedula,
+              label: (
+                <span>
+                  <b>{firmaDe(p)}</b>
+                  <span style={{ opacity: 0.65 }}>
+                    {' '}
+                    · {p.reparto} · C.I. {p.cedula}
+                  </span>
+                </span>
+              )
+            }))}
+            onSearch={(v) => buscar(quien, v)}
+            onChange={(v) => setTexto((t) => ({ ...t, [quien]: v }))}
+            onSelect={(cedulaElegida: string) => {
+              const p = encontrados.lista.find((x) => x.cedula === cedulaElegida)
+              if (!p) return
+              setTexto((t) => ({ ...t, [quien]: firmaDe(p), [ci]: p.cedula }))
+              setEncontrados({ quien, lista: [] })
+            }}
+          >
+            <Input
+              prefix={<EditOutlined />}
+              placeholder="Escriba el nombre y elija de la lista. Ej.: PÉREZ LÓPEZ JUAN"
+              maxLength={150}
+              onPressEnter={() => listo && guardar(quien, nombre, cedula)}
+            />
+          </AutoComplete>
           <Input
             prefix={<IdcardOutlined />}
             placeholder="Cédula (10 números)"

@@ -804,6 +804,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Pulido 6: firmas con busqueda en el escalafon
+
+- En Firmas de la orden, el campo de nombre busca en el escalafon mientras se escribe (`AutoComplete`, 300 ms despues de dejar de escribir, con al menos un nombre y un apellido, solo personal vigente). Usa la misma busqueda por nombre de Altas (`buscarPersonasPorNombre`).
+- Al elegir a la persona se llenan el grado abreviado y el nombre ("CRNL. APELLIDOS NOMBRES"; sin grado si es SINDE) y la cedula. Se puede seguir escribiendo a mano si la persona no esta en el escalafon. Si el texto ya trae grado, se busca sin el.
+- Comprobado en la app sin guardar: con un nombre real salio la persona con grado, reparto y C.I.; al elegirla se llenaron el nombre con grado y la cedula, y se activo Guardar. Se recargo la pantalla sin guardar. Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de casa de Christopher) - Pulido 5: cifras que filtran en Cuentas de usuarios
 
 - El resumen de Cuentas de usuarios (acceso habilitado, desactivadas, clave temporal, bloqueadas y no vigentes) son ahora cifras que se pueden pulsar (`Tag.CheckableTag`, clase `.contadores-filtro`). Al pulsar una, la tabla muestra solo esas cuentas; al pulsarla otra vez vuelven todas. Usan el mismo filtro que el selector "Estado de la cuenta", que cambia junto con ellas.
