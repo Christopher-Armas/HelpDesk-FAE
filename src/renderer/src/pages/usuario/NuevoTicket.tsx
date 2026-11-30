@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import {
   Alert,
   Radio,
@@ -24,7 +25,6 @@ import {
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPersonaEquipo'
-import EquipoRapido from '../../components/EquipoRapido'
 import EquiposAsignados from '../../components/EquiposAsignados'
 import AvisoCodigo from '../../components/AvisoCodigo'
 import { telefonoValido } from '../../../../shared/telefono'
@@ -231,6 +231,29 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     }
   }
 
+  // Registrar, asignar de la bodega, corregir la ficha o cambiar el custodio se hacen en el Panel de
+  // equipos (2026-11-30, pedido de Christopher): Altas solo elige. Se abre buscando a esta persona;
+  // Altas no se cierra (App.tsx), asi lo escrito se conserva al volver.
+  const navegar = useNavigate()
+  const { pathname } = useLocation()
+  function irAlPanel(): void {
+    setVerEquipos(false)
+    navegar('/panel-equipos', { state: { buscar: persona?.cedula ?? '', desdeAltas: true } })
+  }
+  // Al volver a Altas se vuelven a leer sus equipos: pudieron cambiar en el Panel
+  const cedulaPersona = persona?.cedula ?? null
+  useEffect(() => {
+    if (pathname !== '/altas' || !cedulaPersona) return
+    let vigente = true
+    window.api
+      .equiposDePersona(cedulaPersona)
+      .then((lista) => vigente && setEquiposPersona(lista))
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [pathname, cedulaPersona])
+
   // Abre el panel de equipos leyendo otra vez la lista: pudo cambiar desde que se busco a la
   // persona (por ejemplo, se le asigno un equipo en el Panel de equipos)
   function abrirEquipos(): void {
@@ -338,9 +361,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     lista.find((i) => i.id === id)?.nombre ?? otro
   const grado = persona ? nombreDe(grados, gradoId, persona.grado) : ''
   const reparto = persona ? nombreDe(repartos, repartoId, persona.reparto) : ''
-  // Un equipo nuevo queda por defecto en el inventario de sus otros equipos (donde trabaja); si no
-  // tiene ninguno, en el de su reparto (054)
-  const repartoEquipoNuevo = equiposPersona[0]?.repartoId ?? repartoId
   const directoria = persona ? nombreDe(directorias, directoriaId, persona.directoria ?? '') : ''
   const seccion = persona ? nombreDe(secciones, seccionId, persona.seccion ?? '') : ''
   const subseccion = persona ? nombreDe(subsecciones, subseccionId, persona.subseccion ?? '') : ''
@@ -819,11 +839,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     type="link"
                     icon={<PlusOutlined />}
                     style={{ paddingInline: 0, marginTop: 4 }}
-                    onClick={abrirEquipos}
+                    onClick={irAlPanel}
                   >
-                    {equiposPersona.length === 0
-                      ? 'Asignar o registrar un equipo'
-                      : 'Asignar o registrar otro equipo'}
+                    Asignar, registrar o corregir equipos (Panel de equipos)
                   </Button>
                 </Form.Item>
               )}
@@ -860,35 +878,12 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               key={persona.cedula}
               abierto={verEquipos}
               alCerrar={() => setVerEquipos(false)}
-              cedula={persona.cedula}
               nombre={`${grado} ${persona.nombres}`}
               reparto={reparto}
-              repartoSugerido={repartoEquipoNuevo}
               equipos={equiposPersona}
               eleccion={eleccion}
               alElegir={elegirDesdeAsignados}
-              alCorregir={(corregido) => {
-                setEquiposPersona((lista) =>
-                  lista.map((x) => (x.id === corregido.id ? corregido : x))
-                )
-                if (equipo?.id === corregido.id) {
-                  setEquipo(corregido)
-                  setCodigoEquipo(corregido.codigo ?? corregido.codigoTic)
-                }
-                mensaje.success('Datos del equipo guardados')
-              }}
-              alNuevo={(nuevo) => {
-                setEquiposPersona((lista) => [...lista.filter((x) => x.id !== nuevo.id), nuevo])
-                setEleccion(`p${nuevo.id}`)
-                setEquipo(nuevo)
-                setCodigoEquipo(nuevo.codigo ?? nuevo.codigoTic)
-                if (!sinRecibirEquipos) {
-                  setEquipoEnTics(true)
-                  setRespondioEquipo(true)
-                }
-                setModelo([nuevo.marca, nuevo.modelo].filter(Boolean).join(' '))
-                setVerEquipos(false)
-              }}
+              alIrAlPanel={irAlPanel}
             />
           )}
         </>
@@ -972,10 +967,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                         label: `Su equipo: ${etiquetaEquipo(e, false)}`
                       })),
                       { value: 'otro', label: 'Otro equipo ya registrado: buscarlo' },
-                      {
-                        value: 'nuevo',
-                        label: 'Equipo sin registrar: agregarlo al inventario'
-                      },
                       // No es de un equipo: el tipo se elige directo (todos dejan el codigo vacio)
                       { value: 'ninguno:red', label: 'Red o internet' },
                       { value: 'ninguno:impresora', label: 'Impresora compartida' },
@@ -1002,22 +993,16 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                       }))}
                     />
                   )}
-                  {/* Equipo que no esta en el inventario: se registra aqui mismo a nombre del
-                  solicitante y queda elegido como uno de sus equipos (037) */}
-                  {eleccion === 'nuevo' && persona && (
-                    <EquipoRapido
-                      cedula={persona.cedula}
-                      repartoSugerido={repartoEquipoNuevo}
-                      alCancelar={() => elegirEquipo('')}
-                      alGuardar={(nuevo) => {
-                        setEquiposPersona((lista) => [...lista, nuevo])
-                        setEleccion(`p${nuevo.id}`)
-                        setEquipo(nuevo)
-                        setCodigoEquipo(nuevo.codigo ?? nuevo.codigoTic)
-                        mensaje.success('Equipo registrado en el inventario')
-                      }}
-                    />
-                  )}
+                  {/* Si el equipo no esta en el inventario o hay que corregirlo, se hace en el Panel de
+                  equipos (2026-11-30); al volver, la lista de sus equipos se actualiza sola */}
+                  <Button
+                    type="link"
+                    icon={<PlusOutlined />}
+                    style={{ paddingInline: 0, marginBottom: 8 }}
+                    onClick={irAlPanel}
+                  >
+                    ¿No está registrado? Regístrelo en el Panel de equipos
+                  </Button>
                   {equipo && (
                     <DatosDeLaHoja
                       datos={[
@@ -1044,9 +1029,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 dejar en TICs: estos campos no se muestran */}
                 {!eleccion.startsWith('ninguno') && (
                   <>
-                    {/* El lector de codigo de barras escribe aqui como un teclado. Mientras se llena
-                    "Equipo nuevo" no se muestra: el codigo va en su "Codigo del bien" y, al
-                    guardar, se llena aqui solo */}
+                    {/* El lector de codigo de barras escribe aqui como un teclado */}
                     {eleccion !== 'nuevo' && (
                       <Form.Item
                         label="Código del equipo"

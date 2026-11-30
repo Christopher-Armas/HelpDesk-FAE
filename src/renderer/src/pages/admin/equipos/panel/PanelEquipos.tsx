@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import {
   Alert,
   App as AntApp,
@@ -18,6 +19,7 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
+  ArrowLeftOutlined,
   DatabaseOutlined,
   DeleteOutlined,
   DesktopOutlined,
@@ -257,7 +259,12 @@ function PanelEquipos(): React.JSX.Element {
   const esAdmin = useSesion()?.rol === 'admin'
   const [resumen, setResumen] = useState<ResumenEquipos | null>(null)
   const [equipos, setEquipos] = useState<Equipo[] | null>(null)
-  const [texto, setTexto] = useState('')
+  // Desde Altas (2026-11-30): se abre buscando a la persona del ticket y con "Volver a Altas"
+  const desde = useLocation().state as { buscar?: string; desdeAltas?: boolean } | null
+  const navegar = useNavigate()
+  const [inicial] = useState(desde?.buscar ?? '')
+  const desdeAltas = desde?.desdeAltas === true
+  const [texto, setTexto] = useState(inicial)
   const [filtro, setFiltro] = useState<Filtro>('TODOS')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -316,14 +323,15 @@ function PanelEquipos(): React.JSX.Element {
     []
   )
 
-  // Al abrir, todos los equipos (los setState van dentro de la promesa, como en las otras pantallas)
+  // Al abrir, todos los equipos, o los de la persona si viene de Altas (los setState van dentro de
+  // la promesa, como en las otras pantallas)
   useEffect(() => {
     const controlSolicitud = solicitud
-    void Promise.resolve().then(() => cargar('', 'TODOS'))
+    void Promise.resolve().then(() => cargar(inicial, 'TODOS'))
     return () => {
       controlSolicitud.current++
     }
-  }, [cargar])
+  }, [cargar, inicial])
 
   // Despues de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al dia
   async function refrescar(id: number): Promise<void> {
@@ -463,7 +471,12 @@ function PanelEquipos(): React.JSX.Element {
     <Card
       title={<TituloWidget icono={<DesktopOutlined />}>Panel de equipos</TituloWidget>}
       extra={
-        <Space>
+        <Space wrap>
+          {desdeAltas && (
+            <Button icon={<ArrowLeftOutlined />} onClick={() => navegar('/altas')}>
+              Volver a Altas
+            </Button>
+          )}
           <Button icon={<UserOutlined />} onClick={() => setRastreo(true)}>
             Rastreo y cambio de PC
           </Button>

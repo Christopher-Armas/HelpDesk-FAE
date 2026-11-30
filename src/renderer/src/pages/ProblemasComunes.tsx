@@ -88,8 +88,8 @@ const PROBLEMAS: Problema[] = [
     tema: 'Personas y tickets',
     problema: 'El equipo de la persona no aparece',
     pasos: [
-      'En Altas, abra sus equipos y use "Asignarle un equipo de la bodega" o "Registrar un equipo nuevo a su nombre".',
-      'También se puede ingresar o mover desde Control de equipos, Panel de equipos.'
+      'En Altas, pulse "Asignar, registrar o corregir equipos (Panel de equipos)": se abre el Panel buscando a esa persona.',
+      'Ahí use "Ingresar equipo" para uno nuevo, o "Cambiar custodio" para darle uno de la bodega. Luego "Volver a Altas": el ticket sigue como lo dejó y su lista de equipos ya se actualizó.'
     ],
     quien: 'todos'
   },

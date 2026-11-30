@@ -802,6 +802,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Altas solo elige el equipo; lo demas en el Panel de equipos
+
+- **Pedido de Christopher:** que Altas sea mas facil y que las funciones de equipos esten solo en el Panel de equipos; si tambien se hacian en Altas, el Panel no tenia razon de ser.
+- **Altas** (`NuevoTicket.tsx`, `EquiposAsignados.tsx`):
+  - se quitan "Asignarle un equipo de la bodega", "Registrar un equipo nuevo a su nombre", "Corregir datos" y la opcion "Equipo sin registrar";
+  - en su lugar va "Asignar, registrar o corregir equipos (Panel de equipos)", en el panel lateral, bajo Equipos asignados y bajo el equipo del problema ("¿No esta registrado?");
+  - al volver a Altas se vuelven a leer los equipos de la persona;
+  - el lateral usa `ninguno:red` (mismo valor que el selector);
+  - borrados `EquipoRapido.tsx` y `AsignarDeBodega.tsx`, ya sin uso. Los canales `equipos:registrar` y `equipos:asignar` siguen en el proceso principal.
+- **Panel de equipos:** si viene de Altas (state `buscar`, `desdeAltas`), abre buscando la cedula de la persona (la busqueda ya mira `responsable_cedula`) y muestra "Volver a Altas". Altas no se cierra al cambiar de pantalla (App.tsx): el ticket a medias se conserva.
+- Problemas comunes y manual de usuario actualizados. Tipos y lint sin errores.
+
 ### 2026-11-27 (PC de la oficina) - Tecnico nuevo con cedula y desbloquear encerar con clave (062)
 
 - **Nuevo tecnico** (Usuarios y claves): primero la cedula.

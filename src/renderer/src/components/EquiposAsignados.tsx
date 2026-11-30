@@ -4,28 +4,25 @@ import {
   ArrowLeftOutlined,
   CheckCircleFilled,
   DesktopOutlined,
-  EditOutlined,
-  InboxOutlined,
   LaptopOutlined,
   LoginOutlined,
-  PlusOutlined,
   PrinterOutlined,
+  SettingOutlined,
   SearchOutlined,
   StopOutlined
 } from '@ant-design/icons'
 import type { Equipo } from '../../../shared/tipos'
 import { nombreDeEquipo, ubicacionDeEquipo } from '../../../shared/inventario'
-import FormularioEquipo from '../pages/admin/equipos/panel/FormularioEquipo'
 import TituloWidget from './TituloWidget'
-import AsignarDeBodega from './AsignarDeBodega'
-import EquipoRapido from './EquipoRapido'
 
 // Equipos asignados al solicitante en Altas. Es un panel que se
 // desliza encima de Altas, sin cambiar la pantalla del ticket. Una tarjeta por equipo con todas sus
-// caracteristicas: se hace clic en la tarjeta para seleccionarla y abajo aparecen sus acciones,
-// "Ingresar este equipo a TICs" y "Corregir datos" (con el mismo formulario del Panel de
-// equipos). Tambien se puede elegir otro equipo del inventario o ninguno, asignarle uno de la
-// bodega o registrarle uno nuevo. Lo elegido queda marcado en el paso 2.
+// caracteristicas: se hace clic en la tarjeta para seleccionarla y abajo aparece "Ingresar este
+// equipo a TICs". Tambien se puede elegir otro equipo del inventario o ninguno. Lo elegido queda
+// marcado en el paso 2.
+// Aqui solo se elige (2026-11-30, pedido de Christopher): asignar de la bodega, registrar uno
+// nuevo, corregir la ficha o cambiar el custodio se hacen en el Panel de equipos ("Ir al Panel de
+// equipos"), asi esas funciones estan en un solo lugar.
 
 // Lo que se elige: "p<id>" un equipo suyo, "otro" o "ninguno" (como el paso 2)
 export type EleccionEquipo = string
@@ -64,45 +61,32 @@ const DATOS: [string, (e: Equipo) => string | null][] = [
 function EquiposAsignados({
   abierto,
   alCerrar,
-  cedula,
   nombre,
   reparto,
-  repartoSugerido = null,
   equipos,
   eleccion,
   alElegir,
-  alCorregir,
-  alNuevo
+  alIrAlPanel
 }: {
   abierto: boolean
   alCerrar: () => void
-  // El solicitante: los equipos de la bodega o los nuevos quedan a su nombre
-  cedula: string
   nombre: string
   // Reparto de la persona en el escalafon: si su equipo es de otro inventario se avisa, sin cambiar
   // nada (puede estar agregada o con el escalafon desactualizado)
   reparto?: string | null
-  // Reparto sugerido para un equipo nuevo (054)
-  repartoSugerido?: number | null
   equipos: Equipo[]
   // Lo que ya quedo elegido para el ticket
   eleccion: EleccionEquipo
   alElegir: (valor: EleccionEquipo) => void
-  // El equipo con los datos ya corregidos
-  alCorregir: (equipo: Equipo) => void
-  // Un equipo que ahora es suyo (de la bodega o recien registrado): se agrega y se elige
-  alNuevo: (equipo: Equipo) => void
+  // Abre el Panel de equipos buscando a esta persona, para asignar, registrar o corregir
+  alIrAlPanel: () => void
 }): React.JSX.Element {
   // Lo seleccionado en el panel (todavia no confirmado). Empieza con lo ya elegido.
   const [seleccion, setSeleccion] = useState<EleccionEquipo>(eleccion)
-  const [corrigiendo, setCorrigiendo] = useState<Equipo | null>(null)
-  const [deBodega, setDeBodega] = useState(false)
-  const [registrando, setRegistrando] = useState(false)
 
   const seleccionado = equipos.find((e) => `p${e.id}` === seleccion) ?? null
 
   function seleccionar(valor: EleccionEquipo): void {
-    setRegistrando(false)
     setSeleccion(valor)
   }
 
@@ -128,22 +112,17 @@ function EquiposAsignados({
       </Button>
       <Space wrap>
         {seleccionado && (
-          <>
-            <Button icon={<EditOutlined />} onClick={() => setCorrigiendo(seleccionado)}>
-              Corregir datos
-            </Button>
-            <Button type="primary" icon={<LoginOutlined />} onClick={() => alElegir(seleccion)}>
-              Ingresar este equipo a TICs
-            </Button>
-          </>
+          <Button type="primary" icon={<LoginOutlined />} onClick={() => alElegir(seleccion)}>
+            Ingresar este equipo a TICs
+          </Button>
         )}
         {seleccion === 'otro' && (
           <Button type="primary" icon={<SearchOutlined />} onClick={() => alElegir('otro')}>
             Continuar: buscarlo en el paso 2
           </Button>
         )}
-        {seleccion === 'ninguno' && (
-          <Button type="primary" icon={<StopOutlined />} onClick={() => alElegir('ninguno')}>
+        {seleccion === 'ninguno:red' && (
+          <Button type="primary" icon={<StopOutlined />} onClick={() => alElegir('ninguno:red')}>
             Continuar sin equipo
           </Button>
         )}
@@ -250,67 +229,18 @@ function EquiposAsignados({
           'Es otro equipo del inventario (lo busca en el paso 2)',
           <SearchOutlined />
         )}
-        <Button
-          block
-          icon={<InboxOutlined />}
-          onClick={() => setDeBodega(true)}
-          style={{ justifyContent: 'flex-start' }}
-        >
-          Asignarle un equipo de la bodega
-        </Button>
-        <Button
-          block
-          icon={<PlusOutlined />}
-          type={registrando ? 'primary' : 'default'}
-          ghost={registrando}
-          onClick={() => {
-            setSeleccion('')
-            setRegistrando((r) => !r)
-          }}
-          style={{ justifyContent: 'flex-start' }}
-        >
-          Registrar un equipo nuevo a su nombre
-        </Button>
-        {opcion('ninguno', 'Red, internet o impresora compartida', <StopOutlined />)}
+        {opcion('ninguno:red', 'Red, internet o impresora compartida', <StopOutlined />)}
       </Space>
 
-      {/* El formulario rapido de Altas (037): el equipo queda a nombre del solicitante */}
-      {registrando && (
-        <div style={{ marginTop: 12 }}>
-          <EquipoRapido
-            cedula={cedula}
-            repartoSugerido={repartoSugerido}
-            alCancelar={() => setRegistrando(false)}
-            alGuardar={(e) => {
-              setRegistrando(false)
-              alNuevo(e)
-            }}
-          />
-        </div>
-      )}
-      {deBodega && (
-        <AsignarDeBodega
-          cedula={cedula}
-          nombre={nombre}
-          alCerrar={() => setDeBodega(false)}
-          alAsignar={(e) => {
-            setDeBodega(false)
-            alNuevo(e)
-          }}
-        />
-      )}
-      {corrigiendo && (
-        <FormularioEquipo
-          key={corrigiendo.id}
-          equipo={corrigiendo}
-          abierto
-          alCerrar={() => setCorrigiendo(null)}
-          alGuardar={(e) => {
-            setCorrigiendo(null)
-            alCorregir(e)
-          }}
-        />
-      )}
+      {/* Asignar, registrar, corregir o cambiar custodio: en el Panel de equipos */}
+      <Button
+        block
+        icon={<SettingOutlined />}
+        onClick={alIrAlPanel}
+        style={{ justifyContent: 'flex-start', marginTop: 16 }}
+      >
+        Asignar, registrar o corregir equipos: ir al Panel de equipos
+      </Button>
     </Drawer>
   )
 }
