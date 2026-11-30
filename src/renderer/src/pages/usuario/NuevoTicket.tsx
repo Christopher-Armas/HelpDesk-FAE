@@ -954,12 +954,12 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             <Form layout="vertical" className="registro-ticket-formulario">
               {/* Sin "Datos del tecnico asignado" (2026-11-30): el tecnico se asigna despues, en
               Atencion. La orden impresa si lo lleva. */}
-              <h3>2. DETALLES DEL EQUIPO AFECTADO</h3>
+              <h3>2. EQUIPO O SERVICIO AFECTADO</h3>
               <section className="registro-ticket-cuadro" aria-label="Equipo afectado">
                 {/* El equipo del problema segun el inventario (Control de equipos): sus equipos
                 asignados (con uno se elige solo), otro equipo del inventario o ninguno */}
                 <Form.Item
-                  label="Equipo del problema"
+                  label="¿Qué tiene el problema?"
                   extra={
                     equipo && !equipo.codigo
                       ? 'Este equipo no tiene código del bien en el inventario: si lo ve en el CPU, escríbalo abajo.'
@@ -970,7 +970,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 >
                   <Select
                     variant="borderless"
-                    placeholder="¿Con cuál equipo es el problema?"
+                    placeholder="Elija su equipo, otro equipo, la red, una impresora u otro servicio"
                     value={eleccion || undefined}
                     onChange={elegirEquipo}
                     style={{ width: '100%', marginBottom: 8 }}
