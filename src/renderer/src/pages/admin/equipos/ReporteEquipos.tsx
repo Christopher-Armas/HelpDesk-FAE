@@ -469,37 +469,41 @@ function ReporteEquipos(): React.JSX.Element {
         />
       </Card>
 
+      {/* Pulido 3 (2026-11-30): la descarga queda pegada abajo mientras se baja por la tabla */}
       <Card
         type="inner"
         size="small"
-        className="recuadro"
-        title={<TituloWidget icono={<FileExcelOutlined />}>4. Descargar</TituloWidget>}
-      >
-        <Space wrap>
-          <Button
-            type="primary"
-            icon={<FileExcelOutlined />}
-            disabled={lista.length === 0 || sinColumnas}
-            loading={guardando === 'excel'}
-            onClick={() => exportar('excel')}
+        className="recuadro barra-descarga-fija"
+        title={
+          <TituloWidget
+            icono={<FileExcelOutlined />}
+            ayuda="El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas."
           >
-            Descargar en Excel
-          </Button>
-          <Button
-            icon={<FilePdfOutlined />}
-            disabled={lista.length === 0 || sinColumnas}
-            loading={guardando === 'pdf'}
-            onClick={() => exportar('pdf')}
-          >
-            Descargar en PDF
-          </Button>
-        </Space>
-        <div style={{ marginTop: 8, opacity: 0.7, fontSize: 12 }}>
-          El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen
-          que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos
-          tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas.
-        </div>
-      </Card>
+            4. Descargar
+          </TituloWidget>
+        }
+        extra={
+          <Space wrap>
+            <Button
+              type="primary"
+              icon={<FileExcelOutlined />}
+              disabled={lista.length === 0 || sinColumnas}
+              loading={guardando === 'excel'}
+              onClick={() => exportar('excel')}
+            >
+              Descargar en Excel
+            </Button>
+            <Button
+              icon={<FilePdfOutlined />}
+              disabled={lista.length === 0 || sinColumnas}
+              loading={guardando === 'pdf'}
+              onClick={() => exportar('pdf')}
+            >
+              Descargar en PDF
+            </Button>
+          </Space>
+        }
+      />
     </Card>
   )
 }

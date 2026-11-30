@@ -804,6 +804,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Pulido 3: descarga fija en Reporte de equipos
+
+- El recuadro "4. Descargar" del Reporte de equipos queda pegado abajo (`.barra-descarga-fija`, position sticky) mientras se baja por la tabla. Asi se descarga sin bajar hasta el final.
+- Los botones Excel y PDF pasaron a la cabecera del recuadro, que queda como una barra delgada. La explicacion de que lleva cada archivo paso a la (i) del titulo.
+- Comprobado en la app: la barra queda en el borde inferior de la ventana. Tipos y lint sin errores, app recompilada.
+
 ### 2026-11-30 (PC de casa de Christopher) - Pulido 2: explicaciones en una nota (i) junto al titulo
 
 - `TituloWidget` acepta `ayuda`: pone un (i) al lado del titulo y la explicacion sale al pasar el mouse o al entrar con el teclado. Asi no ocupa espacio un parrafo largo que se lee una sola vez.

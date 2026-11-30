@@ -1651,3 +1651,14 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
 .widget-titulo .titulo-ayuda:focus-visible {
   color: #1677ff;
 }
+
+/* Reporte de equipos: "4. Descargar" queda pegado abajo al bajar por la tabla */
+.barra-descarga-fija {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+}
+.barra-descarga-fija > .ant-card-body {
+  display: none;
+}
