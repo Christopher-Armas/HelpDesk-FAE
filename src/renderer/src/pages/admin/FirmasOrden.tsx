@@ -30,6 +30,11 @@ type Quien = 'supervisor' | 'jefe'
 // seguir escribiendo a mano si la persona no esta (por ejemplo, un civil).
 const firmaDe = (p: PersonaEncontrada): string =>
   (p.grado && p.grado !== 'SINDE' ? `${p.grado}. ${p.nombres}` : p.nombres).toUpperCase()
+// Titulo impreso en la orden (main/ordenTrabajo.ts), para la vista previa
+const TITULO_HOJA: Record<Quien, string> = {
+  supervisor: 'FIRMA DEL SUPERVISOR',
+  jefe: 'FIRMA JEFE DE DEPARTAMENTO'
+}
 const TITULO: Record<Quien, string> = {
   supervisor: 'Firma del supervisor',
   jefe: 'Firma del jefe de departamento'
@@ -161,6 +166,21 @@ function FirmasOrden(): React.JSX.Element {
               {motivoCedula}
             </Typography.Text>
           )}
+          {/* Vista previa (pulido, auditoria): como sale el recuadro en la orden impresa */}
+          <div className="vista-firma" aria-label="Vista previa en la orden impresa">
+            <div className="vista-firma-titulo">{TITULO_HOJA[quien]}</div>
+            <div className="vista-firma-espacio" />
+            <div className="vista-firma-pie">
+              {nombre ? (
+                <>
+                  <div>{nombre}</div>
+                  {cedula && <div>C.I.: {cedula}</div>}
+                </>
+              ) : (
+                <span style={{ opacity: 0.6 }}>(nombre y C.I. a mano)</span>
+              )}
+            </div>
+          </div>
           <div className="pie-formulario">
             <Popconfirm
               title={`¿Quitar el nombre y la cédula de la ${TITULO[quien].toLowerCase()}?`}

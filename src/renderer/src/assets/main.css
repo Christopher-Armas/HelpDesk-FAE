@@ -1692,3 +1692,33 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
   color: rgba(0, 0, 0, 0.45);
   cursor: help;
 }
+
+/* Firmas de la orden: vista previa del recuadro impreso. Siempre como papel (blanco), tambien en
+   modo oscuro, porque asi sale en la hoja. */
+.vista-firma {
+  width: 230px;
+  border: 1px solid #555;
+  background: #fff;
+  color: #111;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+}
+.vista-firma-titulo {
+  padding: 4px;
+  border-bottom: 1px solid #555;
+  text-align: center;
+  font-weight: bold;
+  color: #0b2a5b;
+}
+.vista-firma-espacio {
+  height: 46px;
+  margin: 2px 12px 0;
+  border-bottom: 1px solid #333;
+}
+.vista-firma-pie {
+  min-height: 34px;
+  padding: 4px 6px 6px;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}

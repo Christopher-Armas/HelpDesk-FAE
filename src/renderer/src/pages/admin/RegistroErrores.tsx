@@ -16,7 +16,7 @@ const NOMBRE: Record<NivelRegistro, string> = {
   AVISO: 'Aviso',
   INICIO: 'Inicio'
 }
-type Filtro = 'problemas' | 'todo'
+type Filtro = 'problemas' | 'errores' | 'todo'
 
 function RegistroErrores(): React.JSX.Element {
   const { message } = AntApp.useApp()
@@ -38,7 +38,10 @@ function RegistroErrores(): React.JSX.Element {
     pedir()
   }
 
-  const visibles = (entradas ?? []).filter((e) => filtro === 'todo' || e.nivel !== 'INICIO')
+  // Errores y avisos (sin los inicios), solo errores, o todo
+  const visibles = (entradas ?? []).filter((e) =>
+    filtro === 'todo' ? true : filtro === 'errores' ? e.nivel === 'ERROR' : e.nivel !== 'INICIO'
+  )
   const errores = (entradas ?? []).filter((e) => e.nivel === 'ERROR').length
 
   async function copiar(): Promise<void> {
@@ -97,6 +100,7 @@ function RegistroErrores(): React.JSX.Element {
         onChange={setFiltro}
         options={[
           { value: 'problemas', label: 'Errores y avisos' },
+          { value: 'errores', label: 'Solo errores' },
           { value: 'todo', label: 'Historial completo de eventos' }
         ]}
       />

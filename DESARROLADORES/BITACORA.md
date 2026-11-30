@@ -804,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Ultimos detalles de la auditoria y la guia de botones
+
+- Se comparo todo con la auditoria y la guia de botones. Correccion: el Reporte de equipos sigue empezando **sin columnas marcadas**. Fue decision de Christopher el 2026-11-17 ("quien imprime marca solo lo que quiere") y la auditoria pedia el preset Basico. Tambien ya existian la deteccion de la USB, el bloqueo de encerar y el filtro y el "ver más" del Registro de errores.
+- Registro de errores: opcion nueva "Solo errores", entre "Errores y avisos" e "Historial completo de eventos".
+- Firmas de la orden: vista previa del recuadro impreso (titulo, espacio y linea para firmar, nombre y C.I.), en blanco como papel tambien en modo oscuro. Se actualiza mientras se escribe; sin nombre dice "(nombre y C.I. a mano)". Comprobado en la app sin guardar.
+- Resumen por reparto: cada cifra mayor que 0, tambien la fila TOTAL, es un enlace que abre una ventana con esos tickets (N.º, fecha, solicitante y estado). No se pudo ver en la app porque la base tiene 0 tickets.
+- Tipos y lint sin errores, test 130 de 130, app recompilada.
+
 ### 2026-11-30 (PC de casa de Christopher) - Pulido 6: firmas con busqueda en el escalafon
 
 - En Firmas de la orden, el campo de nombre busca en el escalafon mientras se escribe (`AutoComplete`, 300 ms despues de dejar de escribir, con al menos un nombre y un apellido, solo personal vigente). Usa la misma busqueda por nombre de Altas (`buscarPersonasPorNombre`).
