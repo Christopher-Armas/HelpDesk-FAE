@@ -802,6 +802,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Cabecera mas clara en modo oscuro
+
+- Pedido de Christopher: la cabecera (Mesa de ayuda - FAE) en #2a2a2e, un poco mas clara que el fondo.
+
 ### 2026-11-30 (PC de la oficina) - Modo oscuro un poco mas claro
 
 - Pedido de Christopher: estaba muy negro. Los grises suben un escalon en `oscuro.css` y `App.tsx`:

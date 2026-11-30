@@ -309,9 +309,9 @@ html[data-tema='oscuro'] .aviso-elemento:hover {
 /* La barra de la ventana y el menu lateral se quedan con su azul de siempre (pedido de
    Christopher): no se cambian en modo oscuro. */
 
-/* Cabecera del mismo negro que el fondo, con una linea fina */
+/* Cabecera un poco mas clara que el fondo, con una linea fina */
 html[data-tema='oscuro'] .cabecera {
-  background: var(--oscuro-fondo);
+  background: #2a2a2e;
   box-shadow: 0 1px 0 var(--oscuro-borde);
 }
 
