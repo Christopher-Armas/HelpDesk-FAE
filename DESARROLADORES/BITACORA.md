@@ -804,6 +804,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Pulido 5: cifras que filtran en Cuentas de usuarios
+
+- El resumen de Cuentas de usuarios (acceso habilitado, desactivadas, clave temporal, bloqueadas y no vigentes) son ahora cifras que se pueden pulsar (`Tag.CheckableTag`, clase `.contadores-filtro`). Al pulsar una, la tabla muestra solo esas cuentas; al pulsarla otra vez vuelven todas. Usan el mismo filtro que el selector "Estado de la cuenta", que cambia junto con ellas.
+- La explicacion del resumen paso a una (i) al lado de "Resumen".
+- Comprobado en la app: con clave temporal se ven 705 de 706; con desactivadas, 0; y al quitar la marca, 706. Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de casa de Christopher) - Pulido 4: plazos en palabras
 
 - Nuevo en `shared/etapas.ts`: `diasHasta` y `cuandoEnPalabras`. Cuentan dias de calendario y dicen "hoy", "mañana", "en 18 días", "ayer" o "hace 3 días". 2 pruebas nuevas (test 130 de 130).

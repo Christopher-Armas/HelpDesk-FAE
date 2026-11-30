@@ -459,3 +459,11 @@ html[data-tema='oscuro'] .widget-titulo .titulo-ayuda:hover,
 html[data-tema='oscuro'] .widget-titulo .titulo-ayuda:focus-visible {
   color: #fff;
 }
+
+/* Resumen de cuentas que filtra */
+html[data-tema='oscuro'] .contadores-filtro .ant-tag-checkable {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+html[data-tema='oscuro'] .contadores-filtro .contadores-ayuda {
+  color: rgba(255, 255, 255, 0.5);
+}

@@ -1,5 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, App, Button, Col, Input, Row, Select, Space, Table, Tag, Typography } from 'antd'
+import {
+  Alert,
+  App,
+  Button,
+  Col,
+  Input,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography
+} from 'antd'
+import { InfoCircleOutlined } from '@ant-design/icons'
 import type { UsuarioSolicitante } from '../../../../shared/tipos'
 import { limpiarError } from '../../utils/formato'
 import HabilitarSolicitantes from './HabilitarSolicitantes'
@@ -255,16 +269,37 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Typography.Text>
         </Space>
       </div>
-      <Typography.Paragraph>
-        <strong>Resumen del grupo consultado ({grupo.length} cuentas): </strong>
-        {resumen.activos} con acceso habilitado · {resumen.desactivados} desactivadas ·{' '}
-        {resumen.temporal} con clave temporal · {resumen.bloqueados} bloqueadas ·{' '}
-        {resumen.noVigentes} no vigentes
-      </Typography.Paragraph>
-      <Typography.Paragraph type="secondary">
-        Se muestran solo personas con cuenta creada. El resumen corresponde al reparto, directoría y
-        búsqueda elegidos, antes del filtro de estado.
-      </Typography.Paragraph>
+      {/* Pulido 5 (2026-11-30): cada cifra del resumen filtra la tabla al pulsarla; pulsarla otra
+          vez vuelve a todas. Es el mismo filtro que "Estado de la cuenta". */}
+      <div className="contadores-filtro">
+        <strong>
+          Resumen ({grupo.length} cuentas)
+          <Tooltip title="Solo personas con cuenta creada. Cuenta el reparto, la directoría y la búsqueda elegidos, antes del filtro de estado. Pulse una cifra para ver solo esas cuentas.">
+            <InfoCircleOutlined className="contadores-ayuda" aria-label="Qué cuenta el resumen" />
+          </Tooltip>
+          :
+        </strong>
+        {(
+          [
+            ['activos', resumen.activos, 'con acceso habilitado'],
+            ['desactivados', resumen.desactivados, 'desactivadas'],
+            ['temporal', resumen.temporal, 'con clave temporal'],
+            ['bloqueados', resumen.bloqueados, 'bloqueadas'],
+            ['noVigentes', resumen.noVigentes, 'no vigentes']
+          ] as [Estado, number, string][]
+        ).map(([clave, n, texto]) => (
+          <Tag.CheckableTag
+            key={clave}
+            checked={estado === clave}
+            onChange={(marcado) => {
+              setEstado(marcado ? clave : 'todos')
+              setPagina(1)
+            }}
+          >
+            <b>{n}</b> {texto}
+          </Tag.CheckableTag>
+        ))}
+      </div>
       <Table<UsuarioSolicitante>
         rowKey="id"
         loading={cargando}
