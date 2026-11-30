@@ -942,6 +942,19 @@ body .menu-lateral::-webkit-scrollbar-track {
   font-size: 11.5px;
   opacity: 0.65;
 }
+/* Los nombres con plazo son largos ("En espera de repuesto (30 días)"): en vez de cortarlos con
+   "...", el nombre pasa a una segunda linea y la opcion crece lo necesario */
+.menu-lateral .ant-menu-dark .ant-menu-sub .ant-menu-item:has(.opcion-con-plazo) {
+  height: auto;
+  min-height: 44px;
+  padding-block: 6px;
+  line-height: 1.25;
+}
+.menu-lateral .ant-menu-item:has(.opcion-con-plazo) .ant-menu-title-content {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
 
 /* Boton de "Opciones" con icono y texto: "Atender" y "Devolver" de Atencion tecnica */
 body .ant-btn.boton-opcion.boton-opcion-texto {

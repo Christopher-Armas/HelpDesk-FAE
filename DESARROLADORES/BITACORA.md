@@ -810,7 +810,8 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - La clave se revisa con `verificar_administrador`, igual que al entrar, asi que cuenta los intentos fallidos y bloquea la cuenta. El registro de actividad anota "Enceró el sistema" sin la clave.
 - Respaldo (lo eligio Christopher): en la PC servidor se saca antes de borrar, como antes; si no sale, no se borra nada. En una PC cliente no se puede sacar, y la pantalla avisa en rojo que solo quedaria el respaldo automatico de la noche anterior. El registro de errores anota si fue sin respaldo.
 - Se quito el bloqueo "modo produccion": se borraron el boton, el desbloqueo con clave y los canales `encerar:bloquear` y `encerar:desbloquear`. Si una base quedo bloqueada (061 y 062), al encerar con la clave correcta se desbloquea sola (`desbloquear_encerado`). Sin migracion nueva.
-- Menu: "Encerar el sistema". Tambien se acortaron "En espera de repuesto" y "Tickets archivados", que se cortaban; los plazos (30 dias, 3 meses) ya salen debajo en gris.
+- Menu: "Encerar el sistema".
+- Menu de Seguimiento y plazos: "En espera de repuesto (30 días)" y "Tickets archivados (3 meses)" se cortaban con "...". Christopher quiere el texto completo, asi que esas opciones crecen y el nombre pasa a una segunda linea (`:has(.opcion-con-plazo)` en main.css). Los nombres no cambian.
 - Tipos y lint sin errores, test 130 de 130, app recompilada. No se probo el encerado real porque borraria los datos: hay que probarlo en la oficina con una base de prueba.
 
 ### 2026-11-30 (PC de casa de Christopher) - Ultimos detalles de la auditoria y la guia de botones
