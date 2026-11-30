@@ -19,7 +19,6 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
-  ArrowLeftOutlined,
   DatabaseOutlined,
   DeleteOutlined,
   DesktopOutlined,
@@ -55,6 +54,7 @@ import MovimientoEquipo from './MovimientoEquipo'
 import ResumenParque from './ResumenParque'
 import DetalleComponente from './DetalleComponente'
 import type { FiltroComponente, PaginaParque } from '../../../../../../shared/parqueInformatico'
+import BotonVolver from '../../../../components/BotonVolver'
 
 // Panel de equipos (migraciones 041 y 042). Reemplaza depender
 // del escalafon y de los Excel de cada reparto: aqui se ingresa un equipo con un formulario corto y
@@ -484,11 +484,7 @@ function PanelEquipos(): React.JSX.Element {
       title={<TituloWidget icono={<DesktopOutlined />}>Panel de equipos</TituloWidget>}
       extra={
         <Space wrap>
-          {desdeAltas && (
-            <Button icon={<ArrowLeftOutlined />} onClick={() => navegar('/altas')}>
-              Volver a Altas
-            </Button>
-          )}
+          {desdeAltas && <BotonVolver texto="Volver a Altas" onClick={() => navegar('/altas')} />}
           <Button icon={<UserOutlined />} onClick={() => navegar('/rastreo-equipos')}>
             Rastreo y cambio de PC
           </Button>

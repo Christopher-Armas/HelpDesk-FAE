@@ -1,11 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { App as AntApp, Badge, Button, ConfigProvider, Layout, Menu, Space, Typography } from 'antd'
+import {
+  App as AntApp,
+  Badge,
+  Button,
+  ConfigProvider,
+  Layout,
+  Menu,
+  Space,
+  Typography,
+  theme as temaAntd
+} from 'antd'
 import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
 import type { Plazos, RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
+import { ContextoTema, aplicarTema, temaGuardado, type Tema } from './utils/tema'
+import InterruptorTema from './components/InterruptorTema'
 import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import PortalUsuario from './pages/usuario/PortalUsuario'
@@ -367,6 +379,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 void navegar('/escalafon')
               }}
             />
+            <InterruptorTema />
             {/* Administradores y tecnicos cambian su clave (tecnicos desde la migracion 032) */}
             <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
               Cambiar clave
@@ -615,6 +628,17 @@ function App(): React.JSX.Element {
   const [revisada, setRevisada] = useState(false)
   // Sin configuracion en esta PC: solo la pantalla de Configuracion inicial (2026-11-19)
   const [configuracion, setConfiguracion] = useState<EstadoConfiguracion | null>(null)
+  // Modo claro u oscuro, recordado en esta PC (utils/tema.ts)
+  const [tema, setTema] = useState<Tema>(() => {
+    const t = temaGuardado()
+    aplicarTema(t)
+    return t
+  })
+  const oscuro = tema === 'oscuro'
+  const cambiarTema = (t: Tema): void => {
+    aplicarTema(t)
+    setTema(t)
+  }
 
   // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesion sigue en el proceso
   // principal: se recupera en vez de pedir el ingreso otra vez
@@ -631,131 +655,139 @@ function App(): React.JSX.Element {
   }, [])
 
   return (
-    <ConfigProvider
-      locale={esES}
-      theme={{
-        // Todo el modulo con el estilo de las listas desplegables: esquinas
-        // redondeadas, azules del ingreso y halo azul suave. El resto esta en main.css,
-        // "Estilo de todo el modulo".
-        token: {
-          colorPrimary: '#1677ff',
-          colorLink: '#1677ff',
-          borderRadius: 9,
-          borderRadiusLG: 14,
-          // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
-          motion: false,
-          motionDurationFast: '0.06s',
-          motionDurationMid: '0.12s',
-          motionDurationSlow: '0.18s',
-          motionEaseInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
-          motionEaseOut: 'cubic-bezier(0.2, 0, 0, 1)'
-        },
-        components: {
-          Button: {
-            primaryShadow: '0 6px 14px rgba(22, 119, 255, 0.28)',
-            defaultHoverBorderColor: '#4096ff',
-            defaultHoverColor: '#0b3a6e'
+    <ContextoTema.Provider value={{ tema, cambiar: cambiarTema }}>
+      <ConfigProvider
+        locale={esES}
+        theme={{
+          algorithm: oscuro ? temaAntd.darkAlgorithm : temaAntd.defaultAlgorithm,
+          // Todo el modulo con el estilo de las listas desplegables: esquinas
+          // redondeadas, azules del ingreso y halo azul suave. El resto esta en main.css,
+          // "Estilo de todo el modulo".
+          token: {
+            colorPrimary: '#1677ff',
+            colorLink: '#1677ff',
+            borderRadius: 9,
+            borderRadiusLG: 14,
+            // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
+            motion: false,
+            motionDurationFast: '0.06s',
+            motionDurationMid: '0.12s',
+            motionDurationSlow: '0.18s',
+            motionEaseInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
+            motionEaseOut: 'cubic-bezier(0.2, 0, 0, 1)'
           },
-          Input: {
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
-          },
-          InputNumber: {
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
-          },
-          DatePicker: {
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)',
-            cellHoverBg: '#e6f4ff'
-          },
-          Table: {
-            headerBg: '#f0f7ff',
-            headerColor: '#0b3a6e',
-            rowHoverBg: '#e6f4ff',
-            headerSplitColor: 'rgba(22, 119, 255, 0.15)'
-          },
-          Card: {
-            headerFontSize: 17
-          },
-          // Menu lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
-          // submenus (Altas, Consulta...) quedan con su fondo de siempre
-          Layout: {
-            siderBg: '#051b38'
-          },
-          Menu: {
-            darkItemBg: '#051b38'
-          },
-          Tabs: {
-            itemSelectedColor: '#0b3a6e',
-            itemHoverColor: '#1677ff',
-            inkBarColor: '#1677ff'
-          },
-          // Listas desplegables: opciones mas altas y en azul para no perderse.
-          // Los colores, el vidrio y el degradado estan en main.css,
-          // "Listas desplegables".
-          Select: {
-            optionHeight: 40,
-            optionPadding: '9px 14px',
-            optionFontSize: 15,
-            optionSelectedFontWeight: 600,
-            optionSelectedColor: '#fff',
-            optionSelectedBg: '#1677ff',
-            // Casilla cerrada: borde azul y un halo suave al pasar el mouse o al escribir
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeOutlineColor: 'rgba(22, 119, 255, 0.15)'
+          components: {
+            Button: {
+              primaryShadow: '0 6px 14px rgba(22, 119, 255, 0.28)',
+              defaultHoverBorderColor: '#4096ff',
+              defaultHoverColor: oscuro ? '#91caff' : '#0b3a6e'
+            },
+            Input: {
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
+            },
+            InputNumber: {
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
+            },
+            DatePicker: {
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)',
+              cellHoverBg: oscuro ? '#15325b' : '#e6f4ff'
+            },
+            Table: {
+              headerBg: oscuro ? '#16243a' : '#f0f7ff',
+              headerColor: oscuro ? '#cfe3ff' : '#0b3a6e',
+              rowHoverBg: oscuro ? '#1b3150' : '#e6f4ff',
+              headerSplitColor: 'rgba(22, 119, 255, 0.15)'
+            },
+            Card: {
+              headerFontSize: 17
+            },
+            // Menu lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
+            // submenus (Altas, Consulta...) quedan con su fondo de siempre
+            Layout: {
+              siderBg: '#051b38'
+            },
+            Menu: {
+              darkItemBg: '#051b38'
+            },
+            Tabs: {
+              itemSelectedColor: oscuro ? '#91caff' : '#0b3a6e',
+              itemHoverColor: '#1677ff',
+              inkBarColor: '#1677ff'
+            },
+            // Listas desplegables: opciones mas altas y en azul para no perderse.
+            // Los colores, el vidrio y el degradado estan en main.css,
+            // "Listas desplegables".
+            Select: {
+              optionHeight: 40,
+              optionPadding: '9px 14px',
+              optionFontSize: 15,
+              optionSelectedFontWeight: 600,
+              optionSelectedColor: '#fff',
+              optionSelectedBg: '#1677ff',
+              // Casilla cerrada: borde azul y un halo suave al pasar el mouse o al escribir
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeOutlineColor: 'rgba(22, 119, 255, 0.15)'
+            }
           }
-        }
-      }}
-    >
-      <AntApp className="ventana">
-        {/* Barra de titulo propia: se arrastra para mover la ventana (main/index.ts) */}
-        <div className="barra-titulo">
-          {revisada && !configuracion?.falta && <ImagenBase clave="icono_app" alt="" />}
-          <span>HelpDesk TI</span>
-          <BotonesVentana />
-        </div>
-        <div className="ventana-cuerpo">
-          {!revisada ? null : configuracion?.falta ? (
-            configuracion.manual ? (
-              <ConfiguracionInicial estado={configuracion} />
+        }}
+      >
+        <AntApp className="ventana">
+          {/* Barra de titulo propia: se arrastra para mover la ventana (main/index.ts) */}
+          <div className="barra-titulo">
+            {revisada && !configuracion?.falta && <ImagenBase clave="icono_app" alt="" />}
+            <span>HelpDesk TI</span>
+            <BotonesVentana />
+          </div>
+          <div className="ventana-cuerpo">
+            {!revisada ? null : configuracion?.falta ? (
+              configuracion.manual ? (
+                <ConfiguracionInicial estado={configuracion} />
+              ) : (
+                <InicioAutomatico
+                  alEntrar={(s) => {
+                    setConfiguracion({
+                      falta: false,
+                      problema: null,
+                      rol: 'tecnico',
+                      servidor: null
+                    })
+                    setSesion(s)
+                  }}
+                />
+              )
+            ) : sesion ? (
+              <ContextoSesion.Provider value={sesion}>
+                <HashRouter>
+                  {sesion.rol === 'usuario' ? (
+                    <PortalUsuario
+                      sesion={sesion}
+                      alSalir={() => setSesion(null)}
+                      alCambiarSesion={setSesion}
+                    />
+                  ) : (
+                    <Principal
+                      sesion={sesion}
+                      alSalir={() => setSesion(null)}
+                      alCambiarSesion={setSesion}
+                    />
+                  )}
+                </HashRouter>
+              </ContextoSesion.Provider>
             ) : (
-              <InicioAutomatico
-                alEntrar={(s) => {
-                  setConfiguracion({ falta: false, problema: null, rol: 'tecnico', servidor: null })
-                  setSesion(s)
-                }}
-              />
-            )
-          ) : sesion ? (
-            <ContextoSesion.Provider value={sesion}>
-              <HashRouter>
-                {sesion.rol === 'usuario' ? (
-                  <PortalUsuario
-                    sesion={sesion}
-                    alSalir={() => setSesion(null)}
-                    alCambiarSesion={setSesion}
-                  />
-                ) : (
-                  <Principal
-                    sesion={sesion}
-                    alSalir={() => setSesion(null)}
-                    alCambiarSesion={setSesion}
-                  />
-                )}
-              </HashRouter>
-            </ContextoSesion.Provider>
-          ) : (
-            <Login alEntrar={setSesion} />
-          )}
-        </div>
-        {/* Version nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
-      </AntApp>
-    </ConfigProvider>
+              <Login alEntrar={setSesion} />
+            )}
+          </div>
+          {/* Version nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
+        </AntApp>
+      </ConfigProvider>
+    </ContextoTema.Provider>
   )
 }
 

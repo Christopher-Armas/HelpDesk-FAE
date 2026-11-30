@@ -19,7 +19,6 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
-  ArrowLeftOutlined,
   EditOutlined,
   FileTextOutlined,
   PrinterOutlined,
@@ -43,6 +42,7 @@ import VistaOrdenes from '../../components/VistaOrdenes'
 import { firmasListas, useFirmasOrden } from '../../utils/firmas'
 import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
 import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
+import BotonVolver from '../../components/BotonVolver'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cedula: salen los tickets de esa persona, solo con
@@ -464,9 +464,7 @@ function Modificacion(): React.JSX.Element {
                   Imprimir orden
                 </Button>
               </Tooltip>
-              <Button icon={<ArrowLeftOutlined />} onClick={volver}>
-                Buscar otra orden
-              </Button>
+              <BotonVolver texto="Buscar otra orden" onClick={volver} />
             </Space>
           }
           style={{ maxWidth: 900, margin: '0 auto' }}

@@ -21,7 +21,6 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
-  ArrowLeftOutlined,
   FileTextOutlined,
   FilterOutlined,
   PrinterOutlined,
@@ -45,6 +44,7 @@ import LineaEquipo from '../../components/LineaEquipo'
 import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
 import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
 import TituloWidget from '../../components/TituloWidget'
+import BotonVolver from '../../components/BotonVolver'
 
 // Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO se muestra "EN PROCESO"
 const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
@@ -296,9 +296,7 @@ function Consulta(): React.JSX.Element {
         // ver (2026-11-27): las firmas salen de Firmas de la orden; escribir sobre la hoja, en Modificacion
         <div className="vista-orden-consulta">
           <div className="acciones-orden-consulta">
-            <Button icon={<ArrowLeftOutlined />} onClick={cerrarOrden}>
-              Volver a la lista
-            </Button>
+            <BotonVolver texto="Volver a la lista" onClick={cerrarOrden} />
             <Space wrap>
               {!listas && (
                 <Typography.Text type="secondary">

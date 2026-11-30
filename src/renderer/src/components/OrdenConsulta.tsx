@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button, Card, Descriptions, Space, Tag } from 'antd'
-import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons'
+import { Card, Descriptions, Space, Tag } from 'antd'
+import { FileTextOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {
   ESTADOS,
@@ -10,6 +10,7 @@ import {
 } from '../../../shared/tipos'
 import { colorEstado, fechaHora as fecha, numeroTicket, situacionEquipo } from '../utils/formato'
 import TituloWidget from './TituloWidget'
+import BotonVolver from './BotonVolver'
 
 interface Props {
   ticket: TicketConsulta
@@ -87,9 +88,7 @@ function OrdenConsulta({
   return (
     <div className="vista-orden-consulta">
       <div className="acciones-orden-consulta">
-        <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
-          {textoVolver}
-        </Button>
+        <BotonVolver texto={textoVolver} onClick={alCerrar} />
         <Space wrap>{acciones}</Space>
       </div>
       <Card

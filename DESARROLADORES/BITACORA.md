@@ -802,6 +802,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Boton para volver y modo noche
+
+- Pedido de Christopher, con imagenes de referencia.
+- `components/BotonVolver.tsx`: circulo negro con la flecha y el texto al lado; al pasar el mouse se pone azul. Reemplaza los 9 botones de volver (Altas, Consulta, Modificacion, Panel, Rastreo, informe tecnico, equipos asignados, orden de consulta y panel del ticket).
+- Modo noche:
+  - `utils/tema.ts`: tema claro u oscuro, recordado en cada PC (localStorage) y marcado en `<html data-tema>`;
+  - `components/InterruptorTema.tsx`: pildora "Oscuro | Claro" en la cabecera del programa y del portal;
+  - `App.tsx` usa el algoritmo oscuro de antd y ajusta sus colores fijos;
+  - `assets/oscuro.css` corrige los colores propios: fondo, cabecera, tarjetas, botones, barra fija, pestanas, tablas, desplegables, calendario, notas, formularios, registro rapido, campana e ingreso.
+- Las hojas que imitan papel (Altas, portal, informe tecnico) quedan blancas, como al imprimir. Revisado con captura en el Rastreo.
+
 ### 2026-11-30 (PC de la oficina) - Rastreo de equipos como pantalla propia
 
 - Pedido de Christopher: el rastreo era una ventana del Panel.

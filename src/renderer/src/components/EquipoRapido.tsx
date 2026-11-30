@@ -44,6 +44,7 @@ function Fila({
 }): React.JSX.Element {
   return (
     <div
+      className="equipo-rapido-fila"
       style={{
         display: 'grid',
         gridTemplateColumns: '130px 1fr',
@@ -198,6 +199,7 @@ function EquipoRapido({
 
   return (
     <div
+      className="equipo-rapido"
       style={{
         border: '1px solid #e6edf6',
         borderRadius: 12,

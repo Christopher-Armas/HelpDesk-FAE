@@ -1548,3 +1548,89 @@ body .formulario-pantalla .ant-select:not(.ant-select-disabled) {
 body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
   border: none;
 }
+
+/* Interruptor de tema (2026-11-30, InterruptorTema.tsx): pildora con "Oscuro" y "Claro"; la parte
+   elegida va rellena de negro (en modo oscuro, de blanco). */
+.interruptor-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #d9dee6;
+  border-radius: 999px;
+  background: #f6f7f2;
+  line-height: 1;
+}
+.interruptor-tema button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #3a3f47;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.interruptor-tema button:hover:not(.elegido) {
+  background: rgba(0, 0, 0, 0.06);
+}
+.interruptor-tema button.elegido {
+  background: #111;
+  color: #fff;
+}
+.interruptor-tema button:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 1px;
+}
+
+/* Boton para volver (2026-11-30, BotonVolver.tsx): circulo negro con la flecha y el texto al lado.
+   Al pasar el mouse el circulo se pone azul. */
+.boton-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 0;
+  border: none;
+  background: transparent;
+  color: #1f2a37;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.boton-volver-circulo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #111;
+  color: #b7f5d0;
+  font-size: 16px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+.boton-volver:hover:not(:disabled) .boton-volver-circulo {
+  background: #1677ff;
+  color: #fff;
+  transform: translateX(-2px);
+}
+.boton-volver:focus-visible .boton-volver-circulo {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}
+.boton-volver:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

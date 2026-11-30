@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Col, Descriptions, Drawer, Empty, Row, Space, Tag, Typography } from 'antd'
 import {
-  ArrowLeftOutlined,
   CheckCircleFilled,
   DesktopOutlined,
   LaptopOutlined,
@@ -14,6 +13,7 @@ import {
 import type { Equipo } from '../../../shared/tipos'
 import { nombreDeEquipo, ubicacionDeEquipo } from '../../../shared/inventario'
 import TituloWidget from './TituloWidget'
+import BotonVolver from './BotonVolver'
 
 // Equipos asignados al solicitante en Altas. Es un panel que se
 // desliza encima de Altas, sin cambiar la pantalla del ticket. Una tarjeta por equipo con todas sus
@@ -107,9 +107,7 @@ function EquiposAsignados({
   // Las acciones de abajo segun lo seleccionado
   const pie = (
     <div className="pie-equipos">
-      <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
-        Regresar al ticket
-      </Button>
+      <BotonVolver texto="Regresar al ticket" onClick={alCerrar} />
       <Space wrap>
         {seleccionado && (
           <Button type="primary" icon={<LoginOutlined />} onClick={() => alElegir(seleccion)}>
@@ -148,11 +146,7 @@ function EquiposAsignados({
           } a ${nombre}`}
         </TituloWidget>
       }
-      extra={
-        <Button icon={<ArrowLeftOutlined />} onClick={alCerrar}>
-          Regresar
-        </Button>
-      }
+      extra={<BotonVolver texto="Regresar" onClick={alCerrar} />}
       footer={pie}
     >
       {equipos.length === 0 ? (

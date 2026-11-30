@@ -12,13 +12,14 @@ import {
   Tabs,
   Typography
 } from 'antd'
-import { AimOutlined, ArrowLeftOutlined } from '@ant-design/icons'
+import { AimOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router'
 import TituloWidget from '../../../../components/TituloWidget'
 import type { Equipo } from '../../../../../../shared/tipos'
 import type { PanelRastreo, PropuestaUbicacion } from '../../../../../../shared/rastreoEquipos'
 import { limpiarError } from '../../../../utils/formato'
 import { useSesion } from '../../../../utils/sesion'
+import BotonVolver from '../../../../components/BotonVolver'
 
 const normalizar = (v: string): string =>
   v
@@ -195,9 +196,7 @@ export default function RastreoEquipos(): React.JSX.Element {
     <Card
       title={<TituloWidget icono={<AimOutlined />}>Rastreo de equipos y personal</TituloWidget>}
       extra={
-        <Button icon={<ArrowLeftOutlined />} disabled={guardando} onClick={alCerrar}>
-          Volver al Panel de equipos
-        </Button>
+        <BotonVolver texto="Volver al Panel de equipos" onClick={alCerrar} disabled={guardando} />
       }
     >
       <Typography.Paragraph type="secondary">

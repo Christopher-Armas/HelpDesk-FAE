@@ -15,6 +15,7 @@ import { telefonoValido } from '../../../../shared/telefono'
 import { ubicacionDeEquipo } from '../../../../shared/inventario'
 import ImagenBase from '../../components/ImagenBase'
 import './NuevoTicket.css'
+import InterruptorTema from '../../components/InterruptorTema'
 
 interface Props {
   sesion: Sesion
@@ -152,6 +153,7 @@ export default function PortalUsuario({
             Mesa de ayuda - FAE
           </Typography.Title>
           <Space>
+            <InterruptorTema />
             <Button icon={<KeyOutlined />} disabled={guardando} onClick={() => setCambiando(true)}>
               Cambiar clave
             </Button>

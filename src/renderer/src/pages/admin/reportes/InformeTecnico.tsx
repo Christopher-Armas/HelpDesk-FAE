@@ -12,13 +12,7 @@ import {
   Row,
   Select
 } from 'antd'
-import {
-  ArrowLeftOutlined,
-  CloseOutlined,
-  FilePdfOutlined,
-  FileSearchOutlined,
-  PlusOutlined
-} from '@ant-design/icons'
+import { CloseOutlined, FilePdfOutlined, FileSearchOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import ImagenBase from '../../../components/ImagenBase'
 import type { Equipo } from '../../../../../shared/tipos'
@@ -26,6 +20,7 @@ import { fechaInforme, type DatosInformeTecnico } from '../../../../../shared/in
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
+import BotonVolver from '../../../components/BotonVolver'
 
 // Informe tecnico de equipos (con el modelo de TICs). Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que
 // trae su equipo. Se elige el tipo en un cuadro y se llena el informe con las partes del modelo
@@ -542,13 +537,7 @@ function InformeTecnico(): React.JSX.Element {
           {tipo ? `Informe técnico - ${tipo}` : 'Informe técnico'}
         </TituloWidget>
       }
-      extra={
-        tipo && (
-          <Button icon={<ArrowLeftOutlined />} onClick={() => setTipo(null)}>
-            Elegir otro
-          </Button>
-        )
-      }
+      extra={tipo && <BotonVolver texto="Elegir otro" onClick={() => setTipo(null)} />}
     >
       {desde && (
         <Alert
