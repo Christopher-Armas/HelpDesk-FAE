@@ -124,7 +124,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     check('Campana de avisos'), check('Cambiar clave'), check('Cerrar sesión'),
     p('En el menú lateral, según el rol:'),
     check('Ingreso de tickets: Altas, Atención técnica, Modificación, Consulta y Bajas'),
-    check('Consulta de incidencias'), check('Reportes'), check('Control de equipos'), check('Administración del sistema'), check('Ayuda'),
+    check('Consulta de incidencias'), check('Reportes de tickets'), check('Reportes de equipos'), check('Control de equipos'), check('Administración del sistema'), check('Ayuda'),
 
     h1('7. DESCRIPCIÓN DE CONTENIDO DEL SISTEMA HELPDESK TI'),
     p('El sistema se desarrolló según las necesidades del Departamento de TICs: un programa sencillo para el personal, que funcione en la red interna sin Internet y que proteja los datos personales. Para ello se usaron las siguientes tecnologías:'),
@@ -141,8 +141,9 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     ...tabla(['Módulo', 'Funciones'], [
       ['Ingreso de tickets', 'Registro con número automático por año, atención con estados y plazos, modificación, consulta y bajas.'],
       ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
-      ['Reportes', 'Reporte personalizado, informes del mes y del trimestre, informe técnico.'],
-      ['Control de equipos', 'Inventario por reparto, carga desde Excel, responsables, movimientos y reporte.'],
+      ['Reportes de tickets', 'Reporte personalizado e informes del mes y del trimestre.'],
+      ['Reportes de equipos', 'Informe técnico y reporte de equipos.'],
+      ['Control de equipos', 'Panel de equipos, consulta por reparto, responsables y movimientos.'],
       ['Administración del sistema', 'Escalafón, usuarios y claves, conexiones y respaldos.'],
       ['Portal de usuario', 'El personal registra su propia orden de trabajo.']
     ], [2600, 6426]),

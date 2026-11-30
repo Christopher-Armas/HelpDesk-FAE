@@ -209,8 +209,9 @@ module.exports = function generar(salida, capturas = {}) {
     ...tabla(['Módulo', 'Funciones'], [
       ['Ingreso de tickets', 'Altas, Atención técnica, Modificación, Consulta y Bajas.'],
       ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
-      ['Reportes', 'Reporte personalizado, informe del mes, informe del trimestre e informe técnico.'],
-      ['Control de equipos', 'Panel de equipos, consulta de equipos, equipos sin responsable, carga de inventario y reporte de equipos.'],
+      ['Reportes de tickets', 'Reporte personalizado, informe del mes e informe del trimestre.'],
+      ['Reportes de equipos', 'Informe técnico y reporte de equipos.'],
+      ['Control de equipos', 'Panel de equipos, consulta de equipos, equipos sin responsable y carga de inventario.'],
       ['Administración del sistema', 'Escalafón, usuarios y claves, conexiones, y backup y restauración.'],
       ['Ayuda', 'Problemas comunes y registro de errores.'],
       ['Portal de usuario', 'Registro de la orden de trabajo por el propio solicitante.']

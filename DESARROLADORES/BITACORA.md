@@ -802,6 +802,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Reportes de tickets y reportes de equipos separados en el menu
+
+- Pedido de Christopher: no mezclar los reportes de tickets con los de equipos.
+- Menu (`App.tsx`):
+  - "Reportes" pasa a "Reportes de tickets" (Reporte personalizado, Informe del mes, Informe del trimestre);
+  - nueva seccion "Reportes de equipos" (Informe tecnico y Reporte de equipos, que sale de Control de equipos). Solo administrador, como antes.
+- Manual de usuario, manual tecnico y SRS con las dos secciones.
+
 ### 2026-11-30 (PC de la oficina) - Altas solo elige el equipo; lo demas en el Panel de equipos
 
 - **Pedido de Christopher:** que Altas sea mas facil y que las funciones de equipos esten solo en el Panel de equipos; si tambien se hacian en Altas, el Panel no tenia razon de ser.

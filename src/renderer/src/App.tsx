@@ -84,15 +84,25 @@ const secciones: {
       { key: '/tickets-anulados', label: 'Tickets anulados' }
     ]
   },
+  // Reportes separados por tickets y por equipos (2026-11-30, pedido de Christopher)
   {
     key: 'reportes',
-    label: 'Reportes',
+    label: 'Reportes de tickets',
     soloAdmin: true,
     opciones: [
       { key: '/reportes', label: 'Reporte personalizado' },
       { key: '/informe-del-mes', label: 'Informe del mes' },
-      { key: '/informe-del-trimestre', label: 'Informe del trimestre' },
-      { key: '/informe-tecnico', label: 'Informe técnico' }
+      { key: '/informe-del-trimestre', label: 'Informe del trimestre' }
+    ]
+  },
+  {
+    key: 'reportes-equipos',
+    label: 'Reportes de equipos',
+    soloAdmin: true,
+    opciones: [
+      { key: '/informe-tecnico', label: 'Informe técnico' },
+      // Como "Reporte personalizado" de tickets, pero de equipos (Excel o PDF)
+      { key: '/reporte-equipos', label: 'Reporte de equipos' }
     ]
   },
   {
@@ -104,9 +114,7 @@ const secciones: {
     opciones: [
       { key: '/panel-equipos', label: 'Panel de equipos' },
       { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
-      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true },
-      // Como "Reporte personalizado" de tickets, pero de equipos (Excel o PDF)
-      { key: '/reporte-equipos', label: 'Reporte de equipos', soloAdmin: true }
+      { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true }
       // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
       // Desde entonces se ingresan y se corrigen a mano en el Panel de equipos y en Altas; no hay
       // cargas de actualizacion. El informe en Excel esta en el panel.
