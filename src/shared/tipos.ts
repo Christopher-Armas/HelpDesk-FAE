@@ -65,6 +65,11 @@ export interface EstadoEncerado {
   enServidor: boolean
 }
 
+// Resultado de encerar: la ruta del respaldo de antes, o null si fue desde una PC cliente
+export interface ResultadoEncerado {
+  respaldo: string | null
+}
+
 // Registro de actividad (058): un ingreso o una accion de alguien
 export interface EntradaActividad {
   fecha: string

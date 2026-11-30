@@ -48,6 +48,7 @@ import type {
   EntradaActividad,
   ControlNumeracion,
   EstadoEncerado,
+  ResultadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -134,13 +135,10 @@ const api = {
     nombre: string,
     cedula: string
   ): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:guardar', quien, nombre, cedula),
-  // Encerar el sistema (061, solo el administrador maestro)
+  // Encerar el sistema (061, solo el administrador maestro, con su clave)
   estadoEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:estado'),
-  encerarSistema: (palabra: string): Promise<string> =>
-    ipcRenderer.invoke('encerar:ejecutar', palabra),
-  bloquearEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:bloquear'),
-  desbloquearEncerado: (clave: string): Promise<EstadoEncerado> =>
-    ipcRenderer.invoke('encerar:desbloquear', clave),
+  encerarSistema: (clave: string): Promise<ResultadoEncerado> =>
+    ipcRenderer.invoke('encerar:ejecutar', clave),
   // Registro de actividad (058, solo el administrador maestro)
   listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
     ipcRenderer.invoke('actividad:listar', desde, hasta, texto),

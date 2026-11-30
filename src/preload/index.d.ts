@@ -47,6 +47,7 @@ import type {
   EntradaActividad,
   ControlNumeracion,
   EstadoEncerado,
+  ResultadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -115,9 +116,7 @@ declare global {
         cedula: string
       ) => Promise<FirmasOrden>
       estadoEncerado: () => Promise<EstadoEncerado>
-      encerarSistema: (palabra: string) => Promise<string>
-      bloquearEncerado: () => Promise<EstadoEncerado>
-      desbloquearEncerado: (clave: string) => Promise<EstadoEncerado>
+      encerarSistema: (clave: string) => Promise<ResultadoEncerado>
       listarActividad: (desde: string, hasta: string, texto: string) => Promise<EntradaActividad[]>
       restablecerAdministrador: (id: number) => Promise<string>
       activarAdministrador: (id: number, activo: boolean) => Promise<void>

@@ -108,8 +108,8 @@ const secciones: {
     opciones: [
       // Con su plazo debajo: lo pone itemsConPlazo con la configuracion
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
-      { key: '/incidencias-del-mes', label: 'En espera de repuesto (30 días)' },
-      { key: '/esperando-pieza', label: 'Tickets archivados (3 meses)' },
+      { key: '/incidencias-del-mes', label: 'En espera de repuesto' },
+      { key: '/esperando-pieza', label: 'Tickets archivados' },
       { key: '/tickets-anulados', label: 'Tickets anulados' }
     ]
   },
@@ -172,7 +172,7 @@ const secciones: {
       // Quien entro y que hizo (058)
       { key: '/actividad', label: 'Registro de actividad', soloMaestro: true },
       // Dejar en cero lo de prueba antes del uso real (061)
-      { key: '/encerar', label: 'Reiniciar base de pruebas', soloMaestro: true }
+      { key: '/encerar', label: 'Encerar el sistema', soloMaestro: true }
     ]
   },
   {
