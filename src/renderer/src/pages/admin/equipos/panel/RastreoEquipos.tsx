@@ -3,15 +3,18 @@ import {
   Alert,
   App,
   Button,
+  Card,
   Descriptions,
   Input,
-  Modal,
   Select,
   Space,
   Table,
   Tabs,
   Typography
 } from 'antd'
+import { AimOutlined, ArrowLeftOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router'
+import TituloWidget from '../../../../components/TituloWidget'
 import type { Equipo } from '../../../../../../shared/tipos'
 import type { PanelRastreo, PropuestaUbicacion } from '../../../../../../shared/rastreoEquipos'
 import { limpiarError } from '../../../../utils/formato'
@@ -26,15 +29,16 @@ const normalizar = (v: string): string =>
 const lugar = (reparto: string, directoria: string | null, seccion: string | null): string =>
   [reparto, directoria || 'Directoría sin asignar', seccion || 'Sección sin asignar'].join(' / ')
 
-export default function RastreoEquipos({
-  alCerrar,
-  alVer,
-  alCambiar
-}: {
-  alCerrar: () => void
-  alVer: (equipo: Equipo) => void
-  alCambiar: () => Promise<void>
-}): React.JSX.Element {
+// Pantalla propia desde el 2026-11-30 (antes era una ventana del Panel). "Ficha y movimientos"
+// vuelve al Panel con la ficha de ese equipo abierta.
+export default function RastreoEquipos(): React.JSX.Element {
+  const navegar = useNavigate()
+  const alCerrar = (): void => {
+    navegar('/panel-equipos')
+  }
+  const alVer = (e: Equipo): void => {
+    navegar('/panel-equipos', { state: { buscar: e.codigoTic, abrirId: e.id } })
+  }
   const { modal, message } = App.useApp()
   const esAdmin = useSesion()?.rol === 'admin'
   const [datos, setDatos] = useState<PanelRastreo | null>(null)
@@ -138,7 +142,6 @@ export default function RastreoEquipos({
           )
           message.success(`Ubicación completada para ${n} personas.`)
           await cargar()
-          await alCambiar()
         } catch (err) {
           setError(limpiarError(err))
           throw err
@@ -177,7 +180,6 @@ export default function RastreoEquipos({
             'Reemplazo registrado: equipo anterior en bodega y nuevo equipo asignado.'
           )
           await cargar()
-          await alCambiar()
         } catch (err) {
           setError(limpiarError(err))
           throw err
@@ -190,19 +192,11 @@ export default function RastreoEquipos({
   const etiqueta = (e: Equipo): string =>
     `${e.codigoTic} · ${e.tipo || 'Equipo'} ${e.marca || ''} · ${e.custodio || 'Sin custodio'}`
   return (
-    <Modal
-      open
-      title="Rastreo de equipos y personal"
-      width={1250}
-      style={{ top: 24 }}
-      styles={{ body: { maxHeight: 'calc(100vh - 190px)', overflowY: 'auto' } }}
-      closable={!guardando}
-      keyboard={!guardando}
-      maskClosable={false}
-      onCancel={alCerrar}
-      footer={
-        <Button disabled={guardando} onClick={alCerrar}>
-          Cerrar
+    <Card
+      title={<TituloWidget icono={<AimOutlined />}>Rastreo de equipos y personal</TituloWidget>}
+      extra={
+        <Button icon={<ArrowLeftOutlined />} disabled={guardando} onClick={alCerrar}>
+          Volver al Panel de equipos
         </Button>
       }
     >
@@ -546,6 +540,6 @@ export default function RastreoEquipos({
           }
         ]}
       />
-    </Modal>
+    </Card>
   )
 }

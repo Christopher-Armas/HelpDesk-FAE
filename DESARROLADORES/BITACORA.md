@@ -802,6 +802,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Rastreo de equipos como pantalla propia
+
+- Pedido de Christopher: el rastreo era una ventana del Panel.
+- `RastreoEquipos.tsx` ahora es una Card, ruta `/rastreo-equipos`, con "Volver al Panel de equipos". Despues de completar ubicaciones o registrar un reemplazo vuelve a leer sus datos, como antes.
+- "Ficha y movimientos" vuelve al Panel con el estado `{buscar, abrirId}`: el Panel busca el equipo y abre su ficha.
+
 ### 2026-11-30 (PC de la oficina) - Varios discos en el registro rapido
 
 - Pregunta de Christopher: un equipo puede tener un SSD y un HDD, o dos iguales.

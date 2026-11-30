@@ -52,7 +52,6 @@ import { useSesion } from '../../../../utils/sesion'
 import { avisoGuardado } from '../../../../utils/avisoGuardado'
 import FormularioEquipo from './FormularioEquipo'
 import MovimientoEquipo from './MovimientoEquipo'
-import RastreoEquipos from './RastreoEquipos'
 import ResumenParque from './ResumenParque'
 import DetalleComponente from './DetalleComponente'
 import type { FiltroComponente, PaginaParque } from '../../../../../../shared/parqueInformatico'
@@ -260,10 +259,16 @@ function PanelEquipos(): React.JSX.Element {
   const [resumen, setResumen] = useState<ResumenEquipos | null>(null)
   const [equipos, setEquipos] = useState<Equipo[] | null>(null)
   // Desde Altas (2026-11-30): se abre buscando a la persona del ticket y con "Volver a Altas"
-  const desde = useLocation().state as { buscar?: string; desdeAltas?: boolean } | null
+  // Desde el Rastreo: busca el equipo y abre su ficha (abrirId)
+  const desde = useLocation().state as {
+    buscar?: string
+    desdeAltas?: boolean
+    abrirId?: number
+  } | null
   const navegar = useNavigate()
   const [inicial] = useState(desde?.buscar ?? '')
   const desdeAltas = desde?.desdeAltas === true
+  const [abrirId] = useState(desde?.abrirId)
   const [texto, setTexto] = useState(inicial)
   const [filtro, setFiltro] = useState<Filtro>('TODOS')
   const [cargando, setCargando] = useState(true)
@@ -273,7 +278,6 @@ function PanelEquipos(): React.JSX.Element {
   // Formulario: undefined cerrado, null ingresar uno nuevo, un equipo para corregirlo
   const [formulario, setFormulario] = useState<Equipo | null | undefined>(undefined)
   const [movimiento, setMovimiento] = useState<{ equipo: Equipo; tipo: Mover } | null>(null)
-  const [rastreo, setRastreo] = useState(false)
   const [componente, setComponente] = useState<FiltroComponente | null>(null)
   const [parque, setParque] = useState<PaginaParque | null>(null)
   const [detalleComponente, setDetalleComponente] = useState<{
@@ -327,11 +331,19 @@ function PanelEquipos(): React.JSX.Element {
   // la promesa, como en las otras pantallas)
   useEffect(() => {
     const controlSolicitud = solicitud
+    let vigente = true
     void Promise.resolve().then(() => cargar(inicial, 'TODOS'))
+    if (abrirId) {
+      window.api
+        .equipoDelPanel(abrirId)
+        .then((e) => vigente && setAbierto(e))
+        .catch(() => undefined)
+    }
     return () => {
+      vigente = false
       controlSolicitud.current++
     }
-  }, [cargar, inicial])
+  }, [cargar, inicial, abrirId])
 
   // Despues de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al dia
   async function refrescar(id: number): Promise<void> {
@@ -477,7 +489,7 @@ function PanelEquipos(): React.JSX.Element {
               Volver a Altas
             </Button>
           )}
-          <Button icon={<UserOutlined />} onClick={() => setRastreo(true)}>
+          <Button icon={<UserOutlined />} onClick={() => navegar('/rastreo-equipos')}>
             Rastreo y cambio de PC
           </Button>
           {esAdmin && (
@@ -665,16 +677,6 @@ function PanelEquipos(): React.JSX.Element {
         alMover={(e, tipo) => setMovimiento({ equipo: e, tipo })}
         alActa={imprimirActa}
       />
-      {rastreo && (
-        <RastreoEquipos
-          alCerrar={() => setRastreo(false)}
-          alVer={(e) => {
-            setRastreo(false)
-            setAbierto(e)
-          }}
-          alCambiar={() => cargar(texto, filtro)}
-        />
-      )}
       {/* Se crean al abrirse (key), asi cada vez empiezan limpios */}
       {formulario !== undefined && (
         <FormularioEquipo
