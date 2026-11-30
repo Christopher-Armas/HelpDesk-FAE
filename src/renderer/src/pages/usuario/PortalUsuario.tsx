@@ -277,16 +277,16 @@ export default function PortalUsuario({
                         />
                       </Form.Item>
                     </div>
-                    <h3>2. EQUIPO AFECTADO</h3>
+                    <h3>2. EQUIPO O SERVICIO AFECTADO</h3>
                     <div className="registro-ticket-cuadro">
-                      <Form.Item label="Equipo del problema">
+                      <Form.Item label="¿Qué tiene el problema?">
                         <Select
                           value={equipoId}
                           onChange={setEquipoId}
                           options={[
                             {
                               value: null,
-                              label: 'Otro problema o equipo sin asignar (descríbalo abajo)'
+                              label: 'Red, internet, impresora u otro equipo (descríbalo abajo)'
                             },
                             ...equipos.map((e) => ({
                               value: e.id,
