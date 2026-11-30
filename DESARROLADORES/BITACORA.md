@@ -802,6 +802,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Menu lateral y barra de la ventana azules tambien en modo oscuro
+
+- Pedido de Christopher: el menu lateral y la barra de arriba vuelven al azul de siempre en los dos modos; lo demas del modo oscuro queda.
+- Se quitan de `oscuro.css` las reglas de `.barra-titulo`, `.menu-lateral` y `.sesion-menu`. En `App.tsx`, `siderBg` y `darkItemBg` vuelven a ser fijos (#051b38).
+
 ### 2026-11-30 (PC de la oficina) - Modo noche con estilo de tablero moderno
 
 - Pedido de Christopher, con una imagen de referencia: grises neutros casi negros en vez del azul noche.

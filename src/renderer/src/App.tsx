@@ -720,10 +720,10 @@ function App(): React.JSX.Element {
             // Menu lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
             // submenus (Altas, Consulta...) quedan con su fondo de siempre
             Layout: {
-              siderBg: oscuro ? '#0a0a0b' : '#051b38'
+              siderBg: '#051b38'
             },
             Menu: {
-              darkItemBg: oscuro ? '#0a0a0b' : '#051b38'
+              darkItemBg: '#051b38'
             },
             Tabs: {
               itemSelectedColor: oscuro ? '#ffffff' : '#0b3a6e',

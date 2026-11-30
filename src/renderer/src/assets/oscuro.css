@@ -306,63 +306,8 @@ html[data-tema='oscuro'] .aviso-elemento:hover {
 
 /* Estilo de tablero moderno (2026-11-30, imagen de referencia de Christopher) */
 
-/* Barra de la ventana, menu lateral y cuadro de la sesion en negro */
-html[data-tema='oscuro'] .barra-titulo {
-  background: #080809;
-  border-bottom-color: var(--oscuro-borde);
-}
-html[data-tema='oscuro'] .menu-lateral,
-html[data-tema='oscuro'] .menu-lateral .ant-menu-dark,
-html[data-tema='oscuro'] .menu-lateral .ant-layout-sider-children {
-  background: #0a0a0b;
-}
-html[data-tema='oscuro'] .menu-lateral {
-  border-right: 1px solid var(--oscuro-borde);
-}
-html[data-tema='oscuro'] .sesion-menu {
-  background: var(--oscuro-superficie);
-  border-color: var(--oscuro-borde);
-  box-shadow: none;
-}
-html[data-tema='oscuro'] .sesion-rol {
-  color: var(--oscuro-texto-2);
-}
-html[data-tema='oscuro'] .menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title {
-  border-radius: 10px;
-  color: #d4d4d8;
-}
-html[data-tema='oscuro']
-  .menu-lateral
-  .ant-menu-dark
-  > .ant-menu-submenu
-  > .ant-menu-submenu-title:hover,
-html[data-tema='oscuro']
-  .menu-lateral
-  .ant-menu-dark
-  > .ant-menu-submenu-selected
-  > .ant-menu-submenu-title {
-  background: var(--oscuro-superficie);
-  box-shadow: none;
-}
-html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-sub {
-  background: transparent;
-  box-shadow: none;
-}
-html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item {
-  border-radius: 10px;
-  color: #a1a1aa;
-}
-html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item:hover {
-  color: #f4f4f5;
-  background: var(--oscuro-superficie);
-}
-/* La opcion elegida: pildora gris con letra blanca, sin degradado azul */
-html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item-selected,
-html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item-selected:hover {
-  background: #232326;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px #2f2f34;
-}
+/* La barra de la ventana y el menu lateral se quedan con su azul de siempre (pedido de
+   Christopher): no se cambian en modo oscuro. */
 
 /* Cabecera del mismo negro que el fondo, con una linea fina */
 html[data-tema='oscuro'] .cabecera {
@@ -402,7 +347,10 @@ html[data-tema='oscuro'] body .ant-typography.ant-typography-secondary {
 html[data-tema='oscuro']
   body
   .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost),
-html[data-tema='oscuro'] body .area-contenido .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous),
 html[data-tema='oscuro']
   body
   .acciones-fijas
@@ -428,7 +376,10 @@ html[data-tema='oscuro']
   color: #000;
 }
 html[data-tema='oscuro'] body .ant-btn-default:not(:disabled):not(.ant-btn-dangerous),
-html[data-tema='oscuro'] body .area-contenido .ant-btn-default:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-default:not(:disabled):not(.ant-btn-dangerous),
 html[data-tema='oscuro']
   body
   .acciones-fijas
