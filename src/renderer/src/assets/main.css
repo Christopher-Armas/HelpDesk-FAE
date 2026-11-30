@@ -1480,30 +1480,40 @@ body .menu-lateral .ant-menu .titulo-sistema .ant-menu-item-group-title {
 }
 
 /* Notas grises de ayuda de los campos (2026-11-30, pedido de Christopher): no ocupan espacio; salen
-   solo al pasar el mouse sobre el campo (o al entrar con el teclado), como un globo que flota
-   debajo sin mover la pantalla. Los mensajes de error (.ant-form-item-explain) siguen visibles. */
+   solo al dejar el mouse sobre el campo (o al entrar con el teclado), despues de casi un segundo,
+   como un globo gris que flota debajo sin mover la pantalla; al salir se quitan enseguida. Los
+   mensajes de error (.ant-form-item-explain) siguen visibles. */
 body .ant-form-item {
   position: relative;
 }
 body .ant-form-item .ant-form-item-extra {
-  display: none;
   position: absolute;
   top: 100%;
   left: 0;
   z-index: 20;
   max-width: min(460px, 100%);
   margin-top: 2px;
-  padding: 8px 10px;
+  padding: 7px 10px;
+  border: 1px solid #d9d9d9;
   border-radius: 6px;
-  background: rgba(15, 30, 55, 0.94);
-  color: #fff;
+  background: #f5f5f5;
+  color: #595959;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   line-height: 1.4;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease 0s,
+    visibility 0s linear 0.15s;
 }
 body .ant-form-item:hover .ant-form-item-extra,
 body .ant-form-item:focus-within .ant-form-item-extra {
-  display: block;
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 0.2s ease 0.8s,
+    visibility 0s linear 0.8s;
 }
