@@ -209,6 +209,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const [abiertas, setAbiertas] = useState<string[]>(() => [
     secciones.find((s) => s.opciones.some((o) => o.key === pathname))?.key ?? 'ingreso'
   ])
+  // Al llegar a otra pantalla (por el menu, un boton, un enlace o la campana) se abre la seccion
+  // que la contiene, asi siempre se ve en que opcion se esta. Se ajusta al dibujar, sin efecto.
+  const [rutaAnterior, setRutaAnterior] = useState(pathname)
+  if (pathname !== rutaAnterior) {
+    setRutaAnterior(pathname)
+    const seccion = secciones.find((s) => s.opciones.some((o) => o.key === pathname))?.key
+    if (seccion && !abiertas.includes(seccion)) setAbiertas([seccion])
+  }
   // Clic en un aviso de la campana: ir a Atencion con ese ticket abierto, y abrir su seccion
   const abrirTicket = (id: number): void => {
     setAbiertas(['ingreso'])

@@ -802,6 +802,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - El menu abre la seccion de la pantalla actual
+
+- Primera mejora de la auditoria de UX: el menu lateral abria la seccion correcta solo al iniciar. Si se llegaba a otra pantalla por un boton, un enlace o la campana, quedaba abierta la seccion anterior y no se veia la opcion activa. `App.tsx` ahora compara la ruta con la anterior al dibujar (sin efecto) y abre la seccion que la contiene. Abrir o cerrar a mano funciona igual.
+- Comprobado en la app sin capturas, leyendo el menu: Usuarios abre Administracion del sistema, Panel de equipos abre Control de equipos, Atencion abre Ingreso de tickets, Informe del mes abre Reportes de tickets y Registro de errores abre Ayuda. En todos queda marcada su opcion. Tipos y lint sin errores.
+- Siguientes de la auditoria, si hay tiempo: fila de totales en Resumen por reparto y un solo aviso de "sin datos" en los informes. Como mejora futura: informe tecnico vinculado a un ticket o codigo TIC y sugerencias en Equipos sin responsable.
+
 ### 2026-11-30 (PC de casa de Christopher) - Evidencias, barra del menu y correcciones del modo oscuro
 
 - Menu lateral: barra de desplazamiento mas corta. El carril tiene `margin-block: 140px` y la barra conserva su ancho y color.
