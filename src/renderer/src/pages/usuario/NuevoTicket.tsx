@@ -16,6 +16,7 @@ import {
   Typography
 } from 'antd'
 import {
+  ArrowRightOutlined,
   DesktopOutlined,
   EditOutlined,
   PlusCircleOutlined,
@@ -48,8 +49,11 @@ import './NuevoTicket.css'
 // Altas en dos pasos:
 // 1. Solicitante: cedula y datos bloqueados del escalafon. Con "Modificar datos" se pueden corregir
 //    el grado, el reparto, la directoria, la seccion y el telefono (si ascendio o cambio de reparto)
-//    y "Actualizar datos" los guarda en el escalafon (migraciones 009 y 015). Los nombres no se cambian. "Generar ticket" pregunta si
-//    esta seguro y reserva el numero (migracion 003). Desde aqui ya no hay marcha atras.
+//    y "Actualizar datos" los guarda en el escalafon (migraciones 009 y 015). Los nombres no se cambian.
+//    "Siguiente: Problema" pregunta si esta seguro y reserva el numero (migracion 003): el numero se
+//    asigna desde el principio. Desde aqui ya no hay marcha atras.
+//    Botones (2026-11-30, documento de arquitectura UI/UX): abajo a la derecha y fijos al pie al
+//    bajar; "Registrar ticket" solo en el paso 2.
 // 2. Problema: se ve el numero desde el principio, se describe el problema y se registra
 //    con una confirmacion final. No hay Volver ni Cancelar: el ticket ya esta generado.
 // La pantalla no se cierra al cambiar de opcion del menu (App.tsx): el ticket a medias se conserva.
@@ -503,7 +507,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     if (!persona) return
     setError('')
     modal.confirm({
-      title: 'Generar ticket',
+      title: 'Pasar al problema',
       content: (
         <>
           <p>
@@ -514,11 +518,11 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             .
           </p>
           <p>
-            <b>¿Está seguro de generar el ticket?</b>
+            <b>¿Está seguro? Desde aquí el número queda asignado.</b>
           </p>
         </>
       ),
-      okText: 'Sí, generar',
+      okText: 'Sí, asignar el número',
       cancelText: 'Revisar los datos',
       onOk: async () => {
         setGenerando(true)
@@ -649,21 +653,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
             style={{ maxWidth: 640, margin: '0 auto' }}
           >
-            {/* Generar y Cancelar arriba y fijos al bajar (2026-11-26) */}
-            <div className="acciones-fijas">
-              <Button onClick={limpiar}>Cancelar</Button>
-              <Button
-                type="primary"
-                disabled={!persona || !telefonoCorrecto || !correoCorrecto || editando}
-                loading={generando}
-                onClick={generar}
-              >
-                Generar ticket
-              </Button>
-            </div>
             {pasos}
             <Form layout="vertical">
-              <Form.Item label="Cédula del solicitante" required>
+              <Form.Item label="Buscar solicitante (cédula o apellidos)" required>
                 <CampoCedula key={formulario} onPersona={alCambiarPersona} soloVigentes />
               </Form.Item>
               {/* Datos del escalafon: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
@@ -898,6 +890,18 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
 
               {error && <Alert type="error" showIcon title={error} />}
             </Form>
+            {/* Abajo a la derecha y fija al pie al bajar */}
+            <div className="acciones-fijas acciones-pie">
+              <Button onClick={limpiar}>Cancelar</Button>
+              <Button
+                type="primary"
+                disabled={!persona || !telefonoCorrecto || !correoCorrecto || editando}
+                loading={generando}
+                onClick={generar}
+              >
+                Siguiente: Problema <ArrowRightOutlined />
+              </Button>
+            </div>
           </Card>
           {/* Panel deslizable con los equipos: se abre solo si tiene equipos, o con el boton */}
           {persona && (
@@ -920,20 +924,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       {paso === 1 && persona && numero !== null && (
         <div className="registro-ticket-documento">
           <div className="registro-ticket-pasos">{pasos}</div>
-          {/* Arriba y fijo al bajar (2026-11-26): se ve siempre, sin buscarlo al final de la hoja */}
-          <div className="acciones-fijas">
-            <Button
-              type="primary"
-              disabled={
-                !descripcion.trim() ||
-                faltaRespuestaEquipo ||
-                (equipoEnTics && !datosEquipoCompletos)
-              }
-              onClick={confirmar}
-            >
-              Registrar ticket
-            </Button>
-          </div>
           <article className="registro-ticket-hoja" aria-label="Hoja de registro del ticket">
             {logos?.marcaAgua && (
               <img className="registro-ticket-marca" src={logos.marcaAgua} alt="" />
@@ -1150,6 +1140,20 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               {error && <Alert type="error" showIcon title={error} />}
             </Form>
           </article>
+          {/* Abajo a la derecha y fija al pie al bajar: se ve siempre */}
+          <div className="acciones-fijas acciones-pie">
+            <Button
+              type="primary"
+              disabled={
+                !descripcion.trim() ||
+                faltaRespuestaEquipo ||
+                (equipoEnTics && !datosEquipoCompletos)
+              }
+              onClick={confirmar}
+            >
+              Registrar ticket
+            </Button>
+          </div>
         </div>
       )}
     </>

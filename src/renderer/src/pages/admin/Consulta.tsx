@@ -490,8 +490,11 @@ function Consulta(): React.JSX.Element {
           title={<TituloWidget icono={<UserOutlined />}>Solicitante</TituloWidget>}
           className="recuadro"
         >
-          <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-            <Form.Item label="Cédula del solicitante" style={{ marginBottom: persona ? 16 : 0 }}>
+          <Form layout="vertical" style={{ maxWidth: 480 }}>
+            <Form.Item
+              label="Buscar solicitante (cédula o apellidos)"
+              style={{ marginBottom: persona ? 16 : 0 }}
+            >
               <CampoCedula onPersona={alPersona} />
             </Form.Item>
           </Form>

@@ -474,8 +474,11 @@ function Bajas(): React.JSX.Element {
 
             {/* Por cedula: los tickets de esa persona, para elegir cual dar de baja */}
             <div style={{ display: modo === 'cedula' ? undefined : 'none' }}>
-              <Form layout="vertical" style={{ maxWidth: 520, margin: '0 auto' }}>
-                <Form.Item label="Cédula del solicitante" style={{ marginBottom: 0 }}>
+              <Form layout="vertical" style={{ maxWidth: 480 }}>
+                <Form.Item
+                  label="Buscar solicitante (cédula o apellidos)"
+                  style={{ marginBottom: 0 }}
+                >
                   <CampoCedula onPersona={alPersona} />
                 </Form.Item>
               </Form>

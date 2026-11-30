@@ -41,7 +41,7 @@ function IngresarEquipo(): React.JSX.Element {
       }
     >
       <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
-        Cédula del custodio (quién está a cargo)
+        Custodio, quién está a cargo (cédula o apellidos)
       </Typography.Text>
       <CampoCedula inicial={desde?.cedula} onPersona={setPersona} />
       {persona ? (

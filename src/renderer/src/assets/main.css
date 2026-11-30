@@ -1735,3 +1735,20 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+
+/* Botones de Altas (2026-11-30): abajo a la derecha y fijos al pie al bajar, el principal al final */
+.acciones-fijas.acciones-pie {
+  position: sticky;
+  top: auto;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-top: 16px;
+  background: #f5f7fb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.06);
+}

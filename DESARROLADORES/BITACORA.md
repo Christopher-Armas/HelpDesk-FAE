@@ -804,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Buscador de funcionario y botones de Altas
+
+- Christopher aprobo cambiar Altas, Modificacion, Consulta y Bajas segun el documento de arquitectura UI/UX.
+- `CampoCedula` es ahora un solo buscador de tamano normal (40 px, hasta 480 px de ancho, alineado a la izquierda): "Cédula o apellido y nombre". Con numeros valida la cedula como antes. Con letras busca 300 ms despues de dejar de escribir y despliega "GRADO. NOMBRES — C.I. (REPARTO)", con "No vigente" si corresponde; al elegir, la cedula pasa al campo. Se quitaron el campo grande "0000000000" y el enlace "¿No sabe la cédula?". Se piden al menos dos palabras (apellido y nombre), como exige `personal:buscarNombre`, para no listar medio escalafon por un apellido. `BuscarPorNombre` se mantiene para Equipos sin responsable y CampoPersonaEquipo.
+- Lo usan Altas, Modificacion, Consulta, Bajas, Ingresar equipo, el selector de custodio y Activar cuentas de personal. Etiqueta: "Buscar solicitante (cédula o apellidos)"; en Ingresar equipo, "Custodio, quién está a cargo (cédula o apellidos)".
+- Altas: los botones bajan al pie, a la derecha, y quedan fijos al bajar (`.acciones-fijas.acciones-pie`). Paso 1: [Cancelar] [Siguiente: Problema →]. Paso 2: [Registrar ticket]. El numero se sigue asignando al pasar al paso 2 (decision de "numero desde el principio"); por eso el paso 2 no tiene Volver, y la confirmacion dice "Desde aquí el número queda asignado" con "Sí, asignar el número".
+- Comprobado en la app sin generar: busqueda por nombre (1 resultado con el formato pedido), al elegir quedo la cedula valida y se activo Siguiente. Se recargo para limpiar; no se reservo ningun numero. Tipos y lint sin errores, test 130 de 130.
+
 ### 2026-11-30 (PC de casa de Christopher) - Documento de arquitectura UI/UX (primera tanda)
 
 - Christopher paso `arquitectura_ui_ux_y_plan_de_refactorizacion_senior` (revision de las capturas nuevas). Decisiones suyas: "Exportar" en vez de "Descargar", bordes menos redondeados y enlaces mas claros en modo oscuro; los iconos del Informe tecnico se quedan. Tambien se hara Altas y el buscador de cedula (siguiente tanda). Sobre las columnas del Reporte de equipos dejo la decision: empieza con el atajo Basico, que cambia la decision del 2026-11-17, para exportar con un clic.

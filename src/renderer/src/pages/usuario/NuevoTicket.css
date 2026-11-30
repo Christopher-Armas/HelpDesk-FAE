@@ -219,9 +219,9 @@ body .registro-ticket-formulario .ant-form-item-extra {
   background: #dcebff !important;
   outline: 1px solid #91b9eb;
 }
-.registro-ticket-documento > .acciones-fijas {
+.registro-ticket-documento > .acciones-fijas.acciones-pie {
   max-width: 210mm;
-  margin: 0 auto 12px;
+  margin: 12px auto 0;
 }
 @media (max-width: 680px) {
   .registro-ticket-datos {
