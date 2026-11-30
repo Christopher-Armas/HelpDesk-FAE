@@ -126,10 +126,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Si hoy se reciben equipos: no en los ultimos dias del ano (cierre de ano, migracion 031)
   const [recepcion, setRecepcion] = useState<{ permitido: boolean; dias: number } | null>(null)
   const sinRecibirEquipos = recepcion !== null && !recepcion.permitido
-  // Si deja el equipo: quien lo deja con su cedula (empieza con el solicitante, 010 y 025) y el
-  // modelo. null mientras falte la cedula o el nombre.
+  // Si deja el equipo: quien lo deja con su cedula (empieza con el solicitante, 010 y 025). null
+  // mientras falte la cedula o el nombre. El modelo ya no se escribe (2026-11-30): sale del equipo
+  // elegido del inventario (modeloEquipo, mas abajo).
   const [entregado, setEntregado] = useState<PersonaEquipo | null>(null)
-  const [modelo, setModelo] = useState('')
   // Codigo del sticker del equipo (migracion 022). Opcional: a veces el problema es de red o cableado.
   const [codigoEquipo, setCodigoEquipo] = useState('')
   // El equipo del problema (Control de equipos, 2026-11-10): los asignados al solicitante en el
@@ -275,7 +275,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     if (e && !sinRecibirEquipos) {
       setEquipoEnTics(true)
       setRespondioEquipo(true)
-      setModelo([e.marca, e.modelo].filter(Boolean).join(' '))
     }
   }
 
@@ -355,7 +354,12 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Mismo formato que valida guardar_correo en la base
   const correoCorrecto = !correo || /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)
   const correoNuevo = !!persona && correo !== (persona.correo ?? '')
-  const datosEquipoCompletos = entregado !== null && !!modelo.trim()
+  const datosEquipoCompletos = entregado !== null
+  // El modelo que pide la base cuando la persona deja el equipo: el del equipo elegido del
+  // inventario (marca y modelo, o su nombre); si no se eligio uno, el codigo escrito
+  const modeloEquipo = equipo
+    ? [equipo.marca, equipo.modelo].filter(Boolean).join(' ') || nombreDeEquipo(equipo)
+    : codigoEquipo.trim().toUpperCase() || 'SIN DATOS EN EL INVENTARIO'
 
   const nombreDe = (lista: ItemEscalafon[], id: number | null, otro: string): string =>
     lista.find((i) => i.id === id)?.nombre ?? otro
@@ -481,7 +485,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setEquipoEnTics(false)
     setRespondioEquipo(false)
     setEntregado(null)
-    setModelo('')
     setCodigoEquipo('')
     setRegistrado(null)
     setFormulario((n) => n + 1)
@@ -569,7 +572,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 <b>Deja el equipo:</b> {entregado?.nombre} (cédula {entregado?.cedula})
               </p>
               <p>
-                <b>Modelo del equipo:</b> {modelo.trim()}
+                <b>Equipo:</b> {modeloEquipo}
               </p>
             </>
           )}
@@ -586,7 +589,11 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               telefono,
               descripcion,
               equipoEnTics && entregado
-                ? { entregadoPor: entregado.nombre, entregadoCedula: entregado.cedula, modelo }
+                ? {
+                    entregadoPor: entregado.nombre,
+                    entregadoCedula: entregado.cedula,
+                    modelo: modeloEquipo
+                  }
                 : null,
               codigoEquipo
             )
@@ -1089,10 +1096,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                             setRespondioEquipo(true)
                             setEquipoEnTics(deja)
                             if (!deja) setEntregado(null)
-                            // El modelo, del equipo del inventario si se sabe
-                            if (deja && !modelo.trim() && equipo) {
-                              setModelo([equipo.marca, equipo.modelo].filter(Boolean).join(' '))
-                            }
                           }}
                           options={[
                             { value: true, label: 'Sí, deja el equipo' },
@@ -1119,14 +1122,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                               nombre: `${grado} ${persona.nombres}`
                             }}
                             onChange={setEntregado}
-                          />
-                        </Form.Item>
-                        <Form.Item label="Modelo del equipo" required>
-                          <Input
-                            value={modelo}
-                            onChange={(e) => setModelo(e.target.value)}
-                            maxLength={120}
-                            placeholder="Ej.: HP ProDesk 400 G6"
                           />
                         </Form.Item>
                       </div>

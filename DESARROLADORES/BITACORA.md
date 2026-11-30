@@ -802,6 +802,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Altas sin "Modelo del equipo"
+
+- Pedido de Christopher: el campo ya no hacia falta, porque en Altas el equipo se elige del inventario.
+- `NuevoTicket.tsx`: se quita el campo y el estado `modelo`. `modeloEquipo` se calcula solo: marca y modelo del equipo elegido, o su nombre; sin equipo elegido, el codigo escrito o "SIN DATOS EN EL INVENTARIO". Se manda a `registrar_ticket`, que lo sigue exigiendo cuando la persona deja el equipo. "Deja el equipo" solo pide quien lo deja. La confirmacion muestra "Equipo:".
+- Modificacion y Reactivar no cambian: ahi el equipo puede no estar elegido del inventario. Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Notas de ayuda solo al pasar el mouse
 
 - Pedido de Christopher: las notas grises debajo de los campos se muestran solo al dejar el mouse encima (logica para todo el programa).
