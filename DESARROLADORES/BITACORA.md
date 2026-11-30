@@ -802,6 +802,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Un solo aviso cuando no hay tickets en los informes
+
+- Punto 2 de la auditoria: Resumen por reparto ya tenia la fila TOTAL en la tabla y en el PDF. La auditoria no la vio porque con la base vacia la tabla no tiene filas. No se cambio nada.
+- Punto 3: en los informes del mes y del trimestre (`InformePeriodo.tsx`), un periodo sin tickets muestra un solo aviso ("No hay tickets registrados en ... Elija otro mes o trimestre arriba") en vez de pasteles y tablas vacias, y "Descargar PDF" se desactiva. Las cifras de arriba se quedan en 0. En `PastelesReporte.tsx`, sin tickets sale un solo aviso en vez de tres "Sin tickets"; tambien vale para el Reporte personalizado.
+- Comprobado en la app sin capturas: aviso unico y PDF desactivado en el informe del mes, del trimestre y en el Reporte personalizado. Tipos sin errores, lint sin errores (solo avisos de saltos de linea CRLF en archivos de la oficina), test 128 de 128.
+
 ### 2026-11-30 (PC de casa de Christopher) - El menu abre la seccion de la pantalla actual
 
 - Primera mejora de la auditoria de UX: el menu lateral abria la seccion correcta solo al iniciar. Si se llegaba a otra pantalla por un boton, un enlace o la campana, quedaba abierta la seccion anterior y no se veia la opcion activa. `App.tsx` ahora compara la ruta con la anterior al dibujar (sin efecto) y abre la seccion que la contiene. Abrir o cerrar a mano funciona igual.

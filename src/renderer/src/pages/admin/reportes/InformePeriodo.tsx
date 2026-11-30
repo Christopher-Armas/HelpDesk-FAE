@@ -6,6 +6,7 @@ import {
   Card,
   Col,
   DatePicker,
+  Empty,
   Row,
   Space,
   Statistic,
@@ -146,6 +147,8 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
   const reparto = useRepartoVista()
   const lista = filtrarReparto(tickets ?? [], reparto.valor)
   const deReparto = reparto.valor && reparto.valor !== TODOS ? ` · Reparto ${reparto.valor}` : ''
+  // Sin tickets en el periodo: un solo aviso en vez de pasteles y tablas vacias, y sin PDF vacio
+  const sinTickets = tickets !== null && lista.length === 0
   const total = cifras(lista)
   const nombrePeriodo =
     unidad === 'mes'
@@ -333,7 +336,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
             type="primary"
             icon={<FilePdfOutlined />}
             loading={guardando}
-            disabled={tickets === null}
+            disabled={tickets === null || sinTickets}
             onClick={descargar}
           >
             Descargar PDF
@@ -384,34 +387,51 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
           ))}
         </Row>
 
-        {/* Pasteles con los porcentajes */}
-        {tickets !== null && <PastelesReporte tickets={lista} />}
-
-        {tablas.map((t) => (
-          <Card
-            key={t.titulo}
-            className="widget"
-            size="small"
-            title={
-              <span className="widget-titulo">
-                <span className="widget-icono">
-                  {t.columna === 'Técnico' ? <UserOutlined /> : <AppstoreOutlined />}
-                </span>
-                {t.titulo}
-              </span>
-            }
-          >
-            <Table
-              className="widget-tabla"
-              size="small"
-              rowKey="nombre"
-              pagination={false}
-              loading={tickets === null}
-              dataSource={t.filas}
-              columns={columnasGrupo(t.columna)}
+        {sinTickets && (
+          <Card className="widget" size="small">
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={
+                <>
+                  No hay tickets registrados en {nombrePeriodo}
+                  {deReparto}.
+                  <br />
+                  Elija otro {unidad === 'mes' ? 'mes' : 'trimestre'} arriba para ver su informe.
+                </>
+              }
             />
           </Card>
-        ))}
+        )}
+
+        {/* Pasteles con los porcentajes */}
+        {tickets !== null && !sinTickets && <PastelesReporte tickets={lista} />}
+
+        {!sinTickets &&
+          tablas.map((t) => (
+            <Card
+              key={t.titulo}
+              className="widget"
+              size="small"
+              title={
+                <span className="widget-titulo">
+                  <span className="widget-icono">
+                    {t.columna === 'Técnico' ? <UserOutlined /> : <AppstoreOutlined />}
+                  </span>
+                  {t.titulo}
+                </span>
+              }
+            >
+              <Table
+                className="widget-tabla"
+                size="small"
+                rowKey="nombre"
+                pagination={false}
+                loading={tickets === null}
+                dataSource={t.filas}
+                columns={columnasGrupo(t.columna)}
+              />
+            </Card>
+          ))}
       </Space>
     </Card>
   )
