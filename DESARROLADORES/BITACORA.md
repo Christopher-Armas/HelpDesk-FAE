@@ -802,6 +802,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Hoja de registro mas legible
+
+- **"Equipo o servicio afectado":** en Altas y en el portal, el titulo de la seccion y el campo "¿Que tiene el problema?" dicen que no es solo un equipo (red, internet, impresora, otro servicio).
+- **Letra mas grande** (pedido de Christopher, para personas mayores), en `NuevoTicket.css`, que usan Altas y el portal: texto, campos y respuestas de 11 a 13 pt; titulos de seccion de 13 a 16 px; ayudas de 12 a 14 px; N.o del ticket de 13 a 15 px; encabezado de 11 a 13 px.
+
 ### 2026-11-30 (PC de la oficina) - Hoja de Altas: campos que se notan y sin "tecnico asignado"
 
 - Pedido de Christopher: en la hoja de Altas no se notaba que campos son para llenar o elegir, y quien crea el ticket no asigna tecnico.
