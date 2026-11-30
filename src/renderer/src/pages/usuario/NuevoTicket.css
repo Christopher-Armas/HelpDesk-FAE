@@ -174,9 +174,8 @@
   font-size: 13pt;
   font-weight: bold;
 }
-.registro-ticket-formulario .ant-form-item-extra {
+body .registro-ticket-formulario .ant-form-item-extra {
   font-size: 14px;
-  margin-top: 4px;
 }
 .registro-ticket-formulario .ant-input,
 .registro-ticket-formulario .ant-select,

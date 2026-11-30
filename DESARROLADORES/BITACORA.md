@@ -802,6 +802,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Notas de ayuda solo al pasar el mouse
+
+- Pedido de Christopher: las notas grises debajo de los campos se muestran solo al dejar el mouse encima (logica para todo el programa).
+- `main.css`: `.ant-form-item-extra` no ocupa espacio; al pasar el mouse sobre el campo, o al entrar con el teclado (`:focus-within`), sale como un globo oscuro flotante debajo, sin mover la pantalla. Los mensajes de error (`.ant-form-item-explain`) siguen siempre visibles. En la hoja de registro el globo usa 14 px.
+
 ### 2026-11-30 (PC de la oficina) - Hoja de registro mas legible
 
 - **"Equipo o servicio afectado":** en Altas y en el portal, el titulo de la seccion y el campo "¿Que tiene el problema?" dicen que no es solo un equipo (red, internet, impresora, otro servicio).
