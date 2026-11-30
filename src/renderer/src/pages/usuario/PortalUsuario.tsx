@@ -169,6 +169,7 @@ export default function PortalUsuario({
           abierta={cambiando || sesion.claveTemporal === true}
           obligatoria={sesion.claveTemporal}
           conCodigo={false}
+          alSalir={() => void salir()}
           alCerrar={() => setCambiando(false)}
           alCambiar={() => alCambiarSesion({ ...sesion, claveTemporal: false })}
         />

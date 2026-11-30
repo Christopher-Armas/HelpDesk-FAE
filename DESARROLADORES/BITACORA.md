@@ -802,6 +802,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Portal: "Omitir por ahora" no hacia nada
+
+- Christopher vio que en el portal de solicitantes "Omitir por ahora" no cerraba la ventana de la clave temporal. La ventana se abre mientras `claveTemporal` sea verdadero, y en el portal no hay omitir: el servidor no deja generar ordenes con la clave temporal (la cedula); `solicitudes.ts` lo exige.
+- `CambiarClave.tsx` recibe `alSalir`: en el portal el boton dice "Cerrar sesion" y el aviso explica que para generar ordenes hay que poner una clave propia. Tecnicos y administradores siguen pudiendo omitirlo. Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Tickets por reparto en el resto de pantallas
 
 - Pedido de Christopher: lo mismo que en Atencion tecnica, en las demas pantallas.

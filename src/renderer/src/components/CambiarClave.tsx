@@ -16,6 +16,9 @@ interface Props {
   obligatoria?: boolean
   // Administrador: al guardar se le muestra un codigo de recuperacion
   conCodigo?: boolean
+  // Portal de solicitantes (2026-11-30): con la clave temporal no se puede generar ordenes (lo
+  // revisa el servidor), asi que no hay "Omitir": el boton es "Cerrar sesion"
+  alSalir?: () => void
 }
 
 // Ventana "Cambiar clave" de quien entro, con las reglas de clave segura (migracion 032)
@@ -24,8 +27,10 @@ function CambiarClave({
   alCerrar,
   alCambiar,
   obligatoria = false,
-  conCodigo = true
+  conCodigo = true,
+  alSalir
 }: Props): React.JSX.Element {
+  const sinOmitir = obligatoria && alSalir !== undefined
   const [actual, setActual] = useState('')
   const [nueva, setNueva] = useState('')
   const [repetida, setRepetida] = useState('')
@@ -67,13 +72,13 @@ function CambiarClave({
       open={abierta}
       title={obligatoria ? 'Cambie su clave temporal' : 'Cambiar clave'}
       okText="Guardar"
-      cancelText={obligatoria ? 'Omitir por ahora' : 'Volver'}
+      cancelText={sinOmitir ? 'Cerrar sesión' : obligatoria ? 'Omitir por ahora' : 'Volver'}
       okButtonProps={{ disabled: !listo, loading: guardando }}
       // Con la clave temporal no se cierra por accidente (clic afuera o Esc): solo con el boton
       closable={!obligatoria}
       mask={{ closable: !obligatoria }}
       keyboard={!obligatoria}
-      onCancel={cerrar}
+      onCancel={sinOmitir ? alSalir : cerrar}
       onOk={guardar}
     >
       {obligatoria && (
@@ -81,7 +86,11 @@ function CambiarClave({
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          title="Entró con una clave temporal. Se recomienda poner una clave propia ahora; si la omite, este aviso saldrá cada vez que ingrese."
+          title={
+            sinOmitir
+              ? 'Entró con una clave temporal. Para generar órdenes de trabajo ponga ahora una clave propia.'
+              : 'Entró con una clave temporal. Se recomienda poner una clave propia ahora; si la omite, este aviso saldrá cada vez que ingrese.'
+          }
         />
       )}
       <Form layout="vertical">
