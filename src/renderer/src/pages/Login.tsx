@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import RestaurarDesdeInicio from '../components/RestaurarDesdeInicio'
 import { Alert, App, Button, Form, Input, Segmented, Select, Typography } from 'antd'
-import type { Sesion, Tecnico } from '../../../shared/tipos'
+import type { ItemEscalafon, Sesion, Tecnico } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
 import { mostrarCodigo } from '../utils/codigoRecuperacion'
 import { claveSegura } from '../../../shared/claves'
 import ReglasClave from '../components/ReglasClave'
-import { LockOutlined, UserOutlined } from '@ant-design/icons'
+import { EnvironmentOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
 
 interface Props {
   alEntrar: (sesion: Sesion) => void
@@ -53,6 +53,23 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [entrando, setEntrando] = useState(false)
+  // "¿En que reparto esta?" (2026-11-30, pedido del ingeniero de TICs): el reparto del TICs de esta
+  // PC. Los tickets de Altas sacan su N.º de ese reparto. Queda recordado en esta PC.
+  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
+  const [repartoPc, setRepartoPc] = useState<number | null>(null)
+  useEffect(() => {
+    let vigente = true
+    Promise.all([window.api.listarRepartos(), window.api.repartoPc()])
+      .then(([lista, actual]) => {
+        if (!vigente) return
+        setRepartos(lista)
+        setRepartoPc(actual)
+      })
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   useEffect(() => {
     if (pestana !== 'tecnico') return
@@ -87,17 +104,20 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   // Tecnico sin clave: la crea aqui (nueva y repetida, con las reglas de clave segura)
   const creaClave = pestana === 'tecnico' && tieneClave === false
   const listo =
-    pestana === 'tecnico'
+    (pestana === 'usuario' || repartoPc !== null) &&
+    (pestana === 'tecnico'
       ? !!tecnicoId &&
         tieneClave !== null &&
         (tieneClave ? !!clave : claveSegura(nueva) && nueva === repetida)
-      : (pestana !== 'usuario' || /^\d{10}$/.test(usuario.trim())) && !!usuario.trim() && !!clave
+      : (pestana !== 'usuario' || /^\d{10}$/.test(usuario.trim())) && !!usuario.trim() && !!clave)
 
   async function entrar(): Promise<void> {
     if (!listo) return
     setEntrando(true)
     setError('')
     try {
+      // Tecnico o administrador: primero se guarda en que reparto esta esta PC
+      if (pestana !== 'usuario' && repartoPc !== null) await window.api.guardarRepartoPc(repartoPc)
       alEntrar(
         pestana === 'usuario'
           ? await window.api.entrarUsuario(usuario, clave)
@@ -234,6 +254,25 @@ function Login({ alEntrar }: Props): React.JSX.Element {
         style={{ marginBottom: 24 }}
       />
 
+      {pestana !== 'usuario' && (
+        <Form layout="vertical" size="large">
+          <Form.Item
+            label="¿En qué reparto está?"
+            extra="Los tickets que genere salen con la numeración de este reparto."
+          >
+            <Select
+              showSearch
+              variant="filled"
+              value={repartoPc}
+              onChange={setRepartoPc}
+              optionFilterProp="label"
+              placeholder="Elija el reparto"
+              options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+              suffixIcon={<EnvironmentOutlined />}
+            />
+          </Form.Item>
+        </Form>
+      )}
       {pestana === 'tecnico' ? (
         <Form layout="vertical" size="large">
           <Form.Item label="Técnico">

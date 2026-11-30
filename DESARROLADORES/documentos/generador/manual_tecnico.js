@@ -323,7 +323,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('16.2. LO QUE FALTA'),
     vineta('**Ámbito de las cuentas:** los técnicos y administradores no tienen reparto; todos ven todo.'),
     vineta('**Reportes por reparto:** el ticket ya guarda su reparto (063), pero los reportes todavía lo toman del escalafón actual de la persona.'),
-    vineta('**Numeración:** ya está hecha (migraciones 063 a 065): cada reparto lleva su contador por año y el N.º se muestra con sus siglas (BAMAS-001/2026). El ticket guarda su reparto (foto al generar) y no cambia aunque la persona cambie de reparto.'),
+    vineta('**Numeración:** ya está hecha (migraciones 063 a 065): cada reparto lleva su contador por año y el N.º se muestra con sus siglas (BAMAS-001/2026). El N.º sale del reparto del TICs de cada PC, que se elige al entrar (reparto-pc.json en la carpeta de datos del programa); el portal de solicitantes usa el reparto de la persona. El ticket guarda su reparto y no cambia después.'),
     vineta('**Red:** el descubrimiento automático (UDP 5444) no cruza a redes o VLAN de otros repartos.'),
     h2('16.3. MODELO PROPUESTO'),
     ...tabla(['Cambio', 'Detalle'], [

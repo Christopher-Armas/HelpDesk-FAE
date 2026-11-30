@@ -802,6 +802,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - El N.o sale del reparto del TICs, elegido al entrar
+
+- Segunda conversacion con el ingeniero de TICs: el N.o no sale del reparto de la persona sino del TICs donde se genera. Al entrar se elige "¿En que reparto esta?" y todos los tickets salen con ese contador (Manta 001, 002..., aunque la persona sea de otro reparto). Decision de Christopher: asi, y cualquiera lo elige al entrar.
+- **`src/main/repartoPc.ts`:**
+  - el reparto de la PC en `userData/reparto-pc.json`;
+  - canales `reparto-pc:obtener` y `reparto-pc:guardar` (revisa que exista), publicos antes de entrar junto con `repartos:listar`;
+  - `tickets:reservar` ya no recibe el reparto de la pantalla: usa el de la PC y, si no hay, pide elegirlo.
+- **Ingreso:** en Tecnico y Administrador, "¿En que reparto esta?" con el ultimo usado; se guarda al entrar.
+- **Altas:** "N.o del ticket de" muestra el reparto de la PC. Si no hay (primera vez, entrada por la busqueda automatica), se elige ahi mismo.
+- **Portal de solicitantes:** sigue con el reparto de la persona.
+- La base (063 a 065) no cambia. Tipos y lint sin errores; pantalla de ingreso revisada con captura.
+
 ### 2026-11-30 (PC de la oficina) - Numeracion de tickets por reparto (063, 064 y 065)
 
 - **Pedido del ingeniero de TICs:** cada reparto con su propio contador (Manta 001, Latacunga 001, Comando General 001). Cada ano todos vuelven a 001.

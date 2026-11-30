@@ -99,8 +99,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Grado y reparto: empiezan con los del escalafon y se corrigen con "Modificar datos"
   const [gradoId, setGradoId] = useState<number | null>(null)
   const [repartoId, setRepartoId] = useState<number | null>(null)
-  // Reparto del N.º del ticket (063): cada reparto lleva su contador. Empieza con el de la persona y
-  // se puede elegir otro (pedido del ingeniero de TICs, 2026-11-30)
+  // Reparto del N.º del ticket (063): el del TICs de esta PC, que se elige al entrar
+  // ("¿En que reparto esta?", pedido del ingeniero de TICs, 2026-11-30). No depende de la persona.
   const [repartoTicket, setRepartoTicket] = useState<number | null>(null)
   // Directoria y seccion (migracion 015): tambien se corrigen con "Modificar datos"
   const [directoriaId, setDirectoriaId] = useState<number | null>(null)
@@ -163,7 +163,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setCorreo(p?.correo ?? '')
     setGradoId(p?.gradoId ?? null)
     setRepartoId(p?.repartoId ?? null)
-    setRepartoTicket(p?.repartoId ?? null)
     setDirectoriaId(p?.directoriaId ?? null)
     setSeccionId(p?.seccionId ?? null)
     setSubseccionId(p?.subseccionId ?? null)
@@ -244,6 +243,19 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setVerEquipos(false)
     navegar('/panel-equipos', { state: { buscar: persona?.cedula ?? '', desdeAltas: true } })
   }
+  // El reparto de esta PC: al abrir Altas y al volver (pudo cambiar al entrar de nuevo)
+  useEffect(() => {
+    if (pathname !== '/altas') return
+    let vigente = true
+    window.api
+      .repartoPc()
+      .then((r) => vigente && setRepartoTicket(r))
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [pathname])
+
   // Al volver a Altas se vuelven a leer sus equipos: pudieron cambiar en el Panel
   const cedulaPersona = persona?.cedula ?? null
   useEffect(() => {
@@ -523,7 +535,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             await window.api.guardarCorreo(persona.cedula, correo)
             setPersona({ ...persona, correo })
           }
-          const reservado = await window.api.reservarNumeroTicket(repartoTicket as number)
+          const reservado = await window.api.reservarNumeroTicket()
           setNumero(reservado)
           setPaso(1)
           alCambiarEnCurso(numeroTicket(reservado))
@@ -677,10 +689,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               <Form.Item label="Reparto">
                 <Select
                   value={repartoId}
-                  onChange={(v) => {
-                    setRepartoId(v)
-                    setRepartoTicket(v)
-                  }}
+                  onChange={setRepartoId}
                   options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
                   showSearch
                   optionFilterProp="label"
@@ -689,18 +698,33 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               </Form.Item>
               {persona && (
                 <Form.Item
-                  label="Reparto del N.º de ticket"
+                  label="N.º del ticket de"
                   required
-                  extra="Cada reparto lleva su propia numeración (por ejemplo BAMAS-001). Sale el de la persona; cámbielo si el ticket es de otro reparto."
+                  extra={
+                    repartoTicket
+                      ? 'Es el reparto de esta PC, elegido al entrar. Cada reparto lleva su propia numeración.'
+                      : 'Esta PC todavía no tiene reparto: elija en qué reparto está. Queda guardado para los próximos tickets.'
+                  }
                 >
-                  <Select
-                    value={repartoTicket}
-                    onChange={setRepartoTicket}
-                    options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-                    showSearch
-                    optionFilterProp="label"
-                    placeholder="Elija el reparto"
-                  />
+                  {repartoTicket ? (
+                    <Typography.Text strong>
+                      {repartos.find((r) => r.id === repartoTicket)?.nombre}
+                    </Typography.Text>
+                  ) : (
+                    <Select
+                      value={repartoTicket}
+                      onChange={(v: number) =>
+                        void window.api
+                          .guardarRepartoPc(v)
+                          .then(setRepartoTicket)
+                          .catch((err) => setError(limpiarError(err)))
+                      }
+                      options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                      showSearch
+                      optionFilterProp="label"
+                      placeholder="¿En qué reparto está?"
+                    />
+                  )}
                 </Form.Item>
               )}
 

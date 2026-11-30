@@ -4,6 +4,7 @@ import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, recibeEquipos, reservarNumero } from '../datos/tickets'
 import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
+import { leerRepartoPc } from '../repartoPc'
 import { personaEquipo } from './personaEquipo'
 
 export function registrarIpcTickets(): void {
@@ -12,11 +13,10 @@ export function registrarIpcTickets(): void {
   manejar('tickets:recibeEquipos', () => recibeEquipos())
 
   // "Generar ticket": aparta el numero para mostrarlo desde el principio
-  // El N.º sale del contador del reparto elegido en Altas (063)
-  manejar('tickets:reservar', (_e, reparto: unknown): Promise<NumeroReservado> => {
-    const repartoId = Number(reparto)
-    if (!Number.isInteger(repartoId) || repartoId <= 0)
-      throw new Error('Elija el reparto del ticket.')
+  // El N.º sale del contador del reparto del TICs de esta PC, elegido al entrar (063, repartoPc.ts)
+  manejar('tickets:reservar', (): Promise<NumeroReservado> => {
+    const repartoId = leerRepartoPc()
+    if (!repartoId) throw new Error('Elija en qué reparto está esta PC (al entrar o en Altas).')
     return reservarNumero(hostname(), repartoId)
   })
 

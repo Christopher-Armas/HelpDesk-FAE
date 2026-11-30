@@ -192,7 +192,9 @@ declare global {
       agregarSubseccion: (seccionId: number, nombre: string) => Promise<number>
       listarCategorias: () => Promise<Categoria[]>
       recibeEquipos: () => Promise<{ permitido: boolean; dias: number }>
-      reservarNumeroTicket: (repartoId: number) => Promise<NumeroReservado>
+      reservarNumeroTicket: () => Promise<NumeroReservado>
+      repartoPc: () => Promise<number | null>
+      guardarRepartoPc: (repartoId: number) => Promise<number>
       registrarTicket: (
         numero: number,
         cedula: string,

@@ -271,8 +271,11 @@ const api = {
   // Si hoy se reciben equipos o ya son los ultimos dias del ano (031)
   recibeEquipos: (): Promise<{ permitido: boolean; dias: number }> =>
     ipcRenderer.invoke('tickets:recibeEquipos'),
-  reservarNumeroTicket: (repartoId: number): Promise<NumeroReservado> =>
-    ipcRenderer.invoke('tickets:reservar', repartoId),
+  reservarNumeroTicket: (): Promise<NumeroReservado> => ipcRenderer.invoke('tickets:reservar'),
+  // Reparto del TICs de esta PC (se elige al entrar)
+  repartoPc: (): Promise<number | null> => ipcRenderer.invoke('reparto-pc:obtener'),
+  guardarRepartoPc: (repartoId: number): Promise<number> =>
+    ipcRenderer.invoke('reparto-pc:guardar', repartoId),
   registrarTicket: (
     numero: number,
     cedula: string,

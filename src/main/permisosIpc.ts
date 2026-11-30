@@ -19,7 +19,11 @@ const publicos = new Set([
   'restaurar:disponible',
   'restaurar:abrir',
   'imagen:obtener',
-  'ventana:maximizada'
+  'ventana:maximizada',
+  // Reparto del TICs de esta PC, que se elige en la pantalla de ingreso (2026-11-30)
+  'reparto-pc:obtener',
+  'reparto-pc:guardar',
+  'repartos:listar'
 ])
 const paraUsuario = new Set([
   'imagen:obtener',
