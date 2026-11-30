@@ -65,7 +65,7 @@ const pestanas: {
 ]
 
 // Atencion tecnica (antes "Atencion de incidencias", 2026-11-02): la bandeja del tecnico, con una pestana por estado.
-// Mismo estilo que Modificacion: lista en una tarjeta con "Atender" en cada fila,
+// Mismo estilo que Modificacion: lista en una tarjeta con "Abrir ticket" en cada fila,
 // y la orden de trabajo se abre en lugar de la lista, con "Volver a la lista".
 // La lista se actualiza sola cuando cualquier PC registra o cambia un ticket.
 interface Props {
@@ -138,11 +138,11 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   // Que hay en cada pestana y que plazo corre, en una linea
   // Siguen el orden de lo que ve el tecnico: "Atender" en la lista y luego el boton de adentro
   const ayudas: Record<string, string> = {
-    todos: `Aquí está todo lo que falta por hacer. Los colores avisan el tiempo: verde va bien, amarillo se acaba el plazo y rojo ya se pasó. Abra cualquiera con "Atender".`,
-    pendientes: `Tickets nuevos que nadie ha tomado. Pulse "Atender", elija el técnico y pulse "Tomar". Hay ${diasAtencion} días para atenderlos; si dejaron el equipo, al día ${diasEspera} se archivan solos.`,
-    proceso: `Tickets que un técnico ya está trabajando. Pulse "Atender", llene la hoja y pulse "Solucionar". Si falta un repuesto, use "Poner en espera" para que no salga como atrasado.`,
-    espera: `Tickets que esperan un repuesto. Cuando llegue, pulse "Atender" y luego "Llegó el repuesto". Hay ${diasRepuesto} días; si no llega, se archivan solos. Si dejaron el equipo, al día ${diasEspera} se devuelve.`,
-    devolver: `Equipos que ya cumplieron ${diasEspera} días en TICs. Llame a la persona, pulse "Atender", entréguele su equipo y pulse "Equipo devuelto". El aviso de la campana se quita solo.`
+    todos: `Aquí está todo lo que falta por hacer. Los colores avisan el tiempo: verde va bien, amarillo se acaba el plazo y rojo ya se pasó. Abra cualquiera con "Abrir ticket".`,
+    pendientes: `Tickets nuevos que nadie ha tomado. Pulse "Abrir ticket", elija el técnico y pulse "Empezar a atender". Hay ${diasAtencion} días para atenderlos; si dejaron el equipo, al día ${diasEspera} se archivan solos.`,
+    proceso: `Tickets que un técnico ya está trabajando. Pulse "Abrir ticket", llene la hoja y pulse "Solucionar". Si falta un repuesto, use "Poner en espera" para que no salga como atrasado.`,
+    espera: `Tickets que esperan un repuesto. Cuando llegue, pulse "Abrir ticket" y luego "Llegó el repuesto". Hay ${diasRepuesto} días; si no llega, se archivan solos. Si dejaron el equipo, al día ${diasEspera} se devuelve.`,
+    devolver: `Equipos que ya cumplieron ${diasEspera} días en TICs. Llame a la persona, pulse "Abrir ticket", entréguele su equipo y pulse "Equipo devuelto". El aviso de la campana se quita solo.`
   }
 
   // Equipos que hay que devolver: archivados, y EN ESPERA con los 7 dias cumplidos (029)
@@ -164,7 +164,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
 
   // La lista solo muestra N.º, fecha, solicitante, reparto y estado, igual en todas las pestanas
   // (como en Consulta y Modificacion). El problema, la cedula, el telefono, el tecnico
-  // y todo lo demas se ve al abrir el ticket con "Atender".
+  // y todo lo demas se ve al abrir el ticket con "Abrir ticket".
   const columnas: ColumnsType<TicketAtencion> = [
     {
       title: 'N.º',
@@ -257,16 +257,17 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     // Con icono y texto: el mismo estilo de "Opciones" de las otras pantallas,
     // pero con la palabra, porque las guias de cada pestana dicen "pulse Atender"
     render: (_: unknown, t: TicketAtencion) => (
+      // Boton principal azul (especificacion UX, 2026-11-30): se distingue de las etiquetas de estado
       <Button
-        className={`boton-opcion boton-opcion-texto ${soloDevolver ? 'opcion-equipo' : 'opcion-ver'}`}
-        type="text"
+        type="primary"
+        size="small"
         icon={soloDevolver ? <RollbackOutlined /> : <ToolOutlined />}
         onClick={() => {
           setSeleccionado(t.id)
           setUltimoAbierto(t)
         }}
       >
-        {soloDevolver ? 'Devolver' : 'Atender'}
+        Abrir ticket
       </Button>
     )
   }

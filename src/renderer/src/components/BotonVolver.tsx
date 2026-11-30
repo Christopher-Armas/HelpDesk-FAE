@@ -1,7 +1,8 @@
 import { ArrowLeftOutlined } from '@ant-design/icons'
 
-// Boton para volver (2026-11-30, pedido de Christopher): un circulo oscuro con la flecha y, al lado,
-// a donde vuelve. Estilos en main.css, "Boton para volver".
+// Boton para volver: flecha y, al lado, el nombre de la pantalla a la que vuelve. Desde el
+// 2026-11-30 (especificacion UX) es un boton secundario con borde, sin el circulo negro. Estilos en
+// main.css, "Boton para volver".
 function BotonVolver({
   texto,
   onClick,

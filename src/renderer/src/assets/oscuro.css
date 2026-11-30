@@ -257,11 +257,16 @@ html[data-tema='oscuro'] .interruptor-tema button.elegido {
   color: #111;
 }
 html[data-tema='oscuro'] .boton-volver {
+  background: #1e293b;
+  border-color: var(--oscuro-borde);
   color: var(--oscuro-texto);
 }
-html[data-tema='oscuro'] .boton-volver-circulo {
-  background: #f3f5f0;
-  color: #111;
+html[data-tema='oscuro'] .boton-volver:hover:not(:disabled) {
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+html[data-tema='oscuro'] .cabecera-orden {
+  background: #18181b;
 }
 
 /* Pantalla de ingreso */

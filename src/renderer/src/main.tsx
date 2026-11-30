@@ -1,6 +1,7 @@
 import './assets/main.css'
 import './assets/relieve.css'
 import './assets/oscuro.css'
+import './assets/botones.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

@@ -804,6 +804,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 1: navegacion y cabeceras)
+
+- Christopher paso `correciones 2.txt` (especificacion de botones, filtros y layout). Decisiones suyas: botones principales en azul solido en los dos modos (deja el blanco del modo oscuro), seguir la especificacion nueva en el buscador (lista en la pagina con [Usar persona]) y en Exportar (arriba, sin barra fija), y la clave temporal se sigue pudiendo omitir. Hacer partes 1, 2 y 3; los iconos del Informe tecnico se quedan.
+- Menu de perfil arriba a la derecha (Dropdown en App.tsx): nombre y rol en dos lineas; dentro, Cambiar clave y Cerrar sesion (en rojo). Se quito la tarjeta de rol repetida bajo el escudo del menu lateral.
+- Orden de trabajo de Atencion (PanelTicket): arriba a la izquierda [← Atención técnica] (o [← Equipos por devolver]) y arriba a la derecha las acciones del estado ("Empezar a atender", "Solucionar"...), en una cabecera fija (`.cabecera-orden`). Se quito la franja gris de botones.
+- `BotonVolver`: ya no es el circulo negro; es un boton secundario con borde, flecha y el nombre de la pantalla. Cambia en todas las pantallas que lo usan.
+- Atencion: el boton de cada fila es azul solido "Abrir ticket" (antes "Atender" lavado). Las guias de cada pestana se actualizaron; tambien la de pendientes, que decia "Tomar" en vez de "Empezar a atender".
+- Botones: nuevo `assets/botones.css`, cargado al final. El principal es azul solido #2563EB con texto blanco en modo claro y oscuro (antes blanco con borde por relieve.css, con degradado en las barras o blanco en oscuro), y gris cuando esta desactivado. Token `colorPrimary` #2563eb. El boton del ingreso no cambia. Etiquetas de estado como pildoras sin borde (`border-radius: 999px`), salvo las que se pulsan.
+- Control de numeracion pasa a "Auditoría de secuencia de tickets" (menu: "Auditoría de secuencia"). Sin el banner verde cuando todo esta bien; aviso ambar solo si hay saltos. Columnas: "Último ticket emitido" (ESMA-001), "Tickets guardados", "Folios abiertos sin guardar" y "Saltos en la secuencia"; subtabla "Tickets iniciados que no se guardaron". Tambien en el PDF.
+- Tipos y lint sin errores, test 130 de 130. Revisado en la app (Auditoria de secuencia y Altas, claro y oscuro).
+
 ### 2026-11-30 (PC de casa de Christopher) - Buscador de funcionario y botones de Altas
 
 - Christopher aprobo cambiar Altas, Modificacion, Consulta y Bajas segun el documento de arquitectura UI/UX.

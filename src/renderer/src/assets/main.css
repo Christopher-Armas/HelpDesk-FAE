@@ -1610,15 +1610,17 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
   outline-offset: 1px;
 }
 
-/* Boton para volver (2026-11-30, BotonVolver.tsx): circulo negro con la flecha y el texto al lado.
-   Al pasar el mouse el circulo se pone azul. */
+/* Boton para volver (BotonVolver.tsx): boton secundario con borde, la flecha y el nombre de la
+   pantalla a la que vuelve. Sin circulo negro desde el 2026-11-30 (especificacion UX). */
 .boton-volver {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px 0 0;
-  border: none;
-  background: transparent;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
   color: #1f2a37;
   font-size: 14px;
   font-weight: 500;
@@ -1626,26 +1628,14 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
 }
 .boton-volver-circulo {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #111;
-  color: #b7f5d0;
-  font-size: 16px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
+  font-size: 14px;
 }
-.boton-volver:hover:not(:disabled) .boton-volver-circulo {
-  background: #1677ff;
-  color: #fff;
-  transform: translateX(-2px);
+.boton-volver:hover:not(:disabled) {
+  border-color: #2563eb;
+  color: #2563eb;
 }
-.boton-volver:focus-visible .boton-volver-circulo {
-  outline: 2px solid #1677ff;
+.boton-volver:focus-visible {
+  outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 .boton-volver:disabled {
@@ -1751,4 +1741,42 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.06);
+}
+
+/* Menu de perfil de la barra superior (2026-11-30): nombre y rol en dos lineas */
+body .ant-btn.boton-perfil {
+  height: 44px;
+  padding: 0 12px;
+  gap: 10px;
+}
+.boton-perfil .perfil-textos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+.boton-perfil .perfil-nombre {
+  font-weight: 600;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boton-perfil .perfil-rol {
+  font-size: 11.5px;
+  opacity: 0.65;
+}
+
+/* Cabecera de la orden de trabajo en Atencion: volver a la izquierda, acciones a la derecha, fija */
+.cabecera-orden {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 0;
+  background: var(--fondo-lienzo, #f5f7fb);
 }

@@ -5,13 +5,14 @@ import {
   Badge,
   Button,
   ConfigProvider,
+  Dropdown,
   Layout,
   Menu,
   Space,
   Typography,
   theme as temaAntd
 } from 'antd'
-import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
+import { DownOutlined, KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import type { Plazos, RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
@@ -124,7 +125,7 @@ const secciones: {
       { key: '/informe-del-trimestre', label: 'Informe del trimestre' },
       // Para auditorias (2026-11-30): tickets por reparto y control de la numeracion
       { key: '/resumen-reparto', label: 'Resumen por reparto' },
-      { key: '/control-numeracion', label: 'Control de numeración' }
+      { key: '/control-numeracion', label: 'Auditoría de secuencia' }
     ]
   },
   {
@@ -353,13 +354,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         <div className="marca">
           HelpDesk TI
           <ImagenBase clave="icono_app" alt="Sello de la FAE" />
-          {/* Con quien se entro, en la barra azul */}
-          <div className="sesion-menu">
-            <span className="sesion-rol">
-              {esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
-            </span>
-            <span className="sesion-nombre">{sesion.nombre}</span>
-          </div>
+          {/* Con quien se entro: desde el 2026-11-30 va en el menu de perfil de arriba */}
         </div>
         <Menu
           theme="dark"
@@ -393,13 +388,31 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               }}
             />
             <InterruptorTema />
-            {/* Administradores y tecnicos cambian su clave (tecnicos desde la migracion 032) */}
-            <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
-              Cambiar clave
-            </Button>
-            <Button icon={<LogoutOutlined />} onClick={cerrarSesion}>
-              Cerrar sesión
-            </Button>
+            {/* Menu de perfil (2026-11-30): quien entro y su rol; dentro, Cambiar clave
+                (administradores y tecnicos, migracion 032) y Cerrar sesion */}
+            <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
+              menu={{
+                items: [
+                  { key: 'clave', icon: <KeyOutlined />, label: 'Cambiar clave' },
+                  { type: 'divider' },
+                  { key: 'salir', icon: <LogoutOutlined />, label: 'Cerrar sesión', danger: true }
+                ],
+                onClick: ({ key }) => (key === 'clave' ? setCambiandoClave(true) : cerrarSesion())
+              }}
+            >
+              <Button className="boton-perfil" aria-label="Menú de perfil">
+                <UserOutlined />
+                <span className="perfil-textos">
+                  <span className="perfil-nombre">{sesion.nombre}</span>
+                  <span className="perfil-rol">
+                    {esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
+                  </span>
+                </span>
+                <DownOutlined style={{ fontSize: 11 }} />
+              </Button>
+            </Dropdown>
           </Space>
         </Header>
         <AvisoConexion />
@@ -677,8 +690,9 @@ function App(): React.JSX.Element {
           // redondeadas, azules del ingreso y halo azul suave. El resto esta en main.css,
           // "Estilo de todo el modulo".
           token: {
-            colorPrimary: '#1677ff',
-            colorLink: '#1677ff',
+            // Azul de los botones principales (especificacion UX, 2026-11-30)
+            colorPrimary: '#2563eb',
+            colorLink: '#2563eb',
             // Bordes sobrios (2026-11-30): 8 contenedores, 6 controles, 4 etiquetas
             borderRadius: 6,
             borderRadiusLG: 8,

@@ -324,19 +324,22 @@ function PanelTicket({
   return (
     <>
       {contextoModal}
+      {/* Cabecera (2026-11-30, especificacion UX): volver arriba a la izquierda, con el nombre de
+          la lista de donde se vino, y las acciones del estado arriba a la derecha, sin franja aparte.
+          Queda fija al bajar. */}
+      <div className="cabecera-orden" style={{ maxWidth: 760, margin: '0 auto 12px' }}>
+        <BotonVolver
+          texto={soloDevolver ? 'Equipos por devolver' : 'Atención técnica'}
+          onClick={alCerrar}
+        />
+        {!soloLectura && <Space wrap>{botones[ticket.estadoId]}</Space>}
+      </div>
       <Card
         title={
           <TituloWidget icono={<FileTextOutlined />}>{`Orden de trabajo N.º ${n}`}</TituloWidget>
         }
-        extra={<BotonVolver texto="Volver a la lista" onClick={alCerrar} />}
         style={{ maxWidth: 760, margin: '0 auto' }}
       >
-        {/* Acciones arriba y fijas al bajar (2026-11-26): se ven sin buscarlas al final */}
-        {!soloLectura && (
-          <div className="acciones-fijas">
-            <Space wrap>{botones[ticket.estadoId]}</Space>
-          </div>
-        )}
         <Descriptions
           title="Identificación del usuario solicitante"
           bordered
