@@ -802,6 +802,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Evidencias, barra del menu y correcciones del modo oscuro
+
+- Menu lateral: barra de desplazamiento mas corta. El carril tiene `margin-block: 140px` y la barra conserva su ancho y color.
+- Evidencias de mejora: 60 capturas reales (30 pantallas en modo oscuro y 30 en claro) en `D:\Descargas\evidencias de mejora\oscuro` y `claro`. Se tomaron por el puerto local 9333, con los datos personales de las tablas difuminados. Base limpia, asi que las pantallas de tickets salen vacias.
+- Christopher paso una auditoria de UX hecha solo con esas capturas. Se reviso: los errores del modo oscuro eran reales, pero varias recomendaciones ya existian (semaforo y boton Atender, vista previa del escalafon, filtros del registro de errores, deteccion de USB, bloqueo de encerar) o contradicen decisiones tomadas (Altas y Bajas, pantallas separadas, numero desde el principio, reporte de equipos sin columnas marcadas). La reestructuracion queda como mejora futura.
+- Corregido en el modo oscuro, sin cambiar el claro: el Reporte personalizado tenia recuadros blancos con letra clara (color fijo `#fafcff` en `VistaPasos.tsx`) y el formulario de equipo rapido tambien; ahora usan las variables `--fondo-recuadro-claro` y `--borde-recuadro-claro`, que cambia `oscuro.css`. El aviso de cada pestana de Atencion (`.ayuda-pestana`) estaba blanco. Los titulos de grupo del Reporte de equipos (`.grupo-columnas`) eran azul oscuro sobre oscuro. Los iconos del informe tecnico ahora van sobre una placa blanca redondeada. En ambos modos, "Sin datos" del tiempo promedio ya no se parte en dos lineas. El blanco de los botones principales y de la pastilla OSCURO es el acento del tema y se dejo. Tipos y lint sin errores; app recompilada.
+
 ### 2026-11-30 (PC de casa de Christopher) - Casa al dia (1.0.11 y 065) y limpieza de lo viejo
 
 - Casa estaba 56 commits atras. Se puso al dia con `pull --ff-only` (1.0.11) y `npm install`. Electron 45.4.1 quedo bien. npm no corrio los scripts de instalacion de esbuild ni de electron-winstaller, pero la app compila igual.

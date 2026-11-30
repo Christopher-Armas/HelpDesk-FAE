@@ -426,3 +426,27 @@ html[data-tema='oscuro'] .widget-tabla .ant-table-thead > tr > th {
 html[data-tema='oscuro'] .ant-table-tbody > tr > td {
   border-bottom-color: var(--oscuro-borde) !important;
 }
+
+/* Correcciones del modo oscuro (2026-11-30, revision de las capturas) */
+/* Recuadros con color fijo en la pantalla (Reporte personalizado y equipo rapido) */
+html[data-tema='oscuro'] {
+  --fondo-recuadro-claro: var(--oscuro-superficie-2);
+  --borde-recuadro-claro: var(--oscuro-borde);
+}
+/* Aviso de cada pestana de Atencion tecnica */
+html[data-tema='oscuro'] .ayuda-pestana {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+  color: var(--oscuro-texto-2);
+}
+/* Titulos de los grupos de columnas del Reporte de equipos */
+html[data-tema='oscuro'] .grupo-columnas {
+  color: var(--oscuro-texto);
+}
+/* Iconos de las piezas del informe tecnico: son imagenes con fondo blanco propio; sobre una placa
+   blanca redondeada se ven como parte del diseno */
+html[data-tema='oscuro'] .cuadro-informe img {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 6px;
+}

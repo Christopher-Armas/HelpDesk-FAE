@@ -27,8 +27,9 @@ const paso: React.CSSProperties = {
   flex: '1 1 260px',
   padding: 16,
   borderRadius: 14,
-  border: '1px solid #e6edf6',
-  background: '#fafcff'
+  // Variables: en modo oscuro las cambia oscuro.css; en claro quedan estos colores
+  border: '1px solid var(--borde-recuadro-claro, #e6edf6)',
+  background: 'var(--fondo-recuadro-claro, #fafcff)'
 }
 
 // De donde salieron las fechas: un atajo, "Otro mes" o el calendario. Solo se marca ese.

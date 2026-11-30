@@ -201,10 +201,10 @@ function EquipoRapido({
     <div
       className="equipo-rapido"
       style={{
-        border: '1px solid #e6edf6',
+        border: '1px solid var(--borde-recuadro-claro, #e6edf6)',
         borderRadius: 12,
         padding: 16,
-        background: '#fafcff',
+        background: 'var(--fondo-recuadro-claro, #fafcff)',
         marginBottom: 8
       }}
     >

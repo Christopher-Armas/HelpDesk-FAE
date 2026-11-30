@@ -1639,3 +1639,8 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
   cursor: not-allowed;
   opacity: 0.45;
 }
+
+/* Tiempo promedio de los informes: "Sin datos" o "16 horas" no se parte en dos lineas */
+.tiempos-promedio b {
+  white-space: nowrap;
+}
