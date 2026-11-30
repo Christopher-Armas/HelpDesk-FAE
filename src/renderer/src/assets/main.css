@@ -1480,7 +1480,7 @@ body .menu-lateral .ant-menu .titulo-sistema .ant-menu-item-group-title {
 }
 
 /* Notas grises de ayuda de los campos (2026-11-30, pedido de Christopher): no ocupan espacio; salen
-   solo al dejar el mouse sobre el campo (o al entrar con el teclado), despues de casi un segundo,
+   solo al dejar el mouse sobre el campo, despues de casi un segundo (no al escribir),
    como un globo gris que flota debajo sin mover la pantalla; al salir se quitan enseguida. Los
    mensajes de error (.ant-form-item-explain) siguen visibles. */
 body .ant-form-item {
@@ -1509,8 +1509,7 @@ body .ant-form-item .ant-form-item-extra {
     opacity 0.15s ease 0s,
     visibility 0s linear 0.15s;
 }
-body .ant-form-item:hover .ant-form-item-extra,
-body .ant-form-item:focus-within .ant-form-item-extra {
+body .ant-form-item:hover .ant-form-item-extra {
   visibility: visible;
   opacity: 1;
   transition:
