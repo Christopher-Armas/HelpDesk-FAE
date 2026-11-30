@@ -1,8 +1,9 @@
-# Preparacion de HelpDesk TI 1.0.6 para TICs
+# Preparacion de HelpDesk TI 1.0.9 para TICs
 
 El personal recibe un solo instalador. Abre HelpDesk, espera la conexion e ingresa
 con su cuenta habitual. No elige tipo de PC, direccion, puerto ni clave de base.
-Su guia corta esta en `CLIENTES/COMO_USAR_HELPDESK.md`.
+Su guia corta esta en `CLIENTES/COMO_USAR_HELPDESK.md`. El funcionamiento interno esta en
+`docs/ARQUITECTURA.md`.
 
 Esta guia es para el responsable que prepara una vez el equipo principal y el
 instalador de la institucion. La conexion automatica esta implementada; falta
@@ -10,7 +11,7 @@ activarla y comprobarla entre PCs antes de aprobar el despliegue en oficina.
 
 ## Distribucion
 
-- `CLIENTES/helpdesk-ti-1.0.6-setup.exe`: el mismo programa para usuarios, tecnicos
+- `CLIENTES/helpdesk-ti-1.0.9-setup.exe`: el mismo programa para usuarios, tecnicos
   y administradores, Windows Intel/AMD de 64 bits.
 - `SERVIDOR`: esta guia, el acceso para preparar el equipo principal, SQL y
   herramientas de respaldo. El personal no utiliza esta carpeta.

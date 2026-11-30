@@ -9,9 +9,19 @@ Electron, React, TypeScript y PostgreSQL.
 Consultar [INSTALACION.md](INSTALACION.md) para servidor, clientes y el orden de despliegue.
 El personal tiene una [guia corta de uso](COMO_USAR_HELPDESK.md); la preparacion de las PCs queda a cargo de TICs.
 
-El instalador de Windows permite elegir la carpeta y el tipo de PC. TICs configura
-la conexion al servidor y habilita las cuentas. La configuracion privada y los
-respaldos de una instalacion se entregan por separado del codigo fuente.
+Un solo instalador de Windows para todos los roles. La PC servidor se reconoce sola
+(tiene PostgreSQL) y TICs escribe una vez la clave de conexion; las demas PCs encuentran
+el servidor en la red. La configuracion privada y los respaldos de una instalacion se
+entregan por separado del codigo fuente.
+
+## Documentacion tecnica
+
+- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): como funciona todo (procesos, base de
+  datos, permisos, numeracion por reparto, conexion, respaldos, compilacion).
+- [docs/PASO_A_LA_WEB.md](docs/PASO_A_LA_WEB.md): que construir para publicarlo en la red
+  de la Fuerza o en la nube, con lista de verificacion.
+- Manual tecnico y manual de usuario en Word (capitulos de seguridad, conexion y fase
+  siguiente por reparto).
 
 ## Preparar el codigo fuente
 
@@ -45,7 +55,7 @@ el programa ni modifica la base de datos.
 - `resources`: icono de arranque; `plantillas`: modelos de documentos.
 - `db/imagenes`: lote y procedimiento de carga de las imagenes institucionales
   en PostgreSQL. Cargarlo en el servidor antes de activar esta version del cliente.
-- `scripts/crear_clave_firma.mjs`: preparacion de la firma de actualizaciones.
+- `scripts`: certificado publico del instalador (`perfil:conexion`) y paquete de entrega.
 
 Antes de actualizar una base existente, hacer y verificar un respaldo, ensayar en
 una copia y aplicar los cambios con el procedimiento de TICs. No restaurar datos

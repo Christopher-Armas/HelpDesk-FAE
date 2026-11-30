@@ -802,6 +802,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Documentacion para el equipo que publique el sistema
+
+- **Decision de Christopher:** los practicantes no lo publican en la web ni en la nube; lo dejan preparado y documentado para que el equipo de programadores lo haga.
+- **`docs/ARQUITECTURA.md`** (nuevo): piezas, estructura del codigo, IPC y permisos, base de datos (cuentas, tablas, funciones, migraciones), tickets y numeracion por reparto, roles, conexion y red, archivos de cada PC, respaldos, compilacion y pendientes conocidos. Datos verificados contra la base y el codigo.
+- **`docs/PASO_A_LA_WEB.md`** (nuevo):
+  - que se conserva (base, consultas, pantallas, contrato `window.api`);
+  - que construir: API con los permisos de `permisosIpc.ts` y la identidad desde la sesion, portal web, ingreso seguro, ambito por reparto, que TICs atiende, avisos en tiempo real y tareas del servidor;
+  - que se deja de usar, alojamiento y LOPDP, orden sugerido y lista de verificacion.
+- `README.md` e `INSTALACION.md` al dia: un solo instalador sin tipo de PC, sin el script de firma, version 1.0.9 y enlaces a `docs/`. `preparar_entrega.mjs` incluye `docs`. El manual tecnico 16.6 remite a los dos documentos.
+- **Antes de entregar (para decidir):** en la base de la oficina hay un esquema de ensayo `prueba2` (5 tablas) que sobro de pruebas; no se toco.
+
 ### 2026-11-30 (PC de la oficina) - El N.o sale del reparto del TICs, elegido al entrar
 
 - Segunda conversacion con el ingeniero de TICs: el N.o no sale del reparto de la persona sino del TICs donde se genera. Al entrar se elige "¿En que reparto esta?" y todos los tickets salen con ese contador (Manta 001, 002..., aunque la persona sea de otro reparto). Decision de Christopher: asi, y cualquiera lo elige al entrar.

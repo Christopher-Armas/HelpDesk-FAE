@@ -1,0 +1,193 @@
+# HelpDesk TI: como funciona
+
+Guia tecnica para el equipo de desarrollo que recibe el sistema. Explica las piezas, donde esta cada
+regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en la nube, ver
+`PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
+`INSTALACION.md`.
+
+Version descrita: 1.0.9, base con migraciones hasta `065_reserva_con_siglas`.
+
+## 1. Vista general
+
+- **Aplicacion de escritorio para Windows** hecha con Electron 45, React 19, Ant Design 6 y
+  TypeScript 5.9. Un solo instalador para todos los roles.
+- **Base de datos PostgreSQL 18** en una PC servidor. Toda la informacion vive ahi; las PCs no
+  guardan datos (solo su configuracion y su registro de errores).
+- **Las reglas del negocio estan en la base**: estados del ticket, plazos, numeracion, permisos de
+  cada operacion. La aplicacion las llama con funciones SQL; si alguien saltara la aplicacion, la
+  base igual rechaza lo que no cumple sus reglas.
+- Cada PC se conecta **directo a PostgreSQL** con la cuenta limitada `helpdesk_app`, cifrado con TLS.
+  Esto sirve en una red interna; para internet hace falta una API en medio (`PASO_A_LA_WEB.md`).
+
+```
+PC de trabajo (Electron)                 PC servidor
+ pantalla (React)                         PostgreSQL 18 (base HelpDesk)
+   | IPC (canales con nombre)              ^
+ proceso principal (Node) -- TLS 5432 -----+
+   - revisa permisos por canal             HelpDesk abierto en el servidor:
+   - llama funciones SQL                    - descubrimiento UDP 5444
+                                            - primer ingreso HTTPS 5443
+                                            - archivado automatico
+```
+
+## 2. Estructura del codigo
+
+| Carpeta | Que tiene |
+|---|---|
+| `src/main` | Proceso principal (Node): conexion, sesion, permisos, canales IPC, PDF, Excel, respaldos, conexion automatica. |
+| `src/main/ipc` | Un archivo por modulo con sus canales (`manejar('modulo:accion', ...)`). |
+| `src/main/datos` | Consultas SQL por modulo (tickets, atencion, consulta, equipos, escalafon...). |
+| `src/preload` | Puente seguro: lo unico que la pantalla puede llamar (`window.api`). |
+| `src/renderer/src` | Pantallas en React. `App.tsx` arma el menu y las rutas. |
+| `src/shared` | Tipos y funciones que usan los dos lados (formato del N.o, cedula, claves...). |
+| `db/migraciones` | Cambios de la base, numerados 001 a 065, mas `usuario_app.sql` (permisos). |
+| `db/respaldos` | Scripts PowerShell de respaldo, copia a USB, restauracion y revision de la PC. |
+| `db/servidor` | `seguridad_servidor.ps1`: certificados TLS y reglas de acceso de PostgreSQL. |
+| `db/imagenes` | Logos institucionales que se cargan en la base. |
+| `db/admin` | `crear_admin.mjs`: primer administrador. |
+| `scripts` | Preparar el certificado publico del instalador y el paquete de entrega. |
+| `build` | Pagina propia del instalador (NSIS): actualizar, reparar, desinstalar. |
+| `DESARROLADORES` | Material interno de los practicantes (bitacora, auditorias). No hace falta para compilar. |
+
+## 3. Proceso principal y pantalla
+
+- La pantalla no tiene acceso a Node ni a la base (`sandbox`, `contextIsolation`, CSP). Solo llama a
+  `window.api.*`, definido en `src/preload/index.ts`.
+- Cada llamada es un **canal IPC** registrado con `manejar` (`src/main/ipcSeguro.ts`). Antes de
+  atenderlo se revisa:
+  1. que venga de la pantalla del HelpDesk (no de otro marco o pagina);
+  2. **permisos por canal** (`src/main/permisosIpc.ts`): lista de canales publicos (antes de entrar),
+     canales del solicitante, y todo lo demas exige sesion de tecnico o administrador. Un canal nuevo
+     queda cerrado hasta que se decida lo contrario;
+  3. dentro de cada canal, `exigirAdministrador()` o `exigirMaestro()` cuando corresponde
+     (`src/main/sesion.ts`). `exigirMaestro` pregunta a la base cada vez.
+- Despues de una accion que cambia datos, `src/main/actividad.ts` la anota en el **registro de
+  actividad** (quien, que, PC, hora). Las consultas no se anotan.
+- La sesion vive en el proceso principal: la pantalla no puede cambiarla.
+
+## 4. Base de datos
+
+### Cuentas
+- `postgres`: administracion, migraciones y respaldos. Solo entra desde la propia PC servidor.
+- `helpdesk_app`: la usan todas las PCs. Solo ejecuta las funciones permitidas y lee las tablas
+  necesarias (`db/migraciones/usuario_app.sql`). No puede leer claves ni administradores, ni borrar el
+  registro de actividad.
+
+### Tablas principales
+| Tema | Tablas |
+|---|---|
+| Tickets | `tickets`, `ticket_historial`, `ticket_reservas`, `numeracion_anual`, `estados`, `transiciones`, `categorias`, `cierres_anio` |
+| Personal | `personal` (escalafon), `personal_historial`, `grados`, `repartos`, `directorias`, `secciones`, `subsecciones`, `cargas_escalafon*` |
+| Cuentas | `administradores` (con `maestro`), `tecnicos` (con cedula), `usuarios_solicitantes`, `ingresos` |
+| Equipos | `equipos`, `equipos_historial`, `equipos_movimientos`, `ubicaciones`, `cargas_inventario`, `formatos_inventario` |
+| Informes | `informes_tecnicos`, `numeracion_informes` |
+| Sistema | `configuracion` (plazos, firmas de la orden, identidad del servidor), `actividad`, `imagenes`, `presencia_clientes`, `migraciones` |
+
+Las tablas `versiones_app*` y `claves_firma` quedaron de la actualizacion desde el programa, que se
+quito (las versiones nuevas se instalan con el `.exe`).
+
+### Funciones
+- Unas 160 funciones; unas 80 son `SECURITY DEFINER` (las que la app puede llamar). Cada una revisa
+  sus reglas y lanza un mensaje en espanol que la pantalla muestra tal cual.
+- Los disparadores de `tickets` controlan los cambios de estado permitidos, plazos, que un ticket
+  cerrado no se modifique, el historial y que el N.o y el reparto no cambien.
+
+### Migraciones
+- Se aplican **en orden**, una sola vez, con `postgres`. La tabla `migraciones` dice cuales ya estan.
+- Despues de las migraciones se vuelve a ejecutar `usuario_app.sql` (permisos de `helpdesk_app`).
+- Una migracion aplicada **no se cambia**: los arreglos van en una nueva (como 064 y 065 sobre 063).
+- `npm run test:db` prueba las migraciones contra una base local (ver `db/migraciones/migraciones.test.ts`).
+- `db/schema.sql` y `db/datos_prueba.sql` son del inicio del proyecto; la estructura vigente es la
+  que dejan las migraciones.
+
+## 5. Tickets
+
+- **Estados** (tabla `estados`): 1 esperando atencion, 2 siendo atendido, 3 en espera, 4 archivado,
+  5 solucionado, 6 anulado, 7 no solucionado (cierre de ano). Los pasos permitidos estan en
+  `transiciones`.
+- **Numeracion por reparto** (063 a 065): cada reparto tiene su contador por ano y el N.o se muestra
+  con sus siglas: `BAMAS-001/2026`. Cada ano todos vuelven a 001. El id interno es unico y no se
+  muestra.
+  - Al pulsar "Generar ticket" se **reserva** el N.o (`reservar_ticket_del_anio`), asi se ve desde el
+    principio y nunca se repite aunque varias PCs generen a la vez.
+  - En el programa de escritorio el N.o sale del **reparto del TICs de esa PC**, elegido al entrar
+    ("¿En que reparto esta?", `src/main/repartoPc.ts`, guardado en `reparto-pc.json`).
+  - En el portal de solicitantes sale del reparto de la persona.
+  - El ticket guarda su reparto (`tickets.reparto_id`) y no cambia despues.
+- **Plazos** (tabla `configuracion`): `dias_atencion` 7, `dias_espera` 7 (equipo en TICs),
+  `dias_repuesto` 30, `meses_archivado` 3, `dias_sin_recibir_fin_anio` 7. El archivado lo hace el HelpDesk abierto en el servidor (`src/main/automatico.ts`).
+- **Orden de trabajo**: `src/main/ordenTrabajo.ts` arma el HTML de la hoja y Electron lo pasa a PDF.
+  En Modificacion se pueden llenar los espacios en blanco solo para imprimir. Las firmas del
+  supervisor y del jefe salen de "Firmas de la orden" (059 y 060).
+- **Encerar el sistema** (061 y 062): borra tickets, tecnicos e informes de prueba antes del uso real,
+  con respaldo previo. Se bloquea al empezar el uso real; el maestro lo desbloquea con su clave.
+
+## 6. Roles
+
+| Rol | Entra con | Puede |
+|---|---|---|
+| Usuario solicitante | Cedula y clave | Registrar su orden e imprimirla (portal). |
+| Tecnico | Su nombre y clave | Tickets, panel de equipos, problemas comunes. |
+| Administrador | Usuario y clave | Todo, menos manejar administradores, backup y encerar. |
+| Administrador maestro | Usuario y clave | Todo (057). Siempre queda al menos uno activo. |
+
+Claves con bcrypt en la base; 5 intentos fallidos bloquean 5 minutos; claves temporales de cambio
+obligatorio. Hoy todos los tecnicos ven todos los tickets (no hay ambito por reparto todavia).
+
+## 7. Conexion y red
+
+- Puertos: **TCP 5432** (PostgreSQL con TLS), **TCP 5443** (primer ingreso de una PC nueva),
+  **UDP 5444** (descubrimiento en la red local, grupo 239.192.77.77).
+- **PC servidor**: al abrir sin configuracion detecta que PostgreSQL esta en la misma PC y muestra
+  la preparacion de TICs; se escribe una vez la clave de `helpdesk_app`.
+- **PC nueva**: busca el servidor por UDP (o revisa la red local por 5443), comprueba el certificado
+  y la identidad de la base (`servidor_id`), la persona entra con su cuenta y el servidor le entrega
+  los datos de conexion. La clave queda cifrada con DPAPI de Windows.
+- **TLS**: autoridad de certificados propia (`db/servidor/seguridad_servidor.ps1`). El instalador
+  lleva solo el certificado publico (`resources/conexion-publica.json`, con `npm run perfil:conexion`).
+- `pg_hba.conf`: solo `helpdesk_app`, con SSL y desde la red de la oficina; `postgres` solo local.
+- El descubrimiento no cruza a otras redes o VLAN: otros repartos necesitan la direccion del servidor.
+
+## 8. Archivos de cada PC
+
+En `%APPDATA%\helpdesk-ti`:
+- `config.json`: conexion (`db`) y, en el servidor, la cuenta `admin` (postgres) y la carpeta de
+  respaldos. Formato en `config.example.json`. Nunca va a git.
+- `inicio-servidor.json`: si la conexion automatica esta activada (solo el servidor).
+- `reparto-pc.json`: el reparto del TICs de esta PC.
+- `registros/`: registro de errores por mes, sin datos personales.
+
+En el servidor, `C:\ProgramData\HelpDesk\tls` tiene los certificados y la clave del servidor.
+
+## 9. Respaldos
+
+- Tarea programada (`programar_respaldo.ps1`): respaldos a las 10:00 y 13:30 con `pg_dump`, cifrados con
+  AES-256 (frase guardada con DPAPI), 30 dias. Prueba de restauracion cada 4 semanas.
+- Desde la app (maestro): revisar la PC, copia a USB y restaurar en una base aparte.
+- Encerar saca un respaldo antes de borrar (`respaldoAhora` en `src/main/restaurar.ts`).
+
+## 10. Compilar, probar e instalar
+
+```powershell
+npm install
+npm run dev              # desarrollo (usa config.json de la raiz)
+npm run typecheck        # tipos
+npm run lint             # estilo
+npm test                 # pruebas del codigo
+npm run test:db          # pruebas de la base (base local)
+npm run perfil:conexion -- "RUTA\servidor-ca.crt"   # certificado publico del servidor de destino
+npm run build:win        # instalador en dist\helpdesk-ti-<version>-setup.exe
+```
+
+- El instalador es por equipo (Archivos de programa), con pagina propia para actualizar, reparar o
+  desinstalar. No instala PostgreSQL ni migra la base.
+- Una version nueva se instala abriendo el `.exe` nuevo; conserva configuracion y datos.
+- El instalador no tiene firma de codigo: Windows puede avisar "Editor desconocido".
+
+## 11. Pendientes conocidos
+
+- Ambito por reparto de tecnicos y administradores (manual tecnico, capitulo 16).
+- Clave inicial del solicitante = su cedula (temporal y de cambio obligatorio, pero no es secreta).
+- Firma de codigo del instalador.
+- `safeStorage.decryptString` marcada como antigua en Electron 45 (`src/main/configuracion.ts`).
+- Pruebas de carga con muchos usuarios a la vez.

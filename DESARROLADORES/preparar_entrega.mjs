@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const raiz=path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const destino=path.join(raiz,'dist',`entrega-fuente-${new Date().toISOString().replace(/[:.]/g,'-')}`)
-const carpetas=['src','db','resources','build','scripts','plantillas']
+const carpetas=['src','db','resources','build','scripts','plantillas','docs']
 const archivos=['README.md','INSTALACION.md','COMO_USAR_HELPDESK.md','package.json','package-lock.json','electron-builder.yml','electron.vite.config.ts',
   'eslint.config.mjs','tsconfig.json','tsconfig.node.json','tsconfig.web.json','.editorconfig',
   '.prettierrc.yaml','.prettierignore','.gitignore','config.example.json']

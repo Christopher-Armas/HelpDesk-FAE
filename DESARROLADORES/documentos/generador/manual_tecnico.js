@@ -339,6 +339,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('16.5. RED E INSTALACIÓN'),
     p('Se recomienda un solo servidor central (por ejemplo en la DIRTIC) para toda la Fuerza: un escalafón, un inventario y reportes consolidados. Las PCs de otros repartos se preparan con la dirección conocida del servidor, porque el descubrimiento por la red local no llega a otras redes. Un servidor por reparto no se recomienda: duplica el escalafón y separa los datos.'),
     h2('16.6. PASOS DE IMPLEMENTACIÓN'),
+    p('La guía completa para el equipo que lo publique en la red de la Fuerza o en la nube está en el código fuente: **docs/PASO_A_LA_WEB.md** (qué se conserva, la API, el ingreso seguro, el ámbito por reparto, qué TICs atiende, avisos en tiempo real, alojamiento y lista de verificación). El funcionamiento interno está en **docs/ARQUITECTURA.md**.'),
     ...pasos([
       'Migración: columnas de ámbito en cuentas, tickets.reparto_id y numeración por reparto. Completar los datos existentes: tickets con el reparto actual de su solicitante y cuentas actuales con ámbito COMG o nivel Fuerza.',
       'Funciones SQL con filtro por ámbito en Atención, Consulta, Modificación, Bajas, incidencias, reportes y equipos.',
