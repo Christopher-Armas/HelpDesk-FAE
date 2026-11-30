@@ -667,6 +667,20 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   disabled={!editando}
                 />
               </Form.Item>
+              {/* A que reparto va el ticket (063): sale solo del reparto de la persona */}
+              {persona && (
+                <Alert
+                  type="info"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                  title={
+                    <>
+                      Ticket asignado a: <b>{persona.reparto}</b>
+                    </>
+                  }
+                  description="Su número sale del reparto de la persona (por ejemplo ESMA-001). Si ya cambió de reparto, corríjalo con Modificar datos antes de generar."
+                />
+              )}
               <Form.Item label="Reparto">
                 <Select
                   value={repartoId}
@@ -677,14 +691,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   disabled={!editando}
                 />
               </Form.Item>
-              {persona && (
-                <Form.Item
-                  label="N.º del ticket de"
-                  extra="Sale solo del reparto de la persona en el escalafón. Si ya cambió de reparto, corríjalo con Modificar datos antes de generar."
-                >
-                  <Typography.Text strong>{persona.reparto}</Typography.Text>
-                </Form.Item>
-              )}
 
               {/* Directoria, seccion (015) y subseccion (020): abreviadas, en MAYUSCULAS y sin
                 numeros. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}
