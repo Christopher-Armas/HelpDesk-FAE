@@ -802,6 +802,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Version 1.0.11
+
+- La 1.0.10 todavia preguntaba "¿En que reparto esta?" al entrar. La 1.0.11 trae:
+  - el N.o del reparto de la persona;
+  - el aviso "Ticket asignado a" en Altas;
+  - los reportes Resumen por reparto y Control de numeracion;
+  - el menu agrupado.
+- Instalador con la CA de la oficina (comprobado). Instalado en esta PC: Windows lo registra como 1.0.11 y el programa ya no tiene la pregunta del reparto. No habia flash conectada para copiarlo.
+
 ### 2026-11-30 (PC de la oficina) - Menu agrupado y aviso del reparto en Altas
 
 - **Menu lateral** (pedido de Christopher, que no se vea como un solo bloque):
