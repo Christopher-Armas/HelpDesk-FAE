@@ -802,6 +802,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Atencion tecnica por reparto
+
+- Pedido de Christopher: en Atencion tecnica no mezclar tickets de distintos repartos.
+- `Atencion.tsx`:
+  - selector "Tickets de:" que empieza en el reparto de esta PC ("COMG (esta PC)"), los otros repartos con tickets y "Todos los repartos (agrupados)", con un bloque por reparto con su titulo y cantidad;
+  - las pestanas cuentan solo lo que se ve;
+  - la columna "Reparto" pasa a "Reparto del solicitante", porque el N.o puede ser de otro reparto (el del TICs);
+  - la pantalla aparte "Equipos por devolver" sigue mostrando todos.
+- Solo en la pantalla: todos siguen pudiendo ver todo (el ambito por reparto de las cuentas queda para la fase siguiente). Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Documentacion para el equipo que publique el sistema
 
 - **Decision de Christopher:** los practicantes no lo publican en la web ni en la nube; lo dejan preparado y documentado para que el equipo de programadores lo haga.

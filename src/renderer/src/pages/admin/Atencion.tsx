@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, message } from 'antd'
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Select,
+  Space,
+  Table,
+  Tabs,
+  Tag,
+  Typography,
+  message
+} from 'antd'
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
@@ -88,6 +100,25 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   // porque otra PC la soluciono o la anulo, se muestra en modo solo lectura con un aviso
   // en vez de devolver al tecnico a la lista y hacerle perder lo que habia escrito.
   const [ultimoAbierto, setUltimoAbierto] = useState<TicketAtencion | null>(null)
+  // Por reparto (2026-11-30, pedido de Christopher): cada TICs ve los tickets de su reparto, sin
+  // mezclarlos. Empieza con el reparto de esta PC (el elegido al entrar); "todos" los muestra
+  // agrupados, un bloque por reparto.
+  const [siglaPc, setSiglaPc] = useState<string | null>(null)
+  const [repartoVer, setRepartoVer] = useState<string | null>(null)
+  useEffect(() => {
+    let vigente = true
+    Promise.all([window.api.repartoPc(), window.api.listarRepartos()])
+      .then(([id, repartos]) => {
+        if (!vigente) return
+        const sigla = repartos.find((r) => r.id === id)?.nombre ?? null
+        setSiglaPc(sigla)
+        setRepartoVer((actual) => actual ?? sigla ?? 'todos')
+      })
+      .catch(() => vigente && setRepartoVer((actual) => actual ?? 'todos'))
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   const cargar = useCallback(async (): Promise<void> => {
     try {
@@ -121,7 +152,11 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     }
   }, [cargar])
 
-  const tickets = bandeja?.tickets ?? []
+  const todos = bandeja?.tickets ?? []
+  const agrupados = repartoVer === 'todos'
+  const tickets = agrupados || !repartoVer ? todos : todos.filter((t) => t.sigla === repartoVer)
+  // Repartos con tickets en la bandeja, para elegir otro
+  const siglas = [...new Set(todos.map((t) => t.sigla))].sort()
   const diasEspera = bandeja?.diasEspera ?? 7
   const diasRepuesto = bandeja?.diasRepuesto ?? 30
   const diasAtencion = bandeja?.diasAtencion ?? 7
@@ -136,8 +171,11 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   }
 
   // Equipos que hay que devolver: archivados, y EN ESPERA con los 7 dias cumplidos (029)
-  const porDevolver = tickets.filter((t) => equipoPorDevolver(t, diasEspera))
-  const ticketAbierto = tickets.find((t) => t.id === seleccionado) ?? null
+  // La pantalla aparte "Equipos por devolver" no tiene selector: muestra los de todos los repartos
+  const porDevolver = (soloDevolver ? todos : tickets).filter((t) =>
+    equipoPorDevolver(t, diasEspera)
+  )
+  const ticketAbierto = todos.find((t) => t.id === seleccionado) ?? null
 
   // Recuerda la orden mientras este abierta; se limpia al cerrarla
   // (la actualizacion de la imagen va en "cargar"; aqui solo la primera al abrir desde la tabla)
@@ -168,7 +206,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       render: (f: string) => soloFecha(f)
     },
     { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
-    { title: 'Reparto', dataIndex: 'reparto', width: 200, ellipsis: true },
+    { title: 'Reparto del solicitante', dataIndex: 'reparto', width: 200, ellipsis: true },
     {
       // Estado con su color y el plazo que le toca (029):
       // - PENDIENTE y EN PROCESO con el equipo en TICs: "Dia N de 7"; sin equipo, sus 7 dias para
@@ -374,6 +412,20 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       {contextoAviso}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
+      <Space wrap style={{ marginBottom: 12 }}>
+        <Typography.Text strong>Tickets de:</Typography.Text>
+        <Select
+          value={repartoVer}
+          onChange={setRepartoVer}
+          style={{ minWidth: 240 }}
+          options={[
+            ...(siglaPc ? [{ value: siglaPc, label: `${siglaPc} (esta PC)` }] : []),
+            ...siglas.filter((x) => x !== siglaPc).map((x) => ({ value: x, label: x })),
+            { value: 'todos', label: 'Todos los repartos (agrupados)' }
+          ]}
+        />
+      </Space>
+
       <Tabs
         activeKey={pestana}
         onChange={setPestana}
@@ -407,18 +459,33 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
                   <InfoCircleOutlined />
                   <span>{ayudas[p.key]}</span>
                 </div>
-                <Table
-                  rowKey="id"
-                  size="middle"
-                  loading={bandeja === null && !error}
-                  dataSource={lista}
-                  columns={[...columnas, columnaAtender]}
-                  pagination={{ pageSize: 15, hideOnSinglePage: true }}
-                  tableLayout="fixed"
-                  // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
-                  scroll={{ x: 800 }}
-                  locale={{ emptyText: 'No hay tickets aquí.' }}
-                />
+                {(agrupados && lista.length > 0
+                  ? [...new Set(lista.map((t) => t.sigla))].sort()
+                  : [null]
+                ).map((grupo) => {
+                  const filas = grupo === null ? lista : lista.filter((t) => t.sigla === grupo)
+                  return (
+                    <div key={grupo ?? 'uno'} style={{ marginBottom: agrupados ? 20 : 0 }}>
+                      {grupo !== null && (
+                        <Typography.Title level={5} style={{ margin: '4px 0 8px' }}>
+                          {grupo} ({filas.length})
+                        </Typography.Title>
+                      )}
+                      <Table
+                        rowKey="id"
+                        size="middle"
+                        loading={bandeja === null && !error}
+                        dataSource={filas}
+                        columns={[...columnas, columnaAtender]}
+                        pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                        tableLayout="fixed"
+                        // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera
+                        scroll={{ x: 800 }}
+                        locale={{ emptyText: 'No hay tickets aquí.' }}
+                      />
+                    </div>
+                  )
+                })}
               </>
             )
           }
