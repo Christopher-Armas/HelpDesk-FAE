@@ -802,6 +802,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Version 1.0.10
+
+- Pedido de Christopher: armar la 1.0.10 y subir. Trae:
+  - la numeracion por reparto (063 a 065) con el reparto del TICs elegido al entrar;
+  - tickets por reparto en Atencion, Consulta, Modificacion, Bajas, incidencias y reportes;
+  - el portal sin omitir el cambio de clave temporal;
+  - Altas solo elige el equipo; reportes de tickets y de equipos separados.
+- Tipos sin errores; instalador con la CA de la oficina (comprobado). Instalado en esta PC: Windows lo registra como 1.0.10 y abre con la conexion automatica activada. La pagina del instalador compara versiones con `VersionCompare` (1.0.10 es mayor que 1.0.9).
+- Las PCs con la 1.0.9 o anteriores no pueden generar tickets con la base actual: instalarles la 1.0.10.
+
 ### 2026-11-30 (PC de la oficina) - Portal: "Omitir por ahora" no hacia nada
 
 - Christopher vio que en el portal de solicitantes "Omitir por ahora" no cerraba la ventana de la clave temporal. La ventana se abre mientras `claveTemporal` sea verdadero, y en el portal no hay omitir: el servidor no deja generar ordenes con la clave temporal (la cedula); `solicitudes.ts` lo exige.
