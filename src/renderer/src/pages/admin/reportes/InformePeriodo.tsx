@@ -30,6 +30,8 @@ import { rangoTrimestre } from '../../../utils/fechas'
 import { limpiarError } from '../../../utils/formato'
 import PastelesReporte from './PastelesReporte'
 import TituloWidget from '../../../components/TituloWidget'
+import SelectorReparto from '../../../components/SelectorReparto'
+import { filtrarReparto, TODOS, useRepartoVista } from '../../../utils/repartoVista'
 
 // Informe del mes y del trimestre: no es una lista de tickets
 // (eso es Reporte personalizado), son las cifras del periodo para el jefe. Cuenta los tickets
@@ -140,7 +142,10 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     }
   }, [desdeIso, hastaIso])
 
-  const lista = tickets ?? []
+  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" junta todos los repartos
+  const reparto = useRepartoVista()
+  const lista = filtrarReparto(tickets ?? [], reparto.valor)
+  const deReparto = reparto.valor && reparto.valor !== TODOS ? ` · Reparto ${reparto.valor}` : ''
   const total = cifras(lista)
   const nombrePeriodo =
     unidad === 'mes'
@@ -257,7 +262,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     try {
       const ruta = await window.api.informePdf({
         titulo: tituloInforme,
-        periodo: nombrePeriodo,
+        periodo: `${nombrePeriodo}${deReparto}`,
         cifras: tarjetas.map((c) => ({
           titulo: c.titulo,
           valor: `${c.valor}${c.sufijo ?? ''}`,
@@ -338,7 +343,16 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     >
       <Space direction="vertical" size={20} style={{ width: '100%' }}>
         {error && <Alert type="error" showIcon title={error} />}
-        <Typography.Text type="secondary">Tickets registrados en {nombrePeriodo}.</Typography.Text>
+        <SelectorReparto
+          valor={reparto.valor}
+          cambiar={reparto.cambiar}
+          siglaPc={reparto.siglaPc}
+          siglas={(tickets ?? []).map((t) => t.sigla)}
+        />
+        <Typography.Text type="secondary">
+          Tickets registrados en {nombrePeriodo}
+          {deReparto}.
+        </Typography.Text>
 
         <Row gutter={[16, 16]}>
           {tarjetas.map((c) => (

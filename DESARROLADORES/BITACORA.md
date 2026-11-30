@@ -802,6 +802,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Tickets por reparto en el resto de pantallas
+
+- Pedido de Christopher: lo mismo que en Atencion tecnica, en las demas pantallas.
+- `utils/repartoVista.ts` (`useRepartoVista`, `filtrarReparto`, `gruposReparto`) y `components/SelectorReparto.tsx` (selector "Tickets de:" y titulo de cada grupo).
+- Aplicado en:
+  - Consulta (lista de la persona; imprimir usa lo que se ve) y Tickets recientes (Consulta y Modificacion);
+  - Modificacion, Bajas (lista de la persona y Tickets anulados) y Consulta de incidencias (etapas);
+  - Reporte personalizado (el Excel o PDF dice el reparto en la linea de filtros);
+  - Informes del mes y del trimestre (el periodo del PDF dice el reparto).
+- En las listas, "Todos los repartos" agrupa un bloque por reparto; en los reportes junta todos.
+- Empieza siempre en el reparto de esta PC. Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Atencion tecnica por reparto
 
 - Pedido de Christopher: en Atencion tecnica no mezclar tickets de distintos repartos.
