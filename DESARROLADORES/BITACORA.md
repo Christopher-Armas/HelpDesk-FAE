@@ -802,6 +802,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Cabecera gris azulada en modo oscuro
+
+- Pedido de Christopher: la cabecera un poco azulada para que contraste (#26303f, combina con el menu azul).
+
 ### 2026-11-30 (PC de la oficina) - Cabecera mas clara en modo oscuro
 
 - Pedido de Christopher: la cabecera (Mesa de ayuda - FAE) en #2a2a2e, un poco mas clara que el fondo.
