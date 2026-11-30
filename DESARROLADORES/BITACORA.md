@@ -804,6 +804,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Pulido 1: acciones peligrosas en rojo
+
+- Revision de todos los botones de acciones irreversibles. Ya estaban en rojo: dar de baja un ticket (confirmacion) y un equipo, quitar firma, quitar cedula del tecnico, reiniciar base de pruebas (boton y confirmacion), desactivar cuentas de administradores y tecnicos (icono rojo) y dar de baja en Movimiento de equipo. En las capturas algunos se veian grises porque estaban desactivados.
+- Se pusieron en rojo: la confirmacion de "Restablecer" clave de administradores y tecnicos (`Usuarios.tsx`) y de usuarios solicitantes (`CuentasSolicitantes.tsx`), porque la clave actual deja de servir, y el boton "Desactivar" de las cuentas de usuarios. Este no pide confirmacion porque se revierte con Activar. "Restaurar sistema" no se cambio: ese boton solo abre el asistente y todavia no cambia nada.
+- Tipos y lint sin errores; app recompilada. Por pedido de Christopher, no se sube nada hasta terminar el diseno de la semana de pulido.
+
 ### 2026-11-30 (PC de casa de Christopher) - Sin tiempo promedio en los informes
 
 - Pedido de Christopher: quitar el tiempo promedio de los informes del mes y del trimestre, porque no le veia utilidad. Se quito de los tres lugares: la tarjeta "Tiempo promedio", las columnas "Tiempo hasta atender" y "Tiempo hasta solucionar" de las tablas (mes a mes, por categoria y por tecnico) y el PDF. Tambien se quitaron las funciones `promedio` y `horas` de `InformePeriodo.tsx` y el estilo `.tiempos-promedio`.

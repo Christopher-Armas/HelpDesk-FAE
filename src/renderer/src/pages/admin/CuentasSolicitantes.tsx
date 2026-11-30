@@ -127,6 +127,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
       title: 'Restablecer acceso del usuario',
       content: `Se reemplazará la clave de ${u.nombre} y se habilitará su acceso con una clave temporal nueva.`,
       okText: 'Restablecer',
+      okButtonProps: { danger: true },
       cancelText: 'Volver',
       onOk: async () => {
         setOcupado(u.id)
@@ -310,6 +311,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
                   Restablecer clave
                 </Button>
                 <Button
+                  danger={u.activo}
                   disabled={ocupado !== null || (!u.activo && !u.vigente)}
                   onClick={async () => {
                     setOcupado(u.id)

@@ -116,6 +116,7 @@ function Usuarios(): React.JSX.Element {
       title: `¿Restablecer la clave de ${a.nombre}?`,
       content: 'Se le dará una clave temporal nueva y la actual dejará de servir.',
       okText: 'Restablecer',
+      okButtonProps: { danger: true },
       cancelText: 'Volver',
       onOk: async () => {
         try {
@@ -135,6 +136,7 @@ function Usuarios(): React.JSX.Element {
       title: `¿Restablecer la clave de ${t.nombres}?`,
       content: 'Su clave actual dejará de servir y la próxima vez que entre creará una nueva.',
       okText: 'Restablecer',
+      okButtonProps: { danger: true },
       cancelText: 'Volver',
       onOk: () =>
         hacer(() => window.api.restablecerTecnico(t.id), `${t.nombres} creará una clave nueva`)
