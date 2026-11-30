@@ -46,6 +46,7 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
+  ControlNumeracion,
   EstadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
@@ -346,6 +347,9 @@ const api = {
   // El numero que tendria el proximo informe tecnico (046), por ejemplo FA-JI-H-2026-0001-O
   proximoInformeTecnico: (codigo: string, anio: number): Promise<string> =>
     ipcRenderer.invoke('reportes:proximo-informe', codigo, anio),
+  // Control de numeracion por reparto de un ano (auditorias)
+  controlNumeracion: (anio: number): Promise<ControlNumeracion> =>
+    ipcRenderer.invoke('reportes:control-numeracion', anio),
   // Ordenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
   // La hoja de trabajo para verla y escribir los nombres de las firmas antes de imprimir

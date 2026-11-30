@@ -115,6 +115,9 @@ quito (las versiones nuevas se instalan con el `.exe`).
     evitar errores. Si la persona cambio de reparto, se corrige antes con "Actualizar datos".
   - Las pantallas con tickets tienen el selector "Tickets de:" (un reparto o todos agrupados), que
     solo filtra lo que se ve (`utils/repartoVista.ts`).
+  - Para auditorias: "Resumen por reparto" (tickets por reparto y estado) y "Control de
+    numeracion" (`src/main/datos/numeracion.ts`): cada N.o dado es un ticket registrado o una
+    reserva sin usar (`ticket_reservas`, con PC y hora); los faltantes sin explicacion deben ser 0.
   - El ticket guarda su reparto (`tickets.reparto_id`) y no cambia despues.
 - **Plazos** (tabla `configuracion`): `dias_atencion` 7, `dias_espera` 7 (equipo en TICs),
   `dias_repuesto` 30, `meses_archivado` 3, `dias_sin_recibir_fin_anio` 7. El archivado lo hace el HelpDesk abierto en el servidor (`src/main/automatico.ts`).

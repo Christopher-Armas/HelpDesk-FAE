@@ -45,6 +45,7 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
+  ControlNumeracion,
   EstadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
@@ -243,6 +244,7 @@ declare global {
       informeTecnicoPdf: (datos: DatosInformeTecnico) => Promise<string | null>
       proximoInformeTecnico: (codigo: string, anio: number) => Promise<string>
       vistaOrdenes: (ids: number[], editable?: boolean, modificar?: boolean) => Promise<string>
+      controlNumeracion: (anio: number) => Promise<ControlNumeracion>
       ordenesPdf: (ids: number[], firmas: FirmasOrden) => Promise<string | null>
       logosOrden: () => Promise<LogosOrden>
       imagenBase: (clave: ClaveImagen) => Promise<string>

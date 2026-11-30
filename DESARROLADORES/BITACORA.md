@@ -802,6 +802,18 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Reportes para auditorias: resumen por reparto y control de numeracion
+
+- **Pedido de Christopher:** que una auditoria pueda ver los tickets de cada reparto y que la numeracion se pueda justificar.
+- **Resumen por reparto** (`reportes/ResumenReparto.tsx`): rango de fechas, una fila por reparto del N.o con recibidos y cada estado, y fila de total; PDF con `informePdf`.
+- **Control de numeracion:**
+  - `src/main/datos/numeracion.ts` y canal `reportes:control-numeracion(anio)`, solo administrador. Lee `tickets` y `ticket_reservas`; no hace falta migracion;
+  - por reparto: ultimo N.o dado, registrados, reservados sin usar y "sin explicacion" (debe ser 0), mas la lista de los N.o sin usar con PC y hora;
+  - pantalla `reportes/ControlNumeracion.tsx` con aviso verde o rojo y PDF.
+- Menu "Reportes de tickets": "Resumen por reparto" y "Control de numeracion".
+- Consulta probada como helpdesk_app en la base de la oficina: AL11 1 de 1, COMG 2 de 2, sin reservas sin usar.
+- Manual de usuario y `docs/ARQUITECTURA.md` al dia. Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - El N.o sale del reparto de la persona; se quita "¿En que reparto esta?"
 
 - **Decision de Christopher:** elegir el reparto al entrar se presta a errores (la PC queda en AL11 y se genera el ticket de una persona de la ESMA). El N.o sale solo del reparto de la persona segun el escalafon.

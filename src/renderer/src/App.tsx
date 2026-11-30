@@ -41,6 +41,8 @@ const { Sider, Header, Content } = Layout
 const Reportes = lazy(() => import('./pages/admin/Reportes'))
 const Conexiones = lazy(() => import('./pages/admin/Conexiones'))
 const InformePeriodo = lazy(() => import('./pages/admin/reportes/InformePeriodo'))
+const ResumenReparto = lazy(() => import('./pages/admin/reportes/ResumenReparto'))
+const ControlNumeracion = lazy(() => import('./pages/admin/reportes/ControlNumeracion'))
 const InformeTecnico = lazy(() => import('./pages/admin/reportes/InformeTecnico'))
 const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos'))
 
@@ -92,7 +94,10 @@ const secciones: {
     opciones: [
       { key: '/reportes', label: 'Reporte personalizado' },
       { key: '/informe-del-mes', label: 'Informe del mes' },
-      { key: '/informe-del-trimestre', label: 'Informe del trimestre' }
+      { key: '/informe-del-trimestre', label: 'Informe del trimestre' },
+      // Para auditorias (2026-11-30): tickets por reparto y control de la numeracion
+      { key: '/resumen-reparto', label: 'Resumen por reparto' },
+      { key: '/control-numeracion', label: 'Control de numeración' }
     ]
   },
   {
@@ -437,6 +442,22 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     element={
                       <RutaProtegida permitido={esAdmin}>
                         <InformePeriodo key={ubicacion.key} unidad="trimestre" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/resumen-reparto"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <ResumenReparto />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/control-numeracion"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <ControlNumeracion />
                       </RutaProtegida>
                     }
                   />
