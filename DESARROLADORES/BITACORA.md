@@ -802,6 +802,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Sin tiempo promedio en los informes
+
+- Pedido de Christopher: quitar el tiempo promedio de los informes del mes y del trimestre, porque no le veia utilidad. Se quito de los tres lugares: la tarjeta "Tiempo promedio", las columnas "Tiempo hasta atender" y "Tiempo hasta solucionar" de las tablas (mes a mes, por categoria y por tecnico) y el PDF. Tambien se quitaron las funciones `promedio` y `horas` de `InformePeriodo.tsx` y el estilo `.tiempos-promedio`.
+- Quedan 5 tarjetas (recibidos, solucionados, abiertos, no solucionados y anulados), cada una con la quinta parte de la fila en pantallas anchas. Los datos `atendidoEn` y `solucionadoEn` siguen en la base y en la consulta; solo no se muestran.
+- Comprobado en la app: el informe del mes muestra las 5 tarjetas y ninguna mencion al tiempo. Tipos y lint sin errores, test 128 de 128.
+
 ### 2026-11-30 (PC de casa de Christopher) - Textos mas claros en menu, botones y etiquetas
 
 - Glosario de textos que paso Christopher. Por pedido suyo, Altas, Bajas, Modificacion y Consulta se quedan como estan.

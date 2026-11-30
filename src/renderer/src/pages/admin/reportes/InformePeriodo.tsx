@@ -19,7 +19,6 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   CloseCircleOutlined,
-  FieldTimeOutlined,
   FilePdfOutlined,
   InboxOutlined,
   StopOutlined,
@@ -37,7 +36,8 @@ import { filtrarReparto, TODOS, useRepartoVista } from '../../../utils/repartoVi
 // Informe del mes y del trimestre: no es una lista de tickets
 // (eso es Reporte personalizado), son las cifras del periodo para el jefe. Cuenta los tickets
 // registrados en el periodo: cuantos llegaron, cuantos se solucionaron, cuantos siguen abiertos,
-// por categoria, por tecnico y cuanto se tardo en promedio. El trimestre compara sus 3 meses.
+// por categoria y por tecnico. El trimestre compara sus 3 meses. El tiempo promedio se quito
+// (2026-11-30, pedido de Christopher): no le veia utilidad.
 // "Descargar PDF" guarda lo mismo que se ve, para imprimirlo.
 
 type Unidad = 'mes' | 'trimestre'
@@ -49,36 +49,12 @@ const ABIERTOS: number[] = [
   ESTADOS.ARCHIVADO
 ]
 
-// Dos tiempos promedio ("Tiempo promedio" solo no se entendia): desde que se registro hasta que se empezo a atender, y hasta que se soluciono
-type Hasta = 'atendidoEn' | 'solucionadoEn'
-const horas = (t: TicketConsulta, hasta: Hasta): number | null => {
-  const fin = t[hasta]
-  return fin ? dayjs(fin).diff(dayjs(t.creadoEn), 'minute') / 60 : null
-}
-
-// Promedio en palabras: minutos si es menos de una hora, horas si es menos de un dia, si no dias
-// con un decimal
-function promedio(lista: TicketConsulta[], hasta: Hasta): string {
-  const valores = lista.map((t) => horas(t, hasta)).filter((h): h is number => h !== null)
-  if (valores.length === 0) return 'Sin datos'
-  const h = valores.reduce((a, b) => a + b, 0) / valores.length
-  if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`
-  if (h < 24) {
-    const n = Math.round(h)
-    return `${n} ${n === 1 ? 'hora' : 'horas'}`
-  }
-  const d = Math.round((h / 24) * 10) / 10
-  return `${d.toLocaleString('es-EC')} ${d === 1 ? 'día' : 'días'}`
-}
-
 interface Cifras {
   llegaron: number
   solucionados: number
   abiertos: number
   anulados: number
   noSolucionados: number
-  hastaAtender: string
-  hastaSolucionar: string
 }
 
 function cifras(lista: TicketConsulta[]): Cifras {
@@ -88,9 +64,7 @@ function cifras(lista: TicketConsulta[]): Cifras {
     solucionados: solucionados.length,
     abiertos: lista.filter((t) => ABIERTOS.includes(t.estadoId)).length,
     anulados: lista.filter((t) => t.estadoId === ESTADOS.ANULADO).length,
-    noSolucionados: lista.filter((t) => t.estadoId === ESTADOS.NO_SOLUCIONADO).length,
-    hastaAtender: promedio(lista, 'atendidoEn'),
-    hastaSolucionar: promedio(solucionados, 'solucionadoEn')
+    noSolucionados: lista.filter((t) => t.estadoId === ESTADOS.NO_SOLUCIONADO).length
   }
 }
 
@@ -165,9 +139,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       align: 'right',
       render: (_: unknown, f: Cifras) => `${f.solucionados}${porciento(f.solucionados, f.llegaron)}`
     },
-    { title: 'Tickets abiertos', dataIndex: 'abiertos', width: 140, align: 'right' },
-    { title: 'Tiempo hasta atender', dataIndex: 'hastaAtender', width: 170, align: 'right' },
-    { title: 'Tiempo hasta solucionar', dataIndex: 'hastaSolucionar', width: 180, align: 'right' }
+    { title: 'Tickets abiertos', dataIndex: 'abiertos', width: 140, align: 'right' }
   ]
 
   // Trimestre: sus 3 meses, uno al lado del otro
@@ -195,11 +167,6 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       columna: 'Técnico',
       filas: agrupar(lista, (t) => t.tecnico ?? 'Sin asignar')
     }
-  ]
-  // El tiempo promedio lleva sus 2 tiempos en el mismo recuadro, uno en cada linea
-  const tiempos: [string, string][] = [
-    ['Hasta atender', total.hastaAtender],
-    ['Hasta solucionar', total.hastaSolucionar]
   ]
   // Cada cifra dice de que es ("Tickets anulados", no solo "Anulados") y debajo que cuenta
   // ("Llegaron" o "Solucionados" solos no se entendian). Cada una con su icono y color, como los widgets de Windows que le
@@ -248,14 +215,6 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
       ayuda: 'Dados de baja en Bajas',
       icono: <StopOutlined />,
       color: '#cf1322'
-    },
-    {
-      titulo: 'Tiempo promedio',
-      valor: tiempos.map(([t, v]) => `${t}: ${v}`).join('\n'),
-      ayuda:
-        'Desde que se registró el ticket hasta que lo empezaron a atender y hasta que se solucionó',
-      icono: <FieldTimeOutlined />,
-      color: '#722ed1'
     }
   ]
   const tituloInforme = unidad === 'mes' ? 'Informe del mes' : 'Informe del trimestre'
@@ -273,21 +232,12 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
         })),
         tablas: tablas.map((t) => ({
           titulo: t.titulo,
-          columnas: [
-            t.columna,
-            'Tickets recibidos',
-            'Tickets solucionados',
-            'Tickets abiertos',
-            'Tiempo hasta atender',
-            'Tiempo hasta solucionar'
-          ],
+          columnas: [t.columna, 'Tickets recibidos', 'Tickets solucionados', 'Tickets abiertos'],
           filas: t.filas.map((f) => [
             f.nombre,
             String(f.llegaron),
             `${f.solucionados}${porciento(f.solucionados, f.llegaron)}`,
-            String(f.abiertos),
-            f.hastaAtender,
-            f.hastaSolucionar
+            String(f.abiertos)
           ])
         }))
       })
@@ -358,7 +308,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
 
         <Row gutter={[16, 16]}>
           {tarjetas.map((c) => (
-            <Col key={c.titulo} xs={12} md={8} xl={4}>
+            <Col key={c.titulo} xs={12} md={8} xl={{ flex: '20%' }}>
               <Card
                 size="small"
                 className="widget widget-cifra"
@@ -369,18 +319,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
                   <span className="widget-icono">{c.icono}</span>
                   {c.titulo}
                 </div>
-                {c.titulo === 'Tiempo promedio' ? (
-                  <div className="tiempos-promedio">
-                    {tiempos.map(([t, v]) => (
-                      <div key={t}>
-                        <span>{t}</span>
-                        <b>{v}</b>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <Statistic value={c.valor} suffix={c.sufijo} />
-                )}
+                <Statistic value={c.valor} suffix={c.sufijo} />
                 <div className="ayuda-cifra">{c.ayuda}</div>
               </Card>
             </Col>
