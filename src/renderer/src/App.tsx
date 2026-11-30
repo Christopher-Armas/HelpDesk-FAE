@@ -91,7 +91,7 @@ const secciones: {
 }[] = [
   {
     key: 'ingreso',
-    label: 'Ingreso de tickets',
+    label: 'Gestión de tickets',
     soloAdmin: false,
     opciones: [
       { key: '/altas', label: 'Altas' },
@@ -103,13 +103,13 @@ const secciones: {
   },
   {
     key: 'incidencias',
-    label: 'Consulta de incidencias',
+    label: 'Seguimiento y plazos',
     soloAdmin: true,
     opciones: [
       // Con su plazo debajo: lo pone itemsConPlazo con la configuracion
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
-      { key: '/incidencias-del-mes', label: 'Incidencias del mes' },
-      { key: '/esperando-pieza', label: 'Esperando pieza' },
+      { key: '/incidencias-del-mes', label: 'En espera de repuesto (30 días)' },
+      { key: '/esperando-pieza', label: 'Tickets archivados (3 meses)' },
       { key: '/tickets-anulados', label: 'Tickets anulados' }
     ]
   },
@@ -131,7 +131,7 @@ const secciones: {
     // Control de equipos, fase 1 (migracion 033): inventario por reparto y tickets de cada equipo.
     // Desde la 041 el Panel de equipos (ingresar y mover equipos) lo usan tambien los tecnicos.
     key: 'equipos',
-    label: 'Control de equipos',
+    label: 'Inventario de equipos',
     soloAdmin: false,
     opciones: [
       { key: '/panel-equipos', label: 'Panel de equipos' },
@@ -170,7 +170,7 @@ const secciones: {
       // Quien entro y que hizo (058)
       { key: '/actividad', label: 'Registro de actividad', soloMaestro: true },
       // Dejar en cero lo de prueba antes del uso real (061)
-      { key: '/encerar', label: 'Encerar el sistema', soloMaestro: true }
+      { key: '/encerar', label: 'Reiniciar base de pruebas', soloMaestro: true }
     ]
   },
   {

@@ -263,7 +263,7 @@ function Usuarios(): React.JSX.Element {
       render: (f: string | null) => ultimo(f)
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'acciones',
       width: 210,
       render: (_: unknown, a) => (
@@ -354,7 +354,7 @@ function Usuarios(): React.JSX.Element {
       render: (f: string | null) => ultimo(f)
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'acciones',
       width: 170,
       render: (_: unknown, t) => (

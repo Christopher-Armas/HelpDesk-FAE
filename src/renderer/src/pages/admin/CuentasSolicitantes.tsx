@@ -158,7 +158,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
       <Space wrap style={{ margin: '12px 0' }}>
         <HabilitarSolicitantes alCambiar={cargar} />
         <Button loading={cargando} onClick={cargar}>
-          Actualizar lista
+          Actualizar datos
         </Button>
       </Space>
       <Typography.Paragraph type="secondary">
@@ -271,7 +271,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
         scroll={{ x: 1150 }}
         locale={{
           emptyText: error
-            ? 'No se pudo obtener la lista. Pulse Actualizar lista.'
+            ? 'No se pudo obtener la lista. Pulse Actualizar datos.'
             : 'No hay cuentas que coincidan con estos filtros.'
         }}
         pagination={{
@@ -303,7 +303,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
             )
           },
           {
-            title: 'Opciones',
+            title: 'Acciones',
             render: (_, u) => (
               <Space wrap>
                 <Button disabled={ocupado !== null || !u.vigente} onClick={() => restablecer(u)}>

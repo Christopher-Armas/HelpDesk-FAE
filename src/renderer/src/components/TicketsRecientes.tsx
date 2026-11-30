@@ -57,7 +57,7 @@ function TicketsRecientes({
     },
     { title: 'Problema', dataIndex: 'descripcion', ellipsis: true },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center',

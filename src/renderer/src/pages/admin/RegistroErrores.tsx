@@ -68,10 +68,10 @@ function RegistroErrores(): React.JSX.Element {
       extra={
         <Space wrap>
           <Button icon={<ReloadOutlined />} onClick={recargar}>
-            Volver a cargar
+            Actualizar datos
           </Button>
           <Button icon={<CopyOutlined />} onClick={copiar} disabled={!visibles.length}>
-            Copiar para TICs
+            Copiar reporte técnico
           </Button>
           <Button icon={<FolderOpenOutlined />} onClick={abrirCarpeta}>
             Abrir la carpeta
@@ -103,7 +103,7 @@ function RegistroErrores(): React.JSX.Element {
         onChange={setFiltro}
         options={[
           { value: 'problemas', label: 'Errores y avisos' },
-          { value: 'todo', label: 'Todo (con cada inicio del HelpDesk)' }
+          { value: 'todo', label: 'Historial completo de eventos' }
         ]}
       />
       <Table<EntradaRegistro>

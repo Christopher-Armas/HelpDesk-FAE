@@ -269,7 +269,7 @@ function Bajas(): React.JSX.Element {
       )
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center',
@@ -298,7 +298,7 @@ function Bajas(): React.JSX.Element {
     { title: 'Requerimiento', dataIndex: 'descripcion', ellipsis: true },
     { title: 'Motivo de la baja', dataIndex: 'motivoAnulacion', ellipsis: true },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center',

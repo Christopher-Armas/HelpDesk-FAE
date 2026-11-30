@@ -96,7 +96,7 @@ function RegistroActividad(): React.JSX.Element {
           style={{ width: 300 }}
         />
         <Button type="primary" icon={<ReloadOutlined />} onClick={() => ver(texto)}>
-          Ver
+          Filtrar
         </Button>
       </div>
       <Typography.Paragraph type="secondary">

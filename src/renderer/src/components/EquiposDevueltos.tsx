@@ -87,7 +87,7 @@ function EquiposDevueltos({ alContar }: Props): React.JSX.Element {
       render: (nombre: string | null) => nombre || '-'
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center' as const,

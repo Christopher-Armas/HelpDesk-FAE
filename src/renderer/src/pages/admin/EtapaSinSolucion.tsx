@@ -141,7 +141,7 @@ function Lista({
         ]
       : []),
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center' as const,
@@ -227,7 +227,11 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
   if (etapa === 'espera') {
     return (
       <Card
-        title={<TituloWidget icono={<ClockCircleOutlined />}>Incidencias del mes</TituloWidget>}
+        title={
+          <TituloWidget icono={<ClockCircleOutlined />}>
+            En espera de repuesto (30 días)
+          </TituloWidget>
+        }
       >
         <p style={{ marginTop: 0 }}>
           Tickets <b>EN ESPERA</b> porque falta el repuesto. Tienen 30 días desde que entraron en
@@ -241,7 +245,9 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
   }
 
   return (
-    <Card title={<TituloWidget icono={<InboxOutlined />}>Esperando pieza</TituloWidget>}>
+    <Card
+      title={<TituloWidget icono={<InboxOutlined />}>Tickets archivados (3 meses)</TituloWidget>}
+    >
       <p style={{ marginTop: 0 }}>
         Tickets <b>ARCHIVADOS</b>: tienen 3 meses para reabrirse en <b>Modificación</b>, con el
         mismo número, si llega la pieza. Al cumplir los 3 meses se cierran solos como{' '}

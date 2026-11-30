@@ -62,7 +62,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
   return (
     <Card
       title={<TituloWidget icono={<FileTextOutlined />}>{p.titulo}</TituloWidget>}
-      extra={<Button onClick={limpiar}>Limpiar</Button>}
+      extra={<Button onClick={limpiar}>Limpiar filtros</Button>}
     >
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <div style={paso}>

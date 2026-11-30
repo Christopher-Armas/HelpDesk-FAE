@@ -263,7 +263,7 @@ function ReporteEquipos(): React.JSX.Element {
         title={<TituloWidget icono={<FilterOutlined />}>1. Qué equipos</TituloWidget>}
         extra={
           <Button size="small" onClick={() => setF(SIN_FILTROS)}>
-            Quitar filtros
+            Limpiar filtros
           </Button>
         }
       >

@@ -100,7 +100,7 @@ function Conexiones(): React.JSX.Element {
       extra={
         <Space wrap>
           <Button icon={<CopyOutlined />} disabled={!panel || !!error} onClick={copiar}>
-            Copiar diagnóstico
+            Copiar reporte técnico
           </Button>
           <Button
             type="primary"

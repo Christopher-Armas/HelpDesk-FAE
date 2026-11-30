@@ -114,7 +114,7 @@ function FichaEquipo({
     { title: 'Solicitante', dataIndex: 'solicitante' },
     { title: 'Problema', dataIndex: 'descripcion', ellipsis: true },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center',
@@ -335,7 +335,7 @@ function ConsultaEquipos(): React.JSX.Element {
       render: (s: string) => <Tag color={s === 'ACTIVO' ? 'green' : 'red'}>{s}</Tag>
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center',

@@ -224,7 +224,7 @@ export default function RastreoEquipos(): React.JSX.Element {
         items={[
           {
             key: 'rastreo',
-            label: 'Localizar y revisar',
+            label: 'Verificar ubicación',
             children: (
               <>
                 <Space wrap style={{ marginBottom: 16 }}>
@@ -349,7 +349,7 @@ export default function RastreoEquipos(): React.JSX.Element {
                     },
                     { title: 'Situación', dataIndex: 'situacion', width: 135 },
                     {
-                      title: 'Opciones',
+                      title: 'Acciones',
                       width: 130,
                       render: (_, e) => (
                         <Button onClick={() => alVer(e)}>Ficha y movimientos</Button>
@@ -428,7 +428,7 @@ export default function RastreoEquipos(): React.JSX.Element {
           },
           {
             key: 'reemplazo',
-            label: 'Cambiar PC de una persona',
+            label: 'Reasignar equipo',
             children: (
               <>
                 <Alert

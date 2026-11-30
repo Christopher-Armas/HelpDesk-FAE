@@ -199,10 +199,10 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
   )
   return (
     <>
-      <Button onClick={abrir}>Habilitar usuarios</Button>
+      <Button onClick={abrir}>Activar cuentas de personal</Button>
       <Modal
         open={abierta}
-        title="Habilitar usuarios solicitantes"
+        title="Activar cuentas de personal"
         width={1000}
         style={{ top: 24 }}
         styles={{

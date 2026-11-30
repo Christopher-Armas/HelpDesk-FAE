@@ -58,12 +58,12 @@ function ControlNumeracion(): React.JSX.Element {
             valor: String(sinUsar.length),
             ayuda: 'Se pulsó Generar ticket y no se registró'
           },
-          { titulo: 'Sin explicación', valor: String(faltantes), ayuda: 'Debe ser 0' }
+          { titulo: 'Números perdidos', valor: String(faltantes), ayuda: 'Debe ser 0' }
         ],
         tablas: [
           {
             titulo: 'Numeración por reparto',
-            columnas: ['Reparto', 'Último N.º', 'Registrados', 'Sin usar', 'Sin explicación'],
+            columnas: ['Reparto', 'Último N.º', 'Registrados', 'Sin usar', 'Números perdidos'],
             filas: repartos.map((r) => [
               r.sigla,
               String(r.ultimo),
@@ -148,7 +148,7 @@ function ControlNumeracion(): React.JSX.Element {
           { title: 'Registrados', dataIndex: 'registrados', align: 'center' },
           { title: 'Reservados sin usar', dataIndex: 'sinUsar', align: 'center' },
           {
-            title: 'Sin explicación',
+            title: 'Números perdidos',
             dataIndex: 'sinExplicacion',
             align: 'center',
             render: (n: number) => (n > 0 ? <Tag color="red">{n}</Tag> : n)

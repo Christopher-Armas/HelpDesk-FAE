@@ -35,7 +35,7 @@ function EncerarSistema(): React.JSX.Element {
       const respaldo = await window.api.encerarSistema(palabra)
       setPalabra('')
       modal.success({
-        title: 'Sistema encerado',
+        title: 'Base de pruebas reiniciada',
         content: (
           <>
             Se borraron los tickets, los técnicos y los informes técnicos. El próximo ticket será el
@@ -56,7 +56,7 @@ function EncerarSistema(): React.JSX.Element {
   async function bloquear(): Promise<void> {
     try {
       setEstado(await window.api.bloquearEncerado())
-      message.success('Bloqueado: ya no se puede encerar desde el programa')
+      message.success('Borrado bloqueado: modo producción activado')
     } catch (err) {
       message.error(limpiarError(err))
     }
@@ -67,7 +67,7 @@ function EncerarSistema(): React.JSX.Element {
     try {
       setEstado(await window.api.desbloquearEncerado(clave))
       setClave('')
-      message.success('Desbloqueado: se puede volver a encerar')
+      message.success('Desbloqueado: se puede volver a reiniciar la base de pruebas')
     } catch (err) {
       message.error(limpiarError(err))
     } finally {
@@ -75,10 +75,16 @@ function EncerarSistema(): React.JSX.Element {
     }
   }
 
-  const listo = palabra === 'ENCERAR' && estado !== null && !estado.bloqueado && estado.enServidor
+  const listo = palabra === 'BORRAR' && estado !== null && !estado.bloqueado && estado.enServidor
 
   return (
-    <Card title={<TituloWidget icono={<ClearOutlined />}>Encerar el sistema</TituloWidget>}>
+    <Card
+      title={
+        <TituloWidget icono={<ClearOutlined />}>
+          Reiniciar base de pruebas (borrar todo)
+        </TituloWidget>
+      }
+    >
       <Typography.Paragraph>
         Deja el sistema en cero <b>antes del uso real</b>: borra los tickets, los técnicos y los
         informes técnicos de prueba, y la numeración vuelve a <b>001</b>. Se conservan el escalafón,
@@ -93,7 +99,7 @@ function EncerarSistema(): React.JSX.Element {
             type="info"
             showIcon
             icon={<LockOutlined />}
-            title="El sistema ya está en uso real: encerar está bloqueado."
+            title="El sistema ya está en uso real: el borrado está bloqueado."
             description="Para volver a habilitarlo, escriba su clave de administrador maestro."
           />
           <Space.Compact style={{ maxWidth: 380 }}>
@@ -128,12 +134,12 @@ function EncerarSistema(): React.JSX.Element {
               <Alert
                 type="error"
                 showIcon
-                title="Encerar solo se puede en la PC servidor (la que saca los respaldos)."
+                title="Reiniciar la base de pruebas solo se puede en la PC servidor (la que saca los respaldos)."
               />
             )}
             <div>
               <Typography.Text>
-                Para confirmar, escriba <b>ENCERAR</b>:
+                Para confirmar, escriba <b>BORRAR</b>:
               </Typography.Text>
               <Input
                 value={palabra}
@@ -144,9 +150,9 @@ function EncerarSistema(): React.JSX.Element {
               />
             </div>
             <Popconfirm
-              title="¿Encerar el sistema ahora?"
+              title="¿Reiniciar la base de pruebas ahora?"
               description="Se saca el respaldo y se borra todo lo de la lista."
-              okText="Sí, encerar"
+              okText="Sí, borrar todo"
               cancelText="Volver"
               okButtonProps={{ danger: true }}
               onConfirm={() => void encerar()}
@@ -159,7 +165,7 @@ function EncerarSistema(): React.JSX.Element {
                 disabled={!listo}
                 loading={trabajando}
               >
-                {trabajando ? 'Sacando el respaldo y encerando...' : 'Encerar el sistema'}
+                {trabajando ? 'Sacando el respaldo y reiniciando...' : 'Reiniciar base de pruebas'}
               </Button>
             </Popconfirm>
 
@@ -170,13 +176,13 @@ function EncerarSistema(): React.JSX.Element {
                 administrador maestro.
               </Typography.Paragraph>
               <Popconfirm
-                title="¿Bloquear encerar para siempre?"
-                description="Desde el programa ya no se podrá volver a encerar."
+                title="¿Bloquear el borrado para siempre?"
+                description="Desde el programa ya no se podrá volver a reiniciar la base de pruebas."
                 okText="Bloquear"
                 cancelText="Volver"
                 onConfirm={() => void bloquear()}
               >
-                <Button icon={<LockOutlined />}>Ya empezó el uso real: bloquear</Button>
+                <Button icon={<LockOutlined />}>Bloquear borrado (modo producción)</Button>
               </Popconfirm>
             </Card>
           </Space>

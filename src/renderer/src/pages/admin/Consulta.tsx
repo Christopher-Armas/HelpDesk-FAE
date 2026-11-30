@@ -257,7 +257,7 @@ function Consulta(): React.JSX.Element {
       )
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 110,
       align: 'center',
@@ -565,7 +565,7 @@ function Consulta(): React.JSX.Element {
                       }}
                       disabled={!hayFiltros}
                     >
-                      Quitar filtros
+                      Limpiar filtros
                     </Button>
                   </Col>
                 </Row>

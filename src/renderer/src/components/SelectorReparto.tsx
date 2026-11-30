@@ -34,15 +34,12 @@ function SelectorReparto({
   const otras = [...new Set([...siglas, ...(valor !== TODOS ? [valor] : [])])].sort()
   return (
     <Space wrap style={{ marginBottom: 12 }}>
-      <Typography.Text strong>Tickets de:</Typography.Text>
+      <Typography.Text strong>Filtrar por reparto:</Typography.Text>
       <Select
         value={valor}
         onChange={cambiar}
         style={{ minWidth: 240 }}
-        options={[
-          ...otras.map((x) => ({ value: x, label: x })),
-          { value: TODOS, label: 'Todos los repartos (agrupados)' }
-        ]}
+        options={[...otras.map((x) => ({ value: x, label: x })), { value: TODOS, label: 'Todos' }]}
       />
     </Space>
   )

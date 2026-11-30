@@ -448,7 +448,7 @@ function PanelEquipos(): React.JSX.Element {
       render: (s: SituacionEquipo) => <Tag color={COLOR[s]}>{s}</Tag>
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 150,
       align: 'center',

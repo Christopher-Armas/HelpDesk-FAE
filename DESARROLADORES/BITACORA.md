@@ -802,6 +802,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Textos mas claros en menu, botones y etiquetas
+
+- Glosario de textos que paso Christopher. Por pedido suyo, Altas, Bajas, Modificacion y Consulta se quedan como estan.
+- Menu: "Ingreso de tickets" pasa a "Gestion de tickets", "Consulta de incidencias" a "Seguimiento y plazos" y "Control de equipos" a "Inventario de equipos". "Incidencias del mes" pasa a "En espera de repuesto (30 dias)" y "Esperando pieza" a "Tickets archivados (3 meses)", tambien en sus titulos. "Encerar el sistema" pasa a "Reiniciar base de pruebas".
+- Botones: "Ver" (Registro de actividad) pasa a "Filtrar"; "Limpiar" y "Quitar filtros" a "Limpiar filtros"; "Actualizar lista" y "Volver a cargar" a "Actualizar datos"; "Copiar para TICs" y "Copiar diagnostico" a "Copiar reporte tecnico" (tambien en Problemas comunes); "Localizar y revisar" a "Verificar ubicacion"; "Cambiar PC de una persona" a "Reasignar equipo"; "Habilitar usuarios" a "Activar cuentas de personal". La columna "Opciones" de las 17 tablas pasa a "Acciones".
+- Etiquetas: "Sin explicacion" (Control de numeracion) pasa a "Numeros perdidos"; la tarjeta "GENERAL" del informe tecnico a "Informe multiple" con "Varios componentes" (el valor interno GENERAL no cambia); "Tickets de: Todos los repartos (agrupados)" a "Filtrar por reparto: Todos"; "Todo (con cada inicio del HelpDesk)" a "Historial completo de eventos".
+- Reiniciar base de pruebas: titulo "(borrar todo)", boton "Bloquear borrado (modo produccion)" y mensajes coherentes. La palabra de confirmacion pasa de ENCERAR a BORRAR, en la pantalla y en `main/encerar.ts`. Sin migracion, porque la base no revisa esa palabra.
+- Son solo textos: 27 archivos y unas 70 lineas. Tipos y lint sin errores, test 128 de 128, app recompilada.
+- Pendiente: los manuales y el SRS todavia usan los nombres viejos del menu (Consulta de incidencias, Control de equipos, Encerar). Hay que regenerarlos antes de entregarlos.
+
 ### 2026-11-30 (PC de casa de Christopher) - Un solo aviso cuando no hay tickets en los informes
 
 - Punto 2 de la auditoria: Resumen por reparto ya tenia la fila TOTAL en la tabla y en el PDF. La auditoria no la vio porque con la base vacia la tabla no tiene filas. No se cambio nada.

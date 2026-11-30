@@ -170,7 +170,7 @@ export default function DetalleComponente({
             render: (_, e) => [e.reparto, e.directoria, e.seccion].filter(Boolean).join(' / ')
           },
           {
-            title: 'Opciones',
+            title: 'Acciones',
             width: 115,
             fixed: 'right',
             render: (_, e) => (

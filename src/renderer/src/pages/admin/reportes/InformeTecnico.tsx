@@ -583,8 +583,8 @@ function InformeTecnico(): React.JSX.Element {
               tabIndex={0}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setTipo(VARIOS)}
             >
-              <div className="cuadro-informe-general-nombre">{VARIOS}</div>
-              <div className="cuadro-informe-detalle">Varios equipos con distintos cambios</div>
+              <div className="cuadro-informe-general-nombre">Informe múltiple</div>
+              <div className="cuadro-informe-detalle">Varios componentes</div>
             </Card>
           </Col>
         </Row>

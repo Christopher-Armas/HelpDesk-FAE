@@ -251,7 +251,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
 
   // Ultima columna de todas las pestanas, como "Modificar" en Modificacion
   const columnaAtender = {
-    title: 'Opciones',
+    title: 'Acciones',
     key: 'accion',
     width: 140,
     // Con icono y texto: el mismo estilo de "Opciones" de las otras pantallas,

@@ -154,7 +154,7 @@ const PROBLEMAS: Problema[] = [
     problema: 'Aparece "Algo falló en esta pantalla"',
     pasos: [
       'Pulse "Volver al inicio" e inténtelo otra vez.',
-      'Si se repite, el administrador entra a Ayuda, Registro de errores, pulsa "Copiar para TICs" y lo manda por correo o mensaje.'
+      'Si se repite, el administrador entra a Ayuda, Registro de errores, pulsa "Copiar reporte técnico" y lo manda por correo o mensaje.'
     ],
     quien: 'todos'
   },

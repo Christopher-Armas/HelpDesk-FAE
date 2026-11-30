@@ -34,8 +34,9 @@ export function registrarIpcEncerar(): void {
   })
   manejar('encerar:ejecutar', async (_e, palabra: unknown): Promise<string> => {
     await exigirMaestro()
-    if (palabra !== 'ENCERAR') throw new Error('Escriba ENCERAR para confirmar.')
-    if (!esPcServidor()) throw new Error('Encerar solo se puede en la PC servidor.')
+    if (palabra !== 'BORRAR') throw new Error('Escriba BORRAR para confirmar.')
+    if (!esPcServidor())
+      throw new Error('Reiniciar la base de pruebas solo se puede en la PC servidor.')
     if ((await estado()).bloqueado) {
       throw new Error('El sistema ya está en uso real: encerar está bloqueado.')
     }
