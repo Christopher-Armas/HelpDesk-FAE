@@ -802,6 +802,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Menu agrupado y aviso del reparto en Altas
+
+- **Menu lateral** (pedido de Christopher, que no se vea como un solo bloque):
+  - tres grupos con titulo y color: TICKETS (azul: Ingreso, Consulta de incidencias, Reportes de tickets), EQUIPOS (verde azulado: Control de equipos, Reportes de equipos, que pasa debajo de Control) y SISTEMA (dorado: Administracion del sistema, Ayuda);
+  - en `App.tsx` los titulos son grupos de antd sin opciones, intercalados (asi no cambia la estructura que usan los estilos del menu); cada seccion lleva una franja del color de su grupo (`main.css`, `.grupo-*` y `.titulo-*`). Revisado con captura.
+- **Altas:** arriba del campo Reparto, un recuadro "Ticket asignado a: ESMA" (el reparto de la persona), en lugar del bloque "N.o del ticket de". Christopher pidio dejarlo sin explicacion.
+- Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Reportes para auditorias: resumen por reparto y control de numeracion
 
 - **Pedido de Christopher:** que una auditoria pueda ver los tickets de cada reparto y que la numeracion se pueda justificar.

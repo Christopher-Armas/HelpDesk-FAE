@@ -678,7 +678,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                       Ticket asignado a: <b>{persona.reparto}</b>
                     </>
                   }
-                  description="Su número sale del reparto de la persona (por ejemplo ESMA-001). Si ya cambió de reparto, corríjalo con Modificar datos antes de generar."
                 />
               )}
               <Form.Item label="Reparto">

@@ -56,6 +56,19 @@ const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos')
 // 4. Administracion del sistema: el escalafon cambia seguido porque el personal se mueve mucho.
 // El tecnico ve solo "Ingreso de tickets" y el Panel de equipos; el administrador, todo (migracion
 // 017). Una opcion con soloAdmin se esconde al tecnico aunque su seccion se vea.
+// Grupos del menu (2026-11-30): un titulo y un color de acento por grupo, para que no se vea todo
+// igual. Las secciones van en el orden de su grupo.
+type Grupo = 'tickets' | 'equipos' | 'sistema'
+const GRUPOS: Record<Grupo, string> = { tickets: 'TICKETS', equipos: 'EQUIPOS', sistema: 'SISTEMA' }
+const grupoDe: Record<string, Grupo> = {
+  ingreso: 'tickets',
+  incidencias: 'tickets',
+  reportes: 'tickets',
+  equipos: 'equipos',
+  'reportes-equipos': 'equipos',
+  base: 'sistema',
+  ayuda: 'sistema'
+}
 const secciones: {
   key: string
   label: string
@@ -101,16 +114,6 @@ const secciones: {
     ]
   },
   {
-    key: 'reportes-equipos',
-    label: 'Reportes de equipos',
-    soloAdmin: true,
-    opciones: [
-      { key: '/informe-tecnico', label: 'Informe técnico' },
-      // Como "Reporte personalizado" de tickets, pero de equipos (Excel o PDF)
-      { key: '/reporte-equipos', label: 'Reporte de equipos' }
-    ]
-  },
-  {
     // Control de equipos, fase 1 (migracion 033): inventario por reparto y tickets de cada equipo.
     // Desde la 041 el Panel de equipos (ingresar y mover equipos) lo usan tambien los tecnicos.
     key: 'equipos',
@@ -123,6 +126,16 @@ const secciones: {
       // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
       // Desde entonces se ingresan y se corrigen a mano en el Panel de equipos y en Altas; no hay
       // cargas de actualizacion. El informe en Excel esta en el panel.
+    ]
+  },
+  {
+    key: 'reportes-equipos',
+    label: 'Reportes de equipos',
+    soloAdmin: true,
+    opciones: [
+      { key: '/informe-tecnico', label: 'Informe técnico' },
+      // Como "Reporte personalizado" de tickets, pero de equipos (Excel o PDF)
+      { key: '/reporte-equipos', label: 'Reporte de equipos' }
     ]
   },
   {
@@ -266,30 +279,48 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       : o
 
   // Cada seccion es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
-  const items = secciones
-    .filter((s) => esAdmin || !s.soloAdmin)
-    .map((s) => ({
-      key: s.key,
-      label: s.label,
-      children: s.opciones
-        .filter((o) => (esAdmin || !o.soloAdmin) && (esMaestro || !o.soloMaestro))
-        .map(({ key, label }) => ({ key, label }))
-        .map((o) =>
-          o.key === '/altas' && enCurso !== null
-            ? {
-                ...o,
-                // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
-                // defecto y en el menu azul marino casi no se veia (2026-11-06)
-                label: (
-                  <span title={`Ticket N.º ${enCurso} sin registrar`}>
-                    Altas
-                    <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
-                  </span>
-                )
-              }
-            : conPlazo(o)
-        )
-    }))
+  const visibles = secciones.filter((s) => esAdmin || !s.soloAdmin)
+  const secciones2 = visibles.map((s) => ({
+    key: s.key,
+    label: s.label,
+    // Franja de color del grupo (main.css, .grupo-*)
+    className: `grupo-${grupoDe[s.key] ?? 'sistema'}`,
+    children: s.opciones
+      .filter((o) => (esAdmin || !o.soloAdmin) && (esMaestro || !o.soloMaestro))
+      .map(({ key, label }) => ({ key, label }))
+      .map((o) =>
+        o.key === '/altas' && enCurso !== null
+          ? {
+              ...o,
+              // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
+              // defecto y en el menu azul marino casi no se veia (2026-11-06)
+              label: (
+                <span title={`Ticket N.º ${enCurso} sin registrar`}>
+                  Altas
+                  <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
+                </span>
+              )
+            }
+          : conPlazo(o)
+      )
+  }))
+  // Un titulo antes de la primera seccion de cada grupo
+  const items = secciones2.flatMap((s, i) => {
+    const grupo = grupoDe[s.key] ?? 'sistema'
+    const anterior = i > 0 ? (grupoDe[secciones2[i - 1].key] ?? 'sistema') : null
+    return grupo === anterior
+      ? [s]
+      : [
+          {
+            type: 'group' as const,
+            key: `grupo-${grupo}`,
+            label: GRUPOS[grupo],
+            className: `titulo-grupo titulo-${grupo}`,
+            children: []
+          },
+          s
+        ]
+  })
 
   return (
     <Layout className="armazon">
