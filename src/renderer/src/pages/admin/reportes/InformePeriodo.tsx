@@ -142,7 +142,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
     }
   }, [desdeIso, hastaIso])
 
-  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" junta todos los repartos
+  // Por reparto (2026-11-30): "todos" junta todos los repartos; se puede elegir uno
   const reparto = useRepartoVista()
   const lista = filtrarReparto(tickets ?? [], reparto.valor)
   const deReparto = reparto.valor && reparto.valor !== TODOS ? ` · Reparto ${reparto.valor}` : ''
@@ -346,7 +346,6 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
         <SelectorReparto
           valor={reparto.valor}
           cambiar={reparto.cambiar}
-          siglaPc={reparto.siglaPc}
           siglas={(tickets ?? []).map((t) => t.sigla)}
         />
         <Typography.Text type="secondary">

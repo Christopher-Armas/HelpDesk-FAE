@@ -1,17 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Select,
-  Space,
-  Table,
-  Tabs,
-  Tag,
-  Typography,
-  message
-} from 'antd'
+import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, Typography, message } from 'antd'
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
@@ -29,6 +17,8 @@ import { colorEstado, limpiarError, numeroTicket, semaforo, soloFecha } from '..
 import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../../shared/etapas'
 import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
+import SelectorReparto from '../../components/SelectorReparto'
+import { useRepartoVista } from '../../utils/repartoVista'
 
 // Cada cuanto se recarga la lista, ademas de con cada aviso de cambio
 const RECARGAR_MS = 2 * 60 * 1000
@@ -100,25 +90,10 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   // porque otra PC la soluciono o la anulo, se muestra en modo solo lectura con un aviso
   // en vez de devolver al tecnico a la lista y hacerle perder lo que habia escrito.
   const [ultimoAbierto, setUltimoAbierto] = useState<TicketAtencion | null>(null)
-  // Por reparto (2026-11-30, pedido de Christopher): cada TICs ve los tickets de su reparto, sin
-  // mezclarlos. Empieza con el reparto de esta PC (el elegido al entrar); "todos" los muestra
-  // agrupados, un bloque por reparto.
-  const [siglaPc, setSiglaPc] = useState<string | null>(null)
-  const [repartoVer, setRepartoVer] = useState<string | null>(null)
-  useEffect(() => {
-    let vigente = true
-    Promise.all([window.api.repartoPc(), window.api.listarRepartos()])
-      .then(([id, repartos]) => {
-        if (!vigente) return
-        const sigla = repartos.find((r) => r.id === id)?.nombre ?? null
-        setSiglaPc(sigla)
-        setRepartoVer((actual) => actual ?? sigla ?? 'todos')
-      })
-      .catch(() => vigente && setRepartoVer((actual) => actual ?? 'todos'))
-    return () => {
-      vigente = false
-    }
-  }, [])
+  // Por reparto (2026-11-30, pedido de Christopher): para no mezclar los tickets de distintos
+  // repartos. "Todos" los muestra agrupados, un bloque por reparto (utils/repartoVista.ts).
+  const vista = useRepartoVista()
+  const repartoVer = vista.valor
 
   const cargar = useCallback(async (): Promise<void> => {
     try {
@@ -412,19 +387,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       {contextoAviso}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
-      <Space wrap style={{ marginBottom: 12 }}>
-        <Typography.Text strong>Tickets de:</Typography.Text>
-        <Select
-          value={repartoVer}
-          onChange={setRepartoVer}
-          style={{ minWidth: 240 }}
-          options={[
-            ...(siglaPc ? [{ value: siglaPc, label: `${siglaPc} (esta PC)` }] : []),
-            ...siglas.filter((x) => x !== siglaPc).map((x) => ({ value: x, label: x })),
-            { value: 'todos', label: 'Todos los repartos (agrupados)' }
-          ]}
-        />
-      </Space>
+      <SelectorReparto valor={vista.valor} cambiar={vista.cambiar} siglas={siglas} />
 
       <Tabs
         activeKey={pestana}

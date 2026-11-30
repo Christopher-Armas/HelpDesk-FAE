@@ -812,6 +812,36 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_056_20261130_0948.backup` (44 tablas); aplicadas de la 056 a la 065 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
 
 
+
+### 2026-11-30 (PC de la oficina) - Menu agrupado y aviso del reparto en Altas
+
+- **Menu lateral** (pedido de Christopher, que no se vea como un solo bloque):
+  - tres grupos con titulo y color: TICKETS (azul: Ingreso, Consulta de incidencias, Reportes de tickets), EQUIPOS (verde azulado: Control de equipos, Reportes de equipos, que pasa debajo de Control) y SISTEMA (dorado: Administracion del sistema, Ayuda);
+  - en `App.tsx` los titulos son grupos de antd sin opciones, intercalados (asi no cambia la estructura que usan los estilos del menu); cada seccion lleva una franja del color de su grupo (`main.css`, `.grupo-*` y `.titulo-*`). Revisado con captura.
+- **Altas:** arriba del campo Reparto, un recuadro "Ticket asignado a: ESMA" (el reparto de la persona), en lugar del bloque "N.o del ticket de". Christopher pidio dejarlo sin explicacion.
+- Tipos y lint sin errores.
+
+### 2026-11-30 (PC de la oficina) - Reportes para auditorias: resumen por reparto y control de numeracion
+
+- **Pedido de Christopher:** que una auditoria pueda ver los tickets de cada reparto y que la numeracion se pueda justificar.
+- **Resumen por reparto** (`reportes/ResumenReparto.tsx`): rango de fechas, una fila por reparto del N.o con recibidos y cada estado, y fila de total; PDF con `informePdf`.
+- **Control de numeracion:**
+  - `src/main/datos/numeracion.ts` y canal `reportes:control-numeracion(anio)`, solo administrador. Lee `tickets` y `ticket_reservas`; no hace falta migracion;
+  - por reparto: ultimo N.o dado, registrados, reservados sin usar y "sin explicacion" (debe ser 0), mas la lista de los N.o sin usar con PC y hora;
+  - pantalla `reportes/ControlNumeracion.tsx` con aviso verde o rojo y PDF.
+- Menu "Reportes de tickets": "Resumen por reparto" y "Control de numeracion".
+- Consulta probada como helpdesk_app en la base de la oficina: AL11 1 de 1, COMG 2 de 2, sin reservas sin usar.
+- Manual de usuario y `docs/ARQUITECTURA.md` al dia. Tipos y lint sin errores.
+
+### 2026-11-30 (PC de la oficina) - El N.o sale del reparto de la persona; se quita "¿En que reparto esta?"
+
+- **Decision de Christopher:** elegir el reparto al entrar se presta a errores (la PC queda en AL11 y se genera el ticket de una persona de la ESMA). El N.o sale solo del reparto de la persona segun el escalafon.
+- **`tickets:reservar(cedula)`:** el proceso principal busca en la base el reparto de la persona vigente (`personal.reparto_id`); la pantalla no lo manda. Si la persona cambio de reparto, se corrige antes con "Actualizar datos" (Altas ya refresca el reparto al guardar).
+- **Quitado:** `src/main/repartoPc.ts`, sus canales (`reparto-pc:*` y `repartos:listar` antes de entrar), el selector del ingreso y el de Altas.
+- **Altas:** muestra "N.o del ticket de: <reparto de la persona>" solo para leer.
+- **"Tickets de:":** sin "reparto de esta PC"; empieza en "Todos los repartos (agrupados)" o en el ultimo elegido en esa PC (localStorage). Atencion usa el selector compartido.
+- La base no cambia (063 a 065). Documentacion al dia (`docs`, manuales). Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Version 1.0.10
 
 - Pedido de Christopher: armar la 1.0.10 y subir. Trae:

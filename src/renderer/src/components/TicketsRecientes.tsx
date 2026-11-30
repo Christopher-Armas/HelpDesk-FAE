@@ -21,7 +21,7 @@ function TicketsRecientes({
   alElegir: (ticket: TicketConsulta) => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketConsulta[] | null>(null)
-  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  // Por reparto (2026-11-30): "todos" los agrupa; se puede elegir uno
   const vista = useRepartoVista()
 
   useEffect(() => {
@@ -90,7 +90,6 @@ function TicketsRecientes({
       <SelectorReparto
         valor={vista.valor}
         cambiar={vista.cambiar}
-        siglaPc={vista.siglaPc}
         siglas={(tickets ?? []).map((t) => t.sigla)}
       />
       {gruposReparto(filtrarReparto(tickets ?? [], vista.valor), vista.valor).map((g) => (

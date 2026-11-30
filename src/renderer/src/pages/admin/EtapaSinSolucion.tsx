@@ -47,7 +47,7 @@ function Lista({
   alVer: (t: TicketConsulta) => void
 }): React.JSX.Element {
   const [datos, setDatos] = useState<TicketsDeEtapa | null>(null)
-  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  // Por reparto (2026-11-30): "todos" los agrupa; se puede elegir uno
   const vista = useRepartoVista()
   const [error, setError] = useState('')
 
@@ -162,7 +162,6 @@ function Lista({
       <SelectorReparto
         valor={vista.valor}
         cambiar={vista.cambiar}
-        siglaPc={vista.siglaPc}
         siglas={(datos?.tickets ?? []).map((t) => t.sigla)}
       />
       {gruposReparto(filtrarReparto(datos?.tickets ?? [], vista.valor), vista.valor).map((g) => (

@@ -87,7 +87,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
 
   const cargando = delRango?.clave !== clave
   const delRangoTodos = cargando ? [] : (delRango?.tickets ?? [])
-  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" junta todos los repartos
+  // Por reparto (2026-11-30): "todos" junta todos los repartos; se puede elegir uno
   const reparto = useRepartoVista()
   const todos = filtrarReparto(delRangoTodos, reparto.valor)
   const ticketAbierto = todos.find((ticket) => ticket.id === seleccionado) ?? null
@@ -242,7 +242,6 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
         <SelectorReparto
           valor={reparto.valor}
           cambiar={reparto.cambiar}
-          siglaPc={reparto.siglaPc}
           siglas={delRangoTodos.map((t) => t.sigla)}
         />
         {vista === 'anulados' ? <VistaAnulados {...props} /> : <VistaPasos {...props} />}

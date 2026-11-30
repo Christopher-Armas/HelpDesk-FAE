@@ -5,6 +5,7 @@ import { equipoPorCodigo } from '../datos/equipos'
 import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
 import { proximoInforme } from '../datos/informes'
+import { controlNumeracion } from '../datos/numeracion'
 import { logosOrden } from '../logos'
 import { leerFirmasOrden } from '../firmasOrden'
 import { htmlOrdenes, type Orden } from '../ordenTrabajo'
@@ -16,6 +17,7 @@ import {
   type DatosReporte,
   type LogosOrden,
   type TicketConsulta,
+  type ControlNumeracion,
   FirmasOrden
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
@@ -155,6 +157,13 @@ export function registrarIpcReportes(): void {
   manejar('reportes:tickets', (_e, desde: unknown, hasta: unknown): Promise<TicketConsulta[]> => {
     exigirAdministrador()
     return ticketsEntreFechas(fechaValida(desde, 'desde'), fechaValida(hasta, 'hasta'))
+  })
+  // Control de numeracion por reparto de un ano (auditorias, 2026-11-30)
+  manejar('reportes:control-numeracion', (_e, anio: unknown): Promise<ControlNumeracion> => {
+    exigirAdministrador()
+    const a = Number(anio)
+    if (!Number.isInteger(a) || a < 2000 || a > 2999) throw new Error('Elija el año.')
+    return controlNumeracion(a)
   })
   manejar('reportes:excel', (e, datos: DatosReporte) => {
     exigirAdministrador()

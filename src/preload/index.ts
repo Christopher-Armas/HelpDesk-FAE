@@ -46,6 +46,7 @@ import type {
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
+  ControlNumeracion,
   EstadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
@@ -271,11 +272,9 @@ const api = {
   // Si hoy se reciben equipos o ya son los ultimos dias del ano (031)
   recibeEquipos: (): Promise<{ permitido: boolean; dias: number }> =>
     ipcRenderer.invoke('tickets:recibeEquipos'),
-  reservarNumeroTicket: (): Promise<NumeroReservado> => ipcRenderer.invoke('tickets:reservar'),
-  // Reparto del TICs de esta PC (se elige al entrar)
-  repartoPc: (): Promise<number | null> => ipcRenderer.invoke('reparto-pc:obtener'),
-  guardarRepartoPc: (repartoId: number): Promise<number> =>
-    ipcRenderer.invoke('reparto-pc:guardar', repartoId),
+  // El N.º sale del reparto de la persona (lo busca el proceso principal)
+  reservarNumeroTicket: (cedula: string): Promise<NumeroReservado> =>
+    ipcRenderer.invoke('tickets:reservar', cedula),
   registrarTicket: (
     numero: number,
     cedula: string,
@@ -348,6 +347,9 @@ const api = {
   // El numero que tendria el proximo informe tecnico (046), por ejemplo FA-JI-H-2026-0001-O
   proximoInformeTecnico: (codigo: string, anio: number): Promise<string> =>
     ipcRenderer.invoke('reportes:proximo-informe', codigo, anio),
+  // Control de numeracion por reparto de un ano (auditorias)
+  controlNumeracion: (anio: number): Promise<ControlNumeracion> =>
+    ipcRenderer.invoke('reportes:control-numeracion', anio),
   // Ordenes de trabajo de uno o varios tickets en un PDF, con el formato de la hoja impresa
   // (null si se cancela)
   // La hoja de trabajo para verla y escribir los nombres de las firmas antes de imprimir

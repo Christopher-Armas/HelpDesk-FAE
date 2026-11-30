@@ -579,6 +579,21 @@ export interface DatosReporte {
 
 // Informe del mes o del trimestre para el PDF (2026-11-03): la pantalla ya hizo las cuentas y
 // manda los textos tal como se ven
+// Control de numeracion por reparto (2026-11-30, para auditorias)
+export interface ControlNumeracion {
+  anio: number
+  // Por reparto: ultimo N.o dado, tickets registrados, reservas sin usar y faltantes sin explicacion
+  repartos: {
+    sigla: string
+    ultimo: number
+    registrados: number
+    sinUsar: number
+    sinExplicacion: number
+  }[]
+  // Cada N.o reservado que no se registro: de que PC y cuando
+  sinUsar: { sigla: string; anio: number; numero: number; pc: string; reservadoEn: string }[]
+}
+
 export interface DatosInforme {
   titulo: string
   periodo: string

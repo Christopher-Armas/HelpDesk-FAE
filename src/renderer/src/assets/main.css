@@ -1459,3 +1459,22 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
 .vista-hoja-abierta {
   max-height: none;
 }
+
+/* Grupos del menu lateral (2026-11-30): titulo pequeno de color por grupo, para que el menu no se
+   vea como un solo bloque. Tickets azul, equipos verde azulado, sistema dorado. */
+body .menu-lateral .ant-menu .titulo-grupo .ant-menu-item-group-title {
+  padding: 14px 16px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: rgba(255, 255, 255, 0.45);
+}
+body .menu-lateral .ant-menu .titulo-tickets .ant-menu-item-group-title {
+  color: #69b1ff;
+}
+body .menu-lateral .ant-menu .titulo-equipos .ant-menu-item-group-title {
+  color: #5cdbd3;
+}
+body .menu-lateral .ant-menu .titulo-sistema .ant-menu-item-group-title {
+  color: #ffd666;
+}

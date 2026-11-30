@@ -178,7 +178,7 @@ function Bajas(): React.JSX.Element {
   }, [cedula])
 
   const ticketsPersona = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
-  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  // Por reparto (2026-11-30): "todos" los agrupa; se puede elegir uno
   const vista = useRepartoVista()
   const tickets = filtrarReparto(ticketsPersona, vista.valor)
   const anuladosVistos = filtrarReparto(anulados ?? [], vista.valor)
@@ -496,7 +496,6 @@ function Bajas(): React.JSX.Element {
               <SelectorReparto
                 valor={vista.valor}
                 cambiar={vista.cambiar}
-                siglaPc={vista.siglaPc}
                 siglas={ticketsPersona.map((t) => t.sigla)}
               />
               {gruposReparto(tickets, vista.valor).map((g) => (
@@ -526,7 +525,6 @@ function Bajas(): React.JSX.Element {
           <SelectorReparto
             valor={vista.valor}
             cambiar={vista.cambiar}
-            siglaPc={vista.siglaPc}
             siglas={(anulados ?? []).map((t) => t.sigla)}
           />
           {gruposReparto(anuladosVistos, vista.valor).map((g) => (

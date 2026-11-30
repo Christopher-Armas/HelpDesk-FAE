@@ -162,7 +162,8 @@ module.exports = function generar(salida, dirCapturas, logo) {
     vineta('**Tickets anulados:** consulta y exportación de los tickets anulados con su motivo, por periodo.'),
     ...captura('tickets-anulados', 'Tickets anulados'),
     h3('5.1.2 Secciones Reportes de tickets y Reportes de equipos'),
-    p('Los reportes están separados: **Reportes de tickets** (reporte personalizado e informes del mes y del trimestre) y **Reportes de equipos** (informe técnico y reporte de equipos).'),
+    p('Los reportes están separados: **Reportes de tickets** (reporte personalizado, informes del mes y del trimestre, resumen por reparto y control de numeración) y **Reportes de equipos** (informe técnico y reporte de equipos).'),
+    p('**Resumen por reparto:** de un rango de fechas, una fila por reparto con cuántos tickets hay en cada estado y el total; se descarga en PDF. **Control de numeración:** por reparto y año, el último número dado, cuántos son tickets registrados y cuántos quedaron reservados sin usar (se pulsó Generar ticket y no se registró), con la PC y la hora; «Sin explicación» debe ser 0. Sirven para auditorías.'),
     p('**Reporte personalizado:** se marcan los estados, se elige el periodo (este mes, mes anterior, trimestre, todas las fechas u otro) y, si se desea, la categoría y el técnico. Se pulsa **Descargar Excel** o **Descargar PDF**. Los gráficos muestran los porcentajes por categoría, estado y técnico. **Limpiar** vuelve a empezar.'),
     ...captura('reportes', 'Reporte personalizado'),
     p('**Informe del mes** e **Informe del trimestre:** se elige el mes o el trimestre y se pulsa **Descargar PDF**. Muestran tickets recibidos, solucionados, abiertos, no solucionados y anulados, el tiempo promedio de atención y gráficos.'),
@@ -206,7 +207,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
       'En **Solicitante** se escribe la cédula (o se busca por nombre). El sistema completa nombres, grado y reparto desde el escalafón y muestra los equipos asignados.',
       'En **Problema** se elige la categoría, se describe el problema y se indica el equipo: su equipo, otro equipo ya registrado, red o internet, impresora compartida u otro servicio. Se responde si la persona deja el equipo en TICs y, si lo deja, quién lo deja.',
       'En Altas solo se elige el equipo. Registrar uno nuevo, asignar uno de la bodega, corregir su ficha o cambiar el custodio se hace en el **Panel de equipos**: el botón de Altas lo abre buscando a la persona, y **Volver a Altas** regresa con el ticket como estaba.',
-      'El número sale del reparto de esta PC, el que se eligió al entrar en **¿En qué reparto está?** (se ve en Altas como **N.º del ticket de**). Cada reparto lleva su propia numeración, que empieza en 001 cada año, sin importar de qué reparto sea la persona.',
+      'El número sale solo del **reparto de la persona** según el escalafón (se ve en Altas como **N.º del ticket de**); nadie lo elige. Si la persona ya cambió de reparto, se corrige con **Modificar datos** antes de generar. Cada reparto lleva su propia numeración, que empieza en 001 cada año.',
       'Se pulsa **Generar ticket** y se confirma. El sistema asigna el número con las siglas del reparto (por ejemplo BAMAS-015/2026) y permite imprimir la hoja de trabajo.'
     ]),
     ...captura('principal', 'Altas, paso Solicitante'),
