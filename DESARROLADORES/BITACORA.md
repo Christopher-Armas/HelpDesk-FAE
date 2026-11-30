@@ -802,6 +802,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Panel de equipos desde Altas: aviso de que se ve solo una persona
+
+- Christopher vio el Panel con 0 equipos en la consulta y penso que se habian perdido. Habia entrado desde Altas, que abre el Panel buscando la cedula de la persona del ticket, y esa persona no tenia equipos. Las cifras de arriba seguian en 316.
+- `PanelEquipos.tsx`: mientras se ve la busqueda que vino de Altas, un aviso dice "Mostrando solo los equipos de la cedula X" (o que no tiene equipos y que hacer) con el boton "Ver todos los equipos".
+
 ### 2026-11-30 (PC de la oficina) - Altas sin "Modelo del equipo"
 
 - Pedido de Christopher: el campo ya no hacia falta, porque en Altas el equipo se elige del inventario.

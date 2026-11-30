@@ -491,6 +491,31 @@ function PanelEquipos(): React.JSX.Element {
         </Space>
       }
     >
+      {/* Desde Altas se ve solo la persona del ticket (2026-11-30): se avisa, para que no parezca que
+          se perdieron los equipos, y se puede volver a ver todos */}
+      {inicial && texto === inicial && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={
+            mostrados.length > 0 || cargando
+              ? `Mostrando solo los equipos de la cédula ${inicial} (la persona del ticket).`
+              : `La cédula ${inicial} no tiene equipos asignados. Use "Ingresar equipo" para uno nuevo o "Cambiar custodio" en uno de la bodega.`
+          }
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                setTexto('')
+                void cargar('', filtro)
+              }}
+            >
+              Ver todos los equipos
+            </Button>
+          }
+        />
+      )}
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         {cifras.map((c) => (
           <Col key={c.titulo} xs={12} md={8} xl={4} style={{ flex: '1 1 0' }}>
