@@ -589,6 +589,11 @@ body ::-webkit-scrollbar-thumb:hover {
 body ::-webkit-scrollbar-corner {
   background: transparent;
 }
+/* Menu lateral: barra mas corta. El carril deja margen arriba y abajo, y la barra se achica en
+   la misma proporcion sin dejar de recorrer todo el menu. */
+body .menu-lateral::-webkit-scrollbar-track {
+  margin-block: 140px;
+}
 
 /* Acciones fuera de la hoja: permanecen visibles al recorrer una orden larga. */
 .vista-orden-consulta {
