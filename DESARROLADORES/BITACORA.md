@@ -811,7 +811,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
   - que construir: API con los permisos de `permisosIpc.ts` y la identidad desde la sesion, portal web, ingreso seguro, ambito por reparto, que TICs atiende, avisos en tiempo real y tareas del servidor;
   - que se deja de usar, alojamiento y LOPDP, orden sugerido y lista de verificacion.
 - `README.md` e `INSTALACION.md` al dia: un solo instalador sin tipo de PC, sin el script de firma, version 1.0.9 y enlaces a `docs/`. `preparar_entrega.mjs` incluye `docs`. El manual tecnico 16.6 remite a los dos documentos.
-- **Antes de entregar (para decidir):** en la base de la oficina hay un esquema de ensayo `prueba2` (5 tablas) que sobro de pruebas; no se toco.
+- **Esquema `prueba2` borrado** (autorizacion de Christopher): sobro de ensayos, con 5 tablas vacias y 3 funciones, y nada de la base real dependia de el. Respaldo del esquema antes en `D:\Respaldos_HelpDeskntes_borrar_prueba2_20261130_0910`. La base real sigue igual (15 tickets, migraciones hasta la 065).
 
 ### 2026-11-30 (PC de la oficina) - El N.o sale del reparto del TICs, elegido al entrar
 
