@@ -119,9 +119,9 @@ function RegistroErrores(): React.JSX.Element {
             width: 85,
             render: (n: NivelRegistro) => <Tag color={COLOR[n]}>{NOMBRE[n] ?? n}</Tag>
           },
-          { title: 'Dónde', dataIndex: 'donde', width: 200 },
+          { title: 'Módulo', dataIndex: 'donde', width: 200 },
           {
-            title: 'Qué pasó',
+            title: 'Detalle técnico',
             dataIndex: 'que',
             render: (t: string) => (
               <Typography.Paragraph

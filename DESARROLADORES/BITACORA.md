@@ -804,6 +804,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Documento de arquitectura UI/UX (primera tanda)
+
+- Christopher paso `arquitectura_ui_ux_y_plan_de_refactorizacion_senior` (revision de las capturas nuevas). Decisiones suyas: "Exportar" en vez de "Descargar", bordes menos redondeados y enlaces mas claros en modo oscuro; los iconos del Informe tecnico se quedan. Tambien se hara Altas y el buscador de cedula (siguiente tanda). Sobre las columnas del Reporte de equipos dejo la decision: empieza con el atajo Basico, que cambia la decision del 2026-11-17, para exportar con un clic.
+- Menu: "Administración" (antes "Administración del sistema") y "Conexiones en red" (antes "Conexiones del HelpDesk", tambien el titulo de la pantalla), que se cortaban. Ingresar equipo marca "Panel de equipos" y despliega Inventario de equipos (`rutaMenu` en App.tsx).
+- Exportar Excel / Exportar PDF en todas las pantallas; "4. Exportar" en el Reporte de equipos; "Exportar (N anulados)".
+- Tickets anulados: sin la columna Estado (siempre ANULADO) y Requerimiento sin ancho fijo. La tabla cabe sin barra de desplazamiento a 1920 px.
+- Columnas: "Acción realizada" (Registro de actividad), "Módulo" y "Detalle técnico" (Registro de errores), "Custodio en inventario anterior" (Equipos sin responsable y Consulta de equipos).
+- Backup: los avisos de la revision ya no muestran rutas de scripts (`programar_respaldo.ps1`, `guardar_clave_*.ps1`); dicen "TICs lo hace una vez en la PC servidor (Manual técnico, Respaldos)". 2 pruebas de `revisionRespaldo.test.ts` ajustadas. Los mensajes de error que explican como abrir un script a mano se dejaron.
+- Textos largos a la (i): Tickets anulados, Control de numeracion, Resumen por reparto, Hacer Backup externo, Restaurar sistema y Escalafon. Queda visible una linea corta con lo esencial.
+- Bordes: tokens de Ant Design `borderRadius` 6, `borderRadiusLG` 8 y `borderRadiusSM` 4; en main.css, oscuro.css y CampanaAvisos.css, 28 radios pasaron a 8 px (contenedores), 6 px (controles) o 4 px (etiquetas). Quedan redondas la barra de desplazamiento y la pastilla OSCURO/CLARO (estilo de la oficina).
+- Modo oscuro: enlaces y botones tipo enlace en #60a5fa (#93c5fd al pasar el mouse).
+- Tipos y lint sin errores, test 130 de 130. Comprobado en la app: anulados, menu e Ingresar equipo.
+
 ### 2026-11-30 (PC de casa de Christopher) - Encerar el sistema cuando se necesite, con la clave del maestro
 
 - Pedido de Christopher: "Reiniciar base de pruebas" vuelve a ser **Encerar el sistema**. Ya no es solo para las pruebas: el administrador maestro lo usa cuando la oficina lo vea necesario, **desde cualquier PC** (tambien cliente), y confirma con **su clave**. Ya no se escribe BORRAR.

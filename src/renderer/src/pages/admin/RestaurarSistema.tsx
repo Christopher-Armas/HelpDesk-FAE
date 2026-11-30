@@ -65,11 +65,17 @@ function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<SafetyCertificateOutlined />}>Restaurar sistema</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<SafetyCertificateOutlined />}
+          ayuda="Recupera el HelpDesk tal como estaba en un respaldo. Los respaldos se sacan solos todos los días a las 10:00 y a las 13:30."
+        >
+          Restaurar sistema
+        </TituloWidget>
+      }
     >
       <Typography.Paragraph>
-        Use esta opción solo si el sistema falla o los datos quedaron mal. Recupera el HelpDesk tal
-        como estaba en un respaldo (se sacan solos todos los días a las 10:00 y a las 13:30).
+        Solo si el sistema falla o los datos quedaron mal.
       </Typography.Paragraph>
       {/* El boton arriba, a la vista */}
       {disponible && (

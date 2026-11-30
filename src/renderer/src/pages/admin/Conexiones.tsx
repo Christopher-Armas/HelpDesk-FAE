@@ -95,7 +95,7 @@ function Conexiones(): React.JSX.Element {
   }
   return (
     <Card
-      title={<TituloWidget icono={<DesktopOutlined />}>Conexiones del HelpDesk</TituloWidget>}
+      title={<TituloWidget icono={<DesktopOutlined />}>Conexiones en red</TituloWidget>}
       extra={
         <Space wrap>
           <Button icon={<CopyOutlined />} disabled={!panel || !!error} onClick={copiar}>

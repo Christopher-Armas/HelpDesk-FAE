@@ -102,9 +102,12 @@ function ReporteEquipos(): React.JSX.Element {
   const [f, setF] = useState<Filtros>(SIN_FILTROS)
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
   // Columnas del reporte (2026-11-17): por ejemplo, los de DIRACE con solo el procesador, el disco
-  // y la RAM. Empieza sin ninguna marcada: quien imprime marca solo lo que quiere (no se
-  // elige nada por el).
-  const [elegidas, setElegidas] = useState<ClaveColumna[]>([])
+  // y la RAM. Desde el 2026-11-30 empieza con el atajo Basico, para exportar con un clic; para
+  // otra cosa se usa "Solo hardware", "Todas" o se desmarca.
+  const [elegidas, setElegidas] = useState<ClaveColumna[]>(() => {
+    const basico = ATAJOS_COLUMNAS.find((a) => a.nombre === 'Básico')?.claves ?? []
+    return COLUMNAS_EQUIPO.map((c) => c.clave).filter((c) => basico.includes(c))
+  })
   function elegirColumnas(claves: ClaveColumna[]): void {
     // En el orden de la lista, sin repetir
     setElegidas(COLUMNAS_EQUIPO.map((c) => c.clave).filter((c) => claves.includes(c)))
@@ -483,7 +486,7 @@ function ReporteEquipos(): React.JSX.Element {
             icono={<FileExcelOutlined />}
             ayuda="El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas."
           >
-            4. Descargar
+            4. Exportar
           </TituloWidget>
         }
         extra={
@@ -495,7 +498,7 @@ function ReporteEquipos(): React.JSX.Element {
               loading={guardando === 'excel'}
               onClick={() => exportar('excel')}
             >
-              Descargar Excel
+              Exportar Excel
             </Button>
             <Button
               icon={<FilePdfOutlined />}
@@ -503,7 +506,7 @@ function ReporteEquipos(): React.JSX.Element {
               loading={guardando === 'pdf'}
               onClick={() => exportar('pdf')}
             >
-              Descargar PDF
+              Exportar PDF
             </Button>
           </Space>
         }

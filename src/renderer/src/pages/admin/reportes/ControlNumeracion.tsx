@@ -89,7 +89,14 @@ function ControlNumeracion(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<NumberOutlined />}>Control de numeración</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<NumberOutlined />}
+          ayuda="Cada reparto numera sus tickets desde 001 cada año. Aquí se ve si cada número dado es un ticket registrado o quedó reservado sin usar (se pulsó Generar ticket y no se registró). Un número reservado hoy puede estar registrándose en otra PC."
+        >
+          Control de numeración
+        </TituloWidget>
+      }
       extra={
         <Space wrap>
           <Select
@@ -109,16 +116,11 @@ function ControlNumeracion(): React.JSX.Element {
             disabled={datos === null || repartos.length === 0}
             onClick={descargar}
           >
-            Descargar PDF
+            Exportar PDF
           </Button>
         </Space>
       }
     >
-      <Typography.Paragraph type="secondary">
-        Cada reparto numera sus tickets desde 001 cada año. Aquí se ve si cada número dado es un
-        ticket registrado o quedó reservado sin usar (se pulsó &quot;Generar ticket&quot; y no se
-        registró). Un número reservado hoy puede estar registrándose en otra PC.
-      </Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
       {datos?.anio === anio &&
         (faltantes === 0 ? (

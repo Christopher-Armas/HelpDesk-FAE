@@ -49,11 +49,17 @@ function RespaldoUsb({ revisando, bloqueo }: Props): React.JSX.Element {
   }
 
   return (
-    <Card title={<TituloWidget icono={<UsbOutlined />}>Hacer Backup externo</TituloWidget>}>
-      <Typography.Paragraph>
-        Guarda una copia del HelpDesk en una memoria USB o disco externo, para tenerla fuera de esta
-        PC. Hágalo una vez a la semana (por ejemplo, el viernes) y guarde la USB en un lugar seguro.
-      </Typography.Paragraph>
+    <Card
+      title={
+        <TituloWidget
+          icono={<UsbOutlined />}
+          ayuda="Guarda una copia del HelpDesk en una memoria USB o disco externo, para tenerla fuera de esta PC. Hágalo una vez a la semana (por ejemplo, el viernes) y guarde la USB en un lugar seguro."
+        >
+          Hacer Backup externo
+        </TituloWidget>
+      }
+    >
+      <Typography.Paragraph>Una copia a la semana, guardada fuera de esta PC.</Typography.Paragraph>
 
       {disponible && (
         <div style={{ marginBottom: 20 }}>

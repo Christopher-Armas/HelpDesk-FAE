@@ -26,7 +26,7 @@ import TituloWidget from '../../../components/TituloWidget'
 const paso: React.CSSProperties = {
   flex: '1 1 260px',
   padding: 16,
-  borderRadius: 14,
+  borderRadius: 8,
   // Variables: en modo oscuro las cambia oscuro.css; en claro quedan estos colores
   border: '1px solid var(--borde-recuadro-claro, #e6edf6)',
   background: 'var(--fondo-recuadro-claro, #fafcff)'
@@ -181,7 +181,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
               loading={p.guardando === 'excel'}
               onClick={() => p.exportar('excel', lista, lineaArchivo(p, filtro))}
             >
-              Descargar Excel
+              Exportar Excel
             </Button>
             <Button
               block
@@ -192,7 +192,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
               loading={p.guardando === 'pdf'}
               onClick={() => p.exportar('pdf', lista, lineaArchivo(p, filtro))}
             >
-              Descargar PDF
+              Exportar PDF
             </Button>
           </Space>
         </div>

@@ -156,13 +156,13 @@ const secciones: {
   },
   {
     key: 'base',
-    label: 'Administración del sistema',
+    label: 'Administración',
     soloAdmin: true,
     opciones: [
       { key: '/escalafon', label: 'Actualizar escalafón' },
       // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
-      { key: '/conexiones', label: 'Conexiones del HelpDesk' },
+      { key: '/conexiones', label: 'Conexiones en red' },
       // Nombres del supervisor y del jefe en la orden de trabajo (059)
       { key: '/firmas-orden', label: 'Firmas de la orden' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
@@ -204,19 +204,22 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const { pathname } = ubicacion
+  // Opcion del menu de la pantalla actual. Ingresar equipo no esta en el menu: se marca Panel de
+  // equipos, de donde se abre (y se despliega Inventario de equipos)
+  const rutaMenu = pathname === '/ingresar-equipo' ? '/panel-equipos' : pathname
   // Ticket pedido desde la campana de avisos
   const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
   // Secciones abiertas en el menu: al abrir la app, la de la pantalla actual. Cada una se abre y
   // se cierra con un clic.
   const [abiertas, setAbiertas] = useState<string[]>(() => [
-    secciones.find((s) => s.opciones.some((o) => o.key === pathname))?.key ?? 'ingreso'
+    secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key ?? 'ingreso'
   ])
   // Al llegar a otra pantalla (por el menu, un boton, un enlace o la campana) se abre la seccion
   // que la contiene, asi siempre se ve en que opcion se esta. Se ajusta al dibujar, sin efecto.
   const [rutaAnterior, setRutaAnterior] = useState(pathname)
   if (pathname !== rutaAnterior) {
     setRutaAnterior(pathname)
-    const seccion = secciones.find((s) => s.opciones.some((o) => o.key === pathname))?.key
+    const seccion = secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key
     if (seccion && !abiertas.includes(seccion)) setAbiertas([seccion])
   }
   // Clic en un aviso de la campana: ir a Atencion con ese ticket abierto, y abrir su seccion
@@ -361,7 +364,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         <Menu
           theme="dark"
           mode="inline"
-          selectedKeys={[pathname]}
+          selectedKeys={[rutaMenu]}
           openKeys={abiertas}
           onOpenChange={(claves) => {
             setAbiertas((anteriores) => {
@@ -676,8 +679,10 @@ function App(): React.JSX.Element {
           token: {
             colorPrimary: '#1677ff',
             colorLink: '#1677ff',
-            borderRadius: 9,
-            borderRadiusLG: 14,
+            // Bordes sobrios (2026-11-30): 8 contenedores, 6 controles, 4 etiquetas
+            borderRadius: 6,
+            borderRadiusLG: 8,
+            borderRadiusSM: 4,
             // En oscuro, grises neutros casi negros como assets/oscuro.css
             ...(oscuro
               ? {

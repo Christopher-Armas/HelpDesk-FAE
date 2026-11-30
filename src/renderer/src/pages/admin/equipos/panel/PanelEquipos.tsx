@@ -487,7 +487,7 @@ function PanelEquipos(): React.JSX.Element {
           {desdeAltas && <BotonVolver texto="Volver a Altas" onClick={() => navegar('/altas')} />}
           {esAdmin && (
             <Button icon={<FileExcelOutlined />} loading={exportando} onClick={descargarExcel}>
-              Descargar Excel
+              Exportar Excel
             </Button>
           )}
           <Button

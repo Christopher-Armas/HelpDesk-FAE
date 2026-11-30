@@ -72,7 +72,7 @@ function RegistroActividad(): React.JSX.Element {
       )
     },
     {
-      title: 'Qué hizo',
+      title: 'Acción realizada',
       key: 'accion',
       render: (_: unknown, f) => (
         <span style={f.accion.startsWith('Clave equivocada') ? { color: '#cf1322' } : undefined}>

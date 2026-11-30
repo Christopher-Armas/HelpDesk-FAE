@@ -2,7 +2,7 @@ body .ant-btn.avisos-campana {
   width: 44px;
   height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 15px;
+  border-radius: 6px;
   background: linear-gradient(145deg, #f4f6fa, #e0e5ed);
   box-shadow:
     1px 2px 4px #cfd5df,
@@ -28,7 +28,7 @@ body .avisos-panel .ant-popover-container,
 body .avisos-panel .ant-popover-inner {
   padding: 18px;
   border: 1px solid #fff;
-  border-radius: 22px;
+  border-radius: 8px;
   background: #edf0f5;
   box-shadow:
     2px 4px 8px rgba(35, 47, 66, 0.22),
@@ -54,7 +54,7 @@ body .avisos-panel .ant-popover-inner {
   margin: 0 0 12px;
   padding: 14px;
   border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 14px;
+  border-radius: 6px;
   background: linear-gradient(145deg, #f7f9fc, #e8ecf3);
   box-shadow:
     1px 2px 3px #d3d9e3,

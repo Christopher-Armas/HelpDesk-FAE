@@ -307,7 +307,7 @@ function FormularioInforme({
           disabled={faltan.length > 0}
           onClick={descargar}
         >
-          Descargar PDF
+          Exportar PDF
         </Button>
       </div>
       <div className="hoja-informe-fondo">

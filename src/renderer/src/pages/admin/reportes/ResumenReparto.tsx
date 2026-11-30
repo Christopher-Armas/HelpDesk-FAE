@@ -128,7 +128,14 @@ function ResumenReparto(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<ApartmentOutlined />}>Resumen por reparto</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<ApartmentOutlined />}
+          ayuda="Tickets registrados en las fechas elegidas, por el reparto de su número (por ejemplo ESMA-001), con cuántos hay en cada estado."
+        >
+          Resumen por reparto
+        </TituloWidget>
+      }
       extra={
         <Space wrap>
           <DatePicker.RangePicker
@@ -145,14 +152,13 @@ function ResumenReparto(): React.JSX.Element {
             disabled={tickets === null || lista.length === 0}
             onClick={descargar}
           >
-            Descargar PDF
+            Exportar PDF
           </Button>
         </Space>
       }
     >
       <Typography.Paragraph type="secondary">
-        Tickets registrados {periodo}, por el reparto de su número (por ejemplo ESMA-001), con
-        cuántos hay en cada estado. Pulse una cifra para ver esos tickets.
+        Tickets {periodo}. Pulse una cifra para ver esos tickets.
       </Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
       <Table<Fila>

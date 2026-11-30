@@ -36,11 +36,16 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
     .join(' · ')
 
   return (
-    <Card title={<TituloWidget icono={<StopOutlined />}>{p.titulo}</TituloWidget>}>
-      <p style={{ marginTop: 0 }}>
-        Los tickets que se anularon en Bajas, con su motivo. Aquí solo se consultan y se exportan:
-        no se cambia ningún ticket.
-      </p>
+    <Card
+      title={
+        <TituloWidget
+          icono={<StopOutlined />}
+          ayuda="Los tickets que se anularon en Bajas, con su motivo. Aquí solo se consultan y se exportan: no se cambia ningún ticket."
+        >
+          {p.titulo}
+        </TituloWidget>
+      }
+    >
       <Space wrap style={{ marginBottom: 10 }}>
         <Segmented
           value={otro ? OTRO : periodoActual}
@@ -125,7 +130,7 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
           disabled={lista.length === 0 || p.guardando !== null}
         >
           <Button type="primary" icon={<DownloadOutlined />} loading={p.guardando !== null}>
-            Descargar ({lista.length} anulados)
+            Exportar ({lista.length} anulados)
           </Button>
         </Dropdown>
       </div>

@@ -38,7 +38,7 @@ import { filtrarReparto, TODOS, useRepartoVista } from '../../../utils/repartoVi
 // registrados en el periodo: cuantos llegaron, cuantos se solucionaron, cuantos siguen abiertos,
 // por categoria y por tecnico. El trimestre compara sus 3 meses. El tiempo promedio se quito
 // (2026-11-30, pedido de Christopher): no le veia utilidad.
-// "Descargar PDF" guarda lo mismo que se ve, para imprimirlo.
+// "Exportar PDF" guarda lo mismo que se ve, para imprimirlo.
 
 type Unidad = 'mes' | 'trimestre'
 
@@ -289,7 +289,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
             disabled={tickets === null || sinTickets}
             onClick={descargar}
           >
-            Descargar PDF
+            Exportar PDF
           </Button>
         </Space>
       }

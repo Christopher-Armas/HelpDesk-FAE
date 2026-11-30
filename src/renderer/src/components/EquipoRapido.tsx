@@ -202,7 +202,7 @@ function EquipoRapido({
       className="equipo-rapido"
       style={{
         border: '1px solid var(--borde-recuadro-claro, #e6edf6)',
-        borderRadius: 12,
+        borderRadius: 8,
         padding: 16,
         background: 'var(--fondo-recuadro-claro, #fafcff)',
         marginBottom: 8

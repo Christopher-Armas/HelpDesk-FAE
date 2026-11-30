@@ -318,7 +318,7 @@ html[data-tema='oscuro'] .cabecera {
 /* Tarjetas: esquinas mas redondeadas, borde fino y sin la franja de color arriba */
 html[data-tema='oscuro'] body .area-contenido .ant-card,
 html[data-tema='oscuro'] body .area-contenido .ant-card.widget {
-  border-radius: 16px;
+  border-radius: 8px;
   box-shadow: none;
 }
 html[data-tema='oscuro'] body .area-contenido .contenido > .ant-card {
@@ -447,7 +447,7 @@ html[data-tema='oscuro'] .grupo-columnas {
    blanca redondeada se ven como parte del diseno */
 html[data-tema='oscuro'] .cuadro-informe img {
   background: #ffffff;
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 6px;
 }
 
@@ -466,4 +466,19 @@ html[data-tema='oscuro'] .contadores-filtro .ant-tag-checkable {
 }
 html[data-tema='oscuro'] .contadores-filtro .contadores-ayuda {
   color: rgba(255, 255, 255, 0.5);
+}
+
+/* Enlaces en modo oscuro (2026-11-30): el azul de siempre se perdia sobre el fondo oscuro.
+   "Ver todo", "ver más", "Más filtros", "Buscar por nombre" y los botones tipo enlace. */
+html[data-tema='oscuro'] a,
+html[data-tema='oscuro'] .ant-typography a,
+html[data-tema='oscuro'] .ant-typography-expand,
+html[data-tema='oscuro'] .ant-btn-link:not(:disabled) {
+  color: #60a5fa;
+}
+html[data-tema='oscuro'] a:hover,
+html[data-tema='oscuro'] .ant-typography a:hover,
+html[data-tema='oscuro'] .ant-typography-expand:hover,
+html[data-tema='oscuro'] .ant-btn-link:not(:disabled):hover {
+  color: #93c5fd;
 }

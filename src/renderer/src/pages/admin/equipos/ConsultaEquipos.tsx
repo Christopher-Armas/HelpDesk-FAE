@@ -49,7 +49,7 @@ const NOMBRE_DATO: Record<string, string> = {
   memoria: 'Memoria',
   ubicacion: 'Ubicación',
   area: 'Área',
-  responsable_texto: 'Responsable en el archivo',
+  responsable_texto: 'Custodio en inventario anterior',
   responsable_cedula: 'Cédula del responsable',
   reparto: 'Reparto',
   estado: 'Estado',

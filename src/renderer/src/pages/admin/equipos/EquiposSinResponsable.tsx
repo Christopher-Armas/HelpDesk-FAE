@@ -108,7 +108,7 @@ function EquiposSinResponsable(): React.JSX.Element {
       render: (_: unknown, e) => [e.ubicacion, e.area].filter(Boolean).join(' / ') || '-'
     },
     {
-      title: 'Responsable en el archivo',
+      title: 'Custodio en inventario anterior',
       dataIndex: 'responsableTexto',
       render: (t: string | null) => t ?? '-'
     },

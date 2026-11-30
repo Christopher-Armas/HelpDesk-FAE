@@ -278,6 +278,9 @@ function Escalafon(): React.JSX.Element {
           icono={<TeamOutlined />}
           ayuda={
             <>
+              Elija el Excel (.xlsx) o el CSV del escalafón que entregó Desarrollo de Software.
+              <br />
+              <br />
               El archivo debe tener una fila de títulos con CEDULA, NOMBRES (o APELLIDOS y NOMBRES),
               SEXO, GRADO y REPARTO, y si hay, TELEF. Pueden estar en cualquier orden y con más
               columnas. Si es un Excel antiguo (.xls), guárdelo antes como .xlsx o CSV.
@@ -327,9 +330,7 @@ function Escalafon(): React.JSX.Element {
       {!preparada && (
         <>
           <Typography.Paragraph>
-            Elija el Excel (.xlsx) o el CSV del escalafón que entregó Desarrollo de Software.
-            Primero verá un resumen de los cambios;{' '}
-            <b>no se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
+            <b>No se cambia nada hasta que presione &quot;Aplicar&quot;</b>: antes verá un resumen.
           </Typography.Paragraph>
           <Button type="primary" loading={ocupado === 'leyendo'} onClick={elegir}>
             Elegir el Excel o CSV…
