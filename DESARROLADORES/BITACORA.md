@@ -802,6 +802,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Vuelve el registro rapido de equipos
+
+- Christopher extrano el formulario rapido que tenia Altas (casi todo con botones), quitado en 98735f1.
+- `components/EquipoRapido.tsx` recuperado tal cual; guarda con `registrarEquipo` (que seguia en el programa).
+- `IngresarEquipo.tsx` con dos formas:
+  - "Registro rapido (con botones)", la que abre primero: cedula del custodio y el formulario de antes;
+  - "Ficha completa (todos los datos)": el formulario del Panel, para custodios que son lugares o personas fuera del escalafon.
+- Desde Altas llega con la cedula ya puesta. `FormularioEquipo` acepta `arriba` para el selector.
+
 ### 2026-11-30 (PC de la oficina) - Pantalla "Ingresar equipo" con color
 
 - Pedido de Christopher: la pantalla se veia muy blanca. Clase `formulario-pantalla` (solo en la pantalla; la ventana de corregir no cambia):

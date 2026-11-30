@@ -74,7 +74,8 @@ function FormularioEquipo({
   alCerrar,
   alGuardar,
   pantalla = false,
-  cedulaInicial
+  cedulaInicial,
+  arriba
 }: {
   // null: ingresar uno nuevo
   equipo: Equipo | null
@@ -86,6 +87,8 @@ function FormularioEquipo({
   pantalla?: boolean
   // Custodio con el que empieza (la cedula de la persona de Altas)
   cedulaInicial?: string
+  // En la pantalla, algo antes del formulario (el cambio a Registro rapido)
+  arriba?: React.ReactNode
 }): React.JSX.Element {
   const [form] = Form.useForm<FichaEquipoDatos>()
   const [custodio, setCustodio] = useState<CustodioNuevo | null>(null)
@@ -352,6 +355,7 @@ function FormularioEquipo({
             {equipo ? 'Guardar cambios' : 'Ingresar equipo'}
           </Button>
         </div>
+        {arriba}
         {contenido}
       </Card>
     )
