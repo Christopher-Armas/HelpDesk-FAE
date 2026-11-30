@@ -341,7 +341,10 @@ function FormularioEquipo({
 
   if (pantalla) {
     return (
-      <Card title={<TituloWidget icono={<PlusOutlined />}>{titulo}</TituloWidget>}>
+      <Card
+        className="formulario-pantalla"
+        title={<TituloWidget icono={<PlusOutlined />}>{titulo}</TituloWidget>}
+      >
         {/* Botones arriba y fijos al bajar, como en las otras pantallas largas */}
         <div className="acciones-fijas">
           <Button onClick={alCerrar}>Cancelar</Button>

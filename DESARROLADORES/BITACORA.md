@@ -802,6 +802,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Pantalla "Ingresar equipo" con color
+
+- Pedido de Christopher: la pantalla se veia muy blanca. Clase `formulario-pantalla` (solo en la pantalla; la ventana de corregir no cambia):
+  - formulario sobre fondo azul grisaceo con borde redondeado;
+  - campos blancos con borde azul claro;
+  - titulos de cada parte en azul marino y negrita, con su linea azul.
+- Revisado con captura: desde Altas llega con la cedula de la persona ya encontrada.
+
 ### 2026-11-30 (PC de la oficina) - "Ingresar equipo" como pantalla propia
 
 - Pedido de Christopher: el formulario de ingresar equipo como pantalla, para que el tecnico registre equipos nuevos y para registrarle uno a la persona del ticket.

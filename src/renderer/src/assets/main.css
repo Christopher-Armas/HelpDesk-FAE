@@ -1516,3 +1516,35 @@ body .ant-form-item:hover .ant-form-item-extra {
     opacity 0.2s ease 0.8s,
     visibility 0s linear 0.8s;
 }
+
+/* Formularios en pantalla propia (Ingresar equipo, 2026-11-30): que no se vean tan blancos. El
+   formulario va sobre un fondo azul grisaceo suave, los campos blancos con borde azul claro y los
+   titulos de cada parte en azul marino. */
+body .formulario-pantalla .ant-form {
+  background: #e8f0fa;
+  border: 1px solid #cddcee;
+  border-radius: 12px;
+  padding: 6px 20px 12px;
+}
+body .formulario-pantalla .ant-divider-horizontal.ant-divider-with-text {
+  border-block-start-color: #b9cfe8;
+  margin: 18px 0 12px;
+}
+body .formulario-pantalla .ant-divider-inner-text {
+  color: #0b3a6e;
+  font-weight: 700;
+  font-size: 15px;
+}
+body .formulario-pantalla .ant-form-item-label > label {
+  color: #2d4258;
+  font-weight: 500;
+}
+body .formulario-pantalla .ant-input,
+body .formulario-pantalla .ant-input-affix-wrapper,
+body .formulario-pantalla .ant-select:not(.ant-select-disabled) {
+  background: #fff;
+  border-color: #c3d6ec;
+}
+body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
+  border: none;
+}
