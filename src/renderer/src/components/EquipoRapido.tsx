@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Checkbox, Collapse, Input, Radio, Select, Space, Typography } from 'antd'
+import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import type { DatosEquipoNuevo, Equipo, ItemEscalafon } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
 
@@ -11,6 +12,12 @@ import { limpiarError } from '../utils/formato'
 // El equipo queda a nombre del solicitante, en su reparto y su directoria.
 
 const OTRO = '__otro'
+
+interface Disco {
+  id: number
+  tipo: 'SSD' | 'HDD'
+  capacidad: string
+}
 
 // Familias de procesador mas comunes; despues de elegir una se escribe el modelo exacto
 const FAMILIAS = [
@@ -145,9 +152,12 @@ function EquipoRapido({
       .then(setRepartos)
       .catch(() => setRepartos([]))
   }, [])
-  // El disco se arma con el tipo (SSD o HDD) y la capacidad: "SSD 480 GB"
-  const [tipoDisco, setTipoDisco] = useState<'SSD' | 'HDD'>('SSD')
-  const [capacidad, setCapacidad] = useState('')
+  // Los discos (2026-11-30: un equipo puede tener un SSD y un HDD, o dos iguales). Cada uno se arma
+  // con el tipo y la capacidad y se guardan juntos: "SSD 480 GB + HDD 1 TB". Los reportes del parque
+  // ya lo leen como "SSD y HDD" y "Varias capacidades registradas".
+  const [discos, setDiscos] = useState<Disco[]>([{ id: 1, tipo: 'SSD', capacidad: '' }])
+  const cambiarDisco = (id: number, cambio: Partial<Disco>): void =>
+    setDiscos((lista) => lista.map((x) => (x.id === id ? { ...x, ...cambio } : x)))
   // El modelo del procesador, despues de la familia: "1165G7" en "Core i3 1165G7"
   const [modeloProcesador, setModeloProcesador] = useState('')
   const [sinSerie, setSinSerie] = useState(false)
@@ -172,7 +182,10 @@ function EquipoRapido({
             ? `${d.procesador} ${modeloProcesador.trim()}`
             : d.procesador,
         serial: sinSerie ? '' : d.serial,
-        almacenamiento: capacidad.trim() ? `${tipoDisco} ${capacidad.trim()}` : '',
+        almacenamiento: discos
+          .filter((x) => x.capacidad.trim())
+          .map((x) => `${x.tipo} ${x.capacidad.trim()}`)
+          .join(' + '),
         reparto_id: repartoEquipo ? String(repartoEquipo) : ''
       })
       alGuardar(equipo)
@@ -263,21 +276,59 @@ function EquipoRapido({
             ancho={150}
           />
         </Fila>
-        <Fila etiqueta="Disco">
-          <Space wrap size={8}>
-            <Radio.Group
-              optionType="button"
-              value={tipoDisco}
-              onChange={(e) => setTipoDisco(e.target.value)}
-              options={['SSD', 'HDD']}
-            />
-            <Opciones
-              valores={['120 GB', '240 GB', '256 GB', '480 GB', '500 GB', '512 GB', '1 TB', '2 TB']}
-              valor={capacidad}
-              onChange={setCapacidad}
-              queEscribir="Ej.: 320 GB"
-              ancho={150}
-            />
+        <Fila etiqueta={discos.length > 1 ? 'Discos' : 'Disco'}>
+          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+            {discos.map((x, i) => (
+              <Space key={x.id} wrap size={8}>
+                {discos.length > 1 && <b style={{ minWidth: 56 }}>Disco {i + 1}</b>}
+                <Radio.Group
+                  optionType="button"
+                  buttonStyle="solid"
+                  value={x.tipo}
+                  onChange={(e) => cambiarDisco(x.id, { tipo: e.target.value })}
+                  options={['SSD', 'HDD']}
+                />
+                <Opciones
+                  valores={[
+                    '120 GB',
+                    '240 GB',
+                    '256 GB',
+                    '480 GB',
+                    '500 GB',
+                    '512 GB',
+                    '1 TB',
+                    '2 TB'
+                  ]}
+                  valor={x.capacidad}
+                  onChange={(v) => cambiarDisco(x.id, { capacidad: v })}
+                  queEscribir="Ej.: 320 GB"
+                  ancho={150}
+                />
+                {discos.length > 1 && (
+                  <Button
+                    danger
+                    type="text"
+                    icon={<CloseOutlined />}
+                    aria-label={`Quitar el disco ${i + 1}`}
+                    onClick={() => setDiscos((lista) => lista.filter((d) => d.id !== x.id))}
+                  />
+                )}
+              </Space>
+            ))}
+            {discos.length < 4 && (
+              <Button
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={() =>
+                  setDiscos((lista) => [
+                    ...lista,
+                    { id: Math.max(...lista.map((d) => d.id)) + 1, tipo: 'HDD', capacidad: '' }
+                  ])
+                }
+              >
+                Agregar otro disco
+              </Button>
+            )}
           </Space>
         </Fila>
         <Fila etiqueta="Sistema">

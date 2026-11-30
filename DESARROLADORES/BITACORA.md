@@ -802,6 +802,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Varios discos en el registro rapido
+
+- Pregunta de Christopher: un equipo puede tener un SSD y un HDD, o dos iguales.
+- `EquipoRapido.tsx`: lista de discos (tipo SSD/HDD y capacidad), con "Agregar otro disco" (hasta 4) y la x para quitar uno.
+- Se guardan juntos en `almacenamiento`: "SSD 480 GB + HDD 1 TB". `parqueInformatico.ts` ya los cuenta como "SSD y HDD" y "Varias capacidades registradas", sin cambios.
+
 ### 2026-11-30 (PC de la oficina) - Ingresar equipo solo con el registro rapido
 
 - Pedido de Christopher: se quita "Ficha completa" y el selector; la pantalla es solo el registro rapido (cedula del custodio y botones).
