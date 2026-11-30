@@ -11,12 +11,15 @@ type Modo = 'escalafon' | 'mano' | 'lugar'
 
 function SelectorCustodio({
   onCambio,
-  onPersona
+  onPersona,
+  cedulaInicial
 }: {
   // null mientras falte algo
   onCambio: (custodio: CustodioNuevo | null) => void
   // La persona del escalafon elegida, para llenar su reparto y su directoria en la ficha
   onPersona?: (persona: Persona | null) => void
+  // Cedula con la que empieza (desde Altas, la persona del ticket)
+  cedulaInicial?: string
 }): React.JSX.Element {
   const [modo, setModo] = useState<Modo>('escalafon')
   const [nombre, setNombre] = useState('')
@@ -67,6 +70,7 @@ function SelectorCustodio({
       />
       {modo === 'escalafon' && (
         <CampoCedula
+          inicial={cedulaInicial}
           onPersona={(p) => {
             onPersona?.(p)
             onCambio(p ? { cedula: p.cedula } : null)

@@ -802,6 +802,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - "Ingresar equipo" como pantalla propia
+
+- Pedido de Christopher: el formulario de ingresar equipo como pantalla, para que el tecnico registre equipos nuevos y para registrarle uno a la persona del ticket.
+- `FormularioEquipo.tsx` con `pantalla` y `cedulaInicial`: el mismo formulario en una Card con los botones arriba y fijos (corregir un equipo sigue en la ventana). `SelectorCustodio` y `CampoCedula` aceptan una cedula inicial, que se busca sola.
+- `pages/admin/equipos/IngresarEquipo.tsx`, ruta `/ingresar-equipo` (tecnicos y administradores):
+  - desde el Panel ("Ingresar equipo") vuelve al Panel;
+  - desde Altas ("¿No esta registrado? Registre un equipo nuevo") llega con la cedula de la persona como custodio y al guardar vuelve a Altas, que vuelve a leer sus equipos.
+- Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Panel de equipos desde Altas: aviso de que se ve solo una persona
 
 - Christopher vio el Panel con 0 equipos en la consulta y penso que se habian perdido. Habia entrado desde Altas, que abre el Panel buscando la cedula de la persona del ticket, y esa persona no tenia equipos. Las cifras de arriba seguian en 316.

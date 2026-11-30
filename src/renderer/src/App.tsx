@@ -30,6 +30,7 @@ import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
+import IngresarEquipo from './pages/admin/equipos/IngresarEquipo'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -515,6 +516,8 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     }
                   />
                   <Route path="/panel-equipos" element={<PanelEquipos />} />
+                  {/* Pantalla propia para ingresar un equipo (tecnicos y administradores) */}
+                  <Route path="/ingresar-equipo" element={<IngresarEquipo />} />
                   <Route
                     path="/reporte-equipos"
                     element={

@@ -240,6 +240,13 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     setVerEquipos(false)
     navegar('/panel-equipos', { state: { buscar: persona?.cedula ?? '', desdeAltas: true } })
   }
+  // Equipo nuevo para la persona del ticket: pantalla "Ingresar equipo" con su cedula de custodio;
+  // al guardar vuelve aqui y la lista de sus equipos se vuelve a leer
+  function registrarEquipoNuevo(): void {
+    setVerEquipos(false)
+    navegar('/ingresar-equipo', { state: { cedula: persona?.cedula ?? '', desdeAltas: true } })
+  }
+
   // Al volver a Altas se vuelven a leer sus equipos: pudieron cambiar en el Panel
   const cedulaPersona = persona?.cedula ?? null
   useEffect(() => {
@@ -1019,9 +1026,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     type="link"
                     icon={<PlusOutlined />}
                     style={{ paddingInline: 0, marginBottom: 8 }}
-                    onClick={irAlPanel}
+                    onClick={registrarEquipoNuevo}
                   >
-                    ¿No está registrado? Regístrelo en el Panel de equipos
+                    ¿No está registrado? Registre un equipo nuevo
                   </Button>
                   {equipo && (
                     <DatosDeLaHoja

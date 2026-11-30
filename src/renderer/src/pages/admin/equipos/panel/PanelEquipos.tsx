@@ -485,7 +485,11 @@ function PanelEquipos(): React.JSX.Element {
               Descargar en Excel
             </Button>
           )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario(null)}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => navegar('/ingresar-equipo')}
+          >
             Ingresar equipo
           </Button>
         </Space>

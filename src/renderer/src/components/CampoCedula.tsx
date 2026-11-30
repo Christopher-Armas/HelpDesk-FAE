@@ -27,6 +27,8 @@ interface Props {
   // Altas: quien ya no esta vigente en el escalafon (migracion 021) no puede generar tickets, asi que
   // se avisa y no se devuelve la persona. En Consulta, Modificacion y Bajas si se devuelve.
   soloVigentes?: boolean
+  // Cedula con la que empieza (por ejemplo, la persona del ticket de Altas); se busca sola
+  inicial?: string
 }
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
@@ -186,8 +188,8 @@ export function BuscarPorNombre({
 
 // Campo de cedula estilo banco: solo numeros, valida el digito verificador mientras se escribe
 // y, si la cedula es valida, busca a la persona en el escalafon.
-function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Element {
-  const [cedula, setCedula] = useState('')
+function CampoCedula({ onPersona, soloVigentes = false, inicial = '' }: Props): React.JSX.Element {
+  const [cedula, setCedula] = useState(inicial)
   const [porNombre, setPorNombre] = useState(false)
   // Respuesta de la base, guardada junto a la cedula que se consulto
   const [busqueda, setBusqueda] = useState<{ cedula: string; estado: Estado } | null>(null)
