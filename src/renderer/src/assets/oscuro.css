@@ -450,3 +450,12 @@ html[data-tema='oscuro'] .cuadro-informe img {
   border-radius: 10px;
   padding: 6px;
 }
+
+/* (i) de ayuda junto a los titulos */
+html[data-tema='oscuro'] .widget-titulo .titulo-ayuda {
+  color: rgba(255, 255, 255, 0.5);
+}
+html[data-tema='oscuro'] .widget-titulo .titulo-ayuda:hover,
+html[data-tema='oscuro'] .widget-titulo .titulo-ayuda:focus-visible {
+  color: #fff;
+}

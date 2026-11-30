@@ -273,7 +273,25 @@ function Escalafon(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<TeamOutlined />}>Actualizar escalafón</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<TeamOutlined />}
+          ayuda={
+            <>
+              El archivo debe tener una fila de títulos con CEDULA, NOMBRES (o APELLIDOS y NOMBRES),
+              SEXO, GRADO y REPARTO, y si hay, TELEF. Pueden estar en cualquier orden y con más
+              columnas. Si es un Excel antiguo (.xls), guárdelo antes como .xlsx o CSV.
+              <br />
+              <br />
+              Quien ya no consta y tiene tickets queda <b>no vigente</b>: se conservan sus tickets,
+              pero ya no puede generar nuevos. Quien ya no consta y no tiene tickets se elimina. Si
+              alguien vuelve a aparecer en otro Excel, se reactiva solo.
+            </>
+          }
+        >
+          Actualizar escalafón
+        </TituloWidget>
+      }
       // Con un Excel en revision, los botones van en la cabecera (guia de estilo), lejos del resumen
       extra={
         preparada && (
@@ -312,16 +330,6 @@ function Escalafon(): React.JSX.Element {
             Elija el Excel (.xlsx) o el CSV del escalafón que entregó Desarrollo de Software.
             Primero verá un resumen de los cambios;{' '}
             <b>no se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
-          </Typography.Paragraph>
-          <Typography.Paragraph type="secondary">
-            Debe tener una fila de títulos con CEDULA, NOMBRES (o APELLIDOS y NOMBRES), SEXO, GRADO
-            y REPARTO, y si hay, TELEF. Pueden estar en cualquier orden y con más columnas. Si es un
-            Excel antiguo (.xls), guárdelo antes como .xlsx o CSV.
-          </Typography.Paragraph>
-          <Typography.Paragraph type="secondary">
-            Quien ya no consta y tiene tickets queda <b>no vigente</b>: se conservan sus tickets,
-            pero ya no puede generar nuevos. Quien ya no consta y no tiene tickets se elimina. Si
-            alguien vuelve a aparecer en otro Excel, se reactiva solo.
           </Typography.Paragraph>
           <Button type="primary" loading={ocupado === 'leyendo'} onClick={elegir}>
             Elegir el Excel o CSV…

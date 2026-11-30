@@ -228,17 +228,21 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
     return (
       <Card
         title={
-          <TituloWidget icono={<ClockCircleOutlined />}>
+          <TituloWidget
+            icono={<ClockCircleOutlined />}
+            ayuda={
+              <>
+                Tickets <b>EN ESPERA</b> porque falta el repuesto. Tienen 30 días desde que entraron
+                en espera; si el repuesto no llega, se archivan solos. Si dejaron el equipo, a los 7
+                días se devuelve igual. Cuando llegue el repuesto, se atienden en{' '}
+                <b>Atención técnica</b> con &quot;Llegó el repuesto&quot;.
+              </>
+            }
+          >
             En espera de repuesto (30 días)
           </TituloWidget>
         }
       >
-        <p style={{ marginTop: 0 }}>
-          Tickets <b>EN ESPERA</b> porque falta el repuesto. Tienen 30 días desde que entraron en
-          espera; si el repuesto no llega, se archivan solos. Si dejaron el equipo, a los 7 días se
-          devuelve igual. Cuando llegue el repuesto, se atienden en <b>Atención técnica</b> con
-          &quot;Llegó el repuesto&quot;.
-        </p>
         <Lista etapa="espera" alContar={contarEtapa} alVer={setAbierto} />
       </Card>
     )
@@ -246,13 +250,21 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<InboxOutlined />}>Tickets archivados (3 meses)</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<InboxOutlined />}
+          ayuda={
+            <>
+              Tickets <b>ARCHIVADOS</b>: tienen 3 meses para reabrirse en <b>Modificación</b>, con
+              el mismo número, si llega la pieza. Al cumplir los 3 meses se cierran solos como{' '}
+              <b>NO SOLUCIONADO</b> (si el equipo sigue en TICs, al devolverlo).
+            </>
+          }
+        >
+          Tickets archivados (3 meses)
+        </TituloWidget>
+      }
     >
-      <p style={{ marginTop: 0 }}>
-        Tickets <b>ARCHIVADOS</b>: tienen 3 meses para reabrirse en <b>Modificación</b>, con el
-        mismo número, si llega la pieza. Al cumplir los 3 meses se cierran solos como{' '}
-        <b>NO SOLUCIONADO</b> (si el equipo sigue en TICs, al devolverlo).
-      </p>
       <Tabs
         activeKey={pestana}
         onChange={setPestana}

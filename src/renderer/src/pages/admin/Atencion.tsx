@@ -325,14 +325,25 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   // Equipos por devolver: solo los archivados con el equipo en TICs, sin pestanas
   if (soloDevolver) {
     return (
-      <Card title={<TituloWidget icono={<RollbackOutlined />}>Equipos por devolver</TituloWidget>}>
+      <Card
+        title={
+          <TituloWidget
+            icono={<RollbackOutlined />}
+            ayuda={
+              <>
+                Equipos que cumplieron {diasEspera} días en TICs sin solución: tickets archivados, o
+                EN ESPERA del repuesto (el ticket sigue esperando, pero el equipo se devuelve). Hay
+                que devolverlo a su dueño: abra el ticket y use &quot;Equipo devuelto&quot;. Los que
+                ya se entregaron quedan en &quot;Ya devueltos&quot;, con la fecha y quién se lo
+                llevó.
+              </>
+            }
+          >
+            Equipos por devolver
+          </TituloWidget>
+        }
+      >
         {contextoAviso}
-        <p style={{ marginTop: 0 }}>
-          Equipos que cumplieron {diasEspera} días en TICs sin solución: tickets archivados, o EN
-          ESPERA del repuesto (el ticket sigue esperando, pero el equipo se devuelve). Hay que
-          devolverlo a su dueño: abra el ticket y use &quot;Equipo devuelto&quot;. Los que ya se
-          entregaron quedan en &quot;Ya devueltos&quot;, con la fecha y quién se lo llevó.
-        </p>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
         <Tabs
           activeKey={verDevueltos}

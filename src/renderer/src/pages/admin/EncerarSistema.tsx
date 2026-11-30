@@ -80,16 +80,23 @@ function EncerarSistema(): React.JSX.Element {
   return (
     <Card
       title={
-        <TituloWidget icono={<ClearOutlined />}>
+        <TituloWidget
+          icono={<ClearOutlined />}
+          ayuda={
+            <>
+              Borra los tickets, los técnicos y los informes técnicos de prueba, y la numeración
+              vuelve a <b>001</b>. Se conservan el escalafón, los equipos, los administradores, las
+              cuentas de usuarios, las imágenes, las firmas de la orden y la configuración.
+            </>
+          }
+        >
           Reiniciar base de pruebas (borrar todo)
         </TituloWidget>
       }
     >
       <Typography.Paragraph>
-        Deja el sistema en cero <b>antes del uso real</b>: borra los tickets, los técnicos y los
-        informes técnicos de prueba, y la numeración vuelve a <b>001</b>. Se conservan el escalafón,
-        los equipos, los administradores, las cuentas de usuarios, las imágenes, las firmas de la
-        orden y la configuración. Antes de borrar se saca un respaldo; si no sale, no se borra nada.
+        Deja el sistema en cero <b>antes del uso real</b>. Antes de borrar se saca un respaldo; si
+        no sale, no se borra nada.
       </Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
 

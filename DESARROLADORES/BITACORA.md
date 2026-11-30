@@ -804,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Pulido 2: explicaciones en una nota (i) junto al titulo
+
+- `TituloWidget` acepta `ayuda`: pone un (i) al lado del titulo y la explicacion sale al pasar el mouse o al entrar con el teclado. Asi no ocupa espacio un parrafo largo que se lee una sola vez.
+- Se movieron a la nota: Equipos por devolver, En espera de repuesto (30 dias), Tickets archivados (3 meses), Actualizar escalafon (columnas del archivo y quien queda no vigente) y Reiniciar base de pruebas (que se borra y que se conserva).
+- En Escalafon queda visible la linea "no se cambia nada hasta que presione Aplicar". En Reiniciar base de pruebas queda visible "antes del uso real" y lo del respaldo, porque son avisos de seguridad.
+- El (i) va en gris y se pone azul al pasar el mouse. En modo oscuro va gris claro y se pone blanco.
+- Tipos y lint sin errores, test 128 de 128, app recompilada. Comprobado que el (i) sale en las 4 pantallas.
+
 ### 2026-11-30 (PC de casa de Christopher) - Pulido 1: acciones peligrosas en rojo
 
 - Revision de todos los botones de acciones irreversibles. Ya estaban en rojo: dar de baja un ticket (confirmacion) y un equipo, quitar firma, quitar cedula del tecnico, reiniciar base de pruebas (boton y confirmacion), desactivar cuentas de administradores y tecnicos (icono rojo) y dar de baja en Movimiento de equipo. En las capturas algunos se veian grises porque estaban desactivados.
