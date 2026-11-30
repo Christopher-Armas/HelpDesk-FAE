@@ -807,6 +807,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Pedido de Rosa:** actualizar el proyecto y borrar lo viejo.
 - `main` igual a `origin/main` (`f91d1f5`). La rama de Rosa del 25 ya estaba unida a `main`.
 - **Borradas las ramas locales viejas:** `rosa-categorias-reportes`, `rosa-escalafon-csv`, `rosa-hoja-trabajo`, `rosa-hoja-trabajo-2026-11-25`, `rosa-modificacion-equipo` y `rosa-orden-trabajo`. Las ramas en GitHub siguen. Tres commits viejos que solo estaban en la laptop (la hoja en Word y dos versiones anteriores del informe tecnico) ya estaban reemplazados en `main`.
+- Borradas tambien (pedido de Rosa) la copia vieja del proyecto `C:UsersosysHelpDesk-FAE` (sin cambios ni commits propios) y `DescargasHelpDesk_para_Rosa_2026-11-05.backup`.
 - Sin archivos viejos sueltos (`git clean -n`); se borro `out/`. `npm install` y typecheck sin errores.
 - **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_056_20261130_0948.backup` (44 tablas); aplicadas de la 056 a la 065 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
 
