@@ -668,6 +668,16 @@ function App(): React.JSX.Element {
             colorLink: '#1677ff',
             borderRadius: 9,
             borderRadiusLG: 14,
+            // En oscuro, grises neutros casi negros como assets/oscuro.css
+            ...(oscuro
+              ? {
+                  colorBgLayout: '#0c0c0d',
+                  colorBgContainer: '#161618',
+                  colorBgElevated: '#1e1e21',
+                  colorBorder: '#2e2e33',
+                  colorBorderSecondary: '#29292d'
+                }
+              : {}),
             // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
             motion: false,
             motionDurationFast: '0.06s',
@@ -680,7 +690,7 @@ function App(): React.JSX.Element {
             Button: {
               primaryShadow: '0 6px 14px rgba(22, 119, 255, 0.28)',
               defaultHoverBorderColor: '#4096ff',
-              defaultHoverColor: oscuro ? '#91caff' : '#0b3a6e'
+              defaultHoverColor: oscuro ? '#ffffff' : '#0b3a6e'
             },
             Input: {
               hoverBorderColor: '#4096ff',
@@ -696,12 +706,12 @@ function App(): React.JSX.Element {
               hoverBorderColor: '#4096ff',
               activeBorderColor: '#1677ff',
               activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)',
-              cellHoverBg: oscuro ? '#15325b' : '#e6f4ff'
+              cellHoverBg: oscuro ? '#26262a' : '#e6f4ff'
             },
             Table: {
-              headerBg: oscuro ? '#16243a' : '#f0f7ff',
-              headerColor: oscuro ? '#cfe3ff' : '#0b3a6e',
-              rowHoverBg: oscuro ? '#1b3150' : '#e6f4ff',
+              headerBg: oscuro ? '#161618' : '#f0f7ff',
+              headerColor: oscuro ? '#a1a1aa' : '#0b3a6e',
+              rowHoverBg: oscuro ? '#26262a' : '#e6f4ff',
               headerSplitColor: 'rgba(22, 119, 255, 0.15)'
             },
             Card: {
@@ -710,13 +720,13 @@ function App(): React.JSX.Element {
             // Menu lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
             // submenus (Altas, Consulta...) quedan con su fondo de siempre
             Layout: {
-              siderBg: '#051b38'
+              siderBg: oscuro ? '#0a0a0b' : '#051b38'
             },
             Menu: {
-              darkItemBg: '#051b38'
+              darkItemBg: oscuro ? '#0a0a0b' : '#051b38'
             },
             Tabs: {
-              itemSelectedColor: oscuro ? '#91caff' : '#0b3a6e',
+              itemSelectedColor: oscuro ? '#ffffff' : '#0b3a6e',
               itemHoverColor: '#1677ff',
               inkBarColor: '#1677ff'
             },

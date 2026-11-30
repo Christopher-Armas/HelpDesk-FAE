@@ -5,13 +5,15 @@
    impresion. */
 html[data-tema='oscuro'] {
   color-scheme: dark;
-  --oscuro-fondo: #0e1623;
-  --oscuro-superficie: #162133;
-  --oscuro-superficie-2: #1c2a40;
-  --oscuro-borde: #2a3b55;
-  --oscuro-texto: #e3eaf4;
-  --oscuro-texto-2: #9fb1c8;
-  --oscuro-acento: #91caff;
+  /* Grises neutros casi negros, sin tinte azul (estilo de tablero moderno, 2026-11-30) */
+  --oscuro-fondo: #0c0c0d;
+  --oscuro-superficie: #161618;
+  --oscuro-superficie-2: #1e1e21;
+  --oscuro-borde: #29292d;
+  --oscuro-texto: #f4f4f5;
+  --oscuro-texto-2: #a1a1aa;
+  --oscuro-acento: #f4f4f5;
+  --oscuro-hover: #26262a;
 }
 html[data-tema='oscuro'] body {
   background: var(--oscuro-fondo);
@@ -51,7 +53,7 @@ html[data-tema='oscuro'] body .area-contenido .widget-titulo {
 }
 html[data-tema='oscuro'] .widget-icono,
 html[data-tema='oscuro'] body .area-contenido .widget-icono {
-  background: color-mix(in srgb, var(--widget, #1677ff) 25%, #162133);
+  background: color-mix(in srgb, var(--widget, #1677ff) 22%, #161618);
 }
 html[data-tema='oscuro'] body .ant-card.widget-cifra .ant-statistic-content-suffix,
 html[data-tema='oscuro'] .cuadro-informe-detalle {
@@ -82,16 +84,16 @@ html[data-tema='oscuro']
   body
   .area-contenido
   .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover {
-  background: #213759;
+  background: var(--oscuro-hover);
 }
 html[data-tema='oscuro']
   body
   .area-contenido
   .ant-card-head
   .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous) {
-  background: #1d5fbf;
-  color: #fff;
-  border-color: #1d5fbf;
+  background: #f4f4f5;
+  color: #111;
+  border-color: #f4f4f5;
 }
 html[data-tema='oscuro']
   body
@@ -127,7 +129,7 @@ html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab {
   border-color: var(--oscuro-borde);
 }
 html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab:hover {
-  background: #213759;
+  background: var(--oscuro-hover);
 }
 html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active {
   background: var(--oscuro-superficie);
@@ -145,17 +147,17 @@ html[data-tema='oscuro'] body .area-contenido .ant-segmented .ant-segmented-item
 
 /* Tablas */
 html[data-tema='oscuro'] .widget-tabla .ant-table-thead > tr > th {
-  background: #16243a;
+  background: var(--oscuro-superficie);
 }
 html[data-tema='oscuro'] .ant-table-wrapper .ant-table,
 html[data-tema='oscuro'] .ant-table-tbody > tr.ant-table-row > td {
   background: var(--oscuro-superficie);
 }
 html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row) > td {
-  background: #1a283d;
+  background: #1a1a1d;
 }
 html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row):hover > td {
-  background: #213759 !important;
+  background: var(--oscuro-hover) !important;
 }
 
 /* Listas desplegables y menus */
@@ -164,7 +166,7 @@ html[data-tema='oscuro']
   .ant-select-dropdown
   .ant-select-item-option-active:not(.ant-select-item-option-selected),
 html[data-tema='oscuro'] body .ant-dropdown .ant-dropdown-menu-item-active {
-  background: #213759;
+  background: var(--oscuro-hover);
   color: var(--oscuro-texto);
 }
 html[data-tema='oscuro'] body .ant-select-dropdown .ant-select-item-empty {
@@ -192,7 +194,7 @@ html[data-tema='oscuro'] .cal-pie {
 }
 html[data-tema='oscuro'] .cal-atajos button:hover,
 html[data-tema='oscuro'] .cal-dia.dentro {
-  background: #213759;
+  background: var(--oscuro-hover);
   color: var(--oscuro-texto);
 }
 html[data-tema='oscuro'] .cal-nombre-dia,
@@ -208,7 +210,7 @@ html[data-tema='oscuro'] .cal-dia:disabled:not(.extremo) {
 
 /* Notas de ayuda, formularios en pantalla y registro rapido de equipos */
 html[data-tema='oscuro'] body .ant-form-item .ant-form-item-extra {
-  background: #24324a;
+  background: #232326;
   border-color: var(--oscuro-borde);
   color: #d0dae8;
 }
@@ -274,16 +276,16 @@ html[data-tema='oscuro'] .login-pie {
 /* Campana de avisos (CampanaAvisos.css) */
 html[data-tema='oscuro'] body .ant-btn.avisos-campana {
   border-color: var(--oscuro-borde);
-  background: linear-gradient(145deg, #1f2e46, #162133);
+  background: linear-gradient(145deg, #1f1f22, #161618);
   box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.4);
   color: var(--oscuro-texto);
 }
 html[data-tema='oscuro'] body .ant-btn.avisos-campana:hover {
-  background: linear-gradient(145deg, #263a58, #1c2a40);
+  background: linear-gradient(145deg, #28282c, #1e1e21);
 }
 html[data-tema='oscuro'] body .ant-btn.avisos-campana:active,
 html[data-tema='oscuro'] body .ant-btn.avisos-campana[aria-expanded='true'] {
-  background: #121c2c;
+  background: #0f0f10;
   box-shadow: inset 1px 2px 3px rgba(0, 0, 0, 0.5);
 }
 html[data-tema='oscuro'] body .avisos-panel .ant-popover-container,
@@ -299,5 +301,177 @@ html[data-tema='oscuro'] .aviso-elemento {
   color: var(--oscuro-texto);
 }
 html[data-tema='oscuro'] .aviso-elemento:hover {
-  background: #213759;
+  background: var(--oscuro-hover);
+}
+
+/* Estilo de tablero moderno (2026-11-30, imagen de referencia de Christopher) */
+
+/* Barra de la ventana, menu lateral y cuadro de la sesion en negro */
+html[data-tema='oscuro'] .barra-titulo {
+  background: #080809;
+  border-bottom-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .menu-lateral,
+html[data-tema='oscuro'] .menu-lateral .ant-menu-dark,
+html[data-tema='oscuro'] .menu-lateral .ant-layout-sider-children {
+  background: #0a0a0b;
+}
+html[data-tema='oscuro'] .menu-lateral {
+  border-right: 1px solid var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .sesion-menu {
+  background: var(--oscuro-superficie);
+  border-color: var(--oscuro-borde);
+  box-shadow: none;
+}
+html[data-tema='oscuro'] .sesion-rol {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title {
+  border-radius: 10px;
+  color: #d4d4d8;
+}
+html[data-tema='oscuro']
+  .menu-lateral
+  .ant-menu-dark
+  > .ant-menu-submenu
+  > .ant-menu-submenu-title:hover,
+html[data-tema='oscuro']
+  .menu-lateral
+  .ant-menu-dark
+  > .ant-menu-submenu-selected
+  > .ant-menu-submenu-title {
+  background: var(--oscuro-superficie);
+  box-shadow: none;
+}
+html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-sub {
+  background: transparent;
+  box-shadow: none;
+}
+html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item {
+  border-radius: 10px;
+  color: #a1a1aa;
+}
+html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item:hover {
+  color: #f4f4f5;
+  background: var(--oscuro-superficie);
+}
+/* La opcion elegida: pildora gris con letra blanca, sin degradado azul */
+html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item-selected,
+html[data-tema='oscuro'] .menu-lateral .ant-menu-dark .ant-menu-item-selected:hover {
+  background: #232326;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #2f2f34;
+}
+
+/* Cabecera del mismo negro que el fondo, con una linea fina */
+html[data-tema='oscuro'] .cabecera {
+  background: var(--oscuro-fondo);
+  box-shadow: 0 1px 0 var(--oscuro-borde);
+}
+
+/* Tarjetas: esquinas mas redondeadas, borde fino y sin la franja de color arriba */
+html[data-tema='oscuro'] body .area-contenido .ant-card,
+html[data-tema='oscuro'] body .area-contenido .ant-card.widget {
+  border-radius: 16px;
+  box-shadow: none;
+}
+html[data-tema='oscuro'] body .area-contenido .contenido > .ant-card {
+  border-top: 1px solid var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .area-contenido .ant-card > .ant-card-head {
+  border-bottom-color: transparent;
+}
+html[data-tema='oscuro'] body .ant-card .ant-card-head-title,
+html[data-tema='oscuro'] .widget-titulo,
+html[data-tema='oscuro'] body .area-contenido .widget-titulo {
+  color: #d4d4d8;
+  font-weight: 500;
+}
+/* Cifras grandes en blanco y etiquetas en gris */
+html[data-tema='oscuro'] body .ant-statistic .ant-statistic-content {
+  color: #fff;
+  font-weight: 600;
+}
+html[data-tema='oscuro'] body .ant-statistic .ant-statistic-title,
+html[data-tema='oscuro'] body .ant-typography.ant-typography-secondary {
+  color: var(--oscuro-texto-2);
+}
+
+/* Botones: el principal blanco con letra negra; los demas grises */
+html[data-tema='oscuro']
+  body
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost),
+html[data-tema='oscuro'] body .area-contenido .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .acciones-fijas
+  .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
+  background: #f4f4f5;
+  border-color: #f4f4f5;
+  color: #111;
+  box-shadow: none;
+}
+html[data-tema='oscuro']
+  body
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):hover,
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover,
+html[data-tema='oscuro']
+  body
+  .acciones-fijas
+  .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover {
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+}
+html[data-tema='oscuro'] body .ant-btn-default:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro'] body .area-contenido .ant-btn-default:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .acciones-fijas
+  .ant-btn.ant-btn-default:not(.ant-btn-dangerous):not(:disabled) {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+  color: #e4e4e7;
+}
+html[data-tema='oscuro'] body .ant-btn-default:not(:disabled):not(.ant-btn-dangerous):hover {
+  background: var(--oscuro-hover);
+  border-color: #3a3a40;
+  color: #fff;
+}
+
+/* Campos de texto y listas */
+html[data-tema='oscuro'] body .ant-input,
+html[data-tema='oscuro'] body .ant-input-affix-wrapper,
+html[data-tema='oscuro'] body .ant-select:not(.ant-select-disabled),
+html[data-tema='oscuro'] body .ant-picker,
+html[data-tema='oscuro'] body .ant-input-number {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .ant-input-affix-wrapper .ant-input {
+  background: transparent;
+}
+
+/* Pestanas con la elegida subrayada en blanco */
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-ink-bar {
+  background: #f4f4f5;
+}
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #fff;
+}
+
+/* Tablas: cabecera gris sin color, filas separadas con una linea fina */
+html[data-tema='oscuro'] .ant-table-thead > tr > th,
+html[data-tema='oscuro'] .widget-tabla .ant-table-thead > tr > th {
+  background: var(--oscuro-superficie) !important;
+  color: var(--oscuro-texto-2) !important;
+  font-weight: 500;
+  border-bottom-color: var(--oscuro-borde) !important;
+}
+html[data-tema='oscuro'] .ant-table-tbody > tr > td {
+  border-bottom-color: var(--oscuro-borde) !important;
 }

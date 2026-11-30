@@ -26,6 +26,7 @@ import { nombreDeEquipo } from '../../../../../shared/inventario'
 import OrdenConsulta from '../../../components/OrdenConsulta'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
+import BotonVolver from '../../../components/BotonVolver'
 
 // Consulta de equipos (Control de equipos, migraciones 033 y 035): se busca por codigo del bien,
 // serie, MAC, IP, nombre del equipo, cedula o nombre del responsable. Al abrir un equipo se ven sus
@@ -134,7 +135,7 @@ function FichaEquipo({
   return (
     <Card
       title={`Equipo ${nombreDeEquipo(equipo)}`}
-      extra={<Button onClick={alCerrar}>Volver a la lista</Button>}
+      extra={<BotonVolver texto="Volver a la lista" onClick={alCerrar} />}
     >
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <Descriptions size="small" bordered column={2} style={{ marginBottom: 16 }}>

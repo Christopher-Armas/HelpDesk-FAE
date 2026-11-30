@@ -802,6 +802,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Modo noche con estilo de tablero moderno
+
+- Pedido de Christopher, con una imagen de referencia: grises neutros casi negros en vez del azul noche.
+- `oscuro.css`, paleta neutra:
+  - fondo #0c0c0d, tarjetas #161618 con esquinas de 16 px y borde fino, sin la franja de color;
+  - menu lateral y barra de la ventana en negro; la opcion elegida es una pildora gris sin degradado;
+  - boton principal blanco con letra negra y los demas grises;
+  - tablas con cabecera gris, pestanas subrayadas en blanco, cifras en blanco y etiquetas en gris.
+- `App.tsx`: fondos y bordes de antd con los mismos grises en oscuro. El modo claro no cambia.
+- Consulta de equipos con el boton para volver nuevo. Revisado con capturas en los dos modos.
+
 ### 2026-11-30 (PC de la oficina) - Boton para volver y modo noche
 
 - Pedido de Christopher, con imagenes de referencia.
