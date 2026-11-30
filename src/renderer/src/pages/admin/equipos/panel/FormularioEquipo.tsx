@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Divider, Form, Input, Modal, Row, Select } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
-import TituloWidget from '../../../../components/TituloWidget'
+import { Alert, Col, Divider, Form, Input, Modal, Row, Select } from 'antd'
 import type {
   CustodioNuevo,
   Equipo,
@@ -72,23 +70,13 @@ function FormularioEquipo({
   equipo,
   abierto,
   alCerrar,
-  alGuardar,
-  pantalla = false,
-  cedulaInicial,
-  arriba
+  alGuardar
 }: {
   // null: ingresar uno nuevo
   equipo: Equipo | null
   abierto: boolean
   alCerrar: () => void
   alGuardar: (equipo: Equipo) => void
-  // Pantalla propia "Ingresar equipo" en vez de ventana (2026-11-30): para el tecnico y para
-  // registrarle un equipo nuevo a la persona del ticket desde Altas
-  pantalla?: boolean
-  // Custodio con el que empieza (la cedula de la persona de Altas)
-  cedulaInicial?: string
-  // En la pantalla, algo antes del formulario (el cambio a Registro rapido)
-  arriba?: React.ReactNode
 }): React.JSX.Element {
   const [form] = Form.useForm<FichaEquipoDatos>()
   const [custodio, setCustodio] = useState<CustodioNuevo | null>(null)
@@ -173,12 +161,23 @@ function FormularioEquipo({
     </Form.Item>
   )
 
-  const titulo = equipo
-    ? `Corregir los datos del equipo ${equipo.codigoTic}`
-    : 'Ingresar un equipo (el código TIC se genera solo)'
-
-  const contenido = (
-    <>
+  return (
+    <Modal
+      open={abierto}
+      title={
+        equipo
+          ? `Corregir los datos del equipo ${equipo.codigoTic}`
+          : 'Ingresar un equipo (el código TIC se genera solo)'
+      }
+      okText={equipo ? 'Guardar cambios' : 'Ingresar equipo'}
+      cancelText="Cancelar"
+      onOk={guardar}
+      onCancel={alCerrar}
+      okButtonProps={{ loading: guardando }}
+      width={860}
+      destroyOnHidden
+      maskClosable={false}
+    >
       <Form
         form={form}
         layout="vertical"
@@ -188,11 +187,7 @@ function FormularioEquipo({
         {!equipo && (
           <>
             <Divider titlePlacement="start">Custodio (quién está a cargo)</Divider>
-            <SelectorCustodio
-              onCambio={setCustodio}
-              onPersona={alPersona}
-              cedulaInicial={cedulaInicial}
-            />
+            <SelectorCustodio onCambio={setCustodio} onPersona={alPersona} />
           </>
         )}
         <Divider titlePlacement="start">Identificación</Divider>
@@ -339,42 +334,6 @@ function FormularioEquipo({
         </Row>
       </Form>
       {error && <Alert type="error" showIcon title={error} />}
-    </>
-  )
-
-  if (pantalla) {
-    return (
-      <Card
-        className="formulario-pantalla"
-        title={<TituloWidget icono={<PlusOutlined />}>{titulo}</TituloWidget>}
-      >
-        {/* Botones arriba y fijos al bajar, como en las otras pantallas largas */}
-        <div className="acciones-fijas">
-          <Button onClick={alCerrar}>Cancelar</Button>
-          <Button type="primary" loading={guardando} onClick={() => void guardar()}>
-            {equipo ? 'Guardar cambios' : 'Ingresar equipo'}
-          </Button>
-        </div>
-        {arriba}
-        {contenido}
-      </Card>
-    )
-  }
-
-  return (
-    <Modal
-      open={abierto}
-      title={titulo}
-      okText={equipo ? 'Guardar cambios' : 'Ingresar equipo'}
-      cancelText="Cancelar"
-      onOk={guardar}
-      onCancel={alCerrar}
-      okButtonProps={{ loading: guardando }}
-      width={860}
-      destroyOnHidden
-      maskClosable={false}
-    >
-      {contenido}
     </Modal>
   )
 }

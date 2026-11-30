@@ -802,6 +802,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Ingresar equipo solo con el registro rapido
+
+- Pedido de Christopher: se quita "Ficha completa" y el selector; la pantalla es solo el registro rapido (cedula del custodio y botones).
+- `FormularioEquipo.tsx` y `SelectorCustodio.tsx` vuelven a como estaban (solo ventana, para corregir equipos). Los lugares como custodio se ponen con "Cambiar custodio" en el Panel.
+
 ### 2026-11-30 (PC de la oficina) - Vuelve el registro rapido de equipos
 
 - Christopher extrano el formulario rapido que tenia Altas (casi todo con botones), quitado en 98735f1.
