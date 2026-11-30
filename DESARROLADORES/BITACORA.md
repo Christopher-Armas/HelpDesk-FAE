@@ -7,6 +7,8 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Semana de pulido (2026-11-30 al 2026-12-04):** el sistema se presento y gusto; dieron esta semana para pulir diseno y uso antes de la entrega definitiva. Plan en `CRONOGRAMA.md`.
+
 - **Puesta al dia pendiente (2026-11-23):** la laptop de Rosa debe seguir `DESARROLADORES/ACTUALIZAR_PC.md` antes de trabajar. Hecha en: casa y oficina (2026-11-24).
 
 - **Base de casa limpia (2026-11-25):** 0 tickets, 0 tecnicos y 0 informes tecnicos; el proximo ticket es el 001/2026. Para la entrega falta lo mismo en la base de la oficina.

@@ -7,6 +7,8 @@ Cada viernes se hace una **demo corta al ingeniero** con lo que ya funciona.
 - **Horario:** lunes a viernes, de 08:00 a 14:00 (6 h diarias).
 - **Meta:** Fase 1 completa el **viernes 13 de noviembre**; después, piloto real, Fase 2 si el ingeniero la aprueba, y la última semana para la documentación de la ESPE.
 
+> **Cambio del 2026-11-30:** se presento el sistema y gusto. Dieron **esta semana (30 de noviembre al 4 de diciembre)** para pulir detalles de diseno y uso antes de la entrega definitiva. Plan: correcciones del modo oscuro, textos mas claros y mejoras de la auditoria de UX (botones peligrosos en rojo, notas de ayuda en vez de parrafos largos, barra fija en el Reporte de equipos, plazos en palabras, contadores que filtran y firmas con busqueda en el escalafon). Despues, manuales y SRS con los nombres nuevos, instalador final y limpieza de la base de la oficina.
+
 > **Cambio del 2026-11-23:** el proceso se redujo y la **entrega es el lunes 30 de noviembre**. Quedan 5 días de trabajo (23 al 27 de noviembre). Plan corto:
 >
 > | Día | Qué |
