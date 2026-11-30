@@ -802,6 +802,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (Laptop de Rosa) - Puesta al dia con lo de Christopher (056 a 065)
+
+- **Pedido de Rosa:** actualizar el proyecto y borrar lo viejo.
+- `main` igual a `origin/main` (`f91d1f5`). La rama de Rosa del 25 ya estaba unida a `main`.
+- **Borradas las ramas locales viejas:** `rosa-categorias-reportes`, `rosa-escalafon-csv`, `rosa-hoja-trabajo`, `rosa-hoja-trabajo-2026-11-25`, `rosa-modificacion-equipo` y `rosa-orden-trabajo`. Las ramas en GitHub siguen. Tres commits viejos que solo estaban en la laptop (la hoja en Word y dos versiones anteriores del informe tecnico) ya estaban reemplazados en `main`.
+- Sin archivos viejos sueltos (`git clean -n`); se borro `out/`. `npm install` y typecheck sin errores.
+- **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_056_20261130_0948.backup` (44 tablas); aplicadas de la 056 a la 065 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
+
 ### 2026-11-30 (PC de la oficina) - Documentacion para el equipo que publique el sistema
 
 - **Decision de Christopher:** los practicantes no lo publican en la web ni en la nube; lo dejan preparado y documentado para que el equipo de programadores lo haga.
