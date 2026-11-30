@@ -802,6 +802,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - El N.o sale del reparto de la persona; se quita "¿En que reparto esta?"
+
+- **Decision de Christopher:** elegir el reparto al entrar se presta a errores (la PC queda en AL11 y se genera el ticket de una persona de la ESMA). El N.o sale solo del reparto de la persona segun el escalafon.
+- **`tickets:reservar(cedula)`:** el proceso principal busca en la base el reparto de la persona vigente (`personal.reparto_id`); la pantalla no lo manda. Si la persona cambio de reparto, se corrige antes con "Actualizar datos" (Altas ya refresca el reparto al guardar).
+- **Quitado:** `src/main/repartoPc.ts`, sus canales (`reparto-pc:*` y `repartos:listar` antes de entrar), el selector del ingreso y el de Altas.
+- **Altas:** muestra "N.o del ticket de: <reparto de la persona>" solo para leer.
+- **"Tickets de:":** sin "reparto de esta PC"; empieza en "Todos los repartos (agrupados)" o en el ultimo elegido en esa PC (localStorage). Atencion usa el selector compartido.
+- La base no cambia (063 a 065). Documentacion al dia (`docs`, manuales). Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Version 1.0.10
 
 - Pedido de Christopher: armar la 1.0.10 y subir. Trae:

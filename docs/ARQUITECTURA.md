@@ -110,9 +110,11 @@ quito (las versiones nuevas se instalan con el `.exe`).
   muestra.
   - Al pulsar "Generar ticket" se **reserva** el N.o (`reservar_ticket_del_anio`), asi se ve desde el
     principio y nunca se repite aunque varias PCs generen a la vez.
-  - En el programa de escritorio el N.o sale del **reparto del TICs de esa PC**, elegido al entrar
-    ("¿En que reparto esta?", `src/main/repartoPc.ts`, guardado en `reparto-pc.json`).
-  - En el portal de solicitantes sale del reparto de la persona.
+  - El N.o sale del **reparto de la persona segun el escalafon**, en Altas y en el portal. Lo busca
+    el proceso principal en la base al reservar (`tickets:reservar`); nadie lo elige a mano, para
+    evitar errores. Si la persona cambio de reparto, se corrige antes con "Actualizar datos".
+  - Las pantallas con tickets tienen el selector "Tickets de:" (un reparto o todos agrupados), que
+    solo filtra lo que se ve (`utils/repartoVista.ts`).
   - El ticket guarda su reparto (`tickets.reparto_id`) y no cambia despues.
 - **Plazos** (tabla `configuracion`): `dias_atencion` 7, `dias_espera` 7 (equipo en TICs),
   `dias_repuesto` 30, `meses_archivado` 3, `dias_sin_recibir_fin_anio` 7. El archivado lo hace el HelpDesk abierto en el servidor (`src/main/automatico.ts`).
@@ -154,7 +156,6 @@ En `%APPDATA%\helpdesk-ti`:
 - `config.json`: conexion (`db`) y, en el servidor, la cuenta `admin` (postgres) y la carpeta de
   respaldos. Formato en `config.example.json`. Nunca va a git.
 - `inicio-servidor.json`: si la conexion automatica esta activada (solo el servidor).
-- `reparto-pc.json`: el reparto del TICs de esta PC.
 - `registros/`: registro de errores por mes, sin datos personales.
 
 En el servidor, `C:\ProgramData\HelpDesk\tls` tiene los certificados y la clave del servidor.

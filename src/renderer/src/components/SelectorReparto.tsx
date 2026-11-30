@@ -23,16 +23,15 @@ export function TituloGrupo({
 function SelectorReparto({
   valor,
   cambiar,
-  siglaPc,
   siglas
 }: {
-  valor: string | null
+  valor: string
   cambiar: (v: string) => void
-  siglaPc: string | null
   // Los repartos de los tickets que hay en la pantalla
   siglas: string[]
 }): React.JSX.Element {
-  const otras = [...new Set(siglas)].filter((x) => x !== siglaPc).sort()
+  // El elegido se muestra aunque ya no tenga tickets en la lista
+  const otras = [...new Set([...siglas, ...(valor !== TODOS ? [valor] : [])])].sort()
   return (
     <Space wrap style={{ marginBottom: 12 }}>
       <Typography.Text strong>Tickets de:</Typography.Text>
@@ -41,7 +40,6 @@ function SelectorReparto({
         onChange={cambiar}
         style={{ minWidth: 240 }}
         options={[
-          ...(siglaPc ? [{ value: siglaPc, label: `${siglaPc} (esta PC)` }] : []),
           ...otras.map((x) => ({ value: x, label: x })),
           { value: TODOS, label: 'Todos los repartos (agrupados)' }
         ]}

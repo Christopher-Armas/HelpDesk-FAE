@@ -124,7 +124,7 @@ function Consulta(): React.JSX.Element {
   }, [cedula])
 
   const todos = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
-  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  // Por reparto (2026-11-30): "todos" los agrupa; se puede elegir uno
   const vista = useRepartoVista()
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
@@ -602,7 +602,6 @@ function Consulta(): React.JSX.Element {
               <SelectorReparto
                 valor={vista.valor}
                 cambiar={vista.cambiar}
-                siglaPc={vista.siglaPc}
                 siglas={todos.map((t) => t.sigla)}
               />
               {gruposReparto(tickets, vista.valor).map((g) => (

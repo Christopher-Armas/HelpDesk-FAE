@@ -206,7 +206,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
       'En **Solicitante** se escribe la cédula (o se busca por nombre). El sistema completa nombres, grado y reparto desde el escalafón y muestra los equipos asignados.',
       'En **Problema** se elige la categoría, se describe el problema y se indica el equipo: su equipo, otro equipo ya registrado, red o internet, impresora compartida u otro servicio. Se responde si la persona deja el equipo en TICs y, si lo deja, quién lo deja.',
       'En Altas solo se elige el equipo. Registrar uno nuevo, asignar uno de la bodega, corregir su ficha o cambiar el custodio se hace en el **Panel de equipos**: el botón de Altas lo abre buscando a la persona, y **Volver a Altas** regresa con el ticket como estaba.',
-      'El número sale del reparto de esta PC, el que se eligió al entrar en **¿En qué reparto está?** (se ve en Altas como **N.º del ticket de**). Cada reparto lleva su propia numeración, que empieza en 001 cada año, sin importar de qué reparto sea la persona.',
+      'El número sale solo del **reparto de la persona** según el escalafón (se ve en Altas como **N.º del ticket de**); nadie lo elige. Si la persona ya cambió de reparto, se corrige con **Modificar datos** antes de generar. Cada reparto lleva su propia numeración, que empieza en 001 cada año.',
       'Se pulsa **Generar ticket** y se confirma. El sistema asigna el número con las siglas del reparto (por ejemplo BAMAS-015/2026) y permite imprimir la hoja de trabajo.'
     ]),
     ...captura('principal', 'Altas, paso Solicitante'),

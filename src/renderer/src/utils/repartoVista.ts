@@ -1,36 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 // Tickets por reparto en las pantallas (2026-11-30, pedido de Christopher): para no mezclar los de
-// distintos repartos. Empieza con el reparto de esta PC (el elegido al entrar); se puede elegir otro
-// o "todos", que los muestra agrupados por reparto. El reparto es el del N.o del ticket (sigla).
-// Solo filtra la pantalla: el ambito por cuenta queda para la fase siguiente. El selector y el
-// titulo de cada grupo estan en components/SelectorReparto.tsx.
+// distintos repartos. Empieza en "todos" (agrupados por reparto) o en el ultimo elegido en esta PC;
+// se puede elegir un reparto. El reparto es el del N.o del ticket (sigla), que sale del reparto de
+// la persona. Solo filtra la pantalla: el ambito por cuenta queda para la fase siguiente. El
+// selector y el titulo de cada grupo estan en components/SelectorReparto.tsx.
 
 export const TODOS = 'todos'
+const GUARDADO = 'repartoVista'
 
-// El reparto que se esta viendo y el de esta PC
-export function useRepartoVista(): {
-  valor: string | null
-  cambiar: (v: string) => void
-  siglaPc: string | null
-} {
-  const [siglaPc, setSiglaPc] = useState<string | null>(null)
-  const [valor, setValor] = useState<string | null>(null)
-  useEffect(() => {
-    let vigente = true
-    Promise.all([window.api.repartoPc(), window.api.listarRepartos()])
-      .then(([id, repartos]) => {
-        if (!vigente) return
-        const sigla = repartos.find((r) => r.id === id)?.nombre ?? null
-        setSiglaPc(sigla)
-        setValor((actual) => actual ?? sigla ?? TODOS)
-      })
-      .catch(() => vigente && setValor((actual) => actual ?? TODOS))
-    return () => {
-      vigente = false
+// El reparto que se esta viendo; se recuerda en esta PC
+export function useRepartoVista(): { valor: string; cambiar: (v: string) => void } {
+  const [valor, setValor] = useState<string>(() => {
+    try {
+      return localStorage.getItem(GUARDADO) || TODOS
+    } catch {
+      return TODOS
     }
-  }, [])
-  return { valor, cambiar: setValor, siglaPc }
+  })
+  const cambiar = (v: string): void => {
+    setValor(v)
+    try {
+      localStorage.setItem(GUARDADO, v)
+    } catch {
+      // Si no se puede guardar, solo no se recuerda
+    }
+  }
+  return { valor, cambiar }
 }
 
 // Los tickets del reparto elegido (todos si es "todos" o todavia no se sabe)

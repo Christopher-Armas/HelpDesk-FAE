@@ -52,8 +52,7 @@ Disenado en el manual tecnico, capitulo 16.
 - `tecnicos.reparto_id` y `administradores.reparto_id` (vacio = nivel Fuerza).
 - Las funciones SQL de Atencion, Consulta, Modificacion, Bajas, incidencias, reportes y equipos
   reciben la cuenta y devuelven solo su ambito; la API lo vuelve a revisar con la sesion.
-- En la web no hay "reparto de la PC": el N.o de los tickets que genera un tecnico sale del reparto
-  de su cuenta (reemplaza a `src/main/repartoPc.ts`).
+- El N.o de los tickets ya sale del reparto de la persona (escalafon), asi que no cambia en la web.
 
 ### 2.5 Que TICs atiende a cada reparto
 Un reparto sin TICs propio necesita una regla "el reparto X lo atiende el TICs Y"

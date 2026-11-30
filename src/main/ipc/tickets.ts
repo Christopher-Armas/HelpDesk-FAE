@@ -4,7 +4,7 @@ import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, recibeEquipos, reservarNumero } from '../datos/tickets'
 import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
-import { leerRepartoPc } from '../repartoPc'
+import { pool } from '../db'
 import { personaEquipo } from './personaEquipo'
 
 export function registrarIpcTickets(): void {
@@ -13,11 +13,17 @@ export function registrarIpcTickets(): void {
   manejar('tickets:recibeEquipos', () => recibeEquipos())
 
   // "Generar ticket": aparta el numero para mostrarlo desde el principio
-  // El N.º sale del contador del reparto del TICs de esta PC, elegido al entrar (063, repartoPc.ts)
-  manejar('tickets:reservar', (): Promise<NumeroReservado> => {
-    const repartoId = leerRepartoPc()
-    if (!repartoId) throw new Error('Elija en qué reparto está esta PC (al entrar o en Altas).')
-    return reservarNumero(hostname(), repartoId)
+  // El N.º sale del contador del reparto de la persona segun el escalafon (063, decision de
+  // Christopher del 2026-11-30: sin elegirlo a mano, para evitar errores). Lo busca aqui en la base,
+  // no lo manda la pantalla. Si la persona cambio de reparto, se corrige antes con "Actualizar datos".
+  manejar('tickets:reservar', async (_e, cedula: unknown): Promise<NumeroReservado> => {
+    const ci = String(cedula ?? '').trim()
+    const { rows } = await pool.query<{ reparto_id: number }>(
+      'SELECT reparto_id FROM personal WHERE cedula = $1 AND vigente',
+      [ci]
+    )
+    if (!rows[0]) throw new Error('La persona no consta vigente en el escalafón.')
+    return reservarNumero(hostname(), rows[0].reparto_id)
   })
 
   // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
