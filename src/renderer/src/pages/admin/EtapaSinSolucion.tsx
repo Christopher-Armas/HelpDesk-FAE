@@ -10,7 +10,13 @@ import {
   type TicketConsulta,
   type TicketsDeEtapa
 } from '../../../../shared/tipos'
-import { colorDePlazo, diaDePlazo, mesDePlazo } from '../../../../shared/etapas'
+import {
+  colorDePlazo,
+  cuandoEnPalabras,
+  diaDePlazo,
+  diasHasta,
+  mesDePlazo
+} from '../../../../shared/etapas'
 import {
   fechaHora,
   limpiarError,
@@ -113,9 +119,11 @@ function Lista({
             <Tag color={colorDePlazo(paso)}>
               {etapa === 'espera' ? 'Día' : 'Mes'} {paso.actual} de {paso.total}
             </Tag>
-            <span style={gris}>
-              {etapa === 'espera' ? 'se archiva el ' : 'se cierra el '}
-              {soloFecha(paso.fin.toISOString())}
+            {/* En palabras (pulido 4): "Se archiva en 18 días", sin restar fechas */}
+            <span style={gris} title={soloFecha(paso.fin.toISOString())}>
+              {diasHasta(paso.fin) >= 0
+                ? `${etapa === 'espera' ? 'Se archiva' : 'Se cierra'} ${cuandoEnPalabras(paso.fin)} (${soloFecha(paso.fin.toISOString())})`
+                : `${etapa === 'espera' ? 'Debió archivarse' : 'Debió cerrarse'} ${cuandoEnPalabras(paso.fin)}`}
             </span>
           </Space>
         )
@@ -126,7 +134,22 @@ function Lista({
       width: 150,
       render: (_: unknown, t: TicketConsulta) => {
         const equipo = situacionEquipo(t, diasEspera)
-        return <Tag color={equipo.etiqueta}>{equipo.texto}</Tag>
+        // Cuantos dias le quedan al equipo en TICs, o cuanto se paso, en palabras
+        const finEquipo =
+          t.equipoRecibidoEn && !t.equipoDevueltoEn
+            ? new Date(new Date(t.equipoRecibidoEn).getTime() + diasEspera * 86400000)
+            : null
+        const detalle = !finEquipo
+          ? ''
+          : diasHasta(finEquipo) >= 0
+            ? `se devuelve ${cuandoEnPalabras(finEquipo)}`
+            : `pasó el plazo ${cuandoEnPalabras(finEquipo)}`
+        return (
+          <Space size={2} direction="vertical">
+            <Tag color={equipo.etiqueta}>{equipo.texto}</Tag>
+            {detalle && <span style={gris}>{detalle}</span>}
+          </Space>
+        )
       }
     },
     ...(etapa === 'espera'

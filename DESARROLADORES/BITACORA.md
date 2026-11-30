@@ -804,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Pulido 4: plazos en palabras
+
+- Nuevo en `shared/etapas.ts`: `diasHasta` y `cuandoEnPalabras`. Cuentan dias de calendario y dicen "hoy", "mañana", "en 18 días", "ayer" o "hace 3 días". 2 pruebas nuevas (test 130 de 130).
+- Seguimiento y plazos: junto a "Dia N de 30" o "Mes N de 3" ahora dice "Se archiva en 18 días (14/12/2026)" o "Se cierra en 45 días (...)". Si ya paso, dice "Debió archivarse hace 2 días". La columna Equipo agrega "se devuelve en 4 días" o "pasó el plazo hace 3 días".
+- Detalle del ticket (PanelTicket): "se archiva solo en 18 días (fecha)" y "se devuelve el equipo en 4 días".
+- Atencion tecnica se dejo con sus etiquetas "Dia N de 7", porque ya tienen color de semaforo y la columna se haria muy larga.
+- No se pudo ver en la app porque la base tiene 0 tickets. Tipos y lint sin errores, app recompilada.
+
 ### 2026-11-30 (PC de casa de Christopher) - Guia de botones (segunda parte)
 
 - Registro de actividad: sin boton "Filtrar". Busca solo al cambiar las fechas o 300 ms despues de dejar de escribir, y descarta respuestas viejas. El boton de actualizar (icono) trae lo nuevo. Comprobado: con un texto que no existe quedan 0 filas y al borrarlo vuelven las 11.

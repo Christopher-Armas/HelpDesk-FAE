@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { colorDePlazo, diaDePlazo, equipoPorDevolver, mesDePlazo, sumarMeses } from './etapas'
+import {
+  colorDePlazo,
+  cuandoEnPalabras,
+  diaDePlazo,
+  diasHasta,
+  equipoPorDevolver,
+  mesDePlazo,
+  sumarMeses
+} from './etapas'
 
 const fecha = (texto: string): Date => new Date(`${texto}T10:00:00`)
 
@@ -89,5 +97,20 @@ describe('equipoPorDevolver', () => {
       )
     ).toBe(false)
     expect(equipoPorDevolver(ticket(2), 7, fecha('2026-01-20'))).toBe(false)
+  })
+})
+
+describe('cuandoEnPalabras', () => {
+  const hoy = fecha('2026-11-30')
+  it('cuenta dias de calendario aunque cambie la hora', () => {
+    expect(diasHasta(new Date('2026-12-01T00:30:00'), new Date('2026-11-30T23:50:00'))).toBe(1)
+    expect(diasHasta(fecha('2026-12-18'), hoy)).toBe(18)
+  })
+  it('dice hoy, mañana, ayer, en N días y hace N días', () => {
+    expect(cuandoEnPalabras(fecha('2026-11-30'), hoy)).toBe('hoy')
+    expect(cuandoEnPalabras(fecha('2026-12-01'), hoy)).toBe('mañana')
+    expect(cuandoEnPalabras(fecha('2026-11-29'), hoy)).toBe('ayer')
+    expect(cuandoEnPalabras(fecha('2026-12-18'), hoy)).toBe('en 18 días')
+    expect(cuandoEnPalabras(fecha('2026-11-27'), hoy)).toBe('hace 3 días')
   })
 })

@@ -28,7 +28,13 @@ import {
   numeroTicket,
   semaforo
 } from '../utils/formato'
-import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../shared/etapas'
+import {
+  colorDePlazo,
+  cuandoEnPalabras,
+  diaDePlazo,
+  diasHasta,
+  equipoPorDevolver
+} from '../../../shared/etapas'
 import SelectorTecnico from './SelectorTecnico'
 import CampoPersonaEquipo, { type PersonaEquipo } from './CampoPersonaEquipo'
 import { useSesion } from '../utils/sesion'
@@ -191,6 +197,10 @@ function PanelTicket({
       : null
   // El equipo sigue en TICs (se puede devolver estando EN ESPERA) y si ya toca devolverlo
   const equipoEnTics = !!ticket.equipoRecibidoEn && !ticket.equipoDevueltoEn
+  // Fin del plazo del equipo en TICs, para decirlo en palabras ("en 4 días")
+  const finEquipo = new Date(
+    new Date(ticket.equipoRecibidoEn ?? ticket.creadoEn).getTime() + diasEspera * 86400000
+  )
   const toca = equipoPorDevolver(ticket, diasEspera)
   // Con el equipo en TICs, al solucionar se pide quien se lo lleva (migracion 013)
   const sinEquipo = !ticket.equipoRecibidoEn
@@ -404,7 +414,8 @@ function PanelTicket({
               <Tag color={colorDePlazo(espera)}>
                 Día {espera.actual} de {espera.total}
               </Tag>
-              si el repuesto no llega, se archiva solo el {dayjs(espera.fin).format('DD/MM/YYYY')}
+              si el repuesto no llega, se archiva solo {cuandoEnPalabras(espera.fin)} (
+              {dayjs(espera.fin).format('DD/MM/YYYY')})
             </Descriptions.Item>
           )}
           {plazo && (
@@ -415,8 +426,10 @@ function PanelTicket({
               {ticket.estadoId === ESTADOS.EN_ESPERA
                 ? toca
                   ? 'ya hay que devolver el equipo; el ticket sigue esperando el repuesto'
-                  : 'al cumplirse se devuelve el equipo, aunque el ticket siga esperando'
-                : 'si no se soluciona, se archiva solo y el equipo se devuelve'}
+                  : `se devuelve el equipo ${cuandoEnPalabras(finEquipo)}, aunque el ticket siga esperando`
+                : diasHasta(finEquipo) >= 0
+                  ? `si no se soluciona, se archiva solo ${cuandoEnPalabras(finEquipo)} y el equipo se devuelve`
+                  : 'si no se soluciona, se archiva solo y el equipo se devuelve'}
             </Descriptions.Item>
           )}
           {ticket.estadoId === ESTADOS.EN_ESPERA && ticket.equipoDevueltoEn && (
