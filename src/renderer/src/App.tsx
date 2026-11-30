@@ -671,11 +671,11 @@ function App(): React.JSX.Element {
             // En oscuro, grises neutros casi negros como assets/oscuro.css
             ...(oscuro
               ? {
-                  colorBgLayout: '#0c0c0d',
-                  colorBgContainer: '#161618',
-                  colorBgElevated: '#1e1e21',
-                  colorBorder: '#2e2e33',
-                  colorBorderSecondary: '#29292d'
+                  colorBgLayout: '#18181b',
+                  colorBgContainer: '#212124',
+                  colorBgElevated: '#2a2a2e',
+                  colorBorder: '#3a3a40',
+                  colorBorderSecondary: '#36363b'
                 }
               : {}),
             // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
@@ -706,12 +706,12 @@ function App(): React.JSX.Element {
               hoverBorderColor: '#4096ff',
               activeBorderColor: '#1677ff',
               activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)',
-              cellHoverBg: oscuro ? '#26262a' : '#e6f4ff'
+              cellHoverBg: oscuro ? '#323237' : '#e6f4ff'
             },
             Table: {
-              headerBg: oscuro ? '#161618' : '#f0f7ff',
+              headerBg: oscuro ? '#212124' : '#f0f7ff',
               headerColor: oscuro ? '#a1a1aa' : '#0b3a6e',
-              rowHoverBg: oscuro ? '#26262a' : '#e6f4ff',
+              rowHoverBg: oscuro ? '#323237' : '#e6f4ff',
               headerSplitColor: 'rgba(22, 119, 255, 0.15)'
             },
             Card: {

@@ -802,6 +802,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Modo oscuro un poco mas claro
+
+- Pedido de Christopher: estaba muy negro. Los grises suben un escalon en `oscuro.css` y `App.tsx`:
+  - fondo #18181b;
+  - tarjetas #212124 y #2a2a2e;
+  - bordes #36363b;
+  - al pasar el mouse #323237.
+
 ### 2026-11-30 (PC de la oficina) - Menu lateral y barra de la ventana azules tambien en modo oscuro
 
 - Pedido de Christopher: el menu lateral y la barra de arriba vuelven al azul de siempre en los dos modos; lo demas del modo oscuro queda.

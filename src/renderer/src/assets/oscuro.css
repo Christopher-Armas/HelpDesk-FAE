@@ -6,14 +6,14 @@
 html[data-tema='oscuro'] {
   color-scheme: dark;
   /* Grises neutros casi negros, sin tinte azul (estilo de tablero moderno, 2026-11-30) */
-  --oscuro-fondo: #0c0c0d;
-  --oscuro-superficie: #161618;
-  --oscuro-superficie-2: #1e1e21;
-  --oscuro-borde: #29292d;
+  --oscuro-fondo: #18181b;
+  --oscuro-superficie: #212124;
+  --oscuro-superficie-2: #2a2a2e;
+  --oscuro-borde: #36363b;
   --oscuro-texto: #f4f4f5;
   --oscuro-texto-2: #a1a1aa;
   --oscuro-acento: #f4f4f5;
-  --oscuro-hover: #26262a;
+  --oscuro-hover: #323237;
 }
 html[data-tema='oscuro'] body {
   background: var(--oscuro-fondo);
@@ -53,7 +53,7 @@ html[data-tema='oscuro'] body .area-contenido .widget-titulo {
 }
 html[data-tema='oscuro'] .widget-icono,
 html[data-tema='oscuro'] body .area-contenido .widget-icono {
-  background: color-mix(in srgb, var(--widget, #1677ff) 22%, #161618);
+  background: color-mix(in srgb, var(--widget, #1677ff) 22%, #212124);
 }
 html[data-tema='oscuro'] body .ant-card.widget-cifra .ant-statistic-content-suffix,
 html[data-tema='oscuro'] .cuadro-informe-detalle {
@@ -154,7 +154,7 @@ html[data-tema='oscuro'] .ant-table-tbody > tr.ant-table-row > td {
   background: var(--oscuro-superficie);
 }
 html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row) > td {
-  background: #1a1a1d;
+  background: #25252a;
 }
 html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row):hover > td {
   background: var(--oscuro-hover) !important;
@@ -210,7 +210,7 @@ html[data-tema='oscuro'] .cal-dia:disabled:not(.extremo) {
 
 /* Notas de ayuda, formularios en pantalla y registro rapido de equipos */
 html[data-tema='oscuro'] body .ant-form-item .ant-form-item-extra {
-  background: #232326;
+  background: #2e2e33;
   border-color: var(--oscuro-borde);
   color: #d0dae8;
 }
@@ -276,16 +276,16 @@ html[data-tema='oscuro'] .login-pie {
 /* Campana de avisos (CampanaAvisos.css) */
 html[data-tema='oscuro'] body .ant-btn.avisos-campana {
   border-color: var(--oscuro-borde);
-  background: linear-gradient(145deg, #1f1f22, #161618);
+  background: linear-gradient(145deg, #2a2a2e, #212124);
   box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.4);
   color: var(--oscuro-texto);
 }
 html[data-tema='oscuro'] body .ant-btn.avisos-campana:hover {
-  background: linear-gradient(145deg, #28282c, #1e1e21);
+  background: linear-gradient(145deg, #333338, #2a2a2e);
 }
 html[data-tema='oscuro'] body .ant-btn.avisos-campana:active,
 html[data-tema='oscuro'] body .ant-btn.avisos-campana[aria-expanded='true'] {
-  background: #0f0f10;
+  background: #1b1b1e;
   box-shadow: inset 1px 2px 3px rgba(0, 0, 0, 0.5);
 }
 html[data-tema='oscuro'] body .avisos-panel .ant-popover-container,
