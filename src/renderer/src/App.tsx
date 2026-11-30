@@ -283,8 +283,6 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const secciones2 = visibles.map((s) => ({
     key: s.key,
     label: s.label,
-    // Franja de color del grupo (main.css, .grupo-*)
-    className: `grupo-${grupoDe[s.key] ?? 'sistema'}`,
     children: s.opciones
       .filter((o) => (esAdmin || !o.soloAdmin) && (esMaestro || !o.soloMaestro))
       .map(({ key, label }) => ({ key, label }))
