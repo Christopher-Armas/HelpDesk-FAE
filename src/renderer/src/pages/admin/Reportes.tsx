@@ -11,6 +11,8 @@ import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/
 import { rangoTrimestre } from '../../utils/fechas'
 import { FileTextOutlined } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
+import SelectorReparto from '../../components/SelectorReparto'
+import { filtrarReparto, TODOS, useRepartoVista } from '../../utils/repartoVista'
 
 // Reportes: los tickets registrados en un rango de fechas, que se guardan en Excel o en PDF.
 // Cada vista dice en
@@ -84,10 +86,17 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
   }, [desdeIso, hastaIso])
 
   const cargando = delRango?.clave !== clave
-  const todos = cargando ? [] : (delRango?.tickets ?? [])
+  const delRangoTodos = cargando ? [] : (delRango?.tickets ?? [])
+  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" junta todos los repartos
+  const reparto = useRepartoVista()
+  const todos = filtrarReparto(delRangoTodos, reparto.valor)
   const ticketAbierto = todos.find((ticket) => ticket.id === seleccionado) ?? null
 
   // Excel o PDF de la lista elegida, con la linea que dice que lleva
+  // El reparto va en la linea de filtros del Excel o PDF
+  const conReparto = (linea: string): string =>
+    reparto.valor && reparto.valor !== TODOS ? `Reparto ${reparto.valor} · ${linea}` : linea
+
   async function exportar(
     que: 'excel' | 'pdf',
     lista: TicketConsulta[],
@@ -97,8 +106,8 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     try {
       const ruta =
         que === 'excel'
-          ? await window.api.reporteExcel({ filtros: linea, tickets: lista })
-          : await window.api.reportePdf({ filtros: linea, tickets: lista })
+          ? await window.api.reporteExcel({ filtros: conReparto(linea), tickets: lista })
+          : await window.api.reportePdf({ filtros: conReparto(linea), tickets: lista })
       // null: se cancelo la ventana de guardar
       if (!ruta) return
       aviso.success({
@@ -230,6 +239,12 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
       {/* Las vistas guardan sus filtros: se esconden mientras se ve el detalle, no se desmontan */}
       <div style={{ display: ticketAbierto ? 'none' : undefined }}>
         {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+        <SelectorReparto
+          valor={reparto.valor}
+          cambiar={reparto.cambiar}
+          siglaPc={reparto.siglaPc}
+          siglas={delRangoTodos.map((t) => t.sigla)}
+        />
         {vista === 'anulados' ? <VistaAnulados {...props} /> : <VistaPasos {...props} />}
       </div>
     </>

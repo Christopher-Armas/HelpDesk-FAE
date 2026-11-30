@@ -42,6 +42,8 @@ import {
 } from '../../../../shared/tipos'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import LineaEquipo from '../../components/LineaEquipo'
+import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
+import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
 import TituloWidget from '../../components/TituloWidget'
 
 // Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO se muestra "EN PROCESO"
@@ -122,11 +124,13 @@ function Consulta(): React.JSX.Element {
   }, [cedula])
 
   const todos = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
+  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  const vista = useRepartoVista()
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
   // Filtros de fecha (dia completo) y estado, sobre los tickets de la persona
   const [desde, hasta] = fechas ?? [null, null]
-  const tickets = todos.filter((t) => {
+  const tickets = filtrarReparto(todos, vista.valor).filter((t) => {
     const fecha = dayjs(t.creadoEn)
     if (desde && fecha.isBefore(desde.startOf('day'))) return false
     if (hasta && fecha.isAfter(hasta.endOf('day'))) return false
@@ -595,22 +599,33 @@ function Consulta(): React.JSX.Element {
                 </Tooltip>
               }
             >
-              <Table
-                rowKey="id"
-                size="middle"
-                loading={cargando}
-                dataSource={tickets}
-                columns={columnas}
-                pagination={{ pageSize: 15, hideOnSinglePage: true }}
-                tableLayout="fixed"
-
-                locale={{
-                  emptyText:
-                    todos.length === 0
-                      ? 'Esta persona no tiene tickets.'
-                      : 'No hay tickets con esos filtros.'
-                }}
+              <SelectorReparto
+                valor={vista.valor}
+                cambiar={vista.cambiar}
+                siglaPc={vista.siglaPc}
+                siglas={todos.map((t) => t.sigla)}
               />
+              {gruposReparto(tickets, vista.valor).map((g) => (
+                <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
+                  <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
+                  <Table
+                    rowKey="id"
+                    size="middle"
+                    loading={cargando}
+                    dataSource={g.filas}
+                    columns={columnas}
+                    pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                    tableLayout="fixed"
+
+                    locale={{
+                      emptyText:
+                        todos.length === 0
+                          ? 'Esta persona no tiene tickets.'
+                          : 'No hay tickets con esos filtros.'
+                    }}
+                  />
+                </div>
+              ))}
             </Card>
           </>
         )}

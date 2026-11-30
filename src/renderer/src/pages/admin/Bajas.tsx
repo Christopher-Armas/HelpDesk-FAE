@@ -30,6 +30,8 @@ import type { ItemEscalafon, Persona, TicketConsulta } from '../../../../shared/
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
+import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
+import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
 import TituloWidget from '../../components/TituloWidget'
 
 // Bajas: aqui van los tickets eliminados.
@@ -175,7 +177,11 @@ function Bajas(): React.JSX.Element {
     }
   }, [cedula])
 
-  const tickets = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
+  const ticketsPersona = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
+  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  const vista = useRepartoVista()
+  const tickets = filtrarReparto(ticketsPersona, vista.valor)
+  const anuladosVistos = filtrarReparto(anulados ?? [], vista.valor)
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
   // Lista de los dados de baja. Se repite cuando cualquier PC registra o cambia un ticket.
@@ -487,17 +493,28 @@ function Bajas(): React.JSX.Element {
               }
               className="recuadro"
             >
-              <Table
-                rowKey="id"
-                size="middle"
-                loading={cargando}
-                dataSource={tickets}
-                columns={columnas}
-                pagination={{ pageSize: 15, hideOnSinglePage: true }}
-                tableLayout="fixed"
-                scroll={{ x: 700 }}
-                locale={{ emptyText: 'Esta persona no tiene tickets.' }}
+              <SelectorReparto
+                valor={vista.valor}
+                cambiar={vista.cambiar}
+                siglaPc={vista.siglaPc}
+                siglas={ticketsPersona.map((t) => t.sigla)}
               />
+              {gruposReparto(tickets, vista.valor).map((g) => (
+                <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
+                  <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
+                  <Table
+                    rowKey="id"
+                    size="middle"
+                    loading={cargando}
+                    dataSource={g.filas}
+                    columns={columnas}
+                    pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                    tableLayout="fixed"
+                    scroll={{ x: 700 }}
+                    locale={{ emptyText: 'Esta persona no tiene tickets.' }}
+                  />
+                </div>
+              ))}
             </Card>
           )}
         </Card>
@@ -506,17 +523,28 @@ function Bajas(): React.JSX.Element {
           title={<TituloWidget icono={<StopOutlined />}>Tickets dados de baja</TituloWidget>}
           style={{ marginTop: 24 }}
         >
-          <Table
-            rowKey="id"
-            size="middle"
-            loading={anulados === null}
-            dataSource={anulados ?? []}
-            columns={columnasAnulados}
-            pagination={{ pageSize: 15, hideOnSinglePage: true }}
-            tableLayout="fixed"
-            scroll={{ x: 900 }}
-            locale={{ emptyText: 'Todavía no hay tickets dados de baja.' }}
+          <SelectorReparto
+            valor={vista.valor}
+            cambiar={vista.cambiar}
+            siglaPc={vista.siglaPc}
+            siglas={(anulados ?? []).map((t) => t.sigla)}
           />
+          {gruposReparto(anuladosVistos, vista.valor).map((g) => (
+            <div key={g.sigla ?? 'anulados'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
+              <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
+              <Table
+                rowKey="id"
+                size="middle"
+                loading={anulados === null}
+                dataSource={g.filas}
+                columns={columnasAnulados}
+                pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                tableLayout="fixed"
+                scroll={{ x: 900 }}
+                locale={{ emptyText: 'Todavía no hay tickets dados de baja.' }}
+              />
+            </div>
+          ))}
         </Card>
       </div>
     </>

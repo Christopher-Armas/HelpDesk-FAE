@@ -6,6 +6,8 @@ import type { TicketConsulta } from '../../../shared/tipos'
 import { colorEstado, fechaHora, numeroTicket } from '../utils/formato'
 import TituloWidget from './TituloWidget'
 import BotonOpcion from './BotonOpcion'
+import SelectorReparto, { TituloGrupo } from './SelectorReparto'
+import { filtrarReparto, gruposReparto, useRepartoVista } from '../utils/repartoVista'
 
 // Los 10 ultimos tickets registrados, para abrir uno sin escribir la cedula ("como
 // una ayuda" en Consulta y Modificacion). Se ve mientras no se busco a nadie.
@@ -19,6 +21,8 @@ function TicketsRecientes({
   alElegir: (ticket: TicketConsulta) => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketConsulta[] | null>(null)
+  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  const vista = useRepartoVista()
 
   useEffect(() => {
     let vigente = true
@@ -83,16 +87,27 @@ function TicketsRecientes({
       className="recuadro"
       title={<TituloWidget icono={<ClockCircleOutlined />}>Tickets recientes</TituloWidget>}
     >
-      <Table<TicketConsulta>
-        rowKey="id"
-        size="small"
-        loading={tickets === null}
-        dataSource={tickets ?? []}
-        columns={columnas}
-        pagination={false}
-        onRow={(t) => ({ onDoubleClick: () => alElegir(t) })}
-        locale={{ emptyText: 'Todavía no hay tickets registrados.' }}
+      <SelectorReparto
+        valor={vista.valor}
+        cambiar={vista.cambiar}
+        siglaPc={vista.siglaPc}
+        siglas={(tickets ?? []).map((t) => t.sigla)}
       />
+      {gruposReparto(filtrarReparto(tickets ?? [], vista.valor), vista.valor).map((g) => (
+        <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
+          <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
+          <Table<TicketConsulta>
+            rowKey="id"
+            size="small"
+            loading={tickets === null}
+            dataSource={g.filas}
+            columns={columnas}
+            pagination={false}
+            onRow={(t) => ({ onDoubleClick: () => alElegir(t) })}
+            locale={{ emptyText: 'Todavía no hay tickets registrados.' }}
+          />
+        </div>
+      ))}
     </Card>
   )
 }

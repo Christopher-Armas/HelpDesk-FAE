@@ -20,6 +20,8 @@ import {
 } from '../../utils/formato'
 import { ClockCircleOutlined, FileTextOutlined, InboxOutlined } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
+import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
+import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
 import TituloWidget from '../../components/TituloWidget'
 
 // Consulta de incidencias (migracion 029): un plazo para
@@ -45,6 +47,8 @@ function Lista({
   alVer: (t: TicketConsulta) => void
 }): React.JSX.Element {
   const [datos, setDatos] = useState<TicketsDeEtapa | null>(null)
+  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  const vista = useRepartoVista()
   const [error, setError] = useState('')
 
   const cargar = useCallback(async (): Promise<void> => {
@@ -155,24 +159,35 @@ function Lista({
   return (
     <>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-      <Table
-        rowKey="id"
-        size="middle"
-        loading={datos === null && !error}
-        dataSource={datos?.tickets ?? []}
-        columns={columnas}
-        pagination={{ pageSize: 15, hideOnSinglePage: true }}
-        tableLayout="fixed"
-        scroll={{ x: 1000 }}
-        locale={{
-          emptyText:
-            etapa === 'espera'
-              ? 'No hay tickets esperando repuesto.'
-              : etapa === 'archivados'
-                ? 'No hay tickets archivados.'
-                : 'Todavía no hay tickets cerrados como NO SOLUCIONADO.'
-        }}
+      <SelectorReparto
+        valor={vista.valor}
+        cambiar={vista.cambiar}
+        siglaPc={vista.siglaPc}
+        siglas={(datos?.tickets ?? []).map((t) => t.sigla)}
       />
+      {gruposReparto(filtrarReparto(datos?.tickets ?? [], vista.valor), vista.valor).map((g) => (
+        <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
+          <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
+          <Table
+            rowKey="id"
+            size="middle"
+            loading={datos === null && !error}
+            dataSource={g.filas}
+            columns={columnas}
+            pagination={{ pageSize: 15, hideOnSinglePage: true }}
+            tableLayout="fixed"
+            scroll={{ x: 1000 }}
+            locale={{
+              emptyText:
+                etapa === 'espera'
+                  ? 'No hay tickets esperando repuesto.'
+                  : etapa === 'archivados'
+                    ? 'No hay tickets archivados.'
+                    : 'Todavía no hay tickets cerrados como NO SOLUCIONADO.'
+            }}
+          />
+        </div>
+      ))}
     </>
   )
 }

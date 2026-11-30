@@ -41,6 +41,8 @@ import LineaEquipo from '../../components/LineaEquipo'
 import TituloWidget from '../../components/TituloWidget'
 import VistaOrdenes from '../../components/VistaOrdenes'
 import { firmasListas, useFirmasOrden } from '../../utils/firmas'
+import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
+import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cedula: salen los tickets de esa persona, solo con
@@ -137,7 +139,10 @@ function Modificacion(): React.JSX.Element {
       .catch(() => setCategorias([]))
   }, [])
 
-  const tickets = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
+  const ticketsPersona = cedula && busqueda?.cedula === cedula ? busqueda.tickets : []
+  // Por reparto (2026-11-30): empieza en el de esta PC; "todos" los agrupa
+  const vista = useRepartoVista()
+  const tickets = filtrarReparto(ticketsPersona, vista.valor)
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
   // Trae la orden de la base (y su historial)
@@ -726,17 +731,28 @@ function Modificacion(): React.JSX.Element {
             }
             className="recuadro"
           >
-            <Table
-              rowKey="id"
-              size="middle"
-              loading={cargando}
-              dataSource={tickets}
-              columns={columnas}
-              pagination={{ pageSize: 15, hideOnSinglePage: true }}
-              tableLayout="fixed"
-
-              locale={{ emptyText: 'Esta persona no tiene tickets.' }}
+            <SelectorReparto
+              valor={vista.valor}
+              cambiar={vista.cambiar}
+              siglaPc={vista.siglaPc}
+              siglas={ticketsPersona.map((t) => t.sigla)}
             />
+            {gruposReparto(tickets, vista.valor).map((g) => (
+              <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
+                <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
+                <Table
+                  rowKey="id"
+                  size="middle"
+                  loading={cargando}
+                  dataSource={g.filas}
+                  columns={columnas}
+                  pagination={{ pageSize: 15, hideOnSinglePage: true }}
+                  tableLayout="fixed"
+
+                  locale={{ emptyText: 'Esta persona no tiene tickets.' }}
+                />
+              </div>
+            ))}
           </Card>
         )}
       </Card>

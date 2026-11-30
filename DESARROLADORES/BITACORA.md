@@ -811,6 +811,44 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Sin archivos viejos sueltos (`git clean -n`); se borro `out/`. `npm install` y typecheck sin errores.
 - **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_056_20261130_0948.backup` (44 tablas); aplicadas de la 056 a la 065 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
 
+
+### 2026-11-30 (PC de la oficina) - Version 1.0.10
+
+- Pedido de Christopher: armar la 1.0.10 y subir. Trae:
+  - la numeracion por reparto (063 a 065) con el reparto del TICs elegido al entrar;
+  - tickets por reparto en Atencion, Consulta, Modificacion, Bajas, incidencias y reportes;
+  - el portal sin omitir el cambio de clave temporal;
+  - Altas solo elige el equipo; reportes de tickets y de equipos separados.
+- Tipos sin errores; instalador con la CA de la oficina (comprobado). Instalado en esta PC: Windows lo registra como 1.0.10 y abre con la conexion automatica activada. La pagina del instalador compara versiones con `VersionCompare` (1.0.10 es mayor que 1.0.9).
+- Las PCs con la 1.0.9 o anteriores no pueden generar tickets con la base actual: instalarles la 1.0.10.
+
+### 2026-11-30 (PC de la oficina) - Portal: "Omitir por ahora" no hacia nada
+
+- Christopher vio que en el portal de solicitantes "Omitir por ahora" no cerraba la ventana de la clave temporal. La ventana se abre mientras `claveTemporal` sea verdadero, y en el portal no hay omitir: el servidor no deja generar ordenes con la clave temporal (la cedula); `solicitudes.ts` lo exige.
+- `CambiarClave.tsx` recibe `alSalir`: en el portal el boton dice "Cerrar sesion" y el aviso explica que para generar ordenes hay que poner una clave propia. Tecnicos y administradores siguen pudiendo omitirlo. Tipos y lint sin errores.
+
+### 2026-11-30 (PC de la oficina) - Tickets por reparto en el resto de pantallas
+
+- Pedido de Christopher: lo mismo que en Atencion tecnica, en las demas pantallas.
+- `utils/repartoVista.ts` (`useRepartoVista`, `filtrarReparto`, `gruposReparto`) y `components/SelectorReparto.tsx` (selector "Tickets de:" y titulo de cada grupo).
+- Aplicado en:
+  - Consulta (lista de la persona; imprimir usa lo que se ve) y Tickets recientes (Consulta y Modificacion);
+  - Modificacion, Bajas (lista de la persona y Tickets anulados) y Consulta de incidencias (etapas);
+  - Reporte personalizado (el Excel o PDF dice el reparto en la linea de filtros);
+  - Informes del mes y del trimestre (el periodo del PDF dice el reparto).
+- En las listas, "Todos los repartos" agrupa un bloque por reparto; en los reportes junta todos.
+- Empieza siempre en el reparto de esta PC. Tipos y lint sin errores.
+
+### 2026-11-30 (PC de la oficina) - Atencion tecnica por reparto
+
+- Pedido de Christopher: en Atencion tecnica no mezclar tickets de distintos repartos.
+- `Atencion.tsx`:
+  - selector "Tickets de:" que empieza en el reparto de esta PC ("COMG (esta PC)"), los otros repartos con tickets y "Todos los repartos (agrupados)", con un bloque por reparto con su titulo y cantidad;
+  - las pestanas cuentan solo lo que se ve;
+  - la columna "Reparto" pasa a "Reparto del solicitante", porque el N.o puede ser de otro reparto (el del TICs);
+  - la pantalla aparte "Equipos por devolver" sigue mostrando todos.
+- Solo en la pantalla: todos siguen pudiendo ver todo (el ambito por reparto de las cuentas queda para la fase siguiente). Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Documentacion para el equipo que publique el sistema
 
 - **Decision de Christopher:** los practicantes no lo publican en la web ni en la nube; lo dejan preparado y documentado para que el equipo de programadores lo haga.
