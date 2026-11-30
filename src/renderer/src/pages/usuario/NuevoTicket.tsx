@@ -952,9 +952,9 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             />
 
             <Form layout="vertical" className="registro-ticket-formulario">
-              <h3>2. DATOS DEL TÉCNICO ASIGNADO</h3>
-              <div className="registro-ticket-pendiente">Pendiente de asignación en Atención.</div>
-              <h3>3. DETALLES DEL EQUIPO AFECTADO</h3>
+              {/* Sin "Datos del tecnico asignado" (2026-11-30): el tecnico se asigna despues, en
+              Atencion. La orden impresa si lo lleva. */}
+              <h3>2. DETALLES DEL EQUIPO AFECTADO</h3>
               <section className="registro-ticket-cuadro" aria-label="Equipo afectado">
                 {/* El equipo del problema segun el inventario (Control de equipos): sus equipos
                 asignados (con uno se elige solo), otro equipo del inventario o ninguno */}
@@ -1134,7 +1134,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   </>
                 )}
               </section>
-              <h3>4. DESCRIPCIÓN DEL PROBLEMA (REPORTE DEL USUARIO)</h3>
+              <h3>3. DESCRIPCIÓN DEL PROBLEMA (REPORTE DEL USUARIO)</h3>
               <section className="registro-ticket-cuadro" aria-label="Descripción del problema">
                 <Form.Item label="Falla reportada" required>
                   <Input.TextArea

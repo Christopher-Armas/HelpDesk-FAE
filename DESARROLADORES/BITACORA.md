@@ -802,6 +802,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de la oficina) - Hoja de Altas: campos que se notan y sin "tecnico asignado"
+
+- Pedido de Christopher: en la hoja de Altas no se notaba que campos son para llenar o elegir, y quien crea el ticket no asigna tecnico.
+- Se quita "2. Datos del tecnico asignado" ("Pendiente de asignacion en Atencion"); las secciones quedan 1 a 3. El tecnico se asigna en Atencion. La orden impresa no cambia: el formato oficial si lo lleva.
+- `NuevoTicket.css`: cada campo de la hoja con borde azul, que se oscurece al pasar el mouse, y la flecha de las listas en azul; por dentro sigue celeste. Se quita el estilo `.registro-ticket-pendiente`, sin uso.
+- Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de la oficina) - Version 1.0.11
 
 - La 1.0.10 todavia preguntaba "¿En que reparto esta?" al entrar. La 1.0.11 trae:
