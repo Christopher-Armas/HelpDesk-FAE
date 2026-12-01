@@ -804,6 +804,10 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Altas: vuelve "Generar ticket"
+
+- Christopher: en el paso 1 el boton ya genera el ticket de la mesa de ayuda (reserva el numero), asi que no es "Siguiente: Problema". Vuelve a llamarse **Generar ticket**, en el mismo lugar: abajo a la derecha, junto a Cancelar. La confirmacion vuelve a "Generar ticket / ¿Está seguro de generar el ticket? / Sí, generar". En el paso 2 sigue "Registrar ticket".
+
 ### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 3: auditoria y seguridad)
 
 - **Migracion 066** (`066_actividad_con_identidad.sql`): `actividad` guarda tambien nombre, cedula (credencial) e IP, e `ingresos` guarda la IP. Funciones nuevas: `registrar_actividad` de 8 datos, `registrar_ingreso` de 5 y `ver_actividad_completa`, con filtro por rol: todos, admin, tecnico o fallidos. Las de antes (`registrar_actividad` de 5, `registrar_ingreso` de 4 y `ver_actividad`) siguen igual, para las PCs que todavia tengan la version anterior; la app nueva usa las nuevas y, si la base no tiene la 066, vuelve sola a las viejas. Permisos en `usuario_app.sql`. Prueba nueva en `migraciones.test.ts` (test:db 134 de 134). **Aplicada en la base de casa** (con `config.json` admin, y el bloque de permisos de usuario_app.sql). En la oficina: aplicar la 066 y despues `usuario_app.sql`.

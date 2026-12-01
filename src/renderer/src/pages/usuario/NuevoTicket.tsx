@@ -16,7 +16,6 @@ import {
   Typography
 } from 'antd'
 import {
-  ArrowRightOutlined,
   DesktopOutlined,
   EditOutlined,
   PlusCircleOutlined,
@@ -50,8 +49,9 @@ import './NuevoTicket.css'
 // 1. Solicitante: cedula y datos bloqueados del escalafon. Con "Modificar datos" se pueden corregir
 //    el grado, el reparto, la directoria, la seccion y el telefono (si ascendio o cambio de reparto)
 //    y "Actualizar datos" los guarda en el escalafon (migraciones 009 y 015). Los nombres no se cambian.
-//    "Siguiente: Problema" pregunta si esta seguro y reserva el numero (migracion 003): el numero se
-//    asigna desde el principio. Desde aqui ya no hay marcha atras.
+//    "Generar ticket" pregunta si esta seguro y reserva el numero (migracion 003): ahi ya se genera
+//    el ticket de la mesa de ayuda (Christopher, 2026-11-30: no es un "Siguiente"). Desde aqui ya no
+//    hay marcha atras.
 //    Botones (2026-11-30, documento de arquitectura UI/UX): abajo a la derecha y fijos al pie al
 //    bajar; "Registrar ticket" solo en el paso 2.
 // 2. Problema: se ve el numero desde el principio, se describe el problema y se registra
@@ -507,7 +507,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     if (!persona) return
     setError('')
     modal.confirm({
-      title: 'Pasar al problema',
+      title: 'Generar ticket',
       content: (
         <>
           <p>
@@ -518,11 +518,11 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             .
           </p>
           <p>
-            <b>¿Está seguro? Desde aquí el número queda asignado.</b>
+            <b>¿Está seguro de generar el ticket?</b>
           </p>
         </>
       ),
-      okText: 'Sí, asignar el número',
+      okText: 'Sí, generar',
       cancelText: 'Revisar los datos',
       onOk: async () => {
         setGenerando(true)
@@ -899,7 +899,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 loading={generando}
                 onClick={generar}
               >
-                Siguiente: Problema <ArrowRightOutlined />
+                Generar ticket
               </Button>
             </div>
           </Card>
