@@ -63,6 +63,8 @@ export interface EstadoEncerado {
   bloqueado: boolean
   // Solo en la PC servidor se puede sacar el respaldo de antes
   enServidor: boolean
+  // Quien va a encerar (especificacion UX, 2026-11-30): se muestra y queda en el registro
+  responsable: { nombre: string; usuario: string | null; pc: string; ip: string | null }
 }
 
 // Resultado de encerar: la ruta del respaldo de antes, o null si fue desde una PC cliente
@@ -78,6 +80,10 @@ export interface EntradaActividad {
   pc: string | null
   accion: string
   detalle: string | null
+  // 066: nombre real, credencial (usuario del administrador o cedula) e IP; null en filas viejas
+  nombre?: string | null
+  cedula?: string | null
+  ip?: string | null
 }
 
 export interface UsuarioAdministrador {

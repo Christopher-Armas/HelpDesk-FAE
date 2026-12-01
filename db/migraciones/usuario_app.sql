@@ -183,6 +183,15 @@ DO $$ BEGIN
       ver_actividad(DATE, DATE, TEXT, INT) TO helpdesk_app;
   END IF;
 END $$;
+-- Con nombre, credencial e IP (066); las de arriba quedan para las PCs con la version anterior
+DO $$ BEGIN
+  IF to_regprocedure('ver_actividad_completa(date,date,text,text,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION
+      registrar_actividad(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT),
+      registrar_ingreso(TEXT, TEXT, TEXT, TEXT, TEXT),
+      ver_actividad_completa(DATE, DATE, TEXT, TEXT, INT) TO helpdesk_app;
+  END IF;
+END $$;
 
 -- Encerar el sistema (061): solo con estas funciones; la base exige un administrador maestro
 DO $$ BEGIN

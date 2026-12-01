@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Input, Popconfirm, Space, Typography } from 'antd'
+import {
+  Alert,
+  App as AntApp,
+  Button,
+  Card,
+  Descriptions,
+  Input,
+  Popconfirm,
+  Space,
+  Typography
+} from 'antd'
 import { ClearOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
@@ -14,6 +24,8 @@ function EncerarSistema(): React.JSX.Element {
   const { message, modal } = AntApp.useApp()
   const [estado, setEstado] = useState<EstadoEncerado | null>(null)
   const [clave, setClave] = useState('')
+  // Motivo o memorando que autoriza el borrado: obligatorio, de al menos 10 letras
+  const [motivo, setMotivo] = useState('')
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
 
@@ -31,7 +43,7 @@ function EncerarSistema(): React.JSX.Element {
   async function encerar(): Promise<void> {
     setTrabajando(true)
     try {
-      const { respaldo } = await window.api.encerarSistema(clave)
+      const { respaldo } = await window.api.encerarSistema(clave, motivo.trim())
       modal.success({
         title: 'Sistema encerado',
         content: (
@@ -53,12 +65,13 @@ function EncerarSistema(): React.JSX.Element {
       message.error(limpiarError(err))
     } finally {
       setClave('')
+      setMotivo('')
       setTrabajando(false)
       cargar()
     }
   }
 
-  const listo = clave.length > 0 && estado !== null
+  const listo = clave.length > 0 && motivo.trim().length >= 10 && estado !== null
 
   return (
     <Card
@@ -105,6 +118,45 @@ function EncerarSistema(): React.JSX.Element {
               description="Si se encera por error, solo se podrá volver al respaldo automático de la noche anterior: se pierde lo registrado hoy. Para tener un respaldo de este momento, encere desde la PC servidor."
             />
           )}
+          {/* Quien va a borrar: queda en el registro de actividad junto con el motivo */}
+          <Descriptions
+            size="small"
+            bordered
+            column={1}
+            title="Responsable del borrado"
+            items={[
+              { key: 'nombre', label: 'Nombre', children: estado.responsable.nombre },
+              {
+                key: 'usuario',
+                label: 'Credencial (usuario)',
+                children: estado.responsable.usuario ?? '-'
+              },
+              { key: 'rol', label: 'Rol', children: 'Administrador maestro' },
+              {
+                key: 'pc',
+                label: 'PC e IP',
+                children: `${estado.responsable.pc} · ${estado.responsable.ip ?? 'sin red'}`
+              }
+            ]}
+          />
+          <div>
+            <Typography.Text>
+              <b>Motivo o memorando que autoriza el borrado</b> (obligatorio):
+            </Typography.Text>
+            <Input.TextArea
+              value={motivo}
+              maxLength={250}
+              autoSize={{ minRows: 2, maxRows: 4 }}
+              placeholder="Ej.: Memorando N.º FA-DTIC-2026-0123 del 30/11/2026"
+              onChange={(e) => setMotivo(e.target.value)}
+              style={{ marginTop: 6 }}
+            />
+            {motivo.length > 0 && motivo.trim().length < 10 && (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Escriba al menos 10 letras.
+              </Typography.Text>
+            )}
+          </div>
           <div>
             <Typography.Text>
               Para confirmar, escriba <b>su clave</b> de administrador maestro:

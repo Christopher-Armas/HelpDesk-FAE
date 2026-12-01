@@ -137,11 +137,16 @@ const api = {
   ): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:guardar', quien, nombre, cedula),
   // Encerar el sistema (061, solo el administrador maestro, con su clave)
   estadoEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:estado'),
-  encerarSistema: (clave: string): Promise<ResultadoEncerado> =>
-    ipcRenderer.invoke('encerar:ejecutar', clave),
+  encerarSistema: (clave: string, motivo: string): Promise<ResultadoEncerado> =>
+    ipcRenderer.invoke('encerar:ejecutar', clave, motivo),
   // Registro de actividad (058, solo el administrador maestro)
-  listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
-    ipcRenderer.invoke('actividad:listar', desde, hasta, texto),
+  listarActividad: (
+    desde: string,
+    hasta: string,
+    texto: string,
+    rol: string
+  ): Promise<EntradaActividad[]> =>
+    ipcRenderer.invoke('actividad:listar', desde, hasta, texto, rol),
   tipoAdministrador: (id: number, maestro: boolean): Promise<void> =>
     ipcRenderer.invoke('usuarios:tipo-admin', id, maestro),
   restablecerAdministrador: (id: number): Promise<string> =>

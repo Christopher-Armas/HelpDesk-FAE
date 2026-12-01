@@ -116,8 +116,13 @@ declare global {
         cedula: string
       ) => Promise<FirmasOrden>
       estadoEncerado: () => Promise<EstadoEncerado>
-      encerarSistema: (clave: string) => Promise<ResultadoEncerado>
-      listarActividad: (desde: string, hasta: string, texto: string) => Promise<EntradaActividad[]>
+      encerarSistema: (clave: string, motivo: string) => Promise<ResultadoEncerado>
+      listarActividad: (
+        desde: string,
+        hasta: string,
+        texto: string,
+        rol: string
+      ) => Promise<EntradaActividad[]>
       restablecerAdministrador: (id: number) => Promise<string>
       activarAdministrador: (id: number, activo: boolean) => Promise<void>
       desbloquearAdministrador: (id: number) => Promise<void>

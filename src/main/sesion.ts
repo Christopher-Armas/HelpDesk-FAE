@@ -1,4 +1,5 @@
 import { hostname } from 'os'
+import { ipLocal } from './ipLocal'
 import { pool } from './db'
 import type { Sesion } from '../shared/tipos'
 import { manejar } from './ipcSeguro'
@@ -24,9 +25,20 @@ function anotarIngreso(
   usuario: string,
   evento: 'ENTRADA' | 'FALLIDO' | 'SALIDA'
 ): void {
+  // Con la IP de la PC (066); si la base todavia no tiene la 066, como antes
   pool
-    .query('SELECT registrar_ingreso($1, $2, $3, $4)', [rol, usuario, evento, hostname()])
-    .catch(() => {})
+    .query('SELECT registrar_ingreso($1, $2, $3, $4, $5)', [
+      rol,
+      usuario,
+      evento,
+      hostname(),
+      ipLocal()
+    ])
+    .catch(() =>
+      pool
+        .query('SELECT registrar_ingreso($1, $2, $3, $4)', [rol, usuario, evento, hostname()])
+        .catch(() => {})
+    )
 }
 
 // Para las funciones de administrador (Reportes, Actualizar escalafon): si no entro un

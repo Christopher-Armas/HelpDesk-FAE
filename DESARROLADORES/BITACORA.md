@@ -804,6 +804,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 3: auditoria y seguridad)
+
+- **Migracion 066** (`066_actividad_con_identidad.sql`): `actividad` guarda tambien nombre, cedula (credencial) e IP, e `ingresos` guarda la IP. Funciones nuevas: `registrar_actividad` de 8 datos, `registrar_ingreso` de 5 y `ver_actividad_completa`, con filtro por rol: todos, admin, tecnico o fallidos. Las de antes (`registrar_actividad` de 5, `registrar_ingreso` de 4 y `ver_actividad`) siguen igual, para las PCs que todavia tengan la version anterior; la app nueva usa las nuevas y, si la base no tiene la 066, vuelve sola a las viejas. Permisos en `usuario_app.sql`. Prueba nueva en `migraciones.test.ts` (test:db 134 de 134). **Aplicada en la base de casa** (con `config.json` admin, y el bloque de permisos de usuario_app.sql). En la oficina: aplicar la 066 y despues `usuario_app.sql`.
+- `main/ipLocal.ts`: la IP de la PC (primera IPv4 que no es interna).
+- Registro de actividad: la columna "Quién" tiene dos lineas, el nombre real y debajo [Rol] con "Usuario general" o "C.I. 17…". "Origen" muestra la PC y debajo la IP. Las filas de antes de la 066 dicen "No registrado". Filtro "Rol: Todos / Administradores / Técnicos / Claves equivocadas". El buscador tambien encuentra por cedula e IP.
+- Acciones con objeto: asignar, ingresar, registrar, corregir o mover un equipo dicen su codigo TIC (y "a GRADO. NOMBRES" si hay persona); actualizar datos, correo, completar equipos y habilitar un solicitante dicen la persona.
+- Encerar el sistema: bloque "Responsable del borrado" (nombre, usuario, rol, PC e IP) y campo obligatorio "Motivo o memorando que autoriza el borrado" (al menos 10 letras; tambien lo exige `main/encerar.ts`). Antes del respaldo se anota "Va a encerar el sistema · Motivo: ...", que asi queda dentro del respaldo, y despues "Enceró el sistema · <motivo>". El registro de errores anota quien, la PC, la IP y el motivo. La clave nunca se anota: el registro de actividad toma solo el segundo dato (detalle `segundo`).
+- Tipos y lint sin errores, test 130 de 130.
+
 ### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 2: formularios)
 
 - Buscador de personas (`CampoCedula`): la lista ya no flota sobre el formulario. Va en la pagina y lo empuja hacia abajo: "N personas encontradas · Confirme el reparto antes de elegir", cada persona en dos lineas (GRADO. NOMBRES / C.I. · Reparto) y un boton [Usar persona]. Al elegir, la cedula queda en el campo (solo lectura) y aparece [Cambiar]. Opcion `enfocar` para no tomar el foco cuando hay dos buscadores en la pantalla.

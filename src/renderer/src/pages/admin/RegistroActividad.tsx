@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Card, DatePicker, Input, Space, Table, Tag, Typography } from 'antd'
+import { Alert, Card, DatePicker, Input, Select, Table, Tag, Typography } from 'antd'
 import { SafetyCertificateOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -11,6 +11,9 @@ import type { EntradaActividad } from '../../../../shared/tipos'
 // Registro de actividad (058, solo el administrador maestro): quien entro, quien fallo la clave,
 // quien salio y que hizo cada uno (registrar, atender, anular, cuentas, reportes...), con la PC y
 // la hora. Lo mas nuevo arriba: la primera fila es lo ultimo que paso. Se guarda 12 meses.
+// Desde la 066 (especificacion UX, 2026-11-30): cada fila dice el nombre real, el rol, la
+// credencial con la que se entro (usuario o cedula), la PC y su IP; se filtra por rol. Las filas de
+// antes de la 066 dicen "No registrado".
 
 const ROL: Record<EntradaActividad['rol'], { texto: string; color: string }> = {
   admin: { texto: 'Administrador', color: 'purple' },
@@ -21,6 +24,7 @@ const ROL: Record<EntradaActividad['rol'], { texto: string; color: string }> = {
 function RegistroActividad(): React.JSX.Element {
   const [rango, setRango] = useState<[Dayjs, Dayjs]>([dayjs().subtract(7, 'day'), dayjs()])
   const [texto, setTexto] = useState('')
+  const [rol, setRol] = useState('todos')
   const [filas, setFilas] = useState<EntradaActividad[] | null>(null)
   const [error, setError] = useState('')
 
@@ -35,7 +39,7 @@ function RegistroActividad(): React.JSX.Element {
     let vigente = true
     const espera = setTimeout(() => {
       window.api
-        .listarActividad(desde, hasta, texto.trim())
+        .listarActividad(desde, hasta, texto.trim(), rol)
         .then((f) => {
           if (!vigente) return
           setError('')
@@ -51,7 +55,7 @@ function RegistroActividad(): React.JSX.Element {
       vigente = false
       clearTimeout(espera)
     }
-  }, [desde, hasta, texto, vuelta])
+  }, [desde, hasta, texto, rol, vuelta])
 
   const columnas: ColumnsType<EntradaActividad> = [
     {
@@ -61,14 +65,22 @@ function RegistroActividad(): React.JSX.Element {
       render: (f: string) => dayjs(f).format('DD/MM/YYYY HH:mm')
     },
     {
+      // Linea 1: el nombre real. Linea 2: el rol y la credencial con la que entro
       title: 'Quién',
       key: 'quien',
-      width: 260,
+      width: 300,
       render: (_: unknown, f) => (
-        <Space size={6} wrap>
-          <Tag color={ROL[f.rol].color}>{ROL[f.rol].texto}</Tag>
-          <span>{f.usuario}</span>
-        </Space>
+        <div style={{ lineHeight: 1.35 }}>
+          <div style={{ fontWeight: 600 }}>{f.nombre || f.usuario}</div>
+          <div>
+            <Tag color={ROL[f.rol].color} style={{ marginRight: 6 }}>
+              {ROL[f.rol].texto}
+            </Tag>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {f.rol === 'admin' ? 'Usuario' : 'C.I.'} {f.cedula || 'No registrado'}
+            </Typography.Text>
+          </div>
+        </div>
       )
     },
     {
@@ -81,7 +93,19 @@ function RegistroActividad(): React.JSX.Element {
         </span>
       )
     },
-    { title: 'PC', dataIndex: 'pc', width: 170, render: (pc: string | null) => pc ?? '-' }
+    {
+      title: 'Origen',
+      key: 'pc',
+      width: 190,
+      render: (_: unknown, f) => (
+        <div style={{ lineHeight: 1.35 }}>
+          <div>{f.pc ?? '-'}</div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            IP {f.ip || 'No registrado'}
+          </Typography.Text>
+        </div>
+      )
+    }
   ]
 
   return (
@@ -97,8 +121,20 @@ function RegistroActividad(): React.JSX.Element {
           allowClear={false}
           onChange={(v) => v?.[0] && v[1] && setRango([v[0], v[1]])}
         />
+        <Select
+          aria-label="Rol"
+          value={rol}
+          onChange={setRol}
+          style={{ width: 200 }}
+          options={[
+            { value: 'todos', label: 'Rol: Todos' },
+            { value: 'admin', label: 'Rol: Administradores' },
+            { value: 'tecnico', label: 'Rol: Técnicos' },
+            { value: 'fallidos', label: 'Claves equivocadas' }
+          ]}
+        />
         <Input.Search
-          placeholder="Buscar persona, PC, acción o ticket"
+          placeholder="Buscar persona, cédula, PC, IP, acción o ticket"
           allowClear
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
