@@ -242,7 +242,14 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const { pathname } = useLocation()
   function irAlPanel(): void {
     setVerEquipos(false)
-    navegar('/panel-equipos', { state: { buscar: persona?.cedula ?? '', desdeAltas: true } })
+    // Sin equipos (2026-11-30, lo encontro Christopher): buscarla dejaba el Panel vacio. Se abre en
+    // los equipos libres de la bodega, para asignarle uno con "Cambiar custodio" (su cedula ya puesta)
+    navegar('/panel-equipos', {
+      state:
+        equiposPersona.length > 0
+          ? { buscar: persona?.cedula ?? '', desdeAltas: true }
+          : { asignarA: persona?.cedula ?? '', desdeAltas: true }
+    })
   }
   // Equipo nuevo para la persona del ticket: pantalla "Ingresar equipo" con su cedula de custodio;
   // al guardar vuelve aqui y la lista de sus equipos se vuelve a leer

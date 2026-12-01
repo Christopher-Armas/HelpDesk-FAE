@@ -804,6 +804,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Asignar un equipo de la bodega desde Altas
+
+- Christopher: con una persona sin equipos, "Asignar o corregir equipos" abria el Panel buscando su cedula y quedaba vacio. Ahora, si no tiene equipos, el Panel se abre con los equipos libres de la bodega (`asignarA` en el state, filtro EN BODEGA) y una linea gris: "Equipos libres en la bodega. Para asignarle uno a la cédula X, pulse Cambiar de custodio en ese equipo". Al abrir Cambiar de custodio, la cedula ya viene puesta y se busca sola (`cedulaInicial` en MovimientoEquipo y `inicial` en SelectorCustodio). Si la persona tiene equipos, se siguen abriendo los suyos.
+- Comprobado en la app con la cedula 1726052374, sin guardar: Panel en la bodega (1 equipo) y el modal con la cedula valida. Tipos y lint sin errores.
+
 ### 2026-11-30 (PC de casa de Christopher) - Modo de pantalla dentro del menu de perfil
 
 - Pedido de Christopher: el selector OSCURO / CLARO va dentro del menu de perfil, para todos. Nuevo `components/MenuPerfil.tsx`, el mismo en App.tsx (administradores y tecnicos) y en el portal de usuarios solicitantes (PortalUsuario, que antes tenia los botones sueltos): el boton muestra nombre y rol; dentro, "Modo de pantalla" (Oscuro / Claro), Cambiar clave y Cerrar sesion. En el portal, mientras guarda o imprime, Cambiar clave y Cerrar sesion quedan desactivados, como antes.

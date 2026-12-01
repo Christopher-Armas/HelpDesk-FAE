@@ -11,8 +11,11 @@ type Modo = 'escalafon' | 'mano' | 'lugar'
 
 function SelectorCustodio({
   onCambio,
-  onPersona
+  onPersona,
+  inicial
 }: {
+  // Cedula con la que empieza el buscador (se busca sola)
+  inicial?: string
   // null mientras falte algo
   onCambio: (custodio: CustodioNuevo | null) => void
   // La persona del escalafon elegida, para llenar su reparto y su directoria en la ficha
@@ -67,6 +70,7 @@ function SelectorCustodio({
       />
       {modo === 'escalafon' && (
         <CampoCedula
+          inicial={inicial}
           onPersona={(p) => {
             onPersona?.(p)
             onCambio(p ? { cedula: p.cedula } : null)

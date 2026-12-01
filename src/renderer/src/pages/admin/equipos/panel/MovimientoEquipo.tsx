@@ -54,8 +54,11 @@ function MovimientoEquipo({
   equipo,
   tipo,
   alCerrar,
-  alMover
+  alMover,
+  cedulaInicial
 }: {
+  // Cedula con la que empieza el nuevo custodio (desde Altas, la persona del ticket)
+  cedulaInicial?: string
   equipo: Equipo | null
   tipo: Exclude<TipoMovimiento, 'INGRESO'> | null
   alCerrar: () => void
@@ -112,7 +115,7 @@ function MovimientoEquipo({
             <div style={{ marginBottom: 16 }}>
               <Typography.Text strong>Nuevo custodio</Typography.Text>
               <div style={{ marginTop: 8 }}>
-                <SelectorCustodio onCambio={setCustodio} />
+                <SelectorCustodio onCambio={setCustodio} inicial={cedulaInicial} />
               </div>
             </div>
           )}

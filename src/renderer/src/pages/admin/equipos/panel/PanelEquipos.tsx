@@ -261,17 +261,20 @@ function PanelEquipos(): React.JSX.Element {
   const [equipos, setEquipos] = useState<Equipo[] | null>(null)
   // Desde Altas (2026-11-30): se abre buscando a la persona del ticket y con "Volver a Altas"
   // Desde el Rastreo: busca el equipo y abre su ficha (abrirId)
+  // Desde Altas con una persona sin equipos: asignarA es su cedula; se abre en la bodega
   const desde = useLocation().state as {
     buscar?: string
     desdeAltas?: boolean
     abrirId?: number
+    asignarA?: string
   } | null
   const navegar = useNavigate()
   const [inicial] = useState(desde?.buscar ?? '')
   const desdeAltas = desde?.desdeAltas === true
   const [abrirId] = useState(desde?.abrirId)
+  const [asignarA] = useState(desde?.asignarA ?? '')
   const [texto, setTexto] = useState(inicial)
-  const [filtro, setFiltro] = useState<Filtro>('TODOS')
+  const [filtro, setFiltro] = useState<Filtro>(asignarA ? 'EN BODEGA' : 'TODOS')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState<Equipo | null>(null)
@@ -333,7 +336,7 @@ function PanelEquipos(): React.JSX.Element {
   useEffect(() => {
     const controlSolicitud = solicitud
     let vigente = true
-    void Promise.resolve().then(() => cargar(inicial, 'TODOS'))
+    void Promise.resolve().then(() => cargar(inicial, asignarA ? 'EN BODEGA' : 'TODOS'))
     if (abrirId) {
       window.api
         .equipoDelPanel(abrirId)
@@ -344,7 +347,7 @@ function PanelEquipos(): React.JSX.Element {
       vigente = false
       controlSolicitud.current++
     }
-  }, [cargar, inicial, abrirId])
+  }, [cargar, inicial, abrirId, asignarA])
 
   // Despues de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al dia
   async function refrescar(id: number): Promise<void> {
@@ -501,6 +504,12 @@ function PanelEquipos(): React.JSX.Element {
         </Space>
       }
     >
+      {asignarA && filtro === 'EN BODEGA' && (
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+          Equipos libres en la bodega. Para asignarle uno a la cédula {asignarA}, pulse
+          &quot;Cambiar de custodio&quot; en ese equipo: su cédula ya viene puesta.
+        </Typography.Paragraph>
+      )}
       {/* Desde Altas se ve solo la persona del ticket (2026-11-30): se avisa, para que no parezca que
           se perdieron los equipos, y se puede volver a ver todos */}
       {inicial && texto === inicial && (
@@ -688,6 +697,7 @@ function PanelEquipos(): React.JSX.Element {
           key={`${movimiento.equipo.id}-${movimiento.tipo}`}
           equipo={movimiento.equipo}
           tipo={movimiento.tipo}
+          cedulaInicial={asignarA || undefined}
           alCerrar={() => setMovimiento(null)}
           alMover={(n) => {
             const id = movimiento?.equipo.id
