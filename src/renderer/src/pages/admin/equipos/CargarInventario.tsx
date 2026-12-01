@@ -496,20 +496,14 @@ function CargarInventario(): React.JSX.Element {
           </Descriptions>
           <Cifras v={preparada.vistaPrevia} />
           {preparada.vistaPrevia.completanDirectoria > 0 && (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 16 }}
-              title={`A ${preparada.vistaPrevia.completanDirectoria} personas del escalafón que no tenían directoría se les pondrá la de su equipo (y la sección, si se reconoce). Las que ya tienen directoría no cambian.`}
-            />
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+              {`A ${preparada.vistaPrevia.completanDirectoria} personas del escalafón que no tenían directoría se les pondrá la de su equipo (y la sección, si se reconoce). Las que ya tienen directoría no cambian.`}
+            </Typography.Paragraph>
           )}
           {preparada.vistaPrevia.sinResponsable > 0 && (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 16 }}
-              title={`${preparada.vistaPrevia.sinResponsable} equipos no tienen un responsable que se encuentre en el escalafón (no está o coincide con varias personas). Después de aplicar, asígnelos en "Equipos sin responsable".`}
-            />
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+              {`${preparada.vistaPrevia.sinResponsable} equipos no tienen un responsable que se encuentre en el escalafón (no está o coincide con varias personas). Después de aplicar, asígnelos en "Equipos sin responsable".`}
+            </Typography.Paragraph>
           )}
           <Tabs
             items={[

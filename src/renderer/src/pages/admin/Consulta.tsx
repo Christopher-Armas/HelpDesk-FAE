@@ -461,12 +461,11 @@ function Consulta(): React.JSX.Element {
           destroyOnHidden
         >
           {!listas ? (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 12 }}
-              title="Hay una C.I. en rojo en las firmas: corríjala o bórrela para imprimir. Lo que quede vacío sale con la línea para firmar a mano."
-            />
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+              {
+                'Hay una C.I. en rojo en las firmas: corríjala o bórrela para imprimir. Lo que quede vacío sale con la línea para firmar a mano.'
+              }
+            </Typography.Paragraph>
           ) : null}
           <div className="vista-hoja-trabajo">
             {vistaHtml ? (

@@ -422,13 +422,16 @@ function Usuarios(): React.JSX.Element {
       : usuarioValido)
 
   return (
-    <Card title={<TituloWidget icono={<KeyOutlined />}>Usuarios y claves</TituloWidget>}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title="Las claves deben tener al menos 8 caracteres, una mayúscula, una minúscula y un número. Nadie puede ver una clave: solo restablecerla."
-      />
+    <Card
+      title={
+        <TituloWidget
+          icono={<KeyOutlined />}
+          ayuda="Las claves deben tener al menos 8 caracteres, una mayúscula, una minúscula y un número. Nadie puede ver una clave: solo restablecerla."
+        >
+          Usuarios y claves
+        </TituloWidget>
+      }
+    >
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <Tabs
         items={[

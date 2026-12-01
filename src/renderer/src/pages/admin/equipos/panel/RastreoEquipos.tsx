@@ -10,6 +10,7 @@ import {
   Space,
   Table,
   Tabs,
+  Tooltip,
   Typography
 } from 'antd'
 import { AimOutlined } from '@ant-design/icons'
@@ -205,12 +206,11 @@ export default function RastreoEquipos(): React.JSX.Element {
       </Space>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
       {datos && !datos.permiteCambios && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 12 }}
-          title="Consulta disponible. TICs debe habilitar en el servidor las funciones para completar ubicaciones y registrar reemplazos."
-        />
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+          {
+            'Consulta disponible. TICs debe habilitar en el servidor las funciones para completar ubicaciones y registrar reemplazos.'
+          }
+        </Typography.Paragraph>
       )}
       <Tabs
         items={[
@@ -420,18 +420,18 @@ export default function RastreoEquipos(): React.JSX.Element {
           },
           {
             key: 'reemplazo',
-            label: 'Reasignar equipo',
+            // La explicacion va en la nota gris al pasar el mouse (2026-11-30, pedido de Christopher)
+            label: (
+              <Tooltip
+                styles={{ root: { maxWidth: 440 } }}
+                title="El equipo retirado irá a BODEGA TICS y el reemplazo quedará vinculado a la misma persona; los dos movimientos se guardan juntos o no se guarda ninguno. Si el reemplazo todavía es de otra persona, registre antes su devolución en Ficha y movimientos."
+              >
+                <span>Reasignar equipo</span>
+              </Tooltip>
+            ),
             children: (
               <>
-                <Alert
-                  type="info"
-                  showIcon
-                  title="El equipo retirado irá a BODEGA TICS; el reemplazo quedará vinculado a la misma persona. Ambos movimientos se guardan juntos o no se guarda ninguno."
-                  description="Si el reemplazo pertenece todavía a otra persona, registre primero su devolución desde Ficha y movimientos. Una persona puede tener varios equipos; aquí elige exactamente cuál retirar."
-                />
-                <Typography.Paragraph style={{ marginTop: 16 }}>
-                  1. Equipo que se retira de la persona
-                </Typography.Paragraph>
+                <Typography.Paragraph>1. Equipo que se retira de la persona</Typography.Paragraph>
                 <Select
                   aria-label="Equipo anterior"
                   showSearch

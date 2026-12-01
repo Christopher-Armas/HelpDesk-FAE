@@ -140,16 +140,13 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
         />
 
         {trabajando && rol === 'tecnico' && !servidor.trim() && (
-          <Alert
-            type="info"
-            showIcon
-            title={
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+            {
               <span style={{ fontSize: 15 }}>
                 Buscando la PC servidor en la red de la oficina (unos segundos)...
               </span>
             }
-            style={{ marginBottom: 16 }}
-          />
+          </Typography.Paragraph>
         )}
         {resultado && (
           <Alert

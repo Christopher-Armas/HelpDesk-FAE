@@ -137,12 +137,9 @@ export function BuscarPorNombre({
       {resultado && (
         <>
           {hayMas && (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginTop: 12 }}
-              title={`Hay más de ${MAX_ENCONTRADOS} personas con ese nombre: escriba también el segundo nombre o el segundo apellido.`}
-            />
+            <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
+              {`Hay más de ${MAX_ENCONTRADOS} personas con ese nombre: escriba también el segundo nombre o el segundo apellido.`}
+            </Typography.Paragraph>
           )}
           <Table<PersonaEncontrada>
             rowKey="cedula"

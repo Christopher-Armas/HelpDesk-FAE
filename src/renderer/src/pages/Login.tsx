@@ -264,12 +264,9 @@ function Login({ alEntrar }: Props): React.JSX.Element {
           {/* Primera vez, o clave restablecida por el administrador: la crea aqui */}
           {tieneClave === false && (
             <>
-              <Alert
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-                title="Todavía no tiene clave. Cree la suya para entrar; la usará desde ahora."
-              />
+              <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                {'Todavía no tiene clave. Cree la suya para entrar; la usará desde ahora.'}
+              </Typography.Paragraph>
               <Form.Item label="Clave nueva" style={{ marginBottom: 0 }}>
                 <Input.Password
                   variant="filled"

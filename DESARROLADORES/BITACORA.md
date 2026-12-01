@@ -804,6 +804,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Sin recuadros azules de informacion
+
+- Pedido de Christopher: nada de recuadros azules de informacion (Alert type="info"); el contexto va en la nota gris que sale al pasar el mouse sobre la opcion. Se quitaron los 21 del sistema.
+- **Nota gris al pasar el mouse sobre su opcion:** Rastreo, sobre la pestana "Reasignar equipo" (lo del retiro a BODEGA TICS y el reemplazo); Altas, sobre el campo Reparto ("El ticket se asigna al reparto de la persona"); Informe tecnico, sobre Exportar PDF ("Para exportar falta: ..."). Backup externo ("van cifrados") y Usuarios y claves (reglas de la clave) pasaron a la (i) del titulo.
+- **Avisos de estado** (ticket ya dado de baja, solo funciona en la PC servidor, panel no habilitado, buscando el servidor, mostrando solo los equipos de una cedula, vista previa del inventario, etc.): hay que verlos sin pasar el mouse, asi que quedan como una linea de texto gris, sin recuadro, con su boton si lo tenian. Los avisos de error y de advertencia (rojo y ambar) no cambian.
+- Tipos y lint sin errores, test 130 de 130, app recompilada.
+
 ### 2026-11-30 (PC de casa de Christopher) - Altas: vuelve "Generar ticket"
 
 - Christopher: en el paso 1 el boton ya genera el ticket de la mesa de ayuda (reserva el numero), asi que no es "Siguiente: Problema". Vuelve a llamarse **Generar ticket**, en el mismo lugar: abajo a la derecha, junto a Cancelar. La confirmacion vuelve a "Generar ticket / ¿Está seguro de generar el ticket? / Sí, generar". En el paso 2 sigue "Registrar ticket".

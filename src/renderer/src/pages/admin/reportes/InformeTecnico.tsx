@@ -10,7 +10,9 @@ import {
   Input,
   message,
   Row,
-  Select
+  Select,
+  Tooltip,
+  Typography
 } from 'antd'
 import { CloseOutlined, FilePdfOutlined, FileSearchOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -292,23 +294,18 @@ function FormularioInforme({
       {/* Descargar arriba y fijo al bajar (2026-11-26); fuera del fondo, que tiene su propio
           desplazamiento y no lo dejaria quedarse fijo */}
       <div className="acciones-fijas hoja-acciones">
-        {faltan.length > 0 && (
-          <Alert
-            type="info"
-            showIcon
-            style={{ flex: 1 }}
-            message={`Para descargar falta: ${faltan.join(', ')}.`}
-          />
-        )}
-        <Button
-          type="primary"
-          icon={<FilePdfOutlined />}
-          loading={guardando}
-          disabled={faltan.length > 0}
-          onClick={descargar}
-        >
-          Exportar PDF
-        </Button>
+        {/* Lo que falta sale en la nota gris al pasar el mouse sobre el boton */}
+        <Tooltip title={faltan.length > 0 ? `Para exportar falta: ${faltan.join(', ')}.` : ''}>
+          <Button
+            type="primary"
+            icon={<FilePdfOutlined />}
+            loading={guardando}
+            disabled={faltan.length > 0}
+            onClick={descargar}
+          >
+            Exportar PDF
+          </Button>
+        </Tooltip>
       </div>
       <div className="hoja-informe-fondo">
         {contextoAviso}
@@ -540,12 +537,9 @@ function InformeTecnico(): React.JSX.Element {
       extra={tipo && <BotonVolver texto="Elegir otro" onClick={() => setTipo(null)} />}
     >
       {desde && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message={`Informe del ticket N.º ${desde.numeroTicket} (no solucionado): su equipo ya está en la tabla.`}
-        />
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+          {`Informe del ticket N.º ${desde.numeroTicket} (no solucionado): su equipo ya está en la tabla.`}
+        </Typography.Paragraph>
       )}
       {error && <Alert type="error" showIcon style={{ marginBottom: 16 }} message={error} />}
 

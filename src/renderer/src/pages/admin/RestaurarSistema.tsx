@@ -149,12 +149,11 @@ function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
 
       {disponible === false && (
-        <Alert
-          type="info"
-          showIcon
-          title="Esta opción solo funciona en la PC servidor del HelpDesk"
-          description="Vaya a la PC servidor (donde está la base de datos) y ábrala desde ahí."
-        />
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+          {'Esta opción solo funciona en la PC servidor del HelpDesk'}
+          <br />
+          {'Vaya a la PC servidor (donde está la base de datos) y ábrala desde ahí.'}
+        </Typography.Paragraph>
       )}
 
       {disponible && (

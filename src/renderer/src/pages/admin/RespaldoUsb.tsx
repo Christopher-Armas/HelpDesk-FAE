@@ -53,7 +53,7 @@ function RespaldoUsb({ revisando, bloqueo }: Props): React.JSX.Element {
       title={
         <TituloWidget
           icono={<UsbOutlined />}
-          ayuda="Guarda una copia del HelpDesk en una memoria USB o disco externo, para tenerla fuera de esta PC. Hágalo una vez a la semana (por ejemplo, el viernes) y guarde la USB en un lugar seguro."
+          ayuda="Guarda una copia del HelpDesk en una memoria USB o disco externo, para tenerla fuera de esta PC. Hágalo una vez a la semana (por ejemplo, el viernes) y guarde la USB en un lugar seguro. Los respaldos van cifrados: sin la frase del respaldo nadie puede leerlos, aunque se pierda la USB; se recuperan con Restaurar sistema."
         >
           Hacer Backup externo
         </TituloWidget>
@@ -86,13 +86,11 @@ function RespaldoUsb({ revisando, bloqueo }: Props): React.JSX.Element {
       )}
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       {disponible === false && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title="Esta opción solo funciona en la PC servidor del HelpDesk"
-          description="Vaya a la PC servidor (donde está la base de datos) y hágalo desde ahí."
-        />
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+          {'Esta opción solo funciona en la PC servidor del HelpDesk'}
+          <br />
+          {'Vaya a la PC servidor (donde está la base de datos) y hágalo desde ahí.'}
+        </Typography.Paragraph>
       )}
 
       <Steps
@@ -115,12 +113,6 @@ function RespaldoUsb({ revisando, bloqueo }: Props): React.JSX.Element {
             description: 'Use "Expulsar" y guárdela lejos de la PC servidor.'
           }
         ]}
-      />
-      <Alert
-        type="info"
-        showIcon
-        title="Los respaldos van cifrados"
-        description="Sin la frase del respaldo nadie puede leerlos, aunque se pierda la USB. Para recuperarlos se usa Restaurar sistema, más abajo en esta misma página."
       />
     </Card>
   )

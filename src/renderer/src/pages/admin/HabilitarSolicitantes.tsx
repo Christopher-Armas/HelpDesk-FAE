@@ -359,13 +359,13 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
         {vista && (
           <>
             {tipo === 'directoria' && vista.personas.length === 0 && (
-              <Alert
-                type="info"
-                showIcon
-                style={{ marginTop: 12 }}
-                title="No hay personas asignadas a esta directoría en el escalafón."
-                description="Puede buscarlas por reparto o de forma individual. Por ejemplo, Comando General corresponde al reparto COMG."
-              />
+              <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
+                {'No hay personas asignadas a esta directoría en el escalafón.'}
+                <br />
+                {
+                  'Puede buscarlas por reparto o de forma individual. Por ejemplo, Comando General corresponde al reparto COMG.'
+                }
+              </Typography.Paragraph>
             )}
             <Typography.Paragraph style={{ marginTop: 16 }}>
               {vista.personas.length} personas encontradas. {seleccion.length} seleccionadas.{' '}

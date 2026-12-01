@@ -105,11 +105,11 @@ function EncerarSistema(): React.JSX.Element {
             description="No se puede deshacer desde el programa: solo restaurando un respaldo."
           />
           {estado.enServidor ? (
-            <Alert
-              type="info"
-              showIcon
-              title="Esta es la PC servidor: antes de borrar se saca un respaldo. Si no sale, no se borra nada."
-            />
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+              {
+                'Esta es la PC servidor: antes de borrar se saca un respaldo. Si no sale, no se borra nada.'
+              }
+            </Typography.Paragraph>
           ) : (
             <Alert
               type="error"

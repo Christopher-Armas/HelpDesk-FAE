@@ -674,19 +674,14 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 />
               </Form.Item>
               {/* A que reparto va el ticket (063): sale solo del reparto de la persona */}
-              {persona && (
-                <Alert
-                  type="info"
-                  showIcon
-                  style={{ marginBottom: 16 }}
-                  title={
-                    <>
-                      Ticket asignado a: <b>{persona.reparto}</b>
-                    </>
-                  }
-                />
-              )}
-              <Form.Item label="Reparto">
+              <Form.Item
+                label="Reparto"
+                extra={
+                  persona
+                    ? `El ticket se asigna al reparto de la persona: ${persona.reparto}.`
+                    : undefined
+                }
+              >
                 <Select
                   value={repartoId}
                   onChange={setRepartoId}

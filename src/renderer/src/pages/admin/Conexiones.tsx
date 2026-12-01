@@ -150,12 +150,13 @@ function Conexiones(): React.JSX.Element {
           </Descriptions>
         )}
         {panel && !panel.habilitado && (
-          <Alert
-            type="info"
-            showIcon
-            title="El registro de PCs todavía no está habilitado en el servidor"
-            description="TICs debe completar la actualización de la base para habilitar este panel. Las demás funciones siguen disponibles."
-          />
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+            {'El registro de PCs todavía no está habilitado en el servidor'}
+            <br />
+            {
+              'TICs debe completar la actualización de la base para habilitar este panel. Las demás funciones siguen disponibles.'
+            }
+          </Typography.Paragraph>
         )}
         {panel?.habilitado && (
           <>

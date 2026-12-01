@@ -198,11 +198,9 @@ export default function PortalUsuario({
               />
             )}
             {sesion.claveTemporal ? (
-              <Alert
-                type="info"
-                showIcon
-                title="Cambie la clave temporal que le entregó TICs para empezar a generar órdenes."
-              />
+              <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+                {'Cambie la clave temporal que le entregó TICs para empezar a generar órdenes.'}
+              </Typography.Paragraph>
             ) : registrado ? (
               <Result
                 status="success"

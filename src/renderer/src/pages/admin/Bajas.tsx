@@ -12,7 +12,8 @@ import {
   Table,
   Tag,
   Tooltip,
-  message
+  message,
+  Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -312,12 +313,9 @@ function Bajas(): React.JSX.Element {
   function formularioBaja(ticket: TicketConsulta): React.JSX.Element {
     if (ticket.estadoId === ESTADOS.ANULADO) {
       return (
-        <Alert
-          type="info"
-          showIcon
-          title="Este ticket ya está dado de baja."
-          style={{ marginTop: 24 }}
-        />
+        <Typography.Paragraph type="secondary" style={{ marginTop: 24 }}>
+          {'Este ticket ya está dado de baja.'}
+        </Typography.Paragraph>
       )
     }
     if (!sePuedeDarDeBaja(ticket)) {
@@ -333,13 +331,13 @@ function Bajas(): React.JSX.Element {
     }
     if (!esAdmin) {
       return (
-        <Alert
-          type="info"
-          showIcon
-          title="Solo el administrador puede dar de baja el ticket."
-          description="Entra como administrador para anularlo, o pídelo a quien tiene la clave. Aquí puedes revisar el ticket con calma."
-          style={{ marginTop: 24 }}
-        />
+        <Typography.Paragraph type="secondary" style={{ marginTop: 24 }}>
+          {'Solo el administrador puede dar de baja el ticket.'}
+          <br />
+          {
+            'Entra como administrador para anularlo, o pídelo a quien tiene la clave. Aquí puedes revisar el ticket con calma.'
+          }
+        </Typography.Paragraph>
       )
     }
     return (

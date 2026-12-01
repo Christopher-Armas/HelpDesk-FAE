@@ -15,7 +15,8 @@ import {
   Space,
   Table,
   Tag,
-  Timeline
+  Timeline,
+  Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -503,16 +504,11 @@ function PanelEquipos(): React.JSX.Element {
       {/* Desde Altas se ve solo la persona del ticket (2026-11-30): se avisa, para que no parezca que
           se perdieron los equipos, y se puede volver a ver todos */}
       {inicial && texto === inicial && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={
-            mostrados.length > 0 || cargando
-              ? `Mostrando solo los equipos de la cédula ${inicial} (la persona del ticket).`
-              : `La cédula ${inicial} no tiene equipos asignados. Use "Ingresar equipo" para uno nuevo o "Cambiar custodio" en uno de la bodega.`
-          }
-          action={
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+          {mostrados.length > 0 || cargando
+            ? `Mostrando solo los equipos de la cédula ${inicial} (la persona del ticket).`
+            : `La cédula ${inicial} no tiene equipos asignados. Use "Ingresar equipo" para uno nuevo o "Cambiar custodio" en uno de la bodega.`}{' '}
+          {
             <Button
               size="small"
               onClick={() => {
@@ -523,7 +519,7 @@ function PanelEquipos(): React.JSX.Element {
               Ver todos los equipos
             </Button>
           }
-        />
+        </Typography.Paragraph>
       )}
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         {cifras.map((c) => (
