@@ -1829,3 +1829,33 @@ body .ant-btn.boton-perfil {
     grid-template-columns: 1fr;
   }
 }
+
+/* Menu de perfil: el modo de pantalla arriba, dentro del desplegable */
+.perfil-desplegable {
+  background: var(--ant-color-bg-elevated, #fff);
+  border-radius: 8px;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.08),
+    0 3px 6px -4px rgba(0, 0, 0, 0.12);
+  min-width: 240px;
+  overflow: hidden;
+}
+.perfil-desplegable .ant-dropdown-menu {
+  box-shadow: none;
+  border-radius: 0;
+}
+.perfil-tema {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(5, 5, 5, 0.06);
+}
+.perfil-tema-titulo {
+  font-size: 12px;
+  opacity: 0.65;
+}
+/* La lista del menu toma el fondo del desplegable (en oscuro quedaba blanca) */
+.perfil-desplegable .ant-dropdown-menu {
+  background: transparent !important;
+}

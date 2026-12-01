@@ -3,22 +3,19 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'r
 import {
   App as AntApp,
   Badge,
-  Button,
   ConfigProvider,
-  Dropdown,
   Layout,
   Menu,
   Space,
   Typography,
   theme as temaAntd
 } from 'antd'
-import { DownOutlined, KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import type { Plazos, RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
 import { ContextoTema, aplicarTema, temaGuardado, type Tema } from './utils/tema'
-import InterruptorTema from './components/InterruptorTema'
+import MenuPerfil from './components/MenuPerfil'
 import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import PortalUsuario from './pages/usuario/PortalUsuario'
@@ -413,32 +410,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 void navegar('/escalafon')
               }}
             />
-            <InterruptorTema />
-            {/* Menu de perfil (2026-11-30): quien entro y su rol; dentro, Cambiar clave
-                (administradores y tecnicos, migracion 032) y Cerrar sesion */}
-            <Dropdown
-              trigger={['click']}
-              placement="bottomRight"
-              menu={{
-                items: [
-                  { key: 'clave', icon: <KeyOutlined />, label: 'Cambiar clave' },
-                  { type: 'divider' },
-                  { key: 'salir', icon: <LogoutOutlined />, label: 'Cerrar sesión', danger: true }
-                ],
-                onClick: ({ key }) => (key === 'clave' ? setCambiandoClave(true) : cerrarSesion())
-              }}
-            >
-              <Button className="boton-perfil" aria-label="Menú de perfil">
-                <UserOutlined />
-                <span className="perfil-textos">
-                  <span className="perfil-nombre">{sesion.nombre}</span>
-                  <span className="perfil-rol">
-                    {esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
-                  </span>
-                </span>
-                <DownOutlined style={{ fontSize: 11 }} />
-              </Button>
-            </Dropdown>
+            {/* Menu de perfil: modo de pantalla, Cambiar clave (administradores y tecnicos,
+                migracion 032) y Cerrar sesion */}
+            <MenuPerfil
+              nombre={sesion.nombre}
+              rol={esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
+              alCambiarClave={() => setCambiandoClave(true)}
+              alSalir={cerrarSesion}
+            />
           </Space>
         </Header>
         <AvisoConexion />

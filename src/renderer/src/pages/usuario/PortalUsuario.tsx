@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, App, Button, Form, Input, Layout, Result, Select, Space, Typography } from 'antd'
-import { FileTextOutlined, KeyOutlined, LogoutOutlined, PrinterOutlined } from '@ant-design/icons'
+import { FileTextOutlined, PrinterOutlined } from '@ant-design/icons'
 import type {
   Equipo,
   LogosOrden,
@@ -15,7 +15,7 @@ import { telefonoValido } from '../../../../shared/telefono'
 import { ubicacionDeEquipo } from '../../../../shared/inventario'
 import ImagenBase from '../../components/ImagenBase'
 import './NuevoTicket.css'
-import InterruptorTema from '../../components/InterruptorTema'
+import MenuPerfil from '../../components/MenuPerfil'
 
 interface Props {
   sesion: Sesion
@@ -152,19 +152,14 @@ export default function PortalUsuario({
           <Typography.Title level={4} style={{ margin: 0 }}>
             Mesa de ayuda - FAE
           </Typography.Title>
-          <Space>
-            <InterruptorTema />
-            <Button icon={<KeyOutlined />} disabled={guardando} onClick={() => setCambiando(true)}>
-              Cambiar clave
-            </Button>
-            <Button
-              icon={<LogoutOutlined />}
-              disabled={guardando || imprimiendo}
-              onClick={pedirSalida}
-            >
-              Cerrar sesión
-            </Button>
-          </Space>
+          {/* El mismo menu de perfil que administradores y tecnicos */}
+          <MenuPerfil
+            nombre={sesion.nombre}
+            rol="Usuario solicitante"
+            alCambiarClave={() => setCambiando(true)}
+            alSalir={pedirSalida}
+            ocupado={guardando || imprimiendo}
+          />
         </Layout.Header>
         <AvisoConexion />
         <CambiarClave

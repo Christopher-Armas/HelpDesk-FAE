@@ -804,6 +804,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Modo de pantalla dentro del menu de perfil
+
+- Pedido de Christopher: el selector OSCURO / CLARO va dentro del menu de perfil, para todos. Nuevo `components/MenuPerfil.tsx`, el mismo en App.tsx (administradores y tecnicos) y en el portal de usuarios solicitantes (PortalUsuario, que antes tenia los botones sueltos): el boton muestra nombre y rol; dentro, "Modo de pantalla" (Oscuro / Claro), Cambiar clave y Cerrar sesion. En el portal, mientras guarda o imprime, Cambiar clave y Cerrar sesion quedan desactivados, como antes.
+- Comprobado en la app en claro y oscuro (en oscuro la lista del menu quedaba blanca; se corrigio). Tipos y lint sin errores, test 130 de 130.
+
 ### 2026-11-30 (PC de casa de Christopher) - Registrar equipo nuevo desde Altas, firmas sin vista previa y recarga de pantallas
 
 - Altas: el boton con "+" decia "Asignar, registrar o corregir equipos" y llevaba al Panel filtrado por la persona, no a agregar (lo encontro Christopher). Ahora son dos botones, en Altas y en el panel de equipos de la persona (`EquiposAsignados`): **[+ Registrar equipo nuevo]** abre Ingresar equipo con esa persona de custodio (al guardar vuelve a Altas) y **[Asignar o corregir equipos]** abre el Panel de equipos.
