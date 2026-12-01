@@ -849,14 +849,16 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                       Entra a TICs: {etiquetaEquipo(equipo, false)}
                     </Typography.Text>
                   )}
-                  <Button
-                    type="link"
-                    icon={<PlusOutlined />}
-                    style={{ paddingInline: 0, marginTop: 4 }}
-                    onClick={irAlPanel}
-                  >
-                    Asignar, registrar o corregir equipos (Panel de equipos)
-                  </Button>
+                  {/* Dos botones (2026-11-30, pedido de Christopher): el "+" llevaba al Panel y no
+                      a agregar. Registrar abre Ingresar equipo con esta persona de custodio. */}
+                  <Space wrap style={{ marginTop: 6 }}>
+                    <Button icon={<PlusOutlined />} onClick={registrarEquipoNuevo}>
+                      Registrar equipo nuevo
+                    </Button>
+                    <Button onClick={irAlPanel}>
+                      Asignar o corregir equipos (Panel de equipos)
+                    </Button>
+                  </Space>
                 </Form.Item>
               )}
 
@@ -910,6 +912,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               eleccion={eleccion}
               alElegir={elegirDesdeAsignados}
               alIrAlPanel={irAlPanel}
+              alRegistrarNuevo={registrarEquipoNuevo}
             />
           )}
         </>

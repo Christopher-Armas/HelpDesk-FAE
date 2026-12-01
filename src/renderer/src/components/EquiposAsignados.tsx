@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Card, Col, Descriptions, Drawer, Empty, Row, Space, Tag, Typography } from 'antd'
 import {
+  PlusOutlined,
   CheckCircleFilled,
   DesktopOutlined,
   LaptopOutlined,
@@ -66,7 +67,8 @@ function EquiposAsignados({
   equipos,
   eleccion,
   alElegir,
-  alIrAlPanel
+  alIrAlPanel,
+  alRegistrarNuevo
 }: {
   abierto: boolean
   alCerrar: () => void
@@ -78,8 +80,10 @@ function EquiposAsignados({
   // Lo que ya quedo elegido para el ticket
   eleccion: EleccionEquipo
   alElegir: (valor: EleccionEquipo) => void
-  // Abre el Panel de equipos buscando a esta persona, para asignar, registrar o corregir
+  // Abre el Panel de equipos buscando a esta persona, para asignar o corregir
   alIrAlPanel: () => void
+  // Abre Ingresar equipo con esta persona de custodio
+  alRegistrarNuevo: () => void
 }): React.JSX.Element {
   // Lo seleccionado en el panel (todavia no confirmado). Empieza con lo ya elegido.
   const [seleccion, setSeleccion] = useState<EleccionEquipo>(eleccion)
@@ -226,14 +230,23 @@ function EquiposAsignados({
         {opcion('ninguno:red', 'Red, internet o impresora compartida', <StopOutlined />)}
       </Space>
 
-      {/* Asignar, registrar, corregir o cambiar custodio: en el Panel de equipos */}
+      {/* Equipo nuevo: Ingresar equipo. Asignar de la bodega, corregir o cambiar custodio: Panel */}
+      <Button
+        block
+        type="primary"
+        icon={<PlusOutlined />}
+        onClick={alRegistrarNuevo}
+        style={{ justifyContent: 'flex-start', marginTop: 16 }}
+      >
+        Registrar equipo nuevo
+      </Button>
       <Button
         block
         icon={<SettingOutlined />}
         onClick={alIrAlPanel}
-        style={{ justifyContent: 'flex-start', marginTop: 16 }}
+        style={{ justifyContent: 'flex-start', marginTop: 8 }}
       >
-        Asignar, registrar o corregir equipos: ir al Panel de equipos
+        Asignar o corregir equipos: ir al Panel de equipos
       </Button>
     </Drawer>
   )

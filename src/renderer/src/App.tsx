@@ -53,13 +53,39 @@ import { mostrarCodigo } from './utils/codigoRecuperacion'
 import ImagenBase from './components/ImagenBase'
 
 const { Sider, Header, Content } = Layout
-const Reportes = lazy(() => import('./pages/admin/Reportes'))
-const Conexiones = lazy(() => import('./pages/admin/Conexiones'))
-const InformePeriodo = lazy(() => import('./pages/admin/reportes/InformePeriodo'))
-const ResumenReparto = lazy(() => import('./pages/admin/reportes/ResumenReparto'))
-const ControlNumeracion = lazy(() => import('./pages/admin/reportes/ControlNumeracion'))
-const InformeTecnico = lazy(() => import('./pages/admin/reportes/InformeTecnico'))
-const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos'))
+// Pantallas que se cargan aparte. Si su archivo ya no esta (la app se recompilo o se actualizo con la
+// ventana abierta), se recarga la ventana una sola vez en vez de mostrar "Algo fallo" (2026-11-30)
+function aparte<T>(cargar: () => Promise<T>): () => Promise<T> {
+  return () =>
+    cargar()
+      .then((modulo) => {
+        // Cargo bien: si vuelve a pasar, se puede recargar otra vez
+        try {
+          sessionStorage.removeItem('recargado-por-pantalla')
+        } catch {
+          // Sin almacenamiento: nada que borrar
+        }
+        return modulo
+      })
+      .catch((err) => {
+        try {
+          if (!sessionStorage.getItem('recargado-por-pantalla')) {
+            sessionStorage.setItem('recargado-por-pantalla', '1')
+            location.reload()
+          }
+        } catch {
+          // Sin almacenamiento: se muestra el error de siempre
+        }
+        throw err
+      })
+}
+const Reportes = lazy(aparte(() => import('./pages/admin/Reportes')))
+const Conexiones = lazy(aparte(() => import('./pages/admin/Conexiones')))
+const InformePeriodo = lazy(aparte(() => import('./pages/admin/reportes/InformePeriodo')))
+const ResumenReparto = lazy(aparte(() => import('./pages/admin/reportes/ResumenReparto')))
+const ControlNumeracion = lazy(aparte(() => import('./pages/admin/reportes/ControlNumeracion')))
+const InformeTecnico = lazy(aparte(() => import('./pages/admin/reportes/InformeTecnico')))
+const ReporteEquipos = lazy(aparte(() => import('./pages/admin/equipos/ReporteEquipos')))
 
 // Menu lateral en secciones desplegables.
 // Solo texto: los iconos se dejan para el final.

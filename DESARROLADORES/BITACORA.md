@@ -804,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Registrar equipo nuevo desde Altas, firmas sin vista previa y recarga de pantallas
+
+- Altas: el boton con "+" decia "Asignar, registrar o corregir equipos" y llevaba al Panel filtrado por la persona, no a agregar (lo encontro Christopher). Ahora son dos botones, en Altas y en el panel de equipos de la persona (`EquiposAsignados`): **[+ Registrar equipo nuevo]** abre Ingresar equipo con esa persona de custodio (al guardar vuelve a Altas) y **[Asignar o corregir equipos]** abre el Panel de equipos.
+- Pies de firma: se quitaron los recuadros de vista previa ("FIRMA DEL SUPERVISOR" / "FIRMA JEFE DE DEPARTAMENTO"), porque eso lo da la plantilla del documento (pedido de Christopher). Quedan el buscador y los campos de nombre y cedula.
+- "Algo falló" en Conexiones, Informe tecnico y Reporte de equipos: no era un error de esas pantallas. Son las que se cargan aparte (lazy) y la app se recompilo con la ventana abierta, asi que buscaba archivos que ya no estaban ("Failed to fetch dynamically imported module" en el registro de errores). Con el instalador no pasa. Igual se agrego `aparte()` en App.tsx: si una pantalla no encuentra su archivo, la ventana se recarga sola una vez (marca en sessionStorage, que se borra cuando carga bien).
+- Comprobado en la app tras recargar: las 6 pantallas abren. Encerar muestra al responsable (nombre, usuario, rol, PC e IP). El registro de actividad ya anota nombre, credencial e IP y acciones con objeto; ahi consta que Christopher encero la base de casa a las 19:28 con motivo.
+- Tipos y lint sin errores, test 130 de 130.
+
 ### 2026-11-30 (PC de casa de Christopher) - Sin recuadros azules de informacion
 
 - Pedido de Christopher: nada de recuadros azules de informacion (Alert type="info"); el contexto va en la nota gris que sale al pasar el mouse sobre la opcion. Se quitaron los 21 del sistema.
