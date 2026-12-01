@@ -6,6 +6,7 @@ import type { Equipo, Persona } from '../../../../../shared/tipos'
 import CampoCedula from '../../../components/CampoCedula'
 import EquipoRapido from '../../../components/EquipoRapido'
 import TituloWidget from '../../../components/TituloWidget'
+import BotonVolver from '../../../components/BotonVolver'
 
 // Ingresar equipo como pantalla propia (2026-11-30, pedido de Christopher). Desde el Panel, para
 // registrar cualquier equipo nuevo. Desde Altas, para registrarle uno a la persona del ticket: llega
@@ -33,6 +34,11 @@ function IngresarEquipo(): React.JSX.Element {
 
   return (
     <>
+      {/* Volver arriba a la izquierda (2026-11-30): antes solo habia "Cancelar" al pie, que aparece
+          recien al elegir al custodio */}
+      <div className="cabecera-orden">
+        <BotonVolver texto={desde?.desdeAltas ? 'Altas' : 'Panel de equipos'} onClick={cerrar} />
+      </div>
       <Card
         className="formulario-pantalla"
         title={
