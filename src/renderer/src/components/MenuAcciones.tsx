@@ -1,4 +1,6 @@
-import { Button, Dropdown, Tooltip } from 'antd'
+import BotonConAyuda from './BotonConAyuda'
+import AyudaControl from './AyudaControl'
+import { Dropdown } from 'antd'
 import { MoreOutlined } from '@ant-design/icons'
 
 // Menu "mas acciones" de una fila (guia de botones, 2026-11-30): a la vista quedan como mucho 2
@@ -6,6 +8,7 @@ import { MoreOutlined } from '@ant-design/icons'
 export interface AccionMenu {
   clave: string
   texto: string
+  ayuda: string
   icono: React.ReactNode
   peligro?: boolean
   alElegir: () => void
@@ -20,21 +23,24 @@ function MenuAcciones({ acciones }: { acciones: AccionMenu[] }): React.JSX.Eleme
       menu={{
         items: acciones.map((a) => ({
           key: a.clave,
-          label: a.texto,
+          label: (
+            <AyudaControl ayuda={a.ayuda}>
+              <span>{a.texto}</span>
+            </AyudaControl>
+          ),
           icon: a.icono,
           danger: a.peligro
         })),
         onClick: ({ key }) => acciones.find((a) => a.clave === key)?.alElegir()
       }}
     >
-      <Tooltip title="Más acciones">
-        <Button
-          className="boton-opcion opcion-ver"
-          type="text"
-          icon={<MoreOutlined />}
-          aria-label="Más acciones"
-        />
-      </Tooltip>
+      <BotonConAyuda
+        ayuda="Más acciones"
+        className="boton-opcion opcion-ver"
+        type="text"
+        icon={<MoreOutlined />}
+        aria-label="Más acciones"
+      />
     </Dropdown>
   )
 }

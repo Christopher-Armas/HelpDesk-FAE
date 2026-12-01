@@ -35,6 +35,7 @@ function SelectorReparto({
   return (
     <Space wrap style={{ marginBottom: 12 }}>
       <Typography.Text strong>Filtrar por reparto:</Typography.Text>
+
       <Select
         value={valor}
         onChange={cambiar}

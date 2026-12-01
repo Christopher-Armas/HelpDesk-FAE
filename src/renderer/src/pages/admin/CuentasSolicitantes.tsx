@@ -1,8 +1,9 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Col,
   Input,
   Row,
@@ -175,14 +176,12 @@ export default function CuentasSolicitantes(): React.JSX.Element {
         <HabilitarSolicitantes alCambiar={cargar} />
         <BotonRecargar cargando={cargando} onClick={cargar} />
       </Space>
-      <Typography.Paragraph type="secondary">
-        Habilite usuarios por reparto, por directoría, individualmente o de todo el personal
-        vigente. Las cuentas existentes conservan su clave y su estado.
-      </Typography.Paragraph>
+
       <div style={{ padding: 16, border: '1px solid #dce4ef', borderRadius: 8, marginBottom: 16 }}>
         <Row gutter={[16, 12]}>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-reparto">Reparto</label>
+
             <Select
               id="cuentas-reparto"
               style={{ width: '100%', marginTop: 4 }}
@@ -201,6 +200,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Col>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-directoria">Directoría</label>
+
             <Select
               id="cuentas-directoria"
               style={{ width: '100%', marginTop: 4 }}
@@ -218,6 +218,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Col>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-busqueda">Nombre o cédula</label>
+
             <Input
               id="cuentas-busqueda"
               style={{ marginTop: 4 }}
@@ -232,6 +233,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Col>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-estado">Estado de la cuenta</label>
+
             <Select<Estado>
               id="cuentas-estado"
               style={{ width: '100%', marginTop: 4 }}
@@ -342,10 +344,19 @@ export default function CuentasSolicitantes(): React.JSX.Element {
             title: 'Acciones',
             render: (_, u) => (
               <Space wrap>
-                <Button disabled={ocupado !== null || !u.vigente} onClick={() => restablecer(u)}>
+                <BotonConAyuda
+                  ayuda="Genera una clave temporal para esta cuenta y pide cambiarla al ingresar. Revise la confirmación antes de continuar."
+                  disabled={ocupado !== null || !u.vigente}
+                  onClick={() => restablecer(u)}
+                >
                   Restablecer clave
-                </Button>
-                <Button
+                </BotonConAyuda>
+                <BotonConAyuda
+                  ayuda={
+                    u.activo
+                      ? 'Impide que esta persona ingrese al portal. Conserva la cuenta y sus órdenes existentes.'
+                      : 'Permite que esta persona vuelva a ingresar con su cuenta existente.'
+                  }
                   danger={u.activo}
                   disabled={ocupado !== null || (!u.activo && !u.vigente)}
                   onClick={async () => {
@@ -361,7 +372,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
                   }}
                 >
                   {u.activo ? 'Desactivar' : 'Activar'}
-                </Button>
+                </BotonConAyuda>
               </Space>
             )
           }

@@ -1,12 +1,12 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowRightOutlined, UserAddOutlined, UserDeleteOutlined } from '@ant-design/icons'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Card,
   Descriptions,
-  Drawer,
   Input,
   Space,
   Table,
@@ -19,6 +19,7 @@ import { nombreDeEquipo } from '../../../../../shared/inventario'
 import CampoCedula from '../../../components/CampoCedula'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
+import PanelLateral from '../../../components/PanelLateral'
 
 // Equipos sin responsable (Control de equipos, migracion 033): los que al cargar el inventario no
 // se encontraron en el escalafon o coincidian con varias personas. Cada asignacion queda en el
@@ -164,31 +165,41 @@ function EquiposSinResponsable(): React.JSX.Element {
         locale={{ emptyText: 'Todos los equipos tienen responsable.' }}
       />
 
-      <Drawer
-        open={activo !== null}
-        onClose={() => abrir(null)}
-        size={520}
-        mask={false}
-        title={activo ? `Asignar responsable · ${nombreDeEquipo(activo)}` : ''}
+      <PanelLateral
+        abierto={activo !== null}
+        alCerrar={() => abrir(null)}
+        sinFondo
+        titulo={activo ? `Asignar responsable · ${nombreDeEquipo(activo)}` : ''}
         extra={
           <Space size={6}>
             <Tag color="blue">Pendientes ({equipos.length})</Tag>
             <Tag color="green">Asignados ahora ({asignados})</Tag>
           </Space>
         }
-        footer={
+        pie={
           <div className="pie-formulario" style={{ marginTop: 0 }}>
-            <Button
+            <BotonConAyuda
+              ayuda={
+                'Muestra el siguiente equipo sin guardar cambios en el actual. El actual seguirá pendiente.'
+              }
               disabled={!siguiente || guardando}
               onClick={() => abrir(siguiente)}
               style={{ marginRight: 'auto' }}
             >
               Siguiente sin asignar <ArrowRightOutlined />
-            </Button>
+            </BotonConAyuda>
             <Button onClick={() => abrir(null)}>Cerrar</Button>
-            <Button type="primary" disabled={!persona} loading={guardando} onClick={asignar}>
+            <BotonConAyuda
+              ayuda={
+                'Guarda a la persona elegida como responsable de este equipo y continúa con el siguiente pendiente.'
+              }
+              type="primary"
+              disabled={!persona}
+              loading={guardando}
+              onClick={asignar}
+            >
               Asignar responsable
-            </Button>
+            </BotonConAyuda>
           </div>
         }
       >
@@ -214,7 +225,7 @@ function EquiposSinResponsable(): React.JSX.Element {
             <CampoCedula key={activo.id} onPersona={setPersona} />
           </>
         )}
-      </Drawer>
+      </PanelLateral>
     </Card>
   )
 }

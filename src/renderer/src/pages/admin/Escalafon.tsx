@@ -1,3 +1,5 @@
+import AyudaControl from '../../components/AyudaControl'
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import {
   CheckOutlined,
@@ -9,9 +11,9 @@ import {
   UserSwitchOutlined
 } from '@ant-design/icons'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Card,
   Checkbox,
   Col,
@@ -299,14 +301,15 @@ function Escalafon(): React.JSX.Element {
       extra={
         preparada && (
           <Space wrap>
-            <Button
+            <BotonConAyuda
+              ayuda="Guarda en el escalafón los cambios que acaba de revisar. Compruebe los resultados antes de confirmar."
               type="primary"
               disabled={!puedeAplicar}
               loading={ocupado === 'aplicando'}
               onClick={aplicar}
             >
               Aplicar
-            </Button>
+            </BotonConAyuda>
             <Button disabled={ocupado !== null} onClick={descartar}>
               Cancelar
             </Button>
@@ -377,12 +380,14 @@ function Escalafon(): React.JSX.Element {
               style={{ marginTop: 24 }}
               title={`El Excel trae ${r.filasValidas} personas y ahora hay ${r.vigentesActuales} vigentes. ¿Es el archivo completo?`}
               description={
-                <Checkbox
-                  checked={confirmoCompleto}
-                  onChange={(e) => setConfirmoCompleto(e.target.checked)}
-                >
-                  Sí, revisé que el archivo está completo y quiero aplicarlo
-                </Checkbox>
+                <AyudaControl ayuda="Confirma que revisó el archivo completo aunque contenga menos personas que el escalafón vigente. Compruebe la diferencia antes de aplicar.">
+                  <Checkbox
+                    checked={confirmoCompleto}
+                    onChange={(e) => setConfirmoCompleto(e.target.checked)}
+                  >
+                    Sí, revisé que el archivo está completo y quiero aplicarlo
+                  </Checkbox>
+                </AyudaControl>
               }
             />
           )}

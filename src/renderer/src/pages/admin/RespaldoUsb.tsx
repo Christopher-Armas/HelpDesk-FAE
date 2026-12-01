@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Steps, Typography } from 'antd'
+import { Button, Alert, App as AntApp, Card, Steps, Typography } from 'antd'
 import { UsbOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'

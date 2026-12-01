@@ -129,6 +129,47 @@ body .ant-message,
 body .ant-notification {
   -webkit-app-region: no-drag;
 }
+/* Paneles laterales y ventanas (2026-12-01): la X de los paneles quedaba debajo de la barra de la
+   ventana, que se quedaba con el clic (como los avisos de arriba). Ahora:
+   - Los paneles laterales empiezan debajo de la barra (33 px) y no pasan del ancho de la ventana.
+   - Ninguna ventana emergente deja que la barra se quede con sus clics. */
+body .ant-drawer .ant-drawer-mask,
+body .ant-drawer-right > .ant-drawer-content-wrapper,
+body .ant-drawer-right .ant-drawer-content-wrapper {
+  top: 33px !important;
+}
+body .ant-drawer-right .ant-drawer-content-wrapper {
+  max-width: calc(100vw - 24px);
+}
+body .ant-drawer,
+body .ant-modal-root,
+body .ant-modal-wrap,
+body .ant-dropdown,
+body .ant-select-dropdown,
+body .ant-picker-dropdown,
+body .ant-popover,
+body .ant-tooltip,
+body .ant-image-preview-root {
+  -webkit-app-region: no-drag;
+}
+/* Encabezado estandar de los paneles (PanelLateral.tsx): titulo en una linea, X a la izquierda */
+body .panel-lateral .ant-drawer-header {
+  padding: 14px 20px;
+}
+body .panel-lateral .ant-drawer-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+}
+body .panel-lateral .ant-drawer-body {
+  padding: 20px;
+}
+@media (max-width: 700px) {
+  body .panel-lateral .ant-drawer-body {
+    padding: 14px;
+  }
+}
 .barra-titulo img {
   width: 18px;
   height: 18px;
@@ -545,6 +586,26 @@ body .ant-dropdown .ant-dropdown-menu-item-active {
   background: linear-gradient(90deg, #e6f4ff 0%, #f5faff 100%);
   box-shadow: inset 3px 0 0 #4096ff;
   color: #0b3a6e;
+}
+/* Opcion en rojo (Cerrar sesion, Anular...) al pasar el mouse: fondo rojo suave y letra roja.
+   Antes quedaba el fondo celeste con la letra blanca de Ant Design y no se leia (2026-11-30). */
+body .ant-dropdown .ant-dropdown-menu-item-danger.ant-dropdown-menu-item-active,
+body .ant-dropdown .ant-dropdown-menu-item-danger.ant-dropdown-menu-item:hover {
+  background: #fff1f0 !important;
+  box-shadow: inset 3px 0 0 #ff4d4f;
+  color: #cf1322 !important;
+}
+html[data-tema='oscuro']
+  body
+  .ant-dropdown
+  .ant-dropdown-menu-item-danger.ant-dropdown-menu-item-active,
+html[data-tema='oscuro']
+  body
+  .ant-dropdown
+  .ant-dropdown-menu-item-danger.ant-dropdown-menu-item:hover {
+  background: rgba(255, 77, 79, 0.14) !important;
+  box-shadow: inset 3px 0 0 #ff7875;
+  color: #ff7875 !important;
 }
 
 /* Calendario: el dia elegido con el degradado azul */
@@ -1127,31 +1188,8 @@ body
   background: #f7faff;
 }
 
-/* Altas: el panel de equipos flota separado del borde de la ventana, con esquinas redondeadas y
-   sombra, en vez de ocupar todo el alto */
-.cajon-equipos .ant-drawer-content-wrapper {
-  top: 16px;
-  right: 16px;
-  bottom: 16px;
-  height: auto;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 12px 40px rgba(15, 30, 60, 0.28);
-}
-.cajon-equipos .ant-drawer-section {
-  border-radius: 8px;
-}
-.cajon-equipos .ant-drawer-header {
-  border-bottom: 1px solid #eef2f7;
-}
-.cajon-equipos .ant-drawer-footer {
-  border-top: 1px solid #eef2f7;
-  padding: 12px 16px;
-}
-.cajon-equipos .ant-btn {
-  border-radius: 6px;
-}
-.cajon-equipos .ant-card.tarjeta-equipo {
+/* Altas: tarjetas de los equipos asignados, con esquinas como las demas tarjetas */
+.panel-lateral .ant-card.tarjeta-equipo {
   border-radius: 8px;
 }
 
@@ -1497,42 +1535,23 @@ body .menu-lateral .ant-menu .titulo-sistema .ant-menu-item-group-title {
   color: #ffd666;
 }
 
-/* Notas grises de ayuda de los campos (2026-11-30, pedido de Christopher): no ocupan espacio; salen
-   solo al dejar el mouse sobre el campo, despues de casi un segundo (no al escribir),
-   como un globo gris que flota debajo sin mover la pantalla; al salir se quitan enseguida. Los
-   mensajes de error (.ant-form-item-explain) siguen visibles. */
-body .ant-form-item {
-  position: relative;
+/* Un solo globo de ayuda por etiqueta, con el mismo estilo de los botones. */
+.etiqueta-con-ayuda {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  cursor: help;
 }
-body .ant-form-item .ant-form-item-extra {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 20;
-  max-width: min(460px, 100%);
-  margin-top: 2px;
-  padding: 7px 10px;
-  border: 1px solid #d9d9d9;
-  border-radius: 6px;
-  background: #f5f5f5;
-  color: #595959;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 13px;
-  line-height: 1.4;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 0.15s ease 0s,
-    visibility 0s linear 0.15s;
+.etiqueta-con-ayuda > .anticon {
+  color: inherit;
+  opacity: 0.6;
+  font-size: 12px;
 }
-body .ant-form-item:hover .ant-form-item-extra {
-  visibility: visible;
-  opacity: 1;
-  transition:
-    opacity 0.2s ease 0.8s,
-    visibility 0s linear 0.8s;
+.etiqueta-con-ayuda:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /* Formularios en pantalla propia (Ingresar equipo, 2026-11-30): que no se vean tan blancos. El
@@ -1602,8 +1621,64 @@ body .formulario-pantalla .ant-input-affix-wrapper .ant-input {
   background: rgba(0, 0, 0, 0.06);
 }
 .interruptor-tema button.elegido {
-  background: #111;
   color: #fff;
+}
+/* Relleno que se desliza bajo la opcion elegida (2026-11-30). Solo anima cuando ya esta colocado
+   (clase "animado"). Anima aunque Windows tenga apagados los efectos: es corto y se pidio verlo. */
+.interruptor-tema {
+  position: relative;
+}
+.interruptor-tema button {
+  position: relative;
+  z-index: 1;
+}
+.interruptor-relleno {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 28px;
+  border-radius: 999px;
+  background: #111;
+  pointer-events: none;
+}
+.interruptor-tema.animado .interruptor-relleno {
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.2s ease;
+}
+.interruptor-icono {
+  display: inline-flex;
+}
+/* Cambio de modo (App.tsx, cambiarTema): mientras dura, nada tiene transicion propia para que todo
+   cambie a la vez; solo el relleno del interruptor se desliza. La pantalla pasa con un fundido. */
+html.cambiando-tema *,
+html.cambiando-tema *::before,
+html.cambiando-tema *::after {
+  transition: none !important;
+}
+html.cambiando-tema .interruptor-tema.animado .interruptor-relleno {
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+.interruptor-tema.animado button.elegido .interruptor-icono {
+  animation: interruptor-giro 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes interruptor-giro {
+  from {
+    transform: rotate(-90deg) scale(0.6);
+    opacity: 0.4;
+  }
+  to {
+    transform: rotate(0) scale(1);
+    opacity: 1;
+  }
 }
 .interruptor-tema button:focus-visible {
   outline: 2px solid #1677ff;
@@ -1778,6 +1853,28 @@ body .ant-btn.boton-perfil {
   font-size: 12.5px;
   color: rgba(0, 0, 0, 0.55);
 }
+.lista-personas-identificacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lista-personas-identificacion > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lista-personas-identificacion dt {
+  color: #475569;
+}
+.lista-personas-identificacion dd {
+  margin: 0;
+  color: #1f2937;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Ingresar equipo en tarjetas (2026-11-30): grupos separados sobre el fondo gris, filas con una
    linea suave, opciones sin elegir en gris para que resalte la elegida y cada disco en su recuadro */
@@ -1851,6 +1948,11 @@ body .ant-btn.boton-perfil {
   padding: 10px 12px;
   border-bottom: 1px solid rgba(5, 5, 5, 0.06);
 }
+/* En el menu el interruptor ocupa todo el ancho: las dos opciones a mitades iguales, sin hueco */
+.perfil-tema .interruptor-tema button {
+  flex: 1;
+  justify-content: center;
+}
 .perfil-tema-titulo {
   font-size: 12px;
   opacity: 0.65;
@@ -1858,4 +1960,37 @@ body .ant-btn.boton-perfil {
 /* La lista del menu toma el fondo del desplegable (en oscuro quedaba blanca) */
 .perfil-desplegable .ant-dropdown-menu {
   background: transparent !important;
+}
+
+/* Menu lateral (2026-11-30, App.tsx): al abrir un grupo, sus opciones entran una tras otra,
+   bajando un poco y apareciendo. La apertura del grupo la anima Ant Design (motion solo en el
+   menu). */
+body .menu-lateral .ant-menu-sub.ant-menu-inline > .ant-menu-item {
+  animation: menu-entrar 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body .menu-lateral .ant-menu-sub.ant-menu-inline > .ant-menu-item:nth-child(2) {
+  animation-delay: 0.03s;
+}
+body .menu-lateral .ant-menu-sub.ant-menu-inline > .ant-menu-item:nth-child(3) {
+  animation-delay: 0.06s;
+}
+body .menu-lateral .ant-menu-sub.ant-menu-inline > .ant-menu-item:nth-child(4) {
+  animation-delay: 0.09s;
+}
+body .menu-lateral .ant-menu-sub.ant-menu-inline > .ant-menu-item:nth-child(n + 5) {
+  animation-delay: 0.12s;
+}
+@keyframes menu-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* La flecha del grupo gira con la apertura */
+body .menu-lateral .ant-menu-submenu-arrow {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }

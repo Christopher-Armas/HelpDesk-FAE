@@ -1,4 +1,5 @@
 import type { PanelConexiones } from '../shared/conexiones'
+import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/seleccionEquipo'
 import type {
   EstadoInicio,
   EstadoServidorAutomatico,
@@ -67,7 +68,10 @@ import type {
   ResumenEquipos,
   SituacionEquipo,
   TipoMovimiento,
-  FirmasOrden
+  FirmasOrden,
+  GradoPrioridad,
+  NivelPrioridad,
+  PrioridadTicket
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
@@ -147,6 +151,7 @@ declare global {
       equiposSinResponsable: () => Promise<Equipo[]>
       equiposDePersona: (cedula: string) => Promise<Equipo[]>
       buscarEquiposParaTicket: (texto: string) => Promise<Equipo[]>
+      elegirEquipoParaTicket: (consulta: ConsultaEquipoTicket) => Promise<PaginaEquipoTicket>
       registrarEquipo: (cedula: string, datos: DatosEquipoNuevo) => Promise<Equipo>
       equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null) => Promise<Equipo[]>
       resumenEquipos: () => Promise<ResumenEquipos>
@@ -204,8 +209,11 @@ declare global {
         telefono: string,
         descripcion: string,
         equipo: DatosEquipo | null,
-        codigo: string
+        codigo: string,
+        prioridad?: PrioridadTicket | null
       ) => Promise<TicketRegistrado>
+      prioridadesDeGrados: () => Promise<GradoPrioridad[]>
+      cambiarPrioridadGrado: (id: number, nivel: NivelPrioridad) => Promise<void>
 
       // Atencion tecnica
       bandejaAtencion: () => Promise<BandejaAtencion>

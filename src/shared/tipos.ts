@@ -472,7 +472,7 @@ export interface TicketAtencion {
   // Quien dejo el equipo y el modelo (Altas, migracion 010)
   equipoEntregadoPor: string | null
   equipoModelo: string | null
-  // Codigo del sticker del equipo (migracion 022); null si no se anoto
+  // Identificador TIC del equipo; los tickets anteriores pueden conservar el codigo del bien.
   equipoCodigo: string | null
   // Cedula de quien dejo el equipo (migracion 025); null en los tickets anteriores
   equipoEntregadoCedula: string | null
@@ -481,6 +481,36 @@ export interface TicketAtencion {
   // Trabajo realizado: el que se va anotando en Modificacion mientras esta abierto;
   // al solucionar en Atencion, el campo empieza con el
   solucion: string | null
+  // Prioridad (067): 1 Baja, 2 Media, 3 Alta, 4 Critica; sale del grado del solicitante y el
+  // tecnico la puede cambiar. casoPrioritario: marcado como urgente (siempre Critica)
+  prioridad: NivelPrioridad
+  casoPrioritario: boolean
+}
+
+// Niveles de prioridad (067), del menos al mas urgente
+export type NivelPrioridad = 1 | 2 | 3 | 4
+export const NIVELES_PRIORIDAD: { nivel: NivelPrioridad; nombre: string }[] = [
+  { nivel: 1, nombre: 'Baja' },
+  { nivel: 2, nombre: 'Media' },
+  { nivel: 3, nombre: 'Alta' },
+  { nivel: 4, nombre: 'Crítica' }
+]
+export const nombrePrioridad = (nivel: number): string =>
+  NIVELES_PRIORIDAD.find((n) => n.nivel === nivel)?.nombre ?? 'Baja'
+
+// Prioridad de cada grado (067), para Altas y para ajustarla en Administracion
+export interface GradoPrioridad {
+  id: number
+  nombre: string
+  prioridad: NivelPrioridad
+  // Personas vigentes del escalafon con ese grado
+  personas: number
+}
+
+// Prioridad elegida en Altas o corregida en Modificacion
+export interface PrioridadTicket {
+  nivel: NivelPrioridad
+  casoPrioritario: boolean
 }
 
 // Lo que necesita la bandeja: los tickets abiertos y los plazos configurados
@@ -550,6 +580,8 @@ export interface CambiosAbierto {
   // Si dejo el equipo en TICs (solo PENDIENTE o EN PROCESO): quien lo deja y el modelo, o
   // { dejo: false } si no lo dejo
   equipo: { dejo: true; datos: DatosEquipo } | { dejo: false } | null
+  // Prioridad y caso prioritario (067); null si no cambia. Opcional para las pantallas anteriores
+  prioridad?: PrioridadTicket | null
 }
 
 // Datos para reactivar un ARCHIVADO o un SOLUCIONADO desde Modificacion (migracion 014)

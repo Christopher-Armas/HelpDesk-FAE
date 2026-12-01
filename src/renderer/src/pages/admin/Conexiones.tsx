@@ -1,16 +1,6 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Alert,
-  Button,
-  Card,
-  Descriptions,
-  Input,
-  message,
-  Space,
-  Table,
-  Tag,
-  Typography
-} from 'antd'
+import { Alert, Card, Descriptions, Input, message, Space, Table, Tag, Typography } from 'antd'
 import { CopyOutlined, DesktopOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { PanelConexiones, PcConectada } from '../../../../shared/conexiones'
@@ -95,12 +85,26 @@ function Conexiones(): React.JSX.Element {
   }
   return (
     <Card
-      title={<TituloWidget icono={<DesktopOutlined />}>Conexiones en red</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<DesktopOutlined />}
+          ayuda="Instalaciones que abrieron HelpDesk en los últimos 30 días. Informan su presencia cada minuto; tras tres minutos sin señal aparecen Sin contacto. Este panel se actualiza cada 30 segundos. La revisión de archivos y los respaldos se realizan desde la PC servidor."
+        >
+          Conexiones en red
+        </TituloWidget>
+      }
       extra={
         <Space wrap>
-          <Button icon={<CopyOutlined />} disabled={!panel || !!error} onClick={copiar}>
+          <BotonConAyuda
+            ayuda={
+              'Copia los datos de conexión para que pueda pegarlos y entregarlos a TICs si hay un problema de acceso.'
+            }
+            icon={<CopyOutlined />}
+            disabled={!panel || !!error}
+            onClick={copiar}
+          >
             Copiar reporte técnico
-          </Button>
+          </BotonConAyuda>
           <BotonRecargar cargando={cargando} onClick={() => void cargar()} />
         </Space>
       }
@@ -113,9 +117,17 @@ function Conexiones(): React.JSX.Element {
           title="Conexión automática de las PCs"
           description={automatico?.mensaje ?? 'Consultando el estado…'}
           action={
-            <Button loading={activando} onClick={() => void activar()}>
+            <BotonConAyuda
+              ayuda={
+                automatico?.activo
+                  ? 'Detiene el ingreso automático de nuevas computadoras a través de este equipo principal.'
+                  : 'Permite que otras computadoras encuentren este equipo principal e ingresen con su cuenta. Revise los requisitos antes de activarlo.'
+              }
+              loading={activando}
+              onClick={() => void activar()}
+            >
               {automatico?.activo ? 'Desactivar' : 'Activar en el equipo principal'}
-            </Button>
+            </BotonConAyuda>
           }
         />
         {error && (
@@ -160,11 +172,6 @@ function Conexiones(): React.JSX.Element {
         )}
         {panel?.habilitado && (
           <>
-            <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-              Se muestran las instalaciones que abrieron HelpDesk en los últimos 30 días. Cada una
-              informa su presencia una vez por minuto; después de tres minutos sin señal aparece
-              «Sin contacto». El panel se actualiza cada 30 segundos mientras está visible.
-            </Typography.Paragraph>
             <Input.Search
               aria-label="Buscar PC conectada"
               placeholder="Buscar por PC, IP, usuario o versión"
@@ -173,6 +180,7 @@ function Conexiones(): React.JSX.Element {
               allowClear
               style={{ maxWidth: 440 }}
             />
+
             <Table<PcConectada>
               rowKey="id"
               dataSource={lista}
@@ -221,11 +229,6 @@ function Conexiones(): React.JSX.Element {
             />
           </>
         )}
-        <div>
-          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            La revisión de archivos y tareas de respaldo se realiza desde la PC servidor.
-          </Typography.Paragraph>
-        </div>
       </Space>
     </Card>
   )

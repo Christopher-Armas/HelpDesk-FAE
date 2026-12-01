@@ -1,5 +1,6 @@
+import BotonConAyuda from './BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, Button, message } from 'antd'
+import { Alert, message } from 'antd'
 import { SafetyCertificateOutlined } from '@ant-design/icons'
 import { limpiarError } from '../utils/formato'
 
@@ -62,7 +63,8 @@ function RestaurarDesdeInicio(): React.JSX.Element | null {
             Si esta PC servidor está encendida y la base sigue sin responder, puede estar dañada. Se
             puede recuperar con el último respaldo (pide la frase del respaldo).
             <div style={{ marginTop: 8 }}>
-              <Button
+              <BotonConAyuda
+                ayuda="Abre el asistente para recuperar el sistema desde un respaldo. El asistente pedirá confirmar antes de restaurar."
                 danger
                 size="large"
                 icon={<SafetyCertificateOutlined />}
@@ -70,7 +72,7 @@ function RestaurarDesdeInicio(): React.JSX.Element | null {
                 onClick={abrir}
               >
                 {abriendo ? 'Abriendo la ventana...' : 'Restaurar el sistema'}
-              </Button>
+              </BotonConAyuda>
             </div>
           </>
         }

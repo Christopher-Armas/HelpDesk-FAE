@@ -1,9 +1,9 @@
+import AyudaControl from '../../components/AyudaControl'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag, Typography, message } from 'antd'
+import { Button, Alert, Badge, Card, Space, Table, Tabs, Tag, Typography, message } from 'antd'
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
-  InfoCircleOutlined,
   PauseCircleOutlined,
   RollbackOutlined,
   ToolOutlined
@@ -16,6 +16,7 @@ import { ESTADOS, type BandejaAtencion, type TicketAtencion } from '../../../../
 import { colorEstado, limpiarError, numeroTicket, semaforo, soloFecha } from '../../utils/formato'
 import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../../shared/etapas'
 import LineaEquipo from '../../components/LineaEquipo'
+import { EtiquetaPrioridad } from '../../components/PrioridadTicket'
 import TituloWidget from '../../components/TituloWidget'
 import SelectorReparto from '../../components/SelectorReparto'
 import { useRepartoVista } from '../../utils/repartoVista'
@@ -127,7 +128,11 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
     }
   }, [cargar])
 
-  const todos = bandeja?.tickets ?? []
+  // Primero los casos prioritarios y luego de la prioridad mas alta a la mas baja (067); dentro de
+  // cada prioridad, el orden de siempre (del mas nuevo al mas antiguo)
+  const todos = [...(bandeja?.tickets ?? [])].sort(
+    (a, b) => Number(b.casoPrioritario) - Number(a.casoPrioritario) || b.prioridad - a.prioridad
+  )
   const agrupados = repartoVer === 'todos'
   const tickets = agrupados || !repartoVer ? todos : todos.filter((t) => t.sigla === repartoVer)
   // Repartos con tickets en la bandeja, para elegir otro
@@ -179,6 +184,15 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       dataIndex: 'creadoEn',
       width: 100,
       render: (f: string) => soloFecha(f)
+    },
+    {
+      // Prioridad del ticket y, si lo es, "Caso prioritario" (067)
+      title: 'Prioridad',
+      key: 'prioridad',
+      width: 150,
+      render: (_: unknown, t: TicketAtencion) => (
+        <EtiquetaPrioridad nivel={t.prioridad} caso={t.casoPrioritario} />
+      )
     },
     { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
     { title: 'Reparto del solicitante', dataIndex: 'reparto', width: 200, ellipsis: true },
@@ -415,25 +429,23 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
             key: p.key,
             label: (
               // Icono y contador del color de la pestana; el contador gris si esta en 0
-              <span
-                className="pestana-widget"
-                style={{ '--widget': p.color } as React.CSSProperties}
-              >
-                <span className="widget-icono">{p.icono}</span>
-                {p.titulo}
-                <Badge
-                  count={lista.length}
-                  showZero
-                  color={lista.length > 0 ? p.color : '#bfbfbf'}
-                />
-              </span>
+              <AyudaControl ayuda={ayudas[p.key]}>
+                <span
+                  className="pestana-widget"
+                  style={{ '--widget': p.color } as React.CSSProperties}
+                >
+                  <span className="widget-icono">{p.icono}</span>
+                  {p.titulo}
+                  <Badge
+                    count={lista.length}
+                    showZero
+                    color={lista.length > 0 ? p.color : '#bfbfbf'}
+                  />
+                </span>
+              </AyudaControl>
             ),
             children: (
               <>
-                <div className="ayuda-pestana">
-                  <InfoCircleOutlined />
-                  <span>{ayudas[p.key]}</span>
-                </div>
                 {(agrupados && lista.length > 0
                   ? [...new Set(lista.map((t) => t.sigla))].sort()
                   : [null]
@@ -452,6 +464,9 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
                         loading={bandeja === null && !error}
                         dataSource={filas}
                         columns={[...columnas, columnaAtender]}
+                        rowClassName={(t: TicketAtencion) =>
+                          t.casoPrioritario ? 'fila-caso-prioritario' : ''
+                        }
                         pagination={{ pageSize: 15, hideOnSinglePage: true }}
                         tableLayout="fixed"
                         // Solo si la ventana es muy angosta aparece la barra; en pantalla completa cabe entera

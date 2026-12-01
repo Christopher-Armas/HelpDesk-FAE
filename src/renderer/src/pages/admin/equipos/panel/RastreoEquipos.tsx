@@ -1,8 +1,10 @@
+import EtiquetaConAyuda from '../../../../components/EtiquetaConAyuda'
+import BotonConAyuda from '../../../../components/BotonConAyuda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Card,
   Descriptions,
   Input,
@@ -13,7 +15,13 @@ import {
   Tooltip,
   Typography
 } from 'antd'
-import { AimOutlined } from '@ant-design/icons'
+import {
+  AimOutlined,
+  CheckOutlined,
+  DownloadOutlined,
+  EyeOutlined,
+  SwapOutlined
+} from '@ant-design/icons'
 import { useNavigate } from 'react-router'
 import TituloWidget from '../../../../components/TituloWidget'
 import type { Equipo } from '../../../../../../shared/tipos'
@@ -21,6 +29,7 @@ import type { PanelRastreo, PropuestaUbicacion } from '../../../../../../shared/
 import { limpiarError } from '../../../../utils/formato'
 import { useSesion } from '../../../../utils/sesion'
 import BotonRecargar from '../../../../components/BotonRecargar'
+import './RastreoEquipos.css'
 
 const normalizar = (v: string): string =>
   v
@@ -192,14 +201,24 @@ export default function RastreoEquipos(): React.JSX.Element {
     `${e.codigoTic} · ${e.tipo || 'Equipo'} ${e.marca || ''} · ${e.custodio || 'Sin custodio'}`
   return (
     <Card
-      title={<TituloWidget icono={<AimOutlined />}>Rastreo de equipos y personal</TituloWidget>}
+      className="rastreo-equipos"
+      title={
+        <TituloWidget
+          icono={<AimOutlined />}
+          ayuda="Ubicaciones registradas en el inventario y el escalafón. TICs debe confirmar cada traslado físico."
+        >
+          Rastreo de equipos y personal
+        </TituloWidget>
+      }
     >
-      <Typography.Paragraph type="secondary">
-        Ubicaciones registradas en el inventario y el escalafón. TICs debe confirmar cada traslado
-        físico.
-      </Typography.Paragraph>
       <Space wrap style={{ marginBottom: 16 }}>
-        <BotonRecargar cargando={cargando} disabled={guardando} onClick={cargar} />
+        <BotonRecargar
+          mostrarTexto
+          className="rastreo-consulta"
+          cargando={cargando}
+          disabled={guardando}
+          onClick={cargar}
+        />
         <Typography.Text>
           {equipos.length} equipos · {datos?.personas.length ?? 0} personas vinculadas
         </Typography.Text>
@@ -216,7 +235,8 @@ export default function RastreoEquipos(): React.JSX.Element {
         items={[
           {
             key: 'rastreo',
-            label: 'Verificar ubicación',
+            icon: <AimOutlined />,
+            label: <span>Consultar ubicaciones</span>,
             children: (
               <>
                 <Space wrap style={{ marginBottom: 16 }}>
@@ -231,6 +251,7 @@ export default function RastreoEquipos(): React.JSX.Element {
                       setSeleccionadas([])
                     }}
                   />
+
                   <Select
                     aria-label="Reparto del equipo"
                     allowClear
@@ -247,6 +268,7 @@ export default function RastreoEquipos(): React.JSX.Element {
                       setSeleccionadas([])
                     }}
                   />
+
                   <Select
                     aria-label="Directoría del equipo"
                     allowClear
@@ -262,6 +284,7 @@ export default function RastreoEquipos(): React.JSX.Element {
                       setSeleccionadas([])
                     }}
                   />
+
                   <Select
                     aria-label="Sección del equipo"
                     allowClear
@@ -342,34 +365,51 @@ export default function RastreoEquipos(): React.JSX.Element {
                     { title: 'Situación', dataIndex: 'situacion', width: 135 },
                     {
                       title: 'Acciones',
-                      width: 130,
+                      width: 145,
                       render: (_, e) => (
-                        <Button onClick={() => alVer(e)}>Ficha y movimientos</Button>
+                        <Button
+                          className="rastreo-consulta"
+                          icon={<EyeOutlined />}
+
+                          onClick={() => alVer(e)}
+                        >
+                          Ver equipo
+                        </Button>
                       )
                     }
                   ]}
                 />
                 <Typography.Title level={5}>
-                  Completar ubicación del personal desde sus equipos
+                  <EtiquetaConAyuda ayuda="Solo se proponen datos vacíos cuando todos los equipos activos coinciden en reparto, directoría y sección. Las diferencias se revisan manualmente. Los filtros anteriores también se aplican a esta lista.">
+                    Completar ubicación del personal desde sus equipos
+                  </EtiquetaConAyuda>
                 </Typography.Title>
-                <Typography.Paragraph type="secondary">
-                  Solo se proponen datos vacíos cuando todos los equipos activos coinciden en
-                  reparto, directoría y sección. Las diferencias se revisan manualmente. Los filtros
-                  anteriores también se aplican a esta lista.
-                </Typography.Paragraph>
+
                 <Space wrap style={{ marginBottom: 12 }}>
                   <Typography.Text>
                     {propuestas.filter((p) => p.aplicable).length} propuestas revisables ·{' '}
                     {seleccionadas.length} seleccionadas
                   </Typography.Text>
                   {esAdmin && (
-                    <Button
+                    <BotonConAyuda
+                      type="primary"
+                      className="rastreo-accion"
+                      icon={<CheckOutlined />}
+                      ayuda={
+                        !datos?.permiteCambios
+                          ? 'TICs debe habilitar esta función en el servidor antes de guardar ubicaciones.'
+                          : cargando
+                            ? 'Espere a que termine de cargar la lista.'
+                            : !seleccionadas.length
+                              ? 'Marque las personas de la tabla cuya ubicación verificó. Después podrá revisar y confirmar los datos que faltan.'
+                              : 'Muestra la confirmación para completar las ubicaciones de las personas seleccionadas, según sus equipos. Solo se guardan los datos vacíos.'
+                      }
                       loading={guardando}
                       disabled={!datos?.permiteCambios || !seleccionadas.length || cargando}
                       onClick={completar}
                     >
-                      Completar seleccionadas
-                    </Button>
+                      Completar ubicaciones
+                    </BotonConAyuda>
                   )}
                 </Space>
                 <Table<PropuestaUbicacion>
@@ -420,18 +460,20 @@ export default function RastreoEquipos(): React.JSX.Element {
           },
           {
             key: 'reemplazo',
+            icon: <SwapOutlined />,
             // La explicacion va en la nota gris al pasar el mouse (2026-11-30, pedido de Christopher)
             label: (
               <Tooltip
                 styles={{ root: { maxWidth: 440 } }}
-                title="El equipo retirado irá a BODEGA TICS y el reemplazo quedará vinculado a la misma persona; los dos movimientos se guardan juntos o no se guarda ninguno. Si el reemplazo todavía es de otra persona, registre antes su devolución en Ficha y movimientos."
+                title="El equipo retirado irá a BODEGA TICS y el reemplazo quedará vinculado a la misma persona; los dos movimientos se guardan juntos o no se guarda ninguno. Si el reemplazo todavía es de otra persona, abra Ver equipo y registre antes su devolución a bodega."
               >
-                <span>Reasignar equipo</span>
+                <span>Reemplazar equipo</span>
               </Tooltip>
             ),
             children: (
               <>
                 <Typography.Paragraph>1. Equipo que se retira de la persona</Typography.Paragraph>
+
                 <Select
                   aria-label="Equipo anterior"
                   showSearch
@@ -452,9 +494,11 @@ export default function RastreoEquipos(): React.JSX.Element {
                     )
                     .map((e) => ({ value: e.id, label: etiqueta(e) }))}
                 />
+
                 <Typography.Paragraph style={{ marginTop: 16 }}>
                   2. Equipo disponible que se entrega
                 </Typography.Paragraph>
+
                 <Select
                   aria-label="Equipo de reemplazo"
                   showSearch
@@ -473,6 +517,7 @@ export default function RastreoEquipos(): React.JSX.Element {
                     )
                     .map((e) => ({ value: e.id, label: etiqueta(e) }))}
                 />
+
                 {anterior && (
                   <Descriptions bordered column={1} size="small" style={{ marginTop: 16 }}>
                     <Descriptions.Item label="Persona que recibe">
@@ -489,6 +534,7 @@ export default function RastreoEquipos(): React.JSX.Element {
                 <Typography.Paragraph style={{ marginTop: 16 }}>
                   3. Motivo del cambio
                 </Typography.Paragraph>
+
                 <Input.TextArea
                   aria-label="Motivo del reemplazo"
                   rows={3}
@@ -497,7 +543,24 @@ export default function RastreoEquipos(): React.JSX.Element {
                   showCount
                   onChange={(e) => setMotivo(e.target.value)}
                 />
-                <Button
+
+                <BotonConAyuda
+                  type="primary"
+                  className="rastreo-accion"
+                  icon={<SwapOutlined />}
+                  ayuda={
+                    !datos?.permiteCambios
+                      ? 'TICs debe habilitar los reemplazos en el servidor antes de registrarlos.'
+                      : cargando
+                        ? 'Espere a que termine de cargar la lista.'
+                        : !anterior
+                          ? 'Elija el equipo que se retira de la persona.'
+                          : !nuevo
+                            ? 'Elija el equipo disponible que se entregará como reemplazo.'
+                            : !motivo.trim()
+                              ? 'Escriba el motivo del reemplazo para continuar.'
+                              : 'Muestra la confirmación antes de enviar el equipo retirado a bodega y entregar el reemplazo a la misma persona.'
+                  }
                   style={{ marginTop: 20 }}
                   loading={guardando}
                   disabled={
@@ -505,12 +568,15 @@ export default function RastreoEquipos(): React.JSX.Element {
                   }
                   onClick={reemplazar}
                 >
-                  Revisar y registrar reemplazo
-                </Button>
+                  Revisar reemplazo
+                </BotonConAyuda>
                 {confirmados.length > 0 && (
                   <Space wrap style={{ marginTop: 16 }}>
                     {confirmados.map((id) => (
-                      <Button
+                      <BotonConAyuda
+                        className="rastreo-consulta"
+                        icon={<DownloadOutlined />}
+                        ayuda="Permite guardar el acta de entrega o devolución del movimiento seleccionado."
                         key={id}
                         onClick={async () => {
                           try {
@@ -522,7 +588,7 @@ export default function RastreoEquipos(): React.JSX.Element {
                         }}
                       >
                         Acta del movimiento {id}
-                      </Button>
+                      </BotonConAyuda>
                     ))}
                   </Space>
                 )}

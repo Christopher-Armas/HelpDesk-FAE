@@ -1,5 +1,8 @@
+import BotonConAyuda from './BotonConAyuda'
 import { useState } from 'react'
-import { Button, Card, Col, Descriptions, Drawer, Empty, Row, Space, Tag, Typography } from 'antd'
+import { Button, Card, Col, Descriptions, Empty, Row, Space, Tag, Typography } from 'antd'
+import PanelLateral from './PanelLateral'
+import BotonVolver from './BotonVolver'
 import {
   PlusOutlined,
   CheckCircleFilled,
@@ -7,25 +10,23 @@ import {
   LaptopOutlined,
   LoginOutlined,
   PrinterOutlined,
-  SettingOutlined,
-  SearchOutlined,
-  StopOutlined
+  StopOutlined,
+  SwapOutlined
 } from '@ant-design/icons'
 import type { Equipo } from '../../../shared/tipos'
-import { nombreDeEquipo, ubicacionDeEquipo } from '../../../shared/inventario'
+import { ubicacionDeEquipo } from '../../../shared/inventario'
 import TituloWidget from './TituloWidget'
-import BotonVolver from './BotonVolver'
 
 // Equipos asignados al solicitante en Altas. Es un panel que se
 // desliza encima de Altas, sin cambiar la pantalla del ticket. Una tarjeta por equipo con todas sus
 // caracteristicas: se hace clic en la tarjeta para seleccionarla y abajo aparece "Ingresar este
-// equipo a TICs". Tambien se puede elegir otro equipo del inventario o ninguno. Lo elegido queda
-// marcado en el paso 2.
+// equipo a TICs". Tambien se puede continuar con un servicio sin equipo. Lo elegido queda marcado
+// en el paso 2; no se eligen equipos asignados a otras personas.
 // Aqui solo se elige (2026-11-30, pedido de Christopher): asignar de la bodega, registrar uno
 // nuevo, corregir la ficha o cambiar el custodio se hacen en el Panel de equipos ("Ir al Panel de
 // equipos"), asi esas funciones estan en un solo lugar.
 
-// Lo que se elige: "p<id>" un equipo suyo, "otro" o "ninguno" (como el paso 2)
+// Lo que se elige: "p<id>" un equipo suyo o "ninguno:..." para servicios (como el paso 2).
 export type EleccionEquipo = string
 
 const icono = (e: Equipo): React.ReactNode =>
@@ -41,7 +42,6 @@ const falta = <Tag color="orange">Falta</Tag>
 
 // Los datos que pidio TICs para cada equipo; si falta alguno, se ofrece corregirlo
 const DATOS: [string, (e: Equipo) => string | null][] = [
-  ['Código del bien', (e) => e.codigo],
   ['Serie', (e) => e.serial],
   ['Marca y modelo', (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || null],
   // Donde esta el PC ahora; puede cambiar, por eso se muestra aparte de los datos de la persona
@@ -96,7 +96,8 @@ function EquiposAsignados({
 
   // Una opcion que no es una tarjeta: se selecciona igual y se confirma abajo
   const opcion = (valor: string, texto: string, icon: React.ReactNode): React.JSX.Element => (
-    <Button
+    <BotonConAyuda
+      ayuda="Continúa con un servicio de red, internet o impresora compartida, sin elegir una computadora."
       block
       icon={seleccion === valor ? <CheckCircleFilled /> : icon}
       type={seleccion === valor ? 'primary' : 'default'}
@@ -105,7 +106,7 @@ function EquiposAsignados({
       style={{ justifyContent: 'flex-start' }}
     >
       {texto}
-    </Button>
+    </BotonConAyuda>
   )
 
   // Las acciones de abajo segun lo seleccionado
@@ -114,14 +115,16 @@ function EquiposAsignados({
       <BotonVolver texto="Regresar al ticket" onClick={alCerrar} />
       <Space wrap>
         {seleccionado && (
-          <Button type="primary" icon={<LoginOutlined />} onClick={() => alElegir(seleccion)}>
+          <BotonConAyuda
+            ayuda={
+              'Elige este equipo para el ticket e indica que la persona lo deja en TICs para su atención.'
+            }
+            type="primary"
+            icon={<LoginOutlined />}
+            onClick={() => alElegir(seleccion)}
+          >
             Ingresar este equipo a TICs
-          </Button>
-        )}
-        {seleccion === 'otro' && (
-          <Button type="primary" icon={<SearchOutlined />} onClick={() => alElegir('otro')}>
-            Continuar: buscarlo en el paso 2
-          </Button>
+          </BotonConAyuda>
         )}
         {seleccion === 'ninguno:red' && (
           <Button type="primary" icon={<StopOutlined />} onClick={() => alElegir('ninguno:red')}>
@@ -133,15 +136,12 @@ function EquiposAsignados({
   )
 
   return (
-    <Drawer
-      open={abierto}
-      onClose={alCerrar}
-      placement="right"
-      // Flotante, mas angosto y con esquinas redondeadas (estilo cajon-equipos en main.css)
-      size={equipos.length > 1 ? 620 : 520}
-      rootClassName="cajon-equipos"
-      closable={false}
-      title={
+    // Panel lateral estandar (2026-12-01): antes flotaba y quedaba bajo la barra de la ventana
+    <PanelLateral
+      abierto={abierto}
+      alCerrar={alCerrar}
+      ancho={equipos.length > 1 ? 'amplio' : 'normal'}
+      titulo={
         <TituloWidget icono={<DesktopOutlined />}>
           {`${
             equipos.length === 0
@@ -150,8 +150,7 @@ function EquiposAsignados({
           } a ${nombre}`}
         </TituloWidget>
       }
-      extra={<BotonVolver texto="Regresar" onClick={alCerrar} />}
-      footer={pie}
+      pie={pie}
     >
       {equipos.length === 0 ? (
         <Empty
@@ -160,9 +159,6 @@ function EquiposAsignados({
         />
       ) : (
         <>
-          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-            Haga clic en el equipo que trae para seleccionarlo.
-          </Typography.Text>
           <Row gutter={[12, 12]}>
             {equipos.map((e) => {
               const marcado = seleccion === `p${e.id}`
@@ -184,7 +180,7 @@ function EquiposAsignados({
                           {marcado ? <CheckCircleFilled /> : icono(e)}
                         </span>
                         <span>
-                          {nombreDeEquipo(e)}
+                          {e.codigoTic}
                           <Typography.Text
                             type="secondary"
                             style={{ display: 'block', fontSize: 12 }}
@@ -204,6 +200,9 @@ function EquiposAsignados({
                           {valor(e) || falta}
                         </Descriptions.Item>
                       ))}
+                      <Descriptions.Item label="Código del bien (opcional)">
+                        {e.codigo || 'No registrado'}
+                      </Descriptions.Item>
                     </Descriptions>
                     {reparto && e.reparto !== reparto && (
                       <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
@@ -218,20 +217,15 @@ function EquiposAsignados({
         </>
       )}
 
-      <Typography.Text type="secondary" style={{ display: 'block', margin: '16px 0 6px' }}>
-        {equipos.length > 0 ? '¿O es otro?' : '¿Con qué equipo es el problema?'}
-      </Typography.Text>
       <Space orientation="vertical" style={{ width: '100%' }}>
-        {opcion(
-          'otro',
-          'Es otro equipo del inventario (lo busca en el paso 2)',
-          <SearchOutlined />
-        )}
         {opcion('ninguno:red', 'Red, internet o impresora compartida', <StopOutlined />)}
       </Space>
 
       {/* Equipo nuevo: Ingresar equipo. Asignar de la bodega, corregir o cambiar custodio: Panel */}
-      <Button
+      <BotonConAyuda
+        ayuda={
+          'Abre el formulario para añadir al inventario un equipo de esta persona que todavía no esté registrado.'
+        }
         block
         type="primary"
         icon={<PlusOutlined />}
@@ -239,16 +233,19 @@ function EquiposAsignados({
         style={{ justifyContent: 'flex-start', marginTop: 16 }}
       >
         Registrar equipo nuevo
-      </Button>
-      <Button
+      </BotonConAyuda>
+      <BotonConAyuda
+        ayuda={
+          'Busca un equipo que ya está en el inventario (en la bodega o a nombre de otra persona) y lo pasa a esta persona. Queda en el historial del equipo.'
+        }
         block
-        icon={<SettingOutlined />}
+        icon={<SwapOutlined />}
         onClick={alIrAlPanel}
         style={{ justifyContent: 'flex-start', marginTop: 8 }}
       >
-        Asignar o corregir equipos: ir al Panel de equipos
-      </Button>
-    </Drawer>
+        Asignar otro equipo existente
+      </BotonConAyuda>
+    </PanelLateral>
   )
 }
 

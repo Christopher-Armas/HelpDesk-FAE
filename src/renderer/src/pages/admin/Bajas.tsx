@@ -1,7 +1,8 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Alert,
   Button,
+  Alert,
   Card,
   Form,
   Input,
@@ -11,7 +12,6 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
   message,
   Typography
 } from 'antd'
@@ -55,26 +55,24 @@ function IconoFila({
 }): React.JSX.Element {
   const n = numeroTicket(ticket)
   return darDeBaja ? (
-    <Tooltip title="Dar de baja">
-      <Button
-        className="boton-opcion opcion-baja"
-        type="text"
-        danger
-        icon={<DeleteOutlined />}
-        aria-label={`Dar de baja el ticket ${n}`}
-        onClick={alAbrir}
-      />
-    </Tooltip>
+    <BotonConAyuda
+      ayuda="Abre la revisión de baja de este ticket para indicar el motivo y confirmar. Conserva su historial."
+      className="boton-opcion opcion-baja"
+      type="text"
+      danger
+      icon={<DeleteOutlined />}
+      aria-label={`Dar de baja el ticket ${n}`}
+      onClick={alAbrir}
+    />
   ) : (
-    <Tooltip title="Ver la orden de trabajo">
-      <Button
-        className="boton-opcion opcion-ver"
-        type="text"
-        icon={<FileTextOutlined />}
-        aria-label={`Ver la orden ${n}`}
-        onClick={alAbrir}
-      />
-    </Tooltip>
+    <BotonConAyuda
+      ayuda="Abre la hoja de trabajo de este ticket para consultar sus datos."
+      className="boton-opcion opcion-ver"
+      type="text"
+      icon={<FileTextOutlined />}
+      aria-label={`Ver la orden ${n}`}
+      onClick={alAbrir}
+    />
   )
 }
 
@@ -351,7 +349,8 @@ function Bajas(): React.JSX.Element {
           />
         </Form.Item>
         <Space>
-          <Button
+          <BotonConAyuda
+            ayuda="Pide confirmar la baja de este ticket y registra el motivo indicado."
             type="primary"
             danger
             icon={<DeleteOutlined />}
@@ -360,7 +359,7 @@ function Bajas(): React.JSX.Element {
             onClick={() => confirmarBaja(ticket)}
           >
             Dar de baja
-          </Button>
+          </BotonConAyuda>
           <Button onClick={volver}>Cancelar</Button>
         </Space>
       </Form>
@@ -413,7 +412,9 @@ function Bajas(): React.JSX.Element {
                       options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
                       showSearch
                       optionFilterProp="label"
-                      style={{ width: 120 }}
+                      style={{ width: 150 }}
+                      // La lista mas ancha que el campo, para leer la sigla completa (2026-12-01)
+                      popupMatchSelectWidth={240}
                       aria-label="Reparto del ticket"
                     />
                     <Input

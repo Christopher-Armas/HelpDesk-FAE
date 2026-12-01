@@ -1,4 +1,4 @@
-import { Button, Tooltip } from 'antd'
+import BotonConAyuda from './BotonConAyuda'
 
 // Boton de icono de la columna "Opciones" (estilo de la PC de la oficina, 2026-11-09): un cuadrado
 // redondeado con un fondo suave del color de lo que hace; al pasar el mouse se llena de color y dice
@@ -23,17 +23,16 @@ function BotonOpcion({
   cargando?: boolean
 }): React.JSX.Element {
   return (
-    <Tooltip title={titulo}>
-      <Button
-        className={`boton-opcion opcion-${tipo}`}
-        type="text"
-        icon={icono}
-        aria-label={titulo}
-        disabled={disabled}
-        loading={cargando}
-        onClick={onClick}
-      />
-    </Tooltip>
+    <BotonConAyuda
+      ayuda={titulo}
+      className={`boton-opcion opcion-${tipo}`}
+      type="text"
+      icon={icono}
+      aria-label={titulo}
+      disabled={disabled}
+      loading={cargando}
+      onClick={onClick}
+    />
   )
 }
 

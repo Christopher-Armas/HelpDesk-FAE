@@ -1,0 +1,95 @@
+/* Asignar equipo a la persona del ticket (AsignarEquipo.tsx, 2026-12-01) */
+.asignar-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.asignar-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6e0ee;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+button.asignar-fila:hover {
+  border-color: #94a3b8;
+  background: #fafbfc;
+}
+button.asignar-fila:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.asignar-fila.elegida {
+  margin-top: 6px;
+  border-color: #2563eb;
+  background: #f5f8ff;
+  cursor: default;
+}
+.asignar-icono {
+  flex: none;
+  color: #64748b;
+  font-size: 18px;
+}
+.asignar-fila.elegida .asignar-icono {
+  color: #2563eb;
+}
+.asignar-textos {
+  flex: 1;
+  min-width: 0;
+}
+.asignar-titulo {
+  font-weight: 600;
+}
+.asignar-detalle {
+  color: #64748b;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.asignar-accion {
+  flex: none;
+  color: #2563eb;
+  font-size: 13px;
+}
+.asignar-cambio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.asignar-cambio > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.asignar-rotulo {
+  color: #64748b;
+  font-size: 12px;
+}
+html[data-tema='oscuro'] .asignar-fila {
+  border-color: #3a3a40;
+  background: #212124;
+}
+html[data-tema='oscuro'] button.asignar-fila:hover {
+  border-color: #52525b;
+  background: #27272a;
+}
+html[data-tema='oscuro'] .asignar-fila.elegida {
+  border-color: #3b82f6;
+  background: #1e2a44;
+}
+html[data-tema='oscuro'] .asignar-cambio > div {
+  background: #27272a;
+}

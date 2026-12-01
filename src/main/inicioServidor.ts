@@ -106,15 +106,20 @@ async function autenticar(d: IngresoAutomatico): Promise<Sesion | null> {
   if (idElegido === null && !/^\d{10}$/.test(d.usuario)) return null
   const tecnico =
     idElegido !== null
-      ? await consultar('SELECT id FROM tecnicos WHERE id=$1 AND activo', [idElegido])
-      : await consultar('SELECT id FROM tecnicos WHERE cedula=$1 AND activo', [d.usuario])
+      ? await consultar('SELECT id,cedula FROM tecnicos WHERE id=$1 AND activo', [idElegido])
+      : await consultar('SELECT id,cedula FROM tecnicos WHERE cedula=$1 AND activo', [d.usuario])
   if (!tecnico.rows[0]) return null
   const { rows } = await consultar('SELECT id,nombre,sin_clave FROM verificar_tecnico($1,$2)', [
     tecnico.rows[0].id,
     d.clave
   ])
   return rows[0]?.id && !rows[0].sin_clave
-    ? { rol: 'tecnico', id: rows[0].id, nombre: rows[0].nombre }
+    ? {
+        rol: 'tecnico',
+        id: rows[0].id,
+        nombre: rows[0].nombre,
+        cedula: tecnico.rows[0].cedula ?? undefined
+      }
     : null
 }
 

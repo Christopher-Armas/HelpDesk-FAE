@@ -1,3 +1,4 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
 // Reporte personalizado: la pantalla empieza por lo que se
 // quiere sacar. Tres pasos en la misma hoja: 1 estados, 2 periodo (con categoria y tecnico
 // opcionales), 3 descargar. Dice en vivo cuantos tickets lleva el archivo.
@@ -77,6 +78,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <div style={paso}>
           <Typography.Title level={5}>1. Estados</Typography.Title>
+
           <Checkbox
             checked={estados.length === 0}
             onChange={() => setEstados([])}
@@ -84,6 +86,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
           >
             Todos ({aplicar(p.todos, { estados: [], categoria, tecnico }).length})
           </Checkbox>
+
           <Checkbox.Group
             value={estados}
             onChange={(v) => setEstados(v as number[])}
@@ -132,6 +135,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
               allowClear={false}
               style={{ width: 160 }}
             />
+
             <RangoFechas
               value={p.fechas}
               onChange={(fechas) => {
@@ -154,6 +158,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
               )}
               style={{ width: '100%' }}
             />
+
             <Select
               value={tecnico ?? TODOS}
               onChange={(v) => setTecnico(v === TODOS ? undefined : v)}
@@ -173,7 +178,10 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
             Se van a exportar <b>{lista.length} tickets</b>: {queLleva(filtro)}, {periodoTexto}.
           </p>
           <Space direction="vertical" style={{ width: '100%' }}>
-            <Button
+            <BotonConAyuda
+              ayuda={
+                'Guarda en Excel los tickets del período y los filtros elegidos. El archivo puede abrirse para revisar o trabajar con la lista.'
+              }
               block
               size="large"
               icon={<FileExcelOutlined />}
@@ -182,8 +190,11 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
               onClick={() => p.exportar('excel', lista, lineaArchivo(p, filtro))}
             >
               Exportar Excel
-            </Button>
-            <Button
+            </BotonConAyuda>
+            <BotonConAyuda
+              ayuda={
+                'Guarda un documento PDF con los tickets del período y los filtros elegidos, para revisarlo o imprimirlo.'
+              }
               block
               size="large"
               type="primary"
@@ -193,7 +204,7 @@ function VistaPasos(p: PropsVista): React.JSX.Element {
               onClick={() => p.exportar('pdf', lista, lineaArchivo(p, filtro))}
             >
               Exportar PDF
-            </Button>
+            </BotonConAyuda>
           </Space>
         </div>
       </div>

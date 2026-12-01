@@ -1,4 +1,5 @@
-import { Button, Dropdown } from 'antd'
+import BotonConAyuda from './BotonConAyuda'
+import { Dropdown } from 'antd'
 import { DownOutlined, KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import InterruptorTema from './InterruptorTema'
 
@@ -25,12 +26,17 @@ function MenuPerfil({
       placement="bottomRight"
       menu={{
         items: [
-          { key: 'clave', icon: <KeyOutlined />, label: 'Cambiar clave', disabled: ocupado },
+          {
+            key: 'clave',
+            icon: <KeyOutlined />,
+            label: <span>Cambiar clave</span>,
+            disabled: ocupado
+          },
           { type: 'divider' },
           {
             key: 'salir',
             icon: <LogoutOutlined />,
-            label: 'Cerrar sesión',
+            label: <span>Cerrar sesión</span>,
             danger: true,
             disabled: ocupado
           }
@@ -47,14 +53,18 @@ function MenuPerfil({
         </div>
       )}
     >
-      <Button className="boton-perfil" aria-label="Menú de perfil">
+      <BotonConAyuda
+        ayuda="Opciones de cuenta"
+        className="boton-perfil"
+        aria-label="Menú de perfil"
+      >
         <UserOutlined />
         <span className="perfil-textos">
           <span className="perfil-nombre">{nombre}</span>
           <span className="perfil-rol">{rol}</span>
         </span>
         <DownOutlined style={{ fontSize: 11 }} />
-      </Button>
+      </BotonConAyuda>
     </Dropdown>
   )
 }

@@ -1,7 +1,8 @@
 import { Card, Statistic } from 'antd'
+import EtiquetaConAyuda from './EtiquetaConAyuda'
 
 // Una cifra al estilo de los widgets de Windows: icono de color y
-// titulo arriba, el numero grande y, si hay, una linea que dice que cuenta. La usan los informes,
+// titulo arriba, el numero grande y la explicacion al pasar el mouse por el titulo. La usan los informes,
 // Actualizar escalafon y Cargar inventario, para que todas las cifras de la app se vean igual.
 // destacar: pinta el numero con el color si es mayor que 0 (por ejemplo, personas que se eliminan).
 function CifraWidget({
@@ -33,14 +34,13 @@ function CifraWidget({
     >
       <div className="widget-titulo">
         <span className="widget-icono">{icono}</span>
-        {titulo}
+        <EtiquetaConAyuda ayuda={ayuda}>{titulo}</EtiquetaConAyuda>
       </div>
       <Statistic
         value={valor}
         suffix={sufijo}
         styles={resaltado ? { content: { color } } : undefined}
       />
-      {ayuda && <div className="ayuda-cifra">{ayuda}</div>}
     </Card>
   )
 }

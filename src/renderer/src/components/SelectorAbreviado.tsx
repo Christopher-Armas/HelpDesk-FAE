@@ -1,5 +1,6 @@
+import AyudaControl from './AyudaControl'
 import { useState } from 'react'
-import { App, Button, Select, Space } from 'antd'
+import { Button, App, Select, Space } from 'antd'
 import type { ItemEscalafon } from '../../../shared/tipos'
 import { parecidos } from '../../../shared/parecido'
 
@@ -115,32 +116,40 @@ function SelectorAbreviado({
   }
 
   return (
-    <Select
-      showSearch
-      value={value ?? undefined}
-      searchValue={busqueda}
-      // No deja escribir mas de 10 caracteres
-      onSearch={(texto) => setBusqueda(texto.slice(0, MAXIMO))}
-      onChange={elegir}
-      optionFilterProp="label"
-      loading={agregando}
-      disabled={disabled}
-      placeholder={
-        disabled
-          ? '-'
-          : puedeAgregar
-            ? `Elija la ${que} o escríbala si no está (ej.: ${EJEMPLO[que] ?? 'DIGTIC'})`
-            : `Elija la ${que} de la lista`
+    <AyudaControl
+      ayuda={
+        puedeAgregar
+          ? `Elija la ${que} existente. Si escribe una nueva, se pedirá revisar su creación.`
+          : `Elija una ${que} de la lista. Si no existe, solicite su creación al administrador.`
       }
-      notFoundContent={
-        !puedeAgregar
-          ? `No está en la lista. Déjela vacía y avise al administrador para que la agregue.`
-          : busqueda && !valido(nombreNuevo)
-            ? 'Solo letras, sin números, de 2 a 10 caracteres'
-            : `No está en la lista: escriba la ${que} para agregarla`
-      }
-      options={lista}
-    />
+    >
+      <Select
+        showSearch
+        value={value ?? undefined}
+        searchValue={busqueda}
+        // No deja escribir mas de 10 caracteres
+        onSearch={(texto) => setBusqueda(texto.slice(0, MAXIMO))}
+        onChange={elegir}
+        optionFilterProp="label"
+        loading={agregando}
+        disabled={disabled}
+        placeholder={
+          disabled
+            ? '-'
+            : puedeAgregar
+              ? `Elija la ${que} o escríbala si no está (ej.: ${EJEMPLO[que] ?? 'DIGTIC'})`
+              : `Elija la ${que} de la lista`
+        }
+        notFoundContent={
+          !puedeAgregar
+            ? `No está en la lista. Déjela vacía y avise al administrador para que la agregue.`
+            : busqueda && !valido(nombreNuevo)
+              ? 'Solo letras, sin números, de 2 a 10 caracteres'
+              : `No está en la lista: escriba la ${que} para agregarla`
+        }
+        options={lista}
+      />
+    </AyudaControl>
   )
 }
 

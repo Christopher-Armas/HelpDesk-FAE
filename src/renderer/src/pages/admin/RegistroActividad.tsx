@@ -111,7 +111,12 @@ function RegistroActividad(): React.JSX.Element {
   return (
     <Card
       title={
-        <TituloWidget icono={<SafetyCertificateOutlined />}>Registro de actividad</TituloWidget>
+        <TituloWidget
+          icono={<SafetyCertificateOutlined />}
+          ayuda="Muestra quién ingresó, los intentos con clave incorrecta, las salidas y las acciones realizadas desde cada PC. Lo más reciente aparece primero. Se conserva durante 12 meses y no se puede borrar desde el programa."
+        >
+          Registro de actividad
+        </TituloWidget>
       }
     >
       <div className="acciones-fijas" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
@@ -121,6 +126,7 @@ function RegistroActividad(): React.JSX.Element {
           allowClear={false}
           onChange={(v) => v?.[0] && v[1] && setRango([v[0], v[1]])}
         />
+
         <Select
           aria-label="Rol"
           value={rol}
@@ -133,6 +139,7 @@ function RegistroActividad(): React.JSX.Element {
             { value: 'fallidos', label: 'Claves equivocadas' }
           ]}
         />
+
         <Input.Search
           placeholder="Buscar persona, cédula, PC, IP, acción o ticket"
           allowClear
@@ -140,6 +147,7 @@ function RegistroActividad(): React.JSX.Element {
           onChange={(e) => setTexto(e.target.value)}
           style={{ width: 300 }}
         />
+
         <BotonRecargar
           cargando={filas === null}
           onClick={() => {
@@ -148,10 +156,7 @@ function RegistroActividad(): React.JSX.Element {
           }}
         />
       </div>
-      <Typography.Paragraph type="secondary">
-        Quién entró, quién se equivocó de clave, quién salió y qué hizo cada uno, desde qué PC. Lo
-        más reciente arriba. Se guarda 12 meses y nadie lo puede borrar desde el programa.
-      </Typography.Paragraph>
+
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
       <Table<EntradaActividad>
         rowKey={(f) => `${f.fecha}-${f.usuario}-${f.accion}-${f.detalle ?? ''}`}

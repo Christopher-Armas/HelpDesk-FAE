@@ -23,14 +23,19 @@ function BotonesVentana(): React.JSX.Element {
 
   return (
     <div className="botones-ventana">
-      <button type="button" title="Minimizar" onClick={() => window.api.botonVentana('minimizar')}>
+      <button
+        type="button"
+        aria-label="Minimizar"
+        onClick={() => window.api.botonVentana('minimizar')}
+      >
         <svg width="10" height="10" viewBox="0 0 10 10">
           <path d="M0 5.5h10" {...trazo} />
         </svg>
       </button>
+
       <button
         type="button"
-        title={maximizada ? 'Restaurar' : 'Maximizar'}
+        aria-label={maximizada ? 'Restaurar' : 'Maximizar'}
         onClick={() => window.api.botonVentana('maximizar')}
       >
         <svg width="10" height="10" viewBox="0 0 10 10">
@@ -44,9 +49,10 @@ function BotonesVentana(): React.JSX.Element {
           )}
         </svg>
       </button>
+
       <button
         type="button"
-        title="Cerrar"
+        aria-label="Cerrar"
         className="cerrar"
         onClick={() => window.api.botonVentana('cerrar')}
       >

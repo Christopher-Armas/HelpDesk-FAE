@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { App as AntApp, Card, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { InboxOutlined, PlusOutlined, UserOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router'
-import type { Equipo, Persona } from '../../../../../shared/tipos'
+import type { Equipo, ItemEscalafon, Persona } from '../../../../../shared/tipos'
+import OpcionesTarjeta from '../../../components/OpcionesTarjeta'
 import CampoCedula from '../../../components/CampoCedula'
 import EquipoRapido from '../../../components/EquipoRapido'
 import TituloWidget from '../../../components/TituloWidget'
@@ -19,6 +20,15 @@ function IngresarEquipo(): React.JSX.Element {
   const navegar = useNavigate()
   const volverA = desde?.desdeAltas ? '/altas' : '/panel-equipos'
   const [persona, setPersona] = useState<Persona | null>(null)
+  // La bodega (un lugar del inventario) y si el equipo queda ahi
+  const [aBodega, setABodega] = useState(false)
+  const [bodega, setBodega] = useState<ItemEscalafon | null>(null)
+  useEffect(() => {
+    window.api
+      .listarUbicaciones()
+      .then((lista) => setBodega(lista.find((u) => u.nombre.toUpperCase().includes('BODEGA')) ?? null))
+      .catch(() => setBodega(null))
+  }, [])
 
   const cerrar = (): void => {
     navegar(volverA)
@@ -47,25 +57,64 @@ function IngresarEquipo(): React.JSX.Element {
           </TituloWidget>
         }
       >
-        <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
-          Custodio, quién está a cargo (cédula o apellidos)
+        <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+          ¿Quién queda a cargo del equipo?
         </Typography.Text>
-        <CampoCedula inicial={desde?.cedula} onPersona={setPersona} />
-        {!persona && (
-          <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-            Busque al custodio para llenar el equipo.
-          </Typography.Paragraph>
+        {/* Una persona o, si todavia no se sabe a quien se le entrega, la bodega (2026-12-01,
+            pedido de Christopher). Desde Altas siempre es la persona del ticket. */}
+        {!desde?.desdeAltas && bodega && (
+          <div style={{ marginBottom: 14 }}>
+            <OpcionesTarjeta
+              etiqueta="¿Quién queda a cargo del equipo?"
+              columnas={2}
+              valor={aBodega}
+              onChange={setABodega}
+              opciones={[
+                {
+                  valor: false,
+                  titulo: 'Una persona',
+                  detalle: 'Búsquela por cédula o apellidos',
+                  icono: <UserOutlined />
+                },
+                {
+                  valor: true,
+                  titulo: 'Bodega TICs',
+                  detalle: 'Todavía no se sabe a quién se entrega',
+                  icono: <InboxOutlined />
+                }
+              ]}
+            />
+          </div>
+        )}
+        {aBodega ? (
+          <Typography.Text type="secondary">
+            El equipo queda en la bodega. Después se entrega con &quot;Cambiar custodio&quot; en el
+            Panel de equipos o con &quot;Asignar equipo existente&quot; en Altas.
+          </Typography.Text>
+        ) : (
+          <CampoCedula inicial={desde?.cedula} onPersona={setPersona} />
         )}
       </Card>
       {/* Las tarjetas del equipo van debajo, fuera de la del custodio (especificacion UX) */}
-      {persona && (
+      {aBodega && bodega ? (
         <EquipoRapido
-          key={persona.cedula}
-          cedula={persona.cedula}
-          repartoSugerido={persona.repartoId}
+          key="bodega"
+          cedula=""
+          bodegaId={bodega.id}
+          repartoSugerido={null}
           alGuardar={guardado}
           alCancelar={cerrar}
         />
+      ) : (
+        persona && (
+          <EquipoRapido
+            key={persona.cedula}
+            cedula={persona.cedula}
+            repartoSugerido={persona.repartoId}
+            alGuardar={guardado}
+            alCancelar={cerrar}
+          />
+        )
       )}
     </>
   )

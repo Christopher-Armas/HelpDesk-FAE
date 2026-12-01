@@ -1,7 +1,9 @@
+import CampoConAyuda from '../../../components/CampoConAyuda'
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
 import {
-  Alert,
   Button,
+  Alert,
   Card,
   Checkbox,
   Col,
@@ -357,7 +359,11 @@ function ReporteEquipos(): React.JSX.Element {
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
-              <Form.Item label="Directorio Activo" style={{ marginBottom: 0 }}>
+              <CampoConAyuda
+                ayuda="Filtra según la incorporación registrada al dominio institucional."
+                label="Directorio Activo"
+                style={{ marginBottom: 0 }}
+              >
                 <Select
                   allowClear
                   value={f.directorioActivo ?? undefined}
@@ -365,7 +371,7 @@ function ReporteEquipos(): React.JSX.Element {
                   options={opcionesDe('directorioActivo')}
                   placeholder="Todos"
                 />
-              </Form.Item>
+              </CampoConAyuda>
             </Col>
           </Row>
         </Form>
@@ -427,7 +433,10 @@ function ReporteEquipos(): React.JSX.Element {
         // barra fija abajo que tape la tabla
         extra={
           <Space wrap>
-            <Button
+            <BotonConAyuda
+              ayuda={
+                'Guarda los equipos del resultado en un archivo de Excel, con las columnas que eligió y una hoja de resumen.'
+              }
               type="primary"
               icon={<FileExcelOutlined />}
               disabled={lista.length === 0 || sinColumnas}
@@ -435,15 +444,18 @@ function ReporteEquipos(): React.JSX.Element {
               onClick={() => exportar('excel')}
             >
               Exportar Excel
-            </Button>
-            <Button
+            </BotonConAyuda>
+            <BotonConAyuda
+              ayuda={
+                'Guarda un documento PDF de los equipos y columnas elegidos, con espacio para las firmas.'
+              }
               icon={<FilePdfOutlined />}
               disabled={lista.length === 0 || sinColumnas}
               loading={guardando === 'pdf'}
               onClick={() => exportar('pdf')}
             >
               Exportar PDF
-            </Button>
+            </BotonConAyuda>
           </Space>
         }
       >

@@ -1,5 +1,6 @@
+import BotonConAyuda from './BotonConAyuda'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { Button, Result } from 'antd'
+import { Button, Result, Space } from 'antd'
 
 // Si una pantalla falla al dibujarse (2026-11-19): en vez de quedar todo en blanco, se dice que paso
 // y se puede volver al inicio sin cerrar el HelpDesk. El error queda en el registro de errores de la
@@ -8,6 +9,8 @@ import { Button, Result } from 'antd'
 interface Props {
   llave: string
   alVolver: () => void
+  textoVolver?: string
+  alRecargar?: () => void
   children: ReactNode
 }
 
@@ -40,9 +43,20 @@ class PantallaConError extends Component<Props, Estado> {
         title="Algo falló en esta pantalla"
         subTitle="Quedó anotado en el registro de errores de esta PC. Vuelva al inicio e inténtelo otra vez; si se repite, avise a TICs."
         extra={
-          <Button type="primary" size="large" onClick={this.props.alVolver}>
-            Volver al inicio
-          </Button>
+          <Space wrap>
+            <Button type="primary" size="large" onClick={this.props.alVolver}>
+              {this.props.textoVolver ?? 'Volver al inicio'}
+            </Button>
+            {this.props.alRecargar && (
+              <BotonConAyuda
+                ayuda="Vuelve a cargar toda la aplicación. Revise el aviso sobre datos pendientes antes de confirmar."
+                size="large"
+                onClick={this.props.alRecargar}
+              >
+                Recargar aplicación
+              </BotonConAyuda>
+            )}
+          </Space>
         }
       />
     )

@@ -1,8 +1,10 @@
+import AyudaControl from '../../components/AyudaControl'
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Input,
   Modal,
   Progress,
@@ -59,6 +61,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
   }, [])
   const limpiarVista = useCallback((): void => {
     consulta.current++
+    setCargando(false)
     setVista(null)
     setSeleccion([])
     setResultado(null)
@@ -96,6 +99,8 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
   )
   async function abrir(): Promise<void> {
     limpiarVista()
+    setRepartoId(undefined)
+    setDirectoriaId(undefined)
     setAbierta(true)
     setCargando(true)
     try {
@@ -183,7 +188,14 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
   )
   return (
     <>
-      <Button onClick={abrir}>Activar cuentas de personal</Button>
+      <BotonConAyuda
+        ayuda={
+          'Permite elegir las personas que podrán entrar al HelpDesk para enviar sus propias solicitudes.'
+        }
+        onClick={abrir}
+      >
+        Activar cuentas de personal
+      </BotonConAyuda>
       <Modal
         open={abierta}
         title="Activar cuentas de personal"
@@ -211,12 +223,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                 <Typography.Text>
                   {procesadas} de {total} personas procesadas.
                 </Typography.Text>
-                <div>
-                  <Typography.Text type="secondary">
-                    Puede revisar la lista mientras avanza. Las cuentas ya creadas se conservarán si
-                    detiene el proceso.
-                  </Typography.Text>
-                </div>
+                <div></div>
               </div>
             )}
             {resultado && (
@@ -239,7 +246,8 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                 Cerrar
               </Button>
               {procesando ? (
-                <Button
+                <BotonConAyuda
+                  ayuda="Termina el grupo que se está procesando y detiene los siguientes. Las cuentas ya creadas se conservan."
                   disabled={solicitoDetener}
                   onClick={() => {
                     detener.current = true
@@ -247,26 +255,25 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                   }}
                 >
                   {solicitoDetener ? 'Deteniendo...' : 'Detener después del lote actual'}
-                </Button>
+                </BotonConAyuda>
               ) : (
-                <Button
+                <BotonConAyuda
+                  ayuda="Revisa y confirma la creación de cuentas para las personas marcadas; no cambia las cuentas que ya existen."
                   type="primary"
                   disabled={cargando || !seleccion.length || !!resultado}
                   onClick={confirmar}
                 >
                   Activar ({seleccion.length})
-                </Button>
+                </BotonConAyuda>
               )}
             </div>
           </div>
         }
       >
-        <Typography.Paragraph type="secondary">
-          Elija el grupo y desmarque a quienes no desea activar. Solo se crean cuentas nuevas.
-        </Typography.Paragraph>
         <label htmlFor="activar-tipo" style={{ display: 'block', marginBottom: 4 }}>
           Activar por
         </label>
+
         <Select
           id="activar-tipo"
           style={{ width: 260 }}
@@ -274,6 +281,8 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
           value={tipo}
           onChange={(valor) => {
             setTipo(valor)
+            setRepartoId(undefined)
+            setDirectoriaId(undefined)
             limpiarVista()
           }}
           options={[
@@ -283,30 +292,29 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
             { value: 'todos', label: 'Todo el personal vigente' }
           ]}
         />
+
         <div style={{ margin: '16px 0' }}>
           {tipo === 'reparto' && (
             <>
-              <Select
-                style={{ width: '100%' }}
-                disabled={procesando || cargando}
-                showSearch
-                optionFilterProp="label"
-                placeholder="Elija el reparto o unidad"
-                value={repartoId}
-                onChange={(id) => {
-                  setRepartoId(id)
-                  limpiarVista()
-                  void consultar({ tipo: 'reparto', repartoId: id })
-                }}
-                options={repartos.map((r) => ({
-                  value: r.id,
-                  label: r.nombre === 'COMG' ? 'COMG - Comando General' : r.nombre
-                }))}
-              />
-              <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0' }}>
-                El reparto es la unidad registrada en el escalafón. Para Comando General, elija
-                COMG.
-              </Typography.Paragraph>
+              <AyudaControl ayuda="Elija el reparto del escalafón. Para Comando General use COMG. Después revise las personas seleccionadas.">
+                <Select
+                  style={{ width: '100%' }}
+                  disabled={procesando || cargando}
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Elija el reparto o unidad"
+                  value={repartoId}
+                  onChange={(id) => {
+                    setRepartoId(id)
+                    limpiarVista()
+                    void consultar({ tipo: 'reparto', repartoId: id })
+                  }}
+                  options={repartos.map((r) => ({
+                    value: r.id,
+                    label: r.nombre === 'COMG' ? 'COMG - Comando General' : r.nombre
+                  }))}
+                />
+              </AyudaControl>
             </>
           )}
           {tipo === 'directoria' && (
@@ -371,6 +379,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
               {vista.personas.length} personas encontradas. {seleccion.length} seleccionadas.{' '}
               {existentes} con cuenta existente (se conservarán).
             </Typography.Paragraph>
+
             <Input.Search
               allowClear
               placeholder="Filtrar por nombre, cédula, reparto o directoría"
@@ -379,6 +388,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
               onChange={(e) => setBusqueda(e.target.value)}
               style={{ marginBottom: 12 }}
             />
+
             <Table<CandidatoSolicitante>
               rowKey="cedula"
               size="small"

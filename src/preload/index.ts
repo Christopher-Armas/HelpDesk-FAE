@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/seleccionEquipo'
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type {
@@ -68,7 +69,10 @@ import type {
   ResumenEquipos,
   SituacionEquipo,
   TipoMovimiento,
-  FirmasOrden
+  FirmasOrden,
+  GradoPrioridad,
+  NivelPrioridad,
+  PrioridadTicket
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
@@ -190,6 +194,8 @@ const api = {
   // Buscar otro equipo del inventario desde Altas
   buscarEquiposParaTicket: (texto: string): Promise<Equipo[]> =>
     ipcRenderer.invoke('equipos:buscar-para-ticket', texto),
+  elegirEquipoParaTicket: (consulta: ConsultaEquipoTicket): Promise<PaginaEquipoTicket> =>
+    ipcRenderer.invoke('equipos:elegir-para-ticket', consulta),
   // Registrar desde Altas un equipo que no esta en el inventario (037)
   registrarEquipo: (cedula: string, datos: DatosEquipoNuevo): Promise<Equipo> =>
     ipcRenderer.invoke('equipos:registrar', cedula, datos),
@@ -286,9 +292,24 @@ const api = {
     // null si la persona no deja el equipo en TICs
     equipo: DatosEquipo | null,
     // Codigo del sticker del equipo (migracion 022); '' si no aplica
-    codigo: string
+    codigo: string,
+    // Prioridad elegida (067); null: la del grado
+    prioridad: PrioridadTicket | null = null
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipo, codigo),
+    ipcRenderer.invoke(
+      'tickets:registrar',
+      numero,
+      cedula,
+      telefono,
+      descripcion,
+      equipo,
+      codigo,
+      prioridad
+    ),
+  // Prioridad de cada grado (067) y cambiarla (Administracion)
+  prioridadesDeGrados: (): Promise<GradoPrioridad[]> => ipcRenderer.invoke('grados:prioridades'),
+  cambiarPrioridadGrado: (id: number, nivel: NivelPrioridad): Promise<void> =>
+    ipcRenderer.invoke('grados:cambiar-prioridad', id, nivel),
 
   // Atencion tecnica
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),

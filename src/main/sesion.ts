@@ -134,13 +134,24 @@ export function registrarIpcSesion(): void {
       id: number | null
       nombre: string | null
       sin_clave: boolean | null
-    }>('SELECT id, nombre, sin_clave FROM verificar_tecnico($1, $2)', [id, String(clave ?? '')])
+      cedula: string | null
+    }>(
+      `SELECT id, nombre, sin_clave,
+              (SELECT cedula FROM tecnicos WHERE id = $1) AS cedula
+       FROM verificar_tecnico($1, $2)`,
+      [id, String(clave ?? '')]
+    )
     if (rows[0]?.sin_clave) throw new Error('Todavía no tiene clave: créela para entrar.')
     if (!rows[0]?.id) {
       anotarIngreso('tecnico', String(id), 'FALLIDO')
       throw new Error('La clave no es correcta.')
     }
-    sesionActual = { rol: 'tecnico', id: rows[0].id, nombre: rows[0].nombre ?? '' }
+    sesionActual = {
+      rol: 'tecnico',
+      id: rows[0].id,
+      nombre: rows[0].nombre ?? '',
+      cedula: rows[0].cedula ?? undefined
+    }
     anotarIngreso('tecnico', sesionActual.nombre, 'ENTRADA')
     return sesionActual
   })
@@ -151,11 +162,16 @@ export function registrarIpcSesion(): void {
     async (_e, tecnicoId: unknown, clave: unknown): Promise<Sesion> => {
       const id = idTecnico(tecnicoId)
       await pool.query('SELECT crear_clave_tecnico($1, $2)', [id, String(clave ?? '')])
-      const { rows } = await pool.query<{ nombres: string }>(
-        'SELECT nombres FROM tecnicos WHERE id = $1',
+      const { rows } = await pool.query<{ nombres: string; cedula: string | null }>(
+        'SELECT nombres, cedula FROM tecnicos WHERE id = $1',
         [id]
       )
-      sesionActual = { rol: 'tecnico', id, nombre: rows[0]?.nombres ?? '' }
+      sesionActual = {
+        rol: 'tecnico',
+        id,
+        nombre: rows[0]?.nombres ?? '',
+        cedula: rows[0]?.cedula ?? undefined
+      }
       anotarIngreso('tecnico', sesionActual.nombre, 'ENTRADA')
       return sesionActual
     }

@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App as AntApp, Card, Select, Space, Table, Tag, Typography } from 'antd'
 import { FilePdfOutlined, NumberOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { ControlNumeracion as Control } from '../../../../../shared/tipos'
@@ -119,7 +120,11 @@ function ControlNumeracion(): React.JSX.Element {
               return { value: a, label: a }
             })}
           />
-          <Button
+
+          <BotonConAyuda
+            ayuda={
+              'Guarda un PDF con la numeración de tickets del año elegido, incluidos los números reservados que no se registraron.'
+            }
             type="primary"
             icon={<FilePdfOutlined />}
             loading={guardando}
@@ -127,7 +132,7 @@ function ControlNumeracion(): React.JSX.Element {
             onClick={descargar}
           >
             Exportar PDF
-          </Button>
+          </BotonConAyuda>
         </Space>
       }
     >

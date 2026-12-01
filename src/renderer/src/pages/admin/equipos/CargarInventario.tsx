@@ -1,3 +1,7 @@
+import AyudaControl from '../../../components/AyudaControl'
+import BotonConAyuda from '../../../components/BotonConAyuda'
+import CampoConAyuda from '../../../components/CampoConAyuda'
+import EtiquetaConAyuda from '../../../components/EtiquetaConAyuda'
 import { useEffect, useState } from 'react'
 import {
   ApartmentOutlined,
@@ -12,9 +16,9 @@ import {
   WarningOutlined
 } from '@ant-design/icons'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Card,
   Checkbox,
   Col,
@@ -363,9 +367,14 @@ function CargarInventario(): React.JSX.Element {
             <Button onClick={volverAColumnas} disabled={ocupado !== null}>
               Volver a las columnas
             </Button>
-            <Button type="primary" onClick={aplicar} loading={ocupado === 'aplicando'}>
+            <BotonConAyuda
+              ayuda="Aplica al inventario los cambios de la revisión. Compruebe primero los equipos y responsables propuestos."
+              type="primary"
+              onClick={aplicar}
+              loading={ocupado === 'aplicando'}
+            >
               Aplicar
-            </Button>
+            </BotonConAyuda>
           </Space>
         ) : (
           archivo && (
@@ -373,14 +382,15 @@ function CargarInventario(): React.JSX.Element {
               <Button onClick={empezarDeNuevo} disabled={ocupado !== null}>
                 Elegir otro archivo
               </Button>
-              <Button
+              <BotonConAyuda
+                ayuda="Revisa el archivo y muestra los cambios propuestos antes de modificar el inventario."
                 type="primary"
                 onClick={revisar}
                 disabled={!repartoId || problema !== null}
                 loading={ocupado === 'revisando'}
               >
                 Revisar
-              </Button>
+              </BotonConAyuda>
             </Space>
           )
         )
@@ -418,7 +428,11 @@ function CargarInventario(): React.JSX.Element {
             <b>No se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
           </Typography.Paragraph>
           <Form layout="vertical" style={{ maxWidth: 420 }}>
-            <Form.Item label="Reparto de los equipos" required>
+            <CampoConAyuda
+              ayuda="Elija a qué reparto pertenecen los equipos del archivo antes de revisar o aplicar su carga."
+              label="Reparto de los equipos"
+              required
+            >
               <Select
                 showSearch
                 value={repartoId}
@@ -427,7 +441,7 @@ function CargarInventario(): React.JSX.Element {
                 placeholder="Elija el reparto"
                 options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
               />
-            </Form.Item>
+            </CampoConAyuda>
           </Form>
           <Button
             type="primary"
@@ -447,26 +461,32 @@ function CargarInventario(): React.JSX.Element {
             <Descriptions.Item label="Filas">{archivo.filas}</Descriptions.Item>
             <Descriptions.Item label="Reparto">{nombreReparto}</Descriptions.Item>
           </Descriptions>
-          <Alert
-            type={problema ? 'warning' : 'info'}
-            showIcon
-            style={{ marginBottom: 12 }}
-            title={
-              problema ??
-              (archivo.formato
-                ? `Se usó el formato guardado "${archivo.formato}". Revise que cada columna esté bien.`
-                : 'Se sugirió qué es cada columna por su título. Revise y corrija lo que haga falta.')
-            }
-            description="Para reconocer cada equipo hace falta al menos una de estas columnas: código del bien, número de serie, MAC, nombre del equipo o IP. Si el archivo trae la cédula del responsable (el TAG de OCS), elíjala: así se une directo con el escalafón."
-          />
+          {problema ? (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 12 }}
+              title={problema}
+              description="Para reconocer los equipos debe relacionar al menos una columna de código, serie, MAC, nombre o IP."
+            />
+          ) : (
+            <Typography.Paragraph type="secondary">
+              <EtiquetaConAyuda ayuda="Revise a qué dato corresponde cada columna. Para reconocer equipos use código, serie, MAC, nombre o IP. La cédula del responsable permite vincularlo con el escalafón.">
+                {archivo.formato ? `Formato usado: ${archivo.formato}` : 'Columnas del archivo'}
+              </EtiquetaConAyuda>
+            </Typography.Paragraph>
+          )}
           <RelacionarColumnas archivo={archivo} mapeo={mapeo} setMapeo={setMapeo} />
           <Space style={{ marginTop: 12 }} wrap>
-            <Checkbox
-              checked={guardarFormato}
-              onChange={(e) => setGuardarFormato(e.target.checked)}
-            >
-              Guardar esta relación como formato:
-            </Checkbox>
+            <AyudaControl ayuda="Marca si desea conservar esta relación de columnas para reutilizarla con archivos del mismo formato.">
+              <Checkbox
+                checked={guardarFormato}
+                onChange={(e) => setGuardarFormato(e.target.checked)}
+              >
+                Guardar esta relación como formato:
+              </Checkbox>
+            </AyudaControl>
+
             <Input
               style={{ width: 280 }}
               maxLength={80}
@@ -476,10 +496,6 @@ function CargarInventario(): React.JSX.Element {
               placeholder="Por ejemplo: OCS Comando General"
             />
           </Space>
-          <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
-            Con el formato guardado, la próxima vez que llegue un archivo con estos títulos las
-            columnas se relacionan solas.
-          </Typography.Paragraph>
         </>
       )}
 

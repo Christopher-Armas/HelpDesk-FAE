@@ -64,6 +64,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'secciones:agregar': ['Agregó una sección'],
   'subsecciones:agregar': ['Agregó una subsección'],
   'tecnicos:agregar': ['Agregó un técnico', 'texto'],
+  'grados:cambiar-prioridad': ['Cambió la prioridad de un grado'],
   'usuarios:crear-tecnico': ['Creó un técnico', 'texto'],
   'usuarios:restablecer-tecnico': ['Restableció la clave de un técnico', 'tecnico'],
   'usuarios:desbloquear-tecnico': ['Desbloqueó a un técnico', 'tecnico'],

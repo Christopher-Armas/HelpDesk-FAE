@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../../../components/BotonConAyuda'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, App, Button, Modal, Space, Table, Typography } from 'antd'
+import { Button, Alert, App, Modal, Space, Table, Typography } from 'antd'
 import { ExportOutlined } from '@ant-design/icons'
 import type { Equipo, SituacionEquipo } from '../../../../../../shared/tipos'
 import {
@@ -84,7 +85,10 @@ export default function DetalleComponente({
           Actualizar
         </Button>
         {esAdmin && (
-          <Button
+          <BotonConAyuda
+            ayuda={
+              'Guarda en Excel únicamente los equipos de este grupo, por ejemplo los que tienen la memoria o el procesador seleccionado.'
+            }
             loading={exportando}
             disabled={cargando || !datos?.totalFiltrados}
             onClick={async () => {
@@ -100,7 +104,7 @@ export default function DetalleComponente({
             }}
           >
             Descargar este grupo en Excel
-          </Button>
+          </BotonConAyuda>
         )}
       </Space>
       {error && (

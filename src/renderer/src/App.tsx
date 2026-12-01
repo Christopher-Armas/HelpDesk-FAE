@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+import AyudaControl from './components/AyudaControl'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import {
   App as AntApp,
@@ -30,6 +32,7 @@ import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
 import RegistroActividad from './pages/admin/RegistroActividad'
 import FirmasOrden from './pages/admin/FirmasOrden'
+import PrioridadGrados from './pages/admin/PrioridadGrados'
 import EncerarSistema from './pages/admin/EncerarSistema'
 import ProblemasComunes from './pages/ProblemasComunes'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
@@ -41,6 +44,7 @@ import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
 import IngresarEquipo from './pages/admin/equipos/IngresarEquipo'
+import AsignarEquipo from './pages/admin/equipos/AsignarEquipo'
 import RastreoEquipos from './pages/admin/equipos/panel/RastreoEquipos'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
@@ -50,39 +54,14 @@ import { mostrarCodigo } from './utils/codigoRecuperacion'
 import ImagenBase from './components/ImagenBase'
 
 const { Sider, Header, Content } = Layout
-// Pantallas que se cargan aparte. Si su archivo ya no esta (la app se recompilo o se actualizo con la
-// ventana abierta), se recarga la ventana una sola vez en vez de mostrar "Algo fallo" (2026-11-30)
-function aparte<T>(cargar: () => Promise<T>): () => Promise<T> {
-  return () =>
-    cargar()
-      .then((modulo) => {
-        // Cargo bien: si vuelve a pasar, se puede recargar otra vez
-        try {
-          sessionStorage.removeItem('recargado-por-pantalla')
-        } catch {
-          // Sin almacenamiento: nada que borrar
-        }
-        return modulo
-      })
-      .catch((err) => {
-        try {
-          if (!sessionStorage.getItem('recargado-por-pantalla')) {
-            sessionStorage.setItem('recargado-por-pantalla', '1')
-            location.reload()
-          }
-        } catch {
-          // Sin almacenamiento: se muestra el error de siempre
-        }
-        throw err
-      })
-}
-const Reportes = lazy(aparte(() => import('./pages/admin/Reportes')))
-const Conexiones = lazy(aparte(() => import('./pages/admin/Conexiones')))
-const InformePeriodo = lazy(aparte(() => import('./pages/admin/reportes/InformePeriodo')))
-const ResumenReparto = lazy(aparte(() => import('./pages/admin/reportes/ResumenReparto')))
-const ControlNumeracion = lazy(aparte(() => import('./pages/admin/reportes/ControlNumeracion')))
-const InformeTecnico = lazy(aparte(() => import('./pages/admin/reportes/InformeTecnico')))
-const ReporteEquipos = lazy(aparte(() => import('./pages/admin/equipos/ReporteEquipos')))
+// Si falla una carga, el limite de errores permite volver a Altas conservando el ticket.
+const Reportes = lazy(() => import('./pages/admin/Reportes'))
+const Conexiones = lazy(() => import('./pages/admin/Conexiones'))
+const InformePeriodo = lazy(() => import('./pages/admin/reportes/InformePeriodo'))
+const ResumenReparto = lazy(() => import('./pages/admin/reportes/ResumenReparto'))
+const ControlNumeracion = lazy(() => import('./pages/admin/reportes/ControlNumeracion'))
+const InformeTecnico = lazy(() => import('./pages/admin/reportes/InformeTecnico'))
+const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos'))
 
 // Menu lateral en secciones desplegables.
 // Solo texto: los iconos se dejan para el final.
@@ -189,6 +168,8 @@ const secciones: {
       { key: '/conexiones', label: 'Conexiones en red' },
       // Nombres del supervisor y del jefe en la orden de trabajo (059)
       { key: '/firmas-orden', label: 'Pies de firma' },
+      // Prioridad de los tickets segun el grado del solicitante (067)
+      { key: '/prioridad-grados', label: 'Prioridad por grado' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
       // Solo el administrador maestro (057)
@@ -230,7 +211,13 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const { pathname } = ubicacion
   // Opcion del menu de la pantalla actual. Ingresar equipo no esta en el menu: se marca Panel de
   // equipos, de donde se abre (y se despliega Inventario de equipos)
-  const rutaMenu = pathname === '/ingresar-equipo' ? '/panel-equipos' : pathname
+  // Asignar equipo (2026-12-01) se abre desde Altas: se marca Altas
+  const rutaMenu =
+    pathname === '/ingresar-equipo'
+      ? '/panel-equipos'
+      : pathname === '/asignar-equipo'
+        ? '/altas'
+        : pathname
   // Ticket pedido desde la campana de avisos
   const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
   // Secciones abiertas en el menu: al abrir la app, la de la pantalla actual. Cada una se abre y
@@ -284,6 +271,23 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     // El proceso principal pregunta antes de cerrar la app si queda un ticket a medias
     window.api.avisarTicketEnCurso(numero)
   }, [])
+
+  function confirmarRecarga(): void {
+    modal.confirm({
+      title: 'Recargar la aplicación',
+      content: enCurso
+        ? `Tiene el ticket N.º ${enCurso} sin registrar. Si recarga, perderá lo escrito y ese número no se usará. Puede volver a Altas para terminarlo antes.`
+        : 'Se perderán los cambios que todavía no haya guardado. Puede seguir trabajando y recargar después.',
+      okText: 'Recargar de todas formas',
+      cancelText: 'Seguir trabajando',
+      okButtonProps: { danger: true },
+      autoFocusButton: 'cancel',
+      onOk: () => {
+        alCambiarEnCurso(null)
+        window.location.reload()
+      }
+    })
+  }
 
   // Cerrar sesion: vuelve al ingreso. Si hay un ticket a medias en Altas, ese numero se pierde.
   function cerrarSesion(): void {
@@ -344,10 +348,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
               // defecto y en el menu azul marino casi no se veia (2026-11-06)
               label: (
-                <span title={`Ticket N.º ${enCurso} sin registrar`}>
-                  Altas
-                  <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
-                </span>
+                <AyudaControl
+                  ayuda={`El ticket N.º ${enCurso} está pendiente de registrar. Vuelva a Altas para completar el problema.`}
+                >
+                  <span>
+                    Altas
+                    <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
+                  </span>
+                </AyudaControl>
               )
             }
           : conPlazo(o)
@@ -379,22 +387,36 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
           <ImagenBase clave="icono_app" alt="Sello de la FAE" />
           {/* Con quien se entro: desde el 2026-11-30 va en el menu de perfil de arriba */}
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[rutaMenu]}
-          openKeys={abiertas}
-          onOpenChange={(claves) => {
-            setAbiertas((anteriores) => {
-              const nueva = claves.find((clave) => !anteriores.includes(clave))
-              return nueva ? [nueva] : claves.slice(-1)
-            })
+        {/* Menu lateral con animacion al desplegar (2026-11-30, pedido de Christopher): el resto
+            del programa sigue sin animaciones (motion: false); solo aqui se activan. El grupo se
+            abre deslizandose y sus opciones entran una tras otra (main.css, "Menu lateral"). */}
+        <ConfigProvider
+          theme={{
+            token: {
+              motion: true,
+              motionDurationMid: '0.2s',
+              motionDurationSlow: '0.26s',
+              motionEaseInOut: 'cubic-bezier(0.22, 1, 0.36, 1)'
+            }
           }}
-          items={items}
-          onClick={({ key }) => {
-            void navegar(key)
-          }}
-        />
+        >
+          <Menu
+            theme="dark"
+            mode="inline"
+            selectedKeys={[rutaMenu]}
+            openKeys={abiertas}
+            onOpenChange={(claves) => {
+              setAbiertas((anteriores) => {
+                const nueva = claves.find((clave) => !anteriores.includes(clave))
+                return nueva ? [nueva] : claves.slice(-1)
+              })
+            }}
+            items={items}
+            onClick={({ key }) => {
+              void navegar(key)
+            }}
+          />
+        </ConfigProvider>
       </Sider>
       <Layout className="zona-pantalla">
         <Header className="cabecera" style={{ justifyContent: 'space-between' }}>
@@ -444,11 +466,19 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             {/* Altas no se cierra al cambiar de opcion: asi un ticket a medias no se pierde */}
             {/* Si una pantalla falla, se dice y se puede volver sin cerrar el HelpDesk */}
             <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
-              <PantallaConError llave="/altas" alVolver={() => window.location.reload()}>
+              <PantallaConError
+                llave="/altas"
+                alVolver={confirmarRecarga}
+                textoVolver="Recargar aplicación"
+              >
                 <NuevoTicket alCambiarEnCurso={alCambiarEnCurso} />
               </PantallaConError>
             </div>
-            <PantallaConError llave={pathname} alVolver={() => navegar('/altas')}>
+            <PantallaConError
+              llave={pathname}
+              alVolver={() => navegar('/altas')}
+              alRecargar={confirmarRecarga}
+            >
               <Suspense fallback={<p role="status">Cargando pantalla...</p>}>
                 <Routes>
                   <Route path="/altas" element={null} />
@@ -563,6 +593,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                   <Route path="/panel-equipos" element={<PanelEquipos />} />
                   {/* Pantalla propia para ingresar un equipo (tecnicos y administradores) */}
                   <Route path="/ingresar-equipo" element={<IngresarEquipo />} />
+                  <Route path="/asignar-equipo" element={<AsignarEquipo />} />
                   <Route path="/rastreo-equipos" element={<RastreoEquipos />} />
                   <Route
                     path="/reporte-equipos"
@@ -594,6 +625,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     element={
                       <RutaProtegida permitido={esAdmin}>
                         <FirmasOrden />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/prioridad-grados"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <PrioridadGrados />
                       </RutaProtegida>
                     }
                   />
@@ -666,9 +705,25 @@ function App(): React.JSX.Element {
     return t
   })
   const oscuro = tema === 'oscuro'
+  // Cambio fluido (2026-11-30, pedido de Christopher: "cambia medio raro"). Antes cada parte cambiaba
+  // de color a su ritmo (unas con transicion, otras de golpe). Ahora todo cambia a la vez, sin
+  // transiciones propias, y la pantalla entera pasa de un modo al otro con un fundido corto.
   const cambiarTema = (t: Tema): void => {
-    aplicarTema(t)
-    setTema(t)
+    const raiz = document.documentElement
+    const aplicar = (): void => {
+      flushSync(() => {
+        aplicarTema(t)
+        setTema(t)
+      })
+    }
+    raiz.classList.add('cambiando-tema')
+    const quitar = (): void => raiz.classList.remove('cambiando-tema')
+    if (typeof document.startViewTransition === 'function') {
+      document.startViewTransition(aplicar).finished.finally(quitar)
+    } else {
+      aplicar()
+      requestAnimationFrame(() => requestAnimationFrame(quitar))
+    }
   }
 
   // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesion sigue en el proceso
@@ -689,6 +744,12 @@ function App(): React.JSX.Element {
     <ContextoTema.Provider value={{ tema, cambiar: cambiarTema }}>
       <ConfigProvider
         locale={esES}
+        tooltip={{
+          mouseEnterDelay: 0.6,
+          mouseLeaveDelay: 0.1,
+          trigger: ['hover', 'focus'],
+          styles: { root: { maxWidth: 380 } }
+        }}
         theme={{
           algorithm: oscuro ? temaAntd.darkAlgorithm : temaAntd.defaultAlgorithm,
           // Todo el modulo con el estilo de las listas desplegables: esquinas
@@ -721,6 +782,10 @@ function App(): React.JSX.Element {
             motionEaseOut: 'cubic-bezier(0.2, 0, 0, 1)'
           },
           components: {
+            Tooltip: {
+              colorBgSpotlight: '#4b5563',
+              colorTextLightSolid: '#ffffff'
+            },
             Button: {
               primaryShadow: '0 6px 14px rgba(22, 119, 255, 0.28)',
               defaultHoverBorderColor: '#4096ff',

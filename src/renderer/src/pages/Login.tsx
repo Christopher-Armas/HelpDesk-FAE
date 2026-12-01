@@ -1,6 +1,7 @@
+import CampoConAyuda from '../components/CampoConAyuda'
 import { useEffect, useState } from 'react'
 import RestaurarDesdeInicio from '../components/RestaurarDesdeInicio'
-import { Alert, App, Button, Form, Input, Segmented, Select, Typography } from 'antd'
+import { Alert, Button, App, Form, Input, Segmented, Select } from 'antd'
 import type { Sesion, Tecnico } from '../../../shared/tipos'
 import { limpiarError } from '../utils/formato'
 import { mostrarCodigo } from '../utils/codigoRecuperacion'
@@ -146,7 +147,11 @@ function Login({ alEntrar }: Props): React.JSX.Element {
           <Form.Item label="Usuario" required>
             <Input variant="filled" value={usuario} onChange={(e) => setUsuario(e.target.value)} />
           </Form.Item>
-          <Form.Item label="Código de recuperación" required>
+          <CampoConAyuda
+            ayuda="Use el código que guardó al cambiar la clave del administrador. Sirve una sola vez."
+            label="Código de recuperación"
+            required
+          >
             <Input
               variant="filled"
               value={codigo}
@@ -154,7 +159,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
               placeholder="Ej.: K7M2-PQ9X-4TRB"
               autoComplete="off"
             />
-          </Form.Item>
+          </CampoConAyuda>
           <Form.Item label="Clave nueva" required style={{ marginBottom: 0 }}>
             <Input.Password
               variant="filled"
@@ -177,10 +182,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
             />
           </Form.Item>
         </Form>
-        <Typography.Text type="secondary">
-          El código es el que se mostró al cambiar la clave. Sirve una sola vez: se le dará uno
-          nuevo.
-        </Typography.Text>
+
         {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
         <Button
           type="primary"
@@ -211,11 +213,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
   return (
     <MarcoIngreso>
       <div className="login-grande">INGRESO</div>
-      <div className="login-indicacion">
-        {pestana === 'usuario'
-          ? 'Escriba su cédula y su clave para pedir ayuda'
-          : 'Ingrese con su cuenta'}
-      </div>
+
       <Segmented
         block
         size="large"
@@ -264,9 +262,6 @@ function Login({ alEntrar }: Props): React.JSX.Element {
           {/* Primera vez, o clave restablecida por el administrador: la crea aqui */}
           {tieneClave === false && (
             <>
-              <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
-                {'Todavía no tiene clave. Cree la suya para entrar; la usará desde ahora.'}
-              </Typography.Paragraph>
               <Form.Item label="Clave nueva" style={{ marginBottom: 0 }}>
                 <Input.Password
                   variant="filled"
@@ -314,7 +309,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
               variant="filled"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
-              placeholder="Su clave"
+              placeholder={pestana === 'usuario' ? 'Primera vez: su cédula' : 'Su clave'}
               prefix={<LockOutlined />}
               onPressEnter={entrar}
             />
@@ -330,12 +325,6 @@ function Login({ alEntrar }: Props): React.JSX.Element {
             >
               ¿Olvidó su clave?
             </Button>
-          )}
-          {pestana === 'usuario' && (
-            <Typography.Paragraph type="secondary">
-              La primera vez, su clave es su número de cédula. Al entrar podrá elegir su propia
-              clave.
-            </Typography.Paragraph>
           )}
         </Form>
       )}

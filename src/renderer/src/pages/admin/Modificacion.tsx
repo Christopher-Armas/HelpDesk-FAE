@@ -1,8 +1,11 @@
+import EtiquetaConAyuda from '../../components/EtiquetaConAyuda'
+import CampoConAyuda from '../../components/CampoConAyuda'
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import TicketsRecientes from '../../components/TicketsRecientes'
 import {
-  Alert,
   Button,
+  Alert,
   Card,
   Descriptions,
   Divider,
@@ -13,9 +16,7 @@ import {
   Radio,
   Space,
   Table,
-  Tag,
-  Tooltip,
-  Typography
+  Tag
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -30,10 +31,15 @@ import CampoPersonaEquipo, { type PersonaEquipo } from '../../components/CampoPe
 import SelectorTecnico from '../../components/SelectorTecnico'
 import {
   ESTADOS,
+  nombrePrioridad,
   type Categoria,
   type Persona,
-  type TicketConsulta
+  type TicketConsulta,
+  type GradoPrioridad,
+  type NivelPrioridad,
+  type PrioridadTicket
 } from '../../../../shared/tipos'
+import SelectorPrioridad, { EtiquetaPrioridad } from '../../components/PrioridadTicket'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import LineaEquipo from '../../components/LineaEquipo'
@@ -96,6 +102,16 @@ function Modificacion(): React.JSX.Element {
   const [dejaEquipo, setDejaEquipo] = useState<PersonaEquipo | null>(null)
   const [modeloEquipo, setModeloEquipo] = useState('')
   const [recibe, setRecibe] = useState<{ permitido: boolean; dias: number } | null>(null)
+  // Prioridad corregida (067); null mientras no se cambie
+  const [prioridadNueva, setPrioridadNueva] = useState<PrioridadTicket | null>(null)
+  // Prioridad de cada grado, para saber la que corresponde al solicitante; vacia sin la 067
+  const [prioridadesGrado, setPrioridadesGrado] = useState<GradoPrioridad[]>([])
+  useEffect(() => {
+    window.api
+      .prioridadesDeGrados()
+      .then(setPrioridadesGrado)
+      .catch(() => setPrioridadesGrado([]))
+  }, [])
 
   // CampoCedula avisa con la persona encontrada, o null si la cedula cambia o no consta
   const alPersona = useCallback((p: Persona | null) => setPersona(p), [])
@@ -146,25 +162,29 @@ function Modificacion(): React.JSX.Element {
   const cargando = cedula !== null && busqueda?.cedula !== cedula && !error
 
   // Trae la orden de la base (y su historial)
-  const cargar = useCallback(async (id: number): Promise<void> => {
-    const encontrada = await window.api.obtenerOrden(id)
-    setOrden(encontrada)
-    setTrabajo(encontrada?.solucion ?? '')
-    setCategoriaId(encontrada?.categoriaId ?? undefined)
-    setDejoEquipo(!!encontrada?.equipoRecibidoEn)
-    setDejaEquipo(null)
-    setModeloEquipo('')
-    // La hoja de trabajo tal como se imprime, solo para verla (2026-11-25); se vuelve a pedir
-    // despues de guardar, asi muestra lo corregido
-    setHojaHtml(null)
-    setFirmas((f) => ({ ...f, porTicket: {} }))
-    if (encontrada) {
-      window.api
-        .vistaOrdenes([id], true, true)
-        .then(setHojaHtml)
-        .catch(() => setHojaHtml(null))
-    }
-  }, [])
+  const cargar = useCallback(
+    async (id: number): Promise<void> => {
+      const encontrada = await window.api.obtenerOrden(id)
+      setOrden(encontrada)
+      setTrabajo(encontrada?.solucion ?? '')
+      setCategoriaId(encontrada?.categoriaId ?? undefined)
+      setDejoEquipo(!!encontrada?.equipoRecibidoEn)
+      setPrioridadNueva(null)
+      setDejaEquipo(null)
+      setModeloEquipo('')
+      // La hoja de trabajo tal como se imprime, solo para verla (2026-11-25); se vuelve a pedir
+      // despues de guardar, asi muestra lo corregido
+      setHojaHtml(null)
+      setFirmas((f) => ({ ...f, porTicket: {} }))
+      if (encontrada) {
+        window.api
+          .vistaOrdenes([id], true, true)
+          .then(setHojaHtml)
+          .catch(() => setHojaHtml(null))
+      }
+    },
+    [setFirmas]
+  )
 
   function abrirOrden(id: number): void {
     cargar(id).catch((err) => setError(`No se pudo abrir la orden: ${limpiarError(err)}`))
@@ -219,20 +239,22 @@ function Modificacion(): React.JSX.Element {
       width: 100,
       align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
-        <Tooltip title="Modificar la orden">
-          <Button
-            className="boton-opcion opcion-editar"
-            type="text"
-            icon={<EditOutlined />}
-            aria-label={`Modificar la orden ${numeroTicket(t)}`}
-            onClick={() => abrirOrden(t.id)}
-          />
-        </Tooltip>
+        <BotonConAyuda
+          ayuda="Abre la orden para corregir sus datos. Los cambios se aplican con Guardar cambios."
+          className="boton-opcion opcion-editar"
+          type="text"
+          icon={<EditOutlined />}
+          aria-label={`Modificar la orden ${numeroTicket(t)}`}
+          onClick={() => abrirOrden(t.id)}
+        />
       )
     }
   ]
 
   // La orden de trabajo abierta, con lo que se puede corregir y reactivar
+  const nombrePrioridadTicket = (p: PrioridadTicket): string =>
+    p.casoPrioritario ? 'Crítica (caso prioritario)' : nombrePrioridad(p.nivel)
+
   function vistaOrden(o: TicketConsulta): React.JSX.Element {
     const n = numeroTicket(o)
     const solucionado = o.estadoId === ESTADOS.SOLUCIONADO
@@ -251,9 +273,23 @@ function Modificacion(): React.JSX.Element {
     const sinTecnico = o.tecnicoId === null
     const trabajoCambio = trabajo.trim() !== (o.solucion ?? '').trim()
     const categoriaCambio = categoriaId !== (o.categoriaId ?? undefined)
+    // Prioridad (067): la guardada, la que se ve y si cambio. La del grado sale del grado con que
+    // empieza el nombre del solicitante ("CRNL PEREZ JUAN")
+    const prioridadGuardada: PrioridadTicket = {
+      nivel: (o.prioridad || 1) as NivelPrioridad,
+      casoPrioritario: o.casoPrioritario
+    }
+    const prioridadVista = prioridadNueva ?? prioridadGuardada
+    const prioridadCambio =
+      prioridadVista.nivel !== prioridadGuardada.nivel ||
+      prioridadVista.casoPrioritario !== prioridadGuardada.casoPrioritario
+    const gradoSolicitante = o.solicitante.split(' ')[0] ?? ''
+    const nivelGrado = (prioridadesGrado.find((g) => g.nombre === gradoSolicitante)?.prioridad ??
+      1) as NivelPrioridad
     const hayCambio = trabajoCambio || categoriaCambio
     // Abierto: lo que cambio entre categoria, trabajo y equipo, y si esta listo para guardar
-    const hayCambioAbierto = categoriaCambio || trabajoCambio || (corrigeEquipo && equipoCambio)
+    const hayCambioAbierto =
+      categoriaCambio || trabajoCambio || (corrigeEquipo && equipoCambio) || prioridadCambio
     const cambioAbiertoCompleto =
       (!categoriaCambio || categorias.some((c) => c.id === categoriaId)) &&
       (!equipoCambio || equipoCompleto)
@@ -282,9 +318,6 @@ function Modificacion(): React.JSX.Element {
                 </p>
               </>
             )}
-            <Typography.Text type="secondary">
-              La corrección queda en el historial con lo anterior y lo nuevo.
-            </Typography.Text>
           </>
         ),
         okText: 'Sí, guardar',
@@ -335,6 +368,12 @@ function Modificacion(): React.JSX.Element {
                 </p>
               </>
             )}
+            {prioridadCambio && (
+              <p>
+                <b>Prioridad:</b> de {nombrePrioridadTicket(prioridadGuardada)} a{' '}
+                {nombrePrioridadTicket(prioridadVista)}
+              </p>
+            )}
             {equipoCambio && (
               <p>
                 <b>Equipo en TICs:</b> de {teniaEquipo ? 'Sí' : 'No'} a {dejoEquipo ? 'Sí' : 'No'}.{' '}
@@ -343,11 +382,6 @@ function Modificacion(): React.JSX.Element {
                   : 'Se borran quién dejó el equipo, su cédula y el modelo.'}
               </p>
             )}
-            <Typography.Text type="secondary">
-              Los cambios quedan en el historial.
-              {trabajoCambio &&
-                ' Al solucionar en Atención técnica, la solución empieza con este texto.'}
-            </Typography.Text>
           </>
         ),
         okText: 'Sí, guardar',
@@ -369,7 +403,8 @@ function Modificacion(): React.JSX.Element {
                         modelo: modeloEquipo.trim()
                       }
                     }
-                  : { dejo: false }
+                  : { dejo: false },
+              prioridad: prioridadCambio ? prioridadVista : null
             })
             aviso.success('Cambios guardados')
           } catch (err) {
@@ -442,28 +477,31 @@ function Modificacion(): React.JSX.Element {
       <>
         <Card
           title={
-            <TituloWidget icono={<FileTextOutlined />}>{`Orden de trabajo N.º ${n}`}</TituloWidget>
+            <TituloWidget
+              icono={<FileTextOutlined />}
+              ayuda="Corrija la categoría y el trabajo realizado en la sección 5 de la hoja. Los demás espacios celestes son para imprimir. Los cambios guardados quedan en el historial con lo anterior y lo nuevo."
+            >{`Orden de trabajo N.º ${n}`}</TituloWidget>
           }
           extra={
             <Space wrap>
-              <Tooltip
-                title={
+              <BotonConAyuda
+                ayuda={
                   sinGuardar
                     ? 'Guarde los cambios antes de imprimir.'
                     : !listasFirmas
                       ? 'Corrija la C.I. en rojo de las firmas: no es válida.'
-                      : ''
+                      : !hojaHtml
+                        ? 'Espere a que se cargue la hoja de la orden.'
+                        : 'Guarda la orden de trabajo en PDF con los datos de la hoja, para imprimirla o revisarla.'
                 }
+                icon={<PrinterOutlined />}
+                loading={imprimiendo}
+                disabled={sinGuardar || !listasFirmas || !hojaHtml}
+                onClick={() => void imprimirOrden()}
               >
-                <Button
-                  icon={<PrinterOutlined />}
-                  loading={imprimiendo}
-                  disabled={sinGuardar || !listasFirmas || !hojaHtml}
-                  onClick={() => void imprimirOrden()}
-                >
-                  Imprimir orden
-                </Button>
-              </Tooltip>
+                Imprimir orden
+              </BotonConAyuda>
+
               <BotonVolver texto="Buscar otra orden" onClick={volver} />
             </Space>
           }
@@ -479,19 +517,30 @@ function Modificacion(): React.JSX.Element {
           >
             <Space wrap>
               <Tag color={colorEstado(o.estado)}>{o.estado}</Tag>
-              {(solucionado || abierto) && (
-                <Typography.Text type="secondary">
-                  Corrija en la hoja, sección 5, la categoría y el trabajo realizado. Lo demás en
-                  celeste es solo para imprimir.
-                </Typography.Text>
+              {/* Prioridad (067): se corrige en los abiertos; en los demas solo se ve */}
+              {prioridadesGrado.length > 0 && !abierto && (
+                <EtiquetaPrioridad nivel={o.prioridad} caso={o.casoPrioritario} />
               )}
             </Space>
+            {prioridadesGrado.length > 0 && abierto && (
+              <div className="prioridad-en-barra">
+                <SelectorPrioridad
+                  valor={prioridadVista}
+                  nivelGrado={nivelGrado}
+                  grado={gradoSolicitante}
+                  onChange={setPrioridadNueva}
+                />
+              </div>
+            )}
             {(solucionado || abierto) && (
               <Space wrap>
                 {abierto && corrigeEquipo && (
-                  <Button onClick={() => setViendoEquipo(true)}>
+                  <BotonConAyuda
+                    ayuda="Abre los datos de recepción del equipo. Los cambios se aplican al pulsar Guardar cambios en la orden."
+                    onClick={() => setViendoEquipo(true)}
+                  >
                     Equipo en TICs: {dejoEquipo ? 'Sí' : 'No'}
-                  </Button>
+                  </BotonConAyuda>
                 )}
                 <Button
                   disabled={solucionado ? !hayCambio : !hayCambioAbierto}
@@ -499,12 +548,16 @@ function Modificacion(): React.JSX.Element {
                     setCategoriaId(o.categoriaId ?? undefined)
                     setTrabajo(o.solucion ?? '')
                     setDejoEquipo(teniaEquipo)
+                    setPrioridadNueva(null)
                     setVueltaHoja((v) => v + 1)
                   }}
                 >
                   Cancelar
                 </Button>
-                <Button
+                <BotonConAyuda
+                  ayuda={
+                    'Guarda las correcciones y conserva lo anterior y lo nuevo en el historial. Si cambia el trabajo de un ticket abierto, ese texto se usará al completar la solución en Atención técnica.'
+                  }
                   type="primary"
                   loading={guardando}
                   disabled={
@@ -517,7 +570,7 @@ function Modificacion(): React.JSX.Element {
                   onClick={solucionado ? guardarTrabajo : guardarAbierto}
                 >
                   Guardar cambios
-                </Button>
+                </BotonConAyuda>
               </Space>
             )}
           </div>
@@ -554,10 +607,11 @@ function Modificacion(): React.JSX.Element {
             <Form layout="vertical">
               <Form.Item
                 label="¿Dejó el equipo en TICs?"
-                extra={
+                validateStatus={recibe && !recibe.permitido && !teniaEquipo ? 'warning' : undefined}
+                help={
                   recibe && !recibe.permitido && !teniaEquipo
                     ? `En los últimos ${recibe.dias} días del año no se reciben equipos.`
-                    : 'El cambio se guarda con "Guardar cambios".'
+                    : undefined
                 }
               >
                 <Radio.Group
@@ -575,12 +629,16 @@ function Modificacion(): React.JSX.Element {
               </Form.Item>
               {dejoEquipo && !teniaEquipo && (
                 <>
-                  <Form.Item label="Quién deja el equipo" required>
+                  <CampoConAyuda
+                    ayuda="Escriba la cédula de quien deja el equipo en TICs, aunque sea distinto del solicitante."
+                    label="Quién deja el equipo"
+                    required
+                  >
                     <CampoPersonaEquipo
                       solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
                       onChange={setDejaEquipo}
                     />
-                  </Form.Item>
+                  </CampoConAyuda>
                   <Form.Item label="Modelo del equipo" required>
                     <Input
                       value={modeloEquipo}
@@ -596,19 +654,32 @@ function Modificacion(): React.JSX.Element {
           {sePuedeReactivar && (
             <>
               <Divider titlePlacement="start">Reactivar</Divider>
-              <Typography.Paragraph type="secondary">
-                {solucionado
-                  ? 'Si el problema volvió a aparecer, el ticket vuelve a SIENDO ATENDIDO con el mismo número.'
-                  : 'El ticket archivado vuelve a SIENDO ATENDIDO con el mismo número.'}
-              </Typography.Paragraph>
-              <Button onClick={abrirReactivar}>Reactivar orden</Button>
+
+              <BotonConAyuda
+                ayuda={
+                  solucionado
+                    ? 'Si el problema volvió a aparecer, el ticket vuelve a SIENDO ATENDIDO con el mismo número.'
+                    : 'El ticket archivado vuelve a SIENDO ATENDIDO con el mismo número.'
+                }
+                onClick={abrirReactivar}
+              >
+                Reactivar orden
+              </BotonConAyuda>
             </>
           )}
         </Card>
 
         <Modal
           open={reactivando}
-          title={`Reactivar la orden N.º ${n}`}
+          title={
+            <EtiquetaConAyuda
+              ayuda={
+                o.equipoRecibidoEn
+                  ? 'El equipo queda en TICs y el plazo de 7 días empieza de nuevo desde ahora.'
+                  : 'No se dejó equipo en TICs: el ticket no tiene plazo de devolución del equipo.'
+              }
+            >{`Reactivar la orden N.º ${n}`}</EtiquetaConAyuda>
+          }
           okText="Reactivar"
           cancelText="Volver"
           okButtonProps={{
@@ -645,17 +716,17 @@ function Modificacion(): React.JSX.Element {
             {/* El equipo ya salio de TICs: la persona lo trae de nuevo, como en Altas */}
             {equipoAfuera && (
               <>
-                <Form.Item
+                <CampoConAyuda
+                  ayuda="Identifique a quien entrega físicamente el equipo a TICs. Si no es el solicitante, escriba la cédula de esa persona."
                   label="¿Quién trae el equipo?"
                   required
-                  extra="El equipo ya se había entregado. Si lo trae otra persona, escriba su cédula."
                 >
                   <CampoPersonaEquipo
                     inicial={{ cedula: o.cedula, nombre: '' }}
                     solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
                     onChange={setEntregado}
                   />
-                </Form.Item>
+                </CampoConAyuda>
                 <Form.Item label="Modelo del equipo" required>
                   <Input
                     value={modelo}
@@ -665,11 +736,6 @@ function Modificacion(): React.JSX.Element {
                 </Form.Item>
               </>
             )}
-            <Typography.Text type="secondary">
-              {o.equipoRecibidoEn
-                ? 'El equipo queda en TICs y el plazo de 7 días empieza de nuevo desde ahora.'
-                : 'No se dejó equipo en TICs: el ticket no tiene plazo.'}
-            </Typography.Text>
           </Form>
         </Modal>
       </>

@@ -1,7 +1,8 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Alert,
   Button,
+  Alert,
   Card,
   Checkbox,
   DatePicker,
@@ -15,7 +16,6 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
   Typography,
   message
 } from 'antd'
@@ -263,25 +263,24 @@ function Consulta(): React.JSX.Element {
       align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
         <Space size={4}>
-          <Tooltip title="Ver la orden de trabajo">
-            <Button
-              className="boton-opcion opcion-ver"
-              type="text"
-              icon={<FileTextOutlined />}
-              aria-label={`Ver la orden ${numeroTicket(t)}`}
-              onClick={() => setSeleccionado(t.id)}
-            />
-          </Tooltip>
-          <Tooltip title="Imprimir esta orden">
-            <Button
-              className="boton-opcion opcion-imprimir"
-              type="text"
-              icon={<PrinterOutlined />}
-              aria-label={`Imprimir la orden ${numeroTicket(t)}`}
-              disabled={imprimiendo}
-              onClick={() => imprimir([t.id])}
-            />
-          </Tooltip>
+          <BotonConAyuda
+            ayuda="Abre la hoja de trabajo de este ticket para consultar sus datos."
+            className="boton-opcion opcion-ver"
+            type="text"
+            icon={<FileTextOutlined />}
+            aria-label={`Ver la orden ${numeroTicket(t)}`}
+            onClick={() => setSeleccionado(t.id)}
+          />
+
+          <BotonConAyuda
+            ayuda="Permite guardar en PDF la orden de trabajo de este ticket para imprimirla."
+            className="boton-opcion opcion-imprimir"
+            type="text"
+            icon={<PrinterOutlined />}
+            aria-label={`Imprimir la orden ${numeroTicket(t)}`}
+            disabled={imprimiendo}
+            onClick={() => imprimir([t.id])}
+          />
         </Space>
       )
     }
@@ -303,7 +302,8 @@ function Consulta(): React.JSX.Element {
                   Corrija la C.I. en rojo de las firmas: no es válida.
                 </Typography.Text>
               )}
-              <Button
+              <BotonConAyuda
+                ayuda={'Guarda la orden de trabajo en un archivo PDF que podrá abrir e imprimir.'}
                 type="primary"
                 icon={<PrinterOutlined />}
                 loading={imprimiendo}
@@ -311,7 +311,7 @@ function Consulta(): React.JSX.Element {
                 onClick={() => void guardarOrdenes([ticketAbierto.id])}
               >
                 Imprimir orden
-              </Button>
+              </BotonConAyuda>
             </Space>
           </div>
           <div className="vista-hoja-trabajo vista-hoja-abierta">
@@ -356,6 +356,7 @@ function Consulta(): React.JSX.Element {
           >
             Todas ({tickets.length})
           </Checkbox>
+
           {/* El PDF se arma despues de confirmar; aqui se dice en claro que va a llevar, separado
               por estado, para no descubrirlo al abrir el archivo ya impreso */}
           {elegidos.length > 0 ? (
@@ -383,7 +384,8 @@ function Consulta(): React.JSX.Element {
             >
               Todas
             </Button>
-            <Button
+            <BotonConAyuda
+              ayuda="Marca para impresión las órdenes abiertas de esta lista; no las abre ni cambia su estado."
               size="small"
               onClick={() =>
                 setElegidos(
@@ -399,8 +401,9 @@ function Consulta(): React.JSX.Element {
               }
             >
               Solo abiertas
-            </Button>
-            <Button
+            </BotonConAyuda>
+            <BotonConAyuda
+              ayuda="Marca para impresión las órdenes cerradas de esta lista; no cierra ningún ticket."
               size="small"
               onClick={() =>
                 setElegidos(
@@ -417,8 +420,9 @@ function Consulta(): React.JSX.Element {
               }
             >
               Solo cerradas
-            </Button>
+            </BotonConAyuda>
           </Space>
+
           <Checkbox.Group
             value={elegidos}
             onChange={(valores) => setElegidos(valores as number[])}
@@ -586,17 +590,16 @@ function Consulta(): React.JSX.Element {
               className="recuadro"
               // Imprime varias ordenes de esta lista: pregunta cuales (todas o las que se marquen)
               extra={
-                <Tooltip title="Imprimir varias órdenes de esta lista">
-                  <Button
-                    type="text"
-                    className="boton-opcion opcion-resultados boton-encabezado"
-                    icon={<PrinterOutlined />}
-                    aria-label="Imprimir varias órdenes de trabajo"
-                    loading={imprimiendo}
-                    disabled={cargando || tickets.length === 0}
-                    onClick={abrirElegir}
-                  />
-                </Tooltip>
+                <BotonConAyuda
+                  ayuda="Imprimir varias órdenes de esta lista"
+                  type="text"
+                  className="boton-opcion opcion-resultados boton-encabezado"
+                  icon={<PrinterOutlined />}
+                  aria-label="Imprimir varias órdenes de trabajo"
+                  loading={imprimiendo}
+                  disabled={cargando || tickets.length === 0}
+                  onClick={abrirElegir}
+                />
               }
             >
               <SelectorReparto

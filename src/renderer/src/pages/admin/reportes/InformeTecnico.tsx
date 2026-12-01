@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import {
+  Button,
   Alert,
   AutoComplete,
-  Button,
   Card,
   Col,
   DatePicker,
@@ -11,7 +11,6 @@ import {
   message,
   Row,
   Select,
-  Tooltip,
   Typography
 } from 'antd'
 import { CloseOutlined, FilePdfOutlined, FileSearchOutlined, PlusOutlined } from '@ant-design/icons'
@@ -23,6 +22,8 @@ import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 import BotonVolver from '../../../components/BotonVolver'
+import BotonConAyuda from '../../../components/BotonConAyuda'
+import AyudaControl from '../../../components/AyudaControl'
 
 // Informe tecnico de equipos (con el modelo de TICs). Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que
 // trae su equipo. Se elige el tipo en un cuadro y se llena el informe con las partes del modelo
@@ -259,14 +260,21 @@ function FormularioInforme({
   }
 
   // Un cuadro de texto que crece al escribir, con la letra de la hoja
-  const texto = (valor: string, cambiar: (v: string) => void, filasMin = 2): React.JSX.Element => (
-    <Input.TextArea
-      className="campo-hoja"
-      variant="borderless"
-      value={valor}
-      onChange={(e) => cambiar(e.target.value)}
-      autoSize={{ minRows: filasMin }}
-    />
+  const texto = (
+    valor: string,
+    cambiar: (v: string) => void,
+    filasMin = 2,
+    ayuda = ''
+  ): React.JSX.Element => (
+    <AyudaControl ayuda={ayuda}>
+      <Input.TextArea
+        className="campo-hoja"
+        variant="borderless"
+        value={valor}
+        onChange={(e) => cambiar(e.target.value)}
+        autoSize={{ minRows: filasMin }}
+      />
+    </AyudaControl>
   )
   // Una linea de texto dentro de la hoja
   const linea = (
@@ -295,17 +303,20 @@ function FormularioInforme({
           desplazamiento y no lo dejaria quedarse fijo */}
       <div className="acciones-fijas hoja-acciones">
         {/* Lo que falta sale en la nota gris al pasar el mouse sobre el boton */}
-        <Tooltip title={faltan.length > 0 ? `Para exportar falta: ${faltan.join(', ')}.` : ''}>
-          <Button
-            type="primary"
-            icon={<FilePdfOutlined />}
-            loading={guardando}
-            disabled={faltan.length > 0}
-            onClick={descargar}
-          >
-            Exportar PDF
-          </Button>
-        </Tooltip>
+        <BotonConAyuda
+          ayuda={
+            faltan.length > 0
+              ? `Para guardar el informe falta completar: ${faltan.join(', ')}.`
+              : 'Guarda en PDF el informe técnico que llenó en esta hoja, para revisarlo, imprimirlo o firmarlo.'
+          }
+          type="primary"
+          icon={<FilePdfOutlined />}
+          loading={guardando}
+          disabled={faltan.length > 0}
+          onClick={descargar}
+        >
+          Exportar PDF
+        </BotonConAyuda>
       </div>
       <div className="hoja-informe-fondo">
         {contextoAviso}
@@ -320,14 +331,16 @@ function FormularioInforme({
 
           <div className="hoja-numero">
             Nro.{' '}
-            <Input
-              className="campo-hoja campo-codigo"
-              variant="borderless"
-              value={codigo}
-              onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-              maxLength={30}
-              aria-label="Código del informe"
-            />
+            <AyudaControl ayuda="Escriba el código o prefijo del informe. El año, número consecutivo y terminación se completan automáticamente.">
+              <Input
+                className="campo-hoja campo-codigo"
+                variant="borderless"
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+                maxLength={30}
+                aria-label="Código del informe"
+              />
+            </AyudaControl>
             {restoNumero}
           </div>
 
@@ -362,13 +375,25 @@ function FormularioInforme({
           </h3>
           <div className="hoja-seccion hoja-vineta">
             <span>•</span>
-            {texto(antecedente, setAntecedente)}
+            {texto(
+              antecedente,
+              setAntecedente,
+              2,
+              'Explique qué solicitud o hecho motivó la revisión técnica. La hoja ya incluye la viñeta inicial.'
+            )}
           </div>
 
           <h3>
             <span>2.</span>DESARROLLO
           </h3>
-          <div className="hoja-seccion">{texto(desarrollo, setDesarrollo)}</div>
+          <div className="hoja-seccion">
+            {texto(
+              desarrollo,
+              setDesarrollo,
+              2,
+              'Describa la revisión realizada, los equipos examinados y los hallazgos que sustentan el informe.'
+            )}
+          </div>
           <div className="hoja-seccion hoja-tabla-titulo">Tabla nro. 1</div>
           <table className="hoja-tabla">
             <colgroup>
@@ -393,7 +418,8 @@ function FormularioInforme({
                   <td className="hoja-ord">
                     {i + 1}
                     {filas.length > 1 && (
-                      <Button
+                      <BotonConAyuda
+                        ayuda="Quita esta fila del informe que está preparando; no elimina el equipo del inventario."
                         type="text"
                         size="small"
                         className="hoja-quitar"
@@ -404,21 +430,23 @@ function FormularioInforme({
                     )}
                   </td>
                   <td>
-                    <AutoComplete
-                      className="campo-hoja"
-                      variant="borderless"
-                      style={{ width: '100%' }}
-                      value={f.codigo}
-                      options={sugerencias}
-                      onSearch={sugerir}
-                      onChange={(v) => cambiarFila(f.clave, { codigo: v })}
-                      onSelect={(v: string) => {
-                        const e = encontrados.current.get(v)
-                        if (e && !f.marcaModelo) {
-                          cambiarFila(f.clave, { marcaModelo: marcaModeloDe(e) })
-                        }
-                      }}
-                    />
+                    <AyudaControl ayuda="Identificador del equipo que se analiza. Puede buscar una coincidencia del inventario para completar su marca y modelo.">
+                      <AutoComplete
+                        className="campo-hoja"
+                        variant="borderless"
+                        style={{ width: '100%' }}
+                        value={f.codigo}
+                        options={sugerencias}
+                        onSearch={sugerir}
+                        onChange={(v) => cambiarFila(f.clave, { codigo: v })}
+                        onSelect={(v: string) => {
+                          const e = encontrados.current.get(v)
+                          if (e && !f.marcaModelo) {
+                            cambiarFila(f.clave, { marcaModelo: marcaModeloDe(e) })
+                          }
+                        }}
+                      />
+                    </AyudaControl>
                   </td>
                   <td>
                     {pieza ? (
@@ -459,7 +487,8 @@ function FormularioInforme({
               ))}
             </tbody>
           </table>
-          <Button
+          <BotonConAyuda
+            ayuda="Agrega una fila de equipo al informe; no registra una computadora nueva en el inventario."
             size="small"
             icon={<PlusOutlined />}
             className="hoja-agregar"
@@ -472,18 +501,39 @@ function FormularioInforme({
             }}
           >
             Agregar equipo
-          </Button>
-          <div className="hoja-seccion">{texto(analisis, setAnalisis, 3)}</div>
+          </BotonConAyuda>
+          <div className="hoja-seccion">
+            {texto(
+              analisis,
+              setAnalisis,
+              3,
+              'Explique qué significan los hallazgos de la tabla y por qué sustentan el criterio técnico.'
+            )}
+          </div>
 
           <h3>
             <span>3.</span>CONCLUSIÓN
           </h3>
-          <div className="hoja-seccion">{texto(conclusion, setConclusion, 3)}</div>
+          <div className="hoja-seccion">
+            {texto(
+              conclusion,
+              setConclusion,
+              3,
+              'Resuma el resultado de la revisión y el estado técnico del equipo, de acuerdo con los hallazgos.'
+            )}
+          </div>
 
           <h3>
             <span>4.</span>RECOMENDACIÓN
           </h3>
-          <div className="hoja-seccion">{texto(recomendacion, setRecomendacion, 3)}</div>
+          <div className="hoja-seccion">
+            {texto(
+              recomendacion,
+              setRecomendacion,
+              3,
+              'Indique la acción que recomienda: reparar, reemplazar una pieza u otra medida respaldada por el análisis.'
+            )}
+          </div>
 
           <div className="hoja-firma">
             {linea(firmaNombre, setFirmaNombre, '', 300, 'Nombre de quien firma')}

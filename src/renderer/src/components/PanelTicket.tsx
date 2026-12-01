@@ -1,17 +1,8 @@
+import EtiquetaConAyuda from './EtiquetaConAyuda'
+import CampoConAyuda from './CampoConAyuda'
+import BotonConAyuda from './BotonConAyuda'
 import { useEffect, useState } from 'react'
-import {
-  Button,
-  Card,
-  Descriptions,
-  Divider,
-  Form,
-  Input,
-  Modal,
-  Select,
-  Space,
-  Tag,
-  Typography
-} from 'antd'
+import { Button, Card, Descriptions, Divider, Form, Input, Modal, Select, Space, Tag } from 'antd'
 import type { MessageInstance } from 'antd/es/message/interface'
 import { FileTextOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -240,7 +231,8 @@ function PanelTicket({
   const botones: Record<number, React.JSX.Element> = {
     [ESTADOS.PENDIENTE]: (
       <>
-        <Button
+        <BotonConAyuda
+          ayuda={'Asigna el ticket al técnico elegido y registra el inicio de la atención.'}
           type="primary"
           disabled={!tecnicoId}
           loading={enviando}
@@ -252,23 +244,42 @@ function PanelTicket({
           }
         >
           Empezar a atender
-        </Button>
-        <Button disabled={faltaParaSolucionar} loading={enviando} onClick={solucionar}>
+        </BotonConAyuda>
+        <BotonConAyuda
+          ayuda={
+            faltaParaSolucionar
+              ? 'Complete en la hoja el técnico, la categoría, la solución y, si corresponde, quién retira el equipo.'
+              : 'Pide confirmar la solución escrita en la hoja. Al confirmar, cierra el ticket y registra la entrega del equipo si corresponde.'
+          }
+          disabled={faltaParaSolucionar}
+          loading={enviando}
+          onClick={solucionar}
+        >
           Ya quedó solucionado
-        </Button>
+        </BotonConAyuda>
       </>
     ),
     [ESTADOS.EN_PROCESO]: (
       <>
-        <Button
+        <BotonConAyuda
+          ayuda={
+            faltaParaSolucionar
+              ? 'Complete en la hoja el técnico, la categoría, la solución y, si corresponde, quién retira el equipo.'
+              : 'Pide confirmar la solución escrita en la hoja. Al confirmar, el ticket queda solucionado y ya no podrá modificarlo desde Atención.'
+          }
           type="primary"
           disabled={faltaParaSolucionar}
           loading={enviando}
           onClick={solucionar}
         >
           Solucionar
-        </Button>
-        <Button onClick={() => abrir('espera')}>Poner en espera</Button>
+        </BotonConAyuda>
+        <BotonConAyuda
+          ayuda={'Permite indicar el repuesto que falta y dejar el ticket esperando su llegada.'}
+          onClick={() => abrir('espera')}
+        >
+          Poner en espera
+        </BotonConAyuda>
       </>
     ),
     [ESTADOS.EN_ESPERA]: (
@@ -294,30 +305,45 @@ function PanelTicket({
           </Button>
         )}
         {equipoEnTics && (
-          <Button
+          <BotonConAyuda
+            ayuda={
+              'Permite registrar quién recibió el equipo al devolverlo. Use esta opción cuando la entrega ya se haya realizado.'
+            }
             type={toca ? 'primary' : 'default'}
             danger={toca}
             onClick={() => abrir('devolver')}
           >
             Equipo devuelto
-          </Button>
+          </BotonConAyuda>
         )}
       </>
     ),
     [ESTADOS.ARCHIVADO]: (
       <>
-        <Button type="primary" onClick={() => abrir('devolver')}>
+        <BotonConAyuda
+          ayuda={
+            'Permite registrar quién recibió el equipo al devolverlo. Use esta opción cuando la entrega ya se haya realizado.'
+          }
+          type="primary"
+          onClick={() => abrir('devolver')}
+        >
           Equipo devuelto
-        </Button>
+        </BotonConAyuda>
         {!soloDevolver && <Button onClick={() => abrir('reabrir')}>Reabrir</Button>}
       </>
     ),
     // Cerrado por fin de ano con el equipo todavia en TICs (migracion 031): solo falta devolverlo.
     // No se reabre: el ano ya se cerro y la persona genera un ticket nuevo.
     [ESTADOS.NO_SOLUCIONADO]: (
-      <Button type="primary" onClick={() => abrir('devolver')}>
+      <BotonConAyuda
+        ayuda={
+          'Permite registrar quién recibió el equipo al devolverlo. Use esta opción cuando la entrega ya se haya realizado.'
+        }
+        type="primary"
+        onClick={() => abrir('devolver')}
+      >
         Equipo devuelto
-      </Button>
+      </BotonConAyuda>
     )
   }
 
@@ -498,17 +524,17 @@ function PanelTicket({
               </Form.Item>
               {/* Con el equipo en TICs, al solucionar se entrega: se anota quien se lo lleva */}
               {!sinEquipo && (
-                <Form.Item
+                <CampoConAyuda
+                  ayuda="Identifique a la persona que retira el equipo. Si es otra persona, cambie la cédula del solicitante por la de quien lo recibe."
                   label="¿Quién se lleva el equipo?"
                   required
-                  extra="Casi siempre es el mismo solicitante. Si lo retira otra persona, escriba su cédula."
                 >
                   <CampoPersonaEquipo
                     inicial={{ cedula: ticket.cedula, nombre: '' }}
                     solicitante={solicitante}
                     onChange={setRetirado}
                   />
-                </Form.Item>
+                </CampoConAyuda>
               )}
             </Form>
           </>
@@ -521,7 +547,11 @@ function PanelTicket({
       {/* Poner en espera: que falta. Sigue en proceso: el plazo no se reinicia ni se detiene */}
       <Modal
         open={accion === 'espera'}
-        title={`Poner en espera el ticket N.º ${n}`}
+        title={
+          <EtiquetaConAyuda
+            ayuda={`Tiene ${diasRepuesto} días para que llegue el repuesto; si no llega, se archiva solo.${ticket.equipoRecibidoEn ? ` El equipo se devuelve al cumplir ${diasEspera} días en TICs, aunque el ticket siga en espera.` : ''}`}
+          >{`Poner en espera el ticket N.º ${n}`}</EtiquetaConAyuda>
+        }
         okText="Poner en espera"
         cancelText="Volver"
         okButtonProps={{ disabled: !motivo.trim(), loading: enviando }}
@@ -539,11 +569,6 @@ function PanelTicket({
               placeholder="Ej.: falta disco duro de 500 GB"
             />
           </Form.Item>
-          <Typography.Text type="secondary">
-            {`Tiene ${diasRepuesto} días para que llegue el repuesto; si no llega, se archiva solo.`}
-            {ticket.equipoRecibidoEn &&
-              ` El equipo se devuelve al cumplir ${diasEspera} días en TICs, aunque el ticket siga en espera.`}
-          </Typography.Text>
         </Form>
       </Modal>
 
@@ -551,7 +576,11 @@ function PanelTicket({
           Si se archivo sin que nadie lo tomara, hay que elegir el tecnico */}
       <Modal
         open={accion === 'reabrir'}
-        title={`Reabrir el ticket N.º ${n}`}
+        title={
+          <EtiquetaConAyuda
+            ayuda={`Llegó el repuesto: el ticket vuelve a SIENDO ATENDIDO con el mismo número. El equipo sigue en TICs, así que el plazo de ${diasEspera} días empieza de nuevo desde ahora.`}
+          >{`Reabrir el ticket N.º ${n}`}</EtiquetaConAyuda>
+        }
         okText="Reabrir"
         cancelText="Volver"
         okButtonProps={{ disabled: sinTecnico && !tecnicoId, loading: enviando }}
@@ -577,17 +606,21 @@ function PanelTicket({
               Lo sigue atendiendo <b>{ticket.tecnico}</b>.
             </p>
           )}
-          <Typography.Text type="secondary">
-            Llegó el repuesto: el ticket vuelve a SIENDO ATENDIDO con el mismo número. El equipo
-            sigue en TICs, así que el plazo de {diasEspera} días empieza de nuevo desde ahora.
-          </Typography.Text>
         </Form>
       </Modal>
 
       {/* Equipo devuelto: el motivo es obligatorio (migracion 008) y queda en el historial */}
       <Modal
         open={accion === 'devolver'}
-        title={`Devolver el equipo del ticket N.º ${n}`}
+        title={
+          <EtiquetaConAyuda
+            ayuda={
+              ticket.estadoId === ESTADOS.EN_ESPERA
+                ? 'Se quita el aviso de la campana. El ticket sigue EN ESPERA: cuando llegue el repuesto, la persona trae el equipo de nuevo.'
+                : 'Se quita el aviso de la campana. El ticket sigue ARCHIVADO y se puede reabrir si llega el repuesto.'
+            }
+          >{`Devolver el equipo del ticket N.º ${n}`}</EtiquetaConAyuda>
+        }
         okText="Equipo devuelto"
         cancelText="Volver"
         okButtonProps={{ disabled: !motivo.trim() || devuelto === null, loading: enviando }}
@@ -608,17 +641,17 @@ function PanelTicket({
         }
       >
         <Form layout="vertical">
-          <Form.Item
+          <CampoConAyuda
+            ayuda="Identifique a la persona que retira el equipo. Si es otra persona, cambie la cédula del solicitante por la de quien lo recibe."
             label="¿Quién se lleva el equipo?"
             required
-            extra="Casi siempre es el mismo solicitante. Si lo retira otra persona, escriba su cédula."
           >
             <CampoPersonaEquipo
               inicial={{ cedula: ticket.cedula, nombre: '' }}
               solicitante={solicitante}
               onChange={setDevuelto}
             />
-          </Form.Item>
+          </CampoConAyuda>
           <Form.Item label="¿Por qué se devuelve el equipo?" required>
             <Input.TextArea
               value={motivo}
@@ -627,18 +660,17 @@ function PanelTicket({
               placeholder="Ej.: no tiene solución, la placa madre está dañada"
             />
           </Form.Item>
-          <Typography.Text type="secondary">
-            {ticket.estadoId === ESTADOS.EN_ESPERA
-              ? 'Se quita el aviso de la campana. El ticket sigue EN ESPERA: cuando llegue el repuesto, la persona trae el equipo de nuevo.'
-              : 'Se quita el aviso de la campana. El ticket sigue ARCHIVADO y se puede reabrir si llega el repuesto.'}
-          </Typography.Text>
         </Form>
       </Modal>
 
       {/* Llego el repuesto con el equipo ya devuelto (029): la persona lo trae de nuevo */}
       <Modal
         open={accion === 'retomar'}
-        title={`Llegó el repuesto del ticket N.º ${n}`}
+        title={
+          <EtiquetaConAyuda
+            ayuda={`El equipo se había devuelto mientras esperaba el repuesto. El ticket vuelve a SIENDO ATENDIDO y los ${diasEspera} días del equipo en TICs empiezan de nuevo desde ahora.`}
+          >{`Llegó el repuesto del ticket N.º ${n}`}</EtiquetaConAyuda>
+        }
         okText="Recibir el equipo y continuar"
         cancelText="Volver"
         okButtonProps={{ disabled: trae === null || !modeloNuevo.trim(), loading: enviando }}
@@ -658,24 +690,20 @@ function PanelTicket({
         }
       >
         <Form layout="vertical">
-          <Form.Item
+          <CampoConAyuda
+            ayuda="Identifique a quien entrega físicamente el equipo a TICs. Si no es el solicitante, escriba la cédula de esa persona."
             label="¿Quién trae el equipo?"
             required
-            extra="Casi siempre es el mismo solicitante. Si lo trae otra persona, escriba su cédula."
           >
             <CampoPersonaEquipo
               inicial={{ cedula: ticket.cedula, nombre: '' }}
               solicitante={solicitante}
               onChange={setTrae}
             />
-          </Form.Item>
+          </CampoConAyuda>
           <Form.Item label="Modelo del equipo" required>
             <Input value={modeloNuevo} onChange={(e) => setModeloNuevo(e.target.value)} />
           </Form.Item>
-          <Typography.Text type="secondary">
-            El equipo se había devuelto mientras esperaba el repuesto. El ticket vuelve a SIENDO
-            ATENDIDO y los {diasEspera} días del equipo en TICs empiezan de nuevo desde ahora.
-          </Typography.Text>
         </Form>
       </Modal>
     </>

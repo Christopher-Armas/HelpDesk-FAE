@@ -1,5 +1,6 @@
+import BotonConAyuda from './BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Input, Table, Tag, Typography } from 'antd'
+import { Button, Alert, Card, Input, Table, Tag, Typography } from 'antd'
 import {
   CheckCircleFilled,
   CloseCircleFilled,
@@ -133,6 +134,7 @@ export function BuscarPorNombre({
         autoFocus
         allowClear
       />
+
       {error && <Alert type="warning" showIcon title={error} style={{ marginTop: 12 }} />}
       {resultado && (
         <>
@@ -332,7 +334,14 @@ function CampoCedula({
   else if (resultado.error) mensaje = { texto: resultado.error, tipo: 'danger' }
   else if (resultado.lista.length === 0)
     mensaje = { texto: 'No hay nadie con ese nombre en el escalafón.', tipo: 'warning' }
-  else mensaje = { texto: 'Elija a la persona de la lista.', tipo: 'secondary' }
+  else
+    mensaje = {
+      texto:
+        resultado.lista.length === 1
+          ? 'Persona encontrada en el escalafón.'
+          : 'Personas encontradas en el escalafón.',
+      tipo: resultado.lista.some((p) => p.vigente) ? 'success' : 'warning'
+    }
 
   const hayMas = (resultado?.lista.length ?? 0) > MAX_ENCONTRADOS
   const lista = resultado?.lista.slice(0, MAX_ENCONTRADOS) ?? []
@@ -362,12 +371,17 @@ function CampoCedula({
         }
         style={{ maxWidth: 480 }}
       />
+
       <div className="campo-funcionario-pie">
         <Typography.Text type={mensaje.tipo}>{mensaje.texto}</Typography.Text>
         {elegida && (
-          <Button size="small" onClick={() => alEscribir('')}>
+          <BotonConAyuda
+            ayuda={'Quita la persona elegida para buscar a otra por su cédula o sus apellidos.'}
+            size="small"
+            onClick={() => alEscribir('')}
+          >
             Cambiar
-          </Button>
+          </BotonConAyuda>
         )}
       </div>
       {/* Lista en la pagina (especificacion UX, 2026-11-30): empuja el formulario hacia abajo en vez
@@ -376,8 +390,7 @@ function CampoCedula({
       {lista.length > 0 && (
         <div className="lista-personas" role="list">
           <div className="lista-personas-titulo">
-            {lista.length === 1 ? '1 persona encontrada' : `${lista.length} personas encontradas`} ·
-            Confirme el reparto antes de elegir:
+            {lista.length === 1 ? '1 persona encontrada' : `${lista.length} personas encontradas`}
           </div>
           {lista.map((p) => (
             <div className="lista-personas-fila" role="listitem" key={p.cedula}>
@@ -390,9 +403,16 @@ function CampoCedula({
                     </Tag>
                   )}
                 </div>
-                <div className="lista-personas-dato">
-                  C.I. {p.cedula} · Reparto: {p.reparto}
-                </div>
+                <dl className="lista-personas-identificacion">
+                  <div>
+                    <dt>Cédula</dt>
+                    <dd>{p.cedula}</dd>
+                  </div>
+                  <div>
+                    <dt>Reparto</dt>
+                    <dd>{p.reparto}</dd>
+                  </div>
+                </dl>
               </div>
               <Button onClick={() => setTexto(p.cedula)}>Usar persona</Button>
             </div>

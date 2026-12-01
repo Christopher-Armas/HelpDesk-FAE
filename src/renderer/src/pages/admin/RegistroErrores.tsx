@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Segmented, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App as AntApp, Card, Segmented, Space, Table, Tag, Typography } from 'antd'
 import { CopyOutlined, FolderOpenOutlined, FileSearchOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import BotonRecargar from '../../components/BotonRecargar'
@@ -67,12 +68,25 @@ function RegistroErrores(): React.JSX.Element {
       extra={
         <Space wrap>
           <BotonRecargar onClick={recargar} />
-          <Button icon={<CopyOutlined />} onClick={copiar} disabled={!visibles.length}>
+          <BotonConAyuda
+            ayuda={
+              'Copia el detalle de los errores para pegarlo y entregarlo a la persona de TICs que revise el problema.'
+            }
+            icon={<CopyOutlined />}
+            onClick={copiar}
+            disabled={!visibles.length}
+          >
             Copiar reporte técnico
-          </Button>
-          <Button icon={<FolderOpenOutlined />} onClick={abrirCarpeta}>
+          </BotonConAyuda>
+          <BotonConAyuda
+            ayuda={
+              'Abre en Windows la carpeta donde se guardan los registros de errores de esta computadora.'
+            }
+            icon={<FolderOpenOutlined />}
+            onClick={abrirCarpeta}
+          >
             Abrir la carpeta
-          </Button>
+          </BotonConAyuda>
         </Space>
       }
     >
@@ -94,6 +108,7 @@ function RegistroErrores(): React.JSX.Element {
           }
         />
       )}
+
       <Segmented<Filtro>
         style={{ marginBottom: 12 }}
         value={filtro}
@@ -104,6 +119,7 @@ function RegistroErrores(): React.JSX.Element {
           { value: 'todo', label: 'Historial completo de eventos' }
         ]}
       />
+
       <Table<EntradaRegistro>
         rowKey={(e, i) => `${e.fecha}-${i}`}
         size="small"

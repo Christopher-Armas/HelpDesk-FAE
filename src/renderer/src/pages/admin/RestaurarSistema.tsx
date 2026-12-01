@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Popconfirm, Steps, Table, Typography } from 'antd'
+import { Alert, App as AntApp, Card, Popconfirm, Steps, Table, Typography } from 'antd'
 import { HistoryOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import 'dayjs/locale/es'
@@ -96,7 +97,8 @@ function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
             disabled={Boolean(bloqueo) || revisando}
             onConfirm={abrir}
           >
-            <Button
+            <BotonConAyuda
+              ayuda="Abre el asistente de restauración. Antes de reemplazar los datos, podrá revisar el respaldo y confirmar."
               type="primary"
               size="large"
               icon={<SafetyCertificateOutlined />}
@@ -104,7 +106,7 @@ function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
               disabled={Boolean(bloqueo) || revisando}
             >
               {abriendo ? 'Abriendo la ventana...' : 'Abrir el asistente de restauración'}
-            </Button>
+            </BotonConAyuda>
           </Popconfirm>
         </div>
       )}

@@ -1,7 +1,8 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
+import AyudaControl from '../../../components/AyudaControl'
 import { useEffect, useState } from 'react'
 import {
   Alert,
-  Button,
   Card,
   Descriptions,
   Input,
@@ -11,8 +12,7 @@ import {
   Table,
   Tabs,
   Tag,
-  Timeline,
-  Tooltip
+  Timeline
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DesktopOutlined, FileTextOutlined, FilterOutlined } from '@ant-design/icons'
@@ -119,15 +119,14 @@ function FichaEquipo({
       width: 100,
       align: 'center',
       render: (_: unknown, t) => (
-        <Tooltip title="Ver la orden de trabajo">
-          <Button
-            className="boton-opcion opcion-ver"
-            type="text"
-            icon={<FileTextOutlined />}
-            aria-label={`Ver la orden ${numeroTicket(t)}`}
-            onClick={() => setAbierto(t)}
-          />
-        </Tooltip>
+        <BotonConAyuda
+          ayuda="Abre la hoja de trabajo de este ticket para consultar sus datos."
+          className="boton-opcion opcion-ver"
+          type="text"
+          icon={<FileTextOutlined />}
+          aria-label={`Ver la orden ${numeroTicket(t)}`}
+          onClick={() => setAbierto(t)}
+        />
       )
     }
   ]
@@ -340,15 +339,14 @@ function ConsultaEquipos(): React.JSX.Element {
       width: 100,
       align: 'center',
       render: (_: unknown, e) => (
-        <Tooltip title="Ver el equipo y sus tickets">
-          <Button
-            className="boton-opcion opcion-equipo"
-            type="text"
-            icon={<DesktopOutlined />}
-            aria-label={`Ver el equipo ${nombreDeEquipo(e)}`}
-            onClick={() => setAbierto(e)}
-          />
-        </Tooltip>
+        <BotonConAyuda
+          ayuda="Abre la ficha del equipo y los tickets relacionados con sus identificadores."
+          className="boton-opcion opcion-equipo"
+          type="text"
+          icon={<DesktopOutlined />}
+          aria-label={`Ver el equipo ${nombreDeEquipo(e)}`}
+          onClick={() => setAbierto(e)}
+        />
       )
     }
   ]
@@ -378,6 +376,7 @@ function ConsultaEquipos(): React.JSX.Element {
             onSearch={(v) => void buscar(v, repartoId, responsable)}
             loading={cargando}
           />
+
           <Select
             allowClear
             showSearch
@@ -391,18 +390,21 @@ function ConsultaEquipos(): React.JSX.Element {
             }}
             options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
           />
-          <Segmented<FiltroResponsable>
-            value={responsable}
-            onChange={(v) => {
-              setResponsable(v)
-              void buscar(texto, repartoId, v)
-            }}
-            options={[
-              { value: 'todos', label: 'Todos' },
-              { value: 'con', label: 'Con cédula vinculada' },
-              { value: 'sin', label: 'Sin responsable' }
-            ]}
-          />
+
+          <AyudaControl ayuda="Filtra según si el equipo tiene vinculada la cédula de su responsable. No asigna ni cambia responsables.">
+            <Segmented<FiltroResponsable>
+              value={responsable}
+              onChange={(v) => {
+                setResponsable(v)
+                void buscar(texto, repartoId, v)
+              }}
+              options={[
+                { value: 'todos', label: 'Todos' },
+                { value: 'con', label: 'Con cédula vinculada' },
+                { value: 'sin', label: 'Sin responsable' }
+              ]}
+            />
+          </AyudaControl>
         </Space>
         {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
       </Card>

@@ -120,8 +120,8 @@ html[data-tema='oscuro'] .acciones-orden-consulta {
   border-color: var(--oscuro-borde);
 }
 html[data-tema='oscuro'] .acciones-final,
-html[data-tema='oscuro'] .cajon-equipos .ant-drawer-header,
-html[data-tema='oscuro'] .cajon-equipos .ant-drawer-footer {
+html[data-tema='oscuro'] .panel-lateral .ant-drawer-header,
+html[data-tema='oscuro'] .panel-lateral .ant-drawer-footer {
   border-color: var(--oscuro-borde);
 }
 html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab {
@@ -208,12 +208,7 @@ html[data-tema='oscuro'] .cal-dia:disabled:not(.extremo) {
   color: rgba(255, 255, 255, 0.18);
 }
 
-/* Notas de ayuda, formularios en pantalla y registro rapido de equipos */
-html[data-tema='oscuro'] body .ant-form-item .ant-form-item-extra {
-  background: #2e2e33;
-  border-color: var(--oscuro-borde);
-  color: #d0dae8;
-}
+/* Formularios en pantalla y registro rapido de equipos */
 html[data-tema='oscuro'] body .formulario-pantalla .ant-form {
   background: var(--oscuro-superficie-2);
   border-color: var(--oscuro-borde);
@@ -253,8 +248,10 @@ html[data-tema='oscuro'] .interruptor-tema button:hover:not(.elegido) {
   background: rgba(255, 255, 255, 0.08);
 }
 html[data-tema='oscuro'] .interruptor-tema button.elegido {
-  background: #f3f5f0;
   color: #111;
+}
+html[data-tema='oscuro'] .interruptor-relleno {
+  background: #f3f5f0;
 }
 html[data-tema='oscuro'] .boton-volver {
   background: #1e293b;
@@ -273,9 +270,16 @@ html[data-tema='oscuro'] .cabecera-orden {
 html[data-tema='oscuro'] .login-lado {
   background: var(--oscuro-superficie);
 }
+html[data-tema='oscuro'] .login-grande,
+html[data-tema='oscuro'] .login-encabezado {
+  color: var(--oscuro-texto);
+}
 html[data-tema='oscuro'] .login-indicacion,
 html[data-tema='oscuro'] .login-pie {
   color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .login-separador {
+  background: var(--oscuro-borde);
 }
 
 /* Campana de avisos (CampanaAvisos.css) */
@@ -299,6 +303,9 @@ html[data-tema='oscuro'] body .avisos-panel .ant-popover-inner {
   background: var(--oscuro-superficie);
   box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.5);
 }
+html[data-tema='oscuro'] .avisos-titulo {
+  color: var(--oscuro-texto);
+}
 html[data-tema='oscuro'] .aviso-elemento {
   border-color: var(--oscuro-borde);
   background: var(--oscuro-superficie-2);
@@ -307,6 +314,23 @@ html[data-tema='oscuro'] .aviso-elemento {
 }
 html[data-tema='oscuro'] .aviso-elemento:hover {
   background: var(--oscuro-hover);
+}
+
+/* Textos propios que conservaban colores de la pantalla clara. */
+html[data-tema='oscuro'] .cal-mes {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .ayuda-cifra,
+html[data-tema='oscuro'] .numero-informe {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .cuadro-informe-general-nombre,
+html[data-tema='oscuro'] .ayuda-pestana .anticon {
+  color: #93c5fd;
+}
+html[data-tema='oscuro'] .widget-icono,
+html[data-tema='oscuro'] body .area-contenido .widget-icono {
+  color: color-mix(in srgb, var(--widget, #1677ff) 55%, white);
 }
 
 /* Estilo de tablero moderno (2026-11-30, imagen de referencia de Christopher) */
@@ -503,6 +527,12 @@ html[data-tema='oscuro'] .lista-personas-fila {
 html[data-tema='oscuro'] .lista-personas-dato {
   color: var(--oscuro-texto-2);
 }
+html[data-tema='oscuro'] .lista-personas-identificacion dt {
+  color: #b4b4bd;
+}
+html[data-tema='oscuro'] .lista-personas-identificacion dd {
+  color: #f4f4f5;
+}
 
 /* Ingresar equipo en tarjetas */
 html[data-tema='oscuro'] .tarjeta-formulario .equipo-rapido-fila {
@@ -530,4 +560,14 @@ html[data-tema='oscuro'] .perfil-desplegable {
 }
 html[data-tema='oscuro'] .perfil-tema {
   border-color: var(--oscuro-borde);
+}
+
+/* Hoja de registro del ticket (HojaPapel.tsx): es papel blanco tambien en modo oscuro, asi que sus
+   textos, notas y campos conservan los colores del modo claro (2026-11-30). */
+html[data-tema='oscuro'] body .hoja-papel.hoja-papel {
+  color-scheme: light;
+  color: #111;
+}
+html[data-tema='oscuro'] body .hoja-papel.hoja-papel .ant-form-item-label > label {
+  color: #111;
 }

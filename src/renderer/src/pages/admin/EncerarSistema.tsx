@@ -1,8 +1,8 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Alert,
   App as AntApp,
-  Button,
   Card,
   Descriptions,
   Input,
@@ -143,6 +143,7 @@ function EncerarSistema(): React.JSX.Element {
             <Typography.Text>
               <b>Motivo o memorando que autoriza el borrado</b> (obligatorio):
             </Typography.Text>
+
             <Input.TextArea
               value={motivo}
               maxLength={250}
@@ -151,6 +152,7 @@ function EncerarSistema(): React.JSX.Element {
               onChange={(e) => setMotivo(e.target.value)}
               style={{ marginTop: 6 }}
             />
+
             {motivo.length > 0 && motivo.trim().length < 10 && (
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 Escriba al menos 10 letras.
@@ -161,6 +163,7 @@ function EncerarSistema(): React.JSX.Element {
             <Typography.Text>
               Para confirmar, escriba <b>su clave</b> de administrador maestro:
             </Typography.Text>
+
             <Input.Password
               value={clave}
               maxLength={72}
@@ -182,7 +185,8 @@ function EncerarSistema(): React.JSX.Element {
             onConfirm={() => void encerar()}
             disabled={!listo}
           >
-            <Button
+            <BotonConAyuda
+              ayuda="Borra los datos indicados en esta pantalla para iniciar un nuevo período. Requiere clave y confirmación; revise la lista y el respaldo antes de continuar."
               danger
               type="primary"
               icon={<ClearOutlined />}
@@ -194,7 +198,7 @@ function EncerarSistema(): React.JSX.Element {
                   ? 'Sacando el respaldo y encerando...'
                   : 'Encerando...'
                 : 'Encerar el sistema'}
-            </Button>
+            </BotonConAyuda>
           </Popconfirm>
         </Space>
       )}

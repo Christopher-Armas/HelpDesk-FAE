@@ -1,16 +1,6 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
-import {
-  Alert,
-  App as AntApp,
-  Button,
-  Card,
-  DatePicker,
-  Modal,
-  Space,
-  Table,
-  Tag,
-  Typography
-} from 'antd'
+import { Alert, App as AntApp, Card, DatePicker, Modal, Space, Table, Tag, Typography } from 'antd'
 import { ApartmentOutlined, FilePdfOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { ESTADOS, type TicketConsulta } from '../../../../../shared/tipos'
@@ -90,9 +80,14 @@ function ResumenReparto(): React.JSX.Element {
     n === 0 ? (
       n
     ) : (
-      <Button type="link" size="small" onClick={() => setCelda({ sigla, col })}>
+      <BotonConAyuda
+        ayuda="Abre el detalle de los tickets que forman esta cifra del reparto."
+        type="link"
+        size="small"
+        onClick={() => setCelda({ sigla, col })}
+      >
         {n}
-      </Button>
+      </BotonConAyuda>
     )
   const delaCelda = celda ? deCelda(lista, celda.sigla, celda.col) : []
   const periodo = `del ${rango[0].format('DD/MM/YYYY')} al ${rango[1].format('DD/MM/YYYY')}`
@@ -131,7 +126,7 @@ function ResumenReparto(): React.JSX.Element {
       title={
         <TituloWidget
           icono={<ApartmentOutlined />}
-          ayuda="Tickets registrados en las fechas elegidas, por el reparto de su número (por ejemplo ESMA-001), con cuántos hay en cada estado."
+          ayuda="Tickets registrados en las fechas elegidas, por el reparto de su número (por ejemplo ESMA-001), con cuántos hay en cada estado. Pulse una cifra para ver esos tickets."
         >
           Resumen por reparto
         </TituloWidget>
@@ -145,7 +140,11 @@ function ResumenReparto(): React.JSX.Element {
             disabledDate={(d) => d.isAfter(dayjs(), 'day')}
             onChange={(v) => v?.[0] && v[1] && setRango([v[0], v[1]])}
           />
-          <Button
+
+          <BotonConAyuda
+            ayuda={
+              'Guarda un PDF con las cantidades de tickets por reparto y estado dentro de las fechas seleccionadas.'
+            }
             type="primary"
             icon={<FilePdfOutlined />}
             loading={guardando}
@@ -153,13 +152,11 @@ function ResumenReparto(): React.JSX.Element {
             onClick={descargar}
           >
             Exportar PDF
-          </Button>
+          </BotonConAyuda>
         </Space>
       }
     >
-      <Typography.Paragraph type="secondary">
-        Tickets {periodo}. Pulse una cifra para ver esos tickets.
-      </Typography.Paragraph>
+      <Typography.Paragraph type="secondary">Tickets {periodo}.</Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
       <Table<Fila>
         rowKey="sigla"

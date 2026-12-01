@@ -26,7 +26,10 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
             t.descripcion, t.tecnico_id, tc.nombres AS tecnico, t.motivo_espera,
             t.en_espera_desde, t.equipo_recibido_en, t.archivado_en, t.equipo_entregado_por,
             t.equipo_marca_modelo, t.equipo_codigo, t.equipo_entregado_cedula,
-            t.equipo_devuelto_en, t.solucion
+            t.equipo_devuelto_en, t.solucion,
+            -- Prioridad (067); asi una base sin la 067 no falla
+            (to_jsonb(t) ->> 'prioridad')::smallint AS prioridad,
+            (to_jsonb(t) ->> 'caso_prioritario')::boolean AS caso_prioritario
      FROM tickets t
      JOIN estados e ON e.id = t.estado_id
      JOIN personal p ON p.cedula = t.cedula
@@ -62,7 +65,9 @@ export async function listarBandeja(): Promise<BandejaAtencion> {
     equipoCodigo: f.equipo_codigo,
     equipoEntregadoCedula: f.equipo_entregado_cedula,
     equipoDevueltoEn: iso(f.equipo_devuelto_en),
-    solucion: f.solucion
+    solucion: f.solucion,
+    prioridad: f.prioridad ?? 1,
+    casoPrioritario: f.caso_prioritario === true
   }))
   return { tickets, ...(await leerPlazos()) }
 }

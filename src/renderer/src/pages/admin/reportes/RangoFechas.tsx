@@ -1,3 +1,4 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useState } from 'react'
 import { Button, Popover, Select } from 'antd'
 import { CalendarOutlined } from '@ant-design/icons'
@@ -108,14 +109,17 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
         </div>
         {/* En una sola fila: mes anterior, el mes y el ano, mes siguiente */}
         <div className="cal-cabecera">
-          <Button
+          <BotonConAyuda
+            ayuda="Mes anterior"
+            aria-label="Mes anterior"
             size="small"
-            title="Mes anterior"
+
             onClick={() => setMes(mes.subtract(1, 'month'))}
           >
             ‹
-          </Button>
+          </BotonConAyuda>
           <span className="cal-mes">{MESES[mes.month()]}</span>
+
           <Select
             size="small"
             value={mes.year()}
@@ -126,14 +130,17 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
             options={años.map((a) => ({ value: a, label: a }))}
             style={{ width: 80 }}
           />
-          <Button
+
+          <BotonConAyuda
+            ayuda="Mes siguiente"
+            aria-label="Mes siguiente"
             size="small"
-            title="Mes siguiente"
+
             disabled={!mes.isBefore(hoy, 'month')}
             onClick={() => setMes(mes.add(1, 'month'))}
           >
             ›
-          </Button>
+          </BotonConAyuda>
         </div>
         <div className="cal-dias">
           {DIAS.map((d) => (
@@ -210,9 +217,14 @@ function RangoFechas({ value, onChange, style, activo = false }: Props): React.J
         if (abrir) setMes(value[1].startOf('month'))
       }}
     >
-      <Button type={activo ? 'primary' : 'default'} icon={<CalendarOutlined />} style={style}>
+      <BotonConAyuda
+        ayuda="Elegir fechas"
+        type={activo ? 'primary' : 'default'}
+        icon={<CalendarOutlined />}
+        style={style}
+      >
         Del {value[0].format('DD/MM/YYYY')} al {value[1].format('DD/MM/YYYY')}
-      </Button>
+      </BotonConAyuda>
     </Popover>
   )
 }

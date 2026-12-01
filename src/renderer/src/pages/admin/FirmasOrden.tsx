@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Input, Popconfirm, Space, Typography } from 'antd'
+import { Alert, App as AntApp, Card, Input, Popconfirm, Space, Typography } from 'antd'
 import { DeleteOutlined, EditOutlined, IdcardOutlined, SaveOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
@@ -90,6 +91,7 @@ function FirmasOrden(): React.JSX.Element {
           <Typography.Text strong style={{ marginTop: 8 }}>
             Grado y nombre para la firma
           </Typography.Text>
+
           <Input
             prefix={<EditOutlined />}
             placeholder="Ej.: TCRN. PÉREZ LÓPEZ JUAN"
@@ -98,6 +100,7 @@ function FirmasOrden(): React.JSX.Element {
             onChange={(e) => setTexto((t) => ({ ...t, [quien]: e.target.value }))}
             onPressEnter={() => listo && guardar(quien, nombre, cedula)}
           />
+
           <Input
             prefix={<IdcardOutlined />}
             placeholder="Cédula (10 números)"
@@ -111,6 +114,7 @@ function FirmasOrden(): React.JSX.Element {
             onPressEnter={() => listo && guardar(quien, nombre, cedula)}
             style={{ maxWidth: 260 }}
           />
+
           {cedulaMal && (
             <Typography.Text type="danger" style={{ fontSize: 12 }}>
               {motivoCedula}
@@ -124,11 +128,19 @@ function FirmasOrden(): React.JSX.Element {
               onConfirm={() => guardar(quien, '', '')}
               disabled={!actual}
             >
-              <Button danger icon={<DeleteOutlined />} disabled={!actual}>
+              <BotonConAyuda
+                ayuda="Quita el nombre y la cédula guardados para esta firma. Se pedirá confirmar."
+                danger
+                icon={<DeleteOutlined />}
+                disabled={!actual}
+              >
                 Quitar
-              </Button>
+              </BotonConAyuda>
             </Popconfirm>
-            <Button
+            <BotonConAyuda
+              ayuda={
+                'Guarda el nombre y la cédula de esta firma para que aparezcan en las próximas órdenes de trabajo.'
+              }
               type="primary"
               icon={<SaveOutlined />}
               disabled={!listo}
@@ -136,7 +148,7 @@ function FirmasOrden(): React.JSX.Element {
               onClick={() => guardar(quien, nombre, cedula)}
             >
               Guardar
-            </Button>
+            </BotonConAyuda>
           </div>
         </Space>
       </Card>

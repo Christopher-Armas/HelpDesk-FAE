@@ -63,6 +63,12 @@ beforeAll(async () => {
   await db.query('SET LOCAL search_path TO verif_migraciones, public')
   // Copia del escalafon con sus columnas originales (db/schema.sql): las migraciones que cambian
   // personal (015) se prueban sobre la copia, aunque la base real ya las tenga aplicadas
+  // Copia de los grados con sus columnas originales: la 067 les agrega la prioridad
+  await db.query(
+    'CREATE TABLE grados (id SERIAL PRIMARY KEY, nombre VARCHAR(80) NOT NULL UNIQUE)'
+  )
+  await db.query('INSERT INTO grados (id, nombre) SELECT id, nombre FROM public.grados')
+  await db.query("SELECT setval('grados_id_seq', (SELECT max(id) FROM grados))")
   await db.query(
     `CREATE TABLE personal AS
      SELECT cedula, nombres, sexo, telefono, reparto_id, grado_id FROM public.personal`
@@ -70,7 +76,7 @@ beforeAll(async () => {
   await db.query(
     `ALTER TABLE personal ADD PRIMARY KEY (cedula),
        ADD FOREIGN KEY (reparto_id) REFERENCES public.repartos (id),
-       ADD FOREIGN KEY (grado_id) REFERENCES public.grados (id)`
+       ADD FOREIGN KEY (grado_id) REFERENCES grados (id)`
   )
   for (const migracion of migraciones) await db.query(migracion)
   cedulaSinTelefono = (
@@ -164,7 +170,8 @@ describe('migraciones', () => {
       '063_numeracion_por_reparto',
       '064_reservas_por_reparto',
       '065_reserva_con_siglas',
-      '066_actividad_con_identidad'
+      '066_actividad_con_identidad',
+      '067_prioridad'
     ])
   })
 
@@ -3302,6 +3309,107 @@ describe('migraciones', () => {
         "SELECT count(*)::int AS n FROM ver_actividad_completa(current_date, current_date, 'nadie066', 'fallidos', 50) WHERE ip = '10.0.0.7'"
       )
       expect(n).toBe(1)
+    })
+  })
+
+  describe('067: prioridad por grado y caso prioritario', () => {
+    const cedulaDeGrado = async (grado: string): Promise<string> =>
+      (
+        await uno<{ cedula: string }>(
+          `SELECT p.cedula FROM personal p JOIN grados g ON g.id = p.grado_id
+           WHERE g.nombre = $1 LIMIT 1`,
+          [grado]
+        )
+      ).cedula
+    const prioridadDe = async (id: number): Promise<{ prioridad: number; caso: boolean }> =>
+      uno(
+        'SELECT prioridad, caso_prioritario AS caso FROM tickets WHERE id = $1',
+        [id]
+      )
+
+    it('los grados quedan por escalafón', async () => {
+      const { rows } = await db.query<{ nombre: string; prioridad: number }>(
+        `SELECT nombre, prioridad FROM grados
+         WHERE nombre IN ('TGRL', 'CRNL', 'CAPT', 'SUBM', 'SGOP', 'SPNR')`
+      )
+      const mapa = Object.fromEntries(rows.map((r) => [r.nombre, r.prioridad]))
+      expect(mapa).toEqual({ TGRL: 4, CRNL: 3, CAPT: 2, SUBM: 2, SGOP: 1, SPNR: 1 })
+    })
+
+    it('sin prioridad, el ticket toma la del grado; con caso prioritario, Crítica', async () => {
+      const coronel = await nuevoTicket(await cedulaDeGrado('CRNL'))
+      expect(await prioridadDe(coronel)).toEqual({ prioridad: 3, caso: false })
+      const sargento = await nuevoTicket(await cedulaDeGrado('SGOP'))
+      expect((await prioridadDe(sargento)).prioridad).toBe(1)
+      await db.query('UPDATE tickets SET caso_prioritario = true WHERE id = $1', [sargento])
+      expect(await prioridadDe(sargento)).toEqual({ prioridad: 4, caso: true })
+      // Mientras esta marcado, no baja de Critica
+      await db.query('UPDATE tickets SET prioridad = 2 WHERE id = $1', [sargento])
+      expect((await prioridadDe(sargento)).prioridad).toBe(4)
+      // Al quitar la marca se puede ajustar
+      await db.query(
+        'UPDATE tickets SET caso_prioritario = false, prioridad = 2 WHERE id = $1',
+        [sargento]
+      )
+      expect(await prioridadDe(sargento)).toEqual({ prioridad: 2, caso: false })
+      const { rows } = await db.query<{ nota: string }>(
+        'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id',
+        [sargento]
+      )
+      expect(rows.map((r) => r.nota)).toEqual([
+        'Alta del ticket',
+        'Marcado como caso prioritario',
+        'Quitada la marca de caso prioritario · Prioridad Media'
+      ])
+    })
+
+    it('registra con la prioridad elegida o con la del grado, y la forma anterior sigue', async () => {
+      const reparto = '(SELECT min(id) FROM repartos)'
+      const cedula = await cedulaDeGrado('SGOS')
+      const reservar = async (): Promise<number> =>
+        (await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', ${reparto}) AS n`)).n
+      const elegido = await uno<{ numero: number }>(
+        `SELECT numero FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1', false,
+           NULL, NULL, NULL, NULL, 3::smallint, false)`,
+        [await reservar(), cedula]
+      )
+      expect((await prioridadDe(elegido.numero)).prioridad).toBe(3)
+      const urgente = await uno<{ numero: number }>(
+        `SELECT numero FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1', false,
+           NULL, NULL, NULL, NULL, NULL, true)`,
+        [await reservar(), cedula]
+      )
+      expect(await prioridadDe(urgente.numero)).toEqual({ prioridad: 4, caso: true })
+      const nota = await uno<{ nota: string }>(
+        'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id LIMIT 1',
+        [urgente.numero]
+      )
+      expect(nota.nota).toBe('Alta del ticket · Caso prioritario')
+      const anterior = await uno<{ numero: number }>(
+        `SELECT numero FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1')`,
+        [await reservar(), cedula]
+      )
+      expect((await prioridadDe(anterior.numero)).prioridad).toBe(1)
+      await debeFallar(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1', false,
+           NULL, NULL, NULL, NULL, 7::smallint, false)`,
+        [await reservar(), cedula],
+        /prioridad no es válida/
+      )
+    })
+
+    it('el administrador cambia la prioridad de un grado', async () => {
+      const id = (await uno<{ id: number }>("SELECT id FROM grados WHERE nombre = 'SLDO'")).id
+      await db.query('SELECT cambiar_prioridad_grado($1, 2::smallint)', [id])
+      const fila = await uno<{ prioridad: number }>('SELECT prioridad FROM grados WHERE id = $1', [
+        id
+      ])
+      expect(fila.prioridad).toBe(2)
+      await debeFallar(
+        'SELECT cambiar_prioridad_grado($1, 0::smallint)',
+        [id],
+        /prioridad no es válida/
+      )
     })
   })
 })

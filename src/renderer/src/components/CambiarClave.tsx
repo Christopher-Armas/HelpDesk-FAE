@@ -1,5 +1,6 @@
+import EtiquetaConAyuda from './EtiquetaConAyuda'
 import { useState } from 'react'
-import { Alert, Form, Input, Modal, Typography } from 'antd'
+import { Alert, Form, Input, Modal } from 'antd'
 import { limpiarError } from '../utils/formato'
 import { claveSegura } from '../../../shared/claves'
 import ReglasClave from './ReglasClave'
@@ -70,7 +71,17 @@ function CambiarClave({
   return (
     <Modal
       open={abierta}
-      title={obligatoria ? 'Cambie su clave temporal' : 'Cambiar clave'}
+      title={
+        <EtiquetaConAyuda
+          ayuda={
+            conCodigo
+              ? 'Al guardar se le mostrará un código de recuperación nuevo. Guárdelo para recuperar el acceso si olvida la clave.'
+              : undefined
+          }
+        >
+          {obligatoria ? 'Cambie su clave temporal' : 'Cambiar clave'}
+        </EtiquetaConAyuda>
+      }
       okText="Guardar"
       cancelText={sinOmitir ? 'Cerrar sesión' : obligatoria ? 'Omitir por ahora' : 'Volver'}
       okButtonProps={{ disabled: !listo, loading: guardando }}
@@ -114,11 +125,7 @@ function CambiarClave({
           />
         </Form.Item>
       </Form>
-      {conCodigo && (
-        <Typography.Text type="secondary">
-          Al guardar se le mostrará un código de recuperación nuevo.
-        </Typography.Text>
-      )}
+
       {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
     </Modal>
   )

@@ -1,8 +1,10 @@
+import EtiquetaConAyuda from '../../../components/EtiquetaConAyuda'
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
 import {
+  Button,
   Alert,
   App as AntApp,
-  Button,
   Card,
   Col,
   DatePicker,
@@ -282,7 +284,11 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
             }
             style={{ width: 200 }}
           />
-          <Button
+
+          <BotonConAyuda
+            ayuda={
+              'Guarda en PDF el informe del mes o trimestre elegido, con sus cantidades y cuadros, para revisarlo o imprimirlo.'
+            }
             type="primary"
             icon={<FilePdfOutlined />}
             loading={guardando}
@@ -290,7 +296,7 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
             onClick={descargar}
           >
             Exportar PDF
-          </Button>
+          </BotonConAyuda>
         </Space>
       }
     >
@@ -317,10 +323,9 @@ function InformePeriodo({ unidad }: { unidad: Unidad }): React.JSX.Element {
               >
                 <div className="widget-titulo">
                   <span className="widget-icono">{c.icono}</span>
-                  {c.titulo}
+                  <EtiquetaConAyuda ayuda={c.ayuda}>{c.titulo}</EtiquetaConAyuda>
                 </div>
                 <Statistic value={c.valor} suffix={c.sufijo} />
-                <div className="ayuda-cifra">{c.ayuda}</div>
               </Card>
             </Col>
           ))}

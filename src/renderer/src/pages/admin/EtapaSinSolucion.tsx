@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag } from 'antd'
+import { Alert, Badge, Card, Space, Table, Tabs, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useNavigate } from 'react-router'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -238,9 +239,12 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
         textoVolver="Volver a la lista"
         acciones={
           abierto.estadoId === ESTADOS.NO_SOLUCIONADO && (
-            <Button onClick={() => void navegar('/informe-tecnico', { state: { desdeTicket } })}>
+            <BotonConAyuda
+              ayuda="Abre el informe técnico con la referencia de este ticket para completar el análisis del equipo."
+              onClick={() => void navegar('/informe-tecnico', { state: { desdeTicket } })}
+            >
               Informe técnico
-            </Button>
+            </BotonConAyuda>
           )
         }
       />
