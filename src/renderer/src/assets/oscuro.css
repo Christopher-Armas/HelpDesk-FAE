@@ -518,3 +518,8 @@ html[data-tema='oscuro']
 html[data-tema='oscuro'] .disco-tarjeta {
   border-color: var(--oscuro-borde);
 }
+
+/* Fila abierta en un panel lateral */
+html[data-tema='oscuro'] .ant-table-tbody > tr.fila-activa > td {
+  background: rgba(37, 99, 235, 0.18) !important;
+}

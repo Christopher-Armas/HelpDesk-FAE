@@ -1,70 +1,44 @@
 import { useCallback, useEffect, useState } from 'react'
-import { UserDeleteOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Card, Input, Space, Table, Typography } from 'antd'
+import { ArrowRightOutlined, UserAddOutlined, UserDeleteOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Descriptions,
+  Drawer,
+  Input,
+  Space,
+  Table,
+  Tag,
+  Typography
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import type { Equipo } from '../../../../../shared/tipos'
+import type { Equipo, Persona } from '../../../../../shared/tipos'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
-import { BuscarPorNombre } from '../../../components/CampoCedula'
+import CampoCedula from '../../../components/CampoCedula'
 import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 
 // Equipos sin responsable (Control de equipos, migracion 033): los que al cargar el inventario no
-// se encontraron en el escalafon o coincidian con varias personas. Se asigna la cedula a mano, o se
-// busca a la persona por su nombre. Cada asignacion queda en el historial del equipo.
-
-function Asignar({
-  equipo,
-  alAsignar
-}: {
-  equipo: Equipo
-  alAsignar: () => void
-}): React.JSX.Element {
-  const { message } = App.useApp()
-  const [cedula, setCedula] = useState('')
-  const [guardando, setGuardando] = useState(false)
-
-  async function guardar(): Promise<void> {
-    setGuardando(true)
-    try {
-      await window.api.asignarResponsable(equipo.id, cedula.trim())
-      message.success(`Responsable asignado a ${nombreDeEquipo(equipo)}`)
-      alAsignar()
-    } catch (err) {
-      message.error(limpiarError(err))
-    } finally {
-      setGuardando(false)
-    }
-  }
-
-  return (
-    <Space direction="vertical" size={4} style={{ width: '100%' }}>
-      <Space.Compact style={{ width: '100%', maxWidth: 300 }}>
-        <Input
-          placeholder="Cédula del responsable"
-          maxLength={10}
-          value={cedula}
-          onChange={(e) => setCedula(e.target.value.replace(/\D/g, ''))}
-          onPressEnter={() => cedula.length === 10 && guardar()}
-        />
-        <Button
-          type="primary"
-          disabled={cedula.length !== 10}
-          loading={guardando}
-          onClick={guardar}
-        >
-          Asignar
-        </Button>
-      </Space.Compact>
-      <BuscarPorNombre alElegir={setCedula} />
-    </Space>
-  )
-}
+// se encontraron en el escalafon o coincidian con varias personas. Cada asignacion queda en el
+// historial del equipo.
+// Desde el 2026-11-30 (especificacion UX): la tabla queda limpia, con un solo [Asignar] por fila. El
+// boton abre un panel a la derecha con el equipo y el buscador de personas; mientras esta abierto,
+// la fila se marca en azul para no perder el hilo. [Siguiente sin asignar] pasa al proximo equipo.
 
 function EquiposSinResponsable(): React.JSX.Element {
+  const { message } = App.useApp()
   const [equipos, setEquipos] = useState<Equipo[]>([])
   const [cargando, setCargando] = useState(true)
   const [filtro, setFiltro] = useState('')
   const [error, setError] = useState('')
+  // Equipo abierto en el panel (su fila se marca) y persona elegida para el
+  const [activo, setActivo] = useState<Equipo | null>(null)
+  const [persona, setPersona] = useState<Persona | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  // Cuantos se asignaron desde que se abrio la pantalla
+  const [asignados, setAsignados] = useState(0)
 
   // Sin poner "cargando" aqui: al volver a cargar despues de asignar, la lista se queda a la vista
   const cargar = useCallback(() => {
@@ -88,6 +62,37 @@ function EquiposSinResponsable(): React.JSX.Element {
         )
       )
     : equipos
+
+  function abrir(e: Equipo | null): void {
+    setActivo(e)
+    setPersona(null)
+  }
+
+  // El siguiente de la lista visible despues del abierto (o el primero, si era el ultimo)
+  function siguienteDe(actual: Equipo, lista: Equipo[]): Equipo | null {
+    const resto = lista.filter((e) => e.id !== actual.id)
+    if (resto.length === 0) return null
+    const i = lista.findIndex((e) => e.id === actual.id)
+    return lista.slice(i + 1).find((e) => e.id !== actual.id) ?? resto[0]
+  }
+
+  async function asignar(): Promise<void> {
+    if (!activo || !persona) return
+    setGuardando(true)
+    try {
+      await window.api.asignarResponsable(activo.id, persona.cedula)
+      message.success(`${nombreDeEquipo(activo)} asignado a ${persona.grado} ${persona.nombres}`)
+      setAsignados((n) => n + 1)
+      const siguiente = siguienteDe(activo, visibles)
+      setEquipos((lista) => lista.filter((e) => e.id !== activo.id))
+      abrir(siguiente)
+      cargar()
+    } catch (err) {
+      message.error(limpiarError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
 
   const columnas: ColumnsType<Equipo> = [
     {
@@ -113,16 +118,30 @@ function EquiposSinResponsable(): React.JSX.Element {
       render: (t: string | null) => t ?? '-'
     },
     {
-      title: 'Asignar responsable',
+      title: 'Acciones',
       key: 'asignar',
-      width: 320,
-      render: (_: unknown, e) => <Asignar equipo={e} alAsignar={cargar} />
+      width: 120,
+      align: 'center',
+      render: (_: unknown, e) => (
+        <Button size="small" icon={<UserAddOutlined />} onClick={() => abrir(e)}>
+          Asignar
+        </Button>
+      )
     }
   ]
 
+  const siguiente = activo ? siguienteDe(activo, visibles) : null
+
   return (
     <Card
-      title={<TituloWidget icono={<UserDeleteOutlined />}>Equipos sin responsable</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<UserDeleteOutlined />}
+          ayuda="Equipos cuyo responsable no se encontró en el escalafón al cargar el inventario (no consta o coincide con varias personas). Pulse Asignar y busque a la persona por cédula o apellidos."
+        >
+          Equipos sin responsable
+        </TituloWidget>
+      }
       extra={
         <Input.Search
           allowClear
@@ -134,19 +153,68 @@ function EquiposSinResponsable(): React.JSX.Element {
       }
     >
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-      <Typography.Paragraph type="secondary">
-        Equipos cuyo responsable no se encontró en el escalafón al cargar el inventario (no consta o
-        coincide con varias personas). Escriba la cédula o búsquela por nombre.
-      </Typography.Paragraph>
       <Table<Equipo>
         rowKey="id"
         size="small"
         loading={cargando}
         dataSource={visibles}
         columns={columnas}
+        rowClassName={(e) => (e.id === activo?.id ? 'fila-activa' : '')}
         pagination={{ pageSize: 20, showSizeChanger: false }}
         locale={{ emptyText: 'Todos los equipos tienen responsable.' }}
       />
+
+      <Drawer
+        open={activo !== null}
+        onClose={() => abrir(null)}
+        size={520}
+        mask={false}
+        title={activo ? `Asignar responsable · ${nombreDeEquipo(activo)}` : ''}
+        extra={
+          <Space size={6}>
+            <Tag color="blue">Pendientes ({equipos.length})</Tag>
+            <Tag color="green">Asignados ahora ({asignados})</Tag>
+          </Space>
+        }
+        footer={
+          <div className="pie-formulario" style={{ marginTop: 0 }}>
+            <Button
+              disabled={!siguiente || guardando}
+              onClick={() => abrir(siguiente)}
+              style={{ marginRight: 'auto' }}
+            >
+              Siguiente sin asignar <ArrowRightOutlined />
+            </Button>
+            <Button onClick={() => abrir(null)}>Cerrar</Button>
+            <Button type="primary" disabled={!persona} loading={guardando} onClick={asignar}>
+              Asignar responsable
+            </Button>
+          </div>
+        }
+      >
+        {activo && (
+          <>
+            <Descriptions size="small" column={1} bordered style={{ marginBottom: 16 }}>
+              <Descriptions.Item label="Marca y modelo">
+                {[activo.marca, activo.modelo].filter(Boolean).join(' ') || '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Serie">{activo.serial || '-'}</Descriptions.Item>
+              <Descriptions.Item label="Reparto">{activo.reparto || '-'}</Descriptions.Item>
+              <Descriptions.Item label="Ubicación">
+                {[activo.ubicacion, activo.area].filter(Boolean).join(' / ') || '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Custodio en inventario anterior">
+                {activo.responsableTexto || '-'}
+              </Descriptions.Item>
+            </Descriptions>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
+              Nuevo responsable (cédula o apellidos)
+            </Typography.Text>
+            {/* Se reinicia al cambiar de equipo */}
+            <CampoCedula key={activo.id} onPersona={setPersona} />
+          </>
+        )}
+      </Drawer>
     </Card>
   )
 }

@@ -1838,3 +1838,24 @@ body .ant-btn.boton-perfil {
   border: 1px solid #e2e8f0;
   border-radius: 6px;
 }
+
+/* Fila abierta en un panel lateral (Equipos sin responsable): "esta aqui" */
+.ant-table-tbody > tr.fila-activa > td {
+  background: #eff6ff !important;
+}
+.ant-table-tbody > tr.fila-activa > td:first-child {
+  box-shadow: inset 4px 0 0 #2563eb;
+}
+
+/* Pies de firma: supervisor y jefe lado a lado; uno debajo del otro si la ventana es angosta */
+.firmas-lado-a-lado {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .firmas-lado-a-lado {
+    grid-template-columns: 1fr;
+  }
+}

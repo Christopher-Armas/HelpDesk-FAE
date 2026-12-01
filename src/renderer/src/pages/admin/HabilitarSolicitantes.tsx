@@ -6,7 +6,6 @@ import {
   Input,
   Modal,
   Progress,
-  Segmented,
   Select,
   Space,
   Table,
@@ -36,7 +35,6 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
   const [repartoId, setRepartoId] = useState<number | undefined>()
   const [directorías, setDirectorías] = useState<ItemEscalafon[]>([])
   const [directoriaId, setDirectoriaId] = useState<number | undefined>()
-  const [persona, setPersona] = useState<Persona | null>(null)
   const [vista, setVista] = useState<VistaHabilitacion | null>(null)
   const [seleccion, setSeleccion] = useState<React.Key[]>([])
   const [busqueda, setBusqueda] = useState('')
@@ -67,18 +65,37 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
     setError('')
     setBusqueda('')
   }, [])
+  // Especificacion UX (2026-11-30): la lista se carga sola al elegir el reparto, la directoria o
+  // la persona; ya no hay boton "Consultar personas" (salvo "Todo el personal", que es grande)
+  const consultar = useCallback(async (filtro: FiltroHabilitacion): Promise<void> => {
+    const numero = ++consulta.current
+    setCargando(true)
+    setVista(null)
+    setSeleccion([])
+    setResultado(null)
+    setError('')
+    try {
+      const datos = await window.api.prepararHabilitacionSolicitantes(filtro)
+      if (!vivo.current || consulta.current !== numero) return
+      setVista(datos)
+      setSeleccion(datos.personas.filter((p) => !p.tieneCuenta).map((p) => p.cedula))
+    } catch (err) {
+      if (vivo.current && consulta.current === numero) setError(limpiarError(err))
+    } finally {
+      if (vivo.current && consulta.current === numero) setCargando(false)
+    }
+  }, [])
   const alElegirPersona = useCallback(
     (p: Persona | null): void => {
       if (!ocupado.current) {
-        setPersona(p)
         limpiarVista()
+        if (p) void consultar({ tipo: 'individual', cedula: p.cedula })
       }
     },
-    [limpiarVista]
+    [limpiarVista, consultar]
   )
   async function abrir(): Promise<void> {
     limpiarVista()
-    setPersona(null)
     setAbierta(true)
     setCargando(true)
     try {
@@ -101,39 +118,6 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
       consulta.current++
       setAbierta(false)
       limpiarVista()
-    }
-  }
-  async function consultar(): Promise<void> {
-    const filtro: FiltroHabilitacion | null =
-      tipo === 'todos'
-        ? { tipo }
-        : tipo === 'individual'
-          ? persona
-            ? { tipo, cedula: persona.cedula }
-            : null
-          : tipo === 'reparto'
-            ? repartoId !== undefined
-              ? { tipo, repartoId }
-              : null
-            : directoriaId !== undefined
-              ? { tipo, directoriaId: directoriaId === 0 ? null : directoriaId }
-              : null
-    if (!filtro) return
-    const numero = ++consulta.current
-    setCargando(true)
-    setVista(null)
-    setSeleccion([])
-    setResultado(null)
-    setError('')
-    try {
-      const datos = await window.api.prepararHabilitacionSolicitantes(filtro)
-      if (!vivo.current || consulta.current !== numero) return
-      setVista(datos)
-      setSeleccion(datos.personas.filter((p) => !p.tieneCuenta).map((p) => p.cedula))
-    } catch (err) {
-      if (vivo.current && consulta.current === numero) setError(limpiarError(err))
-    } finally {
-      if (vivo.current && consulta.current === numero) setCargando(false)
     }
   }
   async function habilitar(): Promise<void> {
@@ -203,7 +187,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
       <Modal
         open={abierta}
         title="Activar cuentas de personal"
-        width={1000}
+        width="min(720px, 95vw)"
         style={{ top: 24 }}
         styles={{
           body: {
@@ -250,7 +234,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                 description={`${resultado.creadas} cuentas nuevas, ${resultado.existentes} cuentas existentes conservadas y ${resultado.noVigentes} personas omitidas por no estar vigentes. Consulte de nuevo para revisar la lista actual.`}
               />
             )}
-            <Space>
+            <div className="pie-formulario" style={{ marginTop: 0 }}>
               <Button disabled={procesando} onClick={cerrar}>
                 Cerrar
               </Button>
@@ -265,30 +249,37 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                   {solicitoDetener ? 'Deteniendo...' : 'Detener después del lote actual'}
                 </Button>
               ) : (
-                <Button disabled={cargando || !seleccion.length || !!resultado} onClick={confirmar}>
-                  Habilitar seleccionados ({seleccion.length})
+                <Button
+                  type="primary"
+                  disabled={cargando || !seleccion.length || !!resultado}
+                  onClick={confirmar}
+                >
+                  Activar ({seleccion.length})
                 </Button>
               )}
-            </Space>
+            </div>
           </div>
         }
       >
-        <Typography.Paragraph>
-          Elija el grupo, consulte la lista y desmarque a quienes no desea habilitar. Solo se
-          crearán cuentas nuevas.
+        <Typography.Paragraph type="secondary">
+          Elija el grupo y desmarque a quienes no desea activar. Solo se crean cuentas nuevas.
         </Typography.Paragraph>
-        <Segmented
+        <label htmlFor="activar-tipo" style={{ display: 'block', marginBottom: 4 }}>
+          Activar por
+        </label>
+        <Select
+          id="activar-tipo"
+          style={{ width: 260 }}
           disabled={procesando || cargando}
           value={tipo}
           onChange={(valor) => {
-            setTipo(valor as FiltroHabilitacion['tipo'])
-            setPersona(null)
+            setTipo(valor)
             limpiarVista()
           }}
           options={[
             { value: 'reparto', label: 'Por reparto' },
             { value: 'directoria', label: 'Por directoría' },
-            { value: 'individual', label: 'Individual' },
+            { value: 'individual', label: 'Una persona' },
             { value: 'todos', label: 'Todo el personal vigente' }
           ]}
         />
@@ -305,6 +296,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                 onChange={(id) => {
                   setRepartoId(id)
                   limpiarVista()
+                  void consultar({ tipo: 'reparto', repartoId: id })
                 }}
                 options={repartos.map((r) => ({
                   value: r.id,
@@ -328,6 +320,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
               onChange={(id) => {
                 setDirectoriaId(id)
                 limpiarVista()
+                void consultar({ tipo: 'directoria', directoriaId: id === 0 ? null : id })
               }}
               options={[
                 ...directorías.map((d) => ({ value: d.id, label: d.nombre })),
@@ -344,27 +337,24 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
             </fieldset>
           )}
           {tipo === 'todos' && (
-            <Typography.Text>
-              Incluye todas las personas vigentes, tengan o no una directoría asignada.
-            </Typography.Text>
+            <Space direction="vertical" size={8}>
+              <Typography.Text>
+                Incluye todas las personas vigentes, tengan o no una directoría asignada. Es una
+                lista grande: se carga al pedirla.
+              </Typography.Text>
+              <Button
+                loading={cargando}
+                disabled={procesando}
+                onClick={() => void consultar({ tipo: 'todos' })}
+              >
+                Ver todo el personal vigente
+              </Button>
+            </Space>
           )}
         </div>
-        <Button
-          loading={cargando}
-          disabled={
-            procesando ||
-            (tipo === 'individual'
-              ? !persona
-              : tipo === 'reparto'
-                ? repartoId === undefined
-                : tipo === 'directoria'
-                  ? directoriaId === undefined
-                  : false)
-          }
-          onClick={consultar}
-        >
-          Consultar personas
-        </Button>
+        {cargando && vista === null && tipo !== 'todos' && (
+          <Typography.Text type="secondary">Cargando la lista…</Typography.Text>
+        )}
         {error && <Alert style={{ marginTop: 12 }} type="error" showIcon title={error} />}
         {vista && (
           <>
@@ -394,7 +384,7 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
               size="small"
               dataSource={personas}
               pagination={{ pageSize: 15, showSizeChanger: false }}
-              scroll={{ y: 340 }}
+              scroll={{ y: 340, x: 640 }}
               rowSelection={{
                 selectedRowKeys: seleccion,
                 preserveSelectedRowKeys: true,
@@ -402,18 +392,19 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                 getCheckboxProps: (p) => ({ disabled: p.tieneCuenta || procesando || !!resultado })
               }}
               columns={[
-                { title: 'Cédula', dataIndex: 'cedula', width: 115 },
-                { title: 'Nombre', dataIndex: 'nombre' },
-                { title: 'Reparto', dataIndex: 'reparto', width: 130 },
+                { title: 'Cédula', dataIndex: 'cedula', width: 110 },
+                { title: 'Nombre', dataIndex: 'nombre', ellipsis: true },
+                { title: 'Reparto', dataIndex: 'reparto', width: 90 },
                 {
                   title: 'Directoría',
                   dataIndex: 'directoria',
                   render: (d) => d ?? 'Sin asignar',
-                  width: 150
+                  width: 120,
+                  ellipsis: true
                 },
                 {
                   title: 'Cuenta',
-                  width: 140,
+                  width: 130,
                   render: (_, p) => (
                     <Tag>
                       {p.tieneCuenta ? (p.activo ? 'Ya tiene cuenta' : 'Desactivada') : 'Nueva'}

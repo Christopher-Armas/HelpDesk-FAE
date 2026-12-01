@@ -804,6 +804,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 2: formularios)
+
+- Buscador de personas (`CampoCedula`): la lista ya no flota sobre el formulario. Va en la pagina y lo empuja hacia abajo: "N personas encontradas · Confirme el reparto antes de elegir", cada persona en dos lineas (GRADO. NOMBRES / C.I. · Reparto) y un boton [Usar persona]. Al elegir, la cedula queda en el campo (solo lectura) y aparece [Cambiar]. Opcion `enfocar` para no tomar el foco cuando hay dos buscadores en la pantalla.
+- Reporte de equipos: [Exportar Excel] y [Exportar PDF] pasan a la cabecera del paso 3 (los resultados); se quito la barra fija de abajo (`.barra-descarga-fija`), que tapaba la tabla.
+- Ingresar equipo: el custodio va en su propia tarjeta y el equipo en tres debajo, sobre el fondo gris (gap 20 px): Ubicacion administrativa (reparto y propiedad), Identificacion del equipo (tipo, marca, modelo, nombre, codigo y serie) y Especificaciones tecnicas (procesador, RAM, discos, sistema, IP y MAC). Los campos y su logica no cambian. Filas con linea suave, opciones sin elegir en gris y cada disco en su recuadro con su [x]. Son 4 tarjetas y no 3 porque el resto del formulario aparece recien al elegir al custodio.
+- Equipos sin responsable: la tabla queda con un solo [Asignar] por fila, que abre un panel a la derecha (Drawer, sin oscurecer la tabla) con los datos del equipo y el buscador. La fila abierta se marca en azul con un borde izquierdo (`.fila-activa`). En el panel van [Siguiente sin asignar →], [Asignar responsable] y los contadores "Pendientes (N)" y "Asignados ahora (N)"; el segundo cuenta solo esta sesion, porque la base no guarda "regularizados hoy". Al asignar, pasa solo al siguiente.
+- Activar cuentas de personal: ventana de hasta 720 px con pie flexible, [Activar (N)] en azul, y un desplegable "Activar por" en vez de 4 pestanas. Sin "Consultar personas": la lista se carga al elegir el reparto, la directoria o la persona; "Todo el personal vigente" se pide con un boton porque es una lista grande.
+- Pies de firma (antes "Firmas de la orden", tambien en el menu): un solo texto arriba ("Defina el grado, nombre y cédula predeterminados..."), Supervisor y Jefe de Departamento lado a lado (una columna bajo 1100 px), cada uno con el buscador [Usar persona], que llena "CRNL. NOMBRES" y la cedula, editables a mano. Se quitaron "(nombre y C.I. a mano)" y el aviso repetido de cada bloque.
+- Tipos y lint sin errores, test 130 de 130, app recompilada.
+
 ### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 1: navegacion y cabeceras)
 
 - Christopher paso `correciones 2.txt` (especificacion de botones, filtros y layout). Decisiones suyas: botones principales en azul solido en los dos modos (deja el blanco del modo oscuro), seguir la especificacion nueva en el buscador (lista en la pagina con [Usar persona]) y en Exportar (arriba, sin barra fija), y la clave temporal se sigue pudiendo omitir. Hacer partes 1, 2 y 3; los iconos del Informe tecnico se quedan.

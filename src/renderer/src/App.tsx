@@ -165,7 +165,7 @@ const secciones: {
       { key: '/usuarios', label: 'Usuarios y claves' },
       { key: '/conexiones', label: 'Conexiones en red' },
       // Nombres del supervisor y del jefe en la orden de trabajo (059)
-      { key: '/firmas-orden', label: 'Firmas de la orden' },
+      { key: '/firmas-orden', label: 'Pies de firma' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
       // Solo el administrador maestro (057)

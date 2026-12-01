@@ -29,6 +29,8 @@ interface Props {
   soloVigentes?: boolean
   // Cedula con la que empieza (por ejemplo, la persona del ticket de Altas); se busca sola
   inicial?: string
+  // Toma el foco al aparecer (no, si hay dos en la misma pantalla, como en Pies de firma)
+  enfocar?: boolean
 }
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
@@ -193,7 +195,12 @@ export function BuscarPorNombre({
 // coinciden en una lista en la pagina, con [Usar persona]; al elegir, su cedula pasa al campo y sale
 // [Cambiar].
 // Reemplaza el campo grande "0000000000" y el enlace aparte "¿No sabe la cédula?".
-function CampoCedula({ onPersona, soloVigentes = false, inicial = '' }: Props): React.JSX.Element {
+function CampoCedula({
+  onPersona,
+  soloVigentes = false,
+  inicial = '',
+  enfocar = true
+}: Props): React.JSX.Element {
   const [texto, setTexto] = useState(inicial)
   const esCedula = /^\d*$/.test(texto)
   const cedula = esCedula ? texto : ''
@@ -347,7 +354,7 @@ function CampoCedula({ onPersona, soloVigentes = false, inicial = '' }: Props): 
         prefix={<SearchOutlined />}
         suffix={esCedula ? iconos[estado.tipo] : null}
         autoComplete="off"
-        autoFocus
+        autoFocus={enfocar}
         allowClear
         readOnly={elegida}
         status={
