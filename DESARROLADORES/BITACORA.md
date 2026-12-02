@@ -804,6 +804,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-01 (Laptop de Rosa) - Puesta al dia hasta la 067
+
+- `main` con los 55 cambios de Christopher del 30 de noviembre y 1 de diciembre. `npm install` y typecheck sin errores.
+- **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_066_20261201_1915.backup` (45 tablas); aplicadas la 066, la 067 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
+
 ### 2026-11-30 (Laptop de Rosa) - Puesta al dia con lo de Christopher (056 a 065)
 
 - **Pedido de Rosa:** actualizar el proyecto y borrar lo viejo.
