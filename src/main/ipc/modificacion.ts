@@ -9,6 +9,7 @@ import type {
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
 import { personaEquipo } from './personaEquipo'
+import { leerPrioridad } from './tickets'
 
 // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -65,7 +66,8 @@ export function registrarIpcModificacion(): void {
     return guardarAbierto(hostname(), entero(id, 'el ticket'), {
       categoriaId: c.categoriaId == null ? null : entero(c.categoriaId, 'la categoría'),
       trabajo: c.trabajo == null ? null : String(c.trabajo).trim(),
-      equipo
+      equipo,
+      prioridad: leerPrioridad(c.prioridad)
     })
   })
 

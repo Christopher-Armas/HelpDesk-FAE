@@ -1,0 +1,74 @@
+/* Prioridad del ticket (PrioridadTicket.tsx, 2026-11-30) */
+.prioridad-ticket {
+  --prioridad-texto: #344054;
+  --prioridad-secundario: #667085;
+  --prioridad-acento: #1d4ed8;
+  --prioridad-seleccion: #eff6ff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 10px 12px;
+  border: 1px solid #bbb;
+  border-top: none;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+}
+.prioridad-ticket-rotulo {
+  font-weight: bold;
+  letter-spacing: 0.02em;
+}
+/* Un solo estilo de seleccion para los cuatro niveles, sin bloques de colores. */
+div.prioridad-ticket .prioridad-niveles .ant-radio-button-wrapper-checked {
+  background: var(--prioridad-seleccion);
+  border-color: var(--prioridad-acento);
+  color: var(--prioridad-acento);
+  font-weight: 600;
+}
+.prioridad-caso {
+  font-weight: 500;
+  color: var(--prioridad-texto);
+}
+.prioridad-ticket-nota {
+  flex-basis: 100%;
+  color: var(--prioridad-secundario);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.prioridad-restablecer {
+  margin-inline-start: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--prioridad-acento);
+  font: inherit;
+  cursor: pointer;
+}
+.prioridad-restablecer:hover {
+  text-decoration: underline;
+}
+.prioridad-restablecer:focus-visible {
+  outline: 2px solid var(--prioridad-acento);
+  outline-offset: 3px;
+}
+.etiqueta-prioridad {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* Atencion tecnica: la fila de un caso prioritario lleva una franja roja a la izquierda */
+.fila-caso-prioritario > td:first-child {
+  box-shadow: inset 3px 0 0 #cf1322;
+}
+/* Modificacion: en la barra de arriba, sin el borde de la hoja */
+.prioridad-en-barra .prioridad-ticket {
+  border: none;
+  padding: 0;
+}
+/* La hoja conserva su tema claro; solo la barra de Modificacion cambia con el tema. */
+html[data-tema='oscuro'] .prioridad-en-barra .prioridad-ticket {
+  --prioridad-texto: #e4e4e7;
+  --prioridad-secundario: #a1a1aa;
+  --prioridad-acento: #93c5fd;
+  --prioridad-seleccion: #172e4b;
+}

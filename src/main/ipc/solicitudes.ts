@@ -121,7 +121,7 @@ export function registrarIpcSolicitudes(): void {
             false,
             null,
             null,
-            equipo ? (equipo.codigo ?? equipo.codigoTic) : null,
+            equipo?.codigoTic ?? null,
             null
           ]
         )

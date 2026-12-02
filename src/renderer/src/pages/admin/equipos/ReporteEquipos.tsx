@@ -1,7 +1,9 @@
+import CampoConAyuda from '../../../components/CampoConAyuda'
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
 import {
-  Alert,
   Button,
+  Alert,
   Card,
   Checkbox,
   Col,
@@ -102,9 +104,12 @@ function ReporteEquipos(): React.JSX.Element {
   const [f, setF] = useState<Filtros>(SIN_FILTROS)
   const [guardando, setGuardando] = useState<'excel' | 'pdf' | null>(null)
   // Columnas del reporte (2026-11-17): por ejemplo, los de DIRACE con solo el procesador, el disco
-  // y la RAM. Empieza sin ninguna marcada: quien imprime marca solo lo que quiere (no se
-  // elige nada por el).
-  const [elegidas, setElegidas] = useState<ClaveColumna[]>([])
+  // y la RAM. Desde el 2026-11-30 empieza con el atajo Basico, para exportar con un clic; para
+  // otra cosa se usa "Solo hardware", "Todas" o se desmarca.
+  const [elegidas, setElegidas] = useState<ClaveColumna[]>(() => {
+    const basico = ATAJOS_COLUMNAS.find((a) => a.nombre === 'Básico')?.claves ?? []
+    return COLUMNAS_EQUIPO.map((c) => c.clave).filter((c) => basico.includes(c))
+  })
   function elegirColumnas(claves: ClaveColumna[]): void {
     // En el orden de la lista, sin repetir
     setElegidas(COLUMNAS_EQUIPO.map((c) => c.clave).filter((c) => claves.includes(c)))
@@ -262,8 +267,12 @@ function ReporteEquipos(): React.JSX.Element {
         className="recuadro"
         title={<TituloWidget icono={<FilterOutlined />}>1. Qué equipos</TituloWidget>}
         extra={
-          <Button size="small" onClick={() => setF(SIN_FILTROS)}>
-            Quitar filtros
+          <Button
+            size="small"
+            disabled={JSON.stringify(f) === JSON.stringify(SIN_FILTROS)}
+            onClick={() => setF(SIN_FILTROS)}
+          >
+            Limpiar filtros
           </Button>
         }
       >
@@ -350,7 +359,11 @@ function ReporteEquipos(): React.JSX.Element {
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
-              <Form.Item label="Directorio Activo" style={{ marginBottom: 0 }}>
+              <CampoConAyuda
+                ayuda="Filtra según la incorporación registrada al dominio institucional."
+                label="Directorio Activo"
+                style={{ marginBottom: 0 }}
+              >
                 <Select
                   allowClear
                   value={f.directorioActivo ?? undefined}
@@ -358,7 +371,7 @@ function ReporteEquipos(): React.JSX.Element {
                   options={opcionesDe('directorioActivo')}
                   placeholder="Todos"
                 />
-              </Form.Item>
+              </CampoConAyuda>
             </Col>
           </Row>
         </Form>
@@ -409,9 +422,41 @@ function ReporteEquipos(): React.JSX.Element {
         size="small"
         className="recuadro"
         title={
-          <TituloWidget icono={<DatabaseOutlined />}>
+          <TituloWidget
+            icono={<DatabaseOutlined />}
+            ayuda="El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas."
+          >
             {`3. Lo que lleva el reporte (${lista.length} equipos, ${elegidas.length} columnas)`}
           </TituloWidget>
+        }
+        // Exportar arriba, en la cabecera de los resultados (especificacion UX, 2026-11-30): sin
+        // barra fija abajo que tape la tabla
+        extra={
+          <Space wrap>
+            <BotonConAyuda
+              ayuda={
+                'Guarda los equipos del resultado en un archivo de Excel, con las columnas que eligió y una hoja de resumen.'
+              }
+              type="primary"
+              icon={<FileExcelOutlined />}
+              disabled={lista.length === 0 || sinColumnas}
+              loading={guardando === 'excel'}
+              onClick={() => exportar('excel')}
+            >
+              Exportar Excel
+            </BotonConAyuda>
+            <BotonConAyuda
+              ayuda={
+                'Guarda un documento PDF de los equipos y columnas elegidos, con espacio para las firmas.'
+              }
+              icon={<FilePdfOutlined />}
+              disabled={lista.length === 0 || sinColumnas}
+              loading={guardando === 'pdf'}
+              onClick={() => exportar('pdf')}
+            >
+              Exportar PDF
+            </BotonConAyuda>
+          </Space>
         }
       >
         <div style={{ marginBottom: 12, opacity: 0.8 }}>{lineaDe(f)}</div>
@@ -467,38 +512,6 @@ function ReporteEquipos(): React.JSX.Element {
               : 'No hay equipos con esos filtros.'
           }}
         />
-      </Card>
-
-      <Card
-        type="inner"
-        size="small"
-        className="recuadro"
-        title={<TituloWidget icono={<FileExcelOutlined />}>4. Descargar</TituloWidget>}
-      >
-        <Space wrap>
-          <Button
-            type="primary"
-            icon={<FileExcelOutlined />}
-            disabled={lista.length === 0 || sinColumnas}
-            loading={guardando === 'excel'}
-            onClick={() => exportar('excel')}
-          >
-            Descargar en Excel
-          </Button>
-          <Button
-            icon={<FilePdfOutlined />}
-            disabled={lista.length === 0 || sinColumnas}
-            loading={guardando === 'pdf'}
-            onClick={() => exportar('pdf')}
-          >
-            Descargar en PDF
-          </Button>
-        </Space>
-        <div style={{ marginTop: 8, opacity: 0.7, fontSize: 12 }}>
-          El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen
-          que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos
-          tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas.
-        </div>
       </Card>
     </Card>
   )

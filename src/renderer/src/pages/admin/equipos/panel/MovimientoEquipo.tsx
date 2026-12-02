@@ -1,3 +1,4 @@
+import EtiquetaConAyuda from '../../../../components/EtiquetaConAyuda'
 import { useState } from 'react'
 import { Alert, Descriptions, Input, Modal, Typography } from 'antd'
 import type { CustodioNuevo, Equipo, TipoMovimiento } from '../../../../../../shared/tipos'
@@ -54,8 +55,11 @@ function MovimientoEquipo({
   equipo,
   tipo,
   alCerrar,
-  alMover
+  alMover,
+  cedulaInicial
 }: {
+  // Cedula con la que empieza el nuevo custodio (desde Altas, la persona del ticket)
+  cedulaInicial?: string
   equipo: Equipo | null
   tipo: Exclude<TipoMovimiento, 'INGRESO'> | null
   alCerrar: () => void
@@ -89,7 +93,7 @@ function MovimientoEquipo({
   return (
     <Modal
       open={!!equipo && !!tipo}
-      title={t?.titulo}
+      title={<EtiquetaConAyuda ayuda={t?.ayuda}>{t?.titulo}</EtiquetaConAyuda>}
       okText={t?.boton}
       cancelText="Cancelar"
       onOk={mover}
@@ -101,7 +105,7 @@ function MovimientoEquipo({
     >
       {equipo && t && (
         <>
-          <Typography.Paragraph type="secondary">{t.ayuda}</Typography.Paragraph>
+          {tipo === 'BAJA' && <Typography.Paragraph type="warning">{t.ayuda}</Typography.Paragraph>}
           <Descriptions size="small" bordered column={1} style={{ marginBottom: 16 }}>
             <Descriptions.Item label="Equipo">{nombreDeEquipo(equipo)}</Descriptions.Item>
             <Descriptions.Item label="Custodio actual">
@@ -112,11 +116,12 @@ function MovimientoEquipo({
             <div style={{ marginBottom: 16 }}>
               <Typography.Text strong>Nuevo custodio</Typography.Text>
               <div style={{ marginTop: 8 }}>
-                <SelectorCustodio onCambio={setCustodio} />
+                <SelectorCustodio onCambio={setCustodio} inicial={cedulaInicial} />
               </div>
             </div>
           )}
           <Typography.Text strong>{t.motivo}</Typography.Text>
+
           <Input.TextArea
             rows={2}
             maxLength={500}
@@ -125,6 +130,7 @@ function MovimientoEquipo({
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
           />
+
           {error && <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} />}
         </>
       )}

@@ -90,8 +90,12 @@ function CampoPersonaEquipo({ inicial, solicitante, onChange }: Props): React.JS
         allowClear
         suffix={icono}
         status={revision && !revision.valida ? 'error' : undefined}
-        style={{ fontFamily: 'Consolas, "Courier New", monospace', letterSpacing: '0.15em' }}
+        style={{
+          fontFamily: 'var(--fuente-campos-hoja, Consolas, "Courier New", monospace)',
+          letterSpacing: 'var(--espaciado-cedula-hoja, 0.15em)'
+        }}
       />
+
       {revision && !revision.valida && (
         <Typography.Text type="danger" style={{ display: 'block', marginTop: 4 }}>
           {revision.motivo}
@@ -112,6 +116,7 @@ function CampoPersonaEquipo({ inicial, solicitante, onChange }: Props): React.JS
           <Typography.Text type="warning" style={{ display: 'block', marginBottom: 4 }}>
             No consta en el escalafón: escriba su grado y nombre.
           </Typography.Text>
+
           <Input
             value={manual}
             onChange={(e) => setManual(e.target.value)}

@@ -6,7 +6,13 @@
   max-width: 640px;
   margin: 0 auto;
 }
+/* Letra mas grande (2026-11-30): que se lea bien sin esfuerzo, tambien para personas mayores */
 .registro-ticket-hoja {
+  --fuente-interfaz: Arial, Helvetica, sans-serif;
+  --fuente-campos-hoja:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --fuente-documento: 'Times New Roman', Times, serif;
+  --espaciado-cedula-hoja: normal;
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -16,8 +22,8 @@
   padding: 32px 30px;
   background: #fff;
   box-shadow: 0 4px 18px rgba(15, 35, 70, 0.12);
-  font-family: 'Times New Roman', Times, serif;
-  font-size: 11pt;
+  font-family: var(--fuente-documento);
+  font-size: 13pt;
   line-height: 1.35;
   color: #111;
 }
@@ -54,7 +60,7 @@
 }
 .registro-ticket-encabezado {
   text-align: center;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--fuente-interfaz);
 }
 .registro-ticket-encabezado img {
   width: 210px;
@@ -68,18 +74,18 @@
 }
 .registro-ticket-encabezado p {
   margin: 2px 0;
-  font-size: 11px;
+  font-size: 13px;
 }
 .registro-ticket-encabezado h2 {
   margin: 5px 0 18px;
-  font-size: 11pt;
+  font-size: 13pt;
   color: #0b2a5b;
 }
 .registro-ticket-numero {
   display: flex;
   flex-wrap: wrap;
   border: 1px solid #555;
-  font-size: 13px;
+  font-size: 15px;
 }
 .registro-ticket-numero > * {
   padding: 8px;
@@ -94,23 +100,17 @@
 }
 .registro-ticket-indicacion {
   margin: 12px 0;
-  font-size: 12px;
+  font-size: 14px;
   color: #595959;
 }
 .registro-ticket-hoja h3 {
   margin: 20px 0 6px;
-  font-size: 13px;
+  font-size: 16px;
   color: #111;
 }
 .registro-ticket-cuadro {
   border: 1px solid #777;
   padding: 0;
-}
-.registro-ticket-pendiente {
-  border: 1px solid #777;
-  padding: 8px 10px;
-  font-size: 11pt;
-  color: #595959;
 }
 .registro-ticket-datos {
   display: grid;
@@ -154,8 +154,8 @@
 }
 .registro-ticket-formulario .ant-form-item {
   margin-bottom: 14px;
-  font-family: 'Times New Roman', Times, serif;
-  font-size: 11pt;
+  font-family: var(--fuente-documento);
+  font-size: 13pt;
 }
 .registro-ticket-cuadro > .ant-form-item {
   padding: 10px;
@@ -175,13 +175,12 @@
   margin-bottom: 0;
 }
 .registro-ticket-formulario .ant-form-item-label > label {
-  font-family: 'Times New Roman', Times, serif;
-  font-size: 11pt;
+  font-family: var(--fuente-documento);
+  font-size: 13pt;
   font-weight: bold;
 }
-.registro-ticket-formulario .ant-form-item-extra {
-  font-size: 12px;
-  margin-top: 4px;
+body .registro-ticket-formulario .ant-form-item-extra {
+  font-size: 14px;
 }
 .registro-ticket-formulario .ant-input,
 .registro-ticket-formulario .ant-select,
@@ -191,16 +190,33 @@
   border: none;
   border-radius: 3px;
   box-shadow: none;
-  font-family: inherit;
-  font-size: 11pt;
+  font-family: var(--fuente-campos-hoja);
+  font-size: 13pt;
+}
+/* Lo que se llena o se elige se nota (2026-11-30): borde azul alrededor de cada campo y la flecha
+   de las listas en azul. Por dentro sigue celeste, como los espacios de la hoja. */
+.registro-ticket-formulario .ant-input:not(.ant-input-affix-wrapper .ant-input),
+.registro-ticket-formulario .ant-input-affix-wrapper,
+.registro-ticket-formulario .ant-select {
+  border: 1px solid #91b9eb !important;
+}
+.registro-ticket-formulario .ant-input:not(.ant-input-affix-wrapper .ant-input):hover,
+.registro-ticket-formulario .ant-input-affix-wrapper:hover,
+.registro-ticket-formulario .ant-select:hover {
+  border-color: #1677ff !important;
+}
+.registro-ticket-formulario .ant-select-arrow,
+.registro-ticket-formulario .ant-select-suffix {
+  color: #1677ff;
 }
 .registro-ticket-formulario .ant-input-affix-wrapper .ant-input {
   background: transparent !important;
+  border: none !important;
 }
 .registro-ticket-formulario .ant-select-selection-item,
 .registro-ticket-formulario .ant-select-placeholder {
-  font-family: 'Times New Roman', Times, serif;
-  font-size: 11pt;
+  font-family: var(--fuente-campos-hoja);
+  font-size: 13pt;
 }
 .registro-ticket-formulario .ant-input:focus,
 .registro-ticket-formulario .ant-input-affix-wrapper-focused,
@@ -208,9 +224,9 @@
   background: #dcebff !important;
   outline: 1px solid #91b9eb;
 }
-.registro-ticket-documento > .acciones-fijas {
+.registro-ticket-documento > .acciones-fijas.acciones-pie {
   max-width: 210mm;
-  margin: 0 auto 12px;
+  margin: 12px auto 0;
 }
 @media (max-width: 680px) {
   .registro-ticket-datos {
@@ -223,23 +239,49 @@
     font-size: 16px;
   }
   .registro-ticket-encabezado h2 {
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 
-/* "¿La persona deja el equipo en TICs?": como los demas campos de la hoja (fondo celeste, letra
-   de la hoja). Mientras no se responde, el fondo queda amarillo suave para que no se pase */
-.pregunta-equipo {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 3px;
-  background: #eef5ff;
+/* "¿La persona deja el equipo en TICs?" y "¿Cuál es su problema?": tarjetas de OpcionesTarjeta
+   (2026-12-01). Mientras no se responde, las tarjetas llevan el borde azul un poco mas marcado. */
+.pregunta-equipo.sin-responder .opcion-tarjeta:not(:disabled) {
+  border-color: #9dbbe9;
 }
-.pregunta-equipo.sin-responder {
-  background: #fff1b8;
+/* "Sin equipo asignado" sobre las tarjetas de "¿Cuál es su problema?" (2026-12-01): subtitulo gris */
+.subtitulo-sin-equipo {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
 }
-.pregunta-equipo .ant-radio-wrapper {
-  font-family: 'Times New Roman', Times, serif;
-  font-size: 11pt;
-  margin-inline-end: 24px;
+.subtitulo-sin-equipo .anticon {
+  margin-inline-end: 4px;
+}
+/* "¿No aparece el equipo?" con sus dos acciones en una linea propia, separadas (2026-12-01) */
+.acciones-equipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 2px 0 10px;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.acciones-equipo-titulo {
+  color: #64748b;
+  font-size: 13px;
+  margin-inline-end: 2px;
+}
+.acciones-equipo .ant-btn-link {
+  padding-inline: 4px;
+}
+.acciones-equipo-separador {
+  width: 1px;
+  height: 14px;
+  background: #cbd5e1;
+}
+/* Otra persona entrega el equipo: el buscador se despliega bajo las tarjetas */
+.entrega-otra-persona {
+  margin-top: 10px;
+  max-width: 640px;
 }

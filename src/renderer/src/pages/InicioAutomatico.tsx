@@ -145,6 +145,7 @@ export default function InicioAutomatico({
               </Form.Item>
               <Form.Item label="Clave">
                 <Input.Password
+                  placeholder={rol === 'usuario' ? 'Primera vez: su cédula' : 'Su clave'}
                   prefix={<LockOutlined />}
                   autoComplete="current-password"
                   value={clave}
@@ -157,15 +158,6 @@ export default function InicioAutomatico({
                 Ingresar
               </Button>
             </Form>
-            {rol === 'usuario' && (
-              <Typography.Paragraph type="secondary">
-                La primera vez, su clave es su número de cédula. El programa le pedirá elegir una
-                clave propia.
-              </Typography.Paragraph>
-            )}
-            <Typography.Text type="secondary">
-              La conexión se prepara automáticamente. No necesita configurar nada.
-            </Typography.Text>
           </Space>
         </div>
       </div>

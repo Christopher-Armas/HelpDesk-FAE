@@ -1,5 +1,6 @@
+import BotonConAyuda from './BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
-import { Badge, Button, Empty, Popover, Tag, Typography } from 'antd'
+import { Badge, Empty, Popover, Tag, Typography } from 'antd'
 import { BellFilled, BellOutlined } from '@ant-design/icons'
 import type { AvisoCampana, RecordatorioEscalafon } from '../../../shared/tipos'
 import { fechaHora, numeroTicket, soloFecha } from '../utils/formato'
@@ -79,9 +80,9 @@ function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.J
           )}
           {avisos.map((a) => (
             <button
+              key={a.ticketId}
               type="button"
               className="aviso-elemento"
-              key={a.ticketId}
               onClick={() => {
                 setAbierta(false)
                 alAbrir(a.ticketId)
@@ -119,7 +120,8 @@ function CampanaAvisos({ alAbrir, escalafon, alAbrirEscalafon }: Props): React.J
       onOpenChange={setAbierta}
     >
       <Badge count={cantidad} offset={[-4, 4]}>
-        <Button
+        <BotonConAyuda
+          ayuda="Notificaciones"
           type="text"
           className={`avisos-campana${hayAvisos ? ' avisos-campana-activa' : ''}`}
           aria-label={`Notificaciones${hayAvisos ? ` (${cantidad})` : ', sin avisos'}`}

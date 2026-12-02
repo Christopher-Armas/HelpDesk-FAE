@@ -1,0 +1,573 @@
+/* Modo noche (2026-11-30, pedido de Christopher). Los componentes de antd cambian solos con el
+   algoritmo oscuro (App.tsx); aqui van los colores propios de main.css, relieve.css y las pantallas
+   que estaban fijos en claro. Todo cuelga de html[data-tema='oscuro'] (utils/tema.ts).
+   Las hojas que imitan papel (Altas, portal, informe tecnico) se quedan blancas, como en la
+   impresion. */
+html[data-tema='oscuro'] {
+  color-scheme: dark;
+  /* Grises neutros casi negros, sin tinte azul (estilo de tablero moderno, 2026-11-30) */
+  --oscuro-fondo: #18181b;
+  --oscuro-superficie: #212124;
+  --oscuro-superficie-2: #2a2a2e;
+  --oscuro-borde: #36363b;
+  --oscuro-texto: #f4f4f5;
+  --oscuro-texto-2: #a1a1aa;
+  --oscuro-acento: #f4f4f5;
+  --oscuro-hover: #323237;
+}
+html[data-tema='oscuro'] body {
+  background: var(--oscuro-fondo);
+  color: var(--oscuro-texto);
+}
+
+/* Fondo, cabecera y tarjetas */
+html[data-tema='oscuro'] .area-contenido {
+  background: var(--oscuro-fondo);
+}
+html[data-tema='oscuro'] .cabecera {
+  background: var(--oscuro-superficie);
+  box-shadow: 0 1px 0 var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .area-contenido .ant-card,
+html[data-tema='oscuro'] body .area-contenido .ant-card.widget {
+  background: var(--oscuro-superficie);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .area-contenido .contenido > .ant-card {
+  border-top-color: var(--oscuro-acento);
+}
+html[data-tema='oscuro'] body .area-contenido .ant-card > .ant-card-head,
+html[data-tema='oscuro'] body .ant-card > .ant-card-head {
+  border-bottom-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .ant-card .ant-card-head-title {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] body .area-contenido .ant-card.recuadro {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .widget-titulo,
+html[data-tema='oscuro'] body .area-contenido .widget-titulo {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .widget-icono,
+html[data-tema='oscuro'] body .area-contenido .widget-icono {
+  background: color-mix(in srgb, var(--widget, #1677ff) 22%, #212124);
+}
+html[data-tema='oscuro'] body .ant-card.widget-cifra .ant-statistic-content-suffix,
+html[data-tema='oscuro'] .cuadro-informe-detalle {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .cuadro-informe:hover,
+html[data-tema='oscuro'] .cuadro-informe:focus-visible {
+  background: var(--oscuro-superficie-2);
+}
+
+/* Botones de las pantallas */
+html[data-tema='oscuro'] body .area-contenido .ant-btn-default:not(:disabled) {
+  background: var(--oscuro-superficie-2);
+}
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled) {
+  background: var(--oscuro-superficie-2);
+  color: var(--oscuro-acento);
+  border-color: var(--oscuro-acento);
+}
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover {
+  background: var(--oscuro-hover);
+}
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-card-head
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous) {
+  background: #f4f4f5;
+  color: #111;
+  border-color: #f4f4f5;
+}
+html[data-tema='oscuro']
+  body
+  .acciones-fijas
+  .ant-btn.ant-btn-default:not(.ant-btn-dangerous):not(:disabled),
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .acciones-fijas
+  .ant-btn.ant-btn-default:not(.ant-btn-dangerous):not(:disabled) {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-acento);
+  color: var(--oscuro-acento);
+}
+
+/* Barra de botones fija, pestanas y selector de opciones */
+html[data-tema='oscuro'] .acciones-fijas {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+html[data-tema='oscuro'] .acciones-orden-consulta {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .acciones-final,
+html[data-tema='oscuro'] .panel-lateral .ant-drawer-header,
+html[data-tema='oscuro'] .panel-lateral .ant-drawer-footer {
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab:hover {
+  background: var(--oscuro-hover);
+}
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active {
+  background: var(--oscuro-superficie);
+}
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--oscuro-acento);
+}
+html[data-tema='oscuro'] body .area-contenido .ant-segmented {
+  background: var(--oscuro-fondo);
+}
+html[data-tema='oscuro'] body .area-contenido .ant-segmented .ant-segmented-item-selected {
+  background: var(--oscuro-superficie-2);
+  color: var(--oscuro-acento);
+}
+
+/* Tablas */
+html[data-tema='oscuro'] .widget-tabla .ant-table-thead > tr > th {
+  background: var(--oscuro-superficie);
+}
+html[data-tema='oscuro'] .ant-table-wrapper .ant-table,
+html[data-tema='oscuro'] .ant-table-tbody > tr.ant-table-row > td {
+  background: var(--oscuro-superficie);
+}
+html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row) > td {
+  background: #25252a;
+}
+html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row):hover > td {
+  background: var(--oscuro-hover) !important;
+}
+
+/* Listas desplegables y menus */
+html[data-tema='oscuro']
+  body
+  .ant-select-dropdown
+  .ant-select-item-option-active:not(.ant-select-item-option-selected),
+html[data-tema='oscuro'] body .ant-dropdown .ant-dropdown-menu-item-active {
+  background: var(--oscuro-hover);
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] body .ant-select-dropdown .ant-select-item-empty {
+  color: var(--oscuro-texto-2);
+}
+
+/* Calendario propio */
+html[data-tema='oscuro']
+  .ant-picker-dropdown-range
+  .ant-picker-panels
+  > .ant-picker-panel
+  .ant-picker-header {
+  background: var(--oscuro-superficie-2);
+}
+html[data-tema='oscuro']
+  .ant-picker-dropdown-range
+  .ant-picker-panels
+  > .ant-picker-panel
+  .ant-picker-header-view {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .cal-atajos,
+html[data-tema='oscuro'] .cal-pie {
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .cal-atajos button:hover,
+html[data-tema='oscuro'] .cal-dia.dentro {
+  background: var(--oscuro-hover);
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .cal-nombre-dia,
+html[data-tema='oscuro'] .cal-pie {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .cal-dia.fuera {
+  color: rgba(255, 255, 255, 0.3);
+}
+html[data-tema='oscuro'] .cal-dia:disabled:not(.extremo) {
+  color: rgba(255, 255, 255, 0.18);
+}
+
+/* Formularios en pantalla y registro rapido de equipos */
+html[data-tema='oscuro'] body .formulario-pantalla .ant-form {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .formulario-pantalla .ant-divider-inner-text {
+  color: var(--oscuro-acento);
+}
+html[data-tema='oscuro'] body .formulario-pantalla .ant-form-item-label > label {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] body .formulario-pantalla .ant-input,
+html[data-tema='oscuro'] body .formulario-pantalla .ant-input-affix-wrapper,
+html[data-tema='oscuro'] body .formulario-pantalla .ant-select:not(.ant-select-disabled) {
+  background: var(--oscuro-fondo);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .equipo-rapido {
+  background: var(--oscuro-superficie-2) !important;
+  border-color: var(--oscuro-borde) !important;
+}
+html[data-tema='oscuro'] .equipo-rapido-fila {
+  border-bottom-color: var(--oscuro-borde) !important;
+}
+html[data-tema='oscuro'] .equipo-rapido-fila > span {
+  color: var(--oscuro-texto) !important;
+}
+
+/* Interruptor de tema y boton para volver */
+html[data-tema='oscuro'] .interruptor-tema {
+  background: var(--oscuro-fondo);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .interruptor-tema button {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .interruptor-tema button:hover:not(.elegido) {
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-tema='oscuro'] .interruptor-tema button.elegido {
+  color: #111;
+}
+html[data-tema='oscuro'] .interruptor-relleno {
+  background: #f3f5f0;
+}
+html[data-tema='oscuro'] .boton-volver {
+  background: #1e293b;
+  border-color: var(--oscuro-borde);
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .boton-volver:hover:not(:disabled) {
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+html[data-tema='oscuro'] .cabecera-orden {
+  background: #18181b;
+}
+
+/* Pantalla de ingreso */
+html[data-tema='oscuro'] .login-lado {
+  background: var(--oscuro-superficie);
+}
+html[data-tema='oscuro'] .login-grande,
+html[data-tema='oscuro'] .login-encabezado {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .login-indicacion,
+html[data-tema='oscuro'] .login-pie {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .login-separador {
+  background: var(--oscuro-borde);
+}
+
+/* Campana de avisos (CampanaAvisos.css) */
+html[data-tema='oscuro'] body .ant-btn.avisos-campana {
+  border-color: var(--oscuro-borde);
+  background: linear-gradient(145deg, #2a2a2e, #212124);
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.4);
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] body .ant-btn.avisos-campana:hover {
+  background: linear-gradient(145deg, #333338, #2a2a2e);
+}
+html[data-tema='oscuro'] body .ant-btn.avisos-campana:active,
+html[data-tema='oscuro'] body .ant-btn.avisos-campana[aria-expanded='true'] {
+  background: #1b1b1e;
+  box-shadow: inset 1px 2px 3px rgba(0, 0, 0, 0.5);
+}
+html[data-tema='oscuro'] body .avisos-panel .ant-popover-container,
+html[data-tema='oscuro'] body .avisos-panel .ant-popover-inner {
+  border-color: var(--oscuro-borde);
+  background: var(--oscuro-superficie);
+  box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.5);
+}
+html[data-tema='oscuro'] .avisos-titulo {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .aviso-elemento {
+  border-color: var(--oscuro-borde);
+  background: var(--oscuro-superficie-2);
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.35);
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .aviso-elemento:hover {
+  background: var(--oscuro-hover);
+}
+
+/* Textos propios que conservaban colores de la pantalla clara. */
+html[data-tema='oscuro'] .cal-mes {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .ayuda-cifra,
+html[data-tema='oscuro'] .numero-informe {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .cuadro-informe-general-nombre,
+html[data-tema='oscuro'] .ayuda-pestana .anticon {
+  color: #93c5fd;
+}
+html[data-tema='oscuro'] .widget-icono,
+html[data-tema='oscuro'] body .area-contenido .widget-icono {
+  color: color-mix(in srgb, var(--widget, #1677ff) 55%, white);
+}
+
+/* Estilo de tablero moderno (2026-11-30, imagen de referencia de Christopher) */
+
+/* La barra de la ventana y el menu lateral se quedan con su azul de siempre (pedido de
+   Christopher): no se cambian en modo oscuro. */
+
+/* Cabecera gris azulada, para que contraste con el fondo y combine con el menu azul */
+html[data-tema='oscuro'] .cabecera {
+  background: #26303f;
+  box-shadow: 0 1px 0 var(--oscuro-borde);
+}
+
+/* Tarjetas: esquinas mas redondeadas, borde fino y sin la franja de color arriba */
+html[data-tema='oscuro'] body .area-contenido .ant-card,
+html[data-tema='oscuro'] body .area-contenido .ant-card.widget {
+  border-radius: 8px;
+  box-shadow: none;
+}
+html[data-tema='oscuro'] body .area-contenido .contenido > .ant-card {
+  border-top: 1px solid var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .area-contenido .ant-card > .ant-card-head {
+  border-bottom-color: transparent;
+}
+html[data-tema='oscuro'] body .ant-card .ant-card-head-title,
+html[data-tema='oscuro'] .widget-titulo,
+html[data-tema='oscuro'] body .area-contenido .widget-titulo {
+  color: #d4d4d8;
+  font-weight: 500;
+}
+/* Cifras grandes en blanco y etiquetas en gris */
+html[data-tema='oscuro'] body .ant-statistic .ant-statistic-content {
+  color: #fff;
+  font-weight: 600;
+}
+html[data-tema='oscuro'] body .ant-statistic .ant-statistic-title,
+html[data-tema='oscuro'] body .ant-typography.ant-typography-secondary {
+  color: var(--oscuro-texto-2);
+}
+
+/* Botones: el principal blanco con letra negra; los demas grises */
+html[data-tema='oscuro']
+  body
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost),
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .acciones-fijas
+  .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
+  background: #f4f4f5;
+  border-color: #f4f4f5;
+  color: #111;
+  box-shadow: none;
+}
+html[data-tema='oscuro']
+  body
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):hover,
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover,
+html[data-tema='oscuro']
+  body
+  .acciones-fijas
+  .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover {
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+}
+html[data-tema='oscuro'] body .ant-btn-default:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .area-contenido
+  .ant-btn-default:not(:disabled):not(.ant-btn-dangerous),
+html[data-tema='oscuro']
+  body
+  .acciones-fijas
+  .ant-btn.ant-btn-default:not(.ant-btn-dangerous):not(:disabled) {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+  color: #e4e4e7;
+}
+html[data-tema='oscuro'] body .ant-btn-default:not(:disabled):not(.ant-btn-dangerous):hover {
+  background: var(--oscuro-hover);
+  border-color: #3a3a40;
+  color: #fff;
+}
+
+/* Campos de texto y listas */
+html[data-tema='oscuro'] body .ant-input,
+html[data-tema='oscuro'] body .ant-input-affix-wrapper,
+html[data-tema='oscuro'] body .ant-select:not(.ant-select-disabled),
+html[data-tema='oscuro'] body .ant-picker,
+html[data-tema='oscuro'] body .ant-input-number {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .ant-input-affix-wrapper .ant-input {
+  background: transparent;
+}
+
+/* Pestanas con la elegida subrayada en blanco */
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-ink-bar {
+  background: #f4f4f5;
+}
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #fff;
+}
+
+/* Tablas: cabecera gris sin color, filas separadas con una linea fina */
+html[data-tema='oscuro'] .ant-table-thead > tr > th,
+html[data-tema='oscuro'] .widget-tabla .ant-table-thead > tr > th {
+  background: var(--oscuro-superficie) !important;
+  color: var(--oscuro-texto-2) !important;
+  font-weight: 500;
+  border-bottom-color: var(--oscuro-borde) !important;
+}
+html[data-tema='oscuro'] .ant-table-tbody > tr > td {
+  border-bottom-color: var(--oscuro-borde) !important;
+}
+
+/* Correcciones del modo oscuro (2026-11-30, revision de las capturas) */
+/* Recuadros con color fijo en la pantalla (Reporte personalizado y equipo rapido) */
+html[data-tema='oscuro'] {
+  --fondo-recuadro-claro: var(--oscuro-superficie-2);
+  --borde-recuadro-claro: var(--oscuro-borde);
+}
+/* Aviso de cada pestana de Atencion tecnica */
+html[data-tema='oscuro'] .ayuda-pestana {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+  color: var(--oscuro-texto-2);
+}
+/* Titulos de los grupos de columnas del Reporte de equipos */
+html[data-tema='oscuro'] .grupo-columnas {
+  color: var(--oscuro-texto);
+}
+/* Iconos de las piezas del informe tecnico: son imagenes con fondo blanco propio; sobre una placa
+   blanca redondeada se ven como parte del diseno */
+html[data-tema='oscuro'] .cuadro-informe img {
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 6px;
+}
+
+/* (i) de ayuda junto a los titulos */
+html[data-tema='oscuro'] .widget-titulo .titulo-ayuda {
+  color: rgba(255, 255, 255, 0.5);
+}
+html[data-tema='oscuro'] .widget-titulo .titulo-ayuda:hover,
+html[data-tema='oscuro'] .widget-titulo .titulo-ayuda:focus-visible {
+  color: #fff;
+}
+
+/* Resumen de cuentas que filtra */
+html[data-tema='oscuro'] .contadores-filtro .ant-tag-checkable {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+html[data-tema='oscuro'] .contadores-filtro .contadores-ayuda {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Enlaces en modo oscuro (2026-11-30): el azul de siempre se perdia sobre el fondo oscuro.
+   "Ver todo", "ver más", "Más filtros", "Buscar por nombre" y los botones tipo enlace. */
+html[data-tema='oscuro'] a,
+html[data-tema='oscuro'] .ant-typography a,
+html[data-tema='oscuro'] .ant-typography-expand,
+html[data-tema='oscuro'] .ant-btn-link:not(:disabled) {
+  color: #60a5fa;
+}
+html[data-tema='oscuro'] a:hover,
+html[data-tema='oscuro'] .ant-typography a:hover,
+html[data-tema='oscuro'] .ant-typography-expand:hover,
+html[data-tema='oscuro'] .ant-btn-link:not(:disabled):hover {
+  color: #93c5fd;
+}
+
+/* Lista de personas del buscador */
+html[data-tema='oscuro'] .lista-personas {
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .lista-personas-titulo {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .lista-personas-fila {
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] .lista-personas-dato {
+  color: var(--oscuro-texto-2);
+}
+html[data-tema='oscuro'] .lista-personas-identificacion dt {
+  color: #b4b4bd;
+}
+html[data-tema='oscuro'] .lista-personas-identificacion dd {
+  color: #f4f4f5;
+}
+
+/* Ingresar equipo en tarjetas */
+html[data-tema='oscuro'] .tarjeta-formulario .equipo-rapido-fila {
+  border-color: var(--oscuro-borde) !important;
+}
+html[data-tema='oscuro']
+  .tarjeta-formulario
+  .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-checked):not(
+    .ant-radio-button-wrapper-disabled
+  ) {
+  background: var(--oscuro-superficie-2);
+}
+html[data-tema='oscuro'] .disco-tarjeta {
+  border-color: var(--oscuro-borde);
+}
+
+/* Fila abierta en un panel lateral */
+html[data-tema='oscuro'] .ant-table-tbody > tr.fila-activa > td {
+  background: rgba(37, 99, 235, 0.18) !important;
+}
+
+/* Menu de perfil */
+html[data-tema='oscuro'] .perfil-desplegable {
+  background: #2a2a2e;
+}
+html[data-tema='oscuro'] .perfil-tema {
+  border-color: var(--oscuro-borde);
+}
+
+/* Hoja de registro del ticket (HojaPapel.tsx): es papel blanco tambien en modo oscuro, asi que sus
+   textos, notas y campos conservan los colores del modo claro (2026-11-30). */
+html[data-tema='oscuro'] body .hoja-papel.hoja-papel {
+  color-scheme: light;
+  color: #111;
+}
+html[data-tema='oscuro'] body .hoja-papel.hoja-papel .ant-form-item-label > label {
+  color: #111;
+}

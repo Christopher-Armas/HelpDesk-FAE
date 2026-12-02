@@ -1,9 +1,10 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, DatePicker, Space, Table, Typography } from 'antd'
+import { Alert, App as AntApp, Card, DatePicker, Modal, Space, Table, Tag, Typography } from 'antd'
 import { ApartmentOutlined, FilePdfOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { ESTADOS, type TicketConsulta } from '../../../../../shared/tipos'
-import { limpiarError } from '../../../utils/formato'
+import { colorEstado, limpiarError, numeroTicket, soloFecha } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 
 // Resumen por reparto (2026-11-30, para auditorias): de los tickets registrados en un rango de
@@ -25,6 +26,14 @@ interface Fila {
   cuentas: number[]
 }
 
+// Los tickets de una celda: de un reparto (o de todos, en TOTAL) y de una columna
+function deCelda(lista: TicketConsulta[], sigla: string | null, col: number): TicketConsulta[] {
+  const estado = COLUMNAS[col][1]
+  return lista.filter(
+    (t) => (sigla === null || t.sigla === sigla) && (estado === null || t.estadoId === estado)
+  )
+}
+
 function contar(lista: TicketConsulta[]): number[] {
   return COLUMNAS.map(([, estado]) =>
     estado === null ? lista.length : lista.filter((t) => t.estadoId === estado).length
@@ -37,6 +46,8 @@ function ResumenReparto(): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketConsulta[] | null>(null)
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  // Pulido (auditoria): al pulsar una cifra se ven esos tickets en una ventana
+  const [celda, setCelda] = useState<{ sigla: string | null; col: number } | null>(null)
 
   const desdeIso = rango[0].startOf('day').toISOString()
   const hastaIso = rango[1].add(1, 'day').startOf('day').toISOString()
@@ -65,6 +76,20 @@ function ResumenReparto(): React.JSX.Element {
     .sort()
     .map((sigla) => ({ sigla, cuentas: contar(lista.filter((t) => t.sigla === sigla)) }))
   const total = contar(lista)
+  const cifra = (n: number, sigla: string | null, col: number): React.ReactNode =>
+    n === 0 ? (
+      n
+    ) : (
+      <BotonConAyuda
+        ayuda="Abre el detalle de los tickets que forman esta cifra del reparto."
+        type="link"
+        size="small"
+        onClick={() => setCelda({ sigla, col })}
+      >
+        {n}
+      </BotonConAyuda>
+    )
+  const delaCelda = celda ? deCelda(lista, celda.sigla, celda.col) : []
   const periodo = `del ${rango[0].format('DD/MM/YYYY')} al ${rango[1].format('DD/MM/YYYY')}`
 
   async function descargar(): Promise<void> {
@@ -98,7 +123,14 @@ function ResumenReparto(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<ApartmentOutlined />}>Resumen por reparto</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<ApartmentOutlined />}
+          ayuda="Tickets registrados en las fechas elegidas, por el reparto de su número (por ejemplo ESMA-001), con cuántos hay en cada estado. Pulse una cifra para ver esos tickets."
+        >
+          Resumen por reparto
+        </TituloWidget>
+      }
       extra={
         <Space wrap>
           <DatePicker.RangePicker
@@ -108,22 +140,23 @@ function ResumenReparto(): React.JSX.Element {
             disabledDate={(d) => d.isAfter(dayjs(), 'day')}
             onChange={(v) => v?.[0] && v[1] && setRango([v[0], v[1]])}
           />
-          <Button
+
+          <BotonConAyuda
+            ayuda={
+              'Guarda un PDF con las cantidades de tickets por reparto y estado dentro de las fechas seleccionadas.'
+            }
             type="primary"
             icon={<FilePdfOutlined />}
             loading={guardando}
             disabled={tickets === null || lista.length === 0}
             onClick={descargar}
           >
-            Descargar PDF
-          </Button>
+            Exportar PDF
+          </BotonConAyuda>
         </Space>
       }
     >
-      <Typography.Paragraph type="secondary">
-        Tickets registrados {periodo}, por el reparto de su número (por ejemplo ESMA-001), con
-        cuántos hay en cada estado.
-      </Typography.Paragraph>
+      <Typography.Paragraph type="secondary">Tickets {periodo}.</Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
       <Table<Fila>
         rowKey="sigla"
@@ -138,7 +171,7 @@ function ResumenReparto(): React.JSX.Element {
             title: titulo,
             key: titulo,
             align: 'center' as const,
-            render: (_: unknown, f: Fila) => f.cuentas[i]
+            render: (_: unknown, f: Fila) => cifra(f.cuentas[i], f.sigla, i)
           }))
         ]}
         summary={() =>
@@ -149,7 +182,7 @@ function ResumenReparto(): React.JSX.Element {
               </Table.Summary.Cell>
               {total.map((n, i) => (
                 <Table.Summary.Cell key={i} index={i + 1} align="center">
-                  <b>{n}</b>
+                  <b>{cifra(n, null, i)}</b>
                 </Table.Summary.Cell>
               ))}
             </Table.Summary.Row>
@@ -157,6 +190,39 @@ function ResumenReparto(): React.JSX.Element {
         }
         locale={{ emptyText: 'No hay tickets en esas fechas.' }}
       />
+      <Modal
+        open={celda !== null}
+        title={
+          celda &&
+          `${celda.sigla ?? 'Todos los repartos'} · ${COLUMNAS[celda.col][0]} (${delaCelda.length})`
+        }
+        footer={null}
+        width={820}
+        onCancel={() => setCelda(null)}
+      >
+        <Table<TicketConsulta>
+          rowKey="id"
+          size="small"
+          dataSource={delaCelda}
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          columns={[
+            { title: 'N.º', key: 'n', width: 110, render: (_, t) => <b>{numeroTicket(t)}</b> },
+            {
+              title: 'Fecha',
+              dataIndex: 'creadoEn',
+              width: 100,
+              render: (f: string) => soloFecha(f)
+            },
+            { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
+            {
+              title: 'Estado',
+              dataIndex: 'estado',
+              width: 170,
+              render: (e: string) => <Tag color={colorEstado(e)}>{e}</Tag>
+            }
+          ]}
+        />
+      </Modal>
     </Card>
   )
 }

@@ -1,21 +1,35 @@
+import EtiquetaConAyuda from '../../../../components/EtiquetaConAyuda'
+import BotonConAyuda from '../../../../components/BotonConAyuda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  Button,
   Alert,
   App,
-  Button,
+  Card,
   Descriptions,
   Input,
-  Modal,
   Select,
   Space,
   Table,
   Tabs,
+  Tooltip,
   Typography
 } from 'antd'
+import {
+  AimOutlined,
+  CheckOutlined,
+  DownloadOutlined,
+  EyeOutlined,
+  SwapOutlined
+} from '@ant-design/icons'
+import { useNavigate } from 'react-router'
+import TituloWidget from '../../../../components/TituloWidget'
 import type { Equipo } from '../../../../../../shared/tipos'
 import type { PanelRastreo, PropuestaUbicacion } from '../../../../../../shared/rastreoEquipos'
 import { limpiarError } from '../../../../utils/formato'
 import { useSesion } from '../../../../utils/sesion'
+import BotonRecargar from '../../../../components/BotonRecargar'
+import './RastreoEquipos.css'
 
 const normalizar = (v: string): string =>
   v
@@ -26,15 +40,13 @@ const normalizar = (v: string): string =>
 const lugar = (reparto: string, directoria: string | null, seccion: string | null): string =>
   [reparto, directoria || 'Directoría sin asignar', seccion || 'Sección sin asignar'].join(' / ')
 
-export default function RastreoEquipos({
-  alCerrar,
-  alVer,
-  alCambiar
-}: {
-  alCerrar: () => void
-  alVer: (equipo: Equipo) => void
-  alCambiar: () => Promise<void>
-}): React.JSX.Element {
+// Pantalla propia desde el 2026-11-30 (antes era una ventana del Panel). "Ficha y movimientos"
+// vuelve al Panel con la ficha de ese equipo abierta.
+export default function RastreoEquipos(): React.JSX.Element {
+  const navegar = useNavigate()
+  const alVer = (e: Equipo): void => {
+    navegar('/panel-equipos', { state: { buscar: e.codigoTic, abrirId: e.id } })
+  }
   const { modal, message } = App.useApp()
   const esAdmin = useSesion()?.rol === 'admin'
   const [datos, setDatos] = useState<PanelRastreo | null>(null)
@@ -138,7 +150,6 @@ export default function RastreoEquipos({
           )
           message.success(`Ubicación completada para ${n} personas.`)
           await cargar()
-          await alCambiar()
         } catch (err) {
           setError(limpiarError(err))
           throw err
@@ -177,7 +188,6 @@ export default function RastreoEquipos({
             'Reemplazo registrado: equipo anterior en bodega y nuevo equipo asignado.'
           )
           await cargar()
-          await alCambiar()
         } catch (err) {
           setError(limpiarError(err))
           throw err
@@ -190,48 +200,43 @@ export default function RastreoEquipos({
   const etiqueta = (e: Equipo): string =>
     `${e.codigoTic} · ${e.tipo || 'Equipo'} ${e.marca || ''} · ${e.custodio || 'Sin custodio'}`
   return (
-    <Modal
-      open
-      title="Rastreo de equipos y personal"
-      width={1250}
-      style={{ top: 24 }}
-      styles={{ body: { maxHeight: 'calc(100vh - 190px)', overflowY: 'auto' } }}
-      closable={!guardando}
-      keyboard={!guardando}
-      maskClosable={false}
-      onCancel={alCerrar}
-      footer={
-        <Button disabled={guardando} onClick={alCerrar}>
-          Cerrar
-        </Button>
+    <Card
+      className="rastreo-equipos"
+      title={
+        <TituloWidget
+          icono={<AimOutlined />}
+          ayuda="Ubicaciones registradas en el inventario y el escalafón. TICs debe confirmar cada traslado físico."
+        >
+          Rastreo de equipos y personal
+        </TituloWidget>
       }
     >
-      <Typography.Paragraph type="secondary">
-        Ubicaciones registradas en el inventario y el escalafón. TICs debe confirmar cada traslado
-        físico.
-      </Typography.Paragraph>
       <Space wrap style={{ marginBottom: 16 }}>
-        <Button loading={cargando} disabled={guardando} onClick={cargar}>
-          Actualizar rastreo
-        </Button>
+        <BotonRecargar
+          mostrarTexto
+          className="rastreo-consulta"
+          cargando={cargando}
+          disabled={guardando}
+          onClick={cargar}
+        />
         <Typography.Text>
           {equipos.length} equipos · {datos?.personas.length ?? 0} personas vinculadas
         </Typography.Text>
       </Space>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
       {datos && !datos.permiteCambios && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 12 }}
-          title="Consulta disponible. TICs debe habilitar en el servidor las funciones para completar ubicaciones y registrar reemplazos."
-        />
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+          {
+            'Consulta disponible. TICs debe habilitar en el servidor las funciones para completar ubicaciones y registrar reemplazos.'
+          }
+        </Typography.Paragraph>
       )}
       <Tabs
         items={[
           {
             key: 'rastreo',
-            label: 'Localizar y revisar',
+            icon: <AimOutlined />,
+            label: <span>Consultar ubicaciones</span>,
             children: (
               <>
                 <Space wrap style={{ marginBottom: 16 }}>
@@ -246,6 +251,7 @@ export default function RastreoEquipos({
                       setSeleccionadas([])
                     }}
                   />
+
                   <Select
                     aria-label="Reparto del equipo"
                     allowClear
@@ -262,6 +268,7 @@ export default function RastreoEquipos({
                       setSeleccionadas([])
                     }}
                   />
+
                   <Select
                     aria-label="Directoría del equipo"
                     allowClear
@@ -277,6 +284,7 @@ export default function RastreoEquipos({
                       setSeleccionadas([])
                     }}
                   />
+
                   <Select
                     aria-label="Sección del equipo"
                     allowClear
@@ -356,35 +364,52 @@ export default function RastreoEquipos({
                     },
                     { title: 'Situación', dataIndex: 'situacion', width: 135 },
                     {
-                      title: 'Opciones',
-                      width: 130,
+                      title: 'Acciones',
+                      width: 145,
                       render: (_, e) => (
-                        <Button onClick={() => alVer(e)}>Ficha y movimientos</Button>
+                        <Button
+                          className="rastreo-consulta"
+                          icon={<EyeOutlined />}
+
+                          onClick={() => alVer(e)}
+                        >
+                          Ver equipo
+                        </Button>
                       )
                     }
                   ]}
                 />
                 <Typography.Title level={5}>
-                  Completar ubicación del personal desde sus equipos
+                  <EtiquetaConAyuda ayuda="Solo se proponen datos vacíos cuando todos los equipos activos coinciden en reparto, directoría y sección. Las diferencias se revisan manualmente. Los filtros anteriores también se aplican a esta lista.">
+                    Completar ubicación del personal desde sus equipos
+                  </EtiquetaConAyuda>
                 </Typography.Title>
-                <Typography.Paragraph type="secondary">
-                  Solo se proponen datos vacíos cuando todos los equipos activos coinciden en
-                  reparto, directoría y sección. Las diferencias se revisan manualmente. Los filtros
-                  anteriores también se aplican a esta lista.
-                </Typography.Paragraph>
+
                 <Space wrap style={{ marginBottom: 12 }}>
                   <Typography.Text>
                     {propuestas.filter((p) => p.aplicable).length} propuestas revisables ·{' '}
                     {seleccionadas.length} seleccionadas
                   </Typography.Text>
                   {esAdmin && (
-                    <Button
+                    <BotonConAyuda
+                      type="primary"
+                      className="rastreo-accion"
+                      icon={<CheckOutlined />}
+                      ayuda={
+                        !datos?.permiteCambios
+                          ? 'TICs debe habilitar esta función en el servidor antes de guardar ubicaciones.'
+                          : cargando
+                            ? 'Espere a que termine de cargar la lista.'
+                            : !seleccionadas.length
+                              ? 'Marque las personas de la tabla cuya ubicación verificó. Después podrá revisar y confirmar los datos que faltan.'
+                              : 'Muestra la confirmación para completar las ubicaciones de las personas seleccionadas, según sus equipos. Solo se guardan los datos vacíos.'
+                      }
                       loading={guardando}
                       disabled={!datos?.permiteCambios || !seleccionadas.length || cargando}
                       onClick={completar}
                     >
-                      Completar seleccionadas
-                    </Button>
+                      Completar ubicaciones
+                    </BotonConAyuda>
                   )}
                 </Space>
                 <Table<PropuestaUbicacion>
@@ -435,18 +460,20 @@ export default function RastreoEquipos({
           },
           {
             key: 'reemplazo',
-            label: 'Cambiar PC de una persona',
+            icon: <SwapOutlined />,
+            // La explicacion va en la nota gris al pasar el mouse (2026-11-30, pedido de Christopher)
+            label: (
+              <Tooltip
+                styles={{ root: { maxWidth: 440 } }}
+                title="El equipo retirado irá a BODEGA TICS y el reemplazo quedará vinculado a la misma persona; los dos movimientos se guardan juntos o no se guarda ninguno. Si el reemplazo todavía es de otra persona, abra Ver equipo y registre antes su devolución a bodega."
+              >
+                <span>Reemplazar equipo</span>
+              </Tooltip>
+            ),
             children: (
               <>
-                <Alert
-                  type="info"
-                  showIcon
-                  title="El equipo retirado irá a BODEGA TICS; el reemplazo quedará vinculado a la misma persona. Ambos movimientos se guardan juntos o no se guarda ninguno."
-                  description="Si el reemplazo pertenece todavía a otra persona, registre primero su devolución desde Ficha y movimientos. Una persona puede tener varios equipos; aquí elige exactamente cuál retirar."
-                />
-                <Typography.Paragraph style={{ marginTop: 16 }}>
-                  1. Equipo que se retira de la persona
-                </Typography.Paragraph>
+                <Typography.Paragraph>1. Equipo que se retira de la persona</Typography.Paragraph>
+
                 <Select
                   aria-label="Equipo anterior"
                   showSearch
@@ -467,9 +494,11 @@ export default function RastreoEquipos({
                     )
                     .map((e) => ({ value: e.id, label: etiqueta(e) }))}
                 />
+
                 <Typography.Paragraph style={{ marginTop: 16 }}>
                   2. Equipo disponible que se entrega
                 </Typography.Paragraph>
+
                 <Select
                   aria-label="Equipo de reemplazo"
                   showSearch
@@ -488,6 +517,7 @@ export default function RastreoEquipos({
                     )
                     .map((e) => ({ value: e.id, label: etiqueta(e) }))}
                 />
+
                 {anterior && (
                   <Descriptions bordered column={1} size="small" style={{ marginTop: 16 }}>
                     <Descriptions.Item label="Persona que recibe">
@@ -504,6 +534,7 @@ export default function RastreoEquipos({
                 <Typography.Paragraph style={{ marginTop: 16 }}>
                   3. Motivo del cambio
                 </Typography.Paragraph>
+
                 <Input.TextArea
                   aria-label="Motivo del reemplazo"
                   rows={3}
@@ -512,7 +543,24 @@ export default function RastreoEquipos({
                   showCount
                   onChange={(e) => setMotivo(e.target.value)}
                 />
-                <Button
+
+                <BotonConAyuda
+                  type="primary"
+                  className="rastreo-accion"
+                  icon={<SwapOutlined />}
+                  ayuda={
+                    !datos?.permiteCambios
+                      ? 'TICs debe habilitar los reemplazos en el servidor antes de registrarlos.'
+                      : cargando
+                        ? 'Espere a que termine de cargar la lista.'
+                        : !anterior
+                          ? 'Elija el equipo que se retira de la persona.'
+                          : !nuevo
+                            ? 'Elija el equipo disponible que se entregará como reemplazo.'
+                            : !motivo.trim()
+                              ? 'Escriba el motivo del reemplazo para continuar.'
+                              : 'Muestra la confirmación antes de enviar el equipo retirado a bodega y entregar el reemplazo a la misma persona.'
+                  }
                   style={{ marginTop: 20 }}
                   loading={guardando}
                   disabled={
@@ -520,12 +568,15 @@ export default function RastreoEquipos({
                   }
                   onClick={reemplazar}
                 >
-                  Revisar y registrar reemplazo
-                </Button>
+                  Revisar reemplazo
+                </BotonConAyuda>
                 {confirmados.length > 0 && (
                   <Space wrap style={{ marginTop: 16 }}>
                     {confirmados.map((id) => (
-                      <Button
+                      <BotonConAyuda
+                        className="rastreo-consulta"
+                        icon={<DownloadOutlined />}
+                        ayuda="Permite guardar el acta de entrega o devolución del movimiento seleccionado."
                         key={id}
                         onClick={async () => {
                           try {
@@ -537,7 +588,7 @@ export default function RastreoEquipos({
                         }}
                       >
                         Acta del movimiento {id}
-                      </Button>
+                      </BotonConAyuda>
                     ))}
                   </Space>
                 )}
@@ -546,6 +597,6 @@ export default function RastreoEquipos({
           }
         ]}
       />
-    </Modal>
+    </Card>
   )
 }

@@ -1,0 +1,65 @@
+.equipo-rapido-fila {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef2f8;
+}
+
+.equipo-rapido-etiqueta {
+  font-weight: 600;
+  color: inherit;
+}
+
+.equipo-dato-obligatorio {
+  margin-inline-end: 4px;
+  color: #cf1322;
+}
+
+.equipo-rapido-controles {
+  min-width: 0;
+}
+
+.equipo-opciones,
+.equipo-opciones .ant-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+/* Las opciones pueden pasar a otra linea sin perder el borde de cada boton. */
+.equipo-rapido .equipo-opciones .ant-radio-group .ant-radio-button-wrapper {
+  border-inline-start-width: 1px;
+  border-inline-start-style: solid;
+  border-radius: 4px;
+}
+
+.equipo-rapido .equipo-opciones .ant-radio-group .ant-radio-button-wrapper::before {
+  display: none;
+}
+
+.equipo-procesador {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.equipo-modelo-procesador {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 360px);
+}
+
+.equipo-modelo-procesador label {
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .equipo-rapido-fila {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

@@ -131,6 +131,17 @@ function PastelesReporte({ tickets }: { tickets: TicketConsulta[] }): React.JSX.
     ],
     [tickets]
   )
+  // Sin tickets: un solo aviso en vez de tres pasteles vacios iguales
+  if (tickets.length === 0) {
+    return (
+      <Card className="widget" size="small">
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description="Sin tickets para los porcentajes: cambie las fechas o los filtros."
+        />
+      </Card>
+    )
+  }
   return (
     <Row gutter={[16, 16]}>
       {pasteles.map((p) => (

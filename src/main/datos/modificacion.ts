@@ -99,5 +99,14 @@ export async function guardarAbierto(pc: string, id: number, c: CambiosAbierto):
          equipo_marca_modelo = NULL`
       )
     }
+    // Prioridad y caso prioritario (067): solo si cambiaron, para no dejar una nota vacia en el
+    // historial. Con caso prioritario la base la deja en Critica.
+    if (c.prioridad) {
+      await actualizar(
+        abiertos,
+        `prioridad = $3::smallint, caso_prioritario = $4`,
+        [c.prioridad.nivel, c.prioridad.casoPrioritario]
+      )
+    }
   })
 }

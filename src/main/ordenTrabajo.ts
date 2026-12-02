@@ -1,3 +1,4 @@
+import { NIVELES_PRIORIDAD } from '../shared/tipos'
 import type { Equipo, EventoHistorial, FirmasOrden, TicketConsulta } from '../shared/tipos'
 import { numeroDelTicket } from '../shared/nombres'
 
@@ -163,7 +164,7 @@ function hoja(
   const [marcaAltas = '', ...modeloAltas] = (t.equipoModelo ?? '').trim().split(/\s+/)
   const marca = equipo?.marca ?? (equipo ? '' : marcaAltas)
   const modelo = equipo?.modelo ?? (equipo ? '' : modeloAltas.join(' '))
-  const codigo = t.equipoCodigo ?? equipo?.codigo ?? ''
+  const codigo = t.equipoCodigo ?? equipo?.codigoTic ?? ''
   const conocidos = ['ESCRITORIO', 'LAPTOP', 'PORTATIL', 'IMPRESORA', 'SERVIDOR']
   const otroTipo = tipo && !conocidos.includes(tipo) ? tipo : ''
 
@@ -194,7 +195,7 @@ function hoja(
         <div class="ticket-numero">TICKET N.°: <span>${e(numeroDelTicket(t))}</span></div>
         <div class="ticket-fecha"><b>FECHA DE REPORTE:</b> ${soloFecha(creado)}</div>
       </div>
-      <div class="ticket-fila"><b>PRIORIDAD:</b> ${casillas('prioridad', ['Baja', 'Media', 'Alta', 'Crítica'])}</div>
+      <div class="ticket-fila"><b>PRIORIDAD:</b> ${NIVELES_PRIORIDAD.map((n) => casilla(n.nombre, n.nivel === t.prioridad)).join('')}${t.casoPrioritario ? '<span class="caso-prioritario">CASO PRIORITARIO</span>' : ''}</div>
       <div class="ticket-fila"><b>ESTADO:</b> ${casilla('Pendiente', pendiente)}${casilla('En Proceso', enProceso)}${casilla('Resuelto', resuelto)}${casilla('Cerrado', cerrado)}</div>
     </div>
 
@@ -241,7 +242,7 @@ function hoja(
         ${llenar('Marca', 'marca', marca)}${llenar('Modelo', 'modelo', modelo)}${llenar('N.° de Serie', 'serie', equipo?.serial)}
       </div>
       <div class="tres">
-        ${llenar('Código de Inventario / Activo', 'codigo', codigo)}${llenar('Memoria RAM', 'ram', equipo?.memoria)}${llenar('Disco Duro / Almacenamiento', 'disco', equipo?.almacenamiento)}
+        ${llenar('Identificación del equipo', 'codigo', codigo)}${llenar('Memoria RAM', 'ram', equipo?.memoria)}${llenar('Disco Duro / Almacenamiento', 'disco', equipo?.almacenamiento)}
       </div>
       ${llenar('Sistema Operativo', 'sistema', equipo?.sistema, 'mitad')}
     </div>
@@ -333,6 +334,8 @@ export function htmlOrdenes(
     .ticket-numero span { color: #c41d1d; }
     .ticket-fila { padding: 3px 8px; border-bottom: 1px solid #bbb; }
     .ticket-fila:last-child { border-bottom: none; }
+    /* Caso prioritario (067): marca roja junto a la prioridad */
+    .caso-prioritario { margin-left: 10px; padding: 0 6px; border: 1.5px solid #b91c1c; color: #b91c1c; font-weight: bold; font-size: 0.9em; letter-spacing: 0.04em; }
     h3 { font-size: 9.5pt; margin: 6px 0 3px; color: #0b2a5b; }
     .cuadro { border: 1px solid #555; }
     .cuadro .dato, .cuadro .renglon { border-bottom: 1px solid #bbb; padding: 2px 7px; min-height: 13px; }

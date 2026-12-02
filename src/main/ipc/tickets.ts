@@ -2,10 +2,22 @@ import { hostname } from 'os'
 import { revisarCedula } from '../../shared/cedula'
 import { telefonoValido } from '../../shared/telefono'
 import { guardarTicket, listarCategorias, recibeEquipos, reservarNumero } from '../datos/tickets'
-import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
+import type {
+  Categoria,
+  DatosEquipo,
+  GradoPrioridad,
+  NivelPrioridad,
+  NumeroReservado,
+  PrioridadTicket,
+  TicketRegistrado
+} from '../../shared/tipos'
+import { cambiarPrioridadGrado, prioridadesDeGrados } from '../datos/prioridad'
+import { exigirAdministrador, obtenerSesion } from '../sesion'
 import { manejar } from '../ipcSeguro'
 import { pool } from '../db'
 import { personaEquipo } from './personaEquipo'
+import { equiposDePersona } from '../datos/equipos'
+import { normalizarCodigo } from '../../shared/inventario'
 
 export function registrarIpcTickets(): void {
   manejar('categorias:listar', (): Promise<Categoria[]> => listarCategorias())
@@ -36,8 +48,10 @@ export function registrarIpcTickets(): void {
       telefono: unknown,
       descripcion: unknown,
       equipo: unknown,
-      codigo: unknown
+      codigo: unknown,
+      prioridad?: unknown
     ): Promise<TicketRegistrado> => {
+      const sesion = obtenerSesion()
       const numeroTicket = Number(numero)
       const textoCedula = String(cedula ?? '').trim()
       const textoTelefono = String(telefono ?? '').trim()
@@ -62,9 +76,24 @@ export function registrarIpcTickets(): void {
       if (!resultado.valida) throw new Error(resultado.motivo)
       if (!telefonoValido(textoTelefono)) throw new Error('El teléfono no es válido.')
       if (!texto) throw new Error('La descripción no puede estar vacía.')
-      const textoCodigo = String(codigo ?? '').trim()
+      const textoCodigo = normalizarCodigo(String(codigo ?? ''))
       if (textoCodigo.length > 30)
         throw new Error('El código del equipo tiene más de 30 caracteres.')
+
+      if (datosEquipo && !textoCodigo) {
+        throw new Error('Elija el equipo asignado a la persona antes de registrar su recepción.')
+      }
+      // Se consulta la asignacion vigente al registrar, porque pudo cambiar desde que se abrio
+      // el formulario. La cedula del entregante nunca sustituye a la de la persona afectada.
+      if (textoCodigo) {
+        const asignados = await equiposDePersona(textoCedula)
+        if (!asignados.some((e) => e.codigoTic === textoCodigo || e.codigo === textoCodigo)) {
+          throw new Error(
+            'El equipo no está asignado a la persona del ticket. Revise la ficha en el Panel de equipos y vuelva a elegirlo.'
+          )
+        }
+      }
+      if (obtenerSesion() !== sesion) throw new Error('La sesión cambió. Vuelva a ingresar.')
 
       return guardarTicket(
         numeroTicket,
@@ -73,8 +102,30 @@ export function registrarIpcTickets(): void {
         texto,
         hostname(),
         datosEquipo,
-        textoCodigo || null
+        textoCodigo || null,
+        leerPrioridad(prioridad)
       )
     }
   )
+
+  // Prioridad de cada grado (067): Altas la usa para sugerir la del solicitante
+  manejar('grados:prioridades', (): Promise<GradoPrioridad[]> => prioridadesDeGrados())
+  // Administracion: cambiar la prioridad de un grado
+  manejar('grados:cambiar-prioridad', async (_e, id: unknown, nivel: unknown): Promise<void> => {
+    exigirAdministrador()
+    const grado = Number(id)
+    if (!Number.isInteger(grado) || grado <= 0) throw new Error('Elija un grado.')
+    const elegido = leerPrioridad({ nivel, casoPrioritario: false })
+    if (!elegido) throw new Error('Elija la prioridad.')
+    await cambiarPrioridadGrado(grado, elegido.nivel)
+  })
+}
+
+// Prioridad recibida de la pantalla: null si no vino (la base usa la del grado)
+export function leerPrioridad(valor: unknown): PrioridadTicket | null {
+  if (valor == null) return null
+  const v = valor as Partial<PrioridadTicket>
+  const nivel = Number(v.nivel)
+  if (![1, 2, 3, 4].includes(nivel)) throw new Error('La prioridad no es válida.')
+  return { nivel: nivel as NivelPrioridad, casoPrioritario: v.casoPrioritario === true }
 }

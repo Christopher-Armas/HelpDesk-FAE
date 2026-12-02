@@ -7,6 +7,8 @@ Las entradas nuevas van arriba en el Historial (la más reciente primero).
 
 ## Estado actual (resumen rápido)
 
+- **Semana de pulido (2026-11-30 al 2026-12-04):** el sistema se presento y gusto; dieron esta semana para pulir diseno y uso antes de la entrega definitiva. Plan en `CRONOGRAMA.md`.
+
 - **Puesta al dia pendiente (2026-11-23):** la laptop de Rosa debe seguir `DESARROLADORES/ACTUALIZAR_PC.md` antes de trabajar. Hecha en: casa y oficina (2026-11-24).
 
 - **Base de casa limpia (2026-11-25):** 0 tickets, 0 tecnicos y 0 informes tecnicos; el proximo ticket es el 001/2026. Para la entrega falta lo mismo en la base de la oficina.
@@ -812,6 +814,530 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_056_20261130_0948.backup` (44 tablas); aplicadas de la 056 a la 065 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
 
 
+
+
+### 2026-12-01 (PC de casa de Christopher) - Persona afectada y entregante separados
+
+- Christopher aprobo que el ticket se registre a nombre de quien necesita atencion y no de quien transporta el equipo. Ejemplo acordado: computadora del general, ticket del general, cabo registrado como entregante. El grado para la prioridad sigue siendo el de la persona afectada; se conservan los ajustes manuales de prioridad existentes.
+- Eliminada la opcion Otro equipo registrado de Altas y la equivalente del panel EquiposAsignados, incluidos apertura y callback del selector global. Solo se eligen equipos de la persona o servicios sin equipo como red, impresora compartida y otro servicio. El selector y canal de busqueda anteriores quedan sin acceso desde Altas; no se eliminan archivos ni interfaces compartidas.
+- El primer campo se llama Persona que necesita atencion; el resumen de confirmacion usa ese mismo concepto. En recepcion se pregunta Quien entrega el equipo, con cedula y nombre separados del solicitante. El campo empieza vacio para exigir identificar a quien entrega realmente; sigue disponible Es el mismo solicitante. Se guardan los campos entregadoPor/entregadoCedula existentes, sin migracion ni modificacion de tickets anteriores.
+- Si falta el equipo o su asignacion esta equivocada, se ofrece revisar el Panel de equipos; Registrar equipo nuevo sigue separado. Al volver se actualiza la ficha seleccionada y se invalida una seleccion que ya no aparece entre sus equipos. Se conservan las revisiones y descartes de respuestas antiguas al cambiar persona.
+- El canal tickets:registrar consulta equiposDePersona antes de guardar y rechaza un codigo que no corresponda a sus equipos activos; admite TIC o codigo patrimonial por compatibilidad. Una recepcion fisica requiere identificador del equipo. Se comprueba que la sesion no haya cambiado durante la consulta. Es una comprobacion de asignacion previa al guardado, sin nueva restriccion SQL ni bloqueo transaccional sobre movimientos simultaneos de inventario.
+- PortalUsuario deja de describir la opcion sin equipo como otro equipo y la presenta como servicio compartido. Fuentes de la hoja, diseno sobrio y demas cambios previos conservados.
+- Tipos, compilacion final, ESLint de los cuatro archivos, formato y diff correctos. Persiste aviso previo de tamano del renderer de 1,69 MB. Sin suites, consultas de comprobacion o guardados en base real, revision visual, reinicio, commit ni push. Requiere apertura normal nueva para cargar tambien el cambio de main.
+
+### 2026-12-01 (PC de casa de Christopher) - Segoe UI en los campos azules de la hoja
+
+- Christopher pide que los cuadros azules usen la misma fuente que el login. Variable fuente-campos-hoja con la misma pila del login (Segoe UI en Windows), aplicada solo a inputs, textarea y seleccion del formulario de la hoja. CampoPersonaEquipo toma esa variable dentro de la hoja y conserva su fuente anterior fuera de ella.
+- Las opciones siguen en Arial y el documento con sus etiquetas en Times New Roman; no se cambia el body ni la fuente de otras pantallas. Se conserva el tamano y la apariencia de los campos.
+- ESLint y diff correctos. Sin suites, revision visual, reinicio, datos, commit ni push. Tipos y compilacion correctos; persiste el aviso previo del renderer de 1,69 MB.
+
+### 2026-12-01 (PC de casa de Christopher) - Correccion del alcance de la fuente solo a la hoja
+
+- Christopher aclara con captura de Otro equipo registrado que la fuente pedida era la de esas opciones y solo dentro de la hoja. El cambio anterior a la fuente general fue una interpretacion incorrecta.
+- Se restaura la fuente original del body y se retira fontFamily del ConfigProvider general de App. EquipoRapido deja de imponer Arial en su pantalla. Las mejoras de datos y distribucion del formulario se conservan.
+- Las dos variables de fuente quedan declaradas solo en registro-ticket-hoja. HojaPapel aplica Arial a sus controles mediante su propio ConfigProvider; opciones y campos comparten esa fuente y documento/etiquetas conservan Times New Roman. CampoPersonaEquipo conserva su fuente anterior fuera de la hoja y toma la fuente local dentro.
+- ESLint de los tres TSX y diff correctos. Sin suites, comprobacion visual, datos, migraciones, reinicio, commit ni push. Tipos de ambos procesos y compilacion correctos; persiste el aviso previo de tamano del renderer de 1,69 MB.
+
+### 2026-12-01 (PC de casa de Christopher) - Ingreso de equipos claro y fuentes uniformes
+
+- Pedido a partir de cuatro capturas: quitar la busqueda repetida bajo Otro equipo registrado, separar el modelo del procesador, revisar datos ambiguos y usar solo la fuente del documento y la de las opciones en el formulario.
+- Altas abre la busqueda desde la tarjeta Otro equipo registrado; eliminado el segundo boton equivalente. Volver a pulsar la tarjeta permite cambiar la seleccion y cancelar conserva el equipo ya elegido. El registro de un equipo nuevo y la ficha elegida siguen disponibles.
+- EquipoRapido usa filas con ancho flexible, opciones que pasan de linea y etiquetas encima en pantallas angostas. Familia del procesador y modelo exacto quedan en filas separadas, con modelo opcional y etiqueta propia. Cambiar la familia limpia el modelo anterior.
+- El registro requiere custodio valido, tipo y eleccion de marca. Se quita el tipo preseleccionado. Marca no identificada permite registrar sin inventar un fabricante y envia marca vacia; Generico / ensamblado conserva el valor previo Generico (clon). Numero de serie y modelo del equipo son opcionales; se elimina la casilla que confundia no conocer la serie con que el equipo no tenga una.
+- Procesador, RAM, discos y sistema operativo estan en Especificaciones tecnicas (opcional). RAM indica GB. Los discos no presuponen SSD ni HDD: se guarda solo el tipo o capacidad conocidos y se omiten las filas totalmente vacias. Nombre en la red, codigo del bien, IP y MAC se agrupan en Datos de inventario y red (opcional). Se mantiene la identificacion TIC automatica y no se pide un codigo manual de soporte.
+- Fuente de interfaz Arial para opciones y controles; Times New Roman para el documento y sus etiquetas. Variables en main.css, token de Ant Design y reglas de Altas/EquipoRapido alineados. CampoPersonaEquipo deja de forzar Consolas y usa cifras tabulares con la fuente del campo. No se cambian las plantillas impresas de informes tecnicos.
+- Compatibilidad comprobada por lectura de IPC y registrar_equipo: ya admiten esos datos opcionales; no se requiere migracion. Un TIC unico identifica la ficha; sin serie ni codigo externo no se afirma deteccion de duplicados del mismo equipo fisico. Conviene buscar la ficha antes de registrar otra.
+- ESLint de los cuatro TSX, tipos de ambos procesos, build y diff correctos. Persiste el aviso previo de tamano del renderer de aproximadamente 1,69 MB. Sin suites ni validacion visual o guardados de comprobacion. Ventana conservada sin reiniciar por el ticket en curso; lo compilado se carga en la proxima apertura normal. Sin cambios de base, migraciones, commit ni push; cambios previos conservados.
+
+### 2026-12-01 (PC de casa de Christopher) - Buscar equipos fuera de los filtros sin perder el nombre
+
+- Christopher mostro la busqueda AVILES RIBADENEYRA sin resultados porque el selector estaba en ESMA y el equipo pertenece a COMG. Aprobo buscar primero con los filtros y ampliar automaticamente cuando no haya coincidencias, sin cambiar silenciosamente sus selecciones.
+- paginaEquiposParaTicket consulta el alcance actual y, si da cero, hay al menos dos caracteres escritos y algun filtro de ubicacion, repite el conteo sin esos filtros. Sin texto o con una letra no amplia. Mantiene una sola transaccion REPEATABLE READ READ ONLY, equipos activos, timeout de 15s por consulta y paginas de 20. Conteo, pagina y repartos de las coincidencias proceden de la misma imagen de datos.
+- La busqueda compara todas las palabras sin depender de su orden, ignorando mayusculas y tildes espanolas, incluido n/ñ. Los signos se tratan literalmente mediante strpos y los terminos van como parametros. Admite los identificadores, responsable, marca/modelo y ubicacion; cedula, TIC, codigo o serie exactos aparecen primero.
+- El selector informa Sin coincidencias en ESMA y cuantos equipos hay en COMG u otros repartos, conservando reparto/directoria/seccion visibles. Quitar filtros de ubicacion conserva el texto escrito. Las filas muestran la cedula del responsable y su ubicacion para distinguir homonimos y varios equipos. Si no hay resultados globales se dice que no se encontraron equipos, sin afirmar que la persona no exista.
+- Se conserva el descarte de respuestas antiguas, el bloqueo de elegir durante carga/error y la seleccion explicita. No se modifica responsable, ubicacion o inventario al seleccionar. PaginaEquipoTicket agrega metadatos opcionales; sin nuevos canales, permisos, dependencias ni migraciones.
+- Tipos de ambos procesos, ESLint de los tres archivos y build correctos; diff sin errores. Persiste aviso previo renderer1,69MB. Sin suites ni consultas de comprobacion a la base real; SQL y recorrido visual pendientes de verificar en la app. Ventana en uso no reiniciada porque hay un ticket en curso; el cambio de main requiere reinicio normal. Sin commit ni push.
+
+### 2026-12-01 (PC de casa de Christopher) - Prioridad con presentacion sobria y reinicio
+
+- Christopher pidio quitar la llama de Caso prioritario y hacer mas profesional la fila de prioridad. Retirado el icono decorativo tanto del checkbox como de la etiqueta de las listas. Se conserva el nombre Caso prioritario.
+- PrioridadTicket usa seleccion con borde y fondo azul tenue para los cuatro niveles, sin bloques solidos grises, dorados o rojos. El checkbox usa texto neutro de peso medio. La barra de Modificacion adapta los tonos al modo oscuro; la hoja conserva su presentacion clara.
+- El estado manual se expresa como Prioridad ajustada y muestra la sugerida por grado. Restablecer sugerida es ahora un boton real accesible por teclado. La indicacion queda alineada debajo. Al marcar Caso prioritario no se repite una nota bajo el control; su ayuda sigue explicando el efecto sobre prioridad y orden de atencion.
+- No cambian los niveles, el calculo por grado, el bloqueo de seleccion al marcar caso prioritario ni los datos enviados al guardar. Se conservan los colores de las etiquetas de nivel y la franja de los casos prioritarios en Atencion para reconocer su importancia.
+- Tipos de ambos procesos, ESLint del TSX, build y diff correctos; aviso previo del renderer alrededor de 1,69 MB. Sin suites ni comprobacion funcional de registros. Reinicio expresamente pedido: cierre normal del proceso 4084 y apertura del 9012 desde C:\Proyectos\HelpDesk-FAE, ventana HelpDesk TI respondiendo. Sin cierre forzado, commit ni push.
+
+### 2026-12-01 (PC de casa de Christopher) - Revision de ayudas en todas las pantallas
+
+- Christopher preciso que la reduccion de notas obvias debe cubrir todas las pantallas, no solo ingreso. Inventariadas y revisadas 377 declaraciones en 72 archivos, ademas de ayudas generadas por diccionarios y menus. Detalle y tabla por archivo en REVISION_AYUDAS_2026-12-01.md.
+- Retiradas 189 ayudas redundantes en 55 archivos, mas ocho entradas de campos obvios en los diccionarios de registro y ficha del equipo. Filtros, buscar, Abrir, Cerrar, Cancelar, Volver, nombres, correo, modelo y seleccion de tecnico conservan sus controles sin explicaciones repetidas. Tambien se simplificaron perfil, modo claro/oscuro, controles de ventana y avisos compartidos.
+- Se mantienen alcance de exportaciones, identificacion TIC/codigo del bien, tecnicismos de inventario, efectos de operaciones, plazos, permisos, recuperacion, respaldos y requisitos pendientes. Los iconos solos conservan etiquetas breves y accesibilidad. Actualizar datos no duplica su nombre cuando muestra texto; Guardar equipo solo explica los requisitos si faltan datos. BotonConAyuda sin contenido devuelve el boton normal.
+- Comparacion estatica de 727 atributos funcionales de los archivos anteriores frente a los editados: sin diferencias en manejadores, valores, name, reglas, desactivacion, obligatoriedad y validaciones. Conservadas las claves de los avisos y opciones de tema al retirar sus envoltorios. No cambian consultas, confirmaciones ni permisos.
+- ESLint de 58 archivos, tipos de ambos procesos, build y diff correctos; aviso previo renderer1,69MB. Sin suites ni revision visual en la ventana. Sin reinicio automatico, base, Windows, commit o push durante este ajuste. Ediciones previas de prioridad, tarjetas y equipos conservadas. Memoria y criterio de ayudas actualizados para toda la aplicacion.
+
+### 2026-12-01 (PC de casa de Christopher) - Opciones de Altas como tarjetas
+
+- Christopher veia las opciones de Altas anticuadas y poco intuitivas. Nuevo OpcionesTarjeta.tsx (+ .css): todas las opciones a la vista como tarjetas con icono, titulo y una linea de explicacion; se elige con un clic en toda la tarjeta, sin circulito; la elegida queda con borde y fondo azul, icono en azul solido y una marca en la esquina; al pasar el mouse sube 1 px con sombra suave. Teclado: Tab y Enter o Espacio (role radiogroup/radio).
+- "¿Cuál es su problema?" deja la lista desplegable: Su equipo (uno por equipo asignado), Otro equipo registrado, Red o internet, Impresora compartida y Otro servicio. "¿La persona deja el equipo en TICs?" usa las mismas tarjetas (dos columnas; sin el borde punteado). Se quitaron los estilos anteriores de NuevoTicket.css.
+- Typecheck, lint y compilacion correctos. Vista previa en la app con una muestra temporal (ya retirada); no se recargo porque Christopher tenia un ticket abierto en Altas.
+- Ajuste por pedido de Christopher ("facil e intuitivo pero nunca infantil"): sin cuadro de color detras del icono (icono de linea gris, azul en la elegida), sin elevacion ni sombra al pasar el mouse, esquinas de 8 px. El icono de "Caso prioritario" pasa de fuego a bandera.
+- Bajas, buscar por N.º: la lista de repartos cortaba las siglas ("A..."). Campo de 150 px y lista de 240 px (popupMatchSelectWidth). App recargada.
+- "¿Cuál es su problema?": si la persona no tiene equipos a su nombre, se avisa "Sin equipo asignado: no tiene equipos a su nombre en el inventario." como subtitulo gris sobre las tarjetas (primero fue una tarjeta gris, pero parecia una opcion y confundia; Christopher pidio un subtitulo).
+- Interruptor Oscuro/Claro: al abrir el menu del perfil por primera vez despues de iniciar la app, el relleno no se veia (la medida salia en cero porque el menu aun no tenia su ancho). InterruptorTema mide de nuevo con ResizeObserver cada vez que cambia su tamano y no coloca el relleno con ancho cero.
+- Altas, equipo afectado: "Registrar equipo nuevo" y "Revisar asignación en el Panel de equipos" salian pegados; ahora van en una linea propia "¿No aparece el equipo?" con un separador. "¿Quién entrega el equipo?" vuelve a venir con el solicitante (la otra sesion lo habia dejado sin preseleccion; Christopher pidio lo automatico): nuevo EntregaEquipo.tsx con dos tarjetas, "El mismo solicitante" (con su nombre y C.I., elegida) y "Otra persona" (despliega el buscador de CampoPersonaEquipo: cedula o nombre, y nombre a mano si no consta; queda constancia en el ticket). Typecheck, lint y compilacion correctos; sin recargar porque Christopher tenia un ticket abierto.
+- "Asignar o corregir equipos (Panel de equipos)" confundia: llevaba al Panel filtrado en la bodega sin decir que hacer, y no servia para un equipo de alguien que ya salio. Ahora "Asignar equipo existente" abre en la misma Altas el panel AsignarEquipoPersona.tsx: "Buscar un equipo" (codigo TIC, serie, nombre o la persona que lo tenia; muestra a cargo de quien esta) o "Libres en bodega"; al elegir, muestra "Ahora esta a cargo de" y "Pasara a", pide el motivo (viene propuesto) y "Confirmar asignacion" hace el Cambio de custodio del Panel (panel-equipos:mover), que queda en el historial del equipo. Al terminar se vuelven a leer los equipos de la persona. Mismo cambio en el paso 2 ("¿No aparece el equipo?") y en el panel de equipos asignados ("Asignar otro equipo existente"). Se quito irAlPanel de Altas. App recargada.
+- La ficha del equipo en el Panel no cerraba con la X. Causa: Altas sigue montada (oculta) al ir a otra pantalla, y sus paneles laterales (equipos asignados y "Asignar equipo a...") quedaban abiertos encima del Panel. Ahora solo se abren en /altas (abierto && pathname === '/altas'). Verificado en la app: la ficha abre y cierra con la X.
+- "Asignar equipo a..." tambien quedaba encima como panel lateral. Christopher pidio que funcione como "Registrar equipo nuevo": ahora es una pantalla propia, pages/admin/equipos/AsignarEquipo.tsx (ruta /asignar-equipo, marca Altas en el menu), con [<- Altas] arriba, el mismo contenido (Buscar un equipo / Libres en bodega, confirmar con motivo) y, al confirmar, vuelve a Altas, que vuelve a leer los equipos de la persona. Se borro el componente AsignarEquipoPersona. App recargada.
+- Paneles laterales estandarizados (pedido de Christopher: la X "tiene el error"). Causa real: la X quedaba debajo de la barra de la ventana (-webkit-app-region: drag), que en Electron se queda con el clic aunque el panel este encima (con clics simulados si cerraba, por eso no se vio antes). Arreglo en main.css: los paneles y su fondo empiezan a los 33 px (debajo de la barra) y no pasan del ancho de la ventana; paneles, ventanas, menus, listas, calendarios, globos y vistas de imagen con no-drag. Nuevo PanelLateral.tsx: encabezado igual en todos (X, titulo en una linea, etiqueta o acciones a la derecha), anchos normal 520 y amplio 760, pie opcional, Esc, destroyOnHidden, sinFondo para seguir usando la lista. Aplicado a los tres paneles del programa: ficha del equipo (Panel de equipos), equipos asignados (Altas; deja de flotar bajo la barra, se quito el estilo cajon-equipos) y asignar responsable (Equipos sin responsable). Verificado en la app: la X queda a 47 px y cierra. 130 pruebas, typecheck y lint correctos.
+- Ingresar equipo (desde el Panel): "¿Quién queda a cargo del equipo?" con dos tarjetas, "Una persona" (el buscador de siempre) y "Bodega TICs" (todavia no se sabe a quien se entrega). Con la bodega, EquipoRapido guarda con el ingreso del Panel (panel-equipos:ingresar, custodio = ubicacion BODEGA TICS; el codigo TIC lo pone la base) y pide elegir el reparto (la base lo exige). Desde Altas sigue siendo la persona del ticket. OpcionesTarjeta con colores de modo oscuro fuera de la hoja de papel. Verificado en la app (las dos tarjetas y el formulario con la bodega); no se guardo ningun equipo de prueba.
+
+### 2026-12-01 (PC de casa de Christopher) - Ayudas solo cuando aportan contexto
+
+- Christopher aclaro que se exagero al agregar ayudas a todo: Clave, Usuario y el selector Usuario/Tecnico/Administrador son evidentes. El criterio vigente es explicar solo ambiguedades, alcance de exportacion, requisitos poco evidentes o consecuencias; no repetir la etiqueta ni explicar el icono del ojo.
+- Login e InicioAutomatico: retirados los Tooltip de tipo de cuenta, identificacion, clave e ingreso. Login tampoco explica Salir, Volver al ingreso, recuperar o repetir la clave. CambiarClave usa campos normales sin globos repetitivos. Se conserva la ayuda del codigo de recuperacion y el aviso del nuevo codigo para administradores, pues tienen informacion especifica.
+- Se mantienen requisitos visibles de clave segura, avisos de error y validacion de coincidencia. El dato de primer ingreso del solicitante pasa al placeholder de Clave, sin otra nota ni icono. No cambian autenticacion, datos ni manejadores.
+- Tipos de ambos procesos, ESLint de los tres TSX y compilacion correctos; diff sin errores. Persiste aviso previo de tamano del renderer de unos 1,70 MB. Sin suites ni revision visual en la ventana; no se reinicia automaticamente. Sin base, Windows, commit o push durante este ajuste. Preferencia y registro de ayudas actualizados para no volver a agregar notas a todo.
+
+### 2026-12-01 (PC de casa de Christopher) - Botones reconocibles en Rastreo
+
+- Christopher mostro Rastreo en modo oscuro: los botones grises no diferenciaban acciones y parecian poco intuitivos. Las reglas generales de oscuro.css convertian los botones principales en grises. Se aplica una jerarquia local en RastreoEquipos.css, sin cambiar los colores globales: consultas con borde y texto azul legible, acciones de guardado con azul solido y texto blanco; los controles desactivados conservan su estado y ayuda.
+- Pestanas con iconos y nombres Consultar ubicaciones y Reemplazar equipo. La seleccion se identifica mediante fondo, borde, franja inferior y mayor peso del texto. Reasignar se renombra porque el flujo retira un equipo a bodega y entrega otro a la misma persona.
+- Ficha y movimientos pasa a Ver equipo, con icono de ojo; la ayuda explica que abre los datos y las entregas anteriores. Completar seleccionadas pasa a Completar ubicaciones. Revisar reemplazo abre la misma confirmacion existente. Las actas tienen icono de descarga. Las ayudas de las acciones desactivadas explican el requisito pendiente.
+- BotonRecargar admite mostrarTexto y className opcionales. En Rastreo aparece Actualizar datos junto al icono. El resto de las pantallas conserva su presentacion anterior.
+- Tipos de ambos procesos, ESLint de los dos archivos TSX y compilacion correctos; diff sin errores. Persiste el aviso previo de tamano del renderer, alrededor de 1,71 MB. Sin suites ni revision visual en la ventana. No se reinicia la aplicacion con formularios en uso: cambios disponibles en el siguiente reinicio normal.
+- Solo presentacion y rotulos: no se cambian manejadores, permisos, consultas, confirmaciones ni requisitos de guardado. Sin base, migraciones, Windows, commit o push en este ajuste. Conservados los cambios existentes de prioridad y del resto del proyecto.
+
+### 2026-12-01 (PC de casa de Christopher) - Niveles de prioridad y caso prioritario
+
+- Pedido de Christopher: que la hoja salga sola con la prioridad segun el grado, una marca para lo urgente y que en Atencion se vea que va primero. Decisiones suyas: reparto por escalafon (Critica TGRL BGRL; Alta CRNL TCRN MAYO; Media CAPT TNTE SUBT SUBM SUBP SUBS; Baja el resto, servidores publicos incluidos), la marca se llama "Caso prioritario", la prioridad se puede cambiar a mano en Altas y Modificacion, y la de cada grado se ajusta en Administracion.
+- Migracion 067_prioridad: grados.prioridad (1 a 4), tickets.prioridad y tickets.caso_prioritario. Los tickets anteriores toman la de su grado sin pasar por los disparadores. Disparador tickets_prioridad: sin prioridad al registrar usa la del grado; caso prioritario siempre Critica. registrar_ticket nuevo de 12 datos (el de 10 sigue para las PCs con la version anterior). cambiar_prioridad_grado para Administracion. tickets_despues (copia de la 039) anota "Alta del ticket · Caso prioritario", "Marcado como caso prioritario", "Quitada la marca..." y "Prioridad cambiada a ...". usuario_app.sql con los permisos. Aplicada en la base de casa.
+- App: Altas muestra en la hoja la fila PRIORIDAD con los 4 niveles (sugerido por el grado, "Cambiada a mano" con "Usar la del grado") y la casilla "Caso prioritario" (PrioridadTicket.tsx). La hoja impresa marca la prioridad guardada y "CASO PRIORITARIO" en rojo. Atencion tecnica: columna Prioridad, primero los casos prioritarios y luego de Critica a Baja, con franja roja en la fila del caso prioritario. Modificacion: la prioridad se corrige en la barra de arriba (abiertos) y entra en "Guardar cambios". Administracion > "Prioridad por grado" (PrioridadGrados.tsx). Registro de actividad del cambio de grado. Una base sin la 067 no falla: la app no muestra la prioridad.
+- Verificado: 138 pruebas de base (4 nuevas de la 067), 130 de la app, typecheck, lint y compilacion. Falta probarlo en pantalla: requiere reiniciar la app (cambio el proceso principal) y Christopher la estaba usando.
+- Oficina: aplicar 067_prioridad.sql y despues usuario_app.sql.
+
+### 2026-11-30 (PC de casa de Christopher) - Notas grises sin duplicar las ayudas
+
+Christopher pidio retirar las instrucciones grises persistentes que repiten las ayudas al pasar el mouse y revisar el patron en todo el sistema. Se quitaron las dos notas de Altas de sus capturas y las equivalentes en portal, atencion, inventario, cuentas, ingreso y reportes. La informacion unica se mantiene en las ayudas de rotulos, titulos, pestanas y botones; Registrar y Enviar explican sus requisitos pendientes. CifraWidget ya no repite una descripcion debajo del numero.
+
+Se conservaron datos de listas, conteos, resultados, avisos de funciones no disponibles, errores de validacion, restricciones de fin de ano y advertencia de baja irreversible. Se revisaron los textos secundarios de todas las pantallas; no se aplico una regla CSS para ocultarlos. Esta aclaracion reemplaza la decision anterior de dejar visible la instruccion neutral de responder o elegir equipo. Detalle y justificacion en AYUDAS_2026-11-30.md; estado del registro anterior actualizado.
+
+Tipos, build y ESLint de los 26 archivos tocados correctos; diff sin errores. Solo persiste el aviso conocido de tamano del renderer. Sin suites ni revision visual; ventana actual conservada y cambios visibles tras reinicio normal. Sin cambios de base, Windows, commit o push durante este ajuste; se preservan los cambios existentes y concurrentes de otros trabajos. main conserva los 13 commits locales previos sobre origin/main.
+
+### 2026-11-30 (PC de casa de Christopher) - Contraste de textos en modo oscuro
+
+- Christopher mostro Notificaciones casi invisible y pidio revisar tambien el inicio en oscuro. Causa en estilos: el panel de avisos tenia fondo oscuro pero avisos-titulo conservaba #172c48; login-grande y login-encabezado conservaban #001529. Se agregaron colores claros bajo html[data-tema=oscuro], incluido el separador del ingreso.
+- Misma revision en el titulo del mes del calendario, ayudas de cifras y nombre GENERAL del informe. Los iconos de widgets conservan su color de referencia aclarado con blanco y el icono de ayuda de pestana usa azul claro. Cambios solo en oscuro.css; se conserva el modo claro y la estructura de la hoja impresa. El tema guardado ya se aplica antes de renderizar el ingreso, por lo que estas reglas tambien corresponden al arranque en oscuro.
+- npm run build correcto, incluidos ambos tipos, y diff sin errores; persiste aviso previo del renderer alrededor de 1,70 MB. Sin pruebas funcionales o visuales automatizadas, suites, cambios de base/Windows, commit ni push. Ventana en uso conservada; revision visual pendiente tras reinicio normal. Registro complementario en AYUDAS_2026-11-30.md.
+
+### 2026-11-30 (PC de casa de Christopher) - Ayudas uniformes en toda la interfaz
+
+- Christopher aprobo las notas grises de los botones y pidio extender el mismo estilo a las demas ayudas, leyendo el registro dejado en AYUDAS_CAMPOS_PENDIENTES.md. Lista completada y conservada como referencia. Detalle y justificacion en AYUDAS_2026-11-30.md.
+- Nuevos CampoConAyuda y EtiquetaConAyuda para rotulos de formulario sin cambiar los controles ni su enlace; AyudaControl para filtros y campos sueltos. BotonConAyuda oculta la nota al pulsar y AyudaControl al pulsar o escribir, conservando eventos y referencias. Mismo Tooltip global gris, demora 0,6 s y teclado. Quitado CSS de extra flotante para evitar dos notas y conservar Quitar subseccion visible.
+- Cubiertos ingreso/claves, Altas/portal, atencion, consultas/bajas, inventario/ficha/registro rapido, rastreo, usuarios/activacion, firmas, reportes/informe tecnico, respaldos, registros y controles de ventana. Recepcion de fin de ano, respuesta obligatoria y errores siguen visibles. Menus explican consecuencias; codigo del bien sigue secundario. No cambian acciones, confirmaciones ni permisos.
+- Tipos, lint de archivos de ayudas con cero advertencias, compilacion y diff correctos; persiste aviso previo de renderer de alrededor de 1,70 MB. Sin suites, pruebas funcionales o datos reales. Cambios previos de tema y hoja blanca conservados. Ventana actual sin reiniciar por formularios pendientes; revision visual por el usuario tras reinicio normal. Sin cambios de base, Windows, migraciones, commit ni push. Main mantiene los 13 commits locales que ya habia al iniciar esta ampliacion.
+
+### 2026-11-30 (PC de casa de Christopher) - Interruptor de tema animado e Ingresar equipo con volver
+
+- Interruptor Oscuro/Claro del menu del perfil: el relleno es una pieza aparte que se desliza a la opcion elegida (0,26 s) y el icono gira al elegirse. La primera colocacion no anima. Anima aunque Windows tenga apagados los efectos (esta PC los tiene apagados). En el menu las dos opciones van a mitades iguales, sin hueco a la derecha. Archivos: InterruptorTema.tsx, main.css, oscuro.css. Verificado en la app por el puerto de depuracion (transicion activa, tema restaurado). Typecheck y lint correctos. Sin commit: main.css y oscuro.css tienen cambios sin guardar de otra sesion.
+- Ingresar equipo: boton para volver arriba a la izquierda (Panel de equipos o Altas). Commit aparte hecho antes.
+- Cambio de modo fluido (Christopher: "cambia medio raro"): cada parte cambiaba de color a su ritmo. cambiarTema (App.tsx) aplica el tema con flushSync dentro de document.startViewTransition (fundido de 0,32 s de toda la pantalla) y la clase html.cambiando-tema quita las transiciones propias mientras dura; solo el relleno del interruptor se desliza. Verificado en la app sin errores. Typecheck y lint correctos.
+- Errores de color reportados por Christopher: (1) la hoja de registro del ticket (Altas paso 2 y Portal del usuario) es papel blanco, pero en modo oscuro sus rotulos, opciones y textos de ayuda salian en blanco y no se leian. Nuevo HojaPapel.tsx: la hoja usa siempre los colores claros de Ant Design (ConfigProvider anidado), mas reglas en oscuro.css para rotulos y notas. (2) Opciones en rojo de los menus (Cerrar sesion) al pasar el mouse: fondo celeste con letra blanca; ahora fondo rojo suave y letra roja, en claro y oscuro (main.css). El menu se verifico en la app en ambos modos; la hoja no se probo en pantalla porque llegar al paso 2 genera un ticket real. Correccion posterior: la regla de la hoja dejaba la nota gris flotante sin fondo y su texto se montaba sobre la pregunta de abajo; ahora conserva su recuadro claro (#f5f5f5, borde #d9d9d9).
+- Notas de los campos: se probo darles el aspecto del Tooltip, pero Christopher vio redundancia (dos globos a la vez) y pidio deshacerlo. El estilo de .ant-form-item-extra en main.css y oscuro.css volvio a como estaba. Se quitaron todas las notas extra de Form.Item hechas en sesiones anteriores (Altas, Atencion tecnica, Modificacion y ficha del equipo) y quedaron listadas, con texto, condicion y archivo, en DESARROLADORES/AYUDAS_CAMPOS_PENDIENTES.md para rehacerlas con el estilo de BotonConAyuda. Se dejaron la nota de "¿Cuál es su problema?" (trabajo de ayudas en curso) y el boton "Quitar subsección" (es una accion). Typecheck y lint correctos; app recompilada y recargada.
+- Menu lateral con animacion al desplegar (pedido de Christopher): el Menu va dentro de un ConfigProvider con motion activado solo para el (el resto sigue con motion: false). El grupo se abre y se cierra deslizandose (0,26 s), la flecha gira y las opciones entran una tras otra bajando 6 px (main.css, "Menu lateral"). Verificado en la app: se aplican las clases ant-motion-collapse-enter y -leave al abrir y cerrar grupos. Typecheck y lint correctos.
+- Altas, "¿La persona deja el equipo en TICs?" (Christopher: las opciones se veian planas y pidio quitar el amarillo): ahora son dos tarjetas lado a lado con icono (herramienta / salida), titulo y una linea de explicacion ("Queda en TICs para revisarlo" / "Se atiende sin recibir el equipo"). Todo en azul: borde azul claro, borde azul al pasar el mouse y la elegida rellena de celeste con borde azul e icono en azul solido. Sin responder: borde punteado (antes fondo amarillo). En pantallas angostas van una debajo de otra. Archivos: NuevoTicket.tsx, NuevoTicket.css. Typecheck, lint y compilacion correctos. No se recargo la app porque Christopher tenia un ticket abierto en Altas.
+
+### 2026-11-30 (PC de casa de Christopher) - Etiqueta del problema
+
+- A pedido de Christopher, la etiqueta de seleccion del equipo o servicio en Altas cambia de Que tiene el problema a Cual es su problema, con tildes y signos en pantalla. Mismo texto aplicado en PortalUsuario. Solo redaccion; tipos y compilacion correctos, diff sin errores. Sin pruebas, datos, commit ni push. Pendiente reinicio para verlo en la ventana actual.
+
+### 2026-11-30 (PC de casa de Christopher) - Reinicio para ver identificacion TIC
+
+- A pedido de Christopher se cerro HelpDesk normalmente, se confirmo la salida y se abrio la compilacion actualizada del proyecto. Ventana HelpDesk TI respondiendo. Carga el selector de equipos por ubicacion/responsable y el identificador TIC automatico. Sin cierre forzado, ingreso automatizado, cambios de datos ni publicacion. Revision funcional pendiente con el usuario.
+
+### 2026-11-30 (PC de casa de Christopher) - Codigo TIC automatico en los tickets
+
+- Christopher aprobo usar el identificador TIC propio para soporte y dejar el codigo del bien como dato secundario. NuevoTicket elimina el campo manual, el aviso de sticker y el pedido de completar codigo del bien. La identificacion se deriva directamente del equipo elegido, sin estado duplicado ni posibilidad de editarla en Altas. La hoja muestra Identificacion de soporte y el resumen confirma equipo y codigo TIC. Se exige elegir equipo o servicio antes de registrar; los servicios no llevan codigo.
+- EquiposAsignados identifica las tarjetas por TIC; el codigo del bien queda al final como opcional y su ausencia no cuenta entre los datos faltantes. El selector por ubicacion muestra tambien el TIC principal. El portal de solicitantes registra automaticamente el TIC elegido en el servidor.
+- La orden impresa usa Identificacion del equipo y mantiene el identificador guardado en tickets anteriores; su alternativa es el TIC de la ficha. Revisadas las consultas existentes: equipoPorCodigo admite codigo del bien o TIC, y ticketsDeEquipo usa ambos mediante codigosDeEquipo. No se reescribieron tickets ni se aplicaron migraciones.
+- Tipos, lint de los ocho archivos tocados y compilacion correctos, con aviso previo de tamano del renderer. Diff sin errores. Sin suites, pruebas funcionales ni cambios sobre base real. Ventana actual conservada por el ticket en curso; requiere reinicio normal tras completar lo pendiente. AYUDAS_2026-11-30.md y memoria compartida actualizados. Sin commit ni push.
+
+### 2026-11-30 (PC de casa de Christopher) - Criterio de identificacion del equipo
+
+- Christopher comunica que el ingeniero descarto pedir el codigo del bien para soporte; es dato secundario de bodega/contabilidad. Consulta como facilitar el control sin exigir que el usuario conozca un identificador.
+- Revision de codigo: existe codigo TIC automatico y unico desde 043, con proteccion de cambios. Altas aun prioriza equipo.codigo sobre equipo.codigoTic al seleccionar y presenta el campo manual Codigo del equipo. Propuesta pendiente de confirmacion: elegir el equipo por responsable/ubicacion, completar automaticamente su identificador TIC no editable y conservar codigo del bien como dato opcional de la ficha. El identificador debe conservarse al cambiar de responsable o ubicacion. No implementar aun esta propuesta ni alterar vinculos historicos sin revisar los consumidores del codigo de ticket.
+- Solo lectura del codigo y registro del criterio. Sin cambios funcionales, consultas a datos reales, pruebas, migraciones, commit ni push.
+
+### 2026-11-30 (PC de casa de Christopher) - Elegir otro equipo por ubicacion y responsable
+
+- Christopher observo que elegir otro equipo por codigo o IP resulta dificil incluso para TICs. NuevoTicket abre ahora SelectorEquipoTicket, una ventana sobria con filtros de reparto, directoria y seccion, busqueda por responsable, marca, modelo y datos del equipo. Comienza en el reparto del solicitante, permite ver todos y muestra responsable o lugar asignado, ubicacion, marca/modelo, identificadores y boton Usar equipo. La ficha elegida conserva responsable y ubicacion visibles para comprobarla.
+- Nuevo canal equipos:elegir-para-ticket para tecnico/administrador, filtros validados y consulta parametrizada de solo lectura con conteo y paginas de 20. No queda limitado a los primeros 20 equipos. Respuestas anteriores se descartan al cambiar filtros o cerrar; los errores tienen reintento. Se conserva la busqueda anterior usada por Informe tecnico. Sin migracion ni cambios de custodio al elegir un equipo.
+- Tipos, lint de los siete archivos modificados/nuevos y compilacion correctos; persiste aviso previo de tamano del renderer. Sin suites ni pruebas funcionales/de base; pendiente revision visual con el usuario. Ventana actual conservada por el ticket en curso: requiere reinicio normal despues de registrar el ticket para cargar proceso principal y preload nuevos. Sin datos reales modificados, Windows, commit ni push.
+
+### 2026-11-30 (PC de casa de Christopher) - Cedula y reparto mas legibles
+
+- Christopher aprobo quitar Confirme el reparto y pidio distinguir mejor cedula y reparto en cada resultado. El mensaje verde queda Persona encontrada en el escalafon, o su plural; la cabecera solo muestra la cantidad encontrada. Se quito la indicacion tambien de la ayuda de Usar persona.
+- Cedula y reparto ahora tienen etiquetas separadas, valores de 14 px con peso 600, mayor contraste y espacio entre ambos, con adaptacion al modo oscuro. Nombre, seleccion, boton y reglas del buscador se conservan. Se actualizo AYUDAS_2026-11-30.md. Lint del componente, tipos, compilacion y diff correctos. HelpDesk reiniciado normalmente para ver los cambios.
+- Sin pruebas funcionales, datos, migraciones, Windows, commit ni push; cambios locales anteriores conservados.
+
+### 2026-11-30 (PC de casa de Christopher) - Verde solo en el mensaje del buscador
+
+- Aclaracion de Christopher con dos capturas: conservar verde solo el texto Persona encontrada en el escalafon bajo el campo. Restaurada la lista a su aspecto anterior, sin iconos ni nombres o encabezado verdes. Retirados los estilos de confirmacion de main.css y oscuro.css; ambos vuelven a coincidir con HEAD. Esta decision reemplaza la entrada anterior Personas encontradas en verde. Lint del componente, tipos, compilacion y diff correctos. HelpDesk reiniciado normalmente para ver el ajuste, sin pruebas funcionales ni datos. Detalle vigente en AYUDAS_2026-11-30.md. Sin commit ni push.
+
+### 2026-11-30 (PC de casa de Christopher) - Personas encontradas en verde
+
+- Pedido de Christopher al ver la lista del buscador: poner en verde si se comprobo que la persona existe. CampoCedula muestra el nombre y una marca de comprobacion verdes cuando la persona consta vigente en el escalafon. Encabezado verde suave si todas las coincidencias visibles estan vigentes; las no vigentes conservan el aviso ambar. Colores equivalentes en modo oscuro.
+- Cambio solo de presentacion en CampoCedula, main.css y oscuro.css; no altera la consulta, la validacion ni los datos. Detalle en AYUDAS_2026-11-30.md. Lint del componente con cero advertencias y diff correctos; npm run build correcto, incluidos tipos y compilacion. HelpDesk cerrado normalmente y abierto con el cambio para revision visual del usuario.
+- Se conservan los cambios locales anteriores. Sin suites, base, migraciones, Windows, commit ni push.
+
+### 2026-11-30 (PC de casa de Christopher) - Reinicio para ver las ayudas
+
+- A pedido de Christopher se cerro HelpDesk normalmente y se abrio nuevamente la compilacion local actualizada. Ventana HelpDesk TI confirmada y proceso respondiendo. Sin cierre forzado, ingreso automatizado, cambios de datos ni publicacion. Revision visual de las ayudas a cargo del usuario.
+
+### 2026-11-30 (PC de casa de Christopher) - Ayudas claras al pasar el mouse sobre los botones
+
+- Pedido: Exportar Excel e Ingresar equipo no explicaban que hacen; el personal conoce Windows pero no tiene conocimientos tecnicos. Se agregaron explicaciones a mas de 70 acciones de inventario, Altas, Atencion, reportes, cuentas y consultas. Describen que datos se guardan o que se registra, sin cambiar las acciones.
+- Nuevo BotonConAyuda, que conserva las propiedades y referencia del boton y permite consultar la nota tambien estando desactivado. BotonRecargar y BotonOpcion usan el mismo componente. En Panel de equipos, los iconos explican responsable, ficha y movimientos; la restriccion de equipos dados de baja o en reparacion tiene su motivo en la ayuda.
+- App.tsx configura todas las notas Tooltip con fondo gris, texto blanco, espera de 0,6 segundos al mantener el mouse y 0,1 segundos al retirarlo; tambien se consultan con foco de teclado. Sin recuadros azules ni cambio de distribucion. Solucionar e Informe tecnico indican los campos pendientes en su nota.
+- Criterio y alcance en AYUDAS_2026-11-30.md. Se normalizo el formato solo de archivos de codigo modificados; en Modificacion se agrego la dependencia estable setFirmas del callback de carga, resolviendo la advertencia previa sin alterar su funcion.
+- npm run build correcto, incluidos tipos y compilacion. ESLint de los archivos de codigo modificados correcto con cero advertencias, tras corregir y volver a comprobar Modificacion. Diff sin errores. Persiste aviso del renderer de aproximadamente 1,67 MB. Sin suites, interaccion con datos o pruebas visuales de la aplicacion; revision visual pendiente.
+- Se conservaron las correcciones locales R1-R5. Sin cambios de base, migraciones, Windows, credenciales, commit ni push. La rama main sigue con los 12 commits locales anteriores.
+
+### 2026-11-30 (PC de casa de Christopher) - Correccion de los cinco hallazgos de la revision
+
+- Christopher autorizo corregir los cinco hallazgos de REVISION_2026-11-30.md. El mismo informe conserva la revision inicial y agrega la tabla de correcciones y su justificacion.
+- R1: callbacks estables en SelectorCustodio y FormularioEquipo para cortar las consultas repetidas por render. R2: revision por seleccion de solicitante en Altas; se descartan respuestas anteriores al cargar equipos y ubicacion, se limpian los datos del equipo anterior y se ordenan las respuestas de Buscar otro equipo.
+- R3: se retiro la recarga automatica ante fallos de pantallas diferidas. Se puede volver a Altas conservando el ticket; recargar exige confirmacion, avisa del numero pendiente y limpia el aviso de ticket en curso solo al aceptar. R4: cedula del tecnico en las tres rutas de autenticacion, sin migracion ni cambio de claves; entra en vigor en sesiones nuevas, sin completar historial antiguo. R5: reparto/directoria se reinician al abrir la activacion o cambiar de modo; invalidar una consulta tambien quita su indicador de carga.
+- npm run build correcto, incluidos ambos typecheck y compilacion. ESLint de los ocho archivos tocados con maximo cero advertencias: 0 errores y 0 advertencias. Formato LF normalizado solo en esos archivos. Diff sin errores. Persiste el aviso del renderer principal de aproximadamente 1,66 MB y el formato pendiente del resto del repositorio.
+- Sin suites ni pruebas funcionales, segun las instrucciones del proyecto; flujos reales pendientes. No se consulto ni cambio la base, no se aplicaron migraciones, no se modifico Windows ni se genero instalador. Cambios locales sin commit ni push; main sigue con los 12 commits locales anteriores.
+
+### 2026-11-30 (PC de casa de Christopher) - Revision del codigo y los 12 commits locales
+
+- Pedido: revisar HelpDesk-FAE. Version revisada f8ef0dd, 1.0.11. Fetch realizado; origin/main sigue en 6f1e046 y hay 12 commits locales pendientes de publicar. Arbol limpio al comenzar.
+- Informe en REVISION_2026-11-30.md. Cinco hallazgos por lectura de codigo: consultas repetidas en SelectorCustodio, respuestas tardias que mezclan los equipos de otra persona en Altas, recarga automatica que pierde borradores, acciones de tecnicos sin cedula en auditoria y ventana de activacion sin recarga del grupo conservado. Los dos primeros ya tenian su causa en la referencia; la cedula inicial nueva activa el primero al abrir desde Altas.
+- Typecheck y compilacion correctos. Lint estricto falla con 0 errores y 7778 advertencias: 7564 de formato contienen CRLF, 213 son otros ajustes de formato y una de dependencias de React en Modificacion. El detalle se obtuvo de la cache de lint, sin repetir el analisis. Build avisa del archivo principal del renderer de aproximadamente 1,66 MB minificado.
+- Sin correcciones de la aplicacion, suites, migraciones, consultas a la base, cambios de Windows, commit ni push. Solo informe, esta entrada y memoria compartida; out se regenero con la compilacion y sigue ignorado por Git. Los hallazgos no se reprodujeron con la interfaz ni con pruebas.
+
+### 2026-11-30 (PC de casa de Christopher) - Asignar un equipo de la bodega desde Altas
+
+- Christopher: con una persona sin equipos, "Asignar o corregir equipos" abria el Panel buscando su cedula y quedaba vacio. Ahora, si no tiene equipos, el Panel se abre con los equipos libres de la bodega (`asignarA` en el state, filtro EN BODEGA) y una linea gris: "Equipos libres en la bodega. Para asignarle uno a la cédula X, pulse Cambiar de custodio en ese equipo". Al abrir Cambiar de custodio, la cedula ya viene puesta y se busca sola (`cedulaInicial` en MovimientoEquipo y `inicial` en SelectorCustodio). Si la persona tiene equipos, se siguen abriendo los suyos.
+- Comprobado en la app con la cedula 1726052374, sin guardar: Panel en la bodega (1 equipo) y el modal con la cedula valida. Tipos y lint sin errores.
+
+### 2026-11-30 (PC de casa de Christopher) - Modo de pantalla dentro del menu de perfil
+
+- Pedido de Christopher: el selector OSCURO / CLARO va dentro del menu de perfil, para todos. Nuevo `components/MenuPerfil.tsx`, el mismo en App.tsx (administradores y tecnicos) y en el portal de usuarios solicitantes (PortalUsuario, que antes tenia los botones sueltos): el boton muestra nombre y rol; dentro, "Modo de pantalla" (Oscuro / Claro), Cambiar clave y Cerrar sesion. En el portal, mientras guarda o imprime, Cambiar clave y Cerrar sesion quedan desactivados, como antes.
+- Comprobado en la app en claro y oscuro (en oscuro la lista del menu quedaba blanca; se corrigio). Tipos y lint sin errores, test 130 de 130.
+
+### 2026-11-30 (PC de casa de Christopher) - Registrar equipo nuevo desde Altas, firmas sin vista previa y recarga de pantallas
+
+- Altas: el boton con "+" decia "Asignar, registrar o corregir equipos" y llevaba al Panel filtrado por la persona, no a agregar (lo encontro Christopher). Ahora son dos botones, en Altas y en el panel de equipos de la persona (`EquiposAsignados`): **[+ Registrar equipo nuevo]** abre Ingresar equipo con esa persona de custodio (al guardar vuelve a Altas) y **[Asignar o corregir equipos]** abre el Panel de equipos.
+- Pies de firma: se quitaron los recuadros de vista previa ("FIRMA DEL SUPERVISOR" / "FIRMA JEFE DE DEPARTAMENTO"), porque eso lo da la plantilla del documento (pedido de Christopher). Quedan el buscador y los campos de nombre y cedula.
+- "Algo falló" en Conexiones, Informe tecnico y Reporte de equipos: no era un error de esas pantallas. Son las que se cargan aparte (lazy) y la app se recompilo con la ventana abierta, asi que buscaba archivos que ya no estaban ("Failed to fetch dynamically imported module" en el registro de errores). Con el instalador no pasa. Igual se agrego `aparte()` en App.tsx: si una pantalla no encuentra su archivo, la ventana se recarga sola una vez (marca en sessionStorage, que se borra cuando carga bien).
+- Comprobado en la app tras recargar: las 6 pantallas abren. Encerar muestra al responsable (nombre, usuario, rol, PC e IP). El registro de actividad ya anota nombre, credencial e IP y acciones con objeto; ahi consta que Christopher encero la base de casa a las 19:28 con motivo.
+- Tipos y lint sin errores, test 130 de 130.
+
+### 2026-11-30 (PC de casa de Christopher) - Sin recuadros azules de informacion
+
+- Pedido de Christopher: nada de recuadros azules de informacion (Alert type="info"); el contexto va en la nota gris que sale al pasar el mouse sobre la opcion. Se quitaron los 21 del sistema.
+- **Nota gris al pasar el mouse sobre su opcion:** Rastreo, sobre la pestana "Reasignar equipo" (lo del retiro a BODEGA TICS y el reemplazo); Altas, sobre el campo Reparto ("El ticket se asigna al reparto de la persona"); Informe tecnico, sobre Exportar PDF ("Para exportar falta: ..."). Backup externo ("van cifrados") y Usuarios y claves (reglas de la clave) pasaron a la (i) del titulo.
+- **Avisos de estado** (ticket ya dado de baja, solo funciona en la PC servidor, panel no habilitado, buscando el servidor, mostrando solo los equipos de una cedula, vista previa del inventario, etc.): hay que verlos sin pasar el mouse, asi que quedan como una linea de texto gris, sin recuadro, con su boton si lo tenian. Los avisos de error y de advertencia (rojo y ambar) no cambian.
+- Tipos y lint sin errores, test 130 de 130, app recompilada.
+
+### 2026-11-30 (PC de casa de Christopher) - Altas: vuelve "Generar ticket"
+
+- Christopher: en el paso 1 el boton ya genera el ticket de la mesa de ayuda (reserva el numero), asi que no es "Siguiente: Problema". Vuelve a llamarse **Generar ticket**, en el mismo lugar: abajo a la derecha, junto a Cancelar. La confirmacion vuelve a "Generar ticket / ¿Está seguro de generar el ticket? / Sí, generar". En el paso 2 sigue "Registrar ticket".
+
+### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 3: auditoria y seguridad)
+
+- **Migracion 066** (`066_actividad_con_identidad.sql`): `actividad` guarda tambien nombre, cedula (credencial) e IP, e `ingresos` guarda la IP. Funciones nuevas: `registrar_actividad` de 8 datos, `registrar_ingreso` de 5 y `ver_actividad_completa`, con filtro por rol: todos, admin, tecnico o fallidos. Las de antes (`registrar_actividad` de 5, `registrar_ingreso` de 4 y `ver_actividad`) siguen igual, para las PCs que todavia tengan la version anterior; la app nueva usa las nuevas y, si la base no tiene la 066, vuelve sola a las viejas. Permisos en `usuario_app.sql`. Prueba nueva en `migraciones.test.ts` (test:db 134 de 134). **Aplicada en la base de casa** (con `config.json` admin, y el bloque de permisos de usuario_app.sql). En la oficina: aplicar la 066 y despues `usuario_app.sql`.
+- `main/ipLocal.ts`: la IP de la PC (primera IPv4 que no es interna).
+- Registro de actividad: la columna "Quién" tiene dos lineas, el nombre real y debajo [Rol] con "Usuario general" o "C.I. 17…". "Origen" muestra la PC y debajo la IP. Las filas de antes de la 066 dicen "No registrado". Filtro "Rol: Todos / Administradores / Técnicos / Claves equivocadas". El buscador tambien encuentra por cedula e IP.
+- Acciones con objeto: asignar, ingresar, registrar, corregir o mover un equipo dicen su codigo TIC (y "a GRADO. NOMBRES" si hay persona); actualizar datos, correo, completar equipos y habilitar un solicitante dicen la persona.
+- Encerar el sistema: bloque "Responsable del borrado" (nombre, usuario, rol, PC e IP) y campo obligatorio "Motivo o memorando que autoriza el borrado" (al menos 10 letras; tambien lo exige `main/encerar.ts`). Antes del respaldo se anota "Va a encerar el sistema · Motivo: ...", que asi queda dentro del respaldo, y despues "Enceró el sistema · <motivo>". El registro de errores anota quien, la PC, la IP y el motivo. La clave nunca se anota: el registro de actividad toma solo el segundo dato (detalle `segundo`).
+- Tipos y lint sin errores, test 130 de 130.
+
+### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 2: formularios)
+
+- Buscador de personas (`CampoCedula`): la lista ya no flota sobre el formulario. Va en la pagina y lo empuja hacia abajo: "N personas encontradas · Confirme el reparto antes de elegir", cada persona en dos lineas (GRADO. NOMBRES / C.I. · Reparto) y un boton [Usar persona]. Al elegir, la cedula queda en el campo (solo lectura) y aparece [Cambiar]. Opcion `enfocar` para no tomar el foco cuando hay dos buscadores en la pantalla.
+- Reporte de equipos: [Exportar Excel] y [Exportar PDF] pasan a la cabecera del paso 3 (los resultados); se quito la barra fija de abajo (`.barra-descarga-fija`), que tapaba la tabla.
+- Ingresar equipo: el custodio va en su propia tarjeta y el equipo en tres debajo, sobre el fondo gris (gap 20 px): Ubicacion administrativa (reparto y propiedad), Identificacion del equipo (tipo, marca, modelo, nombre, codigo y serie) y Especificaciones tecnicas (procesador, RAM, discos, sistema, IP y MAC). Los campos y su logica no cambian. Filas con linea suave, opciones sin elegir en gris y cada disco en su recuadro con su [x]. Son 4 tarjetas y no 3 porque el resto del formulario aparece recien al elegir al custodio.
+- Equipos sin responsable: la tabla queda con un solo [Asignar] por fila, que abre un panel a la derecha (Drawer, sin oscurecer la tabla) con los datos del equipo y el buscador. La fila abierta se marca en azul con un borde izquierdo (`.fila-activa`). En el panel van [Siguiente sin asignar →], [Asignar responsable] y los contadores "Pendientes (N)" y "Asignados ahora (N)"; el segundo cuenta solo esta sesion, porque la base no guarda "regularizados hoy". Al asignar, pasa solo al siguiente.
+- Activar cuentas de personal: ventana de hasta 720 px con pie flexible, [Activar (N)] en azul, y un desplegable "Activar por" en vez de 4 pestanas. Sin "Consultar personas": la lista se carga al elegir el reparto, la directoria o la persona; "Todo el personal vigente" se pide con un boton porque es una lista grande.
+- Pies de firma (antes "Firmas de la orden", tambien en el menu): un solo texto arriba ("Defina el grado, nombre y cédula predeterminados..."), Supervisor y Jefe de Departamento lado a lado (una columna bajo 1100 px), cada uno con el buscador [Usar persona], que llena "CRNL. NOMBRES" y la cedula, editables a mano. Se quitaron "(nombre y C.I. a mano)" y el aviso repetido de cada bloque.
+- Tipos y lint sin errores, test 130 de 130, app recompilada.
+
+### 2026-11-30 (PC de casa de Christopher) - Especificacion UX "correciones 2" (parte 1: navegacion y cabeceras)
+
+- Christopher paso `correciones 2.txt` (especificacion de botones, filtros y layout). Decisiones suyas: botones principales en azul solido en los dos modos (deja el blanco del modo oscuro), seguir la especificacion nueva en el buscador (lista en la pagina con [Usar persona]) y en Exportar (arriba, sin barra fija), y la clave temporal se sigue pudiendo omitir. Hacer partes 1, 2 y 3; los iconos del Informe tecnico se quedan.
+- Menu de perfil arriba a la derecha (Dropdown en App.tsx): nombre y rol en dos lineas; dentro, Cambiar clave y Cerrar sesion (en rojo). Se quito la tarjeta de rol repetida bajo el escudo del menu lateral.
+- Orden de trabajo de Atencion (PanelTicket): arriba a la izquierda [← Atención técnica] (o [← Equipos por devolver]) y arriba a la derecha las acciones del estado ("Empezar a atender", "Solucionar"...), en una cabecera fija (`.cabecera-orden`). Se quito la franja gris de botones.
+- `BotonVolver`: ya no es el circulo negro; es un boton secundario con borde, flecha y el nombre de la pantalla. Cambia en todas las pantallas que lo usan.
+- Atencion: el boton de cada fila es azul solido "Abrir ticket" (antes "Atender" lavado). Las guias de cada pestana se actualizaron; tambien la de pendientes, que decia "Tomar" en vez de "Empezar a atender".
+- Botones: nuevo `assets/botones.css`, cargado al final. El principal es azul solido #2563EB con texto blanco en modo claro y oscuro (antes blanco con borde por relieve.css, con degradado en las barras o blanco en oscuro), y gris cuando esta desactivado. Token `colorPrimary` #2563eb. El boton del ingreso no cambia. Etiquetas de estado como pildoras sin borde (`border-radius: 999px`), salvo las que se pulsan.
+- Control de numeracion pasa a "Auditoría de secuencia de tickets" (menu: "Auditoría de secuencia"). Sin el banner verde cuando todo esta bien; aviso ambar solo si hay saltos. Columnas: "Último ticket emitido" (ESMA-001), "Tickets guardados", "Folios abiertos sin guardar" y "Saltos en la secuencia"; subtabla "Tickets iniciados que no se guardaron". Tambien en el PDF.
+- Tipos y lint sin errores, test 130 de 130. Revisado en la app (Auditoria de secuencia y Altas, claro y oscuro).
+
+### 2026-11-30 (PC de casa de Christopher) - Buscador de funcionario y botones de Altas
+
+- Christopher aprobo cambiar Altas, Modificacion, Consulta y Bajas segun el documento de arquitectura UI/UX.
+- `CampoCedula` es ahora un solo buscador de tamano normal (40 px, hasta 480 px de ancho, alineado a la izquierda): "Cédula o apellido y nombre". Con numeros valida la cedula como antes. Con letras busca 300 ms despues de dejar de escribir y despliega "GRADO. NOMBRES — C.I. (REPARTO)", con "No vigente" si corresponde; al elegir, la cedula pasa al campo. Se quitaron el campo grande "0000000000" y el enlace "¿No sabe la cédula?". Se piden al menos dos palabras (apellido y nombre), como exige `personal:buscarNombre`, para no listar medio escalafon por un apellido. `BuscarPorNombre` se mantiene para Equipos sin responsable y CampoPersonaEquipo.
+- Lo usan Altas, Modificacion, Consulta, Bajas, Ingresar equipo, el selector de custodio y Activar cuentas de personal. Etiqueta: "Buscar solicitante (cédula o apellidos)"; en Ingresar equipo, "Custodio, quién está a cargo (cédula o apellidos)".
+- Altas: los botones bajan al pie, a la derecha, y quedan fijos al bajar (`.acciones-fijas.acciones-pie`). Paso 1: [Cancelar] [Siguiente: Problema →]. Paso 2: [Registrar ticket]. El numero se sigue asignando al pasar al paso 2 (decision de "numero desde el principio"); por eso el paso 2 no tiene Volver, y la confirmacion dice "Desde aquí el número queda asignado" con "Sí, asignar el número".
+- Comprobado en la app sin generar: busqueda por nombre (1 resultado con el formato pedido), al elegir quedo la cedula valida y se activo Siguiente. Se recargo para limpiar; no se reservo ningun numero. Tipos y lint sin errores, test 130 de 130.
+
+### 2026-11-30 (PC de casa de Christopher) - Documento de arquitectura UI/UX (primera tanda)
+
+- Christopher paso `arquitectura_ui_ux_y_plan_de_refactorizacion_senior` (revision de las capturas nuevas). Decisiones suyas: "Exportar" en vez de "Descargar", bordes menos redondeados y enlaces mas claros en modo oscuro; los iconos del Informe tecnico se quedan. Tambien se hara Altas y el buscador de cedula (siguiente tanda). Sobre las columnas del Reporte de equipos dejo la decision: empieza con el atajo Basico, que cambia la decision del 2026-11-17, para exportar con un clic.
+- Menu: "Administración" (antes "Administración del sistema") y "Conexiones en red" (antes "Conexiones del HelpDesk", tambien el titulo de la pantalla), que se cortaban. Ingresar equipo marca "Panel de equipos" y despliega Inventario de equipos (`rutaMenu` en App.tsx).
+- Exportar Excel / Exportar PDF en todas las pantallas; "4. Exportar" en el Reporte de equipos; "Exportar (N anulados)".
+- Tickets anulados: sin la columna Estado (siempre ANULADO) y Requerimiento sin ancho fijo. La tabla cabe sin barra de desplazamiento a 1920 px.
+- Columnas: "Acción realizada" (Registro de actividad), "Módulo" y "Detalle técnico" (Registro de errores), "Custodio en inventario anterior" (Equipos sin responsable y Consulta de equipos).
+- Backup: los avisos de la revision ya no muestran rutas de scripts (`programar_respaldo.ps1`, `guardar_clave_*.ps1`); dicen "TICs lo hace una vez en la PC servidor (Manual técnico, Respaldos)". 2 pruebas de `revisionRespaldo.test.ts` ajustadas. Los mensajes de error que explican como abrir un script a mano se dejaron.
+- Textos largos a la (i): Tickets anulados, Control de numeracion, Resumen por reparto, Hacer Backup externo, Restaurar sistema y Escalafon. Queda visible una linea corta con lo esencial.
+- Bordes: tokens de Ant Design `borderRadius` 6, `borderRadiusLG` 8 y `borderRadiusSM` 4; en main.css, oscuro.css y CampanaAvisos.css, 28 radios pasaron a 8 px (contenedores), 6 px (controles) o 4 px (etiquetas). Quedan redondas la barra de desplazamiento y la pastilla OSCURO/CLARO (estilo de la oficina).
+- Modo oscuro: enlaces y botones tipo enlace en #60a5fa (#93c5fd al pasar el mouse).
+- Tipos y lint sin errores, test 130 de 130. Comprobado en la app: anulados, menu e Ingresar equipo.
+
+### 2026-11-30 (PC de casa de Christopher) - Encerar el sistema cuando se necesite, con la clave del maestro
+
+- Pedido de Christopher: "Reiniciar base de pruebas" vuelve a ser **Encerar el sistema**. Ya no es solo para las pruebas: el administrador maestro lo usa cuando la oficina lo vea necesario, **desde cualquier PC** (tambien cliente), y confirma con **su clave**. Ya no se escribe BORRAR.
+- La clave se revisa con `verificar_administrador`, igual que al entrar, asi que cuenta los intentos fallidos y bloquea la cuenta. El registro de actividad anota "Enceró el sistema" sin la clave.
+- Respaldo (lo eligio Christopher): en la PC servidor se saca antes de borrar, como antes; si no sale, no se borra nada. En una PC cliente no se puede sacar, y la pantalla avisa en rojo que solo quedaria el respaldo automatico de la noche anterior. El registro de errores anota si fue sin respaldo.
+- Se quito el bloqueo "modo produccion": se borraron el boton, el desbloqueo con clave y los canales `encerar:bloquear` y `encerar:desbloquear`. Si una base quedo bloqueada (061 y 062), al encerar con la clave correcta se desbloquea sola (`desbloquear_encerado`). Sin migracion nueva.
+- Menu: "Encerar el sistema".
+- Menu de Seguimiento y plazos: "En espera de repuesto (30 días)" y "Tickets archivados (3 meses)" se cortaban con "...". Primero se hizo que el nombre pasara a una segunda linea (`:has(.opcion-con-plazo)` en main.css, que se mantiene por si un nombre es largo). Al verlo, Christopher pidio quitar "(30 días)" y "(3 meses)" porque el plazo ya sale debajo en gris: quedan "En espera de repuesto" y "Tickets archivados".
+- Tipos y lint sin errores, test 130 de 130, app recompilada. No se probo el encerado real porque borraria los datos: hay que probarlo en la oficina con una base de prueba.
+
+### 2026-11-30 (PC de casa de Christopher) - Ultimos detalles de la auditoria y la guia de botones
+
+- Se comparo todo con la auditoria y la guia de botones. Correccion: el Reporte de equipos sigue empezando **sin columnas marcadas**. Fue decision de Christopher el 2026-11-17 ("quien imprime marca solo lo que quiere") y la auditoria pedia el preset Basico. Tambien ya existian la deteccion de la USB, el bloqueo de encerar y el filtro y el "ver más" del Registro de errores.
+- Registro de errores: opcion nueva "Solo errores", entre "Errores y avisos" e "Historial completo de eventos".
+- Firmas de la orden: vista previa del recuadro impreso (titulo, espacio y linea para firmar, nombre y C.I.), en blanco como papel tambien en modo oscuro. Se actualiza mientras se escribe; sin nombre dice "(nombre y C.I. a mano)". Comprobado en la app sin guardar.
+- Resumen por reparto: cada cifra mayor que 0, tambien la fila TOTAL, es un enlace que abre una ventana con esos tickets (N.º, fecha, solicitante y estado). No se pudo ver en la app porque la base tiene 0 tickets.
+- Tipos y lint sin errores, test 130 de 130, app recompilada.
+
+### 2026-11-30 (PC de casa de Christopher) - Pulido 6: firmas con busqueda en el escalafon
+
+- En Firmas de la orden, el campo de nombre busca en el escalafon mientras se escribe (`AutoComplete`, 300 ms despues de dejar de escribir, con al menos un nombre y un apellido, solo personal vigente). Usa la misma busqueda por nombre de Altas (`buscarPersonasPorNombre`).
+- Al elegir a la persona se llenan el grado abreviado y el nombre ("CRNL. APELLIDOS NOMBRES"; sin grado si es SINDE) y la cedula. Se puede seguir escribiendo a mano si la persona no esta en el escalafon. Si el texto ya trae grado, se busca sin el.
+- Comprobado en la app sin guardar: con un nombre real salio la persona con grado, reparto y C.I.; al elegirla se llenaron el nombre con grado y la cedula, y se activo Guardar. Se recargo la pantalla sin guardar. Tipos y lint sin errores.
+
+### 2026-11-30 (PC de casa de Christopher) - Pulido 5: cifras que filtran en Cuentas de usuarios
+
+- El resumen de Cuentas de usuarios (acceso habilitado, desactivadas, clave temporal, bloqueadas y no vigentes) son ahora cifras que se pueden pulsar (`Tag.CheckableTag`, clase `.contadores-filtro`). Al pulsar una, la tabla muestra solo esas cuentas; al pulsarla otra vez vuelven todas. Usan el mismo filtro que el selector "Estado de la cuenta", que cambia junto con ellas.
+- La explicacion del resumen paso a una (i) al lado de "Resumen".
+- Comprobado en la app: con clave temporal se ven 705 de 706; con desactivadas, 0; y al quitar la marca, 706. Tipos y lint sin errores.
+
+### 2026-11-30 (PC de casa de Christopher) - Pulido 4: plazos en palabras
+
+- Nuevo en `shared/etapas.ts`: `diasHasta` y `cuandoEnPalabras`. Cuentan dias de calendario y dicen "hoy", "mañana", "en 18 días", "ayer" o "hace 3 días". 2 pruebas nuevas (test 130 de 130).
+- Seguimiento y plazos: junto a "Dia N de 30" o "Mes N de 3" ahora dice "Se archiva en 18 días (14/12/2026)" o "Se cierra en 45 días (...)". Si ya paso, dice "Debió archivarse hace 2 días". La columna Equipo agrega "se devuelve en 4 días" o "pasó el plazo hace 3 días".
+- Detalle del ticket (PanelTicket): "se archiva solo en 18 días (fecha)" y "se devuelve el equipo en 4 días".
+- Atencion tecnica se dejo con sus etiquetas "Dia N de 7", porque ya tienen color de semaforo y la columna se haria muy larga.
+- No se pudo ver en la app porque la base tiene 0 tickets. Tipos y lint sin errores, app recompilada.
+
+### 2026-11-30 (PC de casa de Christopher) - Guia de botones (segunda parte)
+
+- Registro de actividad: sin boton "Filtrar". Busca solo al cambiar las fechas o 300 ms despues de dejar de escribir, y descarta respuestas viejas. El boton de actualizar (icono) trae lo nuevo. Comprobado: con un texto que no existe quedan 0 filas y al borrarlo vuelven las 11.
+- Formularios: botones abajo a la derecha, con Cancelar (o Quitar) a la izquierda y el principal a la derecha (`.pie-formulario`). Aplicado en Ingresar equipo (`EquipoRapido`, que solo usa esa pantalla) y en Firmas de la orden. La ventana Corregir datos del equipo ya cumplia (pie de Ant Design).
+- Tablas: nuevo `components/MenuAcciones.tsx` (boton con menu). En Usuarios y claves quedan a la vista como mucho 2 iconos: administradores (Restablecer clave y Desbloquear si esta bloqueado) y tecnicos (Cedula y correo y Desbloquear). Pasar a maestro o normal, Restablecer la clave del tecnico y Activar o Desactivar van al menu. Las opciones peligrosas van en rojo. La propia cuenta no tiene menu. No se pudo ver con datos porque la base tiene solo el administrador propio y 0 tecnicos, y no se crearon cuentas de prueba.
+- El Panel de equipos se dejo con sus 3 iconos (ficha, cambiar custodio y corregir): caben bien y los tecnicos usan los tres a diario. Ninguna otra tabla pasa de 2 botones.
+- Tipos y lint sin errores, test 128 de 128, app recompilada.
+
+### 2026-11-30 (PC de casa de Christopher) - Guia de botones (primera parte)
+
+- Christopher paso una guia de estandarizacion de botones. Esta es la parte que no choca con decisiones ya tomadas.
+- Navegacion repetida: "Rastreo de equipos" pasa al menu, dentro de Inventario de equipos. Antes solo se llegaba con el boton del Panel. Por eso se quitaron "Rastreo y cambio de PC" (Panel), "Volver al Panel de equipos" (Rastreo) y "Revisar respaldos del servidor" (Conexiones). Al entrar a Rastreo, el menu marca su opcion.
+- Recargar: nuevo `components/BotonRecargar.tsx`, solo el icono, con la nota "Actualizar datos". Reemplaza "Actualizar datos" (Cuentas de usuarios y Registro de errores), "Actualizar estado" (Conexiones) y "Actualizar rastreo".
+- Descargar: unas mismas palabras, "Descargar Excel" y "Descargar PDF", en el Panel de equipos y el Reporte de equipos. "Exportar N anulados" pasa a "Descargar (N anulados)". Se dejo "Descargar" y no "Exportar" como dice la guia, porque ya era la palabra de 6 pantallas.
+- "Limpiar filtros" queda desactivado si no hay filtros puestos, igual que en Consulta: Cuentas de usuarios, Reporte de equipos y los reportes de tickets (VistaPasos). Se desactiva en vez de ocultarse, para que la pantalla no salte.
+- No se aplico, por chocar con decisiones ya tomadas: "Copiar diagnostico" y "Encerar sistema" (el glosario de hoy los cambio), los colores de la guia (el acento blanco del modo oscuro es el estilo de la oficina), botones de 38 px (cambiaria todo el sistema) y los cambios en Altas, Bajas, Modificacion y Consulta (por ahora no se tocan).
+- Comprobado en la app. Tipos y lint sin errores, test 128 de 128.
+
+### 2026-11-30 (PC de casa de Christopher) - Pulido 3: descarga fija en Reporte de equipos
+
+- El recuadro "4. Descargar" del Reporte de equipos queda pegado abajo (`.barra-descarga-fija`, position sticky) mientras se baja por la tabla. Asi se descarga sin bajar hasta el final.
+- Los botones Excel y PDF pasaron a la cabecera del recuadro, que queda como una barra delgada. La explicacion de que lleva cada archivo paso a la (i) del titulo.
+- Comprobado en la app: la barra queda en el borde inferior de la ventana. Tipos y lint sin errores, app recompilada.
+
+### 2026-11-30 (PC de casa de Christopher) - Pulido 2: explicaciones en una nota (i) junto al titulo
+
+- `TituloWidget` acepta `ayuda`: pone un (i) al lado del titulo y la explicacion sale al pasar el mouse o al entrar con el teclado. Asi no ocupa espacio un parrafo largo que se lee una sola vez.
+- Se movieron a la nota: Equipos por devolver, En espera de repuesto (30 dias), Tickets archivados (3 meses), Actualizar escalafon (columnas del archivo y quien queda no vigente) y Reiniciar base de pruebas (que se borra y que se conserva).
+- En Escalafon queda visible la linea "no se cambia nada hasta que presione Aplicar". En Reiniciar base de pruebas queda visible "antes del uso real" y lo del respaldo, porque son avisos de seguridad.
+- El (i) va en gris y se pone azul al pasar el mouse. En modo oscuro va gris claro y se pone blanco.
+- Tipos y lint sin errores, test 128 de 128, app recompilada. Comprobado que el (i) sale en las 4 pantallas.
+
+### 2026-11-30 (PC de casa de Christopher) - Pulido 1: acciones peligrosas en rojo
+
+- Revision de todos los botones de acciones irreversibles. Ya estaban en rojo: dar de baja un ticket (confirmacion) y un equipo, quitar firma, quitar cedula del tecnico, reiniciar base de pruebas (boton y confirmacion), desactivar cuentas de administradores y tecnicos (icono rojo) y dar de baja en Movimiento de equipo. En las capturas algunos se veian grises porque estaban desactivados.
+- Se pusieron en rojo: la confirmacion de "Restablecer" clave de administradores y tecnicos (`Usuarios.tsx`) y de usuarios solicitantes (`CuentasSolicitantes.tsx`), porque la clave actual deja de servir, y el boton "Desactivar" de las cuentas de usuarios. Este no pide confirmacion porque se revierte con Activar. "Restaurar sistema" no se cambio: ese boton solo abre el asistente y todavia no cambia nada.
+- Tipos y lint sin errores; app recompilada. Por pedido de Christopher, no se sube nada hasta terminar el diseno de la semana de pulido.
+
+### 2026-11-30 (PC de casa de Christopher) - Sin tiempo promedio en los informes
+
+- Pedido de Christopher: quitar el tiempo promedio de los informes del mes y del trimestre, porque no le veia utilidad. Se quito de los tres lugares: la tarjeta "Tiempo promedio", las columnas "Tiempo hasta atender" y "Tiempo hasta solucionar" de las tablas (mes a mes, por categoria y por tecnico) y el PDF. Tambien se quitaron las funciones `promedio` y `horas` de `InformePeriodo.tsx` y el estilo `.tiempos-promedio`.
+- Quedan 5 tarjetas (recibidos, solucionados, abiertos, no solucionados y anulados), cada una con la quinta parte de la fila en pantallas anchas. Los datos `atendidoEn` y `solucionadoEn` siguen en la base y en la consulta; solo no se muestran.
+- Comprobado en la app: el informe del mes muestra las 5 tarjetas y ninguna mencion al tiempo. Tipos y lint sin errores, test 128 de 128.
+
+### 2026-11-30 (PC de casa de Christopher) - Textos mas claros en menu, botones y etiquetas
+
+- Glosario de textos que paso Christopher. Por pedido suyo, Altas, Bajas, Modificacion y Consulta se quedan como estan.
+- Menu: "Ingreso de tickets" pasa a "Gestion de tickets", "Consulta de incidencias" a "Seguimiento y plazos" y "Control de equipos" a "Inventario de equipos". "Incidencias del mes" pasa a "En espera de repuesto (30 dias)" y "Esperando pieza" a "Tickets archivados (3 meses)", tambien en sus titulos. "Encerar el sistema" pasa a "Reiniciar base de pruebas".
+- Botones: "Ver" (Registro de actividad) pasa a "Filtrar"; "Limpiar" y "Quitar filtros" a "Limpiar filtros"; "Actualizar lista" y "Volver a cargar" a "Actualizar datos"; "Copiar para TICs" y "Copiar diagnostico" a "Copiar reporte tecnico" (tambien en Problemas comunes); "Localizar y revisar" a "Verificar ubicacion"; "Cambiar PC de una persona" a "Reasignar equipo"; "Habilitar usuarios" a "Activar cuentas de personal". La columna "Opciones" de las 17 tablas pasa a "Acciones".
+- Etiquetas: "Sin explicacion" (Control de numeracion) pasa a "Numeros perdidos"; la tarjeta "GENERAL" del informe tecnico a "Informe multiple" con "Varios componentes" (el valor interno GENERAL no cambia); "Tickets de: Todos los repartos (agrupados)" a "Filtrar por reparto: Todos"; "Todo (con cada inicio del HelpDesk)" a "Historial completo de eventos".
+- Reiniciar base de pruebas: titulo "(borrar todo)", boton "Bloquear borrado (modo produccion)" y mensajes coherentes. La palabra de confirmacion pasa de ENCERAR a BORRAR, en la pantalla y en `main/encerar.ts`. Sin migracion, porque la base no revisa esa palabra.
+- Son solo textos: 27 archivos y unas 70 lineas. Tipos y lint sin errores, test 128 de 128, app recompilada.
+- Pendiente: los manuales y el SRS todavia usan los nombres viejos del menu (Consulta de incidencias, Control de equipos, Encerar). Hay que regenerarlos antes de entregarlos.
+
+### 2026-11-30 (PC de casa de Christopher) - Un solo aviso cuando no hay tickets en los informes
+
+- Punto 2 de la auditoria: Resumen por reparto ya tenia la fila TOTAL en la tabla y en el PDF. La auditoria no la vio porque con la base vacia la tabla no tiene filas. No se cambio nada.
+- Punto 3: en los informes del mes y del trimestre (`InformePeriodo.tsx`), un periodo sin tickets muestra un solo aviso ("No hay tickets registrados en ... Elija otro mes o trimestre arriba") en vez de pasteles y tablas vacias, y "Descargar PDF" se desactiva. Las cifras de arriba se quedan en 0. En `PastelesReporte.tsx`, sin tickets sale un solo aviso en vez de tres "Sin tickets"; tambien vale para el Reporte personalizado.
+- Comprobado en la app sin capturas: aviso unico y PDF desactivado en el informe del mes, del trimestre y en el Reporte personalizado. Tipos sin errores, lint sin errores (solo avisos de saltos de linea CRLF en archivos de la oficina), test 128 de 128.
+
+### 2026-11-30 (PC de casa de Christopher) - El menu abre la seccion de la pantalla actual
+
+- Primera mejora de la auditoria de UX: el menu lateral abria la seccion correcta solo al iniciar. Si se llegaba a otra pantalla por un boton, un enlace o la campana, quedaba abierta la seccion anterior y no se veia la opcion activa. `App.tsx` ahora compara la ruta con la anterior al dibujar (sin efecto) y abre la seccion que la contiene. Abrir o cerrar a mano funciona igual.
+- Comprobado en la app sin capturas, leyendo el menu: Usuarios abre Administracion del sistema, Panel de equipos abre Control de equipos, Atencion abre Ingreso de tickets, Informe del mes abre Reportes de tickets y Registro de errores abre Ayuda. En todos queda marcada su opcion. Tipos y lint sin errores.
+- Siguientes de la auditoria, si hay tiempo: fila de totales en Resumen por reparto y un solo aviso de "sin datos" en los informes. Como mejora futura: informe tecnico vinculado a un ticket o codigo TIC y sugerencias en Equipos sin responsable.
+
+### 2026-11-30 (PC de casa de Christopher) - Evidencias, barra del menu y correcciones del modo oscuro
+
+- Menu lateral: barra de desplazamiento mas corta. El carril tiene `margin-block: 140px` y la barra conserva su ancho y color.
+- Evidencias de mejora: 60 capturas reales (30 pantallas en modo oscuro y 30 en claro) en `D:\Descargas\evidencias de mejora\oscuro` y `claro`. Se tomaron por el puerto local 9333, con los datos personales de las tablas difuminados. Base limpia, asi que las pantallas de tickets salen vacias.
+- Christopher paso una auditoria de UX hecha solo con esas capturas. Se reviso: los errores del modo oscuro eran reales, pero varias recomendaciones ya existian (semaforo y boton Atender, vista previa del escalafon, filtros del registro de errores, deteccion de USB, bloqueo de encerar) o contradicen decisiones tomadas (Altas y Bajas, pantallas separadas, numero desde el principio, reporte de equipos sin columnas marcadas). La reestructuracion queda como mejora futura.
+- Corregido en el modo oscuro, sin cambiar el claro: el Reporte personalizado tenia recuadros blancos con letra clara (color fijo `#fafcff` en `VistaPasos.tsx`) y el formulario de equipo rapido tambien; ahora usan las variables `--fondo-recuadro-claro` y `--borde-recuadro-claro`, que cambia `oscuro.css`. El aviso de cada pestana de Atencion (`.ayuda-pestana`) estaba blanco. Los titulos de grupo del Reporte de equipos (`.grupo-columnas`) eran azul oscuro sobre oscuro. Los iconos del informe tecnico ahora van sobre una placa blanca redondeada. En ambos modos, "Sin datos" del tiempo promedio ya no se parte en dos lineas. El blanco de los botones principales y de la pastilla OSCURO es el acento del tema y se dejo. Tipos y lint sin errores; app recompilada.
+
+### 2026-11-30 (PC de casa de Christopher) - Casa al dia (1.0.11 y 065) y limpieza de lo viejo
+
+- Casa estaba 56 commits atras. Se puso al dia con `pull --ff-only` (1.0.11) y `npm install`. Electron 45.4.1 quedo bien. npm no corrio los scripts de instalacion de esbuild ni de electron-winstaller, pero la app compila igual.
+- Base de casa: respaldo `Documents\Respaldos-BasesDatos\PostgreSQL\HelpDesk-antes-de-057_2026-11-30_1501.dump`, luego 057 a 065 en orden, todas sin error, y `usuario_app.sql`. Queda en la 065. Ninguna borra datos al aplicarse; la 061 solo crea la funcion de encerar.
+- test:db fallaba (93 de 133) por una sola causa: la 063 vuelve a crear `reservar_numero_ticket(TEXT, INT)` sin permiso publico, y la prueba "la app registra solo con un numero reservado" entra como `helpdesk_app` sin ese permiso. La app real si lo tiene: `usuario_app.sql` lo da (comprobado con `has_function_privilege`). Se agrego el GRANT dentro de esa prueba y quedo en 133 de 133. Tambien: test 128 de 128, tipos y lint sin errores.
+- Limpieza autorizada por Christopher. Primero se guardo en la etiqueta `archivo/firma-instalador` el commit sin unir de `respaldo-oficina-2026-11-23` (firma del instalador con certificado propio). Despues se borraron en GitHub las 11 ramas viejas: `respaldo-oficina-2026-11-23`, `rosa-categorias-reportes`, `rosa-escalafon-csv`, `rosa-hoja-orden-trabajo` (su commit ya estaba en `archivo/rosa-hoja-orden-trabajo`), `rosa-hoja-trabajo-2026-11-25`, `rosa-modificacion-equipo`, `rosa-orden-trabajo`, `rosita-bajas-reportes`, `rosita-consulta`, `rosita-consulta-numero` y `rosita-modificacion`. En GitHub queda solo `main`.
+- `dist/` de casa vaciado (2,3 GB): instaladores y kits 1.0.2 a 1.0.7 y 10 copias "entrega-fuente". Se vuelven a generar; la 1.0.7 sigue en la Release de GitHub. Los 32 respaldos de la base (51 MB) se conservaron.
+
+### 2026-11-30 (PC de la oficina) - Cabecera gris azulada en modo oscuro
+
+- Pedido de Christopher: la cabecera un poco azulada para que contraste (#26303f, combina con el menu azul).
+
+### 2026-11-30 (PC de la oficina) - Cabecera mas clara en modo oscuro
+
+- Pedido de Christopher: la cabecera (Mesa de ayuda - FAE) en #2a2a2e, un poco mas clara que el fondo.
+
+### 2026-11-30 (PC de la oficina) - Modo oscuro un poco mas claro
+
+- Pedido de Christopher: estaba muy negro. Los grises suben un escalon en `oscuro.css` y `App.tsx`:
+  - fondo #18181b;
+  - tarjetas #212124 y #2a2a2e;
+  - bordes #36363b;
+  - al pasar el mouse #323237.
+
+### 2026-11-30 (PC de la oficina) - Menu lateral y barra de la ventana azules tambien en modo oscuro
+
+- Pedido de Christopher: el menu lateral y la barra de arriba vuelven al azul de siempre en los dos modos; lo demas del modo oscuro queda.
+- Se quitan de `oscuro.css` las reglas de `.barra-titulo`, `.menu-lateral` y `.sesion-menu`. En `App.tsx`, `siderBg` y `darkItemBg` vuelven a ser fijos (#051b38).
+
+### 2026-11-30 (PC de la oficina) - Modo noche con estilo de tablero moderno
+
+- Pedido de Christopher, con una imagen de referencia: grises neutros casi negros en vez del azul noche.
+- `oscuro.css`, paleta neutra:
+  - fondo #0c0c0d, tarjetas #161618 con esquinas de 16 px y borde fino, sin la franja de color;
+  - menu lateral y barra de la ventana en negro; la opcion elegida es una pildora gris sin degradado;
+  - boton principal blanco con letra negra y los demas grises;
+  - tablas con cabecera gris, pestanas subrayadas en blanco, cifras en blanco y etiquetas en gris.
+- `App.tsx`: fondos y bordes de antd con los mismos grises en oscuro. El modo claro no cambia.
+- Consulta de equipos con el boton para volver nuevo. Revisado con capturas en los dos modos.
+
+### 2026-11-30 (PC de la oficina) - Boton para volver y modo noche
+
+- Pedido de Christopher, con imagenes de referencia.
+- `components/BotonVolver.tsx`: circulo negro con la flecha y el texto al lado; al pasar el mouse se pone azul. Reemplaza los 9 botones de volver (Altas, Consulta, Modificacion, Panel, Rastreo, informe tecnico, equipos asignados, orden de consulta y panel del ticket).
+- Modo noche:
+  - `utils/tema.ts`: tema claro u oscuro, recordado en cada PC (localStorage) y marcado en `<html data-tema>`;
+  - `components/InterruptorTema.tsx`: pildora "Oscuro | Claro" en la cabecera del programa y del portal;
+  - `App.tsx` usa el algoritmo oscuro de antd y ajusta sus colores fijos;
+  - `assets/oscuro.css` corrige los colores propios: fondo, cabecera, tarjetas, botones, barra fija, pestanas, tablas, desplegables, calendario, notas, formularios, registro rapido, campana e ingreso.
+- Las hojas que imitan papel (Altas, portal, informe tecnico) quedan blancas, como al imprimir. Revisado con captura en el Rastreo.
+
+### 2026-11-30 (PC de la oficina) - Rastreo de equipos como pantalla propia
+
+- Pedido de Christopher: el rastreo era una ventana del Panel.
+- `RastreoEquipos.tsx` ahora es una Card, ruta `/rastreo-equipos`, con "Volver al Panel de equipos". Despues de completar ubicaciones o registrar un reemplazo vuelve a leer sus datos, como antes.
+- "Ficha y movimientos" vuelve al Panel con el estado `{buscar, abrirId}`: el Panel busca el equipo y abre su ficha.
+
+### 2026-11-30 (PC de la oficina) - Varios discos en el registro rapido
+
+- Pregunta de Christopher: un equipo puede tener un SSD y un HDD, o dos iguales.
+- `EquipoRapido.tsx`: lista de discos (tipo SSD/HDD y capacidad), con "Agregar otro disco" (hasta 4) y la x para quitar uno.
+- Se guardan juntos en `almacenamiento`: "SSD 480 GB + HDD 1 TB". `parqueInformatico.ts` ya los cuenta como "SSD y HDD" y "Varias capacidades registradas", sin cambios.
+
+### 2026-11-30 (PC de la oficina) - Ingresar equipo solo con el registro rapido
+
+- Pedido de Christopher: se quita "Ficha completa" y el selector; la pantalla es solo el registro rapido (cedula del custodio y botones).
+- `FormularioEquipo.tsx` y `SelectorCustodio.tsx` vuelven a como estaban (solo ventana, para corregir equipos). Los lugares como custodio se ponen con "Cambiar custodio" en el Panel.
+
+### 2026-11-30 (PC de la oficina) - Vuelve el registro rapido de equipos
+
+- Christopher extrano el formulario rapido que tenia Altas (casi todo con botones), quitado en 98735f1.
+- `components/EquipoRapido.tsx` recuperado tal cual; guarda con `registrarEquipo` (que seguia en el programa).
+- `IngresarEquipo.tsx` con dos formas:
+  - "Registro rapido (con botones)", la que abre primero: cedula del custodio y el formulario de antes;
+  - "Ficha completa (todos los datos)": el formulario del Panel, para custodios que son lugares o personas fuera del escalafon.
+- Desde Altas llega con la cedula ya puesta. `FormularioEquipo` acepta `arriba` para el selector.
+
+### 2026-11-30 (PC de la oficina) - Pantalla "Ingresar equipo" con color
+
+- Pedido de Christopher: la pantalla se veia muy blanca. Clase `formulario-pantalla` (solo en la pantalla; la ventana de corregir no cambia):
+  - formulario sobre fondo azul grisaceo con borde redondeado;
+  - campos blancos con borde azul claro;
+  - titulos de cada parte en azul marino y negrita, con su linea azul.
+- Revisado con captura: desde Altas llega con la cedula de la persona ya encontrada.
+
+### 2026-11-30 (PC de la oficina) - "Ingresar equipo" como pantalla propia
+
+- Pedido de Christopher: el formulario de ingresar equipo como pantalla, para que el tecnico registre equipos nuevos y para registrarle uno a la persona del ticket.
+- `FormularioEquipo.tsx` con `pantalla` y `cedulaInicial`: el mismo formulario en una Card con los botones arriba y fijos (corregir un equipo sigue en la ventana). `SelectorCustodio` y `CampoCedula` aceptan una cedula inicial, que se busca sola.
+- `pages/admin/equipos/IngresarEquipo.tsx`, ruta `/ingresar-equipo` (tecnicos y administradores):
+  - desde el Panel ("Ingresar equipo") vuelve al Panel;
+  - desde Altas ("¿No esta registrado? Registre un equipo nuevo") llega con la cedula de la persona como custodio y al guardar vuelve a Altas, que vuelve a leer sus equipos.
+- Tipos y lint sin errores.
+
+### 2026-11-30 (PC de la oficina) - Panel de equipos desde Altas: aviso de que se ve solo una persona
+
+- Christopher vio el Panel con 0 equipos en la consulta y penso que se habian perdido. Habia entrado desde Altas, que abre el Panel buscando la cedula de la persona del ticket, y esa persona no tenia equipos. Las cifras de arriba seguian en 316.
+- `PanelEquipos.tsx`: mientras se ve la busqueda que vino de Altas, un aviso dice "Mostrando solo los equipos de la cedula X" (o que no tiene equipos y que hacer) con el boton "Ver todos los equipos".
+
+### 2026-11-30 (PC de la oficina) - Altas sin "Modelo del equipo"
+
+- Pedido de Christopher: el campo ya no hacia falta, porque en Altas el equipo se elige del inventario.
+- `NuevoTicket.tsx`: se quita el campo y el estado `modelo`. `modeloEquipo` se calcula solo: marca y modelo del equipo elegido, o su nombre; sin equipo elegido, el codigo escrito o "SIN DATOS EN EL INVENTARIO". Se manda a `registrar_ticket`, que lo sigue exigiendo cuando la persona deja el equipo. "Deja el equipo" solo pide quien lo deja. La confirmacion muestra "Equipo:".
+- Modificacion y Reactivar no cambian: ahi el equipo puede no estar elegido del inventario. Tipos y lint sin errores.
+
+### 2026-11-30 (PC de la oficina) - Notas de ayuda solo al pasar el mouse
+
+- Pedido de Christopher: las notas grises debajo de los campos se muestran solo al dejar el mouse encima (logica para todo el programa).
+- `main.css`: `.ant-form-item-extra` no ocupa espacio; al pasar el mouse sobre el campo, o al entrar con el teclado (`:focus-within`), sale como un globo oscuro flotante debajo, sin mover la pantalla. Los mensajes de error (`.ant-form-item-explain`) siguen siempre visibles. En la hoja de registro el globo usa 14 px.
+
+### 2026-11-30 (PC de la oficina) - Hoja de registro mas legible
+
+- **"Equipo o servicio afectado":** en Altas y en el portal, el titulo de la seccion y el campo "¿Que tiene el problema?" dicen que no es solo un equipo (red, internet, impresora, otro servicio).
+- **Letra mas grande** (pedido de Christopher, para personas mayores), en `NuevoTicket.css`, que usan Altas y el portal: texto, campos y respuestas de 11 a 13 pt; titulos de seccion de 13 a 16 px; ayudas de 12 a 14 px; N.o del ticket de 13 a 15 px; encabezado de 11 a 13 px.
+
+### 2026-11-30 (PC de la oficina) - Hoja de Altas: campos que se notan y sin "tecnico asignado"
+
+- Pedido de Christopher: en la hoja de Altas no se notaba que campos son para llenar o elegir, y quien crea el ticket no asigna tecnico.
+- Se quita "2. Datos del tecnico asignado" ("Pendiente de asignacion en Atencion"); las secciones quedan 1 a 3. El tecnico se asigna en Atencion. La orden impresa no cambia: el formato oficial si lo lleva.
+- `NuevoTicket.css`: cada campo de la hoja con borde azul, que se oscurece al pasar el mouse, y la flecha de las listas en azul; por dentro sigue celeste. Se quita el estilo `.registro-ticket-pendiente`, sin uso.
+- Tipos y lint sin errores.
+
+### 2026-11-30 (PC de la oficina) - Version 1.0.11
+
+- La 1.0.10 todavia preguntaba "¿En que reparto esta?" al entrar. La 1.0.11 trae:
+  - el N.o del reparto de la persona;
+  - el aviso "Ticket asignado a" en Altas;
+  - los reportes Resumen por reparto y Control de numeracion;
+  - el menu agrupado.
+- Instalador con la CA de la oficina (comprobado). Instalado en esta PC: Windows lo registra como 1.0.11 y el programa ya no tiene la pregunta del reparto. No habia flash conectada para copiarlo.
 
 ### 2026-11-30 (PC de la oficina) - Menu agrupado y aviso del reparto en Altas
 

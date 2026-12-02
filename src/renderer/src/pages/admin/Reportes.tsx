@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Tag, message } from 'antd'
+import { Button, Alert, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs, { type Dayjs } from 'dayjs'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -153,11 +153,12 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
   const columnasLista: ColumnsType<TicketConsulta> = [
     columnas[0],
     columnas[1],
-    { title: 'Solicitante', dataIndex: 'solicitante', width: 220, ellipsis: true },
+    { title: 'Solicitante', dataIndex: 'solicitante', width: 210, ellipsis: true },
     {
       title: 'Requerimiento',
       dataIndex: 'descripcion',
-      width: 280,
+      // En anulados ocupa lo que sobra, para que la tabla quepa sin barra de desplazamiento
+      ...(vista === 'anulados' ? {} : { width: 280 }),
       render: (texto: string) => (
         <span
           style={{
@@ -186,20 +187,21 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
       ellipsis: true,
       render: (nombre: string | null) => nombre || 'Sin asignar'
     },
-    { ...columnas[2], width: 145 },
+    // En Tickets anulados el estado siempre es ANULADO: no se repite
+    ...(vista === 'anulados' ? [] : [{ ...columnas[2], width: 145 }]),
     // Solo en Tickets anulados: por que se anulo
     ...(vista === 'anulados'
       ? [
           {
             title: 'Motivo de la anulación',
             dataIndex: 'motivoAnulacion',
-            width: 240,
+            width: 230,
             ellipsis: true
           }
         ]
       : []),
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center' as const,

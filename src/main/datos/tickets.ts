@@ -1,5 +1,12 @@
 import { pool } from '../db'
-import type { Categoria, DatosEquipo, NumeroReservado, TicketRegistrado } from '../../shared/tipos'
+import type {
+  Categoria,
+  DatosEquipo,
+  NumeroReservado,
+  PrioridadTicket,
+  TicketRegistrado
+} from '../../shared/tipos'
+import { basePrioridad } from './prioridad'
 
 // Aparta el numero del ticket al presionar "Generar ticket" (migracion 003), con su N.º del ano
 // (034) en el contador del reparto elegido (063). Nunca se repite, aunque varias PCs generen a la vez.
@@ -17,8 +24,8 @@ export async function reservarNumero(pc: string, repartoId: number): Promise<Num
 // Si la persona deja el equipo en TICs, empieza el plazo de 7 dias (migracion 006) y se anota
 // quien lo deja y el modelo (migracion 010), con la cedula de quien lo deja (025). equipo es null
 // si no deja el equipo.
-// codigo: el sticker del equipo (migracion 022), opcional aunque no deje el equipo; la base lo deja en
-// MAYUSCULAS.
+// codigo: identificador TIC automatico del equipo elegido; null para servicios sin equipo.
+// Los registros anteriores pueden conservar el codigo del bien; las consultas admiten ambos.
 export async function guardarTicket(
   numero: number,
   cedula: string,
@@ -26,23 +33,31 @@ export async function guardarTicket(
   descripcion: string,
   pc: string,
   equipo: DatosEquipo | null,
-  codigo: string | null
+  codigo: string | null,
+  // Prioridad elegida en Altas (067); null: la del grado. Sin la 067 en la base no se manda.
+  prioridad: PrioridadTicket | null = null
 ): Promise<TicketRegistrado> {
+  const datos = [
+    numero,
+    cedula,
+    telefono,
+    descripcion,
+    pc,
+    equipo !== null,
+    equipo?.entregadoPor ?? null,
+    equipo?.modelo ?? null,
+    codigo,
+    equipo?.entregadoCedula ?? null
+  ]
+  const conPrioridad = await basePrioridad()
   // registrar_ticket devuelve el id interno (numero)
   const { rows } = await pool.query<{ numero: number; creado: Date }>(
-    'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
-    [
-      numero,
-      cedula,
-      telefono,
-      descripcion,
-      pc,
-      equipo !== null,
-      equipo?.entregadoPor ?? null,
-      equipo?.modelo ?? null,
-      codigo,
-      equipo?.entregadoCedula ?? null
-    ]
+    conPrioridad
+      ? 'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::smallint, $12)'
+      : 'SELECT numero, creado FROM registrar_ticket($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
+    conPrioridad
+      ? [...datos, prioridad?.nivel ?? null, prioridad?.casoPrioritario ?? false]
+      : datos
   )
   const { numero: id, creado } = rows[0]
   // El N.º del ano se lee aparte, ya guardado el ticket: en la misma consulta que lo registra la

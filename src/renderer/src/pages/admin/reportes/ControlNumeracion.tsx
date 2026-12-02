@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App as AntApp, Card, Select, Space, Table, Tag, Typography } from 'antd'
 import { FilePdfOutlined, NumberOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { ControlNumeracion as Control } from '../../../../../shared/tipos'
@@ -13,6 +14,10 @@ import TituloWidget from '../../../components/TituloWidget'
 
 type Fila = Control['repartos'][number]
 type SinUsar = Control['sinUsar'][number]
+
+// Ultimo ticket emitido con su formato (ESMA-001); "-" si el reparto todavia no tiene
+const ultimoEmitido = (sigla: string, ultimo: number): string =>
+  ultimo > 0 ? `${sigla}-${String(ultimo).padStart(3, '0')}` : '-'
 
 function ControlNumeracion(): React.JSX.Element {
   const { message } = AntApp.useApp()
@@ -49,37 +54,43 @@ function ControlNumeracion(): React.JSX.Element {
     setGuardando(true)
     try {
       const ruta = await window.api.informePdf({
-        titulo: 'Control de numeración por reparto',
+        titulo: 'Auditoría de secuencia de tickets',
         periodo: `Año ${anio}`,
         cifras: [
           { titulo: 'Repartos con tickets', valor: String(repartos.length) },
           {
-            titulo: 'Reservados sin usar',
+            titulo: 'Folios abiertos sin guardar',
             valor: String(sinUsar.length),
             ayuda: 'Se pulsó Generar ticket y no se registró'
           },
-          { titulo: 'Sin explicación', valor: String(faltantes), ayuda: 'Debe ser 0' }
+          { titulo: 'Saltos en la secuencia', valor: String(faltantes), ayuda: 'Debe ser 0' }
         ],
         tablas: [
           {
-            titulo: 'Numeración por reparto',
-            columnas: ['Reparto', 'Último N.º', 'Registrados', 'Sin usar', 'Sin explicación'],
+            titulo: 'Secuencia por reparto',
+            columnas: [
+              'Reparto',
+              'Último ticket emitido',
+              'Tickets guardados',
+              'Folios sin guardar',
+              'Saltos en la secuencia'
+            ],
             filas: repartos.map((r) => [
               r.sigla,
-              String(r.ultimo),
+              ultimoEmitido(r.sigla, r.ultimo),
               String(r.registrados),
               String(r.sinUsar),
               String(r.sinExplicacion)
             ])
           },
           {
-            titulo: 'Números reservados sin usar',
+            titulo: 'Tickets iniciados que no se guardaron',
             columnas: ['N.º', 'Reservado el', 'PC'],
             filas: sinUsar.map((x) => [numeroDelTicket(x), fechaHora(x.reservadoEn), x.pc])
           }
         ]
       })
-      if (ruta) message.success('Control guardado')
+      if (ruta) message.success('Auditoría guardada')
     } catch (err) {
       message.error(limpiarError(err))
     } finally {
@@ -89,7 +100,14 @@ function ControlNumeracion(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<NumberOutlined />}>Control de numeración</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<NumberOutlined />}
+          ayuda="Cada reparto numera sus tickets desde 001 cada año. Aquí se ve si cada número dado es un ticket registrado o quedó reservado sin usar (se pulsó Generar ticket y no se registró). Un número reservado hoy puede estar registrándose en otra PC."
+        >
+          Auditoría de secuencia de tickets
+        </TituloWidget>
+      }
       extra={
         <Space wrap>
           <Select
@@ -102,40 +120,32 @@ function ControlNumeracion(): React.JSX.Element {
               return { value: a, label: a }
             })}
           />
-          <Button
+
+          <BotonConAyuda
+            ayuda={
+              'Guarda un PDF con la numeración de tickets del año elegido, incluidos los números reservados que no se registraron.'
+            }
             type="primary"
             icon={<FilePdfOutlined />}
             loading={guardando}
             disabled={datos === null || repartos.length === 0}
             onClick={descargar}
           >
-            Descargar PDF
-          </Button>
+            Exportar PDF
+          </BotonConAyuda>
         </Space>
       }
     >
-      <Typography.Paragraph type="secondary">
-        Cada reparto numera sus tickets desde 001 cada año. Aquí se ve si cada número dado es un
-        ticket registrado o quedó reservado sin usar (se pulsó &quot;Generar ticket&quot; y no se
-        registró). Un número reservado hoy puede estar registrándose en otra PC.
-      </Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
-      {datos?.anio === anio &&
-        (faltantes === 0 ? (
-          <Alert
-            type="success"
-            showIcon
-            style={{ marginBottom: 12 }}
-            title="Numeración completa: cada número dado es un ticket o una reserva sin usar."
-          />
-        ) : (
-          <Alert
-            type="error"
-            showIcon
-            style={{ marginBottom: 12 }}
-            title={`Hay ${faltantes} número(s) sin explicación. Avise a TICs.`}
-          />
-        ))}
+      {/* Sin aviso cuando la secuencia esta completa (especificacion UX): solo si hay saltos */}
+      {datos?.anio === anio && faltantes > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={`Hay ${faltantes} salto(s) en la secuencia: números dados que no son un ticket ni un folio abierto. Avise a TICs.`}
+        />
+      )}
       <Table<Fila>
         rowKey="sigla"
         size="middle"
@@ -144,11 +154,16 @@ function ControlNumeracion(): React.JSX.Element {
         pagination={false}
         columns={[
           { title: 'Reparto', dataIndex: 'sigla' },
-          { title: 'Último N.º dado', dataIndex: 'ultimo', align: 'center' },
-          { title: 'Registrados', dataIndex: 'registrados', align: 'center' },
-          { title: 'Reservados sin usar', dataIndex: 'sinUsar', align: 'center' },
           {
-            title: 'Sin explicación',
+            title: 'Último ticket emitido',
+            key: 'ultimo',
+            align: 'center',
+            render: (_: unknown, r) => ultimoEmitido(r.sigla, r.ultimo)
+          },
+          { title: 'Tickets guardados', dataIndex: 'registrados', align: 'center' },
+          { title: 'Folios abiertos sin guardar', dataIndex: 'sinUsar', align: 'center' },
+          {
+            title: 'Saltos en la secuencia',
             dataIndex: 'sinExplicacion',
             align: 'center',
             render: (n: number) => (n > 0 ? <Tag color="red">{n}</Tag> : n)
@@ -157,7 +172,7 @@ function ControlNumeracion(): React.JSX.Element {
         locale={{ emptyText: 'No hay tickets en ese año.' }}
       />
       <Typography.Title level={5} style={{ marginTop: 24 }}>
-        Números reservados sin usar ({sinUsar.length})
+        Tickets iniciados que no se guardaron ({sinUsar.length})
       </Typography.Title>
       <Table<SinUsar>
         rowKey={(x) => `${x.sigla}-${x.numero}`}

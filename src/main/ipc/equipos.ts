@@ -1,5 +1,6 @@
 import { BrowserWindow, dialog } from 'electron'
 import { hostname } from 'os'
+import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../../shared/seleccionEquipo'
 import { revisarCedula } from '../../shared/cedula'
 import {
   DATOS_EQUIPO,
@@ -38,6 +39,7 @@ import {
   cruzarResponsables,
   descartarInventario,
   buscarEquiposParaTicket,
+  paginaEquiposParaTicket,
   equipoPorCodigo,
   equiposDePersona,
   registrarEquipo,
@@ -463,6 +465,26 @@ export function registrarIpcEquipos(): void {
       .slice(0, 60)
     return t.length < 2 ? Promise.resolve([]) : buscarEquiposParaTicket(t)
   })
+  manejar('equipos:elegir-para-ticket', async (_e, valor: unknown): Promise<PaginaEquipoTicket> => {
+    exigirSesion()
+    const sesion = obtenerSesion()
+    const consulta = valor as ConsultaEquipoTicket | null
+    if (
+      !consulta ||
+      typeof consulta.texto !== 'string' ||
+      consulta.texto.length > 100 ||
+      !Number.isSafeInteger(consulta.pagina) ||
+      consulta.pagina < 1 ||
+      consulta.pagina > 1000000 ||
+      [consulta.repartoId, consulta.directoriaId, consulta.seccionId].some(
+        (id) => id !== null && (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647)
+      )
+    )
+      throw new Error('Los filtros de equipos no son válidos.')
+    const resultado = await paginaEquiposParaTicket({ ...consulta, texto: consulta.texto.trim() })
+    if (obtenerSesion() !== sesion) throw new Error('La sesión cambió. Vuelva a ingresar.')
+    return resultado
+  })
   // Registrar desde Altas un equipo que no esta en el inventario (tambien los tecnicos, 037)
   manejar('equipos:registrar', (_e, cedula: unknown, datos: unknown): Promise<Equipo> => {
     exigirSesion()
@@ -520,7 +542,7 @@ export function registrarIpcEquipos(): void {
     const c = normalizarCodigo(String(equipo ?? ''))
     return c ? equipoPorCodigo(c.slice(0, 30)) : Promise.resolve(null)
   })
-  // Los tickets se unen con el equipo por su codigo del bien (022): sin codigo, no hay tickets
+  // Incluye tickets nuevos con codigo TIC y anteriores con codigo del bien.
   manejar('equipos:tickets', async (_e, equipo: unknown): Promise<TicketConsulta[]> => {
     exigirAdministrador()
     const codigos = await codigosDeEquipo(entero(equipo, 'el equipo'))

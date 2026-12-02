@@ -1,7 +1,8 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Alert,
   Button,
+  Alert,
   Card,
   Checkbox,
   DatePicker,
@@ -15,13 +16,11 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
   Typography,
   message
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
-  ArrowLeftOutlined,
   FileTextOutlined,
   FilterOutlined,
   PrinterOutlined,
@@ -45,6 +44,7 @@ import LineaEquipo from '../../components/LineaEquipo'
 import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
 import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
 import TituloWidget from '../../components/TituloWidget'
+import BotonVolver from '../../components/BotonVolver'
 
 // Estados para el filtro, con el mismo nombre y color que en la base: EN_PROCESO se muestra "EN PROCESO"
 const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([clave, id]) => {
@@ -257,31 +257,30 @@ function Consulta(): React.JSX.Element {
       )
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 110,
       align: 'center',
       render: (_: unknown, t: TicketConsulta) => (
         <Space size={4}>
-          <Tooltip title="Ver la orden de trabajo">
-            <Button
-              className="boton-opcion opcion-ver"
-              type="text"
-              icon={<FileTextOutlined />}
-              aria-label={`Ver la orden ${numeroTicket(t)}`}
-              onClick={() => setSeleccionado(t.id)}
-            />
-          </Tooltip>
-          <Tooltip title="Imprimir esta orden">
-            <Button
-              className="boton-opcion opcion-imprimir"
-              type="text"
-              icon={<PrinterOutlined />}
-              aria-label={`Imprimir la orden ${numeroTicket(t)}`}
-              disabled={imprimiendo}
-              onClick={() => imprimir([t.id])}
-            />
-          </Tooltip>
+          <BotonConAyuda
+            ayuda="Abre la hoja de trabajo de este ticket para consultar sus datos."
+            className="boton-opcion opcion-ver"
+            type="text"
+            icon={<FileTextOutlined />}
+            aria-label={`Ver la orden ${numeroTicket(t)}`}
+            onClick={() => setSeleccionado(t.id)}
+          />
+
+          <BotonConAyuda
+            ayuda="Permite guardar en PDF la orden de trabajo de este ticket para imprimirla."
+            className="boton-opcion opcion-imprimir"
+            type="text"
+            icon={<PrinterOutlined />}
+            aria-label={`Imprimir la orden ${numeroTicket(t)}`}
+            disabled={imprimiendo}
+            onClick={() => imprimir([t.id])}
+          />
         </Space>
       )
     }
@@ -296,16 +295,15 @@ function Consulta(): React.JSX.Element {
         // ver (2026-11-27): las firmas salen de Firmas de la orden; escribir sobre la hoja, en Modificacion
         <div className="vista-orden-consulta">
           <div className="acciones-orden-consulta">
-            <Button icon={<ArrowLeftOutlined />} onClick={cerrarOrden}>
-              Volver a la lista
-            </Button>
+            <BotonVolver texto="Volver a la lista" onClick={cerrarOrden} />
             <Space wrap>
               {!listas && (
                 <Typography.Text type="secondary">
                   Corrija la C.I. en rojo de las firmas: no es válida.
                 </Typography.Text>
               )}
-              <Button
+              <BotonConAyuda
+                ayuda={'Guarda la orden de trabajo en un archivo PDF que podrá abrir e imprimir.'}
                 type="primary"
                 icon={<PrinterOutlined />}
                 loading={imprimiendo}
@@ -313,7 +311,7 @@ function Consulta(): React.JSX.Element {
                 onClick={() => void guardarOrdenes([ticketAbierto.id])}
               >
                 Imprimir orden
-              </Button>
+              </BotonConAyuda>
             </Space>
           </div>
           <div className="vista-hoja-trabajo vista-hoja-abierta">
@@ -358,6 +356,7 @@ function Consulta(): React.JSX.Element {
           >
             Todas ({tickets.length})
           </Checkbox>
+
           {/* El PDF se arma despues de confirmar; aqui se dice en claro que va a llevar, separado
               por estado, para no descubrirlo al abrir el archivo ya impreso */}
           {elegidos.length > 0 ? (
@@ -385,7 +384,8 @@ function Consulta(): React.JSX.Element {
             >
               Todas
             </Button>
-            <Button
+            <BotonConAyuda
+              ayuda="Marca para impresión las órdenes abiertas de esta lista; no las abre ni cambia su estado."
               size="small"
               onClick={() =>
                 setElegidos(
@@ -401,8 +401,9 @@ function Consulta(): React.JSX.Element {
               }
             >
               Solo abiertas
-            </Button>
-            <Button
+            </BotonConAyuda>
+            <BotonConAyuda
+              ayuda="Marca para impresión las órdenes cerradas de esta lista; no cierra ningún ticket."
               size="small"
               onClick={() =>
                 setElegidos(
@@ -419,8 +420,9 @@ function Consulta(): React.JSX.Element {
               }
             >
               Solo cerradas
-            </Button>
+            </BotonConAyuda>
           </Space>
+
           <Checkbox.Group
             value={elegidos}
             onChange={(valores) => setElegidos(valores as number[])}
@@ -463,12 +465,11 @@ function Consulta(): React.JSX.Element {
           destroyOnHidden
         >
           {!listas ? (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 12 }}
-              title="Hay una C.I. en rojo en las firmas: corríjala o bórrela para imprimir. Lo que quede vacío sale con la línea para firmar a mano."
-            />
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+              {
+                'Hay una C.I. en rojo en las firmas: corríjala o bórrela para imprimir. Lo que quede vacío sale con la línea para firmar a mano.'
+              }
+            </Typography.Paragraph>
           ) : null}
           <div className="vista-hoja-trabajo">
             {vistaHtml ? (
@@ -492,8 +493,11 @@ function Consulta(): React.JSX.Element {
           title={<TituloWidget icono={<UserOutlined />}>Solicitante</TituloWidget>}
           className="recuadro"
         >
-          <Form layout="vertical" style={{ maxWidth: 420, margin: '0 auto' }}>
-            <Form.Item label="Cédula del solicitante" style={{ marginBottom: persona ? 16 : 0 }}>
+          <Form layout="vertical" style={{ maxWidth: 480 }}>
+            <Form.Item
+              label="Buscar solicitante (cédula o apellidos)"
+              style={{ marginBottom: persona ? 16 : 0 }}
+            >
               <CampoCedula onPersona={alPersona} />
             </Form.Item>
           </Form>
@@ -567,7 +571,7 @@ function Consulta(): React.JSX.Element {
                       }}
                       disabled={!hayFiltros}
                     >
-                      Quitar filtros
+                      Limpiar filtros
                     </Button>
                   </Col>
                 </Row>
@@ -586,17 +590,16 @@ function Consulta(): React.JSX.Element {
               className="recuadro"
               // Imprime varias ordenes de esta lista: pregunta cuales (todas o las que se marquen)
               extra={
-                <Tooltip title="Imprimir varias órdenes de esta lista">
-                  <Button
-                    type="text"
-                    className="boton-opcion opcion-resultados boton-encabezado"
-                    icon={<PrinterOutlined />}
-                    aria-label="Imprimir varias órdenes de trabajo"
-                    loading={imprimiendo}
-                    disabled={cargando || tickets.length === 0}
-                    onClick={abrirElegir}
-                  />
-                </Tooltip>
+                <BotonConAyuda
+                  ayuda="Imprimir varias órdenes de esta lista"
+                  type="text"
+                  className="boton-opcion opcion-resultados boton-encabezado"
+                  icon={<PrinterOutlined />}
+                  aria-label="Imprimir varias órdenes de trabajo"
+                  loading={imprimiendo}
+                  disabled={cargando || tickets.length === 0}
+                  onClick={abrirElegir}
+                />
               }
             >
               <SelectorReparto

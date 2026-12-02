@@ -43,13 +43,13 @@ describe('revisión de la PC para backup y restauración', () => {
 
   it('sin la frase guardada no deja sacar el backup, pero sí restaurar', () => {
     const r = armarRevision({ ...bien, frase: 'falta' }, sinFaltas)
-    expect(r.bloqueado.backup).toMatch(/guardar_clave_respaldo/)
+    expect(r.bloqueado.backup).toMatch(/Manual técnico, Respaldos/)
     expect(r.bloqueado.restaurar).toBeUndefined()
   })
 
   it('sin la clave de PostgreSQL guardada dice cómo guardarla', () => {
     const r = armarRevision({ ...bien, conexion: 'error', pgpass: false }, sinFaltas)
-    expect(r.bloqueado.restaurar).toMatch(/guardar_clave_postgres/)
+    expect(r.bloqueado.restaurar).toMatch(/clave de PostgreSQL.*Manual técnico/)
   })
 
   it('sin USB ni respaldo reciente solo avisa', () => {

@@ -1,8 +1,24 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, App, Button, Col, Input, Row, Select, Space, Table, Tag, Typography } from 'antd'
+import {
+  Button,
+  Alert,
+  App,
+  Col,
+  Input,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography
+} from 'antd'
+import { InfoCircleOutlined } from '@ant-design/icons'
 import type { UsuarioSolicitante } from '../../../../shared/tipos'
 import { limpiarError } from '../../utils/formato'
 import HabilitarSolicitantes from './HabilitarSolicitantes'
+import BotonRecargar from '../../components/BotonRecargar'
 
 type Estado = 'todos' | 'activos' | 'desactivados' | 'temporal' | 'bloqueados' | 'noVigentes'
 const normalizar = (texto: string): string =>
@@ -127,6 +143,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
       title: 'Restablecer acceso del usuario',
       content: `Se reemplazará la clave de ${u.nombre} y se habilitará su acceso con una clave temporal nueva.`,
       okText: 'Restablecer',
+      okButtonProps: { danger: true },
       cancelText: 'Volver',
       onOk: async () => {
         setOcupado(u.id)
@@ -157,18 +174,14 @@ export default function CuentasSolicitantes(): React.JSX.Element {
       )}
       <Space wrap style={{ margin: '12px 0' }}>
         <HabilitarSolicitantes alCambiar={cargar} />
-        <Button loading={cargando} onClick={cargar}>
-          Actualizar lista
-        </Button>
+        <BotonRecargar cargando={cargando} onClick={cargar} />
       </Space>
-      <Typography.Paragraph type="secondary">
-        Habilite usuarios por reparto, por directoría, individualmente o de todo el personal
-        vigente. Las cuentas existentes conservan su clave y su estado.
-      </Typography.Paragraph>
+
       <div style={{ padding: 16, border: '1px solid #dce4ef', borderRadius: 8, marginBottom: 16 }}>
         <Row gutter={[16, 12]}>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-reparto">Reparto</label>
+
             <Select
               id="cuentas-reparto"
               style={{ width: '100%', marginTop: 4 }}
@@ -187,6 +200,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Col>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-directoria">Directoría</label>
+
             <Select
               id="cuentas-directoria"
               style={{ width: '100%', marginTop: 4 }}
@@ -204,6 +218,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Col>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-busqueda">Nombre o cédula</label>
+
             <Input
               id="cuentas-busqueda"
               style={{ marginTop: 4 }}
@@ -218,6 +233,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Col>
           <Col xs={24} md={12} xl={6}>
             <label htmlFor="cuentas-estado">Estado de la cuenta</label>
+
             <Select<Estado>
               id="cuentas-estado"
               style={{ width: '100%', marginTop: 4 }}
@@ -239,6 +255,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
         </Row>
         <Space wrap style={{ marginTop: 16 }}>
           <Button
+            disabled={!reparto && !directoria && !busqueda && estado === 'todos'}
             onClick={() => {
               setReparto(undefined)
               setDirectoria(undefined)
@@ -254,16 +271,37 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           </Typography.Text>
         </Space>
       </div>
-      <Typography.Paragraph>
-        <strong>Resumen del grupo consultado ({grupo.length} cuentas): </strong>
-        {resumen.activos} con acceso habilitado · {resumen.desactivados} desactivadas ·{' '}
-        {resumen.temporal} con clave temporal · {resumen.bloqueados} bloqueadas ·{' '}
-        {resumen.noVigentes} no vigentes
-      </Typography.Paragraph>
-      <Typography.Paragraph type="secondary">
-        Se muestran solo personas con cuenta creada. El resumen corresponde al reparto, directoría y
-        búsqueda elegidos, antes del filtro de estado.
-      </Typography.Paragraph>
+      {/* Pulido 5 (2026-11-30): cada cifra del resumen filtra la tabla al pulsarla; pulsarla otra
+          vez vuelve a todas. Es el mismo filtro que "Estado de la cuenta". */}
+      <div className="contadores-filtro">
+        <strong>
+          Resumen ({grupo.length} cuentas)
+          <Tooltip title="Solo personas con cuenta creada. Cuenta el reparto, la directoría y la búsqueda elegidos, antes del filtro de estado. Pulse una cifra para ver solo esas cuentas.">
+            <InfoCircleOutlined className="contadores-ayuda" aria-label="Qué cuenta el resumen" />
+          </Tooltip>
+          :
+        </strong>
+        {(
+          [
+            ['activos', resumen.activos, 'con acceso habilitado'],
+            ['desactivados', resumen.desactivados, 'desactivadas'],
+            ['temporal', resumen.temporal, 'con clave temporal'],
+            ['bloqueados', resumen.bloqueados, 'bloqueadas'],
+            ['noVigentes', resumen.noVigentes, 'no vigentes']
+          ] as [Estado, number, string][]
+        ).map(([clave, n, texto]) => (
+          <Tag.CheckableTag
+            key={clave}
+            checked={estado === clave}
+            onChange={(marcado) => {
+              setEstado(marcado ? clave : 'todos')
+              setPagina(1)
+            }}
+          >
+            <b>{n}</b> {texto}
+          </Tag.CheckableTag>
+        ))}
+      </div>
       <Table<UsuarioSolicitante>
         rowKey="id"
         loading={cargando}
@@ -271,7 +309,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
         scroll={{ x: 1150 }}
         locale={{
           emptyText: error
-            ? 'No se pudo obtener la lista. Pulse Actualizar lista.'
+            ? 'No se pudo obtener la lista. Pulse el botón de actualizar (↻).'
             : 'No hay cuentas que coincidan con estos filtros.'
         }}
         pagination={{
@@ -303,13 +341,23 @@ export default function CuentasSolicitantes(): React.JSX.Element {
             )
           },
           {
-            title: 'Opciones',
+            title: 'Acciones',
             render: (_, u) => (
               <Space wrap>
-                <Button disabled={ocupado !== null || !u.vigente} onClick={() => restablecer(u)}>
+                <BotonConAyuda
+                  ayuda="Genera una clave temporal para esta cuenta y pide cambiarla al ingresar. Revise la confirmación antes de continuar."
+                  disabled={ocupado !== null || !u.vigente}
+                  onClick={() => restablecer(u)}
+                >
                   Restablecer clave
-                </Button>
-                <Button
+                </BotonConAyuda>
+                <BotonConAyuda
+                  ayuda={
+                    u.activo
+                      ? 'Impide que esta persona ingrese al portal. Conserva la cuenta y sus órdenes existentes.'
+                      : 'Permite que esta persona vuelva a ingresar con su cuenta existente.'
+                  }
+                  danger={u.activo}
                   disabled={ocupado !== null || (!u.activo && !u.vigente)}
                   onClick={async () => {
                     setOcupado(u.id)
@@ -324,7 +372,7 @@ export default function CuentasSolicitantes(): React.JSX.Element {
                   }}
                 >
                   {u.activo ? 'Desactivar' : 'Activar'}
-                </Button>
+                </BotonConAyuda>
               </Space>
             )
           }

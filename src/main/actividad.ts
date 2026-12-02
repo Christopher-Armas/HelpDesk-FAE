@@ -1,4 +1,5 @@
 import { hostname } from 'os'
+import { ipLocal } from './ipLocal'
 import { pool } from './db'
 import { exigirMaestro, obtenerSesion } from './sesion'
 import { numeroDelTicket } from '../shared/nombres'
@@ -12,7 +13,22 @@ import type { EntradaActividad, Sesion } from '../shared/tipos'
 
 // Canal y lo que se anota. "ticket": el primer dato es el id del ticket; "tecnico" o "admin": el
 // id de la cuenta; "texto": el primer dato ya es el nombre o el usuario.
-type Detalle = 'ticket' | 'tecnico' | 'admin' | 'texto' | 'registrado'
+// Desde el 2026-11-30 (especificacion UX) tambien sobre que equipo o persona: "equipo": el primer
+// dato es el id del equipo; "equipoPersona": el id del equipo y la cedula; "equipoMovido": el id del
+// equipo y el tercer dato, el custodio nuevo; "equipoNuevo": el resultado es el equipo; "persona":
+// el primer dato es la cedula.
+type Detalle =
+  | 'ticket'
+  | 'tecnico'
+  | 'admin'
+  | 'texto'
+  | 'registrado'
+  | 'equipo'
+  | 'equipoPersona'
+  | 'equipoMovido'
+  | 'equipoNuevo'
+  | 'persona'
+  | 'segundo'
 const ACCIONES: Record<string, [string, Detalle?]> = {
   'tickets:registrar': ['Registró un ticket', 'registrado'],
   'atencion:tomar': ['Empezó a atender un ticket', 'ticket'],
@@ -27,20 +43,20 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'modificacion:categoria': ['Cambió la categoría', 'ticket'],
   'modificacion:guardar-abierto': ['Modificó un ticket abierto', 'ticket'],
   'modificacion:reactivar': ['Reactivó un ticket', 'ticket'],
-  'personal:actualizar': ['Actualizó datos de una persona'],
-  'personal:correo': ['Cambió el correo de una persona'],
-  'equipos:registrar': ['Registró un equipo nuevo'],
-  'equipos:asignar': ['Asignó un equipo'],
+  'personal:actualizar': ['Actualizó datos de una persona', 'persona'],
+  'personal:correo': ['Cambió el correo de una persona', 'persona'],
+  'equipos:registrar': ['Registró un equipo nuevo', 'equipoNuevo'],
+  'equipos:asignar': ['Asignó un equipo', 'equipoPersona'],
   'equipos:aplicar': ['Cargó el inventario de equipos'],
   'equipos:descartar': ['Descartó una carga de inventario'],
-  'panel-equipos:ingresar': ['Ingresó un equipo en el panel'],
-  'panel-equipos:editar': ['Corrigió la ficha de un equipo'],
-  'panel-equipos:mover': ['Movió un equipo'],
+  'panel-equipos:ingresar': ['Ingresó un equipo en el panel', 'equipoNuevo'],
+  'panel-equipos:editar': ['Corrigió la ficha de un equipo', 'equipo'],
+  'panel-equipos:mover': ['Movió un equipo', 'equipoMovido'],
   'panel-equipos:agregar-ubicacion': ['Agregó una ubicación'],
   'panel-equipos:acta': ['Imprimió un acta de entrega'],
   'panel-equipos:excel': ['Descargó el Excel de equipos'],
   'rastreo:completar': ['Completó datos de equipos'],
-  'rastreo:completar-persona': ['Completó datos de equipos de una persona'],
+  'rastreo:completar-persona': ['Completó datos de equipos de una persona', 'persona'],
   'rastreo:reemplazar': ['Reemplazó un equipo'],
   'escalafon:aplicar': ['Aplicó una carga del escalafón'],
   'escalafon:descartar': ['Descartó una carga del escalafón'],
@@ -48,6 +64,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'secciones:agregar': ['Agregó una sección'],
   'subsecciones:agregar': ['Agregó una subsección'],
   'tecnicos:agregar': ['Agregó un técnico', 'texto'],
+  'grados:cambiar-prioridad': ['Cambió la prioridad de un grado'],
   'usuarios:crear-tecnico': ['Creó un técnico', 'texto'],
   'usuarios:restablecer-tecnico': ['Restableció la clave de un técnico', 'tecnico'],
   'usuarios:desbloquear-tecnico': ['Desbloqueó a un técnico', 'tecnico'],
@@ -58,7 +75,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'usuarios:desbloquear-admin': ['Desbloqueó a un administrador', 'admin'],
   'usuarios:activar-admin': ['Activó o desactivó a un administrador', 'admin'],
   'usuarios:tipo-admin': ['Cambió el tipo de un administrador', 'admin'],
-  'usuarios:habilitar-solicitante': ['Habilitó a un usuario solicitante'],
+  'usuarios:habilitar-solicitante': ['Habilitó a un usuario solicitante', 'persona'],
   'usuarios:habilitar-lote': ['Habilitó usuarios solicitantes por grupo'],
   'usuarios:activar-solicitante': ['Activó o desactivó a un usuario solicitante'],
   'sesion:cambiar-clave': ['Cambió su clave'],
@@ -72,17 +89,37 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'respaldo:usb': ['Sacó el backup externo'],
   'restaurar:abrir': ['Abrió Restaurar sistema'],
   'firmas:guardar': ['Cambió una firma de la orden de trabajo', 'texto'],
-  'encerar:ejecutar': ['Enceró el sistema (borró tickets, técnicos e informes de prueba)'],
-  'encerar:bloquear': ['Bloqueó encerar: empezó el uso real'],
-  'encerar:desbloquear': ['Desbloqueó encerar con su clave'],
+  // El primer dato es la clave: se anota solo el segundo, el motivo
+  'encerar:ejecutar': [
+    'Enceró el sistema (borró tickets, técnicos e informes técnicos)',
+    'segundo'
+  ],
   'inicio-servidor:activar': ['Activó la conexión automática'],
   'inicio-servidor:desactivar': ['Desactivó la conexión automática']
+}
+
+// Credencial con la que entro (066): el usuario del administrador o la cedula del tecnico o del
+// solicitante
+function credencial(s: Sesion): string | null {
+  return s.rol === 'admin' ? (s.usuario ?? null) : (s.cedula ?? null)
 }
 
 function quien(s: Sesion): string {
   if (s.rol === 'admin') return s.usuario ?? s.nombre
   if (s.rol === 'usuario') return s.cedula ?? s.nombre
   return s.nombre
+}
+
+// "MAYO. CATI PEREZ JUAN" de una cedula del escalafon (o la cedula, si no consta)
+async function personaDe(cedula: unknown): Promise<string | null> {
+  const c = String(cedula ?? '').replace(/\D/g, '')
+  if (c.length !== 10) return null
+  const { rows } = await pool.query<{ nombre: string }>(
+    `SELECT concat_ws('. ', nullif(g.nombre, 'SINDE'), p.nombres) AS nombre
+     FROM personal p LEFT JOIN grados g ON g.id = p.grado_id WHERE p.cedula = $1`,
+    [c]
+  )
+  return rows[0]?.nombre ?? `C.I. ${c}`
 }
 
 async function detalleDe(
@@ -92,6 +129,12 @@ async function detalleDe(
 ): Promise<string | null> {
   const id = Number(datos[0])
   if (tipo === 'texto') return String(datos[0] ?? '').slice(0, 150) || null
+  if (tipo === 'persona') return personaDe(datos[0])
+  if (tipo === 'segundo') return String(datos[1] ?? '').slice(0, 150) || null
+  if (tipo === 'equipoNuevo') {
+    const e = resultado as { codigoTic?: string | null; codigo?: string | null } | null
+    return e?.codigoTic || e?.codigo || null
+  }
   if (tipo === 'registrado') {
     const r = resultado as { numero?: number; anio?: number; sigla?: string } | null
     return r?.numero && r.anio
@@ -106,6 +149,21 @@ async function detalleDe(
       [id]
     )
     return rows[0] ? `Ticket ${numeroDelTicket(rows[0])}` : null
+  }
+  if (tipo === 'equipo' || tipo === 'equipoPersona' || tipo === 'equipoMovido') {
+    const { rows } = await pool.query<{ codigo: string | null }>(
+      'SELECT coalesce(codigo_tic, codigo) AS codigo FROM equipos WHERE id = $1',
+      [id]
+    )
+    const equipo = rows[0]?.codigo ?? null
+    const cedula =
+      tipo === 'equipoPersona'
+        ? datos[1]
+        : tipo === 'equipoMovido'
+          ? (datos[2] as { cedula?: string } | null)?.cedula
+          : undefined
+    const persona = cedula ? await personaDe(cedula) : null
+    return [equipo, persona && `a ${persona}`].filter(Boolean).join(' ') || null
   }
   if (tipo === 'tecnico') {
     const { rows } = await pool.query<{ nombres: string }>(
@@ -134,13 +192,16 @@ export async function registrarActividad(
   if (!accion || !sesion) return
   try {
     const detalle = await detalleDe(accion[1], datos, resultado).catch(() => null)
-    await pool.query('SELECT registrar_actividad($1, $2, $3, $4, $5)', [
-      sesion.rol,
-      quien(sesion),
-      hostname(),
-      accion[0],
-      detalle
-    ])
+    const base = [sesion.rol, quien(sesion), hostname(), accion[0], detalle]
+    // Con nombre, credencial e IP (066); si la base todavia no tiene la 066, como antes
+    await pool
+      .query('SELECT registrar_actividad($1, $2, $3, $4, $5, $6, $7, $8)', [
+        ...base,
+        sesion.nombre,
+        credencial(sesion),
+        ipLocal()
+      ])
+      .catch(() => pool.query('SELECT registrar_actividad($1, $2, $3, $4, $5)', base))
   } catch {
     // Sin la 058 o sin conexion: no se anota, la accion ya se hizo
   }
@@ -150,25 +211,43 @@ export async function registrarActividad(
 export function registrarIpcActividad(): void {
   manejar(
     'actividad:listar',
-    async (_e, desde: unknown, hasta: unknown, texto: unknown): Promise<EntradaActividad[]> => {
+    async (
+      _e,
+      desde: unknown,
+      hasta: unknown,
+      texto: unknown,
+      rol: unknown
+    ): Promise<EntradaActividad[]> => {
       await exigirMaestro()
       const fecha = (v: unknown): string => {
         const t = String(v ?? '')
         if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error('Elija las fechas.')
         return t
       }
-      const { rows } = await pool.query<{
-        fecha: Date
-        rol: Sesion['rol']
-        usuario: string
-        pc: string | null
-        accion: string
-        detalle: string | null
-      }>('SELECT * FROM ver_actividad($1, $2, $3, 1000)', [
-        fecha(desde),
-        fecha(hasta),
-        String(texto ?? '').slice(0, 100)
-      ])
+      const filtroRol = ['admin', 'tecnico', 'fallidos'].includes(String(rol))
+        ? String(rol)
+        : 'todos'
+      const datos = [fecha(desde), fecha(hasta), String(texto ?? '').slice(0, 100)]
+      type Fila = Omit<EntradaActividad, 'fecha'> & { fecha: Date }
+      // Con nombre, credencial e IP (066); si la base todavia no tiene la 066, como antes (y el
+      // filtro por rol se hace aqui)
+      const rows = await pool
+        .query<Fila>('SELECT * FROM ver_actividad_completa($1, $2, $3, $4, 1000)', [
+          ...datos,
+          filtroRol
+        ])
+        .then((r) => r.rows)
+        .catch(async () =>
+          (
+            await pool.query<Fila>('SELECT * FROM ver_actividad($1, $2, $3, 1000)', datos)
+          ).rows.filter(
+            (f) =>
+              filtroRol === 'todos' ||
+              (filtroRol === 'fallidos'
+                ? f.accion === 'Clave equivocada al entrar'
+                : f.rol === filtroRol)
+          )
+        )
       return rows.map((f) => ({ ...f, fecha: f.fecha.toISOString() }))
     }
   )

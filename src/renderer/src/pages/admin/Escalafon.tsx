@@ -1,3 +1,5 @@
+import AyudaControl from '../../components/AyudaControl'
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import {
   CheckOutlined,
@@ -9,9 +11,9 @@ import {
   UserSwitchOutlined
 } from '@ant-design/icons'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Card,
   Checkbox,
   Col,
@@ -273,19 +275,41 @@ function Escalafon(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<TeamOutlined />}>Actualizar escalafón</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<TeamOutlined />}
+          ayuda={
+            <>
+              Elija el Excel (.xlsx) o el CSV del escalafón que entregó Desarrollo de Software.
+              <br />
+              <br />
+              El archivo debe tener una fila de títulos con CEDULA, NOMBRES (o APELLIDOS y NOMBRES),
+              SEXO, GRADO y REPARTO, y si hay, TELEF. Pueden estar en cualquier orden y con más
+              columnas. Si es un Excel antiguo (.xls), guárdelo antes como .xlsx o CSV.
+              <br />
+              <br />
+              Quien ya no consta y tiene tickets queda <b>no vigente</b>: se conservan sus tickets,
+              pero ya no puede generar nuevos. Quien ya no consta y no tiene tickets se elimina. Si
+              alguien vuelve a aparecer en otro Excel, se reactiva solo.
+            </>
+          }
+        >
+          Actualizar escalafón
+        </TituloWidget>
+      }
       // Con un Excel en revision, los botones van en la cabecera (guia de estilo), lejos del resumen
       extra={
         preparada && (
           <Space wrap>
-            <Button
+            <BotonConAyuda
+              ayuda="Guarda en el escalafón los cambios que acaba de revisar. Compruebe los resultados antes de confirmar."
               type="primary"
               disabled={!puedeAplicar}
               loading={ocupado === 'aplicando'}
               onClick={aplicar}
             >
               Aplicar
-            </Button>
+            </BotonConAyuda>
             <Button disabled={ocupado !== null} onClick={descartar}>
               Cancelar
             </Button>
@@ -309,19 +333,7 @@ function Escalafon(): React.JSX.Element {
       {!preparada && (
         <>
           <Typography.Paragraph>
-            Elija el Excel (.xlsx) o el CSV del escalafón que entregó Desarrollo de Software.
-            Primero verá un resumen de los cambios;{' '}
-            <b>no se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
-          </Typography.Paragraph>
-          <Typography.Paragraph type="secondary">
-            Debe tener una fila de títulos con CEDULA, NOMBRES (o APELLIDOS y NOMBRES), SEXO, GRADO
-            y REPARTO, y si hay, TELEF. Pueden estar en cualquier orden y con más columnas. Si es un
-            Excel antiguo (.xls), guárdelo antes como .xlsx o CSV.
-          </Typography.Paragraph>
-          <Typography.Paragraph type="secondary">
-            Quien ya no consta y tiene tickets queda <b>no vigente</b>: se conservan sus tickets,
-            pero ya no puede generar nuevos. Quien ya no consta y no tiene tickets se elimina. Si
-            alguien vuelve a aparecer en otro Excel, se reactiva solo.
+            <b>No se cambia nada hasta que presione &quot;Aplicar&quot;</b>: antes verá un resumen.
           </Typography.Paragraph>
           <Button type="primary" loading={ocupado === 'leyendo'} onClick={elegir}>
             Elegir el Excel o CSV…
@@ -368,12 +380,14 @@ function Escalafon(): React.JSX.Element {
               style={{ marginTop: 24 }}
               title={`El Excel trae ${r.filasValidas} personas y ahora hay ${r.vigentesActuales} vigentes. ¿Es el archivo completo?`}
               description={
-                <Checkbox
-                  checked={confirmoCompleto}
-                  onChange={(e) => setConfirmoCompleto(e.target.checked)}
-                >
-                  Sí, revisé que el archivo está completo y quiero aplicarlo
-                </Checkbox>
+                <AyudaControl ayuda="Confirma que revisó el archivo completo aunque contenga menos personas que el escalafón vigente. Compruebe la diferencia antes de aplicar.">
+                  <Checkbox
+                    checked={confirmoCompleto}
+                    onChange={(e) => setConfirmoCompleto(e.target.checked)}
+                  >
+                    Sí, revisé que el archivo está completo y quiero aplicarlo
+                  </Checkbox>
+                </AyudaControl>
               }
             />
           )}

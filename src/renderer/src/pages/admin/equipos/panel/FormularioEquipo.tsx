@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import CampoConAyuda from '../../../../components/CampoConAyuda'
+import { useCallback, useEffect, useState } from 'react'
 import { Alert, Col, Divider, Form, Input, Modal, Row, Select } from 'antd'
 import type {
   CustodioNuevo,
@@ -116,14 +117,17 @@ function FormularioEquipo({
   }, [])
 
   // La persona del escalafon trae su reparto, su directoria y su seccion (se pueden cambiar)
-  function alPersona(p: Persona | null): void {
-    if (!p) return
-    form.setFieldsValue({
-      repartoId: p.repartoId,
-      directoriaId: p.directoriaId ?? form.getFieldValue('directoriaId'),
-      seccionId: p.directoriaId ? p.seccionId : form.getFieldValue('seccionId')
-    })
-  }
+  const alPersona = useCallback(
+    (p: Persona | null): void => {
+      if (!p) return
+      form.setFieldsValue({
+        repartoId: p.repartoId,
+        directoriaId: p.directoriaId ?? form.getFieldValue('directoriaId'),
+        seccionId: p.directoriaId ? p.seccionId : form.getFieldValue('seccionId')
+      })
+    },
+    [form]
+  )
 
   async function guardar(): Promise<void> {
     let ficha: FichaEquipoDatos
@@ -150,15 +154,24 @@ function FormularioEquipo({
     }
   }
 
-  const texto = (
-    name: keyof FichaEquipoDatos,
-    label: string,
-    max: number,
-    ayuda?: string
-  ): React.JSX.Element => (
-    <Form.Item name={name} label={label} extra={ayuda}>
+  const AYUDAS_EQUIPO: Partial<Record<keyof FichaEquipoDatos, string>> = {
+    codigo:
+      'Código del bien usado por bodega o contabilidad, si lo tiene. Es opcional; el código TIC de soporte se genera automáticamente.',
+    serial:
+      'Número de serie que aparece en la etiqueta del fabricante. No lo confunda con el código del bien.',
+    nombre: 'Nombre con el que Windows identifica esta computadora en la red.',
+    usuario: 'Nombre de usuario con el que la persona entra a Windows en este equipo.',
+    procesador: 'Familia y modelo del procesador, tal como aparecen en la información del sistema.',
+    memoria: 'Cantidad de memoria RAM, por ejemplo 8 GB. Es distinta de la capacidad del disco.',
+    almacenamiento: 'Tipo y capacidad de los discos, por ejemplo SSD 256 GB o HDD 1 TB.',
+    ip: 'Dirección de red del equipo, si está disponible. Puede cambiar; la identificación de soporte es el código TIC.',
+    mac: 'Dirección física de la tarjeta de red. Cópiela desde la información de la conexión si la necesita.'
+  }
+
+  const texto = (name: keyof FichaEquipoDatos, label: string, max: number): React.JSX.Element => (
+    <CampoConAyuda ayuda={AYUDAS_EQUIPO[name]} name={name} label={label}>
       <Input maxLength={max} allowClear />
-    </Form.Item>
+    </CampoConAyuda>
   )
 
   return (
@@ -193,13 +206,13 @@ function FormularioEquipo({
         <Divider titlePlacement="start">Identificación</Divider>
         <Row gutter={16}>
           <Col xs={24} md={8}>
-            {texto('codigo', 'Código del bien', 30, 'El de Contraloría, si lo tiene')}
+            {texto('codigo', 'Código del bien', 30)}
           </Col>
           <Col xs={24} md={8}>
             {texto('serial', 'Serie', 80)}
           </Col>
           <Col xs={24} md={8}>
-            {texto('nombre', 'Nombre del dispositivo', 120, 'Como se ve en la red')}
+            {texto('nombre', 'Nombre del dispositivo', 120)}
           </Col>
           <Col xs={24} md={8}>
             <Form.Item name="tipo" label="Tipo">
@@ -224,7 +237,7 @@ function FormularioEquipo({
         <Divider titlePlacement="start">Quién lo usa</Divider>
         <Row gutter={16}>
           <Col xs={24} md={12}>
-            {texto('usuario', 'Nombre de usuario', 100, 'Con el que se entra a Windows')}
+            {texto('usuario', 'Nombre de usuario', 100)}
           </Col>
           <Col xs={24} md={12}>
             <Form.Item
@@ -248,10 +261,10 @@ function FormularioEquipo({
             {texto('procesador', 'Procesador', 120)}
           </Col>
           <Col xs={24} md={8}>
-            {texto('memoria', 'RAM', 60, 'Por ejemplo 8 GB')}
+            {texto('memoria', 'RAM', 60)}
           </Col>
           <Col xs={24} md={8}>
-            {texto('almacenamiento', 'Disco', 60, 'Por ejemplo 500 GB')}
+            {texto('almacenamiento', 'Disco', 60)}
           </Col>
           <Col xs={24} md={8}>
             {texto('sistema', 'Sistema operativo', 120)}
@@ -272,19 +285,24 @@ function FormularioEquipo({
             </Form.Item>
           </Col>
           <Col xs={24} md={8}>
-            <Form.Item name="directorioActivo" label="Directorio Activo">
+            <CampoConAyuda
+              ayuda="Indica si TICs ya incorporó el equipo al dominio institucional. Si no lo sabe, consulte con el técnico responsable."
+              name="directorioActivo"
+              label="Directorio Activo"
+            >
               <Select
                 allowClear
                 placeholder="¿Está en el dominio?"
                 options={['AGREGADO', 'PENDIENTE'].map((v) => ({ value: v, label: v }))}
               />
-            </Form.Item>
+            </CampoConAyuda>
           </Col>
         </Row>
         <Divider titlePlacement="start">Dónde está</Divider>
         <Row gutter={16}>
           <Col xs={24} md={8}>
-            <Form.Item
+            <CampoConAyuda
+              ayuda="Reparto al que pertenece el inventario de este equipo. Puede ser distinto del reparto de quien lo utiliza."
               name="repartoId"
               label="Reparto"
               rules={[{ required: true, message: 'Elija el reparto.' }]}
@@ -295,14 +313,10 @@ function FormularioEquipo({
                 placeholder="Elija el reparto"
                 options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
               />
-            </Form.Item>
+            </CampoConAyuda>
           </Col>
           <Col xs={24} md={8}>
-            <Form.Item
-              name="directoriaId"
-              label="Directoría"
-              extra={esAdmin ? undefined : 'Si no existe, pida al administrador que la cree.'}
-            >
+            <Form.Item name="directoriaId" label="Directoría">
               <SelectorAbreviado
                 value={directoriaId ?? null}
                 opciones={directorias}

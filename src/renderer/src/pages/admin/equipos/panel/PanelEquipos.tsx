@@ -1,13 +1,14 @@
+import BotonConAyuda from '../../../../components/BotonConAyuda'
+import PanelLateral from '../../../../components/PanelLateral'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import {
+  Button,
   Alert,
   App as AntApp,
-  Button,
   Card,
   Col,
   Descriptions,
-  Drawer,
   Empty,
   Input,
   Row,
@@ -15,11 +16,11 @@ import {
   Space,
   Table,
   Tag,
-  Timeline
+  Timeline,
+  Typography
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
-  ArrowLeftOutlined,
   DatabaseOutlined,
   DeleteOutlined,
   DesktopOutlined,
@@ -52,10 +53,10 @@ import { useSesion } from '../../../../utils/sesion'
 import { avisoGuardado } from '../../../../utils/avisoGuardado'
 import FormularioEquipo from './FormularioEquipo'
 import MovimientoEquipo from './MovimientoEquipo'
-import RastreoEquipos from './RastreoEquipos'
 import ResumenParque from './ResumenParque'
 import DetalleComponente from './DetalleComponente'
 import type { FiltroComponente, PaginaParque } from '../../../../../../shared/parqueInformatico'
+import BotonVolver from '../../../../components/BotonVolver'
 
 // Panel de equipos (migraciones 041 y 042). Reemplaza depender
 // del escalafon y de los Excel de cada reparto: aqui se ingresa un equipo con un formulario corto y
@@ -129,11 +130,11 @@ function FichaDelPanel({
 
   const activo = equipo && equipo.situacion !== 'BAJA'
   return (
-    <Drawer
-      open={!!equipo}
-      onClose={alCerrar}
-      size="large"
-      title={equipo ? `Equipo ${nombreDeEquipo(equipo)}` : ''}
+    <PanelLateral
+      abierto={!!equipo}
+      alCerrar={alCerrar}
+      ancho="amplio"
+      titulo={equipo ? `Equipo ${nombreDeEquipo(equipo)}` : ''}
       extra={equipo && <Tag color={COLOR[equipo.situacion]}>{equipo.situacion}</Tag>}
     >
       {equipo && (
@@ -141,35 +142,69 @@ function FichaDelPanel({
           {activo && (
             <Space wrap style={{ marginBottom: 16 }}>
               {!equipo.enReparacion && (
-                <Button
+                <BotonConAyuda
+                  ayuda={
+                    'Permite entregar este equipo a otra persona o a un lugar. El cambio queda en el historial del equipo.'
+                  }
                   type="primary"
                   icon={<SwapOutlined />}
                   onClick={() => alMover(equipo, 'CAMBIO DE CUSTODIO')}
                 >
                   Cambiar custodio
-                </Button>
+                </BotonConAyuda>
               )}
               {!equipo.enReparacion && equipo.situacion !== 'EN BODEGA' && (
-                <Button icon={<InboxOutlined />} onClick={() => alMover(equipo, 'A BODEGA')}>
+                <BotonConAyuda
+                  ayuda={
+                    'Registra que este equipo vuelve a la bodega de TICs y queda disponible para entregarlo a otra persona.'
+                  }
+                  icon={<InboxOutlined />}
+                  onClick={() => alMover(equipo, 'A BODEGA')}
+                >
                   A la bodega
-                </Button>
+                </BotonConAyuda>
               )}
               {equipo.enReparacion ? (
-                <Button icon={<CheckOutlined />} onClick={() => alMover(equipo, 'REPARADO')}>
+                <BotonConAyuda
+                  ayuda={
+                    'Registra que el equipo terminó su reparación y vuelve a estar disponible para su responsable.'
+                  }
+                  icon={<CheckOutlined />}
+                  onClick={() => alMover(equipo, 'REPARADO')}
+                >
                   Reparado
-                </Button>
+                </BotonConAyuda>
               ) : (
-                <Button icon={<ToolOutlined />} onClick={() => alMover(equipo, 'A REPARACIÓN')}>
+                <BotonConAyuda
+                  ayuda={
+                    'Registra que el equipo necesita reparación. Conserva a la persona responsable y deja constancia del movimiento.'
+                  }
+                  icon={<ToolOutlined />}
+                  onClick={() => alMover(equipo, 'A REPARACIÓN')}
+                >
                   A reparación
-                </Button>
+                </BotonConAyuda>
               )}
-              <Button icon={<EditOutlined />} onClick={() => alEditar(equipo)}>
+              <BotonConAyuda
+                ayuda={
+                  'Abre la ficha para corregir datos como marca, serie o ubicación. Para cambiar al responsable, use Cambiar custodio.'
+                }
+                icon={<EditOutlined />}
+                onClick={() => alEditar(equipo)}
+              >
                 Corregir datos
-              </Button>
+              </BotonConAyuda>
               {esAdmin && (
-                <Button danger icon={<DeleteOutlined />} onClick={() => alMover(equipo, 'BAJA')}>
+                <BotonConAyuda
+                  ayuda={
+                    'Permite retirar este equipo del uso y escribir el motivo. Su historial se conserva y después no podrá asignarlo desde el panel.'
+                  }
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() => alMover(equipo, 'BAJA')}
+                >
                   Dar de baja
-                </Button>
+                </BotonConAyuda>
               )}
             </Space>
           )}
@@ -233,7 +268,10 @@ function FichaDelPanel({
                         Movimiento N.º {m.id}, por {m.usuario}
                         {m.pc ? ` en la PC ${m.pc}` : ''}
                       </div>
-                      <Button
+                      <BotonConAyuda
+                        ayuda={
+                          'Prepara un documento PDF del movimiento de entrega o recepción del equipo, para guardarlo, imprimirlo y firmarlo.'
+                        }
                         size="small"
                         type="link"
                         icon={<PrinterOutlined />}
@@ -241,7 +279,7 @@ function FichaDelPanel({
                         onClick={() => alActa(m.id)}
                       >
                         Imprimir acta
-                      </Button>
+                      </BotonConAyuda>
                     </>
                   )
                 }))}
@@ -250,7 +288,7 @@ function FichaDelPanel({
           </Card>
         </>
       )}
-    </Drawer>
+    </PanelLateral>
   )
 }
 
@@ -260,12 +298,21 @@ function PanelEquipos(): React.JSX.Element {
   const [resumen, setResumen] = useState<ResumenEquipos | null>(null)
   const [equipos, setEquipos] = useState<Equipo[] | null>(null)
   // Desde Altas (2026-11-30): se abre buscando a la persona del ticket y con "Volver a Altas"
-  const desde = useLocation().state as { buscar?: string; desdeAltas?: boolean } | null
+  // Desde el Rastreo: busca el equipo y abre su ficha (abrirId)
+  // Desde Altas con una persona sin equipos: asignarA es su cedula; se abre en la bodega
+  const desde = useLocation().state as {
+    buscar?: string
+    desdeAltas?: boolean
+    abrirId?: number
+    asignarA?: string
+  } | null
   const navegar = useNavigate()
   const [inicial] = useState(desde?.buscar ?? '')
   const desdeAltas = desde?.desdeAltas === true
+  const [abrirId] = useState(desde?.abrirId)
+  const [asignarA] = useState(desde?.asignarA ?? '')
   const [texto, setTexto] = useState(inicial)
-  const [filtro, setFiltro] = useState<Filtro>('TODOS')
+  const [filtro, setFiltro] = useState<Filtro>(asignarA ? 'EN BODEGA' : 'TODOS')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState<Equipo | null>(null)
@@ -273,7 +320,6 @@ function PanelEquipos(): React.JSX.Element {
   // Formulario: undefined cerrado, null ingresar uno nuevo, un equipo para corregirlo
   const [formulario, setFormulario] = useState<Equipo | null | undefined>(undefined)
   const [movimiento, setMovimiento] = useState<{ equipo: Equipo; tipo: Mover } | null>(null)
-  const [rastreo, setRastreo] = useState(false)
   const [componente, setComponente] = useState<FiltroComponente | null>(null)
   const [parque, setParque] = useState<PaginaParque | null>(null)
   const [detalleComponente, setDetalleComponente] = useState<{
@@ -327,11 +373,19 @@ function PanelEquipos(): React.JSX.Element {
   // la promesa, como en las otras pantallas)
   useEffect(() => {
     const controlSolicitud = solicitud
-    void Promise.resolve().then(() => cargar(inicial, 'TODOS'))
+    let vigente = true
+    void Promise.resolve().then(() => cargar(inicial, asignarA ? 'EN BODEGA' : 'TODOS'))
+    if (abrirId) {
+      window.api
+        .equipoDelPanel(abrirId)
+        .then((e) => vigente && setAbierto(e))
+        .catch(() => undefined)
+    }
     return () => {
+      vigente = false
       controlSolicitud.current++
     }
-  }, [cargar, inicial])
+  }, [cargar, inicial, abrirId, asignarA])
 
   // Despues de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al dia
   async function refrescar(id: number): Promise<void> {
@@ -436,7 +490,7 @@ function PanelEquipos(): React.JSX.Element {
       render: (s: SituacionEquipo) => <Tag color={COLOR[s]}>{s}</Tag>
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 150,
       align: 'center',
@@ -444,20 +498,26 @@ function PanelEquipos(): React.JSX.Element {
         <Space size={4}>
           <BotonOpcion
             tipo="ver"
-            titulo="Ver la ficha y sus movimientos"
+            titulo="Muestra los datos de este equipo, quién está a cargo y su historial de entregas y cambios."
             icono={<FileTextOutlined />}
             onClick={() => setAbierto(e)}
           />
           <BotonOpcion
             tipo="equipo"
-            titulo="Cambiar de custodio"
+            titulo={
+              e.situacion === 'BAJA'
+                ? 'Un equipo dado de baja ya no puede entregarse a otra persona.'
+                : e.enReparacion
+                  ? 'Primero registre que terminó la reparación para cambiar a la persona responsable.'
+                  : 'Permite entregar este equipo a otra persona o lugar y guardar el cambio de responsable.'
+            }
             icono={<SwapOutlined />}
             disabled={e.situacion === 'BAJA' || e.enReparacion}
             onClick={() => setMovimiento({ equipo: e, tipo: 'CAMBIO DE CUSTODIO' })}
           />
           <BotonOpcion
             tipo="editar"
-            titulo="Corregir los datos"
+            titulo="Permite corregir la marca, serie, ubicación y otros datos de este equipo."
             icono={<EditOutlined />}
             disabled={e.situacion === 'BAJA'}
             onClick={() => setFormulario(e)}
@@ -472,25 +532,57 @@ function PanelEquipos(): React.JSX.Element {
       title={<TituloWidget icono={<DesktopOutlined />}>Panel de equipos</TituloWidget>}
       extra={
         <Space wrap>
-          {desdeAltas && (
-            <Button icon={<ArrowLeftOutlined />} onClick={() => navegar('/altas')}>
-              Volver a Altas
-            </Button>
-          )}
-          <Button icon={<UserOutlined />} onClick={() => setRastreo(true)}>
-            Rastreo y cambio de PC
-          </Button>
+          {desdeAltas && <BotonVolver texto="Volver a Altas" onClick={() => navegar('/altas')} />}
           {esAdmin && (
-            <Button icon={<FileExcelOutlined />} loading={exportando} onClick={descargarExcel}>
-              Descargar en Excel
-            </Button>
+            <BotonConAyuda
+              ayuda={
+                'Guarda en un archivo de Excel los equipos que corresponden a la búsqueda y al filtro elegidos. Podrá elegir dónde guardarlo.'
+              }
+              icon={<FileExcelOutlined />}
+              loading={exportando}
+              onClick={descargarExcel}
+            >
+              Exportar Excel
+            </BotonConAyuda>
           )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario(null)}>
+          <BotonConAyuda
+            ayuda={
+              'Abre el formulario para registrar una computadora o equipo que todavía no consta en el inventario y elegir a la persona responsable.'
+            }
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => navegar('/ingresar-equipo')}
+          >
             Ingresar equipo
-          </Button>
+          </BotonConAyuda>
         </Space>
       }
     >
+      {asignarA && filtro === 'EN BODEGA' && (
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+          Equipos libres en bodega para asignar a la cédula {asignarA}.
+        </Typography.Paragraph>
+      )}
+      {/* Desde Altas se ve solo la persona del ticket (2026-11-30): se avisa, para que no parezca que
+          se perdieron los equipos, y se puede volver a ver todos */}
+      {inicial && texto === inicial && (
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+          {mostrados.length > 0 || cargando
+            ? `Mostrando solo los equipos de la cédula ${inicial} (la persona del ticket).`
+            : `La cédula ${inicial} no tiene equipos asignados.`}{' '}
+          {
+            <Button
+              size="small"
+              onClick={() => {
+                setTexto('')
+                void cargar('', filtro)
+              }}
+            >
+              Ver todos los equipos
+            </Button>
+          }
+        </Typography.Paragraph>
+      )}
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         {cifras.map((c) => (
           <Col key={c.titulo} xs={12} md={8} xl={4} style={{ flex: '1 1 0' }}>
@@ -550,6 +642,7 @@ function PanelEquipos(): React.JSX.Element {
             onSearch={(v) => void cargar(v, filtro)}
             loading={cargando}
           />
+
           <Segmented<Filtro>
             value={filtro}
             onChange={filtrar}
@@ -636,16 +729,6 @@ function PanelEquipos(): React.JSX.Element {
         alMover={(e, tipo) => setMovimiento({ equipo: e, tipo })}
         alActa={imprimirActa}
       />
-      {rastreo && (
-        <RastreoEquipos
-          alCerrar={() => setRastreo(false)}
-          alVer={(e) => {
-            setRastreo(false)
-            setAbierto(e)
-          }}
-          alCambiar={() => cargar(texto, filtro)}
-        />
-      )}
       {/* Se crean al abrirse (key), asi cada vez empiezan limpios */}
       {formulario !== undefined && (
         <FormularioEquipo
@@ -668,6 +751,7 @@ function PanelEquipos(): React.JSX.Element {
           key={`${movimiento.equipo.id}-${movimiento.tipo}`}
           equipo={movimiento.equipo}
           tipo={movimiento.tipo}
+          cedulaInicial={asignarA || undefined}
           alCerrar={() => setMovimiento(null)}
           alMover={(n) => {
             const id = movimiento?.equipo.id

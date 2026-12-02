@@ -89,3 +89,19 @@ export function equipoPorDevolver(
     diaDePlazo(ticket.equipoRecibidoEn, diasEspera, ahora).vencido
   )
 }
+
+// Plazo en palabras (pulido 4, 2026-11-30): cuenta dias de calendario entre hoy y el fin del plazo,
+// para que no haya que restar fechas. "hoy", "mañana", "en 18 días", "ayer", "hace 3 días".
+export function diasHasta(fin: Date, ahora: Date = new Date()): number {
+  const a = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate())
+  const b = new Date(fin.getFullYear(), fin.getMonth(), fin.getDate())
+  return Math.round((b.getTime() - a.getTime()) / DIA_MS)
+}
+
+export function cuandoEnPalabras(fin: Date, ahora: Date = new Date()): string {
+  const d = diasHasta(fin, ahora)
+  if (d === 0) return 'hoy'
+  if (d === 1) return 'mañana'
+  if (d === -1) return 'ayer'
+  return d > 0 ? `en ${d} días` : `hace ${-d} días`
+}

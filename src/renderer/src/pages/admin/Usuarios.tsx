@@ -1,8 +1,11 @@
+import EtiquetaConAyuda from '../../components/EtiquetaConAyuda'
+import CampoConAyuda from '../../components/CampoConAyuda'
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import {
+  Button,
   Alert,
   App,
-  Button,
   Card,
   Form,
   Input,
@@ -25,6 +28,7 @@ import {
   UnlockOutlined
 } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
+import MenuAcciones from '../../components/MenuAcciones'
 import type { Persona, UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/tipos'
 import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
@@ -116,6 +120,7 @@ function Usuarios(): React.JSX.Element {
       title: `¿Restablecer la clave de ${a.nombre}?`,
       content: 'Se le dará una clave temporal nueva y la actual dejará de servir.',
       okText: 'Restablecer',
+      okButtonProps: { danger: true },
       cancelText: 'Volver',
       onOk: async () => {
         try {
@@ -135,6 +140,7 @@ function Usuarios(): React.JSX.Element {
       title: `¿Restablecer la clave de ${t.nombres}?`,
       content: 'Su clave actual dejará de servir y la próxima vez que entre creará una nueva.',
       okText: 'Restablecer',
+      okButtonProps: { danger: true },
       cancelText: 'Volver',
       onOk: () =>
         hacer(() => window.api.restablecerTecnico(t.id), `${t.nombres} creará una clave nueva`)
@@ -263,26 +269,11 @@ function Usuarios(): React.JSX.Element {
       render: (f: string | null) => ultimo(f)
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'acciones',
       width: 210,
       render: (_: unknown, a) => (
-        <Space size={8} wrap>
-          {a.id !== sesion?.id && (
-            <BotonOpcion
-              tipo="ver"
-              titulo={a.maestro ? 'Pasar a administrador normal' : 'Pasar a administrador maestro'}
-              icono={<CrownOutlined />}
-              onClick={() =>
-                hacer(
-                  () => window.api.tipoAdministrador(a.id, !a.maestro),
-                  a.maestro
-                    ? `${a.nombre} ahora es administrador normal`
-                    : `${a.nombre} ahora es administrador maestro`
-                )
-              }
-            />
-          )}
+        <Space size={8}>
           <BotonOpcion
             tipo="editar"
             titulo="Restablecer la clave"
@@ -299,19 +290,45 @@ function Usuarios(): React.JSX.Element {
               }
             />
           )}
-          {a.id !== sesion?.id && (
-            <BotonOpcion
-              tipo={a.activo ? 'baja' : 'equipo'}
-              titulo={a.activo ? 'Desactivar' : 'Activar'}
-              icono={a.activo ? <StopOutlined /> : <CheckCircleOutlined />}
-              onClick={() =>
-                hacer(
-                  () => window.api.activarAdministrador(a.id, !a.activo),
-                  a.activo ? `${a.nombre} desactivado` : `${a.nombre} activado`
-                )
-              }
-            />
-          )}
+          <MenuAcciones
+            acciones={
+              a.id === sesion?.id
+                ? []
+                : [
+                    {
+                      clave: 'tipo',
+                      ayuda: a.maestro
+                        ? 'Retira los permisos para gestionar administradores y las opciones de respaldo y restauración.'
+                        : 'Concede los permisos de administrador maestro, incluidos gestionar administradores y las opciones de respaldo y restauración.',
+                      texto: a.maestro
+                        ? 'Pasar a administrador normal'
+                        : 'Pasar a administrador maestro',
+                      icono: <CrownOutlined />,
+                      alElegir: () =>
+                        hacer(
+                          () => window.api.tipoAdministrador(a.id, !a.maestro),
+                          a.maestro
+                            ? `${a.nombre} ahora es administrador normal`
+                            : `${a.nombre} ahora es administrador maestro`
+                        )
+                    },
+                    {
+                      clave: 'activo',
+                      ayuda: a.activo
+                        ? 'Impide que esta cuenta de administrador vuelva a ingresar. Conserva su historial.'
+                        : 'Permite que esta cuenta de administrador vuelva a ingresar con su clave.',
+                      texto: a.activo ? 'Desactivar' : 'Activar',
+                      icono: a.activo ? <StopOutlined /> : <CheckCircleOutlined />,
+                      peligro: a.activo,
+                      alElegir: () =>
+                        hacer(
+                          () => window.api.activarAdministrador(a.id, !a.activo),
+                          a.activo ? `${a.nombre} desactivado` : `${a.nombre} activado`
+                        )
+                    }
+                  ]
+            }
+          />
         </Space>
       )
     }
@@ -354,25 +371,17 @@ function Usuarios(): React.JSX.Element {
       render: (f: string | null) => ultimo(f)
     },
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'acciones',
       width: 170,
       render: (_: unknown, t) => (
-        <Space size={8} wrap>
+        <Space size={8}>
           <BotonOpcion
             tipo="ver"
             titulo="Cédula y correo"
             icono={<IdcardOutlined />}
             onClick={() => abrirVinculo(t)}
           />
-          {t.tieneClave && (
-            <BotonOpcion
-              tipo="editar"
-              titulo="Restablecer la clave"
-              icono={<KeyOutlined />}
-              onClick={() => restablecerTecnico(t)}
-            />
-          )}
           {t.bloqueado && (
             <BotonOpcion
               tipo="ver"
@@ -383,16 +392,36 @@ function Usuarios(): React.JSX.Element {
               }
             />
           )}
-          <BotonOpcion
-            tipo={t.activo ? 'baja' : 'equipo'}
-            titulo={t.activo ? 'Desactivar' : 'Activar'}
-            icono={t.activo ? <StopOutlined /> : <CheckCircleOutlined />}
-            onClick={() =>
-              hacer(
-                () => window.api.activarTecnico(t.id, !t.activo),
-                t.activo ? `${t.nombres} desactivado` : `${t.nombres} activado`
-              )
-            }
+          <MenuAcciones
+            acciones={[
+              ...(t.tieneClave
+                ? [
+                    {
+                      clave: 'clave',
+                      ayuda:
+                        'Restablece el acceso del técnico para que cree una nueva clave al ingresar. Se pedirá confirmar.',
+                      texto: 'Restablecer la clave',
+                      icono: <KeyOutlined />,
+                      peligro: true,
+                      alElegir: () => restablecerTecnico(t)
+                    }
+                  ]
+                : []),
+              {
+                clave: 'activo',
+                ayuda: t.activo
+                  ? 'Impide que el técnico vuelva a ingresar. Conserva sus tickets y su historial.'
+                  : 'Permite que el técnico vuelva a ingresar con su cuenta.',
+                texto: t.activo ? 'Desactivar' : 'Activar',
+                icono: t.activo ? <StopOutlined /> : <CheckCircleOutlined />,
+                peligro: t.activo,
+                alElegir: () =>
+                  hacer(
+                    () => window.api.activarTecnico(t.id, !t.activo),
+                    t.activo ? `${t.nombres} desactivado` : `${t.nombres} activado`
+                  )
+              }
+            ]}
           />
         </Space>
       )
@@ -407,13 +436,16 @@ function Usuarios(): React.JSX.Element {
       : usuarioValido)
 
   return (
-    <Card title={<TituloWidget icono={<KeyOutlined />}>Usuarios y claves</TituloWidget>}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title="Las claves deben tener al menos 8 caracteres, una mayúscula, una minúscula y un número. Nadie puede ver una clave: solo restablecerla."
-      />
+    <Card
+      title={
+        <TituloWidget
+          icono={<KeyOutlined />}
+          ayuda="Las claves deben tener al menos 8 caracteres, una mayúscula, una minúscula y un número. Nadie puede ver una clave: solo restablecerla."
+        >
+          Usuarios y claves
+        </TituloWidget>
+      }
+    >
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <Tabs
         items={[
@@ -472,7 +504,17 @@ function Usuarios(): React.JSX.Element {
 
       <Modal
         open={nuevo !== null}
-        title={nuevo === 'admin' ? 'Nuevo administrador' : 'Nuevo técnico'}
+        title={
+          <EtiquetaConAyuda
+            ayuda={
+              nuevo === 'admin'
+                ? 'Al guardar se mostrará una clave temporal para entregarle. Al entrar, la cambiará.'
+                : 'La primera vez que entre, el técnico creará su propia clave.'
+            }
+          >
+            {nuevo === 'admin' ? 'Nuevo administrador' : 'Nuevo técnico'}
+          </EtiquetaConAyuda>
+        }
         okText="Guardar"
         cancelText="Volver"
         okButtonProps={{ disabled: !nuevoListo, loading: guardando }}
@@ -488,7 +530,7 @@ function Usuarios(): React.JSX.Element {
               help={
                 usuario && !usuarioValido
                   ? 'De 3 a 30 letras sin tildes, números, punto, guion o guion bajo, sin espacios'
-                  : 'Con este usuario entrará. Ej.: juan.perez'
+                  : undefined
               }
               validateStatus={usuario && !usuarioValido ? 'error' : undefined}
             >
@@ -500,7 +542,11 @@ function Usuarios(): React.JSX.Element {
             </Form.Item>
           )}
           {nuevo === 'admin' && (
-            <Form.Item label="Tipo" required>
+            <CampoConAyuda
+              ayuda="El administrador maestro también puede gestionar administradores y las opciones de respaldo y restauración."
+              label="Tipo"
+              required
+            >
               <Radio.Group value={nuevoMaestro} onChange={(e) => setNuevoMaestro(e.target.value)}>
                 <Space direction="vertical">
                   <Radio value={false}>
@@ -512,10 +558,11 @@ function Usuarios(): React.JSX.Element {
                   </Radio>
                 </Space>
               </Radio.Group>
-            </Form.Item>
+            </CampoConAyuda>
           )}
           {nuevo === 'tecnico' && (
-            <Form.Item
+            <CampoConAyuda
+              ayuda="Vincula al técnico con su ficha del escalafón y completa sus datos para la orden de trabajo."
               label="Cédula del técnico"
               help={
                 buscandoVin
@@ -524,7 +571,7 @@ function Usuarios(): React.JSX.Element {
                     ? `${personaVin.grado} ${personaVin.nombres} · ${personaVin.reparto}`
                     : cedulaVin.length === 10
                       ? 'No consta en el escalafón: escriba el grado y nombre abajo'
-                      : 'Con la cédula se llenan solos su grado, nombre, reparto y correo'
+                      : undefined
               }
               validateStatus={
                 cedulaVin.length === 10 && !buscandoVin && !personaVin ? 'warning' : undefined
@@ -541,10 +588,13 @@ function Usuarios(): React.JSX.Element {
                   void buscarTecnicoNuevo(c)
                 }}
               />
-            </Form.Item>
+            </CampoConAyuda>
           )}
           {nuevo === 'tecnico' && personaVin && (
-            <Form.Item label="Correo">
+            <CampoConAyuda
+              ayuda="Correo de la ficha del técnico en el escalafón. Si lo cambia aquí, también se actualizará allí."
+              label="Correo"
+            >
               <Input
                 value={correoVin}
                 maxLength={150}
@@ -552,7 +602,7 @@ function Usuarios(): React.JSX.Element {
                 placeholder="nombre@fae.mil.ec"
                 onChange={(e) => setCorreoVin(e.target.value.trim().toLowerCase())}
               />
-            </Form.Item>
+            </CampoConAyuda>
           )}
           <Form.Item label="Grado y nombre" required>
             <Input
@@ -563,11 +613,6 @@ function Usuarios(): React.JSX.Element {
             />
           </Form.Item>
         </Form>
-        <Typography.Text type="secondary">
-          {nuevo === 'admin'
-            ? 'Al guardar se mostrará una clave temporal para entregarle. Al entrar, la cambiará.'
-            : 'La primera vez que entre, el técnico creará su propia clave.'}
-        </Typography.Text>
       </Modal>
 
       <Modal
@@ -577,12 +622,18 @@ function Usuarios(): React.JSX.Element {
         footer={
           <Space>
             {vinculando?.cedula && (
-              <Button danger disabled={guardando} onClick={() => void guardarVinculo(true)}>
+              <BotonConAyuda
+                ayuda="Desvincula la cédula de esta cuenta técnica; revise la confirmación antes de continuar."
+                danger
+                disabled={guardando}
+                onClick={() => void guardarVinculo(true)}
+              >
                 Quitar cédula
-              </Button>
+              </BotonConAyuda>
             )}
             <Button onClick={() => setVinculando(null)}>Cancelar</Button>
-            <Button
+            <BotonConAyuda
+              ayuda="Guarda la cédula vinculada al técnico y su correo; el correo también se actualiza en el escalafón."
               type="primary"
               loading={guardando}
               disabled={
@@ -592,12 +643,13 @@ function Usuarios(): React.JSX.Element {
               onClick={() => void guardarVinculo(false)}
             >
               Guardar
-            </Button>
+            </BotonConAyuda>
           </Space>
         }
       >
         <Form layout="vertical">
-          <Form.Item
+          <CampoConAyuda
+            ayuda="Vincula al técnico con su ficha del escalafón y completa sus datos para la orden de trabajo."
             label="Cédula del técnico"
             required
             help={
@@ -624,8 +676,11 @@ function Usuarios(): React.JSX.Element {
                 void buscarVinculo(c)
               }}
             />
-          </Form.Item>
-          <Form.Item label="Correo">
+          </CampoConAyuda>
+          <CampoConAyuda
+            ayuda="Correo de la ficha del técnico en el escalafón. Si lo cambia aquí, también se actualizará allí."
+            label="Correo"
+          >
             <Input
               value={correoVin}
               maxLength={150}
@@ -634,12 +689,8 @@ function Usuarios(): React.JSX.Element {
               disabled={!personaVin}
               onChange={(e) => setCorreoVin(e.target.value.trim().toLowerCase())}
             />
-          </Form.Item>
+          </CampoConAyuda>
         </Form>
-        <Typography.Text type="secondary">
-          La cédula y el correo salen en la orden de trabajo de los tickets que atiende. El correo
-          es el de su ficha en el escalafón: si se cambia aquí, se cambia también allí.
-        </Typography.Text>
       </Modal>
     </Card>
   )

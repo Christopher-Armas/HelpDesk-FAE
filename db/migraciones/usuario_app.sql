@@ -183,6 +183,15 @@ DO $$ BEGIN
       ver_actividad(DATE, DATE, TEXT, INT) TO helpdesk_app;
   END IF;
 END $$;
+-- Con nombre, credencial e IP (066); las de arriba quedan para las PCs con la version anterior
+DO $$ BEGIN
+  IF to_regprocedure('ver_actividad_completa(date,date,text,text,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION
+      registrar_actividad(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT),
+      registrar_ingreso(TEXT, TEXT, TEXT, TEXT, TEXT),
+      ver_actividad_completa(DATE, DATE, TEXT, TEXT, INT) TO helpdesk_app;
+  END IF;
+END $$;
 
 -- Encerar el sistema (061): solo con estas funciones; la base exige un administrador maestro
 DO $$ BEGIN
@@ -200,6 +209,16 @@ END $$;
 DO $$ BEGIN
   IF to_regprocedure('guardar_firma_orden(text,text)') IS NOT NULL THEN
     GRANT EXECUTE ON FUNCTION guardar_firma_orden(TEXT, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
+
+-- Prioridad (067): registrar con prioridad y caso prioritario, y cambiar la de cada grado
+-- (Administracion). La de 10 datos de arriba queda para las PCs con la version anterior.
+DO $$ BEGIN
+  IF to_regprocedure('cambiar_prioridad_grado(integer,smallint)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION
+      registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, TEXT, TEXT, SMALLINT, BOOLEAN),
+      cambiar_prioridad_grado(INT, SMALLINT), nombre_prioridad(SMALLINT) TO helpdesk_app;
   END IF;
 END $$;
 

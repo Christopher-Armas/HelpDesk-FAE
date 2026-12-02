@@ -1,0 +1,77 @@
+/* Jerarquia de acciones de Rastreo, conservada tambien en el tema oscuro. */
+.rastreo-equipos {
+  --rastreo-enlace: #1d4ed8;
+  --rastreo-borde: #2563eb;
+  --rastreo-suave: #eff6ff;
+  --rastreo-foco: #2563eb;
+}
+
+html[data-tema='oscuro'] .rastreo-equipos {
+  --rastreo-enlace: #93c5fd;
+  --rastreo-borde: #60a5fa;
+  --rastreo-suave: #172e4b;
+  --rastreo-foco: #93c5fd;
+}
+
+/* La consulta tiene borde; guardar conserva el fondo azul y texto blanco. */
+html[data-tema] body .area-contenido .rastreo-equipos .ant-btn.rastreo-consulta:not(:disabled) {
+  background: transparent;
+  border-color: var(--rastreo-borde);
+  color: var(--rastreo-enlace);
+}
+
+html[data-tema]
+  body
+  .area-contenido
+  .rastreo-equipos
+  .ant-btn.rastreo-consulta:not(:disabled):hover {
+  background: var(--rastreo-suave);
+}
+
+html[data-tema] body .area-contenido .rastreo-equipos .ant-btn.rastreo-accion:not(:disabled) {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+html[data-tema] body .area-contenido .rastreo-equipos .ant-btn.rastreo-accion:not(:disabled):hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+html[data-tema]
+  body
+  .area-contenido
+  .rastreo-equipos
+  .ant-btn.rastreo-accion:not(:disabled):active {
+  background: #1e40af;
+  border-color: #1e40af;
+}
+
+/* La pestana elegida se reconoce por borde, fondo y texto de mayor peso. */
+html[data-tema] body .rastreo-equipos .ant-tabs > .ant-tabs-nav .ant-tabs-tab:hover {
+  border-color: var(--rastreo-borde);
+}
+
+html[data-tema] body .rastreo-equipos .ant-tabs > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active {
+  background: var(--rastreo-suave);
+  border-color: var(--rastreo-borde);
+  box-shadow: inset 0 -2px 0 var(--rastreo-borde);
+}
+
+html[data-tema]
+  body
+  .rastreo-equipos
+  .ant-tabs
+  > .ant-tabs-nav
+  .ant-tabs-tab.ant-tabs-tab-active
+  .ant-tabs-tab-btn {
+  color: var(--rastreo-enlace);
+  font-weight: 600;
+}
+
+html[data-tema] body .rastreo-equipos .ant-btn:focus-visible,
+html[data-tema] body .rastreo-equipos .ant-tabs-tab-btn:focus-visible {
+  outline: 2px solid var(--rastreo-foco);
+  outline-offset: 3px;
+}

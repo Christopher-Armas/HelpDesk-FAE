@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/seleccionEquipo'
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type {
@@ -48,6 +49,7 @@ import type {
   EntradaActividad,
   ControlNumeracion,
   EstadoEncerado,
+  ResultadoEncerado,
   UsuarioTecnico,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -67,7 +69,10 @@ import type {
   ResumenEquipos,
   SituacionEquipo,
   TipoMovimiento,
-  FirmasOrden
+  FirmasOrden,
+  GradoPrioridad,
+  NivelPrioridad,
+  PrioridadTicket
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
@@ -134,16 +139,18 @@ const api = {
     nombre: string,
     cedula: string
   ): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:guardar', quien, nombre, cedula),
-  // Encerar el sistema (061, solo el administrador maestro)
+  // Encerar el sistema (061, solo el administrador maestro, con su clave)
   estadoEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:estado'),
-  encerarSistema: (palabra: string): Promise<string> =>
-    ipcRenderer.invoke('encerar:ejecutar', palabra),
-  bloquearEncerado: (): Promise<EstadoEncerado> => ipcRenderer.invoke('encerar:bloquear'),
-  desbloquearEncerado: (clave: string): Promise<EstadoEncerado> =>
-    ipcRenderer.invoke('encerar:desbloquear', clave),
+  encerarSistema: (clave: string, motivo: string): Promise<ResultadoEncerado> =>
+    ipcRenderer.invoke('encerar:ejecutar', clave, motivo),
   // Registro de actividad (058, solo el administrador maestro)
-  listarActividad: (desde: string, hasta: string, texto: string): Promise<EntradaActividad[]> =>
-    ipcRenderer.invoke('actividad:listar', desde, hasta, texto),
+  listarActividad: (
+    desde: string,
+    hasta: string,
+    texto: string,
+    rol: string
+  ): Promise<EntradaActividad[]> =>
+    ipcRenderer.invoke('actividad:listar', desde, hasta, texto, rol),
   tipoAdministrador: (id: number, maestro: boolean): Promise<void> =>
     ipcRenderer.invoke('usuarios:tipo-admin', id, maestro),
   restablecerAdministrador: (id: number): Promise<string> =>
@@ -187,6 +194,8 @@ const api = {
   // Buscar otro equipo del inventario desde Altas
   buscarEquiposParaTicket: (texto: string): Promise<Equipo[]> =>
     ipcRenderer.invoke('equipos:buscar-para-ticket', texto),
+  elegirEquipoParaTicket: (consulta: ConsultaEquipoTicket): Promise<PaginaEquipoTicket> =>
+    ipcRenderer.invoke('equipos:elegir-para-ticket', consulta),
   // Registrar desde Altas un equipo que no esta en el inventario (037)
   registrarEquipo: (cedula: string, datos: DatosEquipoNuevo): Promise<Equipo> =>
     ipcRenderer.invoke('equipos:registrar', cedula, datos),
@@ -283,9 +292,24 @@ const api = {
     // null si la persona no deja el equipo en TICs
     equipo: DatosEquipo | null,
     // Codigo del sticker del equipo (migracion 022); '' si no aplica
-    codigo: string
+    codigo: string,
+    // Prioridad elegida (067); null: la del grado
+    prioridad: PrioridadTicket | null = null
   ): Promise<TicketRegistrado> =>
-    ipcRenderer.invoke('tickets:registrar', numero, cedula, telefono, descripcion, equipo, codigo),
+    ipcRenderer.invoke(
+      'tickets:registrar',
+      numero,
+      cedula,
+      telefono,
+      descripcion,
+      equipo,
+      codigo,
+      prioridad
+    ),
+  // Prioridad de cada grado (067) y cambiarla (Administracion)
+  prioridadesDeGrados: (): Promise<GradoPrioridad[]> => ipcRenderer.invoke('grados:prioridades'),
+  cambiarPrioridadGrado: (id: number, nivel: NivelPrioridad): Promise<void> =>
+    ipcRenderer.invoke('grados:cambiar-prioridad', id, nivel),
 
   // Atencion tecnica
   bandejaAtencion: (): Promise<BandejaAtencion> => ipcRenderer.invoke('atencion:bandeja'),

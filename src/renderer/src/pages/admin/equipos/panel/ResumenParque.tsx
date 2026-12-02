@@ -1,3 +1,5 @@
+import EtiquetaConAyuda from '../../../../components/EtiquetaConAyuda'
+import BotonConAyuda from '../../../../components/BotonConAyuda'
 import { memo, useState } from 'react'
 import { Button, Card, Col, Collapse, Empty, Pagination, Row, Space, Typography } from 'antd'
 import {
@@ -28,19 +30,27 @@ function ResumenParque({
       items={[
         {
           key: 'componentes',
-          label: `Parque informático - componentes (${total} equipos de la consulta)`,
+          label: (
+            <EtiquetaConAyuda ayuda="Cantidades y porcentajes de los equipos de la búsqueda y situación actuales. Pulse un grupo para consultar los equipos que lo componen.">{`Parque informático - componentes (${total} equipos de la consulta)`}</EtiquetaConAyuda>
+          ),
           children: (
             <>
-              <Typography.Paragraph type="secondary">
-                Cantidades y porcentajes de los equipos de la búsqueda y situación actuales. Pulse
-                un grupo para abrir sus equipos y componentes en una ventana.
-              </Typography.Paragraph>
               <Row gutter={[12, 12]}>
                 {grupos.map(({ campo, filas }, indice) => (
                   <Col key={campo} xs={24} md={12} xl={8}>
                     <Card
                       size="small"
-                      title={TITULOS_COMPONENTE[campo]}
+                      title={
+                        <EtiquetaConAyuda
+                          ayuda={
+                            campo === 'generacion'
+                              ? 'La generación se toma del texto o se estima por el código de los Intel Core i3/i5/i7/i9 clásicos; no valida que el modelo exista. AMD y Core Ultra no se convierten a generaciones Intel.'
+                              : 'Los grupos conservan los valores reportados. Las capacidades de RAM y discos no se redondean a capacidades comerciales.'
+                          }
+                        >
+                          {TITULOS_COMPONENTE[campo]}
+                        </EtiquetaConAyuda>
+                      }
                       loading={cargando}
                       style={{ height: '100%' }}
                     >
@@ -76,11 +86,12 @@ function ResumenParque({
                                 : 0
                               return (
                                 <li key={fila.nombre} style={{ marginBottom: 8 }}>
-                                  <Button
+                                  <BotonConAyuda
+                                    ayuda={`Muestra los ${fila.cantidad} equipos del grupo ${fila.nombre}. Si ya está seleccionado, quita ese filtro.`}
                                     type="text"
                                     block
                                     aria-pressed={activo}
-                                    title={`Abrir ${fila.cantidad} equipos: ${fila.nombre}`}
+
                                     disabled={cargando}
                                     onClick={() =>
                                       alFiltrar(activo ? null : { campo, valor: fila.nombre })
@@ -129,7 +140,7 @@ function ResumenParque({
                                         }}
                                       />
                                     </div>
-                                  </Button>
+                                  </BotonConAyuda>
                                 </li>
                               )
                             })}
@@ -157,12 +168,7 @@ function ResumenParque({
                   </Col>
                 ))}
               </Row>
-              <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-                La generación se toma del texto o se estima por el código de los Intel Core
-                i3/i5/i7/i9 clásicos; no valida que el modelo exista. Las familias AMD y Core Ultra
-                no se convierten a generaciones Intel. RAM y discos conservan las capacidades
-                reportadas, sin redondearlas a capacidades comerciales.
-              </Typography.Paragraph>
+
               {seleccionado && (
                 <Space wrap style={{ marginTop: 12 }}>
                   <Typography.Text strong>

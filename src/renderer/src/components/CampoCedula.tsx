@@ -1,5 +1,6 @@
+import BotonConAyuda from './BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Input, Table, Tag, Typography } from 'antd'
+import { Button, Alert, Card, Input, Table, Tag, Typography } from 'antd'
 import {
   CheckCircleFilled,
   CloseCircleFilled,
@@ -27,6 +28,10 @@ interface Props {
   // Altas: quien ya no esta vigente en el escalafon (migracion 021) no puede generar tickets, asi que
   // se avisa y no se devuelve la persona. En Consulta, Modificacion y Bajas si se devuelve.
   soloVigentes?: boolean
+  // Cedula con la que empieza (por ejemplo, la persona del ticket de Altas); se busca sola
+  inicial?: string
+  // Toma el foco al aparecer (no, si hay dos en la misma pantalla, como en Pies de firma)
+  enfocar?: boolean
 }
 
 // Electron antepone "Error invoking remote method '...': Error:" al mensaje
@@ -129,16 +134,14 @@ export function BuscarPorNombre({
         autoFocus
         allowClear
       />
+
       {error && <Alert type="warning" showIcon title={error} style={{ marginTop: 12 }} />}
       {resultado && (
         <>
           {hayMas && (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginTop: 12 }}
-              title={`Hay más de ${MAX_ENCONTRADOS} personas con ese nombre: escriba también el segundo nombre o el segundo apellido.`}
-            />
+            <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
+              {`Hay más de ${MAX_ENCONTRADOS} personas con ese nombre: escriba también el segundo nombre o el segundo apellido.`}
+            </Typography.Paragraph>
           )}
           <Table<PersonaEncontrada>
             rowKey="cedula"
@@ -184,13 +187,30 @@ export function BuscarPorNombre({
   )
 }
 
-// Campo de cedula estilo banco: solo numeros, valida el digito verificador mientras se escribe
-// y, si la cedula es valida, busca a la persona en el escalafon.
-function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Element {
-  const [cedula, setCedula] = useState('')
-  const [porNombre, setPorNombre] = useState(false)
+// Buscador de funcionario (2026-11-30, documento de arquitectura UI/UX): un solo campo de tamano
+// normal donde se escribe la cedula o el apellido y nombre. Con numeros valida el digito
+// verificador mientras se escribe y, si la cedula es valida, busca a la persona. Con letras, 300 ms
+// despues de dejar de escribir (al menos dos palabras, como pide la base) muestra las personas que
+// coinciden en una lista en la pagina, con [Usar persona]; al elegir, su cedula pasa al campo y sale
+// [Cambiar].
+// Reemplaza el campo grande "0000000000" y el enlace aparte "¿No sabe la cédula?".
+function CampoCedula({
+  onPersona,
+  soloVigentes = false,
+  inicial = '',
+  enfocar = true
+}: Props): React.JSX.Element {
+  const [texto, setTexto] = useState(inicial)
+  const esCedula = /^\d*$/.test(texto)
+  const cedula = esCedula ? texto : ''
   // Respuesta de la base, guardada junto a la cedula que se consulto
   const [busqueda, setBusqueda] = useState<{ cedula: string; estado: Estado } | null>(null)
+  // Personas encontradas por nombre, guardadas junto al texto que se busco
+  const [porNombre, setPorNombre] = useState<{
+    texto: string
+    lista: PersonaEncontrada[]
+    error?: string
+  } | null>(null)
 
   const revision = cedula.length === 10 ? revisarCedula(cedula) : null
   const valida = revision?.valida === true
@@ -224,6 +244,27 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
     }
   }, [cedula, valida, onPersona, soloVigentes])
 
+  const palabras = esCedula ? [] : palabrasDeBusqueda(texto)
+  const suficientes = palabras.length >= 2
+  useEffect(() => {
+    if (esCedula || !suficientes) return
+    let vigente = true
+    const espera = setTimeout(() => {
+      window.api
+        .buscarPersonasPorNombre(texto)
+        .then((lista) => {
+          if (vigente) setPorNombre({ texto, lista })
+        })
+        .catch((err) => {
+          if (vigente) setPorNombre({ texto, lista: [], error: limpiarError(err) })
+        })
+    }, 300)
+    return () => {
+      vigente = false
+      clearTimeout(espera)
+    }
+  }, [texto, esCedula, suficientes])
+
   const estado: Estado =
     revision === null
       ? { tipo: 'escribiendo' }
@@ -233,12 +274,23 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
           ? busqueda.estado
           : { tipo: 'buscando' }
 
-  function alEscribir(texto: string): void {
-    setCedula(texto.replace(/\D/g, '').slice(0, 10))
+  function alEscribir(valor: string): void {
+    // Si empieza con un numero es una cedula: solo numeros, hasta 10. Si no, un nombre: mayusculas,
+    // solo letras y un espacio entre palabras.
+    const limpio = valor.replace(/^\s+/, '')
+    setTexto(
+      /^\d/.test(limpio) || limpio === ''
+        ? limpio.replace(/\D/g, '').slice(0, 10)
+        : limpio
+            .toUpperCase()
+            .replace(/[^A-ZÁÉÍÓÚÜÑ ]/g, '')
+            .replace(/ {2,}/g, ' ')
+            .slice(0, 100)
+    )
     onPersona(null)
   }
 
-  const icono = {
+  const iconos: Record<Estado['tipo'], React.ReactNode> = {
     escribiendo: null,
     invalida: <CloseCircleFilled style={{ color: '#cf1322' }} />,
     buscando: <LoadingOutlined />,
@@ -247,10 +299,14 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
     'no-vigente': <CloseCircleFilled style={{ color: '#cf1322' }} />,
     'encontrada-no-vigente': <ExclamationCircleFilled style={{ color: '#d48806' }} />,
     error: <CloseCircleFilled style={{ color: '#cf1322' }} />
-  }[estado.tipo]
+  }
 
-  const mensaje = {
-    escribiendo: { texto: `${cedula.length}/10`, tipo: 'secondary' },
+  type Mensaje = { texto: string; tipo: 'secondary' | 'danger' | 'success' | 'warning' }
+  const mensajesCedula: Record<Estado['tipo'], Mensaje> = {
+    escribiendo: {
+      texto: cedula ? `${cedula.length}/10` : 'Escriba la cédula (10 números) o apellido y nombre.',
+      tipo: 'secondary'
+    },
     invalida: { texto: estado.tipo === 'invalida' ? estado.motivo : '', tipo: 'danger' },
     buscando: { texto: 'Cédula válida. Buscando en el escalafón…', tipo: 'secondary' },
     encontrada: { texto: 'Cédula válida · consta en el escalafón', tipo: 'success' },
@@ -267,43 +323,106 @@ function CampoCedula({ onPersona, soloVigentes = false }: Props): React.JSX.Elem
       texto: `No se pudo consultar la base de datos: ${estado.tipo === 'error' ? estado.motivo : ''}`,
       tipo: 'danger'
     }
-  }[estado.tipo] as { texto: string; tipo: 'secondary' | 'danger' | 'success' | 'warning' }
+  }
 
-  // Mientras se busca por nombre, el campo de la cedula se esconde: se
-  // usa una cosa o la otra. Al elegir a la persona o cerrar, vuelve con su cedula.
+  const resultado = !esCedula && porNombre?.texto === texto ? porNombre : null
+  let mensaje: Mensaje
+  if (esCedula) mensaje = mensajesCedula[estado.tipo]
+  else if (!suficientes)
+    mensaje = { texto: 'Escriba apellido y nombre para buscar en el escalafón.', tipo: 'secondary' }
+  else if (!resultado) mensaje = { texto: 'Buscando en el escalafón…', tipo: 'secondary' }
+  else if (resultado.error) mensaje = { texto: resultado.error, tipo: 'danger' }
+  else if (resultado.lista.length === 0)
+    mensaje = { texto: 'No hay nadie con ese nombre en el escalafón.', tipo: 'warning' }
+  else
+    mensaje = {
+      texto:
+        resultado.lista.length === 1
+          ? 'Persona encontrada en el escalafón.'
+          : 'Personas encontradas en el escalafón.',
+      tipo: resultado.lista.some((p) => p.vigente) ? 'success' : 'warning'
+    }
+
+  const hayMas = (resultado?.lista.length ?? 0) > MAX_ENCONTRADOS
+  const lista = resultado?.lista.slice(0, MAX_ENCONTRADOS) ?? []
+  // Ya hay una persona elegida (o una cedula valida que consta): se ofrece [Cambiar]
+  const elegida =
+    esCedula && (estado.tipo === 'encontrada' || estado.tipo === 'encontrada-no-vigente')
+
   return (
-    <div>
-      {!porNombre && (
-        <>
-          <Input
-            size="large"
-            value={cedula}
-            onChange={(e) => alEscribir(e.target.value)}
-            placeholder="0000000000"
-            inputMode="numeric"
-            autoComplete="off"
-            autoFocus
-            allowClear
-            suffix={icono}
-            status={
-              estado.tipo === 'invalida' || estado.tipo === 'error' || estado.tipo === 'no-vigente'
-                ? 'error'
-                : undefined
-            }
-            style={{
-              fontFamily: 'Consolas, "Courier New", monospace',
-              fontSize: 24,
-              letterSpacing: '0.35em'
-            }}
-          />
-          <Typography.Text type={mensaje.tipo} style={{ display: 'block', marginTop: 6 }}>
-            {mensaje.texto}
-          </Typography.Text>
-        </>
-      )}
-      {/* Se oculta en cuanto hay una cedula valida que consta (o se esta buscando): ya no hace falta */}
-      {!['buscando', 'encontrada', 'encontrada-no-vigente'].includes(estado.tipo) && (
-        <BuscarPorNombre alElegir={alEscribir} alAbrir={setPorNombre} />
+    <div className="campo-funcionario">
+      <Input
+        size="large"
+        value={texto}
+        onChange={(e) => alEscribir(e.target.value)}
+        placeholder="Cédula o apellido y nombre"
+        aria-label="Buscar funcionario por cédula o apellidos"
+        prefix={<SearchOutlined />}
+        suffix={esCedula ? iconos[estado.tipo] : null}
+        autoComplete="off"
+        autoFocus={enfocar}
+        allowClear
+        readOnly={elegida}
+        status={
+          esCedula &&
+          (estado.tipo === 'invalida' || estado.tipo === 'error' || estado.tipo === 'no-vigente')
+            ? 'error'
+            : undefined
+        }
+        style={{ maxWidth: 480 }}
+      />
+
+      <div className="campo-funcionario-pie">
+        <Typography.Text type={mensaje.tipo}>{mensaje.texto}</Typography.Text>
+        {elegida && (
+          <BotonConAyuda
+            ayuda={'Quita la persona elegida para buscar a otra por su cédula o sus apellidos.'}
+            size="small"
+            onClick={() => alEscribir('')}
+          >
+            Cambiar
+          </BotonConAyuda>
+        )}
+      </div>
+      {/* Lista en la pagina (especificacion UX, 2026-11-30): empuja el formulario hacia abajo en vez
+          de flotar encima. Cada persona en dos lineas y un boton explicito, para no confundir
+          homonimos. */}
+      {lista.length > 0 && (
+        <div className="lista-personas" role="list">
+          <div className="lista-personas-titulo">
+            {lista.length === 1 ? '1 persona encontrada' : `${lista.length} personas encontradas`}
+          </div>
+          {lista.map((p) => (
+            <div className="lista-personas-fila" role="listitem" key={p.cedula}>
+              <div>
+                <div className="lista-personas-nombre">
+                  {p.grado && p.grado !== 'SINDE' ? `${p.grado}. ${p.nombres}` : p.nombres}
+                  {!p.vigente && (
+                    <Tag color="orange" style={{ marginLeft: 8 }}>
+                      No vigente
+                    </Tag>
+                  )}
+                </div>
+                <dl className="lista-personas-identificacion">
+                  <div>
+                    <dt>Cédula</dt>
+                    <dd>{p.cedula}</dd>
+                  </div>
+                  <div>
+                    <dt>Reparto</dt>
+                    <dd>{p.reparto}</dd>
+                  </div>
+                </dl>
+              </div>
+              <Button onClick={() => setTexto(p.cedula)}>Usar persona</Button>
+            </div>
+          ))}
+          {hayMas && (
+            <div className="lista-personas-dato" style={{ padding: '8px 12px' }}>
+              Hay más de {MAX_ENCONTRADOS}: escriba también el segundo apellido o nombre.
+            </div>
+          )}
+        </div>
       )}
     </div>
   )

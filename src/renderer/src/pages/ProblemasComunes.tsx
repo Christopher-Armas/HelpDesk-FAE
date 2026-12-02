@@ -154,7 +154,7 @@ const PROBLEMAS: Problema[] = [
     problema: 'Aparece "Algo falló en esta pantalla"',
     pasos: [
       'Pulse "Volver al inicio" e inténtelo otra vez.',
-      'Si se repite, el administrador entra a Ayuda, Registro de errores, pulsa "Copiar para TICs" y lo manda por correo o mensaje.'
+      'Si se repite, el administrador entra a Ayuda, Registro de errores, pulsa "Copiar reporte técnico" y lo manda por correo o mensaje.'
     ],
     quien: 'todos'
   },
@@ -190,6 +190,7 @@ function ProblemasComunes(): React.JSX.Element {
       <Typography.Paragraph style={{ fontSize: 15 }}>
         Lo que suele pasar y qué hacer. Pulse el problema para ver los pasos.
       </Typography.Paragraph>
+
       <Input
         size="large"
         allowClear
@@ -199,6 +200,7 @@ function ProblemasComunes(): React.JSX.Element {
         onChange={(e) => setBuscar(e.target.value)}
         style={{ marginBottom: 16, maxWidth: 480 }}
       />
+
       {temas.length === 0 && (
         <Empty description="No hay nada con esa palabra. Pruebe con otra o avise a TICs." />
       )}

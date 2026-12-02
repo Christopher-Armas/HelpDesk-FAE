@@ -1,0 +1,148 @@
+/* Opciones como tarjetas (OpcionesTarjeta.tsx, 2026-12-01). Siempre en colores claros: se usan
+   sobre la hoja de papel del ticket. */
+.opciones-tarjeta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.opciones-tarjeta.dos-columnas {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 640px;
+}
+.opcion-tarjeta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid #d6e0ee;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  font-family: var(--fuente-interfaz, Arial, Helvetica, sans-serif);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.opcion-tarjeta:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #fafbfc;
+}
+.opcion-tarjeta:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.opcion-tarjeta:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.opcion-tarjeta-icono {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  color: #64748b;
+  font-size: 18px;
+  transition: color 0.15s ease;
+}
+.opcion-tarjeta-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.opcion-tarjeta-titulo {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.opcion-tarjeta-detalle {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+/* La marca de la esquina solo se ve en la elegida */
+.opcion-tarjeta-marca {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 10px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.opcion-tarjeta.elegida {
+  border-color: #2563eb;
+  background: #f5f8ff;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+.opcion-tarjeta.elegida .opcion-tarjeta-icono {
+  color: #2563eb;
+}
+.opcion-tarjeta.elegida .opcion-tarjeta-marca {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (max-width: 560px) {
+  .opciones-tarjeta.dos-columnas {
+    grid-template-columns: 1fr;
+  }
+}
+/* Fuera de la hoja de papel (por ejemplo, Ingresar equipo) las tarjetas siguen el modo oscuro */
+html[data-tema='oscuro'] .opcion-tarjeta {
+  border-color: #3a3a40;
+  background: #212124;
+  color: #e4e4e7;
+}
+html[data-tema='oscuro'] .opcion-tarjeta:hover:not(:disabled) {
+  border-color: #52525b;
+  background: #27272a;
+}
+html[data-tema='oscuro'] .opcion-tarjeta-detalle {
+  color: #a1a1aa;
+}
+html[data-tema='oscuro'] .opcion-tarjeta.elegida {
+  border-color: #3b82f6;
+  background: #1e2a44;
+  box-shadow: 0 0 0 1px #3b82f6;
+}
+html[data-tema='oscuro'] .opcion-tarjeta.elegida .opcion-tarjeta-icono {
+  color: #60a5fa;
+}
+/* Sobre la hoja de papel, siempre claras */
+html[data-tema='oscuro'] .hoja-papel .opcion-tarjeta {
+  border-color: #d6e0ee;
+  background: #fff;
+  color: #1f2937;
+}
+html[data-tema='oscuro'] .hoja-papel .opcion-tarjeta:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #fafbfc;
+}
+html[data-tema='oscuro'] .hoja-papel .opcion-tarjeta-detalle {
+  color: #64748b;
+}
+html[data-tema='oscuro'] .hoja-papel .opcion-tarjeta.elegida {
+  border-color: #2563eb;
+  background: #f5f8ff;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+html[data-tema='oscuro'] .hoja-papel .opcion-tarjeta.elegida .opcion-tarjeta-icono {
+  color: #2563eb;
+}

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Alert, Button, Input, Segmented, Select, Space } from 'antd'
+import { useCallback, useEffect, useState } from 'react'
+import { Button, Alert, Input, Segmented, Select, Space } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import type { CustodioNuevo, ItemEscalafon, Persona } from '../../../../../../shared/tipos'
 import CampoCedula from '../../../../components/CampoCedula'
@@ -11,8 +11,11 @@ type Modo = 'escalafon' | 'mano' | 'lugar'
 
 function SelectorCustodio({
   onCambio,
-  onPersona
+  onPersona,
+  inicial
 }: {
+  // Cedula con la que empieza el buscador (se busca sola)
+  inicial?: string
   // null mientras falte algo
   onCambio: (custodio: CustodioNuevo | null) => void
   // La persona del escalafon elegida, para llenar su reparto y su directoria en la ficha
@@ -24,6 +27,14 @@ function SelectorCustodio({
   const [lugarId, setLugarId] = useState<number | null>(null)
   const [lugarNuevo, setLugarNuevo] = useState('')
   const [error, setError] = useState('')
+
+  const alElegirPersona = useCallback(
+    (p: Persona | null): void => {
+      onPersona?.(p)
+      onCambio(p ? { cedula: p.cedula } : null)
+    },
+    [onPersona, onCambio]
+  )
 
   useEffect(() => {
     window.api
@@ -65,14 +76,8 @@ function SelectorCustodio({
           { value: 'lugar', label: 'Lugar' }
         ]}
       />
-      {modo === 'escalafon' && (
-        <CampoCedula
-          onPersona={(p) => {
-            onPersona?.(p)
-            onCambio(p ? { cedula: p.cedula } : null)
-          }}
-        />
-      )}
+
+      {modo === 'escalafon' && <CampoCedula inicial={inicial} onPersona={alElegirPersona} />}
       {modo === 'mano' && (
         <Input
           placeholder="Grado y nombres, por ejemplo SGOS. PEREZ LOPEZ JUAN"
@@ -98,6 +103,7 @@ function SelectorCustodio({
             }}
             options={lugares.map((l) => ({ value: l.id, label: l.nombre }))}
           />
+
           <Input
             placeholder="O escriba un lugar nuevo"
             maxLength={80}
@@ -106,6 +112,7 @@ function SelectorCustodio({
             onChange={(e) => setLugarNuevo(e.target.value)}
             onPressEnter={() => lugarNuevo.trim() && agregarLugar()}
           />
+
           <Button icon={<PlusOutlined />} disabled={!lugarNuevo.trim()} onClick={agregarLugar}>
             Agregar lugar
           </Button>

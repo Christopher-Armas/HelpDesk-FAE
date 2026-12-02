@@ -1,5 +1,6 @@
-import type { QueryResultRow } from 'pg'
+import type { QueryResult, QueryResultRow } from 'pg'
 import { pool } from '../db'
+import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../../shared/seleccionEquipo'
 import {
   CAMPOS_COMPONENTE,
   componenteDe,
@@ -317,6 +318,85 @@ export async function buscarEquiposParaTicket(texto: string): Promise<Equipo[]> 
     [patron]
   )
   return rows.map(aEquipo)
+}
+
+// Seleccion en Altas: filtros de ubicacion y paginas, sin exigir conocer un codigo.
+export async function paginaEquiposParaTicket(
+  consulta: ConsultaEquipoTicket
+): Promise<PaginaEquipoTicket> {
+  const cliente = await pool.connect()
+  const texto = consulta.texto
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+  const palabras = texto.split(/\s+/).filter(Boolean)
+  const origen = `FROM equipos e
+    JOIN repartos r ON r.id = e.reparto_id
+    LEFT JOIN directorias d ON d.id = e.directoria_id
+    LEFT JOIN secciones s ON s.id = e.seccion_id`
+  // Cada palabra puede estar en otra parte del nombre o de la descripcion. strpos trata
+  // los signos del texto como caracteres literales, no como comodines de una consulta.
+  const filtro = `WHERE e.estado = 'ACTIVO'
+    AND NOT EXISTS (
+      SELECT 1 FROM unnest($1::text[]) AS termino(palabra)
+      WHERE strpos(translate(lower(concat_ws(' ',
+        e.codigo, e.codigo_tic, e.serial, e.ip, e.mac, e.nombre, e.marca, e.modelo,
+        e.tipo, e.responsable_cedula, custodio_equipo(e), e.responsable_texto,
+        e.ubicacion, e.area, r.nombre, d.nombre, s.nombre
+      )), 'áéíóúüñ', 'aeiouun'), termino.palabra) = 0
+    )
+    AND ($2::int IS NULL OR e.reparto_id = $2)
+    AND ($3::int IS NULL OR e.directoria_id = $3)
+    AND ($4::int IS NULL OR e.seccion_id = $4)`
+  let parametros = [palabras, consulta.repartoId, consulta.directoriaId, consulta.seccionId]
+  try {
+    await cliente.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
+    await cliente.query("SET LOCAL statement_timeout='15s'")
+    const contar = (): Promise<QueryResult<{ total: string; repartos: string[] }>> =>
+      cliente.query<{ total: string; repartos: string[] }>(
+        `SELECT count(*) AS total,
+          COALESCE(array_agg(DISTINCT r.nombre::text ORDER BY r.nombre::text), '{}'::text[]) AS repartos
+         ${origen} ${filtro}`,
+        parametros
+      )
+    let conteo = await contar()
+    let ampliada = false
+    // Solo ampliar una busqueda escrita, cuando ninguno de los equipos cumple los filtros.
+    // La misma transaccion conserva una imagen coherente para conteos y paginacion.
+    if (
+      Number(conteo.rows[0].total) === 0 &&
+      texto.length >= 2 &&
+      [consulta.repartoId, consulta.directoriaId, consulta.seccionId].some((id) => id !== null)
+    ) {
+      parametros = [palabras, null, null, null]
+      conteo = await contar()
+      ampliada = true
+    }
+    const total = Number(conteo.rows[0].total)
+    const pagina = Math.min(consulta.pagina, Math.max(1, Math.ceil(total / 20)))
+    const { rows } = await cliente.query(
+      `${SELECCION} ${filtro}
+       ORDER BY CASE WHEN lower(e.codigo_tic) = $6 OR lower(e.codigo) = $6
+          OR e.responsable_cedula = $6 OR lower(e.serial) = $6 THEN 0 ELSE 1 END,
+         r.nombre, d.nombre NULLS LAST, s.nombre NULLS LAST, e.codigo_tic, e.id
+       LIMIT 20 OFFSET $5`,
+      [...parametros, (pagina - 1) * 20, texto]
+    )
+    await cliente.query('COMMIT')
+    return {
+      equipos: rows.map(aEquipo),
+      total,
+      pagina,
+      ampliada,
+      repartosEncontrados: conteo.rows[0].repartos
+    }
+  } catch (error) {
+    await cliente.query('ROLLBACK')
+    throw error
+  } finally {
+    cliente.release()
+  }
 }
 
 // Registra un equipo que no estaba en el inventario, a nombre del solicitante (Altas, 037)

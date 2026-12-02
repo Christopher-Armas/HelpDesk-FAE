@@ -1,5 +1,7 @@
+import AyudaControl from '../components/AyudaControl'
+import BotonConAyuda from '../components/BotonConAyuda'
 import { useState } from 'react'
-import { Alert, Button, Card, Input, Radio, Space, Typography } from 'antd'
+import { Button, Alert, Card, Input, Radio, Space, Typography } from 'antd'
 import { CheckCircleOutlined, DesktopOutlined, DatabaseOutlined } from '@ant-design/icons'
 import { limpiarError } from '../utils/formato'
 import type { EstadoConfiguracion, RolPc } from '../../../shared/configuracionInicial'
@@ -79,9 +81,7 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
             Pida a TICs que deje listo HelpDesk en esta computadora. Después podrá entrar con su
             cédula y su clave.
           </Typography.Paragraph>
-          <Typography.Paragraph type="secondary">
-            Usted no necesita configurar nada.
-          </Typography.Paragraph>
+
           <Button onClick={() => setPreparacion(true)}>Preparación de TICs</Button>
         </Card>
       </div>
@@ -103,53 +103,52 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
         <Typography.Text strong style={{ fontSize: 15 }}>
           1. Uso de esta computadora
         </Typography.Text>
-        <Radio.Group
-          value={rol}
-          onChange={(e) => {
-            setRol(e.target.value)
-            setResultado(null)
-          }}
-          style={{ display: 'block', margin: '8px 0 20px' }}
-        >
-          <Space orientation="vertical">
-            <Radio value="tecnico" style={{ fontSize: 15 }}>
-              <DesktopOutlined /> <b>Equipo de trabajo</b>: para solicitar o atender ayuda.
-            </Radio>
-            <Radio value="servidor" style={{ fontSize: 15 }}>
-              <DatabaseOutlined /> <b>Equipo principal</b>: solo la computadora que guarda la
-              información del sistema.
-            </Radio>
-          </Space>
-        </Radio.Group>
+        <AyudaControl ayuda="TICs debe indicar si esta computadora será cliente o equipo principal del sistema.">
+          <Radio.Group
+            value={rol}
+            onChange={(e) => {
+              setRol(e.target.value)
+              setResultado(null)
+            }}
+            style={{ display: 'block', margin: '8px 0 20px' }}
+          >
+            <Space orientation="vertical">
+              <Radio value="tecnico" style={{ fontSize: 15 }}>
+                <DesktopOutlined /> <b>Equipo de trabajo</b>: para solicitar o atender ayuda.
+              </Radio>
+              <Radio value="servidor" style={{ fontSize: 15 }}>
+                <DatabaseOutlined /> <b>Equipo principal</b>: solo la computadora que guarda la
+                información del sistema.
+              </Radio>
+            </Space>
+          </Radio.Group>
+        </AyudaControl>
 
         <Typography.Text strong style={{ fontSize: 15 }}>
           2. Clave de conexión
         </Typography.Text>
-        <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
-          Use la clave que guarda el responsable del sistema. Este paso se hace una sola vez.
-        </Typography.Paragraph>
-        <Input.Password
-          size="large"
-          value={clave}
-          onChange={(e) => {
-            setClave(e.target.value)
-            setResultado(null)
-          }}
-          onPressEnter={() => completo && !guardando && guardar()}
-          style={{ marginBottom: 20 }}
-        />
+
+        <AyudaControl ayuda="Clave de conexión que prepara TICs para esta computadora. No es la clave de su cuenta de usuario.">
+          <Input.Password
+            size="large"
+            value={clave}
+            onChange={(e) => {
+              setClave(e.target.value)
+              setResultado(null)
+            }}
+            onPressEnter={() => completo && !guardando && guardar()}
+            style={{ marginBottom: 20 }}
+          />
+        </AyudaControl>
 
         {trabajando && rol === 'tecnico' && !servidor.trim() && (
-          <Alert
-            type="info"
-            showIcon
-            title={
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
+            {
               <span style={{ fontSize: 15 }}>
                 Buscando la PC servidor en la red de la oficina (unos segundos)...
               </span>
             }
-            style={{ marginBottom: 16 }}
-          />
+          </Typography.Paragraph>
         )}
         {resultado && (
           <Alert
@@ -164,18 +163,18 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
           <div style={{ marginBottom: 16 }}>
             {ipAMano ? (
               <>
-                <Typography.Text type="secondary">
-                  IP de la PC servidor (solo si TICs se la dio; si la deja vacía, se busca sola):
-                </Typography.Text>
-                <Input
-                  placeholder="Por ejemplo: 192.168.0.246"
-                  value={servidor}
-                  onChange={(e) => {
-                    setServidor(e.target.value)
-                    setResultado(null)
-                  }}
-                  style={{ marginTop: 6, maxWidth: 260, display: 'block' }}
-                />
+                <Typography.Text type="secondary">IP del servidor:</Typography.Text>
+                <AyudaControl ayuda="Dirección IP del equipo principal indicada por TICs. Use esta opción solo si la búsqueda automática no lo encuentra.">
+                  <Input
+                    placeholder="Por ejemplo: 192.168.0.246"
+                    value={servidor}
+                    onChange={(e) => {
+                      setServidor(e.target.value)
+                      setResultado(null)
+                    }}
+                    style={{ marginTop: 6, maxWidth: 260, display: 'block' }}
+                  />
+                </AyudaControl>
               </>
             ) : (
               <Button type="link" style={{ padding: 0 }} onClick={() => setIpAMano(true)}>
@@ -189,15 +188,17 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
           <Button disabled={trabajando} onClick={() => setPreparacion(false)}>
             Volver
           </Button>
-          <Button
+          <BotonConAyuda
+            ayuda="Comprueba si esta computadora puede conectarse con los datos indicados; todavía no los guarda."
             size="large"
             onClick={probar}
             loading={probando}
             disabled={!completo || guardando}
           >
             Probar la conexión
-          </Button>
-          <Button
+          </BotonConAyuda>
+          <BotonConAyuda
+            ayuda="Guarda la conexión comprobada en esta computadora y continúa con el ingreso."
             type="primary"
             size="large"
             icon={<CheckCircleOutlined />}
@@ -206,7 +207,7 @@ function ConfiguracionInicial({ estado }: Props): React.JSX.Element {
             disabled={!completo || probando}
           >
             Guardar y entrar
-          </Button>
+          </BotonConAyuda>
         </Space>
       </Card>
     </div>

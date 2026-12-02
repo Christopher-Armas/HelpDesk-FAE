@@ -1,8 +1,10 @@
+import AyudaControl from '../../../components/AyudaControl'
+import BotonConAyuda from '../../../components/BotonConAyuda'
 // Tickets anulados (Consulta de incidencias), 2026-11-02: es solo un reporte. Lista los tickets
 // ANULADOS del periodo con su motivo, con filtros y exportar a Excel o PDF. No anula, no reactiva
 // ni cambia nada: anular se hace en Bajas.
 import { useState } from 'react'
-import { Button, Card, Dropdown, Input, Segmented, Select, Space, Table } from 'antd'
+import { Card, Dropdown, Input, Segmented, Select, Space, Table } from 'antd'
 import { DownloadOutlined, StopOutlined } from '@ant-design/icons'
 import { ESTADOS } from '../../../../../shared/tipos'
 import { TODOS, aplicar, lineaArchivo, opciones, type Filtro, type PropsVista } from './comun'
@@ -36,11 +38,16 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
     .join(' · ')
 
   return (
-    <Card title={<TituloWidget icono={<StopOutlined />}>{p.titulo}</TituloWidget>}>
-      <p style={{ marginTop: 0 }}>
-        Los tickets que se anularon en Bajas, con su motivo. Aquí solo se consultan y se exportan:
-        no se cambia ningún ticket.
-      </p>
+    <Card
+      title={
+        <TituloWidget
+          icono={<StopOutlined />}
+          ayuda="Los tickets que se anularon en Bajas, con su motivo. Aquí solo se consultan y se exportan: no se cambia ningún ticket."
+        >
+          {p.titulo}
+        </TituloWidget>
+      }
+    >
       <Space wrap style={{ marginBottom: 10 }}>
         <Segmented
           value={otro ? OTRO : periodoActual}
@@ -55,13 +62,19 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
             if (per) p.setFechas(per.value)
           }}
         />
+
         {(otro || periodoActual === OTRO) && (
           <RangoFechas value={p.fechas} onChange={p.setFechas} />
         )}
-        <Button type="link" onClick={() => setMas(!mas)} style={{ color: OSCURO }}>
+        <BotonConAyuda
+          ayuda="Muestra u oculta filtros adicionales. Los filtros elegidos siguen aplicándose mientras estén activos."
+          type="link"
+          onClick={() => setMas(!mas)}
+          style={{ color: OSCURO }}
+        >
           {mas ? 'Menos filtros' : 'Más filtros'}
           {!mas && (categoria || tecnico || buscado) ? ' (activos)' : ''}
-        </Button>
+        </BotonConAyuda>
       </Space>
       {mas && (
         <Space wrap style={{ marginBottom: 10 }}>
@@ -72,6 +85,7 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
             allowClear
             style={{ width: 220 }}
           />
+
           <Select
             value={categoria ?? TODOS}
             onChange={(v) => setCategoria(v === TODOS ? undefined : v)}
@@ -82,6 +96,7 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
             )}
             style={{ width: 200 }}
           />
+
           <Select
             value={tecnico ?? TODOS}
             onChange={(v) => setTecnico(v === TODOS ? undefined : v)}
@@ -117,16 +132,37 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
         <Dropdown
           menu={{
             items: [
-              { key: 'excel', label: 'Excel' },
-              { key: 'pdf', label: 'PDF' }
+              {
+                key: 'excel',
+                label: (
+                  <AyudaControl ayuda="Guarda la lista filtrada de tickets anulados y sus motivos en un archivo de Excel.">
+                    <span>Excel</span>
+                  </AyudaControl>
+                )
+              },
+              {
+                key: 'pdf',
+                label: (
+                  <AyudaControl ayuda="Guarda la lista filtrada de tickets anulados y sus motivos en un documento PDF para imprimir.">
+                    <span>PDF</span>
+                  </AyudaControl>
+                )
+              }
             ],
             onClick: ({ key }) => p.exportar(key as 'excel' | 'pdf', lista, linea)
           }}
           disabled={lista.length === 0 || p.guardando !== null}
         >
-          <Button type="primary" icon={<DownloadOutlined />} loading={p.guardando !== null}>
-            Exportar {lista.length} anulados
-          </Button>
+          <BotonConAyuda
+            ayuda={
+              'Abre las opciones Excel y PDF para guardar la lista de tickets anulados y sus motivos, según los filtros elegidos.'
+            }
+            type="primary"
+            icon={<DownloadOutlined />}
+            loading={p.guardando !== null}
+          >
+            Exportar ({lista.length} anulados)
+          </BotonConAyuda>
         </Dropdown>
       </div>
 

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Button, Card, Input, Popconfirm, Space, Typography } from 'antd'
+import BotonConAyuda from '../../components/BotonConAyuda'
+import { useEffect, useMemo, useState } from 'react'
+import { Alert, App as AntApp, Card, Input, Popconfirm, Space, Typography } from 'antd'
 import { DeleteOutlined, EditOutlined, IdcardOutlined, SaveOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
 import { revisarCedula } from '../../utils/cedula'
 import { FIRMAS_VACIAS } from '../../utils/firmas'
-import type { FirmasOrden as Firmas } from '../../../../shared/tipos'
+import type { FirmasOrden as Firmas, Persona } from '../../../../shared/tipos'
+import CampoCedula from '../../components/CampoCedula'
 
 // Firmas de la orden de trabajo (059 y 060): el grado y nombre y la C.I. del supervisor y del jefe
 // de departamento salen impresos bajo su linea de firma en todas las ordenes. Cambian cada varios
@@ -13,9 +15,16 @@ import type { FirmasOrden as Firmas } from '../../../../shared/tipos'
 // Rosa, 2026-11-25). "Quitar" deja el recuadro para firmar a mano.
 
 type Quien = 'supervisor' | 'jefe'
+
+// Desde el 2026-11-30 (especificacion UX): cada pie de firma usa el buscador de personas (cedula o
+// apellidos, con [Usar persona]); al elegir, se llenan el grado abreviado como en el escalafon
+// ("CRNL.") con el nombre y la cedula. Se pueden seguir corrigiendo a mano (por ejemplo, un civil).
+// Supervisor y jefe van lado a lado.
+const firmaDe = (p: Pick<Persona, 'grado' | 'nombres'>): string =>
+  (p.grado && p.grado !== 'SINDE' ? `${p.grado}. ${p.nombres}` : p.nombres).toUpperCase()
 const TITULO: Record<Quien, string> = {
-  supervisor: 'Firma del supervisor',
-  jefe: 'Firma del jefe de departamento'
+  supervisor: 'Pie de firma: Supervisor',
+  jefe: 'Pie de firma: Jefe de Departamento'
 }
 
 function FirmasOrden(): React.JSX.Element {
@@ -24,6 +33,20 @@ function FirmasOrden(): React.JSX.Element {
   const [texto, setTexto] = useState<Firmas>(FIRMAS_VACIAS)
   const [guardando, setGuardando] = useState<Quien | null>(null)
   const [error, setError] = useState('')
+  // Al elegir a una persona en el buscador se llenan su nombre con grado y su cedula (estables
+  // para el buscador)
+  const alPersona = useMemo(
+    () =>
+      Object.fromEntries(
+        (['supervisor', 'jefe'] as Quien[]).map((quien) => [
+          quien,
+          (p: Persona | null): void => {
+            if (p) setTexto((t) => ({ ...t, [quien]: firmaDe(p), [`${quien}Ci`]: p.cedula }))
+          }
+        ])
+      ) as Record<Quien, (p: Persona | null) => void>,
+    []
+  )
 
   useEffect(() => {
     window.api
@@ -62,25 +85,22 @@ function FirmasOrden(): React.JSX.Element {
     const listo = cambiado && Boolean(nombre) && !cedulaMal
     return (
       <Card size="small" title={TITULO[quien]} key={quien}>
-        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
-          {actual ? (
-            <>
-              En las órdenes sale: <b>{actual}</b>
-              {actualCi && <> · C.I.: {actualCi}</>}
-            </>
-          ) : (
-            'Sin nombre: en las órdenes queda la línea para firmar y escribir a mano.'
-          )}
-        </Typography.Paragraph>
         <Space direction="vertical" size={8} style={{ width: '100%' }}>
+          <Typography.Text strong>Buscar persona (cédula o apellidos)</Typography.Text>
+          <CampoCedula onPersona={alPersona[quien]} enfocar={false} />
+          <Typography.Text strong style={{ marginTop: 8 }}>
+            Grado y nombre para la firma
+          </Typography.Text>
+
           <Input
             prefix={<EditOutlined />}
-            placeholder="Grado y nombre. Ej.: TCRN. PÉREZ LÓPEZ JUAN"
+            placeholder="Ej.: TCRN. PÉREZ LÓPEZ JUAN"
             value={texto[quien]}
             maxLength={150}
             onChange={(e) => setTexto((t) => ({ ...t, [quien]: e.target.value }))}
             onPressEnter={() => listo && guardar(quien, nombre, cedula)}
           />
+
           <Input
             prefix={<IdcardOutlined />}
             placeholder="Cédula (10 números)"
@@ -94,21 +114,13 @@ function FirmasOrden(): React.JSX.Element {
             onPressEnter={() => listo && guardar(quien, nombre, cedula)}
             style={{ maxWidth: 260 }}
           />
+
           {cedulaMal && (
             <Typography.Text type="danger" style={{ fontSize: 12 }}>
               {motivoCedula}
             </Typography.Text>
           )}
-          <Space>
-            <Button
-              type="primary"
-              icon={<SaveOutlined />}
-              disabled={!listo}
-              loading={guardando === quien}
-              onClick={() => guardar(quien, nombre, cedula)}
-            >
-              Guardar
-            </Button>
+          <div className="pie-formulario">
             <Popconfirm
               title={`¿Quitar el nombre y la cédula de la ${TITULO[quien].toLowerCase()}?`}
               okText="Quitar"
@@ -116,11 +128,28 @@ function FirmasOrden(): React.JSX.Element {
               onConfirm={() => guardar(quien, '', '')}
               disabled={!actual}
             >
-              <Button danger icon={<DeleteOutlined />} disabled={!actual}>
+              <BotonConAyuda
+                ayuda="Quita el nombre y la cédula guardados para esta firma. Se pedirá confirmar."
+                danger
+                icon={<DeleteOutlined />}
+                disabled={!actual}
+              >
                 Quitar
-              </Button>
+              </BotonConAyuda>
             </Popconfirm>
-          </Space>
+            <BotonConAyuda
+              ayuda={
+                'Guarda el nombre y la cédula de esta firma para que aparezcan en las próximas órdenes de trabajo.'
+              }
+              type="primary"
+              icon={<SaveOutlined />}
+              disabled={!listo}
+              loading={guardando === quien}
+              onClick={() => guardar(quien, nombre, cedula)}
+            >
+              Guardar
+            </BotonConAyuda>
+          </div>
         </Space>
       </Card>
     )
@@ -128,18 +157,24 @@ function FirmasOrden(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<EditOutlined />}>Firmas de la orden de trabajo</TituloWidget>}
+      title={
+        <TituloWidget
+          icono={<EditOutlined />}
+          ayuda="Al imprimir una orden se pueden cambiar sobre la hoja solo para esa vez. Con Quitar, el recuadro queda en blanco para escribir el nombre a mano."
+        >
+          Pies de firma de la orden de trabajo
+        </TituloWidget>
+      }
     >
       <Typography.Paragraph>
-        El nombre y la cédula que se escriben aquí salen impresos bajo la línea de firma en todas
-        las órdenes de trabajo. Cuando cambie el supervisor o el jefe, se escribe el nuevo y se
-        guarda. Al imprimir una orden, se pueden cambiar sobre la hoja solo para esa vez.
+        Defina el grado, nombre y cédula predeterminados para los pies de firma al imprimir o
+        exportar órdenes de trabajo (para firma física o FirmaEC).
       </Typography.Paragraph>
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
-      <Space direction="vertical" size={16} style={{ width: '100%', maxWidth: 640 }}>
+      <div className="firmas-lado-a-lado">
         {tarjeta('supervisor')}
         {tarjeta('jefe')}
-      </Space>
+      </div>
     </Card>
   )
 }

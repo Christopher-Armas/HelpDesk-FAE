@@ -63,6 +63,12 @@ beforeAll(async () => {
   await db.query('SET LOCAL search_path TO verif_migraciones, public')
   // Copia del escalafon con sus columnas originales (db/schema.sql): las migraciones que cambian
   // personal (015) se prueban sobre la copia, aunque la base real ya las tenga aplicadas
+  // Copia de los grados con sus columnas originales: la 067 les agrega la prioridad
+  await db.query(
+    'CREATE TABLE grados (id SERIAL PRIMARY KEY, nombre VARCHAR(80) NOT NULL UNIQUE)'
+  )
+  await db.query('INSERT INTO grados (id, nombre) SELECT id, nombre FROM public.grados')
+  await db.query("SELECT setval('grados_id_seq', (SELECT max(id) FROM grados))")
   await db.query(
     `CREATE TABLE personal AS
      SELECT cedula, nombres, sexo, telefono, reparto_id, grado_id FROM public.personal`
@@ -70,7 +76,7 @@ beforeAll(async () => {
   await db.query(
     `ALTER TABLE personal ADD PRIMARY KEY (cedula),
        ADD FOREIGN KEY (reparto_id) REFERENCES public.repartos (id),
-       ADD FOREIGN KEY (grado_id) REFERENCES public.grados (id)`
+       ADD FOREIGN KEY (grado_id) REFERENCES grados (id)`
   )
   for (const migracion of migraciones) await db.query(migracion)
   cedulaSinTelefono = (
@@ -163,7 +169,9 @@ describe('migraciones', () => {
       '062_desbloquear_encerado',
       '063_numeracion_por_reparto',
       '064_reservas_por_reparto',
-      '065_reserva_con_siglas'
+      '065_reserva_con_siglas',
+      '066_actividad_con_identidad',
+      '067_prioridad'
     ])
   })
 
@@ -485,7 +493,9 @@ describe('migraciones', () => {
 
   describe('006: el equipo se recibe en Altas', () => {
     it('al registrar con el equipo en TICs empieza el plazo y queda en el historial', async () => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
                                         'El solicitante', 'HP ProDesk 400 G6')`,
@@ -500,7 +510,9 @@ describe('migraciones', () => {
     })
 
     it('si nadie lo tomó y se cumple el plazo, se archiva igual (sin técnico)', async () => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1', true,
                                         'El solicitante', 'Epson L3250')`,
@@ -513,7 +525,9 @@ describe('migraciones', () => {
     })
 
     it('registrar sin indicar el equipo sigue funcionando (sin plazo)', async () => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave de correo', 'PC-1')`,
         [n, cedulaConTelefono]
@@ -529,7 +543,9 @@ describe('migraciones', () => {
   describe('011: reabrir con el equipo todavía en TICs', () => {
     // Ticket registrado con el equipo y archivado por plazo, sin que nadie lo tomara
     async function archivadoSinTecnico(): Promise<number> {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
                                         'El solicitante', 'HP ProDesk 400 G6')`,
@@ -568,7 +584,9 @@ describe('migraciones', () => {
 
   describe('010: quién deja el equipo y el modelo', () => {
     it('con el equipo en TICs guarda quién lo deja (en mayúsculas) y el modelo', async () => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
                                         '  sgos pérez juan ', ' Lenovo ThinkCentre M70 ')`,
@@ -585,14 +603,18 @@ describe('migraciones', () => {
     })
 
     it('con el equipo en TICs no deja registrar sin quién lo deja o sin el modelo', async () => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       const sql = `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'X', 'PC-1', true, $3, $4)`
       await debeFallar(sql, [n, cedulaConTelefono, ' ', 'HP'], /quién deja el equipo/)
       await debeFallar(sql, [n, cedulaConTelefono, 'JUAN', null], /modelo del equipo/)
     })
 
     it('sin el equipo en TICs no guarda esos datos aunque lleguen', async () => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave', 'PC-1', false, 'JUAN', 'HP')`,
         [n, cedulaConTelefono]
@@ -850,7 +872,12 @@ describe('migraciones', () => {
 
   describe('003: número reservado desde el principio', () => {
     const reservar = async (pc = 'PC-1'): Promise<number> =>
-      (await uno<{ n: number }>('SELECT reservar_numero_ticket($1, (SELECT min(id) FROM repartos)) AS n', [pc])).n
+      (
+        await uno<{ n: number }>(
+          'SELECT reservar_numero_ticket($1, (SELECT min(id) FROM repartos)) AS n',
+          [pc]
+        )
+      ).n
 
     const registrar = (numero: number): Promise<{ numero: number; creado: Date }> =>
       uno(`SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No imprime', 'PC-1')`, [
@@ -907,6 +934,8 @@ describe('migraciones', () => {
       await db.query(`GRANT SELECT, UPDATE ON tickets TO helpdesk_app`)
       await db.query(`REVOKE INSERT ON tickets FROM helpdesk_app`)
       await db.query(`GRANT SELECT ON ticket_reservas TO helpdesk_app`)
+      // Desde la 063 la funcion ya no es publica: la app la usa con el permiso de usuario_app.sql
+      await db.query(`GRANT EXECUTE ON FUNCTION reservar_numero_ticket(TEXT, INT) TO helpdesk_app`)
       await db.query('SAVEPOINT rol')
       await db.query('SET LOCAL ROLE helpdesk_app')
       await debeFallar(
@@ -1832,7 +1861,9 @@ describe('migraciones', () => {
     }
     // Ticket tomado y puesto EN ESPERA, con o sin el equipo en TICs
     async function enEspera(conEquipo: boolean): Promise<number> {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Router dañado', 'PC-1', $3,
                                         $4, $5)`,
@@ -2006,7 +2037,9 @@ describe('migraciones', () => {
   describe('025: cédula de quien deja y de quien retira el equipo', () => {
     // Cedulas inventadas: 1712345675 es valida (digito verificador correcto) y 1712345670 no
     const registrar = async (cedulaDeja: string | null): Promise<number> => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
                                         'cbos. pérez juan', 'HP', NULL, $3)`,
@@ -2027,7 +2060,9 @@ describe('migraciones', () => {
     it('guarda la cédula de quien deja el equipo y rechaza una cédula inválida', async () => {
       const id = await registrar(' 1712345675 ')
       expect((await cedulas(id)).deja).toBe('1712345675')
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await debeFallar(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'X', 'PC-1', true, 'JUAN', 'HP',
                                         NULL, '1712345670')`,
@@ -2037,7 +2072,9 @@ describe('migraciones', () => {
     })
 
     it('sin equipo en TICs no guarda cédula de quien deja', async () => {
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await db.query(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Clave', 'PC-1', false, 'JUAN', 'HP',
                                         NULL, '1712345675')`,
@@ -2116,7 +2153,9 @@ describe('migraciones', () => {
       await db.query(
         `UPDATE configuracion SET valor = '400' WHERE clave = 'dias_sin_recibir_fin_anio'`
       )
-      const { n } = await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`)
+      const { n } = await uno<{ n: number }>(
+        `SELECT reservar_numero_ticket('PC-1', (SELECT min(id) FROM repartos)) AS n`
+      )
       await debeFallar(
         `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'No enciende', 'PC-1', true,
                                         'JUAN', 'HP', NULL, '1712345675')`,
@@ -2618,8 +2657,12 @@ describe('migraciones', () => {
     })
 
     it('cada año empieza en 1 y el número no se puede cambiar', async () => {
-      const uno1 = await uno<{ n: number }>('SELECT siguiente_numero_anual((SELECT min(id) FROM repartos), 2099::smallint) AS n')
-      const uno2 = await uno<{ n: number }>('SELECT siguiente_numero_anual((SELECT min(id) FROM repartos), 2099::smallint) AS n')
+      const uno1 = await uno<{ n: number }>(
+        'SELECT siguiente_numero_anual((SELECT min(id) FROM repartos), 2099::smallint) AS n'
+      )
+      const uno2 = await uno<{ n: number }>(
+        'SELECT siguiente_numero_anual((SELECT min(id) FROM repartos), 2099::smallint) AS n'
+      )
       expect([uno1.n, uno2.n]).toEqual([1, 2])
       const { id } = await uno<{ id: number }>(
         `INSERT INTO tickets (cedula, telefono, descripcion, pc_registro)
@@ -3220,6 +3263,152 @@ describe('migraciones', () => {
         "SELECT iniciar_version('1.0', false, '', $1, $2, 1, 1, 'x')",
         [huella, firma],
         /versiones_app_version_check/
+      )
+    })
+  })
+
+  describe('066: actividad con nombre, credencial e IP', () => {
+    it('guarda la identidad, filtra por rol y sigue aceptando la forma anterior', async () => {
+      await db.query(
+        `SELECT registrar_actividad('tecnico', 'PEREZ JUAN', 'PC-9', 'Prueba 066', 'detalle',
+          'SGOP. PEREZ JUAN', '1712345678', '192.168.1.45')`
+      )
+      // Una PC con la version anterior sigue pudiendo anotar
+      await db.query(
+        `SELECT registrar_actividad('admin', 'general', 'PC-8', 'Prueba 066 vieja', NULL)`
+      )
+      await db.query(`SELECT registrar_ingreso('admin', 'nadie066', 'FALLIDO', 'PC-7', '10.0.0.7')`)
+      const filas = async (
+        rol: string
+      ): Promise<
+        { accion: string; nombre: string | null; cedula: string | null; ip: string | null }[]
+      > =>
+        (
+          await db.query(
+            "SELECT accion, nombre, cedula, ip FROM ver_actividad_completa(current_date, current_date, '066', $1, 50)",
+            [rol]
+          )
+        ).rows
+      const tecnico = await filas('tecnico')
+      expect(tecnico).toEqual([
+        {
+          accion: 'Prueba 066',
+          nombre: 'SGOP. PEREZ JUAN',
+          cedula: '1712345678',
+          ip: '192.168.1.45'
+        }
+      ])
+      const admin = await filas('admin')
+      // Los administradores: lo anotado con la forma vieja (sin IP) y su ingreso fallido
+      expect(admin.map((f) => f.accion).sort()).toEqual([
+        'Clave equivocada al entrar',
+        'Prueba 066 vieja'
+      ])
+      expect(admin.find((f) => f.accion === 'Prueba 066 vieja')?.ip).toBeNull()
+      const { n } = await uno<{ n: number }>(
+        "SELECT count(*)::int AS n FROM ver_actividad_completa(current_date, current_date, 'nadie066', 'fallidos', 50) WHERE ip = '10.0.0.7'"
+      )
+      expect(n).toBe(1)
+    })
+  })
+
+  describe('067: prioridad por grado y caso prioritario', () => {
+    const cedulaDeGrado = async (grado: string): Promise<string> =>
+      (
+        await uno<{ cedula: string }>(
+          `SELECT p.cedula FROM personal p JOIN grados g ON g.id = p.grado_id
+           WHERE g.nombre = $1 LIMIT 1`,
+          [grado]
+        )
+      ).cedula
+    const prioridadDe = async (id: number): Promise<{ prioridad: number; caso: boolean }> =>
+      uno(
+        'SELECT prioridad, caso_prioritario AS caso FROM tickets WHERE id = $1',
+        [id]
+      )
+
+    it('los grados quedan por escalafón', async () => {
+      const { rows } = await db.query<{ nombre: string; prioridad: number }>(
+        `SELECT nombre, prioridad FROM grados
+         WHERE nombre IN ('TGRL', 'CRNL', 'CAPT', 'SUBM', 'SGOP', 'SPNR')`
+      )
+      const mapa = Object.fromEntries(rows.map((r) => [r.nombre, r.prioridad]))
+      expect(mapa).toEqual({ TGRL: 4, CRNL: 3, CAPT: 2, SUBM: 2, SGOP: 1, SPNR: 1 })
+    })
+
+    it('sin prioridad, el ticket toma la del grado; con caso prioritario, Crítica', async () => {
+      const coronel = await nuevoTicket(await cedulaDeGrado('CRNL'))
+      expect(await prioridadDe(coronel)).toEqual({ prioridad: 3, caso: false })
+      const sargento = await nuevoTicket(await cedulaDeGrado('SGOP'))
+      expect((await prioridadDe(sargento)).prioridad).toBe(1)
+      await db.query('UPDATE tickets SET caso_prioritario = true WHERE id = $1', [sargento])
+      expect(await prioridadDe(sargento)).toEqual({ prioridad: 4, caso: true })
+      // Mientras esta marcado, no baja de Critica
+      await db.query('UPDATE tickets SET prioridad = 2 WHERE id = $1', [sargento])
+      expect((await prioridadDe(sargento)).prioridad).toBe(4)
+      // Al quitar la marca se puede ajustar
+      await db.query(
+        'UPDATE tickets SET caso_prioritario = false, prioridad = 2 WHERE id = $1',
+        [sargento]
+      )
+      expect(await prioridadDe(sargento)).toEqual({ prioridad: 2, caso: false })
+      const { rows } = await db.query<{ nota: string }>(
+        'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id',
+        [sargento]
+      )
+      expect(rows.map((r) => r.nota)).toEqual([
+        'Alta del ticket',
+        'Marcado como caso prioritario',
+        'Quitada la marca de caso prioritario · Prioridad Media'
+      ])
+    })
+
+    it('registra con la prioridad elegida o con la del grado, y la forma anterior sigue', async () => {
+      const reparto = '(SELECT min(id) FROM repartos)'
+      const cedula = await cedulaDeGrado('SGOS')
+      const reservar = async (): Promise<number> =>
+        (await uno<{ n: number }>(`SELECT reservar_numero_ticket('PC-1', ${reparto}) AS n`)).n
+      const elegido = await uno<{ numero: number }>(
+        `SELECT numero FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1', false,
+           NULL, NULL, NULL, NULL, 3::smallint, false)`,
+        [await reservar(), cedula]
+      )
+      expect((await prioridadDe(elegido.numero)).prioridad).toBe(3)
+      const urgente = await uno<{ numero: number }>(
+        `SELECT numero FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1', false,
+           NULL, NULL, NULL, NULL, NULL, true)`,
+        [await reservar(), cedula]
+      )
+      expect(await prioridadDe(urgente.numero)).toEqual({ prioridad: 4, caso: true })
+      const nota = await uno<{ nota: string }>(
+        'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id LIMIT 1',
+        [urgente.numero]
+      )
+      expect(nota.nota).toBe('Alta del ticket · Caso prioritario')
+      const anterior = await uno<{ numero: number }>(
+        `SELECT numero FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1')`,
+        [await reservar(), cedula]
+      )
+      expect((await prioridadDe(anterior.numero)).prioridad).toBe(1)
+      await debeFallar(
+        `SELECT * FROM registrar_ticket($1, $2, '0991234567', 'Sin red', 'PC-1', false,
+           NULL, NULL, NULL, NULL, 7::smallint, false)`,
+        [await reservar(), cedula],
+        /prioridad no es válida/
+      )
+    })
+
+    it('el administrador cambia la prioridad de un grado', async () => {
+      const id = (await uno<{ id: number }>("SELECT id FROM grados WHERE nombre = 'SLDO'")).id
+      await db.query('SELECT cambiar_prioridad_grado($1, 2::smallint)', [id])
+      const fila = await uno<{ prioridad: number }>('SELECT prioridad FROM grados WHERE id = $1', [
+        id
+      ])
+      expect(fila.prioridad).toBe(2)
+      await debeFallar(
+        'SELECT cambiar_prioridad_grado($1, 0::smallint)',
+        [id],
+        /prioridad no es válida/
       )
     })
   })

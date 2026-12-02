@@ -1,5 +1,6 @@
+import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Badge, Button, Card, Space, Table, Tabs, Tag } from 'antd'
+import { Alert, Badge, Card, Space, Table, Tabs, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useNavigate } from 'react-router'
 import OrdenConsulta from '../../components/OrdenConsulta'
@@ -10,7 +11,13 @@ import {
   type TicketConsulta,
   type TicketsDeEtapa
 } from '../../../../shared/tipos'
-import { colorDePlazo, diaDePlazo, mesDePlazo } from '../../../../shared/etapas'
+import {
+  colorDePlazo,
+  cuandoEnPalabras,
+  diaDePlazo,
+  diasHasta,
+  mesDePlazo
+} from '../../../../shared/etapas'
 import {
   fechaHora,
   limpiarError,
@@ -113,9 +120,11 @@ function Lista({
             <Tag color={colorDePlazo(paso)}>
               {etapa === 'espera' ? 'Día' : 'Mes'} {paso.actual} de {paso.total}
             </Tag>
-            <span style={gris}>
-              {etapa === 'espera' ? 'se archiva el ' : 'se cierra el '}
-              {soloFecha(paso.fin.toISOString())}
+            {/* En palabras (pulido 4): "Se archiva en 18 días", sin restar fechas */}
+            <span style={gris} title={soloFecha(paso.fin.toISOString())}>
+              {diasHasta(paso.fin) >= 0
+                ? `${etapa === 'espera' ? 'Se archiva' : 'Se cierra'} ${cuandoEnPalabras(paso.fin)} (${soloFecha(paso.fin.toISOString())})`
+                : `${etapa === 'espera' ? 'Debió archivarse' : 'Debió cerrarse'} ${cuandoEnPalabras(paso.fin)}`}
             </span>
           </Space>
         )
@@ -126,7 +135,22 @@ function Lista({
       width: 150,
       render: (_: unknown, t: TicketConsulta) => {
         const equipo = situacionEquipo(t, diasEspera)
-        return <Tag color={equipo.etiqueta}>{equipo.texto}</Tag>
+        // Cuantos dias le quedan al equipo en TICs, o cuanto se paso, en palabras
+        const finEquipo =
+          t.equipoRecibidoEn && !t.equipoDevueltoEn
+            ? new Date(new Date(t.equipoRecibidoEn).getTime() + diasEspera * 86400000)
+            : null
+        const detalle = !finEquipo
+          ? ''
+          : diasHasta(finEquipo) >= 0
+            ? `se devuelve ${cuandoEnPalabras(finEquipo)}`
+            : `pasó el plazo ${cuandoEnPalabras(finEquipo)}`
+        return (
+          <Space size={2} direction="vertical">
+            <Tag color={equipo.etiqueta}>{equipo.texto}</Tag>
+            {detalle && <span style={gris}>{detalle}</span>}
+          </Space>
+        )
       }
     },
     ...(etapa === 'espera'
@@ -141,7 +165,7 @@ function Lista({
         ]
       : []),
     {
-      title: 'Opciones',
+      title: 'Acciones',
       key: 'opciones',
       width: 100,
       align: 'center' as const,
@@ -215,9 +239,12 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
         textoVolver="Volver a la lista"
         acciones={
           abierto.estadoId === ESTADOS.NO_SOLUCIONADO && (
-            <Button onClick={() => void navegar('/informe-tecnico', { state: { desdeTicket } })}>
+            <BotonConAyuda
+              ayuda="Abre el informe técnico con la referencia de este ticket para completar el análisis del equipo."
+              onClick={() => void navegar('/informe-tecnico', { state: { desdeTicket } })}
+            >
               Informe técnico
-            </Button>
+            </BotonConAyuda>
           )
         }
       />
@@ -227,26 +254,44 @@ function EtapaSinSolucion({ etapa }: Props): React.JSX.Element {
   if (etapa === 'espera') {
     return (
       <Card
-        title={<TituloWidget icono={<ClockCircleOutlined />}>Incidencias del mes</TituloWidget>}
+        title={
+          <TituloWidget
+            icono={<ClockCircleOutlined />}
+            ayuda={
+              <>
+                Tickets <b>EN ESPERA</b> porque falta el repuesto. Tienen 30 días desde que entraron
+                en espera; si el repuesto no llega, se archivan solos. Si dejaron el equipo, a los 7
+                días se devuelve igual. Cuando llegue el repuesto, se atienden en{' '}
+                <b>Atención técnica</b> con &quot;Llegó el repuesto&quot;.
+              </>
+            }
+          >
+            En espera de repuesto (30 días)
+          </TituloWidget>
+        }
       >
-        <p style={{ marginTop: 0 }}>
-          Tickets <b>EN ESPERA</b> porque falta el repuesto. Tienen 30 días desde que entraron en
-          espera; si el repuesto no llega, se archivan solos. Si dejaron el equipo, a los 7 días se
-          devuelve igual. Cuando llegue el repuesto, se atienden en <b>Atención técnica</b> con
-          &quot;Llegó el repuesto&quot;.
-        </p>
         <Lista etapa="espera" alContar={contarEtapa} alVer={setAbierto} />
       </Card>
     )
   }
 
   return (
-    <Card title={<TituloWidget icono={<InboxOutlined />}>Esperando pieza</TituloWidget>}>
-      <p style={{ marginTop: 0 }}>
-        Tickets <b>ARCHIVADOS</b>: tienen 3 meses para reabrirse en <b>Modificación</b>, con el
-        mismo número, si llega la pieza. Al cumplir los 3 meses se cierran solos como{' '}
-        <b>NO SOLUCIONADO</b> (si el equipo sigue en TICs, al devolverlo).
-      </p>
+    <Card
+      title={
+        <TituloWidget
+          icono={<InboxOutlined />}
+          ayuda={
+            <>
+              Tickets <b>ARCHIVADOS</b>: tienen 3 meses para reabrirse en <b>Modificación</b>, con
+              el mismo número, si llega la pieza. Al cumplir los 3 meses se cierran solos como{' '}
+              <b>NO SOLUCIONADO</b> (si el equipo sigue en TICs, al devolverlo).
+            </>
+          }
+        >
+          Tickets archivados (3 meses)
+        </TituloWidget>
+      }
+    >
       <Tabs
         activeKey={pestana}
         onChange={setPestana}

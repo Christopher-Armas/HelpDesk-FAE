@@ -176,7 +176,7 @@ export function armarRevision(
       estado: 'error',
       detalle: d.conexionDetalle,
       arreglo: sinClave
-        ? 'Falta guardar la clave de PostgreSQL para este usuario de Windows: TICs corre db\\respaldos\\guardar_clave_postgres.ps1 una vez.'
+        ? 'Falta guardar la clave de PostgreSQL para este usuario de Windows. TICs la guarda una vez en la PC servidor (Manual técnico, Respaldos).'
         : 'Revise que PostgreSQL esté encendido y que la clave guardada sea la correcta.',
       afecta: AMBAS
     })
@@ -252,7 +252,7 @@ export function armarRevision(
     arreglo:
       d.frase === 'ok'
         ? undefined
-        : 'Sin ella no se puede sacar un respaldo. TICs la guarda una vez con db\\respaldos\\guardar_clave_respaldo.ps1 (con el usuario de Windows que usa el HelpDesk). Para restaurar, el asistente la pedirá.',
+        : 'Sin ella no se puede sacar un respaldo. TICs la guarda una vez en la PC servidor, con el usuario de Windows que usa el HelpDesk (Manual técnico, Respaldos). Para restaurar, el asistente la pedirá.',
     afecta: ['backup']
   })
 
@@ -262,7 +262,7 @@ export function armarRevision(
     estado: d.tarea ? 'ok' : 'aviso',
     arreglo: d.tarea
       ? undefined
-      : 'No está programado. TICs lo programa una vez con db\\respaldos\\programar_respaldo.ps1.',
+      : 'No está programado. TICs lo programa una vez en la PC servidor (Manual técnico, Respaldos).',
     afecta: ['backup']
   })
 

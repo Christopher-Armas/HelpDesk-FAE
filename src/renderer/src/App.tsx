@@ -1,11 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+import AyudaControl from './components/AyudaControl'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { App as AntApp, Badge, Button, ConfigProvider, Layout, Menu, Space, Typography } from 'antd'
-import { KeyOutlined, LogoutOutlined } from '@ant-design/icons'
+import {
+  App as AntApp,
+  Badge,
+  ConfigProvider,
+  Layout,
+  Menu,
+  Space,
+  Typography,
+  theme as temaAntd
+} from 'antd'
 import type { Plazos, RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
+import { ContextoTema, aplicarTema, temaGuardado, type Tema } from './utils/tema'
+import MenuPerfil from './components/MenuPerfil'
 import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
 import PortalUsuario from './pages/usuario/PortalUsuario'
@@ -20,6 +32,7 @@ import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
 import RegistroActividad from './pages/admin/RegistroActividad'
 import FirmasOrden from './pages/admin/FirmasOrden'
+import PrioridadGrados from './pages/admin/PrioridadGrados'
 import EncerarSistema from './pages/admin/EncerarSistema'
 import ProblemasComunes from './pages/ProblemasComunes'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
@@ -30,6 +43,9 @@ import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
+import IngresarEquipo from './pages/admin/equipos/IngresarEquipo'
+import AsignarEquipo from './pages/admin/equipos/AsignarEquipo'
+import RastreoEquipos from './pages/admin/equipos/panel/RastreoEquipos'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -38,6 +54,7 @@ import { mostrarCodigo } from './utils/codigoRecuperacion'
 import ImagenBase from './components/ImagenBase'
 
 const { Sider, Header, Content } = Layout
+// Si falla una carga, el limite de errores permite volver a Altas conservando el ticket.
 const Reportes = lazy(() => import('./pages/admin/Reportes'))
 const Conexiones = lazy(() => import('./pages/admin/Conexiones'))
 const InformePeriodo = lazy(() => import('./pages/admin/reportes/InformePeriodo'))
@@ -77,7 +94,7 @@ const secciones: {
 }[] = [
   {
     key: 'ingreso',
-    label: 'Ingreso de tickets',
+    label: 'Gestión de tickets',
     soloAdmin: false,
     opciones: [
       { key: '/altas', label: 'Altas' },
@@ -89,13 +106,13 @@ const secciones: {
   },
   {
     key: 'incidencias',
-    label: 'Consulta de incidencias',
+    label: 'Seguimiento y plazos',
     soloAdmin: true,
     opciones: [
       // Con su plazo debajo: lo pone itemsConPlazo con la configuracion
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
-      { key: '/incidencias-del-mes', label: 'Incidencias del mes' },
-      { key: '/esperando-pieza', label: 'Esperando pieza' },
+      { key: '/incidencias-del-mes', label: 'En espera de repuesto' },
+      { key: '/esperando-pieza', label: 'Tickets archivados' },
       { key: '/tickets-anulados', label: 'Tickets anulados' }
     ]
   },
@@ -110,17 +127,19 @@ const secciones: {
       { key: '/informe-del-trimestre', label: 'Informe del trimestre' },
       // Para auditorias (2026-11-30): tickets por reparto y control de la numeracion
       { key: '/resumen-reparto', label: 'Resumen por reparto' },
-      { key: '/control-numeracion', label: 'Control de numeración' }
+      { key: '/control-numeracion', label: 'Auditoría de secuencia' }
     ]
   },
   {
     // Control de equipos, fase 1 (migracion 033): inventario por reparto y tickets de cada equipo.
     // Desde la 041 el Panel de equipos (ingresar y mover equipos) lo usan tambien los tecnicos.
     key: 'equipos',
-    label: 'Control de equipos',
+    label: 'Inventario de equipos',
     soloAdmin: false,
     opciones: [
       { key: '/panel-equipos', label: 'Panel de equipos' },
+      // Rastreo al menu (guia de botones, 2026-11-30): antes solo se llegaba con un boton del Panel
+      { key: '/rastreo-equipos', label: 'Rastreo de equipos' },
       { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
       { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true }
       // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
@@ -140,15 +159,17 @@ const secciones: {
   },
   {
     key: 'base',
-    label: 'Administración del sistema',
+    label: 'Administración',
     soloAdmin: true,
     opciones: [
       { key: '/escalafon', label: 'Actualizar escalafón' },
       // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
       { key: '/usuarios', label: 'Usuarios y claves' },
-      { key: '/conexiones', label: 'Conexiones del HelpDesk' },
+      { key: '/conexiones', label: 'Conexiones en red' },
       // Nombres del supervisor y del jefe en la orden de trabajo (059)
-      { key: '/firmas-orden', label: 'Firmas de la orden' },
+      { key: '/firmas-orden', label: 'Pies de firma' },
+      // Prioridad de los tickets segun el grado del solicitante (067)
+      { key: '/prioridad-grados', label: 'Prioridad por grado' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
       // Hacer Backup externo y Restaurar sistema juntos (2026-11-18, solo en la PC servidor)
       // Solo el administrador maestro (057)
@@ -188,13 +209,30 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const { pathname } = ubicacion
+  // Opcion del menu de la pantalla actual. Ingresar equipo no esta en el menu: se marca Panel de
+  // equipos, de donde se abre (y se despliega Inventario de equipos)
+  // Asignar equipo (2026-12-01) se abre desde Altas: se marca Altas
+  const rutaMenu =
+    pathname === '/ingresar-equipo'
+      ? '/panel-equipos'
+      : pathname === '/asignar-equipo'
+        ? '/altas'
+        : pathname
   // Ticket pedido desde la campana de avisos
   const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
   // Secciones abiertas en el menu: al abrir la app, la de la pantalla actual. Cada una se abre y
   // se cierra con un clic.
   const [abiertas, setAbiertas] = useState<string[]>(() => [
-    secciones.find((s) => s.opciones.some((o) => o.key === pathname))?.key ?? 'ingreso'
+    secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key ?? 'ingreso'
   ])
+  // Al llegar a otra pantalla (por el menu, un boton, un enlace o la campana) se abre la seccion
+  // que la contiene, asi siempre se ve en que opcion se esta. Se ajusta al dibujar, sin efecto.
+  const [rutaAnterior, setRutaAnterior] = useState(pathname)
+  if (pathname !== rutaAnterior) {
+    setRutaAnterior(pathname)
+    const seccion = secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key
+    if (seccion && !abiertas.includes(seccion)) setAbiertas([seccion])
+  }
   // Clic en un aviso de la campana: ir a Atencion con ese ticket abierto, y abrir su seccion
   const abrirTicket = (id: number): void => {
     setAbiertas(['ingreso'])
@@ -233,6 +271,23 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     // El proceso principal pregunta antes de cerrar la app si queda un ticket a medias
     window.api.avisarTicketEnCurso(numero)
   }, [])
+
+  function confirmarRecarga(): void {
+    modal.confirm({
+      title: 'Recargar la aplicación',
+      content: enCurso
+        ? `Tiene el ticket N.º ${enCurso} sin registrar. Si recarga, perderá lo escrito y ese número no se usará. Puede volver a Altas para terminarlo antes.`
+        : 'Se perderán los cambios que todavía no haya guardado. Puede seguir trabajando y recargar después.',
+      okText: 'Recargar de todas formas',
+      cancelText: 'Seguir trabajando',
+      okButtonProps: { danger: true },
+      autoFocusButton: 'cancel',
+      onOk: () => {
+        alCambiarEnCurso(null)
+        window.location.reload()
+      }
+    })
+  }
 
   // Cerrar sesion: vuelve al ingreso. Si hay un ticket a medias en Altas, ese numero se pierde.
   function cerrarSesion(): void {
@@ -293,10 +348,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
               // defecto y en el menu azul marino casi no se veia (2026-11-06)
               label: (
-                <span title={`Ticket N.º ${enCurso} sin registrar`}>
-                  Altas
-                  <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
-                </span>
+                <AyudaControl
+                  ayuda={`El ticket N.º ${enCurso} está pendiente de registrar. Vuelva a Altas para completar el problema.`}
+                >
+                  <span>
+                    Altas
+                    <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
+                  </span>
+                </AyudaControl>
               )
             }
           : conPlazo(o)
@@ -326,30 +385,38 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         <div className="marca">
           HelpDesk TI
           <ImagenBase clave="icono_app" alt="Sello de la FAE" />
-          {/* Con quien se entro, en la barra azul */}
-          <div className="sesion-menu">
-            <span className="sesion-rol">
-              {esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
-            </span>
-            <span className="sesion-nombre">{sesion.nombre}</span>
-          </div>
+          {/* Con quien se entro: desde el 2026-11-30 va en el menu de perfil de arriba */}
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[pathname]}
-          openKeys={abiertas}
-          onOpenChange={(claves) => {
-            setAbiertas((anteriores) => {
-              const nueva = claves.find((clave) => !anteriores.includes(clave))
-              return nueva ? [nueva] : claves.slice(-1)
-            })
+        {/* Menu lateral con animacion al desplegar (2026-11-30, pedido de Christopher): el resto
+            del programa sigue sin animaciones (motion: false); solo aqui se activan. El grupo se
+            abre deslizandose y sus opciones entran una tras otra (main.css, "Menu lateral"). */}
+        <ConfigProvider
+          theme={{
+            token: {
+              motion: true,
+              motionDurationMid: '0.2s',
+              motionDurationSlow: '0.26s',
+              motionEaseInOut: 'cubic-bezier(0.22, 1, 0.36, 1)'
+            }
           }}
-          items={items}
-          onClick={({ key }) => {
-            void navegar(key)
-          }}
-        />
+        >
+          <Menu
+            theme="dark"
+            mode="inline"
+            selectedKeys={[rutaMenu]}
+            openKeys={abiertas}
+            onOpenChange={(claves) => {
+              setAbiertas((anteriores) => {
+                const nueva = claves.find((clave) => !anteriores.includes(clave))
+                return nueva ? [nueva] : claves.slice(-1)
+              })
+            }}
+            items={items}
+            onClick={({ key }) => {
+              void navegar(key)
+            }}
+          />
+        </ConfigProvider>
       </Sider>
       <Layout className="zona-pantalla">
         <Header className="cabecera" style={{ justifyContent: 'space-between' }}>
@@ -365,13 +432,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 void navegar('/escalafon')
               }}
             />
-            {/* Administradores y tecnicos cambian su clave (tecnicos desde la migracion 032) */}
-            <Button icon={<KeyOutlined />} onClick={() => setCambiandoClave(true)}>
-              Cambiar clave
-            </Button>
-            <Button icon={<LogoutOutlined />} onClick={cerrarSesion}>
-              Cerrar sesión
-            </Button>
+            {/* Menu de perfil: modo de pantalla, Cambiar clave (administradores y tecnicos,
+                migracion 032) y Cerrar sesion */}
+            <MenuPerfil
+              nombre={sesion.nombre}
+              rol={esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
+              alCambiarClave={() => setCambiandoClave(true)}
+              alSalir={cerrarSesion}
+            />
           </Space>
         </Header>
         <AvisoConexion />
@@ -398,11 +466,19 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
             {/* Altas no se cierra al cambiar de opcion: asi un ticket a medias no se pierde */}
             {/* Si una pantalla falla, se dice y se puede volver sin cerrar el HelpDesk */}
             <div style={{ display: pathname === '/altas' ? undefined : 'none' }}>
-              <PantallaConError llave="/altas" alVolver={() => window.location.reload()}>
+              <PantallaConError
+                llave="/altas"
+                alVolver={confirmarRecarga}
+                textoVolver="Recargar aplicación"
+              >
                 <NuevoTicket alCambiarEnCurso={alCambiarEnCurso} />
               </PantallaConError>
             </div>
-            <PantallaConError llave={pathname} alVolver={() => navegar('/altas')}>
+            <PantallaConError
+              llave={pathname}
+              alVolver={() => navegar('/altas')}
+              alRecargar={confirmarRecarga}
+            >
               <Suspense fallback={<p role="status">Cargando pantalla...</p>}>
                 <Routes>
                   <Route path="/altas" element={null} />
@@ -515,6 +591,10 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     }
                   />
                   <Route path="/panel-equipos" element={<PanelEquipos />} />
+                  {/* Pantalla propia para ingresar un equipo (tecnicos y administradores) */}
+                  <Route path="/ingresar-equipo" element={<IngresarEquipo />} />
+                  <Route path="/asignar-equipo" element={<AsignarEquipo />} />
+                  <Route path="/rastreo-equipos" element={<RastreoEquipos />} />
                   <Route
                     path="/reporte-equipos"
                     element={
@@ -545,6 +625,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     element={
                       <RutaProtegida permitido={esAdmin}>
                         <FirmasOrden />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/prioridad-grados"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <PrioridadGrados />
                       </RutaProtegida>
                     }
                   />
@@ -610,6 +698,33 @@ function App(): React.JSX.Element {
   const [revisada, setRevisada] = useState(false)
   // Sin configuracion en esta PC: solo la pantalla de Configuracion inicial (2026-11-19)
   const [configuracion, setConfiguracion] = useState<EstadoConfiguracion | null>(null)
+  // Modo claro u oscuro, recordado en esta PC (utils/tema.ts)
+  const [tema, setTema] = useState<Tema>(() => {
+    const t = temaGuardado()
+    aplicarTema(t)
+    return t
+  })
+  const oscuro = tema === 'oscuro'
+  // Cambio fluido (2026-11-30, pedido de Christopher: "cambia medio raro"). Antes cada parte cambiaba
+  // de color a su ritmo (unas con transicion, otras de golpe). Ahora todo cambia a la vez, sin
+  // transiciones propias, y la pantalla entera pasa de un modo al otro con un fundido corto.
+  const cambiarTema = (t: Tema): void => {
+    const raiz = document.documentElement
+    const aplicar = (): void => {
+      flushSync(() => {
+        aplicarTema(t)
+        setTema(t)
+      })
+    }
+    raiz.classList.add('cambiando-tema')
+    const quitar = (): void => raiz.classList.remove('cambiando-tema')
+    if (typeof document.startViewTransition === 'function') {
+      document.startViewTransition(aplicar).finished.finally(quitar)
+    } else {
+      aplicar()
+      requestAnimationFrame(() => requestAnimationFrame(quitar))
+    }
+  }
 
   // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesion sigue en el proceso
   // principal: se recupera en vez de pedir el ingreso otra vez
@@ -626,131 +741,162 @@ function App(): React.JSX.Element {
   }, [])
 
   return (
-    <ConfigProvider
-      locale={esES}
-      theme={{
-        // Todo el modulo con el estilo de las listas desplegables: esquinas
-        // redondeadas, azules del ingreso y halo azul suave. El resto esta en main.css,
-        // "Estilo de todo el modulo".
-        token: {
-          colorPrimary: '#1677ff',
-          colorLink: '#1677ff',
-          borderRadius: 9,
-          borderRadiusLG: 14,
-          // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
-          motion: false,
-          motionDurationFast: '0.06s',
-          motionDurationMid: '0.12s',
-          motionDurationSlow: '0.18s',
-          motionEaseInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
-          motionEaseOut: 'cubic-bezier(0.2, 0, 0, 1)'
-        },
-        components: {
-          Button: {
-            primaryShadow: '0 6px 14px rgba(22, 119, 255, 0.28)',
-            defaultHoverBorderColor: '#4096ff',
-            defaultHoverColor: '#0b3a6e'
+    <ContextoTema.Provider value={{ tema, cambiar: cambiarTema }}>
+      <ConfigProvider
+        locale={esES}
+        tooltip={{
+          mouseEnterDelay: 0.6,
+          mouseLeaveDelay: 0.1,
+          trigger: ['hover', 'focus'],
+          styles: { root: { maxWidth: 380 } }
+        }}
+        theme={{
+          algorithm: oscuro ? temaAntd.darkAlgorithm : temaAntd.defaultAlgorithm,
+          // Todo el modulo con el estilo de las listas desplegables: esquinas
+          // redondeadas, azules del ingreso y halo azul suave. El resto esta en main.css,
+          // "Estilo de todo el modulo".
+          token: {
+            // Azul de los botones principales (especificacion UX, 2026-11-30)
+            colorPrimary: '#2563eb',
+            colorLink: '#2563eb',
+            // Bordes sobrios (2026-11-30): 8 contenedores, 6 controles, 4 etiquetas
+            borderRadius: 6,
+            borderRadiusLG: 8,
+            borderRadiusSM: 4,
+            // En oscuro, grises neutros casi negros como assets/oscuro.css
+            ...(oscuro
+              ? {
+                  colorBgLayout: '#18181b',
+                  colorBgContainer: '#212124',
+                  colorBgElevated: '#2a2a2e',
+                  colorBorder: '#3a3a40',
+                  colorBorderSecondary: '#36363b'
+                }
+              : {}),
+            // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
+            motion: false,
+            motionDurationFast: '0.06s',
+            motionDurationMid: '0.12s',
+            motionDurationSlow: '0.18s',
+            motionEaseInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
+            motionEaseOut: 'cubic-bezier(0.2, 0, 0, 1)'
           },
-          Input: {
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
-          },
-          InputNumber: {
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
-          },
-          DatePicker: {
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)',
-            cellHoverBg: '#e6f4ff'
-          },
-          Table: {
-            headerBg: '#f0f7ff',
-            headerColor: '#0b3a6e',
-            rowHoverBg: '#e6f4ff',
-            headerSplitColor: 'rgba(22, 119, 255, 0.15)'
-          },
-          Card: {
-            headerFontSize: 17
-          },
-          // Menu lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
-          // submenus (Altas, Consulta...) quedan con su fondo de siempre
-          Layout: {
-            siderBg: '#051b38'
-          },
-          Menu: {
-            darkItemBg: '#051b38'
-          },
-          Tabs: {
-            itemSelectedColor: '#0b3a6e',
-            itemHoverColor: '#1677ff',
-            inkBarColor: '#1677ff'
-          },
-          // Listas desplegables: opciones mas altas y en azul para no perderse.
-          // Los colores, el vidrio y el degradado estan en main.css,
-          // "Listas desplegables".
-          Select: {
-            optionHeight: 40,
-            optionPadding: '9px 14px',
-            optionFontSize: 15,
-            optionSelectedFontWeight: 600,
-            optionSelectedColor: '#fff',
-            optionSelectedBg: '#1677ff',
-            // Casilla cerrada: borde azul y un halo suave al pasar el mouse o al escribir
-            hoverBorderColor: '#4096ff',
-            activeBorderColor: '#1677ff',
-            activeOutlineColor: 'rgba(22, 119, 255, 0.15)'
+          components: {
+            Tooltip: {
+              colorBgSpotlight: '#4b5563',
+              colorTextLightSolid: '#ffffff'
+            },
+            Button: {
+              primaryShadow: '0 6px 14px rgba(22, 119, 255, 0.28)',
+              defaultHoverBorderColor: '#4096ff',
+              defaultHoverColor: oscuro ? '#ffffff' : '#0b3a6e'
+            },
+            Input: {
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
+            },
+            InputNumber: {
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)'
+            },
+            DatePicker: {
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeShadow: '0 0 0 3px rgba(22, 119, 255, 0.15)',
+              cellHoverBg: oscuro ? '#323237' : '#e6f4ff'
+            },
+            Table: {
+              headerBg: oscuro ? '#212124' : '#f0f7ff',
+              headerColor: oscuro ? '#a1a1aa' : '#0b3a6e',
+              rowHoverBg: oscuro ? '#323237' : '#e6f4ff',
+              headerSplitColor: 'rgba(22, 119, 255, 0.15)'
+            },
+            Card: {
+              headerFontSize: 17
+            },
+            // Menu lateral del mismo azul marino que la barra de la ventana (.barra-titulo). Los
+            // submenus (Altas, Consulta...) quedan con su fondo de siempre
+            Layout: {
+              siderBg: '#051b38'
+            },
+            Menu: {
+              darkItemBg: '#051b38'
+            },
+            Tabs: {
+              itemSelectedColor: oscuro ? '#ffffff' : '#0b3a6e',
+              itemHoverColor: '#1677ff',
+              inkBarColor: '#1677ff'
+            },
+            // Listas desplegables: opciones mas altas y en azul para no perderse.
+            // Los colores, el vidrio y el degradado estan en main.css,
+            // "Listas desplegables".
+            Select: {
+              optionHeight: 40,
+              optionPadding: '9px 14px',
+              optionFontSize: 15,
+              optionSelectedFontWeight: 600,
+              optionSelectedColor: '#fff',
+              optionSelectedBg: '#1677ff',
+              // Casilla cerrada: borde azul y un halo suave al pasar el mouse o al escribir
+              hoverBorderColor: '#4096ff',
+              activeBorderColor: '#1677ff',
+              activeOutlineColor: 'rgba(22, 119, 255, 0.15)'
+            }
           }
-        }
-      }}
-    >
-      <AntApp className="ventana">
-        {/* Barra de titulo propia: se arrastra para mover la ventana (main/index.ts) */}
-        <div className="barra-titulo">
-          {revisada && !configuracion?.falta && <ImagenBase clave="icono_app" alt="" />}
-          <span>HelpDesk TI</span>
-          <BotonesVentana />
-        </div>
-        <div className="ventana-cuerpo">
-          {!revisada ? null : configuracion?.falta ? (
-            configuracion.manual ? (
-              <ConfiguracionInicial estado={configuracion} />
+        }}
+      >
+        <AntApp className="ventana">
+          {/* Barra de titulo propia: se arrastra para mover la ventana (main/index.ts) */}
+          <div className="barra-titulo">
+            {revisada && !configuracion?.falta && <ImagenBase clave="icono_app" alt="" />}
+            <span>HelpDesk TI</span>
+            <BotonesVentana />
+          </div>
+          <div className="ventana-cuerpo">
+            {!revisada ? null : configuracion?.falta ? (
+              configuracion.manual ? (
+                <ConfiguracionInicial estado={configuracion} />
+              ) : (
+                <InicioAutomatico
+                  alEntrar={(s) => {
+                    setConfiguracion({
+                      falta: false,
+                      problema: null,
+                      rol: 'tecnico',
+                      servidor: null
+                    })
+                    setSesion(s)
+                  }}
+                />
+              )
+            ) : sesion ? (
+              <ContextoSesion.Provider value={sesion}>
+                <HashRouter>
+                  {sesion.rol === 'usuario' ? (
+                    <PortalUsuario
+                      sesion={sesion}
+                      alSalir={() => setSesion(null)}
+                      alCambiarSesion={setSesion}
+                    />
+                  ) : (
+                    <Principal
+                      sesion={sesion}
+                      alSalir={() => setSesion(null)}
+                      alCambiarSesion={setSesion}
+                    />
+                  )}
+                </HashRouter>
+              </ContextoSesion.Provider>
             ) : (
-              <InicioAutomatico
-                alEntrar={(s) => {
-                  setConfiguracion({ falta: false, problema: null, rol: 'tecnico', servidor: null })
-                  setSesion(s)
-                }}
-              />
-            )
-          ) : sesion ? (
-            <ContextoSesion.Provider value={sesion}>
-              <HashRouter>
-                {sesion.rol === 'usuario' ? (
-                  <PortalUsuario
-                    sesion={sesion}
-                    alSalir={() => setSesion(null)}
-                    alCambiarSesion={setSesion}
-                  />
-                ) : (
-                  <Principal
-                    sesion={sesion}
-                    alSalir={() => setSesion(null)}
-                    alCambiarSesion={setSesion}
-                  />
-                )}
-              </HashRouter>
-            </ContextoSesion.Provider>
-          ) : (
-            <Login alEntrar={setSesion} />
-          )}
-        </div>
-        {/* Version nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
-      </AntApp>
-    </ConfigProvider>
+              <Login alEntrar={setSesion} />
+            )}
+          </div>
+          {/* Version nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
+        </AntApp>
+      </ConfigProvider>
+    </ContextoTema.Provider>
   )
 }
 
