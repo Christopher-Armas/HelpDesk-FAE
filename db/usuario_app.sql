@@ -1,6 +1,6 @@
 -- Usuario limitado con el que se conecta la app (nunca con postgres).
 -- Se corre despues de cada migracion (se puede repetir sin dano), como postgres:
---   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='...' -f db/migraciones/usuario_app.sql
+--   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 -- Si helpdesk_app ya existe, conserva su clave.
 
 \set ON_ERROR_STOP 1

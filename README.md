@@ -48,8 +48,9 @@ el programa ni modifica la base de datos.
 ## Mantenimiento
 
 - `src`: codigo de la aplicacion y pruebas de mantenimiento.
-- `db/migraciones`: cambios de la base, numerados en orden; las funciones operativas
-  requieren las migraciones y los permisos correspondientes de `usuario_app.sql`.
+- `db/base_completa.sql`: la base entera en un solo archivo (estructura, funciones y
+  catalogos iniciales, sin personas ni tickets). Equivale a las migraciones 001 a 067.
+- `db/usuario_app.sql`: permisos de la cuenta limitada con la que se conecta el programa.
 - `db/respaldos`: herramientas de respaldo y restauracion.
 - `db/servidor`: preparacion del servidor.
 - `resources`: icono de arranque; `plantillas`: modelos de documentos.
@@ -66,6 +67,6 @@ npm run typecheck
 npm run lint
 ```
 
-Las pruebas de codigo se ejecutan con `npm test`. Las pruebas de migraciones usan
-configuracion local de PostgreSQL: revisar `db/migraciones/migraciones.test.ts`
-antes de ejecutar `npm run test:db`.
+Las pruebas de codigo se ejecutan con `npm test`. Las pruebas de la base usan
+configuracion local de PostgreSQL: revisar `db/base_completa.test.ts` antes de
+ejecutar `npm run test:db`.

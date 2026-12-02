@@ -15,21 +15,16 @@ const archivos = [
   ['COMO_USAR_HELPDESK.md', 'CLIENTES/COMO_USAR_HELPDESK.md'],
   ['scripts/Preparar equipo principal.bat', 'SERVIDOR/Preparar equipo principal.bat'],
   ['scripts/preparar_equipo_principal.ps1', 'SERVIDOR/preparar_equipo_principal.ps1'],
-  ['config.example.json', 'SERVIDOR/config.example.json']
+  ['config.example.json', 'SERVIDOR/config.example.json'],
+  // Base nueva y vacia en un solo archivo (antes, las migraciones 001 a 067) y los permisos de la app
+  ['db/base_completa.sql', 'SERVIDOR/db/base_completa.sql'],
+  ['db/usuario_app.sql', 'SERVIDOR/db/usuario_app.sql']
 ]
-for (const carpeta of ['migraciones', 'imagenes', 'respaldos', 'servidor']) {
+for (const carpeta of ['imagenes', 'respaldos', 'servidor']) {
   for (const entrada of fs.readdirSync(path.join(raiz, 'db', carpeta), { withFileTypes: true })) {
     if (!entrada.isFile()) continue
     const extension = path.extname(entrada.name)
-    if (
-      !(
-        carpeta === 'imagenes'
-          ? ['.sql', '.json', '.mjs', '.md']
-          : carpeta === 'migraciones'
-            ? ['.sql']
-            : ['.ps1']
-      ).includes(extension)
-    )
+    if (!(carpeta === 'imagenes' ? ['.sql', '.json', '.mjs', '.md'] : ['.ps1']).includes(extension))
       continue
     archivos.push([
       path.join('db', carpeta, entrada.name),

@@ -1,24 +1,21 @@
-// Prueba todas las migraciones (001, 002...) en un esquema temporal, dentro de una transaccion que
-// al final se deshace: no queda nada en la base real. Necesita config.json (usuario postgres) y el
-// escalafon cargado.
-import { readdirSync, readFileSync } from 'fs'
+// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 067) en un
+// esquema temporal, dentro de una transaccion que al final se deshace: no queda nada en la base real.
+// Necesita config.json (usuario postgres) y el escalafon cargado.
+import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from 'pg'
 
-const raiz = join(__dirname, '..', '..')
+const raiz = join(__dirname, '..')
 // Seccion "admin" de config.json (postgres): la prueba crea un esquema temporal
 const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
 const config = archivoConfig.admin ?? archivoConfig.db
-const migraciones = readdirSync(__dirname)
-  .filter((archivo) => /^\d{3}_.*\.sql$/.test(archivo))
-  .sort()
-  .map((archivo) =>
-    readFileSync(join(__dirname, archivo), 'utf-8')
-      // La transaccion la maneja la prueba
-      .replace(/^BEGIN;$/m, '')
-      .replace(/^COMMIT;$/m, '')
-  )
+// La base completa se crea en el esquema de la prueba en vez de public. pgcrypto ya esta en public.
+const baseCompleta = readFileSync(join(__dirname, 'base_completa.sql'), 'utf-8')
+  .replace(/^SELECT pg_catalog\.set_config\('search_path', '', false\);$/m, '')
+  .replace(/^(CREATE EXTENSION|COMMENT ON EXTENSION) .*$/gm, '')
+  .replaceAll('public.', 'verif_migraciones.')
+  .replaceAll("SET search_path TO 'public'", "SET search_path TO 'verif_migraciones', 'public'")
 
 const db = new Client(config)
 
@@ -61,24 +58,20 @@ beforeAll(async () => {
   await db.query('BEGIN')
   await db.query('CREATE SCHEMA verif_migraciones')
   await db.query('SET LOCAL search_path TO verif_migraciones, public')
-  // Copia del escalafon con sus columnas originales (db/schema.sql): las migraciones que cambian
-  // personal (015) se prueban sobre la copia, aunque la base real ya las tenga aplicadas
-  // Copia de los grados con sus columnas originales: la 067 les agrega la prioridad
+  await db.query(baseCompleta)
+  // El escalafon no viene en la base completa: se copia el de la base real (grados con su prioridad)
+  await db.query('INSERT INTO repartos (id, nombre) SELECT id, nombre FROM public.repartos')
   await db.query(
-    'CREATE TABLE grados (id SERIAL PRIMARY KEY, nombre VARCHAR(80) NOT NULL UNIQUE)'
+    'INSERT INTO grados (id, nombre, prioridad) SELECT id, nombre, prioridad FROM public.grados'
   )
-  await db.query('INSERT INTO grados (id, nombre) SELECT id, nombre FROM public.grados')
-  await db.query("SELECT setval('grados_id_seq', (SELECT max(id) FROM grados))")
   await db.query(
-    `CREATE TABLE personal AS
+    `INSERT INTO personal (cedula, nombres, sexo, telefono, reparto_id, grado_id)
      SELECT cedula, nombres, sexo, telefono, reparto_id, grado_id FROM public.personal`
   )
-  await db.query(
-    `ALTER TABLE personal ADD PRIMARY KEY (cedula),
-       ADD FOREIGN KEY (reparto_id) REFERENCES public.repartos (id),
-       ADD FOREIGN KEY (grado_id) REFERENCES grados (id)`
-  )
-  for (const migracion of migraciones) await db.query(migracion)
+  await db.query("SELECT setval('repartos_id_seq', (SELECT max(id) FROM repartos))")
+  await db.query("SELECT setval('grados_id_seq', (SELECT max(id) FROM grados))")
+  // Como en la base real (usuario_app.sql): el escalafon se lee, nunca se escribe directo
+  await db.query('GRANT SELECT ON repartos, grados TO helpdesk_app')
   cedulaSinTelefono = (
     await uno<{ cedula: string }>('SELECT cedula FROM personal WHERE telefono IS NULL LIMIT 1')
   ).cedula
@@ -3322,10 +3315,7 @@ describe('migraciones', () => {
         )
       ).cedula
     const prioridadDe = async (id: number): Promise<{ prioridad: number; caso: boolean }> =>
-      uno(
-        'SELECT prioridad, caso_prioritario AS caso FROM tickets WHERE id = $1',
-        [id]
-      )
+      uno('SELECT prioridad, caso_prioritario AS caso FROM tickets WHERE id = $1', [id])
 
     it('los grados quedan por escalafón', async () => {
       const { rows } = await db.query<{ nombre: string; prioridad: number }>(
@@ -3347,10 +3337,9 @@ describe('migraciones', () => {
       await db.query('UPDATE tickets SET prioridad = 2 WHERE id = $1', [sargento])
       expect((await prioridadDe(sargento)).prioridad).toBe(4)
       // Al quitar la marca se puede ajustar
-      await db.query(
-        'UPDATE tickets SET caso_prioritario = false, prioridad = 2 WHERE id = $1',
-        [sargento]
-      )
+      await db.query('UPDATE tickets SET caso_prioritario = false, prioridad = 2 WHERE id = $1', [
+        sargento
+      ])
       expect(await prioridadDe(sargento)).toEqual({ prioridad: 2, caso: false })
       const { rows } = await db.query<{ nota: string }>(
         'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id',

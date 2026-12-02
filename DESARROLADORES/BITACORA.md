@@ -654,7 +654,7 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - **Servidor antiguo** (Windows 10 y 4 GB de RAM, según el ingeniero): alcanza para esta base. No hace falta ajustar PostgreSQL.
 
 ### Pendientes
-- [ ] **Entrega final, base de datos (acordado con Christopher el 2026-12-01)**: 1) aplicar 066 y 067 y usuario_app.sql en la oficina; 2) respaldo completo con datos, en el servidor y una copia afuera; 3) generar `base_completa.sql` (solo estructura, sin datos) desde la base de la oficina ya actualizada y probarlo creando una base vacia; 4) recien entonces quitar las migraciones sueltas del proyecto de entrega (o dejarlas en DESARROLADORES como historial; sin ellas las pruebas de base dejan de funcionar); 5) anotar aqui los pasos para restaurar y para crear una base nueva.
+- [ ] **Entrega final, base de datos (lo que falta en la oficina)**: el reemplazo ya esta hecho (`db/base_completa.sql`, 2026-12-01). En la oficina: 1) respaldo completo con datos, en el servidor y una copia afuera; 2) aplicar 066 y 067 de `DESARROLADORES/migraciones` y despues `db/usuario_app.sql`; 3) comprobar que su tabla `migraciones` llega a `067_prioridad`. Una base nueva sale de `db/base_completa.sql` (pasos en INSTALACION.md); una base con datos se recupera con su respaldo (`db/respaldos`).
 - [x] Definir cierre del menu sobre la base ya probada (2026-11-01): ver `PLAN_CIERRE_MENU.md`.
 - [ ] Ejecutar T2 a T7 de `PLAN_CIERRE_MENU.md`: precisar periodos, completar vistas/accesos reutilizando funciones, verificar cambios y reconciliar pendientes antiguos.
 - [x] **Seguridad, prioridad alta** (2026-10-28, PC de casa): la app se conecta con `helpdesk_app`, `sandbox` activado, sin `window.electron`, ventanas nuevas negadas, remitente IPC revisado y clave de `config.json` cifrada.
@@ -804,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-12-01 (PC de casa de Christopher) - Base completa en un archivo y migraciones al historial
+- `db/base_completa.sql` (nuevo): la base entera en un solo archivo. Se genero con `pg_dump --no-owner --column-inserts` de una base vacia construida solo con `schema.sql` y las migraciones 001 a 067 (con `search_path=public`), no desde una base con datos: no trae personas, tickets ni equipos. Trae los catalogos iniciales, los 82 bloqueos `REVOKE ... FROM PUBLIC` de las funciones delicadas y el administrador `general` con clave temporal. `servidor_id` queda como `gen_random_uuid()` para que cada base nueva tenga el suyo. Sin las lineas `estrict`.
+- Comprobado: cargada en una base nueva con `--single-transaction` y `usuario_app.sql`, su volcado completo (estructura, datos y permisos) es igual al de la base hecha con las migraciones, salvo la forma en que PostgreSQL escribe algunos CHECK. La estructura tambien coincide con la base real de casa (solo cambian tildes en comentarios y el `search_path` de algunas funciones).
+- Migraciones 001 a 067 y `schema.sql` movidas con `git mv` a `DESARROLADORES/migraciones` (con `LEEME.md`: para que sirven y como regenerar la base completa). `usuario_app.sql` pasa a `db/usuario_app.sql`; actualizados `electron-builder.yml`, `asistente_restaurar.ps1`, `revisar.ps1` y `preparar_paquete_instalacion.mjs` (el paquete lleva `SERVIDOR/db/base_completa.sql` y `usuario_app.sql`).
+- Pruebas: `db/migraciones/migraciones.test.ts` pasa a `db/base_completa.test.ts` y carga la base completa en el esquema temporal (cambia `public.` por el esquema de la prueba) y copia el escalafon real. 138 de 138; `npm test` 130 de 130, typecheck y lint limpios.
+- Documentado en README, INSTALACION (crear base nueva), ARQUITECTURA, ACTUALIZAR_PC y el generador del manual tecnico.
+- Ojo: en una base nueva los grados llegan vacios y se cargan con el escalafon con prioridad 1 (Baja); la prioridad por escalafon de la 067 solo se aplico a los grados que ya existian. Se ajusta en Administracion > Prioridad por grado. Las bases con datos (oficina, respaldos) ya la traen.
 
 ### 2026-12-01 (PC de casa de Christopher) - Ver equipo en el Rastreo sin ir al Panel
 

@@ -156,7 +156,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['src/preload', 'Puente seguro: expone a las pantallas solo las funciones permitidas como window.api.'],
       ['src/renderer', 'Pantallas en React: pages (una por opción del menú) y components (piezas reutilizables).'],
       ['src/shared', 'Tipos y reglas comunes a las tres partes.'],
-      ['db/migraciones', '56 migraciones numeradas y usuario_app.sql con los permisos de la cuenta limitada.'],
+      ['db/base_completa.sql', 'La base entera en un archivo (equivale a las migraciones 001 a 067). Junto a ella, usuario_app.sql con los permisos de la cuenta limitada.'],
       ['db/imagenes', 'Lote de las 15 imágenes institucionales y su carga en la base.'],
       ['db/respaldos, db/servidor', 'Respaldos, restauración y preparación del servidor (TLS).'],
       ['scripts', 'Preparación del instalador y del certificado público.'],
@@ -270,7 +270,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h1('13. BASE DE DATOS (MODELO)'),
     h2('13.1. DEFINICIÓN'),
-    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Cada cambio de la base es una migración numerada en db/migraciones.'),
+    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Una base nueva se crea con db/base_completa.sql; los cambios anteriores, numerados del 001 al 067, quedan como historial.'),
     h2('13.2. EJEMPLO DEL MODELO EN EL SISTEMA HELPDESK TI'),
     p('Función que aparta el siguiente número del ticket y deja registrada la reserva con la PC que la pidió:'),
     ...codigo([
@@ -289,7 +289,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       '  RETURN v_id;',
       'END;',
       '$$;'
-    ], 'db/migraciones/034_numeracion_por_anio.sql'),
+    ], 'DESARROLADORES/migraciones/034_numeracion_por_anio.sql'),
 
     h1('14. PANTALLAS (VISTAS)'),
     h2('14.1. DEFINICIÓN'),
@@ -352,8 +352,8 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('17.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
-      'Aplicar en orden las migraciones de **db/migraciones** que falten (001 a 065). La tabla **migraciones** indica cuáles ya están.',
-      'Ejecutar **db/migraciones/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
+      'Base nueva: crearla con **db/base_completa.sql**. Base que ya existe: aplicar en orden las migraciones de **DESARROLADORES/migraciones** que falten (001 a 067); la tabla **migraciones** indica cuáles ya están.',
+      'Ejecutar **db/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
       'Preparar el certificado TLS con **db/servidor/seguridad_servidor.ps1** y configurar pg_hba.conf y el firewall (sección 10.5).',
@@ -388,7 +388,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('**Registro de actividad** (migración 058): cada acción que cambia datos (registrar, atender, solucionar, anular, modificar, cuentas, equipos, escalafón), cada reporte descargado y cada cambio de seguridad queda anotado con quién estaba conectado, la PC y la hora. El administrador maestro lo ve en **Administración del sistema > Registro de actividad**, junto con los ingresos, lo más reciente arriba. La aplicación solo puede agregar filas: no las cambia ni las borra. Se conserva 12 meses.'),
 
     h2('19.2. BASE DE DATOS Y CONEXIÓN'),
-    vineta('La aplicación se conecta con la cuenta limitada **helpdesk_app**, que solo ejecuta las funciones permitidas y lee las tablas necesarias (**db/migraciones/usuario_app.sql**). No puede leer las claves ni crear administradores.'),
+    vineta('La aplicación se conecta con la cuenta limitada **helpdesk_app**, que solo ejecuta las funciones permitidas y lee las tablas necesarias (**db/usuario_app.sql**). No puede leer las claves ni crear administradores.'),
     vineta('Las reglas del negocio (estados, plazos, numeración, permisos de cada operación) están en funciones de PostgreSQL. Aunque alguien manipulara la aplicación, la base rechaza lo que no cumple sus reglas.'),
     vineta('La cuenta **postgres** solo entra desde el propio servidor; desde la red solo entra **helpdesk_app**.'),
     vineta('Todas las conexiones por la red van cifradas con **TLS 1.2 o superior**, con una autoridad de certificados propia del HelpDesk, y las claves de PostgreSQL usan **SCRAM-SHA-256** (**db/servidor/seguridad_servidor.ps1**). Desde la red, PostgreSQL rechaza las conexiones sin cifrar, la cuenta postgres y las direcciones fuera de la red de la oficina.'),

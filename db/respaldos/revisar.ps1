@@ -91,6 +91,6 @@ $r.tarea = [bool](Get-ScheduledTask -TaskName 'HelpDesk - Respaldo diario' -Erro
 $r.usb = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.DriveType -eq 'Removable' }).Count
 
 # usuario_app.sql (lo corre el asistente al restaurar)
-$r.permisos = Test-Path (Join-Path $PSScriptRoot '..\migraciones\usuario_app.sql')
+$r.permisos = Test-Path (Join-Path $PSScriptRoot '..\usuario_app.sql')
 
 $r | ConvertTo-Json -Compress
