@@ -654,6 +654,7 @@ Viene de lo que explicó el ingeniero en la oficina. **Control de bienes es el m
 - **Servidor antiguo** (Windows 10 y 4 GB de RAM, según el ingeniero): alcanza para esta base. No hace falta ajustar PostgreSQL.
 
 ### Pendientes
+- [ ] **Entrega final, base de datos (acordado con Christopher el 2026-12-01)**: 1) aplicar 066 y 067 y usuario_app.sql en la oficina; 2) respaldo completo con datos, en el servidor y una copia afuera; 3) generar `base_completa.sql` (solo estructura, sin datos) desde la base de la oficina ya actualizada y probarlo creando una base vacia; 4) recien entonces quitar las migraciones sueltas del proyecto de entrega (o dejarlas en DESARROLADORES como historial; sin ellas las pruebas de base dejan de funcionar); 5) anotar aqui los pasos para restaurar y para crear una base nueva.
 - [x] Definir cierre del menu sobre la base ya probada (2026-11-01): ver `PLAN_CIERRE_MENU.md`.
 - [ ] Ejecutar T2 a T7 de `PLAN_CIERRE_MENU.md`: precisar periodos, completar vistas/accesos reutilizando funciones, verificar cambios y reconciliar pendientes antiguos.
 - [x] **Seguridad, prioridad alta** (2026-10-28, PC de casa): la app se conecta con `helpdesk_app`, `sandbox` activado, sin `window.electron`, ventanas nuevas negadas, remitente IPC revisado y clave de `config.json` cifrada.
@@ -803,6 +804,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 ---
 
 ## Historial
+
+### 2026-12-01 (PC de casa de Christopher) - Ver equipo en el Rastreo sin ir al Panel
+
+- Christopher: en Rastreo, "Ver equipo" llevaba al Panel de equipos. La ficha del equipo sale de PanelEquipos a su propio componente, pages/admin/equipos/panel/FichaEquipo.tsx (PanelLateral, datos, movimientos, actas; las acciones de mover y corregir solo si se pasan alMover y alEditar). El Panel la usa igual que antes. Rastreo la abre en su misma pantalla con las mismas acciones (Cambiar custodio, A la bodega, A reparacion, Corregir datos, Dar de baja), con FormularioEquipo y MovimientoEquipo; despues de cada cambio se vuelven a leer la ficha y el rastreo, y se ofrece el acta. Verificado en la app: la ficha abre en /rastreo-equipos, con sus 5 acciones, y cierra con la X. Typecheck, lint y 130 pruebas correctos.
+
+### 2026-12-01 (PC de casa de Christopher) - Usuario del equipo con el custodio si esta vacio
+
+- Pedido del ingeniero (via Christopher): la columna "Usuario" (usuario de Windows del equipo) salia en blanco; ningun equipo de los 317 lo tiene (la matriz del inventario no lo traia). Si esta vacio, se muestra el nombre del custodio. Nuevo usuarioDeEquipo() en shared/inventario.ts, usado en las columnas del Reporte de equipos (pantalla, Excel y PDF, columnasEquipo.ts), en la lista y la ficha del Panel de equipos y en los equipos asignados de Altas. Solo se muestra: lo guardado no cambia y el campo "Nombre de usuario" del formulario sigue vacio hasta que alguien lo escriba. Typecheck, lint y 130 pruebas correctos; app reiniciada.
 
 ### 2026-12-01 (PC de casa de Christopher) - Persona afectada y entregante separados
 

@@ -15,6 +15,7 @@ import {
 } from '@ant-design/icons'
 import type { Equipo } from '../../../shared/tipos'
 import { ubicacionDeEquipo } from '../../../shared/inventario'
+import { usuarioDeEquipo } from '../../../shared/inventario'
 import TituloWidget from './TituloWidget'
 
 // Equipos asignados al solicitante en Altas. Es un panel que se
@@ -47,7 +48,7 @@ const DATOS: [string, (e: Equipo) => string | null][] = [
   // Donde esta el PC ahora; puede cambiar, por eso se muestra aparte de los datos de la persona
   ['Ubicación del equipo', ubicacionDeEquipo],
   ['Dispositivo', (e) => e.nombre],
-  ['Usuario', (e) => e.usuario],
+  ['Usuario', (e) => usuarioDeEquipo(e)],
   ['Correo', (e) => e.correo],
   ['Procesador', (e) => e.procesador],
   ['RAM', (e) => e.memoria],
