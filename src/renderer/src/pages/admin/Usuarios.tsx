@@ -7,6 +7,7 @@ import {
   Alert,
   App,
   Card,
+  Collapse,
   Form,
   Input,
   Modal,
@@ -21,6 +22,7 @@ import type { ColumnsType } from 'antd/es/table'
 import {
   CheckCircleOutlined,
   CrownOutlined,
+  DeleteOutlined,
   IdcardOutlined,
   KeyOutlined,
   PlusOutlined,
@@ -29,7 +31,12 @@ import {
 } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
 import MenuAcciones from '../../components/MenuAcciones'
-import type { Persona, UsuarioAdministrador, UsuarioTecnico } from '../../../../shared/tipos'
+import type {
+  Persona,
+  TecnicoEliminado,
+  UsuarioAdministrador,
+  UsuarioTecnico
+} from '../../../../shared/tipos'
 import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import TituloWidget from '../../components/TituloWidget'
@@ -45,11 +52,17 @@ import CuentasSolicitantes from './CuentasSolicitantes'
 
 const ultimo = (fecha: string | null): string => (fecha ? fechaHora(fecha) : 'Nunca')
 
-function Usuarios(): React.JSX.Element {
+// grupo (2026-12-02, pedido de Christopher): las cuentas del personal (solicitantes) y las de TICs
+// (tecnicos y administradores) van en pantallas separadas para no mezclarlas
+function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element {
   const { message, modal } = App.useApp()
   const sesion = useSesion()
   const [administradores, setAdministradores] = useState<UsuarioAdministrador[]>([])
   const [tecnicos, setTecnicos] = useState<UsuarioTecnico[]>([])
+  // Tecnicos eliminados dejando registro (070)
+  const [eliminados, setEliminados] = useState<TecnicoEliminado[]>([])
+  const [eliminando, setEliminando] = useState<UsuarioTecnico | null>(null)
+  const [motivoEliminar, setMotivoEliminar] = useState('')
   const [error, setError] = useState('')
   // Ventanas de "Nuevo administrador" y "Nuevo tecnico"
   const [nuevo, setNuevo] = useState<'admin' | 'tecnico' | null>(null)
@@ -70,6 +83,7 @@ function Usuarios(): React.JSX.Element {
       const lista = await window.api.listarUsuarios()
       setAdministradores(lista.administradores)
       setTecnicos(lista.tecnicos)
+      setEliminados(await window.api.tecnicosEliminados().catch(() => []))
       setError('')
     } catch (err) {
       setError(`No se pudo cargar la lista: ${limpiarError(err)}`)
@@ -420,7 +434,24 @@ function Usuarios(): React.JSX.Element {
                     () => window.api.activarTecnico(t.id, !t.activo),
                     t.activo ? `${t.nombres} desactivado` : `${t.nombres} activado`
                   )
-              }
+              },
+              // Solo el administrador maestro (070): sale de la lista pero queda en el registro
+              ...(sesion?.maestro
+                ? [
+                    {
+                      clave: 'eliminar',
+                      ayuda:
+                        'Quita al técnico de la lista y de los selectores. Sus tickets conservan su nombre y queda registrado quién lo eliminó, cuándo y por qué.',
+                      texto: 'Eliminar técnico',
+                      icono: <DeleteOutlined />,
+                      peligro: true,
+                      alElegir: () => {
+                        setMotivoEliminar('')
+                        setEliminando(t)
+                      }
+                    }
+                  ]
+                : [])
             ]}
           />
         </Space>
@@ -442,65 +473,136 @@ function Usuarios(): React.JSX.Element {
           icono={<KeyOutlined />}
           ayuda="Las claves deben tener al menos 8 caracteres, una mayúscula, una minúscula y un número. Nadie puede ver una clave: solo restablecerla."
         >
-          Usuarios y claves
+          {grupo === 'personal' ? 'Cuentas del personal' : 'Cuentas de TICs'}
         </TituloWidget>
       }
     >
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-      <Tabs
-        items={[
-          {
-            key: 'solicitantes',
-            label: 'Usuarios solicitantes',
-            children: <CuentasSolicitantes />
-          },
-          // Solo el administrador maestro maneja administradores (057)
-          sesion?.maestro && {
-            key: 'admin',
-            label: error ? 'Administradores' : `Administradores (${administradores.length})`,
-            children: (
-              <>
-                <Button
-                  icon={<PlusOutlined />}
-                  style={{ marginBottom: 12 }}
-                  onClick={() => setNuevo('admin')}
-                >
-                  Nuevo administrador
-                </Button>
-                <Table<UsuarioAdministrador>
-                  rowKey="id"
-                  size="middle"
-                  dataSource={administradores}
-                  columns={columnasAdmin}
-                  pagination={false}
-                />
-              </>
-            )
-          },
-          {
-            key: 'tecnicos',
-            label: error ? 'Técnicos' : `Técnicos (${tecnicos.length})`,
-            children: (
-              <>
-                <Button
-                  icon={<PlusOutlined />}
-                  style={{ marginBottom: 12 }}
-                  onClick={() => setNuevo('tecnico')}
-                >
-                  Nuevo técnico
-                </Button>
-                <Table<UsuarioTecnico>
-                  rowKey="id"
-                  size="middle"
-                  dataSource={tecnicos}
-                  columns={columnasTecnico}
-                  pagination={false}
-                />
-              </>
-            )
+      {grupo === 'personal' ? (
+        <CuentasSolicitantes />
+      ) : (
+        <Tabs
+          items={[
+            // Solo el administrador maestro maneja administradores (057)
+            sesion?.maestro && {
+              key: 'admin',
+              label: error ? 'Administradores' : `Administradores (${administradores.length})`,
+              children: (
+                <>
+                  <Button
+                    icon={<PlusOutlined />}
+                    style={{ marginBottom: 12 }}
+                    onClick={() => setNuevo('admin')}
+                  >
+                    Nuevo administrador
+                  </Button>
+                  <Table<UsuarioAdministrador>
+                    rowKey="id"
+                    size="middle"
+                    dataSource={administradores}
+                    columns={columnasAdmin}
+                    pagination={false}
+                  />
+                </>
+              )
+            },
+            {
+              key: 'tecnicos',
+              label: error ? 'Técnicos' : `Técnicos (${tecnicos.length})`,
+              children: (
+                <>
+                  <Button
+                    icon={<PlusOutlined />}
+                    style={{ marginBottom: 12 }}
+                    onClick={() => setNuevo('tecnico')}
+                  >
+                    Nuevo técnico
+                  </Button>
+                  <Table<UsuarioTecnico>
+                    rowKey="id"
+                    size="middle"
+                    dataSource={tecnicos}
+                    columns={columnasTecnico}
+                    pagination={false}
+                  />
+                  {/* Registro de los eliminados (070): no se borran, quedan aqui */}
+                  {eliminados.length > 0 && (
+                    <Collapse
+                      ghost
+                      style={{ marginTop: 16 }}
+                      items={[
+                        {
+                          key: 'eliminados',
+                          label: `Técnicos eliminados (${eliminados.length})`,
+                          children: (
+                            <Table<TecnicoEliminado>
+                              rowKey="id"
+                              size="small"
+                              dataSource={eliminados}
+                              pagination={false}
+                              columns={[
+                                { title: 'Nombre', dataIndex: 'nombres' },
+                                {
+                                  title: 'Eliminado',
+                                  key: 'cuando',
+                                  render: (_: unknown, e) =>
+                                    `${fechaHora(e.eliminadoEn)}${e.eliminadoPor ? ` por ${e.eliminadoPor}` : ''}`
+                                },
+                                { title: 'Motivo', dataIndex: 'motivo' },
+                                { title: 'Tickets a su nombre', dataIndex: 'tickets', width: 160 }
+                              ]}
+                            />
+                          )
+                        }
+                      ]}
+                    />
+                  )}
+                </>
+              )
+            }
+          ].filter((t) => !!t)}
+        />
+      )}
+
+      {/* Eliminar tecnico (070): pide el motivo, que queda en el registro */}
+      <Modal
+        open={eliminando !== null}
+        title={`¿Eliminar a ${eliminando?.nombres ?? ''}?`}
+        okText="Eliminar técnico"
+        cancelText="Volver"
+        okButtonProps={{ danger: true, disabled: !motivoEliminar.trim(), loading: guardando }}
+        onCancel={() => setEliminando(null)}
+        onOk={async () => {
+          if (!eliminando) return
+          setGuardando(true)
+          try {
+            await window.api.eliminarTecnico(eliminando.id, motivoEliminar.trim())
+            message.success(`${eliminando.nombres} eliminado; queda en el registro`)
+            setEliminando(null)
+          } catch (err) {
+            message.error(limpiarError(err))
+          } finally {
+            setGuardando(false)
+            await cargar()
           }
-        ].filter((t) => !!t)}
-      />
+        }}
+      >
+        <Typography.Paragraph>
+          Ya no podrá entrar ni aparecerá en las listas. Sus tickets conservan su nombre y queda
+          registrado quién lo eliminó, cuándo y por qué. No se puede deshacer.
+        </Typography.Paragraph>
+        <Form layout="vertical">
+          <Form.Item label="Motivo" required>
+            <Input.TextArea
+              value={motivoEliminar}
+              onChange={(e) => setMotivoEliminar(e.target.value)}
+              maxLength={300}
+              autoSize={{ minRows: 2 }}
+              placeholder="Ej.: ya no trabaja en TICs, cuenta creada por error"
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Modal
         open={nuevo !== null}

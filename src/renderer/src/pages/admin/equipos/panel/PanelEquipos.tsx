@@ -31,15 +31,8 @@ import {
   ToolOutlined,
   UserOutlined
 } from '@ant-design/icons'
-import type {
-  Equipo,
-  ResumenEquipos,
-  SituacionEquipo
-} from '../../../../../../shared/tipos'
-import {
-  nombreDeEquipo,
-  usuarioDeEquipo
-} from '../../../../../../shared/inventario'
+import type { Equipo, ResumenEquipos, SituacionEquipo } from '../../../../../../shared/tipos'
+import { nombreDeEquipo, usuarioDeEquipo } from '../../../../../../shared/inventario'
 import CifraWidget from '../../../../components/CifraWidget'
 import TituloWidget from '../../../../components/TituloWidget'
 import BotonOpcion from '../../../../components/BotonOpcion'
@@ -78,7 +71,9 @@ function PanelEquipos(): React.JSX.Element {
   // Desde Altas (2026-11-30): se abre buscando a la persona del ticket y con "Volver a Altas"
   // Desde el Rastreo: busca el equipo y abre su ficha (abrirId)
   // Desde Altas con una persona sin equipos: asignarA es su cedula; se abre en la bodega
+  // Desde Inicio (2026-12-02): situacion abre la lista con ese filtro
   const desde = useLocation().state as {
+    situacion?: SituacionEquipo
     buscar?: string
     desdeAltas?: boolean
     abrirId?: number
@@ -90,7 +85,8 @@ function PanelEquipos(): React.JSX.Element {
   const [abrirId] = useState(desde?.abrirId)
   const [asignarA] = useState(desde?.asignarA ?? '')
   const [texto, setTexto] = useState(inicial)
-  const [filtro, setFiltro] = useState<Filtro>(asignarA ? 'EN BODEGA' : 'TODOS')
+  const [situacionInicial] = useState<Filtro>(desde?.situacion ?? 'TODOS')
+  const [filtro, setFiltro] = useState<Filtro>(asignarA ? 'EN BODEGA' : situacionInicial)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState<Equipo | null>(null)
@@ -152,7 +148,7 @@ function PanelEquipos(): React.JSX.Element {
   useEffect(() => {
     const controlSolicitud = solicitud
     let vigente = true
-    void Promise.resolve().then(() => cargar(inicial, asignarA ? 'EN BODEGA' : 'TODOS'))
+    void Promise.resolve().then(() => cargar(inicial, asignarA ? 'EN BODEGA' : situacionInicial))
     if (abrirId) {
       window.api
         .equipoDelPanel(abrirId)
@@ -163,7 +159,7 @@ function PanelEquipos(): React.JSX.Element {
       vigente = false
       controlSolicitud.current++
     }
-  }, [cargar, inicial, abrirId, asignarA])
+  }, [cargar, inicial, abrirId, asignarA, situacionInicial])
 
   // Despues de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al dia
   async function refrescar(id: number): Promise<void> {

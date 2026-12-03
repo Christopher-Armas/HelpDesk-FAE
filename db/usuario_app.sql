@@ -222,4 +222,11 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Eliminar tecnicos dejando registro (070): solo con estas funciones; la base exige un maestro
+DO $$ BEGIN
+  IF to_regprocedure('eliminar_tecnico(integer,integer,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION eliminar_tecnico(INT, INT, TEXT), tecnicos_eliminados() TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

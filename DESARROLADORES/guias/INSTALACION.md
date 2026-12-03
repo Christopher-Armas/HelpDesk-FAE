@@ -133,7 +133,8 @@ No anunciar que puede reparar cualquier problema externo automaticamente.
    entra directamente; no vuelve a escribir sus credenciales para este paso.
 5. Las cuentas temporales deben elegir su clave propia antes de generar ordenes.
 
-El administrador habilita las cuentas desde Usuarios y claves. Un tecnico sin
+El administrador habilita las cuentas desde Administracion: Cuentas del personal
+o Cuentas de TICs. Un tecnico sin
 clave debe establecerla desde una PC ya preparada antes de usar un cliente nuevo.
 La recuperacion de cuentas sigue disponible en las PCs ya preparadas.
 

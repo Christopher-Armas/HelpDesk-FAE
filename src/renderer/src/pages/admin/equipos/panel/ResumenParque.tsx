@@ -126,7 +126,7 @@ function ResumenParque({
                                       aria-hidden="true"
                                       style={{
                                         height: 4,
-                                        background: '#eef1f5',
+                                        background: 'var(--ant-color-fill-secondary)',
                                         borderRadius: 3,
                                         marginTop: 5
                                       }}

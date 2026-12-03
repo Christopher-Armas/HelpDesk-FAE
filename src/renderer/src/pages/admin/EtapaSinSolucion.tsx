@@ -42,7 +42,7 @@ interface Props {
   etapa: 'espera' | 'archivados'
 }
 
-const gris = { fontSize: 12, color: 'rgba(0,0,0,0.55)' }
+const gris = { fontSize: 12, color: 'var(--ant-color-text-secondary)' }
 
 function Lista({
   etapa,

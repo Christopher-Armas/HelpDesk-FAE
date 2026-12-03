@@ -11,12 +11,12 @@ const destino = path.join(raiz, 'dist', nombre)
 const instalador = `helpdesk-ti-${version}-setup.exe`
 const archivos = [
   [path.join('dist', instalador), path.join('CLIENTES', instalador)],
-  ['INSTALACION.md', 'SERVIDOR/INSTALACION.md'],
-  ['COMO_USAR_HELPDESK.md', 'CLIENTES/COMO_USAR_HELPDESK.md'],
+  ['DESARROLADORES/guias/INSTALACION.md', 'SERVIDOR/INSTALACION.md'],
+  ['DESARROLADORES/guias/COMO_USAR_HELPDESK.md', 'CLIENTES/COMO_USAR_HELPDESK.md'],
   ['scripts/Preparar equipo principal.bat', 'SERVIDOR/Preparar equipo principal.bat'],
   ['scripts/preparar_equipo_principal.ps1', 'SERVIDOR/preparar_equipo_principal.ps1'],
   ['config.example.json', 'SERVIDOR/config.example.json'],
-  // Base nueva y vacia en un solo archivo (antes, las migraciones 001 a 067) y los permisos de la app
+  // Base nueva y vacia en un solo archivo (antes, las migraciones 001 a 069) y los permisos de la app
   ['db/base_completa.sql', 'SERVIDOR/db/base_completa.sql'],
   ['db/usuario_app.sql', 'SERVIDOR/db/usuario_app.sql']
 ]

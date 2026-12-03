@@ -1,3 +1,4 @@
+import { equipoPorRegistrar } from '../../../../shared/equipoPorRegistrar'
 import AyudaControl from '../../components/AyudaControl'
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Alert, Badge, Card, Space, Table, Tabs, Tag, Typography, message } from 'antd'
@@ -6,7 +7,8 @@ import {
   ClockCircleOutlined,
   PauseCircleOutlined,
   RollbackOutlined,
-  ToolOutlined
+  ToolOutlined,
+  UserOutlined
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
@@ -191,7 +193,10 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
       key: 'prioridad',
       width: 150,
       render: (_: unknown, t: TicketAtencion) => (
-        <EtiquetaPrioridad nivel={t.prioridad} caso={t.casoPrioritario} />
+        <>
+          <EtiquetaPrioridad nivel={t.prioridad} caso={t.casoPrioritario} />
+          {equipoPorRegistrar(t.descripcion) && <Tag>Equipo por registrar</Tag>}
+        </>
       )
     },
     { title: 'Solicitante', dataIndex: 'solicitante', ellipsis: true },
@@ -223,7 +228,14 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
         return (
           <div>
             <Space size={4} wrap>
-              <Tag color={colorEstado(t.estado)}>{t.estado}</Tag>
+              {/* Siendo atendido: el tecnico va en la misma etiqueta (2026-12-02, pedido de
+              Christopher: dos lineas con lo mismo se veia repetido) */}
+              <Tag color={colorEstado(t.estado)}>
+                {t.estado}
+                {t.estadoId === ESTADOS.EN_PROCESO &&
+                  t.tecnico &&
+                  ` POR ${t.tecnico.toUpperCase()}`}
+              </Tag>
               {espera && (
                 <Tag color={colorDePlazo(espera)}>
                   Día {espera.actual} de {espera.total}
@@ -257,6 +269,12 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
               )}
             </Space>
             <LineaEquipo ticket={t} diasEspera={diasEspera} extra={diasEquipo} />
+            {/* En espera u otro estado con tecnico: quien lo tiene, en una linea aparte */}
+            {t.tecnico && t.estadoId !== ESTADOS.EN_PROCESO && (
+              <div className="atendido-por">
+                <UserOutlined /> Técnico: <b>{t.tecnico}</b>
+              </div>
+            )}
           </div>
         )
       }

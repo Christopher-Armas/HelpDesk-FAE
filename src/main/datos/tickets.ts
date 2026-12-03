@@ -85,7 +85,7 @@ export async function recibeEquipos(): Promise<{ permitido: boolean; dias: numbe
 // Categorias activas, para que el tecnico elija una al solucionar
 export async function listarCategorias(): Promise<Categoria[]> {
   const { rows } = await pool.query<Categoria>(
-    'SELECT id, nombre FROM categorias WHERE activa ORDER BY id'
+    'SELECT id, nombre, alcance FROM categorias WHERE activa ORDER BY id'
   )
   return rows
 }

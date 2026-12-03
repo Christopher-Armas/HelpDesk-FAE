@@ -30,8 +30,14 @@ const paraUsuario = new Set([
   'configuracion:estado',
   'orden:logos',
   'solicitudes:datos',
+  'solicitudes:resumen',
+  'solicitudes:catalogos',
+  'solicitudes:agregar-ubicacion',
+  'solicitudes:opciones-correo',
+  'solicitudes:actualizar-datos',
   'solicitudes:registrar',
   'solicitudes:imprimir',
+  'solicitudes:abrir',
   'ventana:maximizada'
 ])
 

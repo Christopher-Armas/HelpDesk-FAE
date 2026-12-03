@@ -805,8 +805,183 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de casa de Christopher) - Boton de encerar que no hacia nada
+
+- Causa: el `Popconfirm` alrededor de `BotonConAyuda` se abria, pero se dibujaba fuera de la pantalla (en -16000, -8500), asi que el boton parecia no funcionar. Pasaba igual en "Quitar" de Pies de firma y en "Abrir el asistente de restauración".
+- Las tres confirmaciones ahora son ventanas `modal.confirm`, como el resto de la app; ya no queda ningun `Popconfirm`.
+- El campo de la clave en Encerar mostraba el ojo debajo del texto (`display: block`); ahora `flex`.
+
+### 2026-12-03 (PC de casa de Christopher) - Eliminar tecnico dejando registro (migracion 070)
+
+- Pedido: el administrador general (maestro) puede borrar un tecnico pero dejando registro.
+- `DESARROLADORES/migraciones/070_eliminar_tecnico.sql`: columnas `eliminado_en`, `eliminado_por` y `eliminado_motivo` en `tecnicos`; `eliminar_tecnico(id, quien, motivo)` (solo maestro, motivo obligatorio, no si tiene tickets abiertos): lo deja inactivo y sin clave, sin borrar la fila, asi sus tickets conservan su nombre. `usuarios_tecnicos()` ya no lo lista, `activar_tecnico` no lo reactiva y `tecnicos_eliminados()` da el registro. Permisos en `db/usuario_app.sql`.
+- `db/base_completa.sql` regenerado con pg_dump (base 001-069 mas la 070, `armar_base.py`); `search_path` de las funciones como el resto (`'public'`). Pruebas nuevas en `base_completa.test.ts` (141 pasan). Siguiente: 071.
+- Cuentas de TICs: en el menu de acciones del tecnico, "Eliminar técnico" (solo maestro) con ventana que pide el motivo; abajo, "Técnicos eliminados (n)" con fecha, quien, motivo y cuantos tickets tiene a su nombre. Queda tambien en el registro de actividad.
+- **Oficina:** aplicar 069 y 070 (despues de 066-068) y luego `db/usuario_app.sql`.
+
+### 2026-12-02 (PC de casa de Christopher) - Ayuda como boton y cuentas separadas
+
+- Ayuda tambien es un solo boton (`pages/Ayuda.tsx`, ruta `/ayuda`): tarjetas "Problemas comunes" y, solo administrador, "Registro de errores". `App.tsx` generaliza los botones con `BOTONES` (`base` y `ayuda`): sus pantallas marcan el boton y llevan arriba el "volver" a las tarjetas.
+- "Usuarios y claves" se divide (pedido: no mezclar personal con TICs): `/cuentas-personal` "Cuentas del personal" (solicitantes) y `/usuarios` "Cuentas de TICs" (tecnicos y administradores). `Usuarios.tsx` recibe `grupo`. Textos de Problemas comunes y de `guias/INSTALACION.md` al dia.
+
+### 2026-12-02 (PC de casa de Christopher) - Administracion como un boton con tarjetas
+
+- Pedido: que Administracion sea un boton, sin desplegable, con una pantalla como el Inicio.
+- `pages/admin/Administracion.tsx` (ruta `/administracion`, solo administradores): portada "ADMINISTRACIÓN FAE" y tarjetas en tres grupos: Personal y accesos (escalafon, usuarios y claves, conexiones), Orden de trabajo (pies de firma, prioridad por grado) y Sistema, solo para el maestro (backup, registro de actividad, encerar).
+- `App.tsx`: la seccion `base` se dibuja como un boton; sus pantallas marcan "Administración" en el menu (`rutasAdministracion`).
+- Cada pantalla de Administracion lleva arriba el boton para volver a "Administración" (`App.tsx`, sobre las rutas; no se toco cada pantalla).
+- `TarjetasInicio.tsx`: la cifra es opcional (sin ella, icono grande arriba) y la portada acepta otro titulo y va sin botones si no se le pasan.
+
+### 2026-12-02 (PC de casa de Christopher) - Atencion: quien atiende cada ticket
+
+- En la lista de Atencion tecnica: SIENDO ATENDIDO lleva el nombre en la misma etiqueta azul ("SIENDO ATENDIDO POR NOMBRE"); en espera u otros con tecnico, una linea "Técnico: NOMBRE" debajo. Clase `.atendido-por` en main.css con colores del tema (se ve en claro y oscuro).
+
+### 2026-12-02 (PC de casa de Christopher) - Categorias por tipo de problema (migracion 069)
+
+- Pedido: categorias claras para el tecnico. Nuevas: Equipos de Cómputo (incluye mantenimiento y electronica), Impresoras y Escáneres, Red y Conectividad (incluye modems), Software y Sistemas (incluye correo, cuentas y contraseñas) y Otros. Cada una con su `alcance` (columna nueva).
+- `DESARROLADORES/migraciones/069_categorias_por_tipo_de_problema.sql`: agrega `alcance`, crea las cinco y desactiva las anteriores (no se borran: los tickets viejos y los reportes las conservan). Aplicada en la base local; `db/base_completa.sql` editada a mano (tabla, datos, secuencia, migraciones, cabecera 001-069); `base_completa.test.ts` al dia (139 pruebas pasan). Siguiente: 070.
+- Atencion: al pasar el mouse por cada tarjeta de categoria sale "Qué entra" en lista (`OpcionesTarjeta` acepta `ayuda`; `ayudaCategoria` en `iconoCategoria.tsx`).
+- Categoria propuesta: el servicio sin equipo que elige la persona (red, impresora, otro) queda como primera linea de la orden "Servicio afectado: ..." (`shared/servicioAfectado.ts`, con pruebas), en Altas y en el portal. Al abrir el ticket en Atencion se marca sola la categoria que corresponde (equipo -> Equipos de Cómputo); el tecnico la puede cambiar. Un borrador con una categoria ya no vigente se descarta.
+- Reportes: `PastelesReporte.tsx` ordena con las nuevas.
+- **Oficina:** aplicar 069 despues de 066, 067 y 068 (con respaldo antes).
+
+### 2026-12-02 (PC de casa de Christopher) - Atencion tecnica: borrador, categoria en tarjetas y sin hoja
+
+- Atencion tecnica ya no muestra la hoja del ticket debajo (`PanelTicket.tsx`): arriba ya estan los mismos datos.
+- La categoria se elige con tarjetas con icono (`OpcionesTarjeta` + `components/iconoCategoria.tsx`), como "¿Cuál es su problema?".
+- Borrador (`utils/borradorAtencion.ts`): el tecnico elegido, la categoria y la falla y solucion se guardan en esta PC por ticket; si el tecnico sale sin solucionar y vuelve, siguen ahi. Se borra al solucionar o cuando el ticket ya no esta abierto. El tecnico ya guardado en el ticket manda sobre el del borrador. "¿Quién se lleva el equipo?" no se guarda.
+- Altas: "Registrar equipo nuevo" y "Asignar equipo existente" pasan de enlaces a tarjetas junto a las otras opciones (en el portal es "Mi equipo no aparece").
+
+### 2026-12-02 (PC de casa de Christopher) - Textos que no se veian en el modo oscuro
+
+- Pedido: "Sin equipo" en Atencion tecnica no se veia en oscuro; buscar errores asi en todo.
+- Causa: colores fijos pensados para fondo blanco escritos en el codigo (no en CSS), que oscuro.css no puede corregir.
+- Cambiados por variables del tema de antd (cambian solas entre claro y oscuro): `situacionEquipo` en `utils/formato.ts` (Sin equipo, Equipo retirado, en TICs, entregado, devuelto, por devolver), el gris de `EtapaSinSolucion.tsx`, el rojo de "Clave equivocada" en `RegistroActividad.tsx` y la barra de fondo de `ResumenParque.tsx`.
+- Revisado el resto: los textos oscuros de los .css ya tenian su regla en oscuro.css (o estan sobre la hoja, que es blanca); los colores fijos que quedan son iconos de color sobre fondo propio y se ven bien en los dos temas.
+
+### 2026-12-02 (PC de casa de Christopher) - Sin la palabra INGRESO en el login
+
+- Pedido: no le gusto la palabra. Se quito el titulo grande "INGRESO" de `Login.tsx` (y su estilo `.login-grande` en main.css y oscuro.css); el enlace "Volver al ingreso" de recuperar clave ahora dice "Volver".
+
+### 2026-12-02 (PC de casa de Christopher) - Registro del ticket con piezas comunes para los 3 roles
+
+- Pedido: "todos los cambios deben estar en los 3". Altas (tecnico y administrador, `NuevoTicket.tsx`) y el portal del solicitante (`PortalUsuario.tsx`) tenian copias separadas de la misma hoja.
+- Nuevo `components/RegistroTicket.tsx`: `PasosRegistro`, `EncabezadoHoja`, `DatosSolicitanteHoja`, `DatosDeLaHoja`, `OpcionesProblema`, `FichaEquipo`, `DescripcionProblema`, `UbicacionPersona` (directoria, seccion, subseccion con "+ Agregar", "Ninguna" y la nota "Falta llenar") y `BotonesModificarDatos`.
+- Nuevo `utils/registroTicket.tsx`: `etiquetaDeEquipo`, `ubicacionFaltante` y `confirmarGenerar` (dialogo "Faltan datos" o "¿Está seguro de generar el ticket?").
+- Las dos pantallas usan esas piezas; lo que es solo de TICs (buscar a otra persona, grado, reparto, prioridad, recibir o registrar equipos) sigue solo en Altas. El portal ahora tambien tiene "Agregar subsección" y carga los catalogos al entrar.
+- Verificado: typecheck, lint, 137 pruebas, build y el portal en pantalla (paso 1, dialogo "Faltan datos" y paso 2). Altas solo por compilacion: falta revisarla con una cuenta de TICs.
+
+### 2026-12-02 (PC de casa de Christopher) - Altas igual que el portal en datos faltantes
+- Para que los tres roles tengan la misma logica: Altas (tecnico y administrador) ahora tambien muestra la nota gris "Falta llenar: use Modificar datos" bajo directoria y seccion vacias, y al pulsar "Generar ticket" con alguna vacia sale "Faltan datos" ("Generar sin estos datos" / "Completar los datos", que abre Modificar datos). "Modificar datos" con la clase `boton-celeste`. La reserva del numero paso a `reservarYSeguir`.
+- typecheck, lint y 137 pruebas.
+
+### 2026-12-02 (PC de casa de Christopher) - Campos bloqueados legibles en pantallas claras
+- El gris de Ant Design para los campos deshabilitados casi no se leia en pantallas muy claras. En main.css (para toda la app): los campos bloqueados (input, select, fecha, numero, texto) siguen con fondo gris y borde, pero con letra oscura (72 %); en tema oscuro, letra clara. Las notas grises bajo los campos ("Falta llenar...") un poco mas oscuras. Los botones deshabilitados no cambian.
+- Visto en la app (paso 1 del portal).
+
+### 2026-12-02 (PC de casa de Christopher) - Portal: generar aunque falten directoria o seccion
+- Cambio de criterio de Christopher: "Generar ticket" ya no se bloquea por la ubicacion. Si falta la directoria o la seccion, sale "Faltan datos" con lo que falta y "¿Esta seguro de generar el ticket sin estos datos?": "Generar sin estos datos" o "Completar los datos" (abre Modificar datos). La nota gris de los campos sigue.
+- typecheck y lint.
+
+### 2026-12-02 (PC de casa de Christopher) - Migracion 068: "Ninguna" vacia de verdad
+- Error visto por Christopher: elegia "Ninguna" y Actualizar datos, pero la directoria y la seccion seguian. Causa: `actualizar_personal` tomaba NULL como "dejar lo que tenia".
+- `DESARROLADORES/migraciones/068_ubicacion_ninguna.sql`: misma firma (no cambian los permisos de helpdesk_app); 0 deja vacia la directoria, seccion o subseccion y queda en el historial; NULL sigue igual (compatible con PCs con la version anterior). `db/base_completa.sql` actualizado a mano con la misma funcion y su fila en `migraciones` (equivale a 001-068); LEEME: el proximo cambio es 069.
+- App (`datos/personal.ts`): lo que se manda vacio va como 0. Prueba nueva en `db/base_completa.test.ts` (139 pruebas de base).
+- Aplicada en la base local. PENDIENTE en la oficina: aplicar 068 despues del respaldo (junto con 066 y 067 si faltan).
+
+### 2026-12-02 (PC de casa de Christopher) - Opcion "Ninguna" en directoria, seccion y subseccion
+- `SelectorAbreviado`: primera opcion "Ninguna" (si ya hay una elegida y no se esta buscando) que deja el campo vacio; `onChange` recibe `number | null`. Vale en Altas, Formulario de equipo y portal. Quitar la directoria vacia tambien la seccion y la subseccion (como antes al cambiarla).
+- typecheck y lint. No se recargo la app: Christopher estaba editando sus datos en el portal.
+
+### 2026-12-02 (PC de casa de Christopher) - "+ Agregar" en todas las pantallas y revision del tema oscuro
+- Pedido de Christopher: la opcion de agregar una directoria, seccion o subseccion nueva, con la misma logica en todas las pantallas. `SelectorAbreviado` (con su formato abreviado y el "¿Quiso decir...?") ahora en Altas, Formulario de equipo y el portal, para todos los roles. Cambia la regla del 2026-10-31 (antes solo el administrador): `directorias:agregar`, `secciones:agregar` y `subsecciones:agregar` piden sesion en vez de administrador; el portal usa el canal nuevo `solicitudes:agregar-ubicacion` (queda en la actividad). La base sigue exigiendo el formato (016).
+- Portal: la subseccion se ofrece al elegir la seccion aunque todavia no tenga ninguna (para poder agregarla).
+- Revision general del tema oscuro (script que busca en los .css los fondos claros sin regla en oscuro.css): faltaban el calendario, los menus que se abren (perfil, acciones), los globos (popover), la opcion elegida con etiqueta, el cuadro de equipos asignados de Altas, el icono de las tarjetas de equipo, las fechas elegidas del calendario propio, el globo de los graficos de pastel y la mesa gris de la hoja. Todo en un bloque al final de `oscuro.css`. Las hojas (papel) siguen blancas a proposito.
+- typecheck, lint y 137 pruebas; app reiniciada.
+
+### 2026-12-02 (PC de casa de Christopher) - Listas desplegables en tema oscuro y boton celeste
+- Error visto por Christopher: en tema oscuro las listas desplegables (Select) salian con fondo claro (#f7f9fc de main.css) y las opciones en blanco, ilegibles. `oscuro.css` ahora les da el fondo y el borde oscuros y el texto claro. Afecta a todas las pantallas (Altas, Equipos, portal...).
+- "Modificar datos" del portal: clase `boton-celeste` en main.css (celeste claro con letra azul; en oscuro, azul translucido).
+- lint; visto en la app (lista y boton).
+
+### 2026-12-02 (PC de casa de Christopher) - Portal: directoria y seccion obligatorias
+- Paso 1 del portal: directoria y seccion con asterisco; si estan vacias, una nota gris "Falta llenar: use Modificar datos" (primero fue amarillo; Christopher lo vio muy llamativo) y "Generar ticket" queda deshabilitado (su ayuda explica que falta). La seccion solo se exige si la directoria tiene secciones (catalogos cargados al entrar al paso 1).
+- typecheck y lint.
+
+### 2026-12-02 (PC de casa de Christopher) - Portal: boton Abrir tras guardar la orden en PDF
+- Como en Consulta: el aviso "Orden guardada en PDF. Abrir" (10 s) en el resultado y en la lista del Inicio. Canal `solicitudes:abrir` que solo abre un PDF que la misma sesion guardo con `solicitudes:imprimir` (el usuario sigue sin `reportes:abrir`).
+- typecheck, lint y 137 pruebas; app reiniciada.
+
+### 2026-12-02 (PC de casa de Christopher) - Correo institucional sugerido
+- Revision de los 231 correos registrados (todos @fae.mil.ec): 74 % inicial del primer nombre + primer apellido; 17 % primer nombre completo + primer apellido (casi siempre porque el corto ya lo tenia otra persona); el resto, con el segundo nombre o la inicial del segundo apellido.
+- `src/shared/correoInstitucional.ts` (con pruebas): candidatos en ese orden, sin tildes ni enes, "DE LA TORRE" como un apellido; quita los que ya tiene otra persona y, si 3 o mas personas del escalafon comparten inicial y apellido, pone primero el nombre completo. Medido contra los registrados: 76 % acierta la primera opcion, 92 % esta entre las 3 primeras.
+- Canales `personal:opciones-correo` (Altas) y `solicitudes:opciones-correo` (portal, solo la propia persona); `opcionesDeCorreo` en datos/personal.ts.
+- Altas y portal: si la persona no tiene correo (ni en sus equipos), el campo se llena con el sugerido y debajo sale "Sugerido con el formato de los correos de la FAE; corrijalo si no es el suyo. Otras opciones: ..." (`components/SugerenciaCorreo.tsx`). En Altas se guarda como antes al generar; en el portal se guarda al pulsar "Generar ticket".
+- Ajuste a pedido de Christopher: sin texto ni opciones debajo (se quito `SugerenciaCorreo`); en el portal el correo sugerido se ve en gris y se cambia con "Modificar datos".
+- typecheck, lint y 137 pruebas.
+
+### 2026-12-02 (PC de casa de Christopher) - Portal: Modificar datos en el paso 1
+- Como en Altas: "Modificar datos" desbloquea directoria, seccion, subseccion (listas sin agregar), telefono y correo; "Actualizar datos" / "Cancelar". Mientras se edita, "Generar ticket" queda deshabilitado.
+- "Generar ticket" del paso 1 pide confirmacion como en Altas ("¿Esta seguro de generar el ticket?", "Si, generar" / "Revisar los datos").
+- Nota del paso 1 acortada: "Verifique sus datos; si algo no es correcto, comuniquese con TICs."
+- Grado y reparto no los cambia el solicitante (vienen del escalafon; el reparto decide el numero del ticket): los cambia TICs.
+- Canales nuevos `solicitudes:catalogos` y `solicitudes:actualizar-datos` (solo su cedula, con `usuarioActivo`; valida telefono, correo y que la seccion sea de la directoria y la subseccion de la seccion; reusa `actualizar_personal` y `guardar_correo` y queda en la actividad). El usuario sigue sin acceso a `personal:actualizar`. Prueba en permisosIpc.
+- typecheck, lint y pruebas; app reiniciada.
+
+### 2026-12-02 (PC de casa de Christopher) - Portal con el mismo registro que Altas
+- Pedido de Christopher: el solicitante genera su ticket casi igual que el administrador y el tecnico (Altas, `NuevoTicket`). PortalUsuario ahora tiene los mismos dos pasos (Steps "Solicitante" y "Problema"):
+  - Paso 1: tarjeta "Nuevo ticket" con sus datos bloqueados (cedula, nombres, grado, reparto, directoria y seccion, subseccion, correo), telefono editable, cuantos equipos tiene; Cancelar / Generar ticket. Reemplaza la pantalla "Verifique sus datos".
+  - Paso 2: la misma hoja (titulo "FORMULARIO DE REGISTRO DE SOPORTE TECNICO Y TICKETS", "TICKET N.º", datos con telefono, ficha del equipo elegido, "DESCRIPCION DEL PROBLEMA (REPORTE DEL USUARIO)") y botones fijos al pie Atras / Registrar ticket.
+- Lo que solo TICs hace no esta en el portal: buscar a otra persona, modificar datos del escalafon, prioridad, recibir el equipo, registrar o asignar equipos.
+- typecheck, lint y 132 pruebas; visto en la app (paso 1 y paso 2).
+
+### 2026-12-02 (PC de casa de Christopher) - Portal: verificar datos, tickets creados y equipos
+- Al pulsar "Generar orden de trabajo" (portada o menu) sale primero la pantalla "Verifique sus datos" (no una ventana: pantalla con "Volver a Inicio" arriba y botones "Regresar" y "Mis datos son correctos"; vista `verificar` de PortalUsuario) (nombre con grado, cedula, ubicacion, telefono, correo, equipos); con "Mis datos son correctos" se abre la hoja. Si algo esta mal, se le pide comunicarse con TICs.
+- Inicio del solicitante: lista "Tickets creados por usted" (N.º, fecha, estado, equipo, falla, PDF) y "Mis equipos" (codigo, tipo, marca y modelo, ubicacion). Las tarjetas de estado filtran la lista. `solicitudes:resumen` devuelve tambien sus ultimas 100 ordenes (`OrdenSolicitante`), siempre por la cedula de la sesion.
+- typecheck, lint y 132 pruebas; app reiniciada.
+
+### 2026-12-02 (PC de casa de Christopher) - Equipo que no aparece en el portal
+- Pedido de Christopher: la persona no registra equipos (el inventario lo mantiene TICs). En el portal, tarjeta "Mi equipo no aparece" con un campo para describirlo (tipo, marca, modelo, sticker; hasta 200 caracteres).
+- El servidor (`solicitudes:registrar`, campo `equipoNuevo`) lo pone como primera linea de la descripcion: "Equipo por registrar: ..." (`src/shared/equipoPorRegistrar.ts`, con prueba). Sin migracion.
+- Atencion: etiqueta "Equipo por registrar" en la lista y, en el panel, la fila que pide registrarlo en Equipos con el custodio y anotar su codigo en el ticket. La confirmacion del portal lo muestra.
+- typecheck, lint y 132 pruebas; app reiniciada a pedido de Christopher.
+
+### 2026-12-02 (PC de casa de Christopher) - Ubicacion en una linea, hoja en Atencion y confirmacion del portal
+- Hoja de trabajo (`src/main/ordenTrabajo.ts`, la usan Consulta, Modificacion, el PDF y ahora Atencion): "Direccion / Dependencia" y "Oficina / Ubicacion" pasan a una sola fila "Ubicacion" con reparto · directoria · seccion · oficina del equipo, como el Rastreo. Ya no hay espacio para escribir la oficina a mano en la vista (no se guardaba).
+- Atencion tecnica: debajo del panel del ticket, la hoja de trabajo solo para ver (`components/HojaDelTicket.tsx`, `vistaOrdenes(id, false)`); se vuelve a pedir al cambiar estado, tecnico o prioridad.
+- Portal de solicitantes: la confirmacion antes de enviar muestra sus datos (nombre con grado, cedula, ubicacion, telefono, equipo o servicio, falla) con "Generar orden de trabajo" y "Corregir".
+- typecheck, lint y 130 pruebas. Falta verlo en la app: cambia el proceso principal y hay que reiniciar.
+
+### 2026-12-02 (PC de casa de Christopher) - El mismo Inicio para los tres roles
+- Pedido de Christopher: administradores, tecnicos y solicitantes con lo mismo. La portada y las tarjetas pasan a `components/TarjetasInicio.tsx` (`PortadaInicio`, `GrupoTarjetas`, `EstadoCifras`); `pages/Inicio.tsx` las usa para TICs y `pages/usuario/InicioSolicitante.tsx` para el portal.
+- Tecnico: menos tarjetas (esperando, siendo atendidos, atrasados, prioritarios; equipos registrados, en bodega y en reparacion). Administrador: todas.
+- Solicitante: sus ordenes esperando, siendo atendidas, en espera de repuesto, solucionadas este ano y sus equipos (tarjetas que solo informan, `.inicio-tarjeta-fija`); boton "Generar orden de trabajo". Canal nuevo `solicitudes:resumen` (cuenta por la cedula de la sesion, con `usuarioActivo`), en `permisosIpc` para el rol usuario, con su prueba.
+- Portal: menu lateral igual al de TICs (Menu oscuro con "Inicio" y "Generar orden de trabajo"); se quito el recuadro con el nombre (va en el menu de perfil, como en TICs). Tras enviar una orden, ademas de "Generar otra orden", "Ir al inicio". La hoja del tecnico y la del administrador ya eran la misma (`NuevoTicket`); la del portal usa las mismas tarjetas desde hoy.
+- typecheck, lint y 130 pruebas. Falta verlo en la app: cambia el proceso principal y hay que reiniciar.
+
+### 2026-12-02 (PC de casa de Christopher) - Portal de solicitantes con las tarjetas de Altas
+- "¿Cuál es su problema?" del portal (`PortalUsuario.tsx`) deja la lista desplegable y usa `OpcionesTarjeta` como Altas: sus equipos asignados, Red o internet, Impresora compartida y Otro servicio, con el subtitulo gris "Sin equipo asignado" si no tiene equipos. Estado `eleccion` ("p<id>" o "ninguno:..."); `equipoId` sale de ahi y el canal `registrarSolicitud` no cambia. Ahora hay que elegir antes de enviar (antes quedaba "servicio" por defecto); con un solo equipo se marca solo.
+- "Omitir por ahora" en la clave temporal del portal: Christopher decidio dejarlo sin omitir (la clave temporal es la cedula).
+- typecheck, lint y 130 pruebas. No se vio en la app: estaba abierta una sesion de administrador con un ticket a medias en Altas y no se recargo.
+
+### 2026-12-02 (PC de casa de Christopher) - Pantalla de Inicio con cifras
+- Nueva `src/renderer/src/pages/Inicio.tsx` y `Inicio.css`, ruta `/inicio`, primera opcion del menu y pantalla al entrar (antes Altas; `*` redirige a `/inicio`). Estilo pedido por Christopher a partir de apps de fuerza aerea: portada con la foto del avion (`assets/portada.jpg`, la foto anterior del ingreso) bajo velo azul marino, titulo "MESA DE AYUDA FAE" con las letras originales, nombre y rol, botones "Nuevo ticket" y "Actualizar cifras".
+- Primero se hicieron tarjetas con cada opcion del menu; Christopher las vio redundantes con la barra lateral. Quedaron tarjetas con cifras que llevan a donde se atiende: tickets esperando, siendo atendidos, atrasados (mismo calculo que Atencion, `diaDePlazo` con `diasAtencion`), casos prioritarios abiertos, en espera de repuesto, equipos por devolver (avisos de la campana); equipos registrados, con responsable, en bodega, en reparacion y sin custodio. Atrasados y prioritarios con algo pendiente llevan borde rojo suave. Datos: `bandejaAtencion`, `listarAvisos` y `resumenEquipos`, sin canales nuevos.
+- `PanelEquipos` acepta `state.situacion` para abrir con ese filtro (las tarjetas de equipos).
+- typecheck, lint y 130 pruebas. Revisado en la app con el administrador maestro.
+
+### 2026-12-02 (PC de casa de Christopher) - Ingreso con estilo de portada
+- Christopher eligio el logotipo FAE con la Tierra ("fae planet") con un estilo de portada tomado de una web de fuerza aerea: `assets/ingreso.jpg` reemplazado (reducido a 1672 px de ancho, JPG 90, 123 KB; original en `DESARROLADORES/imagenes_fuente/src/renderer/src/assets/ingreso_fae_planeta.jpg`). Se probo antes la foto del avion con el mismo estilo; queda en el historial de git.
+- `.login-escena`: imagen entera (`contain`, para no cortar las letras) sobre negro y velo azul marino `rgba(27,31,78,.45)` (mas suave que la referencia para que la Tierra siga azul). Se probo el titulo centrado en letra angosta (Bahnschrift Condensed) y Christopher pidio volver a las letras originales: "MESA DE AYUDA" / "FAE" en dos lineas, abajo a la izquierda, como antes. Revisado en la app.
+
+### 2026-12-02 (PC de casa de Christopher) - Guias movidas a DESARROLADORES
+- `README.md`, `INSTALACION.md` y `COMO_USAR_HELPDESK.md` pasan con `git mv` de la raiz a `DESARROLADORES/guias/` (en `DESARROLADORES` ya habia otro `README.md`, el del material interno).
+- Ajustados: `scripts/preparar_paquete_instalacion.mjs` (el paquete sigue llevando `SERVIDOR/INSTALACION.md` y `CLIENTES/COMO_USAR_HELPDESK.md`), `DESARROLADORES/preparar_entrega.mjs` (la entrega fuente las sigue poniendo en la raiz), `docs/ARQUITECTURA.md` y el indice de `DESARROLADORES/README.md`.
+- GitHub ya no muestra un README en la portada del repositorio.
+
 ### 2026-12-01 (PC de casa de Christopher) - Base completa en un archivo y migraciones al historial
-- `db/base_completa.sql` (nuevo): la base entera en un solo archivo. Se genero con `pg_dump --no-owner --column-inserts` de una base vacia construida solo con `schema.sql` y las migraciones 001 a 067 (con `search_path=public`), no desde una base con datos: no trae personas, tickets ni equipos. Trae los catalogos iniciales, los 82 bloqueos `REVOKE ... FROM PUBLIC` de las funciones delicadas y el administrador `general` con clave temporal. `servidor_id` queda como `gen_random_uuid()` para que cada base nueva tenga el suyo. Sin las lineas `estrict`.
+- `db/base_completa.sql` (nuevo): la base entera en un solo archivo. Se genero con `pg_dump --no-owner --column-inserts` de una base vacia construida solo con `schema.sql` y las migraciones 001 a 067 (con `search_path=public`), no desde una base con datos: no trae personas, tickets ni equipos. Trae los catalogos iniciales, los 82 bloqueos `REVOKE ... FROM PUBLIC` de las funciones delicadas y el administrador `general` con clave temporal. `servidor_id` queda como `gen_random_uuid()` para que cada base nueva tenga el suyo. Sin las lineas `
+estrict`.
 - Comprobado: cargada en una base nueva con `--single-transaction` y `usuario_app.sql`, su volcado completo (estructura, datos y permisos) es igual al de la base hecha con las migraciones, salvo la forma en que PostgreSQL escribe algunos CHECK. La estructura tambien coincide con la base real de casa (solo cambian tildes en comentarios y el `search_path` de algunas funciones).
 - Migraciones 001 a 067 y `schema.sql` movidas con `git mv` a `DESARROLADORES/migraciones` (con `LEEME.md`: para que sirven y como regenerar la base completa). `usuario_app.sql` pasa a `db/usuario_app.sql`; actualizados `electron-builder.yml`, `asistente_restaurar.ps1`, `revisar.ps1` y `preparar_paquete_instalacion.mjs` (el paquete lleva `SERVIDOR/db/base_completa.sql` y `usuario_app.sql`).
 - Pruebas: `db/migraciones/migraciones.test.ts` pasa a `db/base_completa.test.ts` y carga la base completa en el esquema temporal (cambia `public.` por el esquema de la prueba) y copia el escalafon real. 138 de 138; `npm test` 130 de 130, typecheck y lint limpios.

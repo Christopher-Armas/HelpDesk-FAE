@@ -3,7 +3,7 @@
 Guia tecnica para el equipo de desarrollo que recibe el sistema. Explica las piezas, donde esta cada
 regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en la nube, ver
 `PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
-`INSTALACION.md`.
+`DESARROLADORES/guias/INSTALACION.md`.
 
 Version descrita: 1.0.11, base con migraciones hasta `067_prioridad` (`db/base_completa.sql`).
 

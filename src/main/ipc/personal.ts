@@ -5,6 +5,7 @@ import { telefonoValido } from '../../shared/telefono'
 import {
   actualizarPersona,
   guardarCorreo,
+  opcionesDeCorreo,
   agregarDirectoria,
   agregarSeccion,
   agregarSubseccion,
@@ -25,7 +26,7 @@ import type {
   Subseccion
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
-import { exigirAdministrador, exigirSesion } from '../sesion'
+import { exigirSesion } from '../sesion'
 
 // Los datos se vuelven a validar aqui: no se confia solo en la pantalla
 function entero(valor: unknown, que: string): number {
@@ -63,22 +64,23 @@ export function registrarIpcPersonal(): void {
   manejar('grados:listar', (): Promise<ItemEscalafon[]> => listarGrados())
   manejar('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 
-  // Directorias y secciones (migracion 015). La lista ya viene cargada (024): agregar una nueva
-  // queda solo para el administrador, asi no se crean nombres mal escritos (2026-10-31)
+  // Directorias y secciones (migracion 015). La lista ya viene cargada (024). Desde 2026-12-02
+  // (pedido de Christopher) cualquiera con sesion agrega una nueva, como en el portal; el selector
+  // pregunta "¿Quiso decir...?" si se parece a una que ya existe y la base exige el formato (016)
   manejar('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
   manejar('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
   manejar('directorias:agregar', (_e, nombre: unknown): Promise<number> => {
-    exigirAdministrador()
+    exigirSesion()
     return agregarDirectoria(texto(nombre, 'la directoría'))
   })
   manejar('secciones:agregar', (_e, directoriaId: unknown, nombre: unknown): Promise<number> => {
-    exigirAdministrador()
+    exigirSesion()
     return agregarSeccion(entero(directoriaId, 'la directoría'), texto(nombre, 'la sección'))
   })
   // Subsecciones (migracion 020)
   manejar('subsecciones:listar', (): Promise<Subseccion[]> => listarSubsecciones())
   manejar('subsecciones:agregar', (_e, seccionId: unknown, nombre: unknown): Promise<number> => {
-    exigirAdministrador()
+    exigirSesion()
     return agregarSubseccion(entero(seccionId, 'la sección'), texto(nombre, 'la subsección'))
   })
 
@@ -95,6 +97,14 @@ export function registrarIpcPersonal(): void {
       return guardarCorreo(textoCedula, texto, hostname())
     }
   )
+
+  // Correo institucional sugerido para Altas (2026-12-02)
+  manejar('personal:opciones-correo', async (_evento, cedula: unknown): Promise<string[]> => {
+    exigirSesion()
+    const textoCedula = String(cedula ?? '').trim()
+    if (!revisarCedula(textoCedula).valida) return []
+    return opcionesDeCorreo(textoCedula)
+  })
 
   manejar(
     'personal:actualizar',

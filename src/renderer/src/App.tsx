@@ -35,6 +35,10 @@ import FirmasOrden from './pages/admin/FirmasOrden'
 import PrioridadGrados from './pages/admin/PrioridadGrados'
 import EncerarSistema from './pages/admin/EncerarSistema'
 import ProblemasComunes from './pages/ProblemasComunes'
+import Inicio from './pages/Inicio'
+import BotonVolver from './components/BotonVolver'
+import Administracion from './pages/admin/Administracion'
+import Ayuda from './pages/Ayuda'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
 import InicioAutomatico from './pages/InicioAutomatico'
 import type { EstadoConfiguracion } from '../../shared/configuracionInicial'
@@ -164,7 +168,9 @@ const secciones: {
     opciones: [
       { key: '/escalafon', label: 'Actualizar escalafón' },
       // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
-      { key: '/usuarios', label: 'Usuarios y claves' },
+      // Separadas (2026-12-02): las del personal y las de TICs, para no mezclarlas
+      { key: '/cuentas-personal', label: 'Cuentas del personal' },
+      { key: '/usuarios', label: 'Cuentas de TICs' },
       { key: '/conexiones', label: 'Conexiones en red' },
       // Nombres del supervisor y del jefe en la orden de trabajo (059)
       { key: '/firmas-orden', label: 'Pies de firma' },
@@ -192,6 +198,15 @@ const secciones: {
   }
 ]
 
+// Secciones que son un solo boton (2026-12-02, pedido de Christopher): abren una pantalla con
+// tarjetas, como el Inicio. Sus pantallas marcan ese boton y llevan arriba "volver" a las tarjetas.
+const BOTONES: Record<string, string> = { base: '/administracion', ayuda: '/ayuda' }
+const botonDeRuta = (ruta: string): { ruta: string; texto: string } | null => {
+  const s = secciones.find((x) => BOTONES[x.key] && x.opciones.some((o) => o.key === ruta))
+  return s ? { ruta: BOTONES[s.key], texto: s.label } : null
+}
+const esBoton = (ruta: string): boolean => Object.values(BOTONES).includes(ruta)
+
 interface PropsPrincipal {
   sesion: Sesion
   alSalir: () => void
@@ -212,8 +227,10 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   // Opcion del menu de la pantalla actual. Ingresar equipo no esta en el menu: se marca Panel de
   // equipos, de donde se abre (y se despliega Inventario de equipos)
   // Asignar equipo (2026-12-01) se abre desde Altas: se marca Altas
-  const rutaMenu =
-    pathname === '/ingresar-equipo'
+  // Las pantallas de Administracion marcan su boton (2026-12-02: ya no es un desplegable)
+  const rutaMenu = botonDeRuta(pathname)
+    ? botonDeRuta(pathname)!.ruta
+    : pathname === '/ingresar-equipo'
       ? '/panel-equipos'
       : pathname === '/asignar-equipo'
         ? '/altas'
@@ -222,9 +239,12 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
   // Secciones abiertas en el menu: al abrir la app, la de la pantalla actual. Cada una se abre y
   // se cierra con un clic.
-  const [abiertas, setAbiertas] = useState<string[]>(() => [
-    secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key ?? 'ingreso'
-  ])
+  // En Administracion (un boton, sin desplegable) no se abre ninguna
+  const [abiertas, setAbiertas] = useState<string[]>(() =>
+    esBoton(rutaMenu)
+      ? []
+      : [secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key ?? 'ingreso']
+  )
   // Al llegar a otra pantalla (por el menu, un boton, un enlace o la campana) se abre la seccion
   // que la contiene, asi siempre se ve en que opcion se esta. Se ajusta al dibujar, sin efecto.
   const [rutaAnterior, setRutaAnterior] = useState(pathname)
@@ -335,34 +355,41 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
 
   // Cada seccion es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
   const visibles = secciones.filter((s) => esAdmin || !s.soloAdmin)
-  const secciones2 = visibles.map((s) => ({
-    key: s.key,
-    label: s.label,
-    children: s.opciones
-      .filter((o) => (esAdmin || !o.soloAdmin) && (esMaestro || !o.soloMaestro))
-      .map(({ key, label }) => ({ key, label }))
-      .map((o) =>
-        o.key === '/altas' && enCurso !== null
-          ? {
-              ...o,
-              // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
-              // defecto y en el menu azul marino casi no se veia (2026-11-06)
-              label: (
-                <AyudaControl
-                  ayuda={`El ticket N.º ${enCurso} está pendiente de registrar. Vuelva a Altas para completar el problema.`}
-                >
-                  <span>
-                    Altas
-                    <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
-                  </span>
-                </AyudaControl>
-              )
-            }
-          : conPlazo(o)
-      )
-  }))
-  // Un titulo antes de la primera seccion de cada grupo
-  const items = secciones2.flatMap((s, i) => {
+  // Administracion es un solo boton (2026-12-02, pedido de Christopher): abre una pantalla con
+  // tarjetas, como el Inicio, en vez de desplegar sus opciones
+  const secciones2 = visibles.map((s) =>
+    BOTONES[s.key]
+      ? { key: BOTONES[s.key], label: s.label }
+      : {
+          key: s.key,
+          label: s.label,
+          children: s.opciones
+            .filter((o) => (esAdmin || !o.soloAdmin) && (esMaestro || !o.soloMaestro))
+            .map(({ key, label }) => ({ key, label }))
+            .map((o) =>
+              o.key === '/altas' && enCurso !== null
+                ? {
+                    ...o,
+                    // El texto va fuera del Badge: dentro, el Badge lo pintaba con el color oscuro por
+                    // defecto y en el menu azul marino casi no se veia (2026-11-06)
+                    label: (
+                      <AyudaControl
+                        ayuda={`El ticket N.º ${enCurso} está pendiente de registrar. Vuelva a Altas para completar el problema.`}
+                      >
+                        <span>
+                          Altas
+                          <Badge dot style={{ marginLeft: 6, verticalAlign: 'top' }} />
+                        </span>
+                      </AyudaControl>
+                    )
+                  }
+                : conPlazo(o)
+            )
+        }
+  )
+  const nombreRol = esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'
+  // Un titulo antes de la primera seccion de cada grupo; Inicio va primero, fuera de los grupos
+  const itemsGrupos = secciones2.flatMap((s, i) => {
     const grupo = grupoDe[s.key] ?? 'sistema'
     const anterior = i > 0 ? (grupoDe[secciones2[i - 1].key] ?? 'sistema') : null
     return grupo === anterior
@@ -378,6 +405,8 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
           s
         ]
   })
+
+  const items = [{ key: '/inicio', label: 'Inicio' }, ...itemsGrupos]
 
   return (
     <Layout className="armazon">
@@ -436,7 +465,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 migracion 032) y Cerrar sesion */}
             <MenuPerfil
               nombre={sesion.nombre}
-              rol={esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'}
+              rol={nombreRol}
               alCambiarClave={() => setCambiandoClave(true)}
               alSalir={cerrarSesion}
             />
@@ -479,9 +508,22 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               alVolver={() => navegar('/altas')}
               alRecargar={confirmarRecarga}
             >
+              {/* Pantallas de Administracion y de Ayuda: volver a sus tarjetas (2026-12-02) */}
+              {botonDeRuta(pathname) && (
+                <div style={{ marginBottom: 16 }}>
+                  <BotonVolver
+                    texto={botonDeRuta(pathname)!.texto}
+                    onClick={() => void navegar(botonDeRuta(pathname)!.ruta)}
+                  />
+                </div>
+              )}
               <Suspense fallback={<p role="status">Cargando pantalla...</p>}>
                 <Routes>
                   <Route path="/altas" element={null} />
+                  <Route
+                    path="/inicio"
+                    element={<Inicio nombre={sesion.nombre} rol={nombreRol} />}
+                  />
                   <Route
                     path="/conexiones"
                     element={
@@ -575,6 +617,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     }
                   />
                   <Route
+                    path="/administracion"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Administracion nombre={sesion.nombre} rol={nombreRol} />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
                     path="/escalafon"
                     element={
                       <RutaProtegida permitido={esAdmin}>
@@ -586,9 +636,21 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     path="/usuarios"
                     element={
                       <RutaProtegida permitido={esAdmin}>
-                        <Usuarios />
+                        <Usuarios grupo="tics" />
                       </RutaProtegida>
                     }
+                  />
+                  <Route
+                    path="/cuentas-personal"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Usuarios grupo="personal" />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/ayuda"
+                    element={<Ayuda nombre={sesion.nombre} rol={nombreRol} esAdmin={esAdmin} />}
                   />
                   <Route path="/panel-equipos" element={<PanelEquipos />} />
                   {/* Pantalla propia para ingresar un equipo (tecnicos y administradores) */}
@@ -681,7 +743,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     path="/atencion"
                     element={<Atencion key={ubicacion.key} ticketInicial={ticketPedido} />}
                   />
-                  <Route path="*" element={<Navigate to="/altas" replace />} />
+                  <Route path="*" element={<Navigate to="/inicio" replace />} />
                 </Routes>
               </Suspense>
             </PantallaConError>

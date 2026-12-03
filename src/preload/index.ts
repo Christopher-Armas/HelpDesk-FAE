@@ -44,6 +44,7 @@ import type {
   TicketsDeEtapa,
   EtapaSinSolucion,
   TicketRegistrado,
+  ResumenSolicitante,
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
@@ -51,6 +52,7 @@ import type {
   EstadoEncerado,
   ResultadoEncerado,
   UsuarioTecnico,
+  TecnicoEliminado,
   UsuarioSolicitante,
   FiltroHabilitacion,
   VistaHabilitacion,
@@ -104,7 +106,30 @@ const api = {
     telefono: string
     descripcion: string
     equipoId: number | null
+    equipoNuevo?: string
+    // Servicio sin equipo: 'red', 'impresora' u 'otro'
+    servicio?: string
   }): Promise<TicketRegistrado> => ipcRenderer.invoke('solicitudes:registrar', datos),
+  agregarUbicacionSolicitante: (
+    tipo: 'directoria' | 'seccion' | 'subseccion',
+    padreId: number | null,
+    nombre: string
+  ): Promise<number> => ipcRenderer.invoke('solicitudes:agregar-ubicacion', tipo, padreId, nombre),
+  abrirOrdenSolicitante: (ruta: string): Promise<string> =>
+    ipcRenderer.invoke('solicitudes:abrir', ruta),
+  resumenSolicitante: (): Promise<ResumenSolicitante> => ipcRenderer.invoke('solicitudes:resumen'),
+  catalogosSolicitante: (): Promise<{
+    directorias: ItemEscalafon[]
+    secciones: Seccion[]
+    subsecciones: Subseccion[]
+  }> => ipcRenderer.invoke('solicitudes:catalogos'),
+  actualizarDatosSolicitante: (datos: {
+    telefono: string
+    correo: string
+    directoriaId: number | null
+    seccionId: number | null
+    subseccionId: number | null
+  }): Promise<Persona | null> => ipcRenderer.invoke('solicitudes:actualizar-datos', datos),
   imprimirSolicitud: (id: number): Promise<string | null> =>
     ipcRenderer.invoke('solicitudes:imprimir', id),
   // Ingreso a la app (migracion 017)
@@ -169,6 +194,10 @@ const api = {
     ipcRenderer.invoke('usuarios:activar-tecnico', id, activo),
   desbloquearTecnico: (id: number): Promise<void> =>
     ipcRenderer.invoke('usuarios:desbloquear-tecnico', id),
+  eliminarTecnico: (id: number, motivo: string): Promise<void> =>
+    ipcRenderer.invoke('usuarios:eliminar-tecnico', id, motivo),
+  tecnicosEliminados: (): Promise<TecnicoEliminado[]> =>
+    ipcRenderer.invoke('usuarios:tecnicos-eliminados'),
   // Control de equipos (033 y 035, solo administrador). abrirInventario devuelve null si se
   // cancela; prepararInventario usa el archivo abierto con las columnas ya relacionadas.
   abrirInventario: (): Promise<ArchivoInventario | null> => ipcRenderer.invoke('equipos:abrir'),
@@ -264,6 +293,10 @@ const api = {
   listarRepartos: (): Promise<ItemEscalafon[]> => ipcRenderer.invoke('repartos:listar'),
   actualizarPersona: (cedula: string, datos: DatosPersona): Promise<number> =>
     ipcRenderer.invoke('personal:actualizar', cedula, datos),
+  opcionesCorreo: (cedula: string): Promise<string[]> =>
+    ipcRenderer.invoke('personal:opciones-correo', cedula),
+  opcionesCorreoSolicitante: (): Promise<string[]> =>
+    ipcRenderer.invoke('solicitudes:opciones-correo'),
   guardarCorreo: (cedula: string, correo: string): Promise<boolean> =>
     ipcRenderer.invoke('personal:correo', cedula, correo),
   // Directorias y secciones (migracion 015)

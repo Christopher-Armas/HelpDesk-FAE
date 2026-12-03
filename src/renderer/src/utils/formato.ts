@@ -44,19 +44,21 @@ export function situacionEquipo(ticket: TicketAtencion, diasEspera = 7): Situaci
     etiqueta,
     urgente
   })
-  if (!ticket.equipoRecibidoEn) return s('Sin equipo', 'rgba(0,0,0,0.45)', 'default')
+  // Colores del tema (variables de antd): se leen igual en claro y en oscuro
+  if (!ticket.equipoRecibidoEn) return s('Sin equipo', 'var(--ant-color-text-secondary)', 'default')
   if (ticket.equipoDevueltoEn) {
     return ticket.estadoId === ESTADOS.SOLUCIONADO
-      ? s('Equipo entregado', '#389e0d', 'green')
-      : s('Equipo devuelto', '#389e0d', 'green')
+      ? s('Equipo entregado', 'var(--ant-color-success-text)', 'green')
+      : s('Equipo devuelto', 'var(--ant-color-success-text)', 'green')
   }
-  if (equipoPorDevolver(ticket, diasEspera)) return s('Devolver equipo', '#cf1322', 'red', true)
+  if (equipoPorDevolver(ticket, diasEspera))
+    return s('Devolver equipo', 'var(--ant-color-error-text)', 'red', true)
   const abierto = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO, ESTADOS.EN_ESPERA] as number[]).includes(
     ticket.estadoId
   )
   return abierto
-    ? s('Equipo en TICs', '#0958d9', 'blue')
-    : s('Equipo retirado', 'rgba(0,0,0,0.45)', 'default')
+    ? s('Equipo en TICs', 'var(--ant-color-link)', 'blue')
+    : s('Equipo retirado', 'var(--ant-color-text-secondary)', 'default')
 }
 
 // Color de la etiqueta de cada estado. Es el mismo en todas las pantallas.

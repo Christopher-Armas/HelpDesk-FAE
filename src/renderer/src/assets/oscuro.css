@@ -161,6 +161,16 @@ html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row)
 }
 
 /* Listas desplegables y menus */
+/* Fondo de la lista (2026-12-02, error visto por Christopher en el portal): main.css la pone
+   clara (#f7f9fc) y en oscuro las opciones salian en blanco sobre blanco */
+html[data-tema='oscuro'] body .ant-select-dropdown {
+  background: var(--oscuro-superficie);
+  border-color: var(--oscuro-borde);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+html[data-tema='oscuro'] body .ant-select-dropdown .ant-select-item-option {
+  color: var(--oscuro-texto);
+}
 html[data-tema='oscuro']
   body
   .ant-select-dropdown
@@ -270,7 +280,6 @@ html[data-tema='oscuro'] .cabecera-orden {
 html[data-tema='oscuro'] .login-lado {
   background: var(--oscuro-superficie);
 }
-html[data-tema='oscuro'] .login-grande,
 html[data-tema='oscuro'] .login-encabezado {
   color: var(--oscuro-texto);
 }
@@ -570,4 +579,56 @@ html[data-tema='oscuro'] body .hoja-papel.hoja-papel {
 }
 html[data-tema='oscuro'] body .hoja-papel.hoja-papel .ant-form-item-label > label {
   color: #111;
+}
+
+/* Revision general (2026-12-02, pedido de Christopher): todo lo que main.css o relieve.css pinta
+   claro y en oscuro quedaba claro con letra clara. Asi no hay que corregir pantalla por pantalla. */
+/* Ventanas que se abren encima: calendario, menus (perfil, acciones) y globos */
+html[data-tema='oscuro'] body .ant-picker-dropdown .ant-picker-panel-container,
+html[data-tema='oscuro'] body .ant-dropdown .ant-dropdown-menu,
+html[data-tema='oscuro'] body .ant-popover .ant-popover-inner {
+  background: var(--oscuro-superficie);
+  border-color: var(--oscuro-borde);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+html[data-tema='oscuro'] body .ant-dropdown .ant-dropdown-menu-item {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] body .ant-popover .ant-popover-arrow::before {
+  background: var(--oscuro-superficie);
+}
+/* Opcion elegida que trae una etiqueta (estados en Reportes) */
+html[data-tema='oscuro']
+  body
+  .ant-select-dropdown
+  .ant-select-item-option-selected:not(.ant-select-item-option-disabled):has(.ant-tag) {
+  background: var(--oscuro-hover);
+  color: var(--oscuro-texto);
+}
+/* Altas: cuadro "N equipos asignados" */
+html[data-tema='oscuro'] .aviso-equipos {
+  background: var(--oscuro-superficie-2);
+  border-color: var(--oscuro-borde);
+}
+/* Icono de las tarjetas de equipo */
+html[data-tema='oscuro'] .tarjeta-equipo .icono-equipo {
+  background: rgba(13, 148, 136, 0.18);
+  color: #5eead4;
+}
+/* Calendario propio: las dos fechas elegidas */
+html[data-tema='oscuro'] .cal-elegido {
+  background: rgba(22, 119, 255, 0.16);
+  border-color: rgba(105, 177, 255, 0.45);
+  color: var(--oscuro-texto);
+}
+/* Globo de los graficos de pastel */
+html[data-tema='oscuro'] .pastel-relieve .recharts-default-tooltip {
+  background: var(--oscuro-superficie) !important;
+  border-color: var(--oscuro-borde) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: var(--oscuro-texto);
+}
+/* Mesa de la hoja de trabajo (Consulta, Atencion): la hoja sigue blanca como papel */
+html[data-tema='oscuro'] .vista-hoja-trabajo {
+  background: var(--oscuro-fondo);
 }

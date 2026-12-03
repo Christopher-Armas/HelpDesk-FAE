@@ -26,8 +26,14 @@ const COLORES = [
 ]
 const COLOR_SIN_GRUPO = '#9b6de3'
 
-// Las categorias vigentes primero, en el orden de la lista (038)
-const ORDEN_CATEGORIAS = ['Red', 'Soporte y Mantenimiento', 'Electrónica', 'Módems']
+// Las categorias vigentes primero, en el orden de la lista (069); las antiguas van despues
+const ORDEN_CATEGORIAS = [
+  'Equipos de Cómputo',
+  'Impresoras y Escáneres',
+  'Red y Conectividad',
+  'Software y Sistemas',
+  'Otros'
+]
 
 // Cada estado con su color, en el orden de la vida del ticket
 const COLOR_ESTADO: [string, string][] = [

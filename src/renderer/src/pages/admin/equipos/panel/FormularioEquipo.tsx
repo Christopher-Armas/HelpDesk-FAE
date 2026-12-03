@@ -13,7 +13,6 @@ import { TIPOS_EQUIPO } from '../../../../../../shared/plantillaEquipos'
 import { limpiarError } from '../../../../utils/formato'
 import SelectorCustodio from './SelectorCustodio'
 import SelectorAbreviado from '../../../../components/SelectorAbreviado'
-import { useSesion } from '../../../../utils/sesion'
 
 // Ingresar un equipo o corregir su ficha (panel de equipos, 041 y 042). Los datos son los que pidio
 // TICs: nombre del dispositivo, usuario y correo de quien lo usa, marca, MAC, IP, disco, RAM,
@@ -89,7 +88,6 @@ function FormularioEquipo({
   const directoriaId = Form.useWatch('directoriaId', form)
   const seccionId = Form.useWatch('seccionId', form)
   // Solo el administrador crea directorias y secciones nuevas (abreviadas, como en Altas)
-  const esAdmin = useSesion()?.rol === 'admin'
 
   async function agregarDirectoria(nombre: string): Promise<number> {
     const id = await window.api.agregarDirectoria(nombre)
@@ -326,7 +324,7 @@ function FormularioEquipo({
                 }}
                 onAgregar={agregarDirectoria}
                 que="directoría"
-                puedeAgregar={esAdmin}
+                puedeAgregar
                 alError={(m) => setError(limpiarError(m))}
               />
             </Form.Item>
@@ -339,7 +337,7 @@ function FormularioEquipo({
                 onChange={(id) => form.setFieldValue('seccionId', id)}
                 onAgregar={agregarSeccion}
                 que="sección"
-                puedeAgregar={esAdmin}
+                puedeAgregar
                 disabled={!directoriaId}
                 alError={(m) => setError(limpiarError(m))}
               />

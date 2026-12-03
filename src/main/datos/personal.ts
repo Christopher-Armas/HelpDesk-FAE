@@ -1,5 +1,6 @@
 import { pool } from '../db'
 import { telefonoValido } from '../../shared/telefono'
+import { candidatosCorreo, opcionesCorreo, usuarioCorto } from '../../shared/correoInstitucional'
 import {
   MAX_ENCONTRADOS,
   type DatosPersona,
@@ -83,9 +84,10 @@ export async function actualizarPersona(
       datos.repartoId,
       datos.telefono,
       pc,
-      datos.directoriaId,
-      datos.seccionId,
-      datos.subseccionId
+      // Lo que se manda vacio se vacia ("Ninguna", 068: 0 = vacia; NULL dejaria lo que tenia)
+      datos.directoriaId ?? 0,
+      datos.seccionId ?? 0,
+      datos.subseccionId ?? 0
     ]
   )
   return rows[0].n
@@ -147,4 +149,36 @@ export async function agregarSeccion(directoriaId: number, nombre: string): Prom
     nombre
   ])
   return rows[0].id
+}
+
+// Correos posibles de una persona sin correo, el mas probable primero (correoInstitucional.ts):
+// sin los que ya tiene otra persona y con cuantas comparten su inicial y su primer apellido
+export async function opcionesDeCorreo(cedula: string): Promise<string[]> {
+  const { rows } = await pool.query<{ nombres: string }>(
+    'SELECT nombres FROM personal WHERE cedula = $1',
+    [cedula]
+  )
+  const nombres = rows[0]?.nombres
+  if (!nombres) return []
+  const candidatos = candidatosCorreo(nombres)
+  if (candidatos.length === 0) return []
+  const [ocupados, mismos] = await Promise.all([
+    pool.query<{ usuario: string }>(
+      `SELECT lower(split_part(correo, '@', 1)) AS usuario FROM personal
+        WHERE cedula <> $1 AND lower(split_part(correo, '@', 1)) = ANY($2)`,
+      [cedula, candidatos]
+    ),
+    // Mismo primer apellido (primera palabra); la inicial se compara aqui
+    pool.query<{ nombres: string }>(
+      `SELECT nombres FROM personal WHERE split_part(nombres, ' ', 1) = split_part($1, ' ', 1)`,
+      [nombres]
+    )
+  ])
+  const corto = usuarioCorto(nombres)
+  const mismaInicial = mismos.rows.filter((r) => usuarioCorto(r.nombres) === corto).length
+  return opcionesCorreo(
+    nombres,
+    ocupados.rows.map((r) => r.usuario),
+    mismaInicial
+  )
 }

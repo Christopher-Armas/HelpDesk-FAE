@@ -1,6 +1,6 @@
 import BotonConAyuda from '../../components/BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Alert, App as AntApp, Card, Popconfirm, Steps, Table, Typography } from 'antd'
+import { Alert, App as AntApp, Card, Steps, Table, Typography } from 'antd'
 import { HistoryOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import 'dayjs/locale/es'
@@ -27,7 +27,7 @@ interface Props {
 }
 
 function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
-  const { message } = AntApp.useApp()
+  const { message, modal } = AntApp.useApp()
   const [disponible, setDisponible] = useState<boolean | null>(null)
   const [respaldos, setRespaldos] = useState<Respaldo[] | null>(null)
   const [abriendo, setAbriendo] = useState(false)
@@ -82,32 +82,27 @@ function RestaurarSistema({ revisando, bloqueo }: Props): React.JSX.Element {
       {disponible && (
         <div style={{ marginBottom: 20 }}>
           {/* Mas grande */}
-          <Popconfirm
-            title={<span style={{ fontSize: 17 }}>¿Abrir el asistente de restauración?</span>}
-            description={
-              <div style={{ fontSize: 15, maxWidth: 420, margin: '6px 0' }}>
-                Todavía no se cambia nada: el asistente muestra lo que trae el respaldo y pide
-                confirmar.
-              </div>
-            }
-            okText="Abrir"
-            cancelText="Cancelar"
-            okButtonProps={{ size: 'large' }}
-            cancelButtonProps={{ size: 'large' }}
+          {/* Confirmacion en ventana (2026-12-03): el Popconfirm se dibujaba fuera de la pantalla */}
+          <BotonConAyuda
+            ayuda="Abre el asistente de restauración. Antes de reemplazar los datos, podrá revisar el respaldo y confirmar."
+            type="primary"
+            size="large"
+            icon={<SafetyCertificateOutlined />}
+            loading={abriendo}
             disabled={Boolean(bloqueo) || revisando}
-            onConfirm={abrir}
+            onClick={() =>
+              modal.confirm({
+                title: '¿Abrir el asistente de restauración?',
+                content:
+                  'Todavía no se cambia nada: el asistente muestra lo que trae el respaldo y pide confirmar.',
+                okText: 'Abrir',
+                cancelText: 'Cancelar',
+                onOk: abrir
+              })
+            }
           >
-            <BotonConAyuda
-              ayuda="Abre el asistente de restauración. Antes de reemplazar los datos, podrá revisar el respaldo y confirmar."
-              type="primary"
-              size="large"
-              icon={<SafetyCertificateOutlined />}
-              loading={abriendo}
-              disabled={Boolean(bloqueo) || revisando}
-            >
-              {abriendo ? 'Abriendo la ventana...' : 'Abrir el asistente de restauración'}
-            </BotonConAyuda>
-          </Popconfirm>
+            {abriendo ? 'Abriendo la ventana...' : 'Abrir el asistente de restauración'}
+          </BotonConAyuda>
         </div>
       )}
       {bloqueo && (

@@ -267,8 +267,8 @@ body .panel-lateral .ant-drawer-body {
 }
 
 /* Ingreso (Login.tsx), a pantalla completa en azul y blanco:
-   - izquierda: foto de un avion de la FAE (assets/ingreso.jpg) con un velo azul que oscurece abajo,
-     para que el titulo se lea;
+   - izquierda: logotipo FAE con la Tierra (assets/ingreso.jpg), entero para no cortar las letras,
+     bajo un velo azul marino (2026-12-02), y el titulo abajo a la izquierda;
    - derecha: panel blanco con el titulo grande, campos con icono y boton con degradado. */
 .login-fondo {
   height: 100%;
@@ -286,15 +286,9 @@ body .panel-lateral .ant-drawer-body {
   justify-content: flex-end;
   color: #fff;
   background:
-    linear-gradient(
-      180deg,
-      rgba(0, 21, 41, 0.15) 0%,
-      rgba(0, 21, 41, 0.35) 50%,
-      rgba(0, 12, 23, 0.9) 100%
-    ),
-    linear-gradient(90deg, rgba(11, 58, 110, 0.35), rgba(11, 58, 110, 0)),
-    url('./ingreso.jpg') center / cover no-repeat,
-    #001529;
+    linear-gradient(rgba(27, 31, 78, 0.45), rgba(27, 31, 78, 0.45)),
+    url('./ingreso.jpg') center / contain no-repeat,
+    #000;
 }
 .login-escena > .login-titulo {
   position: relative;
@@ -324,13 +318,6 @@ body .panel-lateral .ant-drawer-body {
 }
 .login-formulario {
   width: 100%;
-}
-.login-grande {
-  font-size: 40px;
-  font-weight: 800;
-  color: #001529;
-  letter-spacing: 0.5px;
-  line-height: 1.1;
 }
 .login-indicacion {
   margin: 8px 0 24px;
@@ -1993,4 +1980,87 @@ body .menu-lateral .ant-menu-sub.ant-menu-inline > .ant-menu-item:nth-child(n + 
 /* La flecha del grupo gira con la apertura */
 body .menu-lateral .ant-menu-submenu-arrow {
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Boton celeste claro (2026-12-02, "Modificar datos" del portal): fondo celeste suave y letra azul */
+body .ant-btn.boton-celeste:not(:disabled) {
+  background: #e6f4ff !important;
+  border-color: #91caff !important;
+  color: #0958d9 !important;
+}
+body .ant-btn.boton-celeste:not(:disabled):hover {
+  background: #bae0ff !important;
+  border-color: #4096ff !important;
+}
+html[data-tema='oscuro'] body .ant-btn.boton-celeste:not(:disabled) {
+  background: rgba(22, 119, 255, 0.16) !important;
+  border-color: rgba(105, 177, 255, 0.45) !important;
+  color: #91caff !important;
+}
+html[data-tema='oscuro'] body .ant-btn.boton-celeste:not(:disabled):hover {
+  background: rgba(22, 119, 255, 0.26) !important;
+}
+
+/* Campos bloqueados legibles (2026-12-02, pedido de Christopher): el gris de Ant Design para lo
+   deshabilitado casi no se ve en pantallas muy claras. El campo sigue gris (se nota que no se
+   cambia), pero la letra va oscura. Solo campos; los botones deshabilitados no cambian. */
+body .ant-input.ant-input-disabled,
+body .ant-input[disabled],
+body .ant-input-affix-wrapper-disabled .ant-input,
+body .ant-input-number-disabled .ant-input-number-input,
+body .ant-picker-disabled input,
+body .ant-select-disabled .ant-select-selection-item,
+body .ant-select-disabled .ant-select-content-value,
+body textarea.ant-input[disabled] {
+  color: rgba(0, 0, 0, 0.72);
+  -webkit-text-fill-color: rgba(0, 0, 0, 0.72);
+}
+body .ant-input.ant-input-disabled,
+body .ant-input[disabled],
+body .ant-input-affix-wrapper-disabled,
+body .ant-input-number-disabled,
+body .ant-picker-disabled,
+body .ant-select-disabled .ant-select-selector {
+  background: #eef0f3;
+  border-color: #c9ced6;
+}
+/* Notas grises bajo los campos ("Falta llenar...") un poco mas oscuras */
+body .ant-form-item-explain:not(.ant-form-item-explain-error):not(.ant-form-item-explain-warning) {
+  color: rgba(0, 0, 0, 0.6);
+}
+html[data-tema='oscuro'] body .ant-input.ant-input-disabled,
+html[data-tema='oscuro'] body .ant-input[disabled],
+html[data-tema='oscuro'] body .ant-input-affix-wrapper-disabled .ant-input,
+html[data-tema='oscuro'] body .ant-input-number-disabled .ant-input-number-input,
+html[data-tema='oscuro'] body .ant-picker-disabled input,
+html[data-tema='oscuro'] body .ant-select-disabled .ant-select-selection-item,
+html[data-tema='oscuro'] body .ant-select-disabled .ant-select-content-value,
+html[data-tema='oscuro'] body textarea.ant-input[disabled] {
+  color: #c8c8ce;
+  -webkit-text-fill-color: #c8c8ce;
+}
+html[data-tema='oscuro'] body .ant-input.ant-input-disabled,
+html[data-tema='oscuro'] body .ant-input[disabled],
+html[data-tema='oscuro'] body .ant-input-affix-wrapper-disabled,
+html[data-tema='oscuro'] body .ant-input-number-disabled,
+html[data-tema='oscuro'] body .ant-picker-disabled,
+html[data-tema='oscuro'] body .ant-select-disabled .ant-select-selector {
+  background: #2a2a2e;
+  border-color: #3f3f46;
+}
+html[data-tema='oscuro']
+  body
+  .ant-form-item-explain:not(.ant-form-item-explain-error):not(.ant-form-item-explain-warning) {
+  color: #a8a8b0;
+}
+
+/* Atencion tecnica: quien atiende el ticket, debajo del estado (2026-12-02) */
+.atendido-por {
+  font-size: 12px;
+  margin-top: 2px;
+  color: var(--ant-color-text-secondary);
+}
+.atendido-por b {
+  color: var(--ant-color-text);
+  font-weight: 600;
 }

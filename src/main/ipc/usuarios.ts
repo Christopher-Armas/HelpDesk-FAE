@@ -1,7 +1,7 @@
 import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
 import { exigirAdministrador, exigirMaestro, obtenerSesion } from '../sesion'
-import type { UsuarioAdministrador, UsuarioTecnico } from '../../shared/tipos'
+import type { TecnicoEliminado, UsuarioAdministrador, UsuarioTecnico } from '../../shared/tipos'
 
 // Pantalla "Usuarios y claves" (migracion 032): todo es solo para el administrador. Las claves
 // nunca salen de la base: aqui solo se ve si hay clave, si esta bloqueado y el ultimo ingreso.
@@ -174,6 +174,40 @@ export function registrarIpcUsuarios(): void {
       await pool.query('SELECT vincular_cedula_tecnico($1, $2)', [id(tecnico), c])
     }
   )
+  // Eliminar dejando registro (070): solo el maestro; la base lo vuelve a revisar y no deja
+  // eliminar a quien tiene tickets abiertos
+  manejar(
+    'usuarios:eliminar-tecnico',
+    async (_e, tecnico: unknown, motivo: unknown): Promise<void> => {
+      await exigirMaestro()
+      const texto = String(motivo ?? '').trim()
+      if (!texto) throw new Error('Escriba el motivo para eliminar al técnico.')
+      await pool.query('SELECT eliminar_tecnico($1, $2, $3)', [
+        id(tecnico),
+        obtenerSesion()?.id,
+        texto.slice(0, 300)
+      ])
+    }
+  )
+  manejar('usuarios:tecnicos-eliminados', async (): Promise<TecnicoEliminado[]> => {
+    exigirAdministrador()
+    const { rows } = await pool.query<{
+      id: number
+      nombres: string
+      eliminado_en: Date
+      eliminado_por: string | null
+      motivo: string | null
+      tickets: number
+    }>('SELECT * FROM tecnicos_eliminados()')
+    return rows.map((f) => ({
+      id: f.id,
+      nombres: f.nombres,
+      eliminadoEn: f.eliminado_en.toISOString(),
+      eliminadoPor: f.eliminado_por,
+      motivo: f.motivo,
+      tickets: f.tickets
+    }))
+  })
   manejar('usuarios:desbloquear-tecnico', async (_e, tecnico: unknown): Promise<void> => {
     exigirAdministrador()
     await pool.query('SELECT desbloquear_tecnico($1)', [id(tecnico)])

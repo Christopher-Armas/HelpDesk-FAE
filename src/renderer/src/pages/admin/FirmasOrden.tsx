@@ -1,6 +1,6 @@
 import BotonConAyuda from '../../components/BotonConAyuda'
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, App as AntApp, Card, Input, Popconfirm, Space, Typography } from 'antd'
+import { Alert, App as AntApp, Card, Input, Space, Typography } from 'antd'
 import { DeleteOutlined, EditOutlined, IdcardOutlined, SaveOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
@@ -28,7 +28,7 @@ const TITULO: Record<Quien, string> = {
 }
 
 function FirmasOrden(): React.JSX.Element {
-  const { message } = AntApp.useApp()
+  const { message, modal } = AntApp.useApp()
   const [guardadas, setGuardadas] = useState<Firmas | null>(null)
   const [texto, setTexto] = useState<Firmas>(FIRMAS_VACIAS)
   const [guardando, setGuardando] = useState<Quien | null>(null)
@@ -121,22 +121,24 @@ function FirmasOrden(): React.JSX.Element {
             </Typography.Text>
           )}
           <div className="pie-formulario">
-            <Popconfirm
-              title={`¿Quitar el nombre y la cédula de la ${TITULO[quien].toLowerCase()}?`}
-              okText="Quitar"
-              cancelText="Volver"
-              onConfirm={() => guardar(quien, '', '')}
+            {/* Confirmacion en ventana (2026-12-03): el Popconfirm se dibujaba fuera de la pantalla */}
+            <BotonConAyuda
+              ayuda="Quita el nombre y la cédula guardados para esta firma. Se pedirá confirmar."
+              danger
+              icon={<DeleteOutlined />}
               disabled={!actual}
+              onClick={() =>
+                modal.confirm({
+                  title: `¿Quitar el nombre y la cédula de la ${TITULO[quien].toLowerCase()}?`,
+                  okText: 'Quitar',
+                  cancelText: 'Volver',
+                  okButtonProps: { danger: true },
+                  onOk: () => guardar(quien, '', '')
+                })
+              }
             >
-              <BotonConAyuda
-                ayuda="Quita el nombre y la cédula guardados para esta firma. Se pedirá confirmar."
-                danger
-                icon={<DeleteOutlined />}
-                disabled={!actual}
-              >
-                Quitar
-              </BotonConAyuda>
-            </Popconfirm>
+              Quitar
+            </BotonConAyuda>
             <BotonConAyuda
               ayuda={
                 'Guarda el nombre y la cédula de esta firma para que aparezcan en las próximas órdenes de trabajo.'

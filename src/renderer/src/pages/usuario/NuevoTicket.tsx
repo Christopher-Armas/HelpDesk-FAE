@@ -13,20 +13,14 @@ import {
   Result,
   Select,
   Space,
-  Steps,
   Typography
 } from 'antd'
 import HojaPapel from '../../components/HojaPapel'
 import {
-  AppstoreOutlined,
   DesktopOutlined,
-  EditOutlined,
   ExportOutlined,
-  GlobalOutlined,
   PlusCircleOutlined,
   PlusOutlined,
-  PrinterOutlined,
-  SaveOutlined,
   SwapOutlined,
   ToolOutlined
 } from '@ant-design/icons'
@@ -37,7 +31,11 @@ import CampoCedula from '../../components/CampoCedula'
 import type { PersonaEquipo } from '../../components/CampoPersonaEquipo'
 import EquiposAsignados from '../../components/EquiposAsignados'
 import { telefonoValido } from '../../../../shared/telefono'
-import { ubicacionDeEquipo } from '../../../../shared/inventario'
+import {
+  descripcionConServicio,
+  esServicio,
+  type Servicio
+} from '../../../../shared/servicioAfectado'
 import type {
   Equipo,
   ItemEscalafon,
@@ -53,9 +51,23 @@ import type {
 } from '../../../../shared/tipos'
 import SelectorPrioridad from '../../components/PrioridadTicket'
 import { limpiarError, numeroTicket } from '../../utils/formato'
-import SelectorAbreviado from '../../components/SelectorAbreviado'
-import { useSesion } from '../../utils/sesion'
 import TituloWidget from '../../components/TituloWidget'
+import {
+  BotonesModificarDatos,
+  DatosSolicitanteHoja,
+  DescripcionProblema,
+  EncabezadoHoja,
+  FichaEquipo,
+  OpcionesProblema,
+  PasosRegistro,
+  UbicacionPersona
+} from '../../components/RegistroTicket'
+import {
+  confirmarGenerar,
+  etiquetaDeEquipo,
+  ubicacionFaltante,
+  type TipoUbicacion
+} from '../../utils/registroTicket'
 import './NuevoTicket.css'
 
 // Altas en dos pasos:
@@ -75,22 +87,8 @@ interface Props {
   alCambiarEnCurso: (numero: string | null) => void
 }
 
-function DatosDeLaHoja({ datos }: { datos: [string, string][] }): React.JSX.Element {
-  return (
-    <dl className="registro-ticket-datos">
-      {datos.map(([etiqueta, valor]) => (
-        <div key={etiqueta}>
-          <dt>{etiqueta}:</dt>
-          <dd>{valor || '-'}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Solo el administrador agrega directorias, secciones o subsecciones nuevas
-  const esAdmin = useSesion()?.rol === 'admin'
   const [modal, contextoModal] = Modal.useModal()
   const [mensaje, contextoMensaje] = message.useMessage()
   const [paso, setPaso] = useState(0)
@@ -119,11 +117,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Directoria y seccion (migracion 015): tambien se corrigen con "Modificar datos"
   const [directoriaId, setDirectoriaId] = useState<number | null>(null)
   const [seccionId, setSeccionId] = useState<number | null>(null)
-  // Subseccion (migracion 020): de la seccion elegida. Es opcional: el campo aparece solo si la
-  // persona ya tiene una o si se pulsa "Agregar subseccion"
+  // Subseccion (migracion 020): de la seccion elegida y opcional (UbicacionPersona)
   const [subseccionId, setSubseccionId] = useState<number | null>(null)
-  const [conSubseccion, setConSubseccion] = useState(false)
-  const verSubseccion = subseccionId !== null || conSubseccion
   const [editando, setEditando] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [grados, setGrados] = useState<ItemEscalafon[]>([])
@@ -206,7 +201,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       setDirectoriaId(p?.directoriaId ?? null)
       setSeccionId(p?.seccionId ?? null)
       setSubseccionId(p?.subseccionId ?? null)
-      setConSubseccion(false)
       setEditando(false)
       setError('')
       setEquiposPersona([])
@@ -254,6 +248,15 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
           const delEquipo = lista.find((x) => x.correo)?.correo
           if (!p.correo && delEquipo && cedulaActual.current === p.cedula)
             setCorreo((actual) => actual || delEquipo.toLowerCase())
+          // Sin correo en ningun lado: el mas probable con el formato de la FAE (se puede cambiar)
+          if (!p.correo && !delEquipo)
+            void window.api
+              .opcionesCorreo(p.cedula)
+              .then((opciones) => {
+                if (revisionPersona.current !== revision) return
+                if (opciones[0]) setCorreo((actual) => actual || opciones[0])
+              })
+              .catch(() => {})
           if (lista.length === 1) {
             setEleccion(`p${lista[0].id}`)
             setEquipo(lista[0])
@@ -346,16 +349,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     }
   }
 
-  // El codigo TIC identifica al equipo en las listas junto a su descripcion y ubicacion.
-  const etiquetaEquipo = (e: Equipo, conResponsable: boolean): string =>
-    [
-      e.codigoTic,
-      [e.marca, e.modelo].filter(Boolean).join(' '),
-      ubicacionDeEquipo(e),
-      conResponsable ? (e.responsable ?? e.responsableTexto) : null
-    ]
-      .filter(Boolean)
-      .join(' · ')
+  const etiquetaEquipo = etiquetaDeEquipo
 
   useEffect(() => {
     Promise.all([
@@ -382,18 +376,23 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   }, [])
 
   // Agregar una directoria o seccion nueva desde la lista, y volver a traer las listas
-  async function agregarDirectoria(nombre: string): Promise<number> {
-    const id = await window.api.agregarDirectoria(nombre)
-    setDirectorias(await window.api.listarDirectorias())
-    return id
-  }
-  async function agregarSeccion(nombre: string): Promise<number> {
-    const id = await window.api.agregarSeccion(directoriaId as number, nombre)
-    setSecciones(await window.api.listarSecciones())
-    return id
-  }
-  async function agregarSubseccion(nombre: string): Promise<number> {
-    const id = await window.api.agregarSubseccion(seccionId as number, nombre)
+  // "+ Agregar" de directoria, seccion o subseccion (UbicacionPersona); recarga su lista
+  async function agregarUbicacion(
+    tipo: TipoUbicacion,
+    padreId: number | null,
+    nombre: string
+  ): Promise<number> {
+    if (tipo === 'directoria') {
+      const id = await window.api.agregarDirectoria(nombre)
+      setDirectorias(await window.api.listarDirectorias())
+      return id
+    }
+    if (tipo === 'seccion') {
+      const id = await window.api.agregarSeccion(padreId as number, nombre)
+      setSecciones(await window.api.listarSecciones())
+      return id
+    }
+    const id = await window.api.agregarSubseccion(padreId as number, nombre)
     setSubsecciones(await window.api.listarSubsecciones())
     return id
   }
@@ -423,10 +422,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const directoria = persona ? nombreDe(directorias, directoriaId, persona.directoria ?? '') : ''
   const seccion = persona ? nombreDe(secciones, seccionId, persona.seccion ?? '') : ''
   const subseccion = persona ? nombreDe(subsecciones, subseccionId, persona.subseccion ?? '') : ''
-  // La lista de secciones muestra solo las de la directoria elegida, y la de subsecciones solo
-  // las de la seccion elegida
-  const seccionesDeDirectoria = secciones.filter((s) => s.directoriaId === directoriaId)
-  const subseccionesDeSeccion = subsecciones.filter((s) => s.seccionId === seccionId)
+  // Directoria o seccion sin llenar: aviso al generar (RegistroTicket.tsx, igual que el portal)
+  const faltantes = persona
+    ? ubicacionFaltante({ directoriaId, seccionId, subseccionId }, secciones)
+    : []
 
   // Lo que cambiara en el escalafon al presionar "Actualizar datos", en palabras:
   // "de MANTO a DIRACE"
@@ -550,43 +549,40 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   function generar(): void {
     if (!persona) return
     setError('')
-    modal.confirm({
-      title: 'Generar ticket',
-      content: (
+    confirmarGenerar(modal, {
+      faltantes,
+      detalle: (
         <>
-          <p>
-            Se asignará el número del ticket de <b>{persona.reparto}</b> para{' '}
-            <b>
-              {grado} {persona.nombres}
-            </b>
-            .
-          </p>
-          <p>
-            <b>¿Está seguro de generar el ticket?</b>
-          </p>
+          Se asignará el número del ticket de <b>{persona.reparto}</b> para{' '}
+          <b>
+            {grado} {persona.nombres}
+          </b>
+          .
         </>
       ),
-      okText: 'Sí, generar',
-      cancelText: 'Revisar los datos',
-      onOk: async () => {
-        setGenerando(true)
-        try {
-          // El correo escrito o sugerido queda guardado en la persona antes de generar
-          if (correoNuevo && correo) {
-            await window.api.guardarCorreo(persona.cedula, correo)
-            setPersona({ ...persona, correo })
-          }
-          const reservado = await window.api.reservarNumeroTicket(persona.cedula)
-          setNumero(reservado)
-          setPaso(1)
-          alCambiarEnCurso(numeroTicket(reservado))
-        } catch (err) {
-          setError(`No se pudo generar el número del ticket: ${limpiarError(err)}`)
-        } finally {
-          setGenerando(false)
-        }
-      }
+      alGenerar: reservarYSeguir,
+      alCompletar: () => setEditando(true)
     })
+  }
+
+  async function reservarYSeguir(): Promise<void> {
+    if (!persona) return
+    setGenerando(true)
+    try {
+      // El correo escrito o sugerido queda guardado en la persona antes de generar
+      if (correoNuevo && correo) {
+        await window.api.guardarCorreo(persona.cedula, correo)
+        setPersona({ ...persona, correo })
+      }
+      const reservado = await window.api.reservarNumeroTicket(persona.cedula)
+      setNumero(reservado)
+      setPaso(1)
+      alCambiarEnCurso(numeroTicket(reservado))
+    } catch (err) {
+      setError(`No se pudo generar el número del ticket: ${limpiarError(err)}`)
+    } finally {
+      setGenerando(false)
+    }
   }
 
   // Segunda confirmacion: resumen del ticket antes de guardarlo
@@ -657,7 +653,10 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               numero.id,
               persona.cedula,
               telefono,
-              descripcion,
+              // Servicio sin equipo: primera linea de la orden, para el tecnico y su categoria
+              eleccion.startsWith('ninguno:') && esServicio(eleccion.slice(8))
+                ? descripcionConServicio(eleccion.slice(8) as Servicio, descripcion)
+                : descripcion,
               equipoEnTics && entregado
                 ? {
                     entregadoPor: entregado.nombre,
@@ -692,14 +691,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     )
   }
 
-  const pasos = (
-    <Steps
-      current={paso}
-      size="small"
-      style={{ marginBottom: 24 }}
-      items={[{ title: 'Solicitante' }, { title: 'Problema' }]}
-    />
-  )
+  const pasos = <PasosRegistro paso={paso === 0 ? 0 : 1} />
 
   return (
     <>
@@ -752,94 +744,23 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 />
               </CampoConAyuda>
 
-              {/* Directoria, seccion (015) y subseccion (020): abreviadas, en MAYUSCULAS y sin
-                numeros. Si no existen, se agregan desde la lista. Cada una es de la anterior. */}
+              {/* Directoria, seccion (015) y subseccion (020): piezas comunes con el portal */}
               {persona && (
-                <Space.Compact block style={{ marginBottom: 24, gap: 16 }}>
-                  <Form.Item label="Directoría" style={{ flex: 1, marginBottom: 0 }}>
-                    <SelectorAbreviado
-                      puedeAgregar={esAdmin}
-                      value={directoriaId}
-                      opciones={directorias}
-                      onChange={(id) => {
-                        if (id !== directoriaId) {
-                          setSeccionId(null)
-                          setSubseccionId(null)
-                        }
-                        setDirectoriaId(id)
-                      }}
-                      onAgregar={agregarDirectoria}
-                      que="directoría"
-                      disabled={!editando}
-                      alError={(m) => mensaje.error(limpiarError(m))}
-                    />
-                  </Form.Item>
-                  <Form.Item label="Sección" style={{ flex: 1, marginBottom: 0 }}>
-                    <SelectorAbreviado
-                      puedeAgregar={esAdmin}
-                      value={seccionId}
-                      opciones={seccionesDeDirectoria}
-                      onChange={(id) => {
-                        if (id !== seccionId) setSubseccionId(null)
-                        setSeccionId(id)
-                      }}
-                      onAgregar={agregarSeccion}
-                      que="sección"
-                      disabled={!editando || directoriaId === null}
-                      alError={(m) => mensaje.error(limpiarError(m))}
-                    />
-                  </Form.Item>
-                </Space.Compact>
+                <UbicacionPersona
+                  editando={editando}
+                  valor={{ directoriaId, seccionId, subseccionId }}
+                  onChange={(u) => {
+                    setDirectoriaId(u.directoriaId)
+                    setSeccionId(u.seccionId)
+                    setSubseccionId(u.subseccionId)
+                  }}
+                  directorias={directorias}
+                  secciones={secciones}
+                  subsecciones={subsecciones}
+                  onAgregar={agregarUbicacion}
+                  alError={(m) => mensaje.error(limpiarError(m))}
+                />
               )}
-
-              {/* Subseccion (020), opcional: solo se muestra si la persona ya tiene una o si se
-                pulsa "Agregar subseccion" */}
-              {persona &&
-                (verSubseccion ? (
-                  <Form.Item
-                    label="Subsección"
-                    extra={
-                      editando && persona.subseccionId === null ? (
-                        <BotonConAyuda
-                          ayuda="Quita la subsección de la edición actual. Use Actualizar datos para guardar el cambio en el escalafón."
-                          type="link"
-                          size="small"
-                          style={{ padding: 0 }}
-                          onClick={() => {
-                            setSubseccionId(null)
-                            setConSubseccion(false)
-                          }}
-                        >
-                          Quitar subsección
-                        </BotonConAyuda>
-                      ) : undefined
-                    }
-                  >
-                    <SelectorAbreviado
-                      puedeAgregar={esAdmin}
-                      value={subseccionId}
-                      opciones={subseccionesDeSeccion}
-                      onChange={setSubseccionId}
-                      onAgregar={agregarSubseccion}
-                      que="subsección"
-                      disabled={!editando || seccionId === null}
-                      alError={(m) => mensaje.error(limpiarError(m))}
-                    />
-                  </Form.Item>
-                ) : (
-                  editando &&
-                  seccionId !== null && (
-                    <Form.Item>
-                      <Button
-                        type="dashed"
-                        icon={<PlusOutlined />}
-                        onClick={() => setConSubseccion(true)}
-                      >
-                        Agregar subsección
-                      </Button>
-                    </Form.Item>
-                  )
-                ))}
 
               {/* Telefono: obligatorio si el escalafon no lo tiene; si lo tiene, se cambia con Modificar */}
               {persona && (
@@ -935,35 +856,16 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               )}
 
               {persona && (
-                <Form.Item>
-                  {editando ? (
-                    <Space>
-                      <BotonConAyuda
-                        ayuda={
-                          'Guarda las correcciones del solicitante en el escalafón. Esta acción todavía no registra el ticket.'
-                        }
-                        type="primary"
-                        icon={<SaveOutlined />}
-                        loading={guardando}
-                        disabled={!telefonoCorrecto || !correoCorrecto}
-                        onClick={actualizarDatos}
-                      >
-                        Actualizar datos
-                      </BotonConAyuda>
-                      <Button onClick={cancelarEdicion}>Cancelar</Button>
-                    </Space>
-                  ) : (
-                    <BotonConAyuda
-                      ayuda={
-                        'Permite corregir los datos del solicitante, como reparto, grado, teléfono o correo. Después pulse Actualizar datos para guardarlos.'
-                      }
-                      icon={<EditOutlined />}
-                      onClick={() => setEditando(true)}
-                    >
-                      Modificar datos
-                    </BotonConAyuda>
-                  )}
-                </Form.Item>
+                <BotonesModificarDatos
+                  editando={editando}
+                  guardando={guardando}
+                  puedeGuardar={telefonoCorrecto && correoCorrecto}
+                  ayudaModificar="Permite corregir los datos del solicitante, como reparto, grado, directoría, sección, teléfono o correo. Después pulse Actualizar datos para guardarlos."
+                  ayudaGuardar="Guarda las correcciones del solicitante en el escalafón. Esta acción todavía no registra el ticket."
+                  alModificar={() => setEditando(true)}
+                  alGuardar={actualizarDatos}
+                  alCancelar={cancelarEdicion}
+                />
               )}
 
               {error && <Alert type="error" showIcon title={error} />}
@@ -1008,41 +910,24 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         <div className="registro-ticket-documento">
           <div className="registro-ticket-pasos">{pasos}</div>
           <HojaPapel aria-label="Hoja de registro del ticket">
-            {logos?.marcaAgua && (
-              <img className="registro-ticket-marca" src={logos.marcaAgua} alt="" />
-            )}
-            <header className="registro-ticket-encabezado">
-              {logos?.logo && <img src={logos.logo} alt="Fuerza Aérea Ecuatoriana" />}
-              <h1>FUERZA AÉREA ECUATORIANA</h1>
-              <p>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</p>
-              <p>DEPARTAMENTO TIC - SOPORTE DIRACE</p>
-              <h2>FORMULARIO DE REGISTRO DE SOPORTE TÉCNICO Y TICKETS</h2>
-            </header>
-            <div className="registro-ticket-numero">
-              <strong>
-                TICKET N.º: <span>{numeroTicket(numero)}</span>
-              </strong>
-              <span>ESTADO: ESPERANDO ATENCIÓN</span>
-            </div>
-            {prioridadesGrado.length > 0 && (
-              <SelectorPrioridad
-                valor={prioridadVista}
-                nivelGrado={nivelGrado}
-                grado={grado}
-                onChange={setPrioridad}
-              />
-            )}
-            <h3>1. DATOS DEL USUARIO (SOLICITANTE)</h3>
-            <DatosDeLaHoja
-              datos={[
-                ['Nombre completo', `${grado} ${persona.nombres}`],
-                ['Cédula', persona.cedula],
-                ['Reparto', reparto],
-                ['Directoría', directoria],
-                ['Sección', seccion],
-                ...(subseccion ? [['Subsección', subseccion] as [string, string]] : []),
-                ['Teléfono', telefono]
-              ]}
+            <EncabezadoHoja logos={logos} numero={numeroTicket(numero)}>
+              {prioridadesGrado.length > 0 && (
+                <SelectorPrioridad
+                  valor={prioridadVista}
+                  nivelGrado={nivelGrado}
+                  grado={grado}
+                  onChange={setPrioridad}
+                />
+              )}
+            </EncabezadoHoja>
+            <DatosSolicitanteHoja
+              nombre={`${grado} ${persona.nombres}`}
+              cedula={persona.cedula}
+              reparto={reparto}
+              directoria={directoria}
+              seccion={seccion}
+              subseccion={subseccion}
+              telefono={telefono}
             />
 
             <Form layout="vertical" className="registro-ticket-formulario">
@@ -1057,87 +942,33 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 >
                   {/* Todas las opciones a la vista como tarjetas (2026-12-01): un clic en vez de abrir
                   una lista. Sus equipos primero */}
-                  {/* Sin equipos a su nombre: no se ofrece elegir el de otra persona. */}
-                  {equiposPersona.length === 0 && (
-                    <p className="subtitulo-sin-equipo">
-                      <DesktopOutlined /> Sin equipo asignado: no tiene equipos a su nombre en el
-                      inventario.
-                    </p>
-                  )}
-                  <div style={{ marginBottom: 10 }}>
-                    <OpcionesTarjeta
-                      etiqueta="¿Cuál es su problema?"
-                      valor={eleccion || undefined}
-                      onChange={elegirEquipo}
-                      opciones={[
-                        ...equiposPersona.map((e) => ({
-                          valor: `p${e.id}`,
-                          titulo: 'Equipo asignado',
-                          detalle: etiquetaEquipo(e, false),
-                          icono: <DesktopOutlined />
-                        })),
-                        {
-                          valor: 'ninguno:red',
-                          titulo: 'Red o internet',
-                          detalle: 'Sin conexión, lentitud o cableado',
-                          icono: <GlobalOutlined />
-                        },
-                        {
-                          valor: 'ninguno:impresora',
-                          titulo: 'Impresora compartida',
-                          detalle: 'La que usa toda la oficina',
-                          icono: <PrinterOutlined />
-                        },
-                        {
-                          valor: 'ninguno:otro',
-                          titulo: 'Otro servicio',
-                          detalle: 'Correo, sistemas o cuentas; no es un equipo',
-                          icono: <AppstoreOutlined />
-                        }
-                      ]}
-                    />
-                  </div>
-                  {/* Si el equipo no esta en el inventario o hay que corregirlo, se hace en el Panel de
-                  equipos (2026-11-30); al volver, la lista de sus equipos se actualiza sola */}
-                  {/* Si el equipo no aparece: dos acciones separadas, en una linea propia
-                  (2026-12-01: antes salian pegadas y se mezclaban) */}
-                  <div className="acciones-equipo">
-                    <span className="acciones-equipo-titulo">¿No aparece el equipo?</span>
-                    <BotonConAyuda
-                      ayuda={
-                        'Permite registrar en el inventario el equipo del problema y después volver a completar este ticket.'
+                  {/* Si el equipo no aparece, dos tarjetas mas junto a las otras (2026-12-02, pedido
+                  de Christopher; en el portal es "Mi equipo no aparece"). No se quedan elegidas:
+                  abren el registro o la asignacion y al volver se leen otra vez sus equipos */}
+                  <OpcionesProblema
+                    equipos={equiposPersona}
+                    valor={eleccion}
+                    onChange={(v) => {
+                      if (v === 'registrar') registrarEquipoNuevo()
+                      else if (v === 'asignar') abrirAsignar()
+                      else elegirEquipo(v)
+                    }}
+                    extra={[
+                      {
+                        valor: 'registrar',
+                        titulo: 'Registrar equipo nuevo',
+                        detalle: 'No está en el inventario: se registra y se vuelve aquí',
+                        icono: <PlusCircleOutlined />
+                      },
+                      {
+                        valor: 'asignar',
+                        titulo: 'Asignar equipo existente',
+                        detalle: 'Ya está en el inventario pero a nombre de otra persona',
+                        icono: <SwapOutlined />
                       }
-                      type="link"
-                      icon={<PlusOutlined />}
-                      onClick={registrarEquipoNuevo}
-                    >
-                      Registrar equipo nuevo
-                    </BotonConAyuda>
-                    <span className="acciones-equipo-separador" aria-hidden />
-                    <Button type="link" icon={<SwapOutlined />} onClick={abrirAsignar}>
-                      Asignar equipo existente
-                    </Button>
-                  </div>
-                  {equipo && (
-                    <DatosDeLaHoja
-                      datos={[
-                        ['Identificación de soporte', equipo.codigoTic],
-                        [
-                          'Tipo',
-                          [equipo.tipo, equipo.propiedad === 'PERSONAL' ? 'PERSONAL' : null]
-                            .filter(Boolean)
-                            .join(' · ')
-                        ],
-                        ['Serie', equipo.serial ?? ''],
-                        ['Marca y modelo', [equipo.marca, equipo.modelo].filter(Boolean).join(' ')],
-                        ['Sistema operativo', equipo.sistema ?? ''],
-                        ['Procesador', equipo.procesador ?? ''],
-                        ['Memoria', equipo.memoria ?? ''],
-                        ['IP', equipo.ip ?? ''],
-                        ['MAC', equipo.mac ?? '']
-                      ]}
-                    />
-                  )}
+                    ]}
+                  />
+                  {equipo && <FichaEquipo equipo={equipo} />}
                 </CampoConAyuda>
 
                 {/* Si el problema no es de un equipo (red, cableado...), no hay codigo ni equipo que
@@ -1212,21 +1043,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                   </>
                 )}
               </section>
-              <h3>3. DESCRIPCIÓN DEL PROBLEMA (REPORTE DEL USUARIO)</h3>
-              <section className="registro-ticket-cuadro" aria-label="Descripción del problema">
-                <CampoConAyuda
-                  ayuda="Describa qué ocurre, desde cuándo y qué mensaje aparece. No escriba contraseñas en la descripción."
-                  label="Falla reportada"
-                  required
-                >
-                  <Input.TextArea
-                    value={descripcion}
-                    onChange={(e) => setDescripcion(e.target.value)}
-                    autoSize={{ minRows: 4 }}
-                    placeholder="Describa qué ocurre con el equipo o servicio"
-                  />
-                </CampoConAyuda>
-              </section>
+              <DescripcionProblema valor={descripcion} onChange={setDescripcion} />
               {error && <Alert type="error" showIcon title={error} />}
             </Form>
           </HojaPapel>

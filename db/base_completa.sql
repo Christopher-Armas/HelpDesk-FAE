@@ -1,5 +1,5 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a db/schema.sql mas las migraciones 001 a 067 aplicadas en orden (los archivos originales
+-- Equivale a db/schema.sql mas las migraciones 001 a 070 aplicadas en orden (los archivos originales
 -- quedan como historial en DESARROLADORES/migraciones). No trae personas, tickets ni equipos: el
 -- escalafon se carga desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
@@ -9,7 +9,7 @@
 --   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 --
 -- Administrador inicial: usuario general, clave temporal GENERAL (pide cambiarla al entrar).
--- Generada con pg_dump 18.6 el 2026-12-01 desde una base construida solo con las migraciones.
+-- Generada con pg_dump 18.6 el 2026-12-03 (base_completa 001-069 mas la 070).
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -93,7 +93,7 @@ $$;
 CREATE FUNCTION public.activar_tecnico(p_id integer, p_activo boolean) RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$ UPDATE tecnicos SET activo = p_activo WHERE id = p_id $$;
+    AS $$ UPDATE tecnicos SET activo = p_activo WHERE id = p_id AND eliminado_en IS NULL $$;
 
 
 --
@@ -132,13 +132,19 @@ BEGIN
     RAISE EXCEPTION 'El teléfono % no es válido.', p_telefono;
   END IF;
 
-  v_nueva_dir := coalesce(p_directoria_id, v_directoria_id);
+  -- NULL deja lo que tenia; 0 la deja vacia ("Ninguna", 068)
+  v_nueva_dir := CASE
+    WHEN p_directoria_id = 0 THEN NULL
+    ELSE coalesce(p_directoria_id, v_directoria_id)
+  END;
   v_nueva_sec := CASE
+    WHEN p_seccion_id = 0 THEN NULL
     WHEN p_seccion_id IS NOT NULL THEN p_seccion_id
     WHEN v_nueva_dir IS DISTINCT FROM v_directoria_id THEN NULL
     ELSE v_seccion_id
   END;
   v_nueva_sub := CASE
+    WHEN p_subseccion_id = 0 THEN NULL
     WHEN p_subseccion_id IS NOT NULL THEN p_subseccion_id
     WHEN v_nueva_sec IS DISTINCT FROM v_seccion_id THEN NULL
     ELSE v_subseccion_id
@@ -1223,13 +1229,13 @@ CREATE TABLE public.equipos (
     directorio_activo character varying(9),
     tag_ocs character varying(10),
     CONSTRAINT equipo_codigo_formato CHECK ((((codigo)::text = upper(regexp_replace(btrim((codigo)::text), '\s+'::text, ' '::text, 'g'::text))) AND ((codigo)::text <> ''::text))),
-    CONSTRAINT equipo_conexion CHECK (((conexion)::text = ANY ((ARRAY['CABLE'::character varying, 'WIFI'::character varying, 'SIN RED'::character varying])::text[]))),
+    CONSTRAINT equipo_conexion CHECK (((conexion)::text = ANY (ARRAY[('CABLE'::character varying)::text, ('WIFI'::character varying)::text, ('SIN RED'::character varying)::text]))),
     CONSTRAINT equipo_correo_formato CHECK (((correo)::text ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text)),
-    CONSTRAINT equipo_directorio_activo CHECK (((directorio_activo)::text = ANY ((ARRAY['AGREGADO'::character varying, 'PENDIENTE'::character varying])::text[]))),
+    CONSTRAINT equipo_directorio_activo CHECK (((directorio_activo)::text = ANY (ARRAY[('AGREGADO'::character varying)::text, ('PENDIENTE'::character varying)::text]))),
     CONSTRAINT equipo_tag_cedula CHECK (((tag_ocs)::text ~ '^[0-9]{10}$'::text)),
     CONSTRAINT equipo_un_custodio CHECK (((ubicacion_id IS NULL) OR ((responsable_cedula IS NULL) AND (responsable_texto IS NULL)))),
-    CONSTRAINT equipos_estado_check CHECK (((estado)::text = ANY ((ARRAY['ACTIVO'::character varying, 'BAJA'::character varying])::text[]))),
-    CONSTRAINT equipos_propiedad_check CHECK (((propiedad)::text = ANY ((ARRAY['INSTITUCIONAL'::character varying, 'PERSONAL'::character varying])::text[])))
+    CONSTRAINT equipos_estado_check CHECK (((estado)::text = ANY (ARRAY[('ACTIVO'::character varying)::text, ('BAJA'::character varying)::text]))),
+    CONSTRAINT equipos_propiedad_check CHECK (((propiedad)::text = ANY (ARRAY[('INSTITUCIONAL'::character varying)::text, ('PERSONAL'::character varying)::text])))
 );
 
 
@@ -1496,6 +1502,40 @@ BEGIN
           'Datos corregidos por ' || coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE') || ': '
             || (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(v_cambios) k),
           v_cambios, p_pc);
+END;
+$$;
+
+
+--
+-- Name: eliminar_tecnico(integer, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.eliminar_tecnico(p_id integer, p_quien integer, p_motivo text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_abiertos INT;
+  v_quien    TEXT;
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo el administrador maestro puede eliminar un técnico.';
+  END IF;
+  IF btrim(coalesce(p_motivo, '')) = '' THEN
+    RAISE EXCEPTION 'Escriba el motivo para eliminar al técnico.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM tecnicos WHERE id = p_id AND eliminado_en IS NULL) THEN
+    RAISE EXCEPTION 'El técnico no existe o ya fue eliminado.';
+  END IF;
+  SELECT count(*) INTO v_abiertos FROM tickets WHERE tecnico_id = p_id AND estado_id IN (1, 2, 3);
+  IF v_abiertos > 0 THEN
+    RAISE EXCEPTION 'El técnico tiene % ticket(s) abierto(s). Asígnelos a otro técnico antes de eliminarlo.', v_abiertos;
+  END IF;
+  SELECT nombre INTO v_quien FROM administradores WHERE id = p_quien;
+  UPDATE tecnicos
+  SET activo = false, clave_cifrada = NULL, bloqueado_hasta = NULL,
+      eliminado_en = now(), eliminado_por = v_quien, eliminado_motivo = left(btrim(p_motivo), 300)
+  WHERE id = p_id;
 END;
 $$;
 
@@ -3042,6 +3082,22 @@ $_$;
 
 
 --
+-- Name: tecnicos_eliminados(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.tecnicos_eliminados() RETURNS TABLE(id integer, nombres text, eliminado_en timestamp with time zone, eliminado_por text, motivo text, tickets integer)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT t.id, t.nombres::text, t.eliminado_en, t.eliminado_por::text, t.eliminado_motivo::text,
+         (SELECT count(*)::int FROM tickets k WHERE k.tecnico_id = t.id)
+  FROM tecnicos t
+  WHERE t.eliminado_en IS NOT NULL
+  ORDER BY t.eliminado_en DESC
+$$;
+
+
+--
 -- Name: terminar_version(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3672,6 +3728,7 @@ CREATE FUNCTION public.usuarios_tecnicos() RETURNS TABLE(id integer, nombres tex
   SELECT t.id, t.nombres, t.activo, t.clave_cifrada IS NOT NULL,
          coalesce(t.bloqueado_hasta > now(), false), t.ultimo_ingreso
   FROM tecnicos t
+  WHERE t.eliminado_en IS NULL
   ORDER BY t.activo DESC, t.nombres
 $$;
 
@@ -4014,7 +4071,7 @@ CREATE TABLE public.actividad (
     nombre character varying(150),
     cedula character varying(30),
     ip character varying(45),
-    CONSTRAINT actividad_rol_check CHECK (((rol)::text = ANY ((ARRAY['admin'::character varying, 'tecnico'::character varying, 'usuario'::character varying])::text[])))
+    CONSTRAINT actividad_rol_check CHECK (((rol)::text = ANY (ARRAY[('admin'::character varying)::text, ('tecnico'::character varying)::text, ('usuario'::character varying)::text])))
 );
 
 
@@ -4099,7 +4156,7 @@ CREATE TABLE public.cargas_escalafon_detalle (
     nombres character varying(200) NOT NULL,
     accion character varying(12) NOT NULL,
     detalle text,
-    CONSTRAINT cargas_escalafon_detalle_accion_check CHECK (((accion)::text = ANY ((ARRAY['NUEVO'::character varying, 'ACTUALIZADO'::character varying, 'REACTIVADO'::character varying, 'NO VIGENTE'::character varying, 'ELIMINADO'::character varying])::text[])))
+    CONSTRAINT cargas_escalafon_detalle_accion_check CHECK (((accion)::text = ANY (ARRAY[('NUEVO'::character varying)::text, ('ACTUALIZADO'::character varying)::text, ('REACTIVADO'::character varying)::text, ('NO VIGENTE'::character varying)::text, ('ELIMINADO'::character varying)::text])))
 );
 
 
@@ -4192,7 +4249,8 @@ ALTER TABLE public.catalogo_historial ALTER COLUMN id ADD GENERATED ALWAYS AS ID
 CREATE TABLE public.categorias (
     id integer NOT NULL,
     nombre character varying(60) NOT NULL,
-    activa boolean DEFAULT true NOT NULL
+    activa boolean DEFAULT true NOT NULL,
+    alcance character varying(200)
 );
 
 
@@ -4362,7 +4420,7 @@ CREATE TABLE public.equipos_movimientos (
     motivo text,
     usuario text NOT NULL,
     pc text,
-    CONSTRAINT equipos_movimientos_tipo_check CHECK (((tipo)::text = ANY ((ARRAY['INGRESO'::character varying, 'CAMBIO DE CUSTODIO'::character varying, 'A BODEGA'::character varying, 'A REPARACIÓN'::character varying, 'REPARADO'::character varying, 'BAJA'::character varying])::text[])))
+    CONSTRAINT equipos_movimientos_tipo_check CHECK (((tipo)::text = ANY (ARRAY[('INGRESO'::character varying)::text, ('CAMBIO DE CUSTODIO'::character varying)::text, ('A BODEGA'::character varying)::text, ('A REPARACIÓN'::character varying)::text, ('REPARADO'::character varying)::text, ('BAJA'::character varying)::text])))
 );
 
 
@@ -4527,8 +4585,8 @@ CREATE TABLE public.ingresos (
     evento character varying(10) NOT NULL,
     pc character varying(100),
     ip character varying(45),
-    CONSTRAINT ingresos_evento_check CHECK (((evento)::text = ANY ((ARRAY['ENTRADA'::character varying, 'FALLIDO'::character varying, 'SALIDA'::character varying])::text[]))),
-    CONSTRAINT ingresos_rol_check CHECK (((rol)::text = ANY ((ARRAY['admin'::character varying, 'tecnico'::character varying, 'usuario'::character varying])::text[])))
+    CONSTRAINT ingresos_evento_check CHECK (((evento)::text = ANY (ARRAY[('ENTRADA'::character varying)::text, ('FALLIDO'::character varying)::text, ('SALIDA'::character varying)::text]))),
+    CONSTRAINT ingresos_rol_check CHECK (((rol)::text = ANY (ARRAY[('admin'::character varying)::text, ('tecnico'::character varying)::text, ('usuario'::character varying)::text])))
 );
 
 
@@ -4601,7 +4659,7 @@ CREATE TABLE public.personal (
     correo character varying(150),
     CONSTRAINT correo_formato CHECK (((correo IS NULL) OR (((correo)::text = lower(btrim((correo)::text))) AND ((correo)::text ~ '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$'::text)))),
     CONSTRAINT no_vigente_con_fecha CHECK ((vigente = (no_vigente_desde IS NULL))),
-    CONSTRAINT personal_origen_check CHECK (((origen)::text = ANY ((ARRAY['escalafon'::character varying, 'externo'::character varying])::text[]))),
+    CONSTRAINT personal_origen_check CHECK (((origen)::text = ANY (ARRAY[('escalafon'::character varying)::text, ('externo'::character varying)::text]))),
     CONSTRAINT seccion_con_directoria CHECK (((seccion_id IS NULL) OR (directoria_id IS NOT NULL))),
     CONSTRAINT subseccion_con_seccion CHECK (((subseccion_id IS NULL) OR (seccion_id IS NOT NULL)))
 );
@@ -4651,7 +4709,7 @@ CREATE TABLE public.presencia_clientes (
     version character varying(30) NOT NULL,
     ultimo_contacto timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     CONSTRAINT presencia_clientes_cliente_id_check CHECK (((cliente_id)::text ~ '^[0-9a-f]{64}$'::text)),
-    CONSTRAINT presencia_clientes_rol_check CHECK (((rol)::text = ANY ((ARRAY['admin'::character varying, 'tecnico'::character varying, 'usuario'::character varying, ''::character varying])::text[])))
+    CONSTRAINT presencia_clientes_rol_check CHECK (((rol)::text = ANY (ARRAY[('admin'::character varying)::text, ('tecnico'::character varying)::text, ('usuario'::character varying)::text, (''::character varying)::text])))
 );
 
 
@@ -4748,7 +4806,10 @@ CREATE TABLE public.tecnicos (
     clave_cifrada text,
     intentos_fallidos integer DEFAULT 0 NOT NULL,
     bloqueado_hasta timestamp with time zone,
-    ultimo_ingreso timestamp with time zone
+    ultimo_ingreso timestamp with time zone,
+    eliminado_en timestamp with time zone,
+    eliminado_por character varying(200),
+    eliminado_motivo character varying(300)
 );
 
 
@@ -5063,17 +5124,22 @@ INSERT INTO public.cargas_escalafon (id, archivo, administrador, pc, preparada_e
 -- Data for Name: categorias; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (1, 'Hardware', false);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (2, 'Software', false);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (3, 'Red/Internet', false);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (4, 'Impresora', false);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (5, 'Correo', false);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (6, 'Otro', false);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (8, 'Soporte y Mantenimiento', true);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (9, 'Mantenimiento', false);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (7, 'Red', true);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (10, 'Electrónica', true);
-INSERT INTO public.categorias (id, nombre, activa) OVERRIDING SYSTEM VALUE VALUES (11, 'Módems', true);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (1, 'Hardware', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (2, 'Software', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (3, 'Red/Internet', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (4, 'Impresora', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (5, 'Correo', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (6, 'Otro', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (8, 'Soporte y Mantenimiento', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (9, 'Mantenimiento', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (7, 'Red', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (10, 'Electrónica', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (11, 'Módems', false, NULL);
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (12, 'Equipos de Cómputo', true, 'PC de escritorio, laptops, monitores, teclado, mouse y componentes internos; mantenimiento y reparación electrónica.');
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (13, 'Impresoras y Escáneres', true, 'Impresoras locales o en red, multifuncionales, atascos, tóner, drivers y escáner.');
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (14, 'Red y Conectividad', true, 'Internet, Wi-Fi, cableado estructurado, puntos de red, switches, routers y módems.');
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (15, 'Software y Sistemas', true, 'Sistema operativo, Office, aplicaciones internas, correo, antivirus, cuentas, contraseñas y permisos.');
+INSERT INTO public.categorias (id, nombre, activa, alcance) OVERRIDING SYSTEM VALUE VALUES (16, 'Otros', true, 'Lo que no entra en las demás: teléfonos, proyectores, UPS o reguladores.');
 
 
 --
@@ -5276,6 +5342,9 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('064_reservas_por_
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('065_reserva_con_siglas', '2026-12-01 22:41:38.74437-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('066_actividad_con_identidad', '2026-12-01 22:41:38.933475-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('067_prioridad', '2026-12-01 22:41:39.131467-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('068_ubicacion_ninguna', '2026-12-02 23:00:00-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('069_categorias_por_tipo_de_problema', '2026-12-02 23:30:00-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('070_eliminar_tecnico', '2026-12-03 00:01:58.964963-05');
 
 
 --
@@ -5503,7 +5572,7 @@ SELECT pg_catalog.setval('public.catalogo_historial_id_seq', 1, false);
 -- Name: categorias_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.categorias_id_seq', 11, true);
+SELECT pg_catalog.setval('public.categorias_id_seq', 16, true);
 
 
 --
@@ -6858,6 +6927,13 @@ REVOKE ALL ON FUNCTION public.editar_equipo(p_equipo integer, p_datos jsonb, p_u
 
 
 --
+-- Name: FUNCTION eliminar_tecnico(p_id integer, p_quien integer, p_motivo text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.eliminar_tecnico(p_id integer, p_quien integer, p_motivo text) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION emitir_informe_tecnico(p_anio smallint, p_codigo text, p_asunto text, p_pc text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -7135,6 +7211,13 @@ REVOKE ALL ON FUNCTION public.siguiente_numero_anual(p_reparto integer, p_anio s
 --
 
 REVOKE ALL ON FUNCTION public.tag_de_equipo(p_tag text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION tecnicos_eliminados(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.tecnicos_eliminados() FROM PUBLIC;
 
 
 --

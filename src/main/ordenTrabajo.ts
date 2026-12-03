@@ -176,7 +176,11 @@ function hoja(
   ]
     .filter(Boolean)
     .join('. ')
-  const dependencia = [t.directoria, t.seccion].filter(Boolean).join(' / ') || t.reparto
+  // Donde esta la persona, en una sola linea como en el Rastreo de equipos (2026-12-02, pedido de
+  // Christopher): reparto, directoria, seccion y, si se conoce, la oficina del equipo
+  const ubicacion = [t.reparto, t.directoria, t.seccion, equipo?.ubicacion ?? equipo?.area]
+    .filter(Boolean)
+    .join(' · ')
 
   return `<section class="hoja">
     <div class="barra arriba izquierda"></div><div class="barra arriba derecha"></div>
@@ -205,8 +209,7 @@ function hoja(
         <div class="cuadro">
           ${dato('Nombre Completo', e(t.solicitante))}
           ${dato('Cédula / ID', e(t.cedula))}
-          ${dato('Dirección / Dependencia', e(dependencia))}
-          ${llenar('Oficina / Ubicación', 'ubicacion', equipo?.ubicacion ?? equipo?.area)}
+          ${dato('Ubicación', e(ubicacion))}
           ${dato('Teléfono / Ext.', e(t.telefono))}
           ${llenar('Correo Electrónico', 'correo', t.correo)}
         </div>
