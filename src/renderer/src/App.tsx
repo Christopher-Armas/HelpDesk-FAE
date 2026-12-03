@@ -16,7 +16,14 @@ import type { Plazos, RecordatorioEscalafon, Sesion } from '../../shared/tipos'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
-import { ContextoTema, aplicarTema, temaGuardado, type Tema } from './utils/tema'
+import {
+  ContextoTema,
+  anotarDuracionFundido,
+  aplicarTema,
+  cambioSinFundido,
+  temaGuardado,
+  type Tema
+} from './utils/tema'
 import MenuPerfil from './components/MenuPerfil'
 import esES from 'antd/locale/es_ES'
 import NuevoTicket from './pages/usuario/NuevoTicket'
@@ -780,8 +787,13 @@ function App(): React.JSX.Element {
     }
     raiz.classList.add('cambiando-tema')
     const quitar = (): void => raiz.classList.remove('cambiando-tema')
-    if (typeof document.startViewTransition === 'function') {
-      document.startViewTransition(aplicar).finished.finally(quitar)
+    // En equipos con tarjeta grafica antigua el cambio es instantaneo (utils/tema.ts)
+    if (typeof document.startViewTransition === 'function' && !cambioSinFundido()) {
+      const inicio = performance.now()
+      document.startViewTransition(aplicar).finished.finally(() => {
+        quitar()
+        anotarDuracionFundido(performance.now() - inicio)
+      })
     } else {
       aplicar()
       requestAnimationFrame(() => requestAnimationFrame(quitar))

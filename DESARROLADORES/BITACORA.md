@@ -805,6 +805,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - Cambio de modo sin fundido en equipos con tarjeta grafica antigua
+
+- Christopher: en la oficina el modo oscuro no cambiaba con la fluidez de la PC de casa. El codigo es el mismo; la PC de la oficina dibuja con una Intel HD Graphics de 2012 (0x0152), que no da abasto con el fundido de toda la pantalla (view transition de 0,32 s).
+- `utils/tema.ts`, `cambioSinFundido()`: el cambio es instantaneo si la tarjeta es una Intel HD sin numero o de la serie 2000 a 4600 (o dibujo por software). Tambien si un fundido tardo mas de 0,8 s, y eso se recuerda en la PC (`temaSinFundido`). `App.tsx` lo consulta antes de `startViewTransition`.
+- En equipos con tarjeta mas nueva (HD 520 en adelante, UHD, NVIDIA) sigue el fundido. Regla comprobada con nombres de ejemplo.
+
 ### 2026-12-03 (PC de la oficina) - Puesta al dia y campos bloqueados en gris en modo oscuro
 
 - Pull de 37 commits. Base de la oficina de la 065 a la 070 (066 a 070 y `usuario_app.sql`, sin errores), con respaldo previo en `D:\Respaldos_HelpDeskntes_066_070_20261203_0822.backup`.
