@@ -102,6 +102,8 @@ declare global {
         equipoNuevo?: string
         // Servicio sin equipo: 'red', 'impresora' u 'otro'
         servicio?: string
+        // Si deja el equipo en TICs (solo con un equipo)
+        dejaEquipo?: boolean
       }) => Promise<TicketRegistrado>
       agregarUbicacionSolicitante: (
         tipo: 'directoria' | 'seccion' | 'subseccion',

@@ -805,6 +805,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - El portal pregunta si deja el equipo en TICs
+
+- Pedido de Christopher: la pregunta "¿Deja el equipo en TICs?" en los 3 roles. Altas (tecnico y administrador) ya la tenia; faltaba el portal del usuario.
+- `PortalUsuario.tsx`: tarjetas "Si, dejo el equipo" y "No, me lo llevo", obligatorias solo si el problema es un equipo (uno suyo o uno que no aparece). La respuesta sale en la confirmacion.
+- `solicitudes:registrar` recibe `dejaEquipo` y manda a `registrar_ticket` lo mismo que Altas:
+  - quien entrega: la misma persona, con su grado, nombre y cedula;
+  - modelo: marca y modelo del inventario, o el equipo que describio.
+- La base empieza el plazo de 7 dias y rechaza la recepcion en los ultimos dias del ano (031). Tipos y lint sin errores; falta probarlo entrando como usuario.
+
 ### 2026-12-03 (PC de la oficina) - Cambio de modo sin fundido en equipos con tarjeta grafica antigua
 
 - Christopher: en la oficina el modo oscuro no cambiaba con la fluidez de la PC de casa. El codigo es el mismo; la PC de la oficina dibuja con una Intel HD Graphics de 2012 (0x0152), que no da abasto con el fundido de toda la pantalla (view transition de 0,32 s).

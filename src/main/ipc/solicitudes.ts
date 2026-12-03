@@ -102,6 +102,7 @@ export function registrarIpcSolicitudes(): void {
       equipoId?: unknown
       equipoNuevo?: unknown
       servicio?: unknown
+      dejaEquipo?: unknown
     }
     const clave = String(d?.clave ?? '')
     if (!/^[a-zA-Z0-9-]{16,64}$/.test(clave)) throw new Error('Vuelva a abrir el formulario.')
@@ -121,6 +122,10 @@ export function registrarIpcSolicitudes(): void {
     // Servicio sin equipo (red, impresora u otro): primera linea de la orden (servicioAfectado.ts)
     const servicio =
       d.equipoId == null && !equipoNuevo && esServicio(d.servicio) ? d.servicio : null
+    // Si deja el equipo en TICs (2026-12-03, como en Altas): solo cuando el problema es un equipo.
+    // Quien lo entrega es la misma persona; la base empieza el plazo de 7 dias y rechaza la
+    // recepcion en los ultimos dias del ano (031).
+    const deja = d.dejaEquipo === true && (d.equipoId != null || !!equipoNuevo)
     const textoOrden = equipoNuevo
       ? descripcionConEquipoNuevo(equipoNuevo, descripcion)
       : servicio
@@ -130,6 +135,16 @@ export function registrarIpcSolicitudes(): void {
       const equipos = await equiposDePersona(s.cedula)
       const equipo = d.equipoId == null ? null : equipos.find((e) => e.id === d.equipoId)
       if (d.equipoId != null && !equipo) throw new Error('Elija uno de sus equipos asignados.')
+      const quien = deja ? await buscarPersonaPorCedula(s.cedula) : null
+      const entregadoPor = quien
+        ? `${quien.grado ?? ''} ${quien.nombres}`.trim().toUpperCase()
+        : null
+      // El modelo que pide la base: el del inventario o, si no aparece, lo que describio
+      const modelo = !deja
+        ? null
+        : equipo
+          ? [equipo.marca, equipo.modelo].filter(Boolean).join(' ') || equipo.codigoTic
+          : equipoNuevo
       const cliente = await pool.connect()
       try {
         await cliente.query('BEGIN')
@@ -152,11 +167,11 @@ export function registrarIpcSolicitudes(): void {
             telefono,
             textoOrden,
             hostname(),
-            false,
-            null,
-            null,
+            deja,
+            entregadoPor,
+            modelo,
             equipo?.codigoTic ?? null,
-            null
+            deja ? s.cedula : null
           ]
         )
         const { rows } = await cliente.query(

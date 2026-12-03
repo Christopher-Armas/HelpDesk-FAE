@@ -109,6 +109,7 @@ const api = {
     equipoNuevo?: string
     // Servicio sin equipo: 'red', 'impresora' u 'otro'
     servicio?: string
+    dejaEquipo?: boolean
   }): Promise<TicketRegistrado> => ipcRenderer.invoke('solicitudes:registrar', datos),
   agregarUbicacionSolicitante: (
     tipo: 'directoria' | 'seccion' | 'subseccion',

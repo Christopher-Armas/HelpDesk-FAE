@@ -27,7 +27,14 @@ import {
 import { confirmarGenerar, ubicacionFaltante, type Ubicacion } from '../../utils/registroTicket'
 import TituloWidget from '../../components/TituloWidget'
 import InicioSolicitante from './InicioSolicitante'
-import { PlusCircleOutlined, DesktopOutlined, PrinterOutlined } from '@ant-design/icons'
+import {
+  PlusCircleOutlined,
+  DesktopOutlined,
+  PrinterOutlined,
+  ToolOutlined,
+  ExportOutlined
+} from '@ant-design/icons'
+import OpcionesTarjeta from '../../components/OpcionesTarjeta'
 import HojaPapel from '../../components/HojaPapel'
 import type {
   Equipo,
@@ -71,7 +78,12 @@ export default function PortalUsuario({
   // "nuevo": un equipo que no aparece en su lista; lo describe y TICs lo registra
   const [equipoNuevo, setEquipoNuevo] = useState('')
   const esNuevo = eleccion === 'nuevo'
-  const falta = !eleccion || (esNuevo && !equipoNuevo.trim())
+  // ¿Deja el equipo en TICs? (2026-12-03, pedido de Christopher: igual que en Altas, para los 3
+  // roles). Solo si el problema es un equipo; null mientras no responda.
+  const [dejaEquipo, setDejaEquipo] = useState<boolean | null>(null)
+  const esEquipo = eleccion.startsWith('p') || esNuevo
+  const faltaDeja = esEquipo && dejaEquipo === null
+  const falta = !eleccion || (esNuevo && !equipoNuevo.trim()) || faltaDeja
   const elegido = equipos.find((e) => e.id === equipoId) ?? null
   // Actualizar sus datos en el paso 1, como "Modificar datos" de Altas (2026-12-02)
   const [editando, setEditando] = useState(false)
@@ -172,7 +184,8 @@ export default function PortalUsuario({
           descripcion,
           equipoId,
           equipoNuevo: esNuevo ? equipoNuevo.trim() : undefined,
-          servicio: eleccion.startsWith('ninguno:') ? eleccion.slice(8) : undefined
+          servicio: eleccion.startsWith('ninguno:') ? eleccion.slice(8) : undefined,
+          dejaEquipo: esEquipo && dejaEquipo === true
         })
       )
     } catch (err) {
@@ -219,6 +232,12 @@ export default function PortalUsuario({
           <p>
             <b>Equipo o servicio:</b> {afectado}
           </p>
+          {esEquipo && (
+            <p>
+              <b>Deja el equipo en TICs:</b>{' '}
+              {dejaEquipo ? 'Sí (empieza el plazo de 7 días)' : 'No, se lo lleva'}
+            </p>
+          )}
           <p>
             <b>Falla reportada:</b> {descripcion.trim()}
           </p>
@@ -652,6 +671,36 @@ export default function PortalUsuario({
                           )}
                           {elegido && <FichaEquipo equipo={elegido} />}
                         </CampoConAyuda>
+                        {esEquipo && (
+                          <CampoConAyuda
+                            ayuda="Marque Sí solo si va a entregar físicamente el equipo en TICs. Desde la recepción corren 7 días para solucionarlo."
+                            label="¿Deja el equipo en TICs?"
+                            required
+                          >
+                            <div className="pregunta-equipo">
+                              <OpcionesTarjeta
+                                etiqueta="¿Deja el equipo en TICs?"
+                                columnas={2}
+                                valor={dejaEquipo ?? undefined}
+                                onChange={setDejaEquipo}
+                                opciones={[
+                                  {
+                                    valor: true,
+                                    titulo: 'Sí, dejo el equipo',
+                                    detalle: 'Queda en TICs para revisarlo',
+                                    icono: <ToolOutlined />
+                                  },
+                                  {
+                                    valor: false,
+                                    titulo: 'No, me lo llevo',
+                                    detalle: 'Se atiende sin dejar el equipo',
+                                    icono: <ExportOutlined />
+                                  }
+                                ]}
+                              />
+                            </div>
+                          </CampoConAyuda>
+                        )}
                       </div>
                       <DescripcionProblema valor={descripcion} onChange={setDescripcion} />
                     </Form>
@@ -663,11 +712,13 @@ export default function PortalUsuario({
                     </Button>
                     <BotonConAyuda
                       ayuda={
-                        falta
-                          ? 'Elija su equipo o el servicio afectado (si su equipo no aparece, descríbalo).'
-                          : !descripcion.trim()
-                            ? 'Describa el problema para poder registrar el ticket.'
-                            : 'Envía el ticket a TICs para su atención. Si necesita dejar el equipo, TICs registrará su recepción.'
+                        faltaDeja
+                          ? 'Indique si deja el equipo en TICs o se lo lleva.'
+                          : falta
+                            ? 'Elija su equipo o el servicio afectado (si su equipo no aparece, descríbalo).'
+                            : !descripcion.trim()
+                              ? 'Describa el problema para poder registrar el ticket.'
+                              : 'Envía el ticket a TICs para su atención. Si necesita dejar el equipo, TICs registrará su recepción.'
                       }
                       type="primary"
                       loading={guardando}
