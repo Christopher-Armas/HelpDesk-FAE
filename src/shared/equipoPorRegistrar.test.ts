@@ -21,8 +21,7 @@ describe('equipo por registrar', () => {
 describe('equipo por asignar', () => {
   it('lo guarda en la primera linea y no se confunde con uno por registrar', () => {
     const d = descripcionConEquipoAsignar('TIC-0452, a nombre del SGOS. PEREZ', 'Lento')
-    expect(d).toBe('Equipo por asignar: TIC-0452, a nombre del SGOS. PEREZ
-Lento')
+    expect(d).toBe('Equipo por asignar: TIC-0452, a nombre del SGOS. PEREZ\nLento')
     expect(equipoPorAsignar(d)).toBe('TIC-0452, a nombre del SGOS. PEREZ')
     expect(equipoPorRegistrar(d)).toBeNull()
   })
