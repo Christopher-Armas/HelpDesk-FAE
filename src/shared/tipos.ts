@@ -421,6 +421,8 @@ export interface OrdenSolicitante {
   estado: string
   descripcion: string
   equipoCodigo: string | null
+  // Quien lo atiende (2026-12-03): "SIENDO ATENDIDO POR ..."
+  tecnico: string | null
 }
 
 export interface TicketRegistrado {

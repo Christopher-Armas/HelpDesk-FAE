@@ -155,8 +155,14 @@ export default function InicioSolicitante({
               { title: 'Fecha', width: 110, render: (_, o) => soloFecha(o.creadoEn) },
               {
                 title: 'Estado',
-                width: 190,
-                render: (_, o) => <Tag color={COLOR_ESTADO[o.estadoId]}>{o.estado}</Tag>
+                width: 260,
+                // Siendo atendido: con el tecnico, como en Atencion (2026-12-03)
+                render: (_, o) => (
+                  <Tag color={COLOR_ESTADO[o.estadoId]}>
+                    {o.estado}
+                    {o.estadoId === 2 && o.tecnico && ` POR ${o.tecnico.toUpperCase()}`}
+                  </Tag>
+                )
               },
               { title: 'Equipo', width: 140, render: (_, o) => o.equipoCodigo ?? '-' },
               { title: 'Falla reportada', dataIndex: 'descripcion', ellipsis: true },
@@ -191,7 +197,7 @@ export default function InicioSolicitante({
           pagination={false}
           locale={{
             emptyText:
-              'No tiene equipos a su nombre. Si usa uno, elija "Mi equipo no aparece" al generar la orden.'
+              'No tiene equipos a su nombre. Si usa uno, elija "Registrar equipo nuevo" o "Asignar equipo existente" al generar la orden.'
           }}
           columns={[
             { title: 'Código', width: 140, render: (_, e) => e.codigoTic ?? e.codigo ?? '-' },

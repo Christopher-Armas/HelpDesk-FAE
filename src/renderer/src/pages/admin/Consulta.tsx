@@ -251,7 +251,11 @@ function Consulta(): React.JSX.Element {
       // Debajo, donde esta el equipo (para no confundir "sin equipo" con "ya se lo llevo")
       render: (estado: string, t: TicketConsulta) => (
         <>
-          <Tag color={colorEstado(estado)}>{estado}</Tag>
+          <Tag color={colorEstado(estado)}>
+            {estado}
+            {/* Siendo atendido: con el tecnico, como en Atencion (2026-12-03) */}
+            {t.estadoId === ESTADOS.EN_PROCESO && t.tecnico && ` POR ${t.tecnico.toUpperCase()}`}
+          </Tag>
           <LineaEquipo ticket={t} />
         </>
       )

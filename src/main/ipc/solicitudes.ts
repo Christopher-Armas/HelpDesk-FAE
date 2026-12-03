@@ -307,10 +307,11 @@ export function registrarIpcSolicitudes(): void {
       equiposDePersona(s.cedula),
       pool.query(
         `SELECT t.id, t.anio, t.numero, r.nombre AS sigla, t.creado_en, t.estado_id,
-                e.nombre AS estado, t.descripcion, t.equipo_codigo
+                e.nombre AS estado, t.descripcion, t.equipo_codigo, tc.nombres AS tecnico
            FROM tickets t
            JOIN estados e ON e.id = t.estado_id
            LEFT JOIN repartos r ON r.id = t.reparto_id
+           LEFT JOIN tecnicos tc ON tc.id = t.tecnico_id
           WHERE t.cedula = $1
           ORDER BY t.creado_en DESC
           LIMIT 100`,
@@ -333,7 +334,8 @@ export function registrarIpcSolicitudes(): void {
         estadoId: o.estado_id,
         estado: o.estado,
         descripcion: o.descripcion,
-        equipoCodigo: o.equipo_codigo
+        equipoCodigo: o.equipo_codigo,
+        tecnico: o.tecnico ?? null
       }))
     }
   })

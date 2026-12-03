@@ -805,6 +805,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - "Siendo atendido por" en el portal y en Consulta
+
+- Pedido de Christopher: en los 3 roles, el estado "SIENDO ATENDIDO" con el tecnico. Atencion ya lo tenia (2026-12-02).
+- Portal, "Tickets creados por usted":
+  - `solicitudes:resumen` trae el tecnico (`LEFT JOIN tecnicos`);
+  - `OrdenSolicitante.tecnico` nuevo;
+  - la etiqueta dice "SIENDO ATENDIDO POR <TECNICO>".
+- Consulta: la misma etiqueta con el tecnico.
+- El texto de "Mis equipos" sin equipos nombra las tarjetas nuevas. Consulta probada en la base: AL11-001 sale con JAVIER.
+
 ### 2026-12-03 (PC de la oficina) - Portal con "Registrar equipo nuevo" y "Asignar equipo existente"
 
 - Pedido de Christopher: las mismas tarjetas de Altas en los 3 roles, con confirmacion "¿esta seguro?". Christopher eligio que en el portal queden como solicitud: el usuario no cambia el inventario.
