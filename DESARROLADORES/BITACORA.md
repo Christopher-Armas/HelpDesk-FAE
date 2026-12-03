@@ -805,6 +805,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - Altas pregunta antes de registrar o asignar un equipo
+
+- Pedido de Christopher: las tarjetas "Registrar equipo nuevo" y "Asignar equipo existente" de "¿Cual es su problema?" preguntan si esta seguro antes de abrir la pantalla, porque cambian el inventario.
+- `NuevoTicket.tsx`, `confirmarEquipo()`: confirmacion con el nombre de la persona y los botones "Si, registrar equipo" o "Si, asignar equipo" y "No, volver".
+
 ### 2026-12-03 (PC de la oficina) - El portal pregunta si deja el equipo en TICs
 
 - Pedido de Christopher: la pregunta "¿Deja el equipo en TICs?" en los 3 roles. Altas (tecnico y administrador) ya la tenia; faltaba el portal del usuario.

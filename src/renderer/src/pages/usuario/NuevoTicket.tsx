@@ -305,6 +305,25 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     navegar('/ingresar-equipo', { state: { cedula: persona?.cedula ?? '', desdeAltas: true } })
   }
 
+  // Antes de registrar o asignar desde las tarjetas se pregunta si esta seguro (2026-12-03, pedido
+  // de Christopher): cambian el inventario y es facil pulsarlas por error
+  function confirmarEquipo(que: 'registrar' | 'asignar'): void {
+    const nombre = persona ? `${grado} ${persona.nombres}`.toUpperCase() : 'el solicitante'
+    modal.confirm({
+      title:
+        que === 'registrar'
+          ? '¿Desea registrar un equipo nuevo?'
+          : '¿Desea asignar un equipo existente?',
+      content:
+        que === 'registrar'
+          ? `Se abrirá el registro de un equipo que no está en el inventario, a nombre de ${nombre}. Lo escrito en el ticket se conserva.`
+          : `Se abrirá la búsqueda de un equipo del inventario para pasarlo a ${nombre}. Queda en el historial del equipo. Lo escrito en el ticket se conserva.`,
+      okText: que === 'registrar' ? 'Sí, registrar equipo' : 'Sí, asignar equipo',
+      cancelText: 'No, volver',
+      onOk: () => (que === 'registrar' ? registrarEquipoNuevo() : abrirAsignar())
+    })
+  }
+
   // Al volver a Altas se vuelven a leer sus equipos: pudieron cambiar en el Panel
   const cedulaPersona = persona?.cedula ?? null
   useEffect(() => {
@@ -949,8 +968,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     equipos={equiposPersona}
                     valor={eleccion}
                     onChange={(v) => {
-                      if (v === 'registrar') registrarEquipoNuevo()
-                      else if (v === 'asignar') abrirAsignar()
+                      if (v === 'registrar' || v === 'asignar') confirmarEquipo(v)
                       else elegirEquipo(v)
                     }}
                     extra={[
