@@ -40,6 +40,7 @@ import BotonVolver from './components/BotonVolver'
 import Administracion from './pages/admin/Administracion'
 import Ayuda from './pages/Ayuda'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
+import TipoDePc, { type TipoPc } from './pages/TipoDePc'
 import InicioAutomatico from './pages/InicioAutomatico'
 import type { EstadoConfiguracion } from '../../shared/configuracionInicial'
 import PantallaConError from './components/PantallaConError'
@@ -758,6 +759,8 @@ function App(): React.JSX.Element {
   // Quien entro. Sin sesion se muestra el ingreso (Login).
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [revisada, setRevisada] = useState(false)
+  // Primera pregunta de una PC sin configurar: cliente o servidor
+  const [tipoPc, setTipoPc] = useState<TipoPc | null>(null)
   // Sin configuracion en esta PC: solo la pantalla de Configuracion inicial (2026-11-19)
   const [configuracion, setConfiguracion] = useState<EstadoConfiguracion | null>(null)
   // Modo claro u oscuro, recordado en esta PC (utils/tema.ts)
@@ -918,8 +921,11 @@ function App(): React.JSX.Element {
           </div>
           <div className="ventana-cuerpo">
             {!revisada ? null : configuracion?.falta ? (
-              configuracion.manual ? (
-                <ConfiguracionInicial estado={configuracion} />
+              // Sin configurar: primero solo si es cliente o servidor (2026-12-03)
+              !tipoPc ? (
+                <TipoDePc alElegir={setTipoPc} />
+              ) : tipoPc === 'servidor' ? (
+                <ConfiguracionInicial estado={configuracion} alVolver={() => setTipoPc(null)} />
               ) : (
                 <InicioAutomatico
                   alEntrar={(s) => {

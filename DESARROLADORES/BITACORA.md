@@ -805,6 +805,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (Laptop de Rosa) - Al abrir sin configurar solo se pregunta cliente o servidor
+
+- **Pedido de Rosa:** al abrir una PC sin configurar, que solo pregunte si es cliente o servidor y no pida clave; y la pantalla de preparacion salia blanca con letras blancas en modo oscuro.
+- `pages/TipoDePc.tsx` (nuevo): dos opciones grandes, **Cliente** y **Servidor**. Sale siempre que falta `config.json` (antes, si la PC tenia PostgreSQL, iba directo a la preparacion de TICs con clave).
+  - **Cliente:** `InicioAutomatico` (busca solo el servidor en la red y se entra con la cuenta de cada persona, sin clave de conexion).
+  - **Servidor:** `ConfiguracionInicial`, ahora solo para el servidor: pide una vez la clave de su base (sin ella no se puede guardar la conexion) y tiene "Volver". Sin la eleccion de rol ni la IP a mano.
+- **Modo oscuro:** las reglas de `oscuro.css` solo cubrian los recuadros dentro de `.area-contenido`; las pantallas de inicio van en `.pantalla-inicio` con su regla propia.
+- `App.tsx`: estado `tipoPc`. `EstadoConfiguracion.manual` ya no decide la pantalla.
+- En la laptop, para probar como cliente, el `config.json` de servidor se guardo en `C:UsersosysRespaldos_HelpDeskconfig_servidor_laptop.json` (fuera del repositorio).
+- Typecheck y lint sin errores.
+
 ### 2026-12-03 (Laptop de Rosa) - Puesta al dia hasta la 070
 
 - `main` con lo de Christopher del 1 al 3 de diciembre (base completa en un solo archivo, migraciones en `DESARROLADORES/migraciones`). Typecheck sin errores.

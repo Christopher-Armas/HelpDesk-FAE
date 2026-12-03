@@ -2064,3 +2064,27 @@ html[data-tema='oscuro']
   color: var(--ant-color-text);
   font-weight: 600;
 }
+
+/* Pantallas de una PC sin configurar (2026-12-03): la pregunta cliente o servidor y la preparacion
+   del servidor. Centradas, con dos opciones grandes para elegir con un clic. */
+.pantalla-inicio {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+}
+.tipo-pc-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+body .ant-card.tipo-pc-opcion {
+  cursor: pointer;
+  text-align: center;
+}
+body .ant-card.tipo-pc-opcion:hover {
+  border-color: #1677ff;
+}
+.tipo-pc-icono {
+  font-size: 36px;
+  color: #1677ff;
+}
