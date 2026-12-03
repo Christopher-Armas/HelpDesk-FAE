@@ -30,7 +30,7 @@ const PROBLEMAS: Problema[] = [
     pasos: [
       'Después de 5 claves equivocadas seguidas, el usuario se bloquea 5 minutos.',
       'Espere los 5 minutos y entre con la clave correcta.',
-      'Si no puede esperar, el administrador lo quita antes con "Desbloquear" (Administración del sistema, Usuarios y claves).',
+      'Si no puede esperar, el administrador lo quita antes con "Desbloquear" (Administración, Cuentas del personal o Cuentas de TICs).',
       'Si no recuerda la clave, el administrador la restablece (siguiente problema).'
     ],
     quien: 'todos'
@@ -39,7 +39,7 @@ const PROBLEMAS: Problema[] = [
     tema: 'Entrar al sistema',
     problema: 'Olvidé mi clave',
     pasos: [
-      'El administrador entra a Administración del sistema, Usuarios y claves.',
+      'El administrador entra a Administración, Cuentas del personal o Cuentas de TICs.',
       'Busca a la persona y usa "Restablecer la clave". El sistema muestra una clave temporal una sola vez: anótela.',
       'La persona entra con esa clave temporal y crea su clave nueva.'
     ],

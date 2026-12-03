@@ -6,6 +6,9 @@ import { parecidos } from '../../../shared/parecido'
 
 // Valor especial de la opcion "+ Agregar …"
 const NUEVO = -1
+// Valor especial de la opcion "Ninguna": deja el campo vacio (2026-12-02, pedido de Christopher:
+// si se eligio mal o se quiere dejar vacio otra vez)
+const NINGUNA = -2
 
 // Igual que en la base (migracion 015): MAYUSCULAS, un solo espacio entre palabras
 const normalizar = (texto: string): string => texto.trim().replace(/\s+/g, ' ').toUpperCase()
@@ -23,20 +26,20 @@ const valido = (texto: string): boolean =>
 interface Props {
   value: number | null
   opciones: ItemEscalafon[]
-  onChange: (id: number) => void
+  onChange: (id: number | null) => void
   // Agrega el nombre en la base y devuelve su id
   onAgregar: (nombre: string) => Promise<number>
   // "directoria" o "seccion", para los textos
   que: string
-  // Solo el administrador agrega nombres nuevos; el tecnico elige de la lista
+  // Si se ofrece "+ Agregar" cuando no existe
   puedeAgregar: boolean
   disabled?: boolean
   alError: (mensaje: string) => void
 }
 
 // Directoria o seccion: se elige de la lista (lista inicial de la migracion 024); se escribe para
-// buscar. Si no existe, solo el administrador la agrega ahi mismo (abreviado, solo MAYUSCULAS, sin
-// numeros y maximo 10 caracteres) y queda para la proxima vez; el tecnico la deja vacia. Si se parece a uno
+// buscar. Si no existe, se agrega ahi mismo (desde 2026-12-02 cualquier rol, tambien el portal) (abreviado, solo MAYUSCULAS, sin
+// numeros y maximo 10 caracteres) y queda para la proxima vez. Si se parece a uno
 // que ya existe (VAMAS y BAMAS), pregunta "¿Quiso decir…?" antes de crearlo (shared/parecido.ts).
 function SelectorAbreviado({
   value,
@@ -55,6 +58,8 @@ function SelectorAbreviado({
   const nombreNuevo = normalizar(busqueda)
   const yaExiste = opciones.some((o) => o.nombre === nombreNuevo)
   const lista = [
+    // Solo si ya hay una elegida y no se esta buscando
+    ...(value !== null && !busqueda ? [{ value: NINGUNA, label: 'Ninguna' }] : []),
     ...opciones.map((o) => ({ value: o.id, label: o.nombre })),
     ...(puedeAgregar && valido(nombreNuevo) && !yaExiste
       ? [{ value: NUEVO, label: `+ Agregar "${nombreNuevo}" como ${que} nueva` }]
@@ -75,6 +80,10 @@ function SelectorAbreviado({
   }
 
   function elegir(id: number): void {
+    if (id === NINGUNA) {
+      onChange(null)
+      return
+    }
     if (id !== NUEVO) {
       onChange(id)
       return

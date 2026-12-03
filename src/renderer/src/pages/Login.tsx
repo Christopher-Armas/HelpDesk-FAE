@@ -14,7 +14,7 @@ interface Props {
 }
 
 // Marco del ingreso, a pantalla completa (estilos .login-* en main.css):
-// - a la izquierda, la foto de un avion de la FAE con un velo azul y el titulo abajo;
+// - a la izquierda, el logotipo FAE con la Tierra bajo un velo azul marino y el titulo abajo;
 // - a la derecha, un panel blanco con el formulario.
 function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
@@ -204,7 +204,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
             setError('')
           }}
         >
-          Volver al ingreso
+          Volver
         </Button>
       </MarcoIngreso>
     )
@@ -212,8 +212,6 @@ function Login({ alEntrar }: Props): React.JSX.Element {
 
   return (
     <MarcoIngreso>
-      <div className="login-grande">INGRESO</div>
-
       <Segmented
         block
         size="large"

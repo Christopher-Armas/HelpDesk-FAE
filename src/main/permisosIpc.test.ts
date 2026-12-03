@@ -205,5 +205,8 @@ describe('permisos de los canales', () => {
     }
     expect(() => revisarPermisoIpc('solicitudes:registrar', temporal)).toThrow(/clave temporal/)
     expect(() => revisarPermisoIpc('solicitudes:datos', temporal)).not.toThrow()
+    expect(() => revisarPermisoIpc('solicitudes:resumen', temporal)).not.toThrow()
+    expect(() => revisarPermisoIpc('personal:actualizar', temporal)).toThrow()
+    expect(() => revisarPermisoIpc('solicitudes:actualizar-datos', temporal)).not.toThrow()
   })
 })

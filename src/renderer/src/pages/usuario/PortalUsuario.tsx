@@ -1,21 +1,48 @@
 import CampoConAyuda from '../../components/CampoConAyuda'
 import BotonConAyuda from '../../components/BotonConAyuda'
 import { useEffect, useRef, useState } from 'react'
-import { Button, Alert, App, Form, Input, Layout, Result, Select, Space, Typography } from 'antd'
-import { FileTextOutlined, PrinterOutlined } from '@ant-design/icons'
+import {
+  Button,
+  Alert,
+  App,
+  Card,
+  Form,
+  Input,
+  Layout,
+  Menu,
+  Result,
+  Space,
+  Typography
+} from 'antd'
+import {
+  BotonesModificarDatos,
+  DatosSolicitanteHoja,
+  DescripcionProblema,
+  EncabezadoHoja,
+  FichaEquipo,
+  OpcionesProblema,
+  PasosRegistro,
+  UbicacionPersona
+} from '../../components/RegistroTicket'
+import { confirmarGenerar, ubicacionFaltante, type Ubicacion } from '../../utils/registroTicket'
+import TituloWidget from '../../components/TituloWidget'
+import InicioSolicitante from './InicioSolicitante'
+import { PlusCircleOutlined, DesktopOutlined, PrinterOutlined } from '@ant-design/icons'
 import HojaPapel from '../../components/HojaPapel'
 import type {
   Equipo,
   LogosOrden,
+  ItemEscalafon,
   Persona,
+  Seccion,
   Sesion,
+  Subseccion,
   TicketRegistrado
 } from '../../../../shared/tipos'
 import CambiarClave from '../../components/CambiarClave'
 import AvisoConexion from '../../components/AvisoConexion'
 import { limpiarError, numeroTicket } from '../../utils/formato'
 import { telefonoValido } from '../../../../shared/telefono'
-import { ubicacionDeEquipo } from '../../../../shared/inventario'
 import ImagenBase from '../../components/ImagenBase'
 import './NuevoTicket.css'
 import MenuPerfil from '../../components/MenuPerfil'
@@ -37,7 +64,29 @@ export default function PortalUsuario({
   const [logos, setLogos] = useState<LogosOrden | null>(null)
   const [telefono, setTelefono] = useState('')
   const [descripcion, setDescripcion] = useState('')
-  const [equipoId, setEquipoId] = useState<number | null>(null)
+  // Lo elegido en "¿Cuál es su problema?", como en Altas (2026-12-02): "p<id>" para uno de sus equipos o
+  // "ninguno:red|impresora|otro" para un servicio sin equipo
+  const [eleccion, setEleccion] = useState('')
+  const equipoId = eleccion.startsWith('p') ? Number(eleccion.slice(1)) : null
+  // "nuevo": un equipo que no aparece en su lista; lo describe y TICs lo registra
+  const [equipoNuevo, setEquipoNuevo] = useState('')
+  const esNuevo = eleccion === 'nuevo'
+  const falta = !eleccion || (esNuevo && !equipoNuevo.trim())
+  const elegido = equipos.find((e) => e.id === equipoId) ?? null
+  // Actualizar sus datos en el paso 1, como "Modificar datos" de Altas (2026-12-02)
+  const [editando, setEditando] = useState(false)
+  const [guardandoDatos, setGuardandoDatos] = useState(false)
+  const [correo, setCorreo] = useState('')
+  const [opcionesCorreo, setOpcionesCorreo] = useState<string[]>([])
+  const [directoriaId, setDirectoriaId] = useState<number | null>(null)
+  const [seccionId, setSeccionId] = useState<number | null>(null)
+  const [subseccionId, setSubseccionId] = useState<number | null>(null)
+  const [catalogos, setCatalogos] = useState<{
+    directorias: ItemEscalafon[]
+    secciones: Seccion[]
+    subsecciones: Subseccion[]
+  } | null>(null)
+  const correoCorrecto = !correo || /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(true)
   const [intento, setIntento] = useState(0)
@@ -45,19 +94,37 @@ export default function PortalUsuario({
   const [imprimiendo, setImprimiendo] = useState(false)
   const [cambiando, setCambiando] = useState(false)
   const [registrado, setRegistrado] = useState<TicketRegistrado | null>(null)
+  // Inicio o el formulario de la orden (2026-12-02): el mismo menu y el mismo Inicio que TICs
+  const [vista, setVista] = useState<'inicio' | 'verificar' | 'orden'>('inicio')
   const clave = useRef(crypto.randomUUID())
   const ocupado = useRef(false)
 
   useEffect(() => {
     if (sesion.claveTemporal) return
     let vigente = true
-    Promise.all([window.api.datosSolicitud(), window.api.logosOrden()])
-      .then(([datos, imagenes]) => {
+    Promise.all([
+      window.api.datosSolicitud(),
+      window.api.logosOrden(),
+      window.api.catalogosSolicitante().catch(() => null)
+    ])
+      .then(([datos, imagenes, listas]) => {
         if (!vigente) return
+        if (listas) setCatalogos(listas)
         setPersona(datos.persona)
         setEquipos(datos.equipos)
         setTelefono(datos.persona?.telefono ?? '')
-        if (datos.equipos.length === 1) setEquipoId(datos.equipos[0].id)
+        setCorreo(datos.persona?.correo ?? '')
+        // Sin correo: el mas probable con el formato de la FAE; se guarda al generar el ticket
+        if (datos.persona && !datos.persona.correo)
+          void window.api
+            .opcionesCorreoSolicitante()
+            .then((opciones) => {
+              if (!vigente) return
+              setOpcionesCorreo(opciones)
+              if (opciones[0]) setCorreo((actual) => actual || opciones[0])
+            })
+            .catch(() => {})
+        if (datos.equipos.length === 1) setEleccion(`p${datos.equipos[0].id}`)
         setLogos(imagenes)
         setError('')
       })
@@ -103,7 +170,9 @@ export default function PortalUsuario({
           clave: clave.current,
           telefono,
           descripcion,
-          equipoId
+          equipoId,
+          equipoNuevo: esNuevo ? equipoNuevo.trim() : undefined,
+          servicio: eleccion.startsWith('ninguno:') ? eleccion.slice(8) : undefined
         })
       )
     } catch (err) {
@@ -113,21 +182,186 @@ export default function PortalUsuario({
       setGuardando(false)
     }
   }
+  // Antes de generar, la persona revisa sus datos (2026-12-02, pedido de Christopher)
   function confirmar(): void {
+    const afectado = esNuevo
+      ? `Equipo por registrar: ${equipoNuevo.trim()}`
+      : elegido
+        ? [elegido.codigoTic, [elegido.marca, elegido.modelo].filter(Boolean).join(' ')]
+            .filter(Boolean)
+            .join(' · ')
+        : eleccion === 'ninguno:red'
+          ? 'Red o internet'
+          : eleccion === 'ninguno:impresora'
+            ? 'Impresora compartida'
+            : 'Otro servicio'
+    const ubicacion = [persona?.reparto, persona?.directoria, persona?.seccion]
+      .filter(Boolean)
+      .join(' · ')
     modal.confirm({
-      title: 'Enviar orden de trabajo',
-      content: 'La solicitud llegará a TICs para asignar un técnico y atender el problema.',
-      okText: 'Enviar orden',
-      cancelText: 'Revisar',
+      title: 'Revise sus datos antes de generar la orden',
+      width: 560,
+      content: (
+        <div>
+          <p>
+            <b>Nombre:</b>{' '}
+            {[persona?.grado, persona?.nombres ?? sesion.nombre].filter(Boolean).join(' ')}
+          </p>
+          <p>
+            <b>Cédula:</b> {persona?.cedula ?? '-'}
+          </p>
+          <p>
+            <b>Ubicación:</b> {ubicacion || '-'}
+          </p>
+          <p>
+            <b>Teléfono de contacto:</b> {telefono}
+          </p>
+          <p>
+            <b>Equipo o servicio:</b> {afectado}
+          </p>
+          <p>
+            <b>Falla reportada:</b> {descripcion.trim()}
+          </p>
+          <p style={{ marginBottom: 0 }}>
+            {
+              'Si algo no es correcto, pulse "Corregir". Su orden llegará a TICs para asignar un técnico.'
+            }
+          </p>
+        </div>
+      ),
+      okText: 'Generar orden de trabajo',
+      cancelText: 'Corregir',
       onOk: registrar
     })
   }
+  // Antes de abrir la hoja, la persona verifica sus datos en una pantalla propia (2026-12-02,
+  // pedido de Christopher)
+  function irAOrden(): void {
+    if (vista === 'orden') return
+    setVista(persona ? 'verificar' : 'orden')
+  }
+
+  function empezarEdicion(): void {
+    if (!persona) return
+    setDirectoriaId(persona.directoriaId)
+    setSeccionId(persona.seccionId)
+    setSubseccionId(persona.subseccionId)
+    setEditando(true)
+  }
+
+  function cancelarEdicion(): void {
+    setTelefono(persona?.telefono ?? '')
+    setCorreo(persona?.correo || opcionesCorreo[0] || '')
+    setEditando(false)
+  }
+
+  // Paso 1 -> 2: la misma confirmacion de Altas (utils/registroTicket.tsx)
+  function preguntarGenerar(): void {
+    if (!persona) return
+    confirmarGenerar(modal, {
+      faltantes,
+      detalle: (
+        <>
+          Se generará el ticket de <b>{persona.reparto}</b> a nombre de{' '}
+          <b>
+            {persona.grado} {persona.nombres}
+          </b>
+          .
+        </>
+      ),
+      alGenerar: generarTicket,
+      alCompletar: empezarEdicion
+    })
+  }
+
+  // Si no tenia correo y quedo uno (el sugerido o el que escribio), se guarda
+  async function generarTicket(): Promise<void> {
+    if (persona && !persona.correo && correo && correoCorrecto) {
+      setGuardandoDatos(true)
+      try {
+        const nueva = await window.api.actualizarDatosSolicitante({
+          telefono,
+          correo,
+          directoriaId: persona.directoriaId,
+          seccionId: persona.seccionId,
+          subseccionId: persona.subseccionId
+        })
+        if (nueva) setPersona(nueva)
+      } catch (err) {
+        message.error(limpiarError(err))
+        return
+      } finally {
+        setGuardandoDatos(false)
+      }
+    }
+    setVista('orden')
+  }
+
+  async function actualizarDatos(): Promise<void> {
+    setGuardandoDatos(true)
+    try {
+      const nueva = await window.api.actualizarDatosSolicitante({
+        telefono,
+        correo,
+        directoriaId,
+        seccionId,
+        subseccionId
+      })
+      if (nueva) setPersona(nueva)
+      setEditando(false)
+      message.success('Sus datos se actualizaron.')
+    } catch (err) {
+      message.error(limpiarError(err))
+    } finally {
+      setGuardandoDatos(false)
+    }
+  }
+
+  // Agrega una directoria, seccion o subseccion nueva y recarga las listas (como en Altas)
+  async function agregarUbicacion(
+    tipo: 'directoria' | 'seccion' | 'subseccion',
+    padreId: number | null,
+    nombre: string
+  ): Promise<number> {
+    const id = await window.api.agregarUbicacionSolicitante(tipo, padreId, nombre)
+    setCatalogos(await window.api.catalogosSolicitante())
+    return id
+  }
+
+  // Lo que se ve y se edita de la ubicacion; lo que falta se avisa al generar
+  const ubicacion: Ubicacion = editando
+    ? { directoriaId, seccionId, subseccionId }
+    : {
+        directoriaId: persona?.directoriaId ?? null,
+        seccionId: persona?.seccionId ?? null,
+        subseccionId: persona?.subseccionId ?? null
+      }
+  const faltantes = persona ? ubicacionFaltante(ubicacion, catalogos?.secciones ?? []) : []
+
+  // Los mismos pasos que Altas
+  const pasos = <PasosRegistro paso={vista === 'orden' ? 1 : 0} />
+
   async function imprimir(): Promise<void> {
     if (!registrado || imprimiendo) return
     setImprimiendo(true)
     try {
       const ruta = await window.api.imprimirSolicitud(registrado.id)
-      if (ruta) message.success(`Orden guardada en ${ruta}`)
+      if (ruta)
+        message.success({
+          content: (
+            <>
+              Orden guardada en PDF.{' '}
+              <Button
+                type="link"
+                size="small"
+                onClick={() => void window.api.abrirOrdenSolicitante(ruta)}
+              >
+                Abrir
+              </Button>
+            </>
+          ),
+          duration: 10
+        })
     } catch (err) {
       setError(limpiarError(err))
     } finally {
@@ -141,14 +375,18 @@ export default function PortalUsuario({
         <div className="marca">
           HelpDesk TI
           <ImagenBase clave="icono_app" alt="Sello de la FAE" />
-          <div className="sesion-menu">
-            <span className="sesion-rol">Usuario</span>
-            <span className="sesion-nombre">{sesion.nombre}</span>
-          </div>
         </div>
-        <div style={{ padding: 20, color: 'white' }}>
-          <FileTextOutlined /> Generar orden de trabajo
-        </div>
+        {/* Como el de TICs: quien entro va en el menu de perfil de arriba */}
+        <Menu
+          theme="dark"
+          mode="inline"
+          selectedKeys={[vista === 'inicio' ? 'inicio' : 'orden']}
+          items={[
+            { key: 'inicio', label: 'Inicio' },
+            { key: 'orden', label: 'Generar orden de trabajo' }
+          ]}
+          onClick={({ key }) => (key === 'orden' ? irAOrden() : setVista('inicio'))}
+        />
       </Layout.Sider>
       <Layout className="zona-pantalla">
         <Layout.Header className="cabecera" style={{ justifyContent: 'space-between' }}>
@@ -199,6 +437,124 @@ export default function PortalUsuario({
               <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
                 {'Cambie la clave temporal que le entregó TICs para empezar a generar órdenes.'}
               </Typography.Paragraph>
+            ) : vista === 'verificar' && persona ? (
+              // Paso 1 como en Altas (2026-12-02, pedido de Christopher): la misma tarjeta
+              // "Nuevo ticket" con los pasos; aqui la persona es siempre quien entro
+              <Card
+                title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
+                style={{ maxWidth: 640, margin: '0 auto' }}
+              >
+                {pasos}
+                <Form layout="vertical">
+                  <Form.Item label="Cédula">
+                    <Input value={persona.cedula} disabled />
+                  </Form.Item>
+                  <Form.Item label="Nombres">
+                    <Input value={persona.nombres} disabled />
+                  </Form.Item>
+                  <Form.Item label="Grado">
+                    <Input value={persona.grado} disabled />
+                  </Form.Item>
+                  <Form.Item label="Reparto">
+                    <Input value={persona.reparto} disabled />
+                  </Form.Item>
+                  <UbicacionPersona
+                    editando={editando}
+                    valor={ubicacion}
+                    onChange={(u) => {
+                      setDirectoriaId(u.directoriaId)
+                      setSeccionId(u.seccionId)
+                      setSubseccionId(u.subseccionId)
+                    }}
+                    directorias={catalogos?.directorias ?? []}
+                    secciones={catalogos?.secciones ?? []}
+                    subsecciones={catalogos?.subsecciones ?? []}
+                    onAgregar={agregarUbicacion}
+                    alError={(m) => message.error(limpiarError(m))}
+                  />
+                  <CampoConAyuda
+                    ayuda="Número para contactarle: celular de 10 dígitos o teléfono fijo de 9 dígitos. Si ya consta, se cambia con Modificar datos."
+                    label="Teléfono de contacto"
+                    required
+                    validateStatus={telefono && !telefonoValido(telefono) ? 'error' : undefined}
+                    help={
+                      telefono && !telefonoValido(telefono)
+                        ? 'Celular de 10 dígitos (09…) o fijo de 9 dígitos (02…)'
+                        : undefined
+                    }
+                  >
+                    <Input
+                      value={telefono}
+                      onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
+                      maxLength={10}
+                      inputMode="numeric"
+                      placeholder="Ej.: 0991234567"
+                      autoComplete="tel"
+                      disabled={!!persona.telefono && !editando}
+                    />
+                  </CampoConAyuda>
+                  <Form.Item
+                    label="Correo"
+                    validateStatus={correoCorrecto ? undefined : 'error'}
+                    help={correoCorrecto ? undefined : 'Escríbalo como nombre@fae.mil.ec'}
+                  >
+                    <Input
+                      value={correo}
+                      onChange={(e) => setCorreo(e.target.value.trim().toLowerCase())}
+                      maxLength={150}
+                      inputMode="email"
+                      placeholder="nombre@fae.mil.ec"
+                      disabled={!editando}
+                    />
+                  </Form.Item>
+                  <Form.Item label="Equipos asignados">
+                    <Typography.Text strong type={equipos.length === 0 ? 'secondary' : undefined}>
+                      <DesktopOutlined />{' '}
+                      {equipos.length === 0
+                        ? 'No tiene equipos asignados'
+                        : `${equipos.length} ${equipos.length === 1 ? 'equipo asignado' : 'equipos asignados'}`}
+                    </Typography.Text>
+                  </Form.Item>
+                  <BotonesModificarDatos
+                    editando={editando}
+                    guardando={guardandoDatos}
+                    puedeGuardar={telefonoValido(telefono) && correoCorrecto}
+                    ayudaModificar="Permite corregir su directoría, sección, teléfono o correo. Después pulse Actualizar datos para guardarlos."
+                    ayudaGuardar="Guarda sus datos corregidos. Todavía no registra el ticket."
+                    alModificar={empezarEdicion}
+                    alGuardar={() => void actualizarDatos()}
+                    alCancelar={cancelarEdicion}
+                  />
+                  <Typography.Paragraph type="secondary">
+                    {'Verifique sus datos; si algo no es correcto, comuníquese con TICs.'}
+                  </Typography.Paragraph>
+                </Form>
+                <div className="acciones-fijas acciones-pie">
+                  <Button
+                    onClick={() => {
+                      cancelarEdicion()
+                      setVista('inicio')
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                  <BotonConAyuda
+                    ayuda={
+                      faltantes.length > 0
+                        ? 'Falta su directoría o sección: puede completarlas con Modificar datos o generar el ticket sin ellas.'
+                        : 'Revise que sus datos sean correctos y pase a la hoja donde describe el problema.'
+                    }
+                    type="primary"
+                    loading={guardandoDatos && !editando}
+                    disabled={!telefonoValido(telefono) || !correoCorrecto || editando}
+                    onClick={preguntarGenerar}
+                  >
+                    Generar ticket
+                  </BotonConAyuda>
+                </div>
+              </Card>
+            ) : vista === 'inicio' ? (
+              <InicioSolicitante nombre={sesion.nombre} equipos={equipos} alNuevaOrden={irAOrden} />
             ) : registrado ? (
               <Result
                 status="success"
@@ -227,6 +583,18 @@ export default function PortalUsuario({
                     >
                       Generar otra orden
                     </Button>
+                    <Button
+                      disabled={imprimiendo}
+                      onClick={() => {
+                        setRegistrado(null)
+                        setDescripcion('')
+                        setError('')
+                        clave.current = crypto.randomUUID()
+                        setVista('inicio')
+                      }}
+                    >
+                      Ir al inicio
+                    </Button>
                   </Space>
                 }
               />
@@ -234,114 +602,82 @@ export default function PortalUsuario({
               <p role="status">Cargando sus datos...</p>
             ) : (
               persona && (
-                <HojaPapel>
-                  {logos?.marcaAgua && (
-                    <img className="registro-ticket-marca" src={logos.marcaAgua} alt="" />
-                  )}
-                  <header className="registro-ticket-encabezado">
-                    {logos?.logo && <img src={logos.logo} alt="Fuerza Aérea Ecuatoriana" />}
-                    <h1>FUERZA AÉREA ECUATORIANA</h1>
-                    <p>DIRECCIÓN DE LA ADMINISTRACIÓN CENTRAL FAE</p>
-                    <p>DEPARTAMENTO TIC - SOPORTE DIRACE</p>
-                    <h2>ORDEN DE TRABAJO - SOLICITUD DE SOPORTE TÉCNICO</h2>
-                  </header>
-                  <div className="registro-ticket-numero">
-                    <strong>N.º DE ORDEN: se asignará al enviar</strong>
-                    <span>ESTADO: NUEVA SOLICITUD</span>
-                  </div>
-
-                  <h3>1. DATOS DEL USUARIO SOLICITANTE</h3>
-                  <dl className="registro-ticket-datos">
-                    {[
-                      ['Nombre completo', `${persona.grado} ${persona.nombres}`],
-                      ['Cédula', persona.cedula],
-                      ['Reparto', persona.reparto],
-                      ['Directoría', persona.directoria ?? '-'],
-                      ['Sección', persona.seccion ?? '-']
-                    ].map(([etiqueta, valor]) => (
-                      <div key={etiqueta}>
-                        <dt>{etiqueta}:</dt>
-                        <dd>{valor}</dd>
+                <div className="registro-ticket-documento">
+                  <div className="registro-ticket-pasos">{pasos}</div>
+                  <HojaPapel aria-label="Hoja de registro del ticket">
+                    <EncabezadoHoja logos={logos} numero={null} />
+                    <DatosSolicitanteHoja
+                      nombre={`${persona.grado} ${persona.nombres}`}
+                      cedula={persona.cedula}
+                      reparto={persona.reparto}
+                      directoria={persona.directoria ?? ''}
+                      seccion={persona.seccion ?? ''}
+                      subseccion={persona.subseccion ?? ''}
+                      telefono={telefono}
+                    />
+                    <Form
+                      layout="vertical"
+                      className="registro-ticket-formulario"
+                      disabled={guardando}
+                    >
+                      <h3>2. EQUIPO O SERVICIO AFECTADO</h3>
+                      <div className="registro-ticket-cuadro">
+                        <CampoConAyuda
+                          ayuda="Elija uno de sus equipos asignados o indique que se trata de un servicio, como red o internet."
+                          label="¿Cuál es su problema?"
+                          required
+                        >
+                          <OpcionesProblema
+                            equipos={equipos}
+                            valor={eleccion}
+                            onChange={setEleccion}
+                            extra={[
+                              {
+                                valor: 'nuevo',
+                                titulo: 'Mi equipo no aparece',
+                                detalle: 'Descríbalo y TICs lo registrará al atenderlo',
+                                icono: <PlusCircleOutlined />
+                              }
+                            ]}
+                          />
+                          {esNuevo && (
+                            <Input
+                              style={{ marginTop: 12 }}
+                              maxLength={200}
+                              value={equipoNuevo}
+                              onChange={(e) => setEquipoNuevo(e.target.value)}
+                              placeholder="Tipo, marca, modelo y código del sticker si lo tiene. Ej.: Laptop Dell Latitude, TIC-0452"
+                              aria-label="Describa el equipo que no aparece"
+                            />
+                          )}
+                          {elegido && <FichaEquipo equipo={elegido} />}
+                        </CampoConAyuda>
                       </div>
-                    ))}
-                  </dl>
-                  <Form
-                    layout="vertical"
-                    className="registro-ticket-formulario"
-                    disabled={guardando}
-                  >
-                    <div className="registro-ticket-cuadro">
-                      <Form.Item label="Teléfono de contacto" required>
-                        <Input
-                          value={telefono}
-                          maxLength={15}
-                          onChange={(e) => setTelefono(e.target.value)}
-                          autoComplete="tel"
-                        />
-                      </Form.Item>
-                    </div>
-                    <h3>2. EQUIPO O SERVICIO AFECTADO</h3>
-                    <div className="registro-ticket-cuadro">
-                      <CampoConAyuda
-                        ayuda="Elija uno de sus equipos asignados o indique que se trata de un servicio, como red o internet."
-                        label="¿Cuál es su problema?"
-                      >
-                        <Select
-                          value={equipoId}
-                          onChange={setEquipoId}
-                          options={[
-                            {
-                              value: null,
-                              label: 'Red, internet, impresora compartida u otro servicio'
-                            },
-                            ...equipos.map((e) => ({
-                              value: e.id,
-                              label: [
-                                `${e.codigoTic} - ${[e.marca, e.modelo].filter(Boolean).join(' ')}`,
-                                ubicacionDeEquipo(e)
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')
-                            }))
-                          ]}
-                        />
-                      </CampoConAyuda>
-                    </div>
-                    <h3>3. DESCRIPCIÓN DEL PROBLEMA</h3>
-                    <div className="registro-ticket-cuadro">
-                      <CampoConAyuda
-                        ayuda="Describa qué ocurre, desde cuándo y qué mensaje aparece. No escriba contraseñas en la descripción."
-                        label="Falla reportada"
-                        required
-                      >
-                        <Input.TextArea
-                          rows={5}
-                          maxLength={4000}
-                          showCount
-                          value={descripcion}
-                          onChange={(e) => setDescripcion(e.target.value)}
-                          placeholder="Describa qué ocurre y dónde necesita atención."
-                        />
-                      </CampoConAyuda>
-                    </div>
-
+                      <DescripcionProblema valor={descripcion} onChange={setDescripcion} />
+                    </Form>
+                  </HojaPapel>
+                  {/* Abajo a la derecha y fija al pie, como en Altas */}
+                  <div className="acciones-fijas acciones-pie">
+                    <Button disabled={guardando} onClick={() => setVista('verificar')}>
+                      Atrás
+                    </Button>
                     <BotonConAyuda
                       ayuda={
-                        !telefonoValido(telefono)
-                          ? 'Escriba un teléfono de contacto válido para enviar la solicitud.'
+                        falta
+                          ? 'Elija su equipo o el servicio afectado (si su equipo no aparece, descríbalo).'
                           : !descripcion.trim()
-                            ? 'Describa el problema antes de enviar la solicitud.'
-                            : 'Envía a TICs el problema y los datos de este formulario para su atención. Si necesita dejar el equipo, TICs registrará su recepción física.'
+                            ? 'Describa el problema para poder registrar el ticket.'
+                            : 'Envía el ticket a TICs para su atención. Si necesita dejar el equipo, TICs registrará su recepción.'
                       }
-                      icon={<FileTextOutlined />}
+                      type="primary"
                       loading={guardando}
-                      disabled={!telefonoValido(telefono) || !descripcion.trim()}
+                      disabled={!telefonoValido(telefono) || falta || !descripcion.trim()}
                       onClick={confirmar}
                     >
-                      Enviar orden de trabajo
+                      Registrar ticket
                     </BotonConAyuda>
-                  </Form>
-                </HojaPapel>
+                  </div>
+                </div>
               )
             )}
           </Layout.Content>

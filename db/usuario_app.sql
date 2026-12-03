@@ -1,6 +1,6 @@
 -- Usuario limitado con el que se conecta la app (nunca con postgres).
 -- Se corre despues de cada migracion (se puede repetir sin dano), como postgres:
---   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='...' -f db/migraciones/usuario_app.sql
+--   psql -U postgres -d HelpDesk -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 -- Si helpdesk_app ya existe, conserva su clave.
 
 \set ON_ERROR_STOP 1
@@ -219,6 +219,13 @@ DO $$ BEGIN
     GRANT EXECUTE ON FUNCTION
       registrar_ticket(INT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, TEXT, TEXT, SMALLINT, BOOLEAN),
       cambiar_prioridad_grado(INT, SMALLINT), nombre_prioridad(SMALLINT) TO helpdesk_app;
+  END IF;
+END $$;
+
+-- Eliminar tecnicos dejando registro (070): solo con estas funciones; la base exige un maestro
+DO $$ BEGIN
+  IF to_regprocedure('eliminar_tecnico(integer,integer,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION eliminar_tecnico(INT, INT, TEXT), tecnicos_eliminados() TO helpdesk_app;
   END IF;
 END $$;
 

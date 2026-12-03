@@ -1,4 +1,5 @@
 import type { Equipo } from './tipos'
+import { usuarioDeEquipo } from './inventario'
 
 // Las columnas que puede llevar el Reporte de equipos (para elegir,
 // por ejemplo, la directoria y los equipos con solo la RAM, solo el disco, solo el procesador o los
@@ -171,7 +172,8 @@ export const COLUMNAS_EQUIPO: ColumnaEquipo[] = [
     grupo: 'Quién lo tiene',
     ancho: 14,
     resumen: false,
-    valor: (e) => o(e.usuario)
+    // Sin usuario de Windows, el custodio (usuarioDeEquipo)
+    valor: (e) => o(usuarioDeEquipo(e))
   },
   {
     clave: 'correo',

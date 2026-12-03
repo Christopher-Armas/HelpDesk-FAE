@@ -3,9 +3,9 @@
 Guia tecnica para el equipo de desarrollo que recibe el sistema. Explica las piezas, donde esta cada
 regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en la nube, ver
 `PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
-`INSTALACION.md`.
+`DESARROLADORES/guias/INSTALACION.md`.
 
-Version descrita: 1.0.11, base con migraciones hasta `065_reserva_con_siglas`.
+Version descrita: 1.0.11, base con migraciones hasta `067_prioridad` (`db/base_completa.sql`).
 
 ## 1. Vista general
 
@@ -40,7 +40,8 @@ PC de trabajo (Electron)                 PC servidor
 | `src/preload` | Puente seguro: lo unico que la pantalla puede llamar (`window.api`). |
 | `src/renderer/src` | Pantallas en React. `App.tsx` arma el menu y las rutas. |
 | `src/shared` | Tipos y funciones que usan los dos lados (formato del N.o, cedula, claves...). |
-| `db/migraciones` | Cambios de la base, numerados 001 a 065, mas `usuario_app.sql` (permisos). |
+| `db/base_completa.sql` | La base entera en un archivo (equivale a las migraciones 001 a 067). |
+| `db/usuario_app.sql` | Permisos de la cuenta limitada `helpdesk_app`. |
 | `db/respaldos` | Scripts PowerShell de respaldo, copia a USB, restauracion y revision de la PC. |
 | `db/servidor` | `seguridad_servidor.ps1`: certificados TLS y reglas de acceso de PostgreSQL. |
 | `db/imagenes` | Logos institucionales que se cargan en la base. |
@@ -92,13 +93,17 @@ quito (las versiones nuevas se instalan con el `.exe`).
 - Los disparadores de `tickets` controlan los cambios de estado permitidos, plazos, que un ticket
   cerrado no se modifique, el historial y que el N.o y el reparto no cambien.
 
-### Migraciones
-- Se aplican **en orden**, una sola vez, con `postgres`. La tabla `migraciones` dice cuales ya estan.
-- Despues de las migraciones se vuelve a ejecutar `usuario_app.sql` (permisos de `helpdesk_app`).
-- Una migracion aplicada **no se cambia**: los arreglos van en una nueva (como 064 y 065 sobre 063).
-- `npm run test:db` prueba las migraciones contra una base local (ver `db/migraciones/migraciones.test.ts`).
-- `db/schema.sql` y `db/datos_prueba.sql` son del inicio del proyecto; la estructura vigente es la
-  que dejan las migraciones.
+### Base completa y migraciones
+- `db/base_completa.sql` crea una base nueva y vacia de una vez (estructura, funciones, bloqueos de
+  funciones y catalogos iniciales). No trae personas, tickets ni equipos. Cada base nueva recibe su
+  propio `servidor_id`. Despues se ejecuta `usuario_app.sql` (permisos de `helpdesk_app`).
+- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 067).
+- Un cambio nuevo de la base va en un archivo numerado desde `068` (junto a los anteriores, en
+  `DESARROLADORES/migraciones`), se aplica en orden, una sola vez,
+  con `postgres`, y luego se vuelve a generar `base_completa.sql` con `pg_dump` desde una base
+  construida solo con los cambios (sin datos reales). Un cambio aplicado **no se modifica**.
+- `npm run test:db` prueba la base completa en un esquema temporal (ver `db/base_completa.test.ts`).
+- `db/datos_prueba.sql` es para desarrollo (un tecnico de prueba).
 
 ## 5. Tickets
 

@@ -15,7 +15,7 @@ files:
   - package.json
   - resources/**
   - db/respaldos/*.ps1
-  - db/migraciones/usuario_app.sql
+  - db/usuario_app.sql
   - '!**/*.backup'
   - '!**/*.dump'
   - '!config*.json'
@@ -23,7 +23,7 @@ asarUnpack:
   - resources/**
   # Los scripts de respaldo y restauracion los corre PowerShell, que no puede leer dentro de app.asar
   - db/respaldos/**
-  - db/migraciones/usuario_app.sql
+  - db/usuario_app.sql
 # Cierra las puertas para entrar al programa instalado por fuera de la ventana
 electronFuses:
   runAsNode: false

@@ -1,0 +1,147 @@
+/* Inicio (Inicio.tsx): portada con foto y velo azul marino, y tarjetas azul marino con una cifra y
+   un icono de linea blanco. Sobrio: sin brillos ni relieves; al pasar el mouse se aclara un poco. */
+.inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.inicio-portada {
+  position: relative;
+  min-height: 170px;
+  padding: 28px 32px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: #fff;
+  background:
+    linear-gradient(rgba(27, 31, 78, 0.8), rgba(27, 31, 78, 0.8)),
+    url('../assets/portada.jpg') center 40% / cover no-repeat,
+    #1b1f4e;
+}
+.inicio-portada-titulo {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+}
+.inicio-portada-color {
+  background: linear-gradient(90deg, #69b1ff, #e6f4ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.inicio-portada-quien {
+  margin-top: 6px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.inicio-seccion-titulo {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.55));
+}
+.inicio-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.inicio-portada-acciones {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+/* Boton secundario de la portada: blanco sobre el azul marino (el ghost de antd sale azul) */
+.inicio-portada .inicio-boton-claro.ant-btn {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.7);
+  background: transparent !important;
+}
+.inicio-portada .inicio-boton-claro.ant-btn:hover {
+  color: #fff;
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+.inicio-error {
+  margin: 0;
+  color: var(--ant-color-error, #ff4d4f);
+}
+/* Tarjeta: la cifra grande a la izquierda, el icono de linea a la derecha y el nombre debajo */
+.inicio-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 112px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #252a63 0%, #1b1f4e 100%);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.inicio-tarjeta:hover {
+  filter: brightness(1.18);
+}
+.inicio-tarjeta:active {
+  filter: brightness(0.95);
+}
+.inicio-tarjeta:focus-visible {
+  outline: 2px solid #69b1ff;
+  outline-offset: 2px;
+}
+.inicio-tarjeta-arriba {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.inicio-tarjeta-cifra {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.inicio-tarjeta-icono {
+  font-size: 22px;
+  line-height: 1;
+  opacity: 0.7;
+}
+.inicio-tarjeta-nombre {
+  font-size: 14px;
+  line-height: 1.25;
+}
+.inicio-tarjeta-detalle {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+}
+/* Atrasados y prioritarios con algo pendiente: un borde rojo suave, sin cambiar el fondo */
+.inicio-tarjeta-alerta {
+  border-color: rgba(255, 120, 117, 0.75);
+  box-shadow: inset 3px 0 0 #ff7875;
+}
+html[data-tema='oscuro'] .inicio-tarjeta {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-tema='oscuro'] .inicio-tarjeta-alerta {
+  border-color: rgba(255, 120, 117, 0.75);
+}
+/* Tarjeta que solo informa (Inicio del solicitante): sin mano ni brillo al pasar el mouse */
+.inicio-tarjeta-fija {
+  cursor: default;
+}
+.inicio-tarjeta-fija:hover {
+  filter: none;
+}
+/* Tarjeta sin cifra (Administracion): el icono grande arriba */
+.inicio-tarjeta-icono-grande {
+  font-size: 30px;
+  line-height: 1;
+  opacity: 0.85;
+}

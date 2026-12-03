@@ -1,15 +1,6 @@
 import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Alert,
-  App as AntApp,
-  Card,
-  Descriptions,
-  Input,
-  Popconfirm,
-  Space,
-  Typography
-} from 'antd'
+import { Alert, App as AntApp, Card, Descriptions, Input, Space, Typography } from 'antd'
 import { ClearOutlined } from '@ant-design/icons'
 import TituloWidget from '../../components/TituloWidget'
 import { limpiarError } from '../../utils/formato'
@@ -169,37 +160,38 @@ function EncerarSistema(): React.JSX.Element {
               maxLength={72}
               autoComplete="current-password"
               onChange={(e) => setClave(e.target.value)}
-              style={{ maxWidth: 300, display: 'block', marginTop: 6 }}
+              style={{ maxWidth: 300, display: 'flex', marginTop: 6 }}
             />
           </div>
-          <Popconfirm
-            title="¿Encerar el sistema ahora?"
-            description={
-              estado.enServidor
-                ? 'Se saca el respaldo y se borra todo lo de la lista.'
-                : 'Se borra todo lo de la lista sin respaldo nuevo.'
-            }
-            okText="Sí, borrar todo"
-            cancelText="Volver"
-            okButtonProps={{ danger: true }}
-            onConfirm={() => void encerar()}
+          {/* Confirmacion en ventana (2026-12-03): el Popconfirm sobre BotonConAyuda se dibujaba
+          fuera de la pantalla y el boton parecia no hacer nada */}
+          <BotonConAyuda
+            ayuda="Borra los datos indicados en esta pantalla para iniciar un nuevo período. Requiere clave y confirmación; revise la lista y el respaldo antes de continuar."
+            danger
+            type="primary"
+            icon={<ClearOutlined />}
             disabled={!listo}
+            loading={trabajando}
+            onClick={() =>
+              modal.confirm({
+                title: '¿Encerar el sistema ahora?',
+                content: estado.enServidor
+                  ? 'Se saca el respaldo y se borra todo lo de la lista. No se puede deshacer desde el programa.'
+                  : 'Se borra todo lo de la lista sin respaldo nuevo. No se puede deshacer desde el programa.',
+                okText: 'Sí, borrar todo',
+                cancelText: 'Volver',
+                okButtonProps: { danger: true },
+                autoFocusButton: 'cancel',
+                onOk: () => encerar()
+              })
+            }
           >
-            <BotonConAyuda
-              ayuda="Borra los datos indicados en esta pantalla para iniciar un nuevo período. Requiere clave y confirmación; revise la lista y el respaldo antes de continuar."
-              danger
-              type="primary"
-              icon={<ClearOutlined />}
-              disabled={!listo}
-              loading={trabajando}
-            >
-              {trabajando
-                ? estado.enServidor
-                  ? 'Sacando el respaldo y encerando...'
-                  : 'Encerando...'
-                : 'Encerar el sistema'}
-            </BotonConAyuda>
-          </Popconfirm>
+            {trabajando
+              ? estado.enServidor
+                ? 'Sacando el respaldo y encerando...'
+                : 'Encerando...'
+              : 'Encerar el sistema'}
+          </BotonConAyuda>
         </Space>
       )}
     </Card>

@@ -335,6 +335,14 @@ export const ubicacionDeEquipo = (e: {
 }): string | null =>
   [e.reparto, e.directoria, e.seccion, e.ubicacion].filter(Boolean).join(' · ') || null
 
+// Usuario del equipo para mostrar (2026-12-01, pedido del ingeniero): el usuario de Windows si se
+// registro; si no, el nombre del custodio, para que no salga en blanco. Solo se muestra: lo
+// guardado no cambia (el campo del formulario sigue vacio hasta que alguien lo escriba).
+export const usuarioDeEquipo = (e: {
+  usuario: string | null
+  custodio?: string | null
+}): string | null => e.usuario?.trim() || e.custodio?.trim() || null
+
 export const nombreDeEquipo = (e: {
   codigo: string | null
   serial: string | null

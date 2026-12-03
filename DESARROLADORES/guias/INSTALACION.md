@@ -26,9 +26,21 @@ No se ha ejecutado ni verificado en ese Windows Server.
 1. Elegir el equipo principal, responsable de mantenimiento y horarios de respaldo.
 2. Respaldar la base vigente de la oficina y ensayar los cambios sobre una copia.
    No reemplazarla con la base de casa, que puede contener datos de ensayo.
-3. Revisar PostgreSQL y las migraciones aplicadas. Esta version requiere las
-   funciones hasta `065_reserva_con_siglas` y `db/migraciones/usuario_app.sql`.
-   Aplicar solamente las pendientes, en orden y con autorizacion.
+3. Revisar PostgreSQL y la tabla `migraciones` de la base. Esta version requiere
+   hasta `067_prioridad` y despues `db/usuario_app.sql`. Una base que ya existe se
+   actualiza con las migraciones pendientes, en orden y con autorizacion (estan en
+   el codigo fuente, carpeta de desarrollo). Una base nueva y vacia se crea con un
+   solo archivo:
+
+   ```powershell
+   createdb -U postgres -E UTF8 -T template0 HelpDesk
+   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 --single-transaction -f db/base_completa.sql
+   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
+   ```
+
+   La base nueva trae el administrador `general` con clave temporal `GENERAL`, que
+   pide cambiarla al entrar. El escalafon se carga despues desde el programa. Para
+   recuperar datos reales se restaura un respaldo, no este archivo.
 4. Comprobar las quince imagenes de `db/imagenes/imagenes.json`. Si faltan, cargar
    el lote primero en la copia. Desde `SERVIDOR`, con credenciales bajo custodia:
 
@@ -121,7 +133,8 @@ No anunciar que puede reparar cualquier problema externo automaticamente.
    entra directamente; no vuelve a escribir sus credenciales para este paso.
 5. Las cuentas temporales deben elegir su clave propia antes de generar ordenes.
 
-El administrador habilita las cuentas desde Usuarios y claves. Un tecnico sin
+El administrador habilita las cuentas desde Administracion: Cuentas del personal
+o Cuentas de TICs. Un tecnico sin
 clave debe establecerla desde una PC ya preparada antes de usar un cliente nuevo.
 La recuperacion de cuentas sigue disponible en las PCs ya preparadas.
 

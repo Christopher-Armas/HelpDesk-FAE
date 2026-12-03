@@ -2,7 +2,7 @@ import EtiquetaConAyuda from './EtiquetaConAyuda'
 import CampoConAyuda from './CampoConAyuda'
 import BotonConAyuda from './BotonConAyuda'
 import { useEffect, useState } from 'react'
-import { Button, Card, Descriptions, Divider, Form, Input, Modal, Select, Space, Tag } from 'antd'
+import { Button, Card, Descriptions, Divider, Form, Input, Modal, Space, Tag } from 'antd'
 import type { MessageInstance } from 'antd/es/message/interface'
 import { FileTextOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -31,6 +31,11 @@ import CampoPersonaEquipo, { type PersonaEquipo } from './CampoPersonaEquipo'
 import { useSesion } from '../utils/sesion'
 import TituloWidget from './TituloWidget'
 import BotonVolver from './BotonVolver'
+import OpcionesTarjeta from './OpcionesTarjeta'
+import { ayudaCategoria, iconoCategoria } from './iconoCategoria'
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../utils/borradorAtencion'
+import { equipoPorRegistrar } from '../../../shared/equipoPorRegistrar'
+import { categoriaSugerida } from '../../../shared/servicioAfectado'
 
 // Las que siguen en una ventana aparte; tomar y solucionar se hacen en la hoja
 type Accion = 'espera' | 'devolver' | 'reabrir' | 'retomar'
@@ -80,11 +85,16 @@ function PanelTicket({
   // Quien entro a la app: si es un tecnico y el ticket no tiene tecnico, se propone el (se puede cambiar)
   const sesion = useSesion()
   const tecnicoPropuesto = ticket.tecnicoId ?? (sesion?.rol === 'tecnico' ? sesion.id : undefined)
-  const [tecnicoId, setTecnicoId] = useState<number | undefined>(tecnicoPropuesto)
-  const [categoriaId, setCategoriaId] = useState<number | undefined>()
+  // Lo que quedo sin solucionar la ultima vez (utils/borradorAtencion.ts); el tecnico ya guardado
+  // en el ticket manda sobre el del borrador
+  const [borrador] = useState(() => leerBorrador(ticket.id))
+  const [tecnicoId, setTecnicoId] = useState<number | undefined>(
+    ticket.tecnicoId ?? borrador.tecnicoId ?? tecnicoPropuesto
+  )
+  const [categoriaId, setCategoriaId] = useState<number | undefined>(borrador.categoriaId)
   // Falla y solucion en un solo campo (2026-11-26): se escribe una vez y se guarda en las dos
   // columnas, que la base exige al solucionar. Empieza con lo anotado en Modificacion, si lo hay.
-  const [solucion, setSolucion] = useState(ticket.solucion ?? '')
+  const [solucion, setSolucion] = useState(borrador.solucion ?? ticket.solucion ?? '')
   // Quien se lleva el equipo al solucionar, con su cedula (migraciones 013 y 025):
   // casi siempre el mismo solicitante. null mientras falte la cedula o el nombre.
   const [retirado, setRetirado] = useState<PersonaEquipo | null>(null)
@@ -99,12 +109,22 @@ function PanelTicket({
   const [trae, setTrae] = useState<PersonaEquipo | null>(null)
   const [modeloNuevo, setModeloNuevo] = useState('')
 
-  // Lista fija de categorias (los tecnicos los carga SelectorTecnico)
+  // Lista fija de categorias (los tecnicos los carga SelectorTecnico). Sin borrador, se propone la
+  // que corresponde a lo que eligio la persona (servicioAfectado.ts); el tecnico la puede cambiar.
   useEffect(() => {
     window.api
       .listarCategorias()
-      .then(setCategorias)
+      .then((lista) => {
+        setCategorias(lista)
+        // Una categoria del borrador que ya no esta vigente (069) no se puede usar al solucionar
+        const sugerida = lista.find((c) => c.nombre === categoriaSugerida(ticket))
+        setCategoriaId((actual) =>
+          actual !== undefined && lista.some((c) => c.id === actual) ? actual : sugerida?.id
+        )
+      })
       .catch(() => setCategorias([]))
+    // Solo al abrir el ticket: el panel se monta de nuevo con cada ticket (key = N.º)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Historial del ticket abierto; se vuelve a pedir cada vez que el ticket cambia
@@ -202,6 +222,12 @@ function PanelTicket({
 
   // PENDIENTE o EN PROCESO: el tecnico llena la hoja directamente (sin ventanas aparte)
   const abierto = pendiente || ticket.estadoId === ESTADOS.EN_PROCESO
+  // Guarda el borrador mientras el ticket siga abierto; cerrado, ya no hace falta
+  useEffect(() => {
+    if (abierto) guardarBorrador(ticket.id, { tecnicoId, categoriaId, solucion })
+    else borrarBorrador(ticket.id)
+  }, [abierto, ticket.id, tecnicoId, categoriaId, solucion])
+
   const faltaParaSolucionar =
     !tecnicoId || !categoriaId || !solucion.trim() || (!sinEquipo && retirado === null)
 
@@ -212,8 +238,8 @@ function PanelTicket({
       sinEquipo
         ? 'El ticket queda SOLUCIONADO y ya no se puede cambiar.'
         : `El ticket queda SOLUCIONADO y el equipo se entrega a ${retirado?.nombre} (cédula ${retirado?.cedula}). Ya no se puede cambiar.`,
-      () =>
-        window.api.solucionarTicket(ticket.id, {
+      async () => {
+        await window.api.solucionarTicket(ticket.id, {
           // El de la hoja: el elegido al tomar o el que se cambio despues (la base lo acepta)
           tecnicoId: tecnicoId as number,
           categoriaId: categoriaId as number,
@@ -221,7 +247,9 @@ function PanelTicket({
           solucion,
           retiradoPor: sinEquipo ? null : (retirado?.nombre ?? null),
           retiradoCedula: sinEquipo ? null : (retirado?.cedula ?? null)
-        }),
+        })
+        borrarBorrador(ticket.id)
+      },
       sinEquipo ? `Ticket N.º ${n} solucionado` : `Ticket N.º ${n} solucionado y equipo entregado`,
       true
     )
@@ -387,6 +415,12 @@ function PanelTicket({
           <Descriptions.Item label="Hora">
             {dayjs(ticket.creadoEn).format('HH:mm')}
           </Descriptions.Item>
+          {equipoPorRegistrar(ticket.descripcion) && (
+            <Descriptions.Item label="Equipo por registrar" span={2}>
+              {equipoPorRegistrar(ticket.descripcion)}: no está en el inventario. Regístrelo en
+              Equipos con el custodio y anote su código en este ticket.
+            </Descriptions.Item>
+          )}
           <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>
             {ticket.descripcion}
           </Descriptions.Item>
@@ -507,11 +541,17 @@ function PanelTicket({
             <Divider titlePlacement="start">Trabajo del técnico</Divider>
             <Form layout="vertical">
               <Form.Item label="Categoría" required>
-                <Select
-                  value={categoriaId}
+                {/* Con tarjetas, como "¿Cuál es su problema?" en Altas y en el portal */}
+                <OpcionesTarjeta
+                  etiqueta="Categoría del problema"
+                  valor={categoriaId}
                   onChange={setCategoriaId}
-                  placeholder="¿De qué tipo fue el problema?"
-                  options={categorias.map((c) => ({ value: c.id, label: c.nombre }))}
+                  opciones={categorias.map((c) => ({
+                    valor: c.id,
+                    titulo: c.nombre,
+                    icono: iconoCategoria(c.nombre),
+                    ayuda: ayudaCategoria(c.alcance)
+                  }))}
                 />
               </Form.Item>
               <Form.Item label="Falla y solución" required>

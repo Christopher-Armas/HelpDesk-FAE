@@ -43,6 +43,7 @@ import type {
   TicketsDeEtapa,
   EtapaSinSolucion,
   TicketRegistrado,
+  ResumenSolicitante,
   RecordatorioEscalafon,
   UsuarioAdministrador,
   EntradaActividad,
@@ -50,6 +51,7 @@ import type {
   EstadoEncerado,
   ResultadoEncerado,
   UsuarioTecnico,
+  TecnicoEliminado,
   UsuarioSolicitante,
   FiltroHabilitacion,
   VistaHabilitacion,
@@ -97,7 +99,29 @@ declare global {
         telefono: string
         descripcion: string
         equipoId: number | null
+        equipoNuevo?: string
+        // Servicio sin equipo: 'red', 'impresora' u 'otro'
+        servicio?: string
       }) => Promise<TicketRegistrado>
+      agregarUbicacionSolicitante: (
+        tipo: 'directoria' | 'seccion' | 'subseccion',
+        padreId: number | null,
+        nombre: string
+      ) => Promise<number>
+      abrirOrdenSolicitante: (ruta: string) => Promise<string>
+      resumenSolicitante: () => Promise<ResumenSolicitante>
+      catalogosSolicitante: () => Promise<{
+        directorias: ItemEscalafon[]
+        secciones: Seccion[]
+        subsecciones: Subseccion[]
+      }>
+      actualizarDatosSolicitante: (datos: {
+        telefono: string
+        correo: string
+        directoriaId: number | null
+        seccionId: number | null
+        subseccionId: number | null
+      }) => Promise<Persona | null>
       imprimirSolicitud: (id: number) => Promise<string | null>
       obtenerSesion: () => Promise<Sesion | null>
       estadoTecnico: (tecnicoId: number) => Promise<{ tieneClave: boolean }>
@@ -135,6 +159,8 @@ declare global {
       vincularCedulaTecnico: (id: number, cedula: string) => Promise<void>
       activarTecnico: (id: number, activo: boolean) => Promise<void>
       desbloquearTecnico: (id: number) => Promise<void>
+      eliminarTecnico: (id: number, motivo: string) => Promise<void>
+      tecnicosEliminados: () => Promise<TecnicoEliminado[]>
       abrirInventario: () => Promise<ArchivoInventario | null>
       prepararInventario: (
         repartoId: number,
@@ -194,6 +220,8 @@ declare global {
       listarRepartos: () => Promise<ItemEscalafon[]>
       actualizarPersona: (cedula: string, datos: DatosPersona) => Promise<number>
       guardarCorreo: (cedula: string, correo: string) => Promise<boolean>
+      opcionesCorreo: (cedula: string) => Promise<string[]>
+      opcionesCorreoSolicitante: () => Promise<string[]>
       listarDirectorias: () => Promise<ItemEscalafon[]>
       listarSecciones: () => Promise<Seccion[]>
       agregarDirectoria: (nombre: string) => Promise<number>

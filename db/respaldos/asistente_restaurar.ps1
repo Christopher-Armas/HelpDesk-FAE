@@ -299,7 +299,7 @@ try {
 
   # Permisos de la app (si el usuario de la app no existe, se pide su clave: PC nueva)
   $hayRol = (Sql 'postgres' "SELECT count(*) FROM pg_roles WHERE rolname = 'helpdesk_app'") -eq '1'
-  $permisos = Join-Path $PSScriptRoot '..\migraciones\usuario_app.sql'
+  $permisos = Join-Path $PSScriptRoot '..\usuario_app.sql'
   $argsPermisos = @($conexion + @('-d', $BASE, '-q', '-v', 'ON_ERROR_STOP=1', '-f', $permisos))
   if (-not $hayRol) {
     $espera.Close(); $espera = $null

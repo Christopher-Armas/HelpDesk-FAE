@@ -97,6 +97,17 @@ export interface UsuarioAdministrador {
   maestro: boolean
 }
 
+// Tecnico eliminado dejando registro (migracion 070)
+export interface TecnicoEliminado {
+  id: number
+  nombres: string
+  eliminadoEn: string
+  eliminadoPor: string | null
+  motivo: string | null
+  // Tickets que tiene a su nombre (siguen con el)
+  tickets: number
+}
+
 export interface UsuarioTecnico {
   id: number
   nombres: string
@@ -375,6 +386,8 @@ export interface DatosPersona {
 export interface Categoria {
   id: number
   nombre: string
+  // Que entra en la categoria (migracion 069); null en las antiguas
+  alcance: string | null
 }
 
 // Equipo que la persona deja en TICs al registrar el ticket (migracion 010)
@@ -387,6 +400,29 @@ export interface DatosEquipo {
 }
 
 // Lo que devuelve la base al guardar un ticket
+// Inicio del portal de solicitantes (2026-12-02): sus ordenes por estado y sus equipos
+export interface ResumenSolicitante {
+  esperando: number
+  atendiendo: number
+  enEspera: number
+  solucionadasAnio: number
+  equipos: number
+  // Sus ultimas ordenes, la mas nueva primero
+  ordenes: OrdenSolicitante[]
+}
+
+export interface OrdenSolicitante {
+  id: number
+  anio: number
+  numero: number
+  sigla: string | null
+  creadoEn: string
+  estadoId: number
+  estado: string
+  descripcion: string
+  equipoCodigo: string | null
+}
+
 export interface TicketRegistrado {
   id: number
   numero: number

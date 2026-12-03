@@ -1,24 +1,21 @@
-// Prueba todas las migraciones (001, 002...) en un esquema temporal, dentro de una transaccion que
-// al final se deshace: no queda nada en la base real. Necesita config.json (usuario postgres) y el
-// escalafon cargado.
-import { readdirSync, readFileSync } from 'fs'
+// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 070) en un
+// esquema temporal, dentro de una transaccion que al final se deshace: no queda nada en la base real.
+// Necesita config.json (usuario postgres) y el escalafon cargado.
+import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from 'pg'
 
-const raiz = join(__dirname, '..', '..')
+const raiz = join(__dirname, '..')
 // Seccion "admin" de config.json (postgres): la prueba crea un esquema temporal
 const archivoConfig = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf-8'))
 const config = archivoConfig.admin ?? archivoConfig.db
-const migraciones = readdirSync(__dirname)
-  .filter((archivo) => /^\d{3}_.*\.sql$/.test(archivo))
-  .sort()
-  .map((archivo) =>
-    readFileSync(join(__dirname, archivo), 'utf-8')
-      // La transaccion la maneja la prueba
-      .replace(/^BEGIN;$/m, '')
-      .replace(/^COMMIT;$/m, '')
-  )
+// La base completa se crea en el esquema de la prueba en vez de public. pgcrypto ya esta en public.
+const baseCompleta = readFileSync(join(__dirname, 'base_completa.sql'), 'utf-8')
+  .replace(/^SELECT pg_catalog\.set_config\('search_path', '', false\);$/m, '')
+  .replace(/^(CREATE EXTENSION|COMMENT ON EXTENSION) .*$/gm, '')
+  .replaceAll('public.', 'verif_migraciones.')
+  .replaceAll("SET search_path TO 'public'", "SET search_path TO 'verif_migraciones', 'public'")
 
 const db = new Client(config)
 
@@ -61,24 +58,20 @@ beforeAll(async () => {
   await db.query('BEGIN')
   await db.query('CREATE SCHEMA verif_migraciones')
   await db.query('SET LOCAL search_path TO verif_migraciones, public')
-  // Copia del escalafon con sus columnas originales (db/schema.sql): las migraciones que cambian
-  // personal (015) se prueban sobre la copia, aunque la base real ya las tenga aplicadas
-  // Copia de los grados con sus columnas originales: la 067 les agrega la prioridad
+  await db.query(baseCompleta)
+  // El escalafon no viene en la base completa: se copia el de la base real (grados con su prioridad)
+  await db.query('INSERT INTO repartos (id, nombre) SELECT id, nombre FROM public.repartos')
   await db.query(
-    'CREATE TABLE grados (id SERIAL PRIMARY KEY, nombre VARCHAR(80) NOT NULL UNIQUE)'
+    'INSERT INTO grados (id, nombre, prioridad) SELECT id, nombre, prioridad FROM public.grados'
   )
-  await db.query('INSERT INTO grados (id, nombre) SELECT id, nombre FROM public.grados')
-  await db.query("SELECT setval('grados_id_seq', (SELECT max(id) FROM grados))")
   await db.query(
-    `CREATE TABLE personal AS
+    `INSERT INTO personal (cedula, nombres, sexo, telefono, reparto_id, grado_id)
      SELECT cedula, nombres, sexo, telefono, reparto_id, grado_id FROM public.personal`
   )
-  await db.query(
-    `ALTER TABLE personal ADD PRIMARY KEY (cedula),
-       ADD FOREIGN KEY (reparto_id) REFERENCES public.repartos (id),
-       ADD FOREIGN KEY (grado_id) REFERENCES grados (id)`
-  )
-  for (const migracion of migraciones) await db.query(migracion)
+  await db.query("SELECT setval('repartos_id_seq', (SELECT max(id) FROM repartos))")
+  await db.query("SELECT setval('grados_id_seq', (SELECT max(id) FROM grados))")
+  // Como en la base real (usuario_app.sql): el escalafon se lee, nunca se escribe directo
+  await db.query('GRANT SELECT ON repartos, grados TO helpdesk_app')
   cedulaSinTelefono = (
     await uno<{ cedula: string }>('SELECT cedula FROM personal WHERE telefono IS NULL LIMIT 1')
   ).cedula
@@ -171,15 +164,24 @@ describe('migraciones', () => {
       '064_reservas_por_reparto',
       '065_reserva_con_siglas',
       '066_actividad_con_identidad',
-      '067_prioridad'
+      '067_prioridad',
+      '068_ubicacion_ninguna',
+      '069_categorias_por_tipo_de_problema',
+      '070_eliminar_tecnico'
     ])
   })
 
-  it('012 y 038: solo Red, Soporte y Mantenimiento, Electrónica y Módems están activas; las viejas siguen para los tickets antiguos', async () => {
+  it('012, 038 y 069: solo las cinco por tipo de problema están activas, con su alcance; las viejas siguen para los tickets antiguos', async () => {
     const { activas } = await uno<{ activas: string[] }>(
       'SELECT array_agg(nombre ORDER BY id) AS activas FROM categorias WHERE activa'
     )
-    expect(activas).toEqual(['Red', 'Soporte y Mantenimiento', 'Electrónica', 'Módems'])
+    expect(activas).toEqual([
+      'Equipos de Cómputo',
+      'Impresoras y Escáneres',
+      'Red y Conectividad',
+      'Software y Sistemas',
+      'Otros'
+    ])
     const { total } = await uno<{ total: number }>(
       `SELECT count(*)::int AS total FROM categorias
        WHERE NOT activa AND nombre IN ('Hardware', 'Mantenimiento')`
@@ -1015,6 +1017,51 @@ describe('migraciones', () => {
         [cedulaConTelefono, antes.reparto_id, nuevo]
       )
       expect(fila).toEqual({ dato: 'reparto', nombres_bien: true, ticket_id: id, pc: 'PC-1' })
+    })
+
+    it('068: con 0 deja vacias la directoria, la seccion y la subseccion ("Ninguna"); con NULL las deja como estaban', async () => {
+      const antes = await actual(cedulaConTelefono)
+      const sec = await uno<{ id: number; directoria_id: number }>(
+        'SELECT id, directoria_id FROM secciones LIMIT 1'
+      )
+      await uno(`SELECT actualizar_personal($1, $2, $3, $4, 'PC-1', NULL, $5, $6) AS n`, [
+        cedulaConTelefono,
+        antes.grado_id,
+        antes.reparto_id,
+        antes.telefono,
+        sec.directoria_id,
+        sec.id
+      ])
+      const ubicacion = (): Promise<{ directoria_id: number | null; seccion_id: number | null }> =>
+        uno('SELECT directoria_id, seccion_id FROM personal WHERE cedula = $1', [cedulaConTelefono])
+      // NULL: se queda como estaba
+      await uno(`SELECT actualizar_personal($1, $2, $3, $4, 'PC-1') AS n`, [
+        cedulaConTelefono,
+        antes.grado_id,
+        antes.reparto_id,
+        antes.telefono
+      ])
+      expect(await ubicacion()).toEqual({ directoria_id: sec.directoria_id, seccion_id: sec.id })
+      // 0 en la seccion: solo la seccion queda vacia
+      await uno(`SELECT actualizar_personal($1, $2, $3, $4, 'PC-1', NULL, NULL, 0) AS n`, [
+        cedulaConTelefono,
+        antes.grado_id,
+        antes.reparto_id,
+        antes.telefono
+      ])
+      expect(await ubicacion()).toEqual({ directoria_id: sec.directoria_id, seccion_id: null })
+      // 0 en la directoria: queda vacia y se anota en el historial
+      const { n } = await uno<{ n: number }>(
+        `SELECT actualizar_personal($1, $2, $3, $4, 'PC-1', NULL, 0, 0, 0) AS n`,
+        [cedulaConTelefono, antes.grado_id, antes.reparto_id, antes.telefono]
+      )
+      expect(n).toBe(1)
+      expect(await ubicacion()).toEqual({ directoria_id: null, seccion_id: null })
+      const fila = await uno<{ dato: string; despues: string | null }>(
+        `SELECT dato, despues FROM personal_historial WHERE cedula = $1 ORDER BY id DESC LIMIT 1`,
+        [cedulaConTelefono]
+      )
+      expect(fila).toEqual({ dato: 'directoria', despues: null })
     })
 
     it('si no cambió nada, no escribe nada', async () => {
@@ -2690,15 +2737,15 @@ describe('migraciones', () => {
         `UPDATE tickets SET estado_id = 5, categoria_id = $2, falla_encontrada = 'Sin señal',
                             solucion = 'Se reinició el módem'
          WHERE id = $1`,
-        [id, await categoria('Red')]
+        [id, await categoria('Red y Conectividad')]
       )
       return id
     }
 
     it('corrige la categoría de un solucionado y queda la anterior y la nueva en el historial', async () => {
       const id = await solucionado()
-      const red = await categoria('Red')
-      const electronica = await categoria('Electrónica')
+      const red = await categoria('Red y Conectividad')
+      const electronica = await categoria('Equipos de Cómputo')
       await db.query('UPDATE tickets SET categoria_id = $2 WHERE id = $1', [id, electronica])
       const fila = await uno<{
         categoria_id: number
@@ -2717,7 +2764,7 @@ describe('migraciones', () => {
 
     it('a un ticket abierto se le pone la categoría, pero solo una vigente', async () => {
       const id = await nuevoTicket()
-      const modems = await categoria('Módems')
+      const modems = await categoria('Software y Sistemas')
       await debeFallar(
         'UPDATE tickets SET categoria_id = $2 WHERE id = $1',
         [id, await categoria('Mantenimiento')],
@@ -2737,7 +2784,7 @@ describe('migraciones', () => {
       const id = await solucionado()
       await db.query(
         `UPDATE tickets SET categoria_id = $2, solucion = 'Se cambió el módem' WHERE id = $1`,
-        [id, await categoria('Soporte y Mantenimiento')]
+        [id, await categoria('Equipos de Cómputo')]
       )
       const { nota } = await uno<{ nota: string }>(
         'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
@@ -2751,7 +2798,7 @@ describe('migraciones', () => {
       )
       await debeFallar(
         `UPDATE tickets SET categoria_id = $2, falla_encontrada = 'Otra' WHERE id = $1`,
-        [id, await categoria('Red')],
+        [id, await categoria('Red y Conectividad')],
         /ya está cerrado \(SOLUCIONADO\)/
       )
     })
@@ -3322,10 +3369,7 @@ describe('migraciones', () => {
         )
       ).cedula
     const prioridadDe = async (id: number): Promise<{ prioridad: number; caso: boolean }> =>
-      uno(
-        'SELECT prioridad, caso_prioritario AS caso FROM tickets WHERE id = $1',
-        [id]
-      )
+      uno('SELECT prioridad, caso_prioritario AS caso FROM tickets WHERE id = $1', [id])
 
     it('los grados quedan por escalafón', async () => {
       const { rows } = await db.query<{ nombre: string; prioridad: number }>(
@@ -3347,10 +3391,9 @@ describe('migraciones', () => {
       await db.query('UPDATE tickets SET prioridad = 2 WHERE id = $1', [sargento])
       expect((await prioridadDe(sargento)).prioridad).toBe(4)
       // Al quitar la marca se puede ajustar
-      await db.query(
-        'UPDATE tickets SET caso_prioritario = false, prioridad = 2 WHERE id = $1',
-        [sargento]
-      )
+      await db.query('UPDATE tickets SET caso_prioritario = false, prioridad = 2 WHERE id = $1', [
+        sargento
+      ])
       expect(await prioridadDe(sargento)).toEqual({ prioridad: 2, caso: false })
       const { rows } = await db.query<{ nota: string }>(
         'SELECT nota FROM ticket_historial WHERE ticket_id = $1 ORDER BY id',
@@ -3409,6 +3452,61 @@ describe('migraciones', () => {
         'SELECT cambiar_prioridad_grado($1, 0::smallint)',
         [id],
         /prioridad no es válida/
+      )
+    })
+  })
+
+  describe('070: eliminar un técnico dejando registro', () => {
+    const maestro = async (): Promise<number> =>
+      (await uno<{ id: number }>('SELECT id FROM administradores WHERE maestro LIMIT 1')).id
+    const otro = async (nombre: string): Promise<number> =>
+      (
+        await uno<{ id: number }>('INSERT INTO tecnicos (nombres) VALUES ($1) RETURNING id', [
+          nombre
+        ])
+      ).id
+
+    it('solo el maestro, con motivo y sin tickets abiertos', async () => {
+      const id = await otro('TÉCNICO A ELIMINAR')
+      await debeFallar('SELECT eliminar_tecnico($1, $2, $3)', [id, 0, 'x'], /administrador maestro/)
+      await debeFallar('SELECT eliminar_tecnico($1, $2, $3)', [id, await maestro(), '  '], /motivo/)
+      const ticket = await nuevoTicket()
+      await db.query('UPDATE tickets SET tecnico_id = $2, estado_id = 2 WHERE id = $1', [
+        ticket,
+        id
+      ])
+      await debeFallar(
+        'SELECT eliminar_tecnico($1, $2, $3)',
+        [id, await maestro(), 'Ya no trabaja aquí'],
+        /Asígnelos a otro técnico/
+      )
+    })
+
+    it('queda inactivo, fuera de la lista y en el registro de eliminados', async () => {
+      const id = await otro('TÉCNICO QUE SE VA')
+      await db.query('SELECT eliminar_tecnico($1, $2, $3)', [id, await maestro(), 'Cambio de área'])
+      const fila = await uno<{ activo: boolean; clave: string | null }>(
+        'SELECT activo, clave_cifrada AS clave FROM tecnicos WHERE id = $1',
+        [id]
+      )
+      expect(fila).toEqual({ activo: false, clave: null })
+      const { rows } = await db.query('SELECT id FROM usuarios_tecnicos() WHERE id = $1', [id])
+      expect(rows).toHaveLength(0)
+      const registro = await uno<{ motivo: string; eliminado_por: string }>(
+        'SELECT motivo, eliminado_por FROM tecnicos_eliminados() WHERE id = $1',
+        [id]
+      )
+      expect(registro.motivo).toBe('Cambio de área')
+      expect(registro.eliminado_por).toBeTruthy()
+      // No se reactiva ni se elimina dos veces
+      await db.query('SELECT activar_tecnico($1, true)', [id])
+      expect(
+        (await uno<{ activo: boolean }>('SELECT activo FROM tecnicos WHERE id = $1', [id])).activo
+      ).toBe(false)
+      await debeFallar(
+        'SELECT eliminar_tecnico($1, $2, $3)',
+        [id, await maestro(), 'otra vez'],
+        /ya fue eliminado/
       )
     })
   })

@@ -1,4 +1,5 @@
 import { CheckOutlined } from '@ant-design/icons'
+import { Tooltip } from 'antd'
 import './OpcionesTarjeta.css'
 
 // Opciones como tarjetas (2026-12-01, pedido de Christopher: "mas intuitivo, sin verse viejo").
@@ -10,6 +11,8 @@ export interface OpcionTarjeta<T extends string | number | boolean> {
   titulo: string
   detalle?: string
   icono: React.ReactNode
+  // Explicacion al pasar el mouse (por ejemplo, que entra en una categoria)
+  ayuda?: React.ReactNode
 }
 
 function OpcionesTarjeta<T extends string | number | boolean>({
@@ -37,7 +40,7 @@ function OpcionesTarjeta<T extends string | number | boolean>({
     >
       {opciones.map((o) => {
         const elegida = o.valor === valor
-        return (
+        const tarjeta = (
           <button
             key={String(o.valor)}
             type="button"
@@ -56,6 +59,13 @@ function OpcionesTarjeta<T extends string | number | boolean>({
               <CheckOutlined />
             </span>
           </button>
+        )
+        return o.ayuda ? (
+          <Tooltip key={String(o.valor)} title={o.ayuda} mouseEnterDelay={0.3}>
+            {tarjeta}
+          </Tooltip>
+        ) : (
+          tarjeta
         )
       })}
     </div>

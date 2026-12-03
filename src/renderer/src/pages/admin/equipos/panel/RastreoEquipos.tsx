@@ -22,7 +22,6 @@ import {
   EyeOutlined,
   SwapOutlined
 } from '@ant-design/icons'
-import { useNavigate } from 'react-router'
 import TituloWidget from '../../../../components/TituloWidget'
 import type { Equipo } from '../../../../../../shared/tipos'
 import type { PanelRastreo, PropuestaUbicacion } from '../../../../../../shared/rastreoEquipos'
@@ -30,6 +29,10 @@ import { limpiarError } from '../../../../utils/formato'
 import { useSesion } from '../../../../utils/sesion'
 import BotonRecargar from '../../../../components/BotonRecargar'
 import './RastreoEquipos.css'
+import FichaEquipo, { type Mover } from './FichaEquipo'
+import FormularioEquipo from './FormularioEquipo'
+import MovimientoEquipo from './MovimientoEquipo'
+import { avisoGuardado } from '../../../../utils/avisoGuardado'
 
 const normalizar = (v: string): string =>
   v
@@ -40,15 +43,32 @@ const normalizar = (v: string): string =>
 const lugar = (reparto: string, directoria: string | null, seccion: string | null): string =>
   [reparto, directoria || 'Directoría sin asignar', seccion || 'Sección sin asignar'].join(' / ')
 
-// Pantalla propia desde el 2026-11-30 (antes era una ventana del Panel). "Ficha y movimientos"
-// vuelve al Panel con la ficha de ese equipo abierta.
+// Pantalla propia desde el 2026-11-30 (antes era una ventana del Panel). Desde el 2026-12-01
+// "Ver equipo" abre la ficha aqui mismo, en su panel (antes llevaba al Panel de equipos).
 export default function RastreoEquipos(): React.JSX.Element {
-  const navegar = useNavigate()
-  const alVer = (e: Equipo): void => {
-    navegar('/panel-equipos', { state: { buscar: e.codigoTic, abrirId: e.id } })
-  }
   const { modal, message } = App.useApp()
   const esAdmin = useSesion()?.rol === 'admin'
+  // Equipo con la ficha abierta; se lee de nuevo para traer sus datos completos
+  const [viendo, setViendo] = useState<Equipo | null>(null)
+  // Las mismas acciones que en el Panel: corregir datos y mover (cambiar custodio, a la bodega...)
+  const [version, setVersion] = useState(0)
+  const [corrigiendo, setCorrigiendo] = useState<Equipo | null>(null)
+  const [moviendo, setMoviendo] = useState<{ equipo: Equipo; tipo: Mover } | null>(null)
+  const alVer = (e: Equipo): void => {
+    setViendo(e)
+    window.api
+      .equipoDelPanel(e.id)
+      .then((completo) => setViendo((v) => (v && v.id === e.id ? completo : v)))
+      .catch(() => undefined)
+  }
+  async function imprimirActa(n: number): Promise<void> {
+    try {
+      const ruta = await window.api.imprimirActa(n)
+      if (ruta) avisoGuardado(message, 'Acta', ruta)
+    } catch (err) {
+      message.error(limpiarError(err))
+    }
+  }
   const [datos, setDatos] = useState<PanelRastreo | null>(null)
   const [cargando, setCargando] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -78,6 +98,17 @@ export default function RastreoEquipos(): React.JSX.Element {
   useEffect(() => {
     void Promise.resolve().then(cargar)
   }, [cargar])
+  // Despues de corregir o mover: la ficha, sus movimientos y el rastreo al dia
+  async function refrescarFicha(id: number): Promise<void> {
+    try {
+      const e = await window.api.equipoDelPanel(id)
+      setViendo((v) => (v && v.id === id ? e : v))
+    } catch {
+      // Si no se puede leer, la ficha queda como estaba
+    }
+    setVersion((v) => v + 1)
+    void cargar()
+  }
   const porCedula = useMemo(() => new Map(datos?.personas.map((p) => [p.cedula, p]) ?? []), [datos])
   const equipos = datos?.equipos ?? []
   const filtrar = (e: Equipo): boolean => {
@@ -597,6 +628,49 @@ export default function RastreoEquipos(): React.JSX.Element {
           }
         ]}
       />
+      {/* La ficha del equipo aqui mismo (solo se ve; para moverlo, el Panel de equipos) */}
+      <FichaEquipo
+        equipo={viendo}
+        version={version}
+        esAdmin={esAdmin}
+        alCerrar={() => setViendo(null)}
+        alEditar={setCorrigiendo}
+        alMover={(e, tipo) => setMoviendo({ equipo: e, tipo })}
+        alActa={(n) => void imprimirActa(n)}
+      />
+      {corrigiendo && (
+        <FormularioEquipo
+          key={corrigiendo.id}
+          equipo={corrigiendo}
+          abierto
+          alCerrar={() => setCorrigiendo(null)}
+          alGuardar={(e) => {
+            setCorrigiendo(null)
+            message.success('Datos del equipo guardados.')
+            void refrescarFicha(e.id)
+          }}
+        />
+      )}
+      {moviendo && (
+        <MovimientoEquipo
+          key={`${moviendo.equipo.id}-${moviendo.tipo}`}
+          equipo={moviendo.equipo}
+          tipo={moviendo.tipo}
+          alCerrar={() => setMoviendo(null)}
+          alMover={(n) => {
+            const id = moviendo.equipo.id
+            setMoviendo(null)
+            void refrescarFicha(id)
+            modal.confirm({
+              title: `Movimiento N.º ${n} registrado`,
+              content: '¿Desea el acta de entrega-recepción para imprimirla y firmarla?',
+              okText: 'Imprimir acta',
+              cancelText: 'Ahora no',
+              onOk: () => imprimirActa(n)
+            })
+          }}
+        />
+      )}
     </Card>
   )
 }

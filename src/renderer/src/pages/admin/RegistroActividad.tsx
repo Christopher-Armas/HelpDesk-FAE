@@ -87,7 +87,7 @@ function RegistroActividad(): React.JSX.Element {
       title: 'Acción realizada',
       key: 'accion',
       render: (_: unknown, f) => (
-        <span style={f.accion.startsWith('Clave equivocada') ? { color: '#cf1322' } : undefined}>
+        <span style={f.accion.startsWith('Clave equivocada') ? { color: 'var(--ant-color-error-text)' } : undefined}>
           {f.accion}
           {f.detalle && <Typography.Text type="secondary">{` · ${f.detalle}`}</Typography.Text>}
         </span>

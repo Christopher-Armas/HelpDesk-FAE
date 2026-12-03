@@ -1,15 +1,34 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, shell } from 'electron'
 import { hostname } from 'os'
 import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
 import { exigirAdministrador, obtenerSesion } from '../sesion'
-import { buscarPersonaPorCedula } from '../datos/personal'
+import {
+  actualizarPersona,
+  buscarPersonaPorCedula,
+  guardarCorreo,
+  opcionesDeCorreo,
+  agregarDirectoria,
+  agregarSeccion,
+  agregarSubseccion,
+  listarDirectorias,
+  listarSecciones,
+  listarSubsecciones
+} from '../datos/personal'
 import { equiposDePersona } from '../datos/equipos'
 import { ticketsPorNumeros } from '../datos/consulta'
 import { historialDeVarios } from '../datos/atencion'
 import { ordenesPdf } from '../reportes'
 import { telefonoValido } from '../../shared/telefono'
-import type { Sesion, TicketRegistrado, UsuarioSolicitante } from '../../shared/tipos'
+import { descripcionConEquipoNuevo } from '../../shared/equipoPorRegistrar'
+import { descripcionConServicio, esServicio } from '../../shared/servicioAfectado'
+import type {
+  OrdenSolicitante,
+  ResumenSolicitante,
+  Sesion,
+  TicketRegistrado,
+  UsuarioSolicitante
+} from '../../shared/tipos'
 
 async function usuarioActivo(): Promise<Sesion & { cedula: string }> {
   const sesion = obtenerSesion()
@@ -24,6 +43,8 @@ async function usuarioActivo(): Promise<Sesion & { cedula: string }> {
 
 export function registrarIpcSolicitudes(): void {
   const registradas = new Map<string, { sesion: Sesion; trabajo: Promise<TicketRegistrado> }>()
+  // PDF guardados por el solicitante en esta sesion: solo esos se pueden abrir desde el portal
+  const guardados = new Map<string, Sesion>()
   manejar('usuarios:solicitantes', async (): Promise<UsuarioSolicitante[]> => {
     exigirAdministrador()
     const sesion = obtenerSesion()
@@ -79,6 +100,8 @@ export function registrarIpcSolicitudes(): void {
       telefono?: unknown
       descripcion?: unknown
       equipoId?: unknown
+      equipoNuevo?: unknown
+      servicio?: unknown
     }
     const clave = String(d?.clave ?? '')
     if (!/^[a-zA-Z0-9-]{16,64}$/.test(clave)) throw new Error('Vuelva a abrir el formulario.')
@@ -92,6 +115,17 @@ export function registrarIpcSolicitudes(): void {
     if (!telefonoValido(telefono)) throw new Error('Escriba un teléfono válido.')
     if (!descripcion || descripcion.length > 4000)
       throw new Error('Describa el problema en hasta 4000 caracteres.')
+    // Equipo que no esta en el inventario: solo se describe; TICs lo registra al atender
+    const equipoNuevo = d.equipoId == null ? String(d?.equipoNuevo ?? '').trim() : ''
+    if (equipoNuevo.length > 200) throw new Error('Describa el equipo en hasta 200 caracteres.')
+    // Servicio sin equipo (red, impresora u otro): primera linea de la orden (servicioAfectado.ts)
+    const servicio =
+      d.equipoId == null && !equipoNuevo && esServicio(d.servicio) ? d.servicio : null
+    const textoOrden = equipoNuevo
+      ? descripcionConEquipoNuevo(equipoNuevo, descripcion)
+      : servicio
+        ? descripcionConServicio(servicio, descripcion)
+        : descripcion
     const trabajo = (async (): Promise<TicketRegistrado> => {
       const equipos = await equiposDePersona(s.cedula)
       const equipo = d.equipoId == null ? null : equipos.find((e) => e.id === d.equipoId)
@@ -116,7 +150,7 @@ export function registrarIpcSolicitudes(): void {
             id,
             s.cedula,
             telefono,
-            descripcion,
+            textoOrden,
             hostname(),
             false,
             null,
@@ -153,6 +187,144 @@ export function registrarIpcSolicitudes(): void {
       throw err
     }
   })
+  // Actualizar sus propios datos desde el portal (2026-12-02, pedido de Christopher): ubicacion
+  // (directoria, seccion, subseccion), telefono y correo. El grado y el reparto siguen como en el
+  // escalafon: los cambia TICs (el reparto decide el numero del ticket).
+  manejar('solicitudes:catalogos', async () => {
+    await usuarioActivo()
+    const [directorias, secciones, subsecciones] = await Promise.all([
+      listarDirectorias(),
+      listarSecciones(),
+      listarSubsecciones()
+    ])
+    return { directorias, secciones, subsecciones }
+  })
+  // Su correo institucional sugerido, si no tiene uno
+  manejar('solicitudes:opciones-correo', async (): Promise<string[]> => {
+    const s = await usuarioActivo()
+    return opcionesDeCorreo(s.cedula)
+  })
+  // Agregar una directoria, seccion o subseccion que no esta en la lista, como en Altas
+  manejar(
+    'solicitudes:agregar-ubicacion',
+    async (_e, tipo: unknown, padreId: unknown, nombre: unknown): Promise<number> => {
+      await usuarioActivo()
+      const texto = String(nombre ?? '').trim()
+      if (!texto || texto.length > 10) throw new Error('Escriba el nombre abreviado.')
+      if (tipo === 'directoria') return agregarDirectoria(texto)
+      if (!Number.isInteger(padreId) || Number(padreId) <= 0)
+        throw new Error('Elija primero la anterior.')
+      if (tipo === 'seccion') return agregarSeccion(Number(padreId), texto)
+      if (tipo === 'subseccion') return agregarSubseccion(Number(padreId), texto)
+      throw new Error('Tipo no válido.')
+    }
+  )
+  manejar('solicitudes:actualizar-datos', async (_e, datos: unknown) => {
+    const s = await usuarioActivo()
+    const d = (datos ?? {}) as Record<string, unknown>
+    const telefono = String(d.telefono ?? '').trim()
+    if (!telefonoValido(telefono)) throw new Error('Escriba un teléfono válido.')
+    const correo = String(d.correo ?? '')
+      .trim()
+      .toLowerCase()
+    if (correo.length > 150 || (correo && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)))
+      throw new Error('Escriba el correo como nombre@fae.mil.ec')
+    const id = (v: unknown): number | null => {
+      if (v == null) return null
+      if (!Number.isInteger(v) || Number(v) <= 0)
+        throw new Error('Elija una ubicación de la lista.')
+      return Number(v)
+    }
+    const directoriaId = id(d.directoriaId)
+    const seccionId = id(d.seccionId)
+    const subseccionId = id(d.subseccionId)
+    if (seccionId !== null && directoriaId === null) throw new Error('Falta la directoría.')
+    if (subseccionId !== null && seccionId === null) throw new Error('Falta la sección.')
+    // Que la seccion sea de la directoria y la subseccion de la seccion
+    const [secciones, subsecciones] = await Promise.all([listarSecciones(), listarSubsecciones()])
+    if (
+      seccionId !== null &&
+      secciones.find((x) => x.id === seccionId)?.directoriaId !== directoriaId
+    )
+      throw new Error('La sección no es de esa directoría.')
+    if (
+      subseccionId !== null &&
+      subsecciones.find((x) => x.id === subseccionId)?.seccionId !== seccionId
+    )
+      throw new Error('La subsección no es de esa sección.')
+    const persona = await buscarPersonaPorCedula(s.cedula)
+    if (!persona) throw new Error('No consta en el escalafón. Consulte a TICs.')
+    await actualizarPersona(
+      s.cedula,
+      {
+        gradoId: persona.gradoId,
+        repartoId: persona.repartoId,
+        telefono,
+        directoriaId,
+        seccionId,
+        subseccionId
+      },
+      hostname()
+    )
+    if (correo !== (persona.correo ?? '')) await guardarCorreo(s.cedula, correo, hostname())
+    return buscarPersonaPorCedula(s.cedula)
+  })
+
+  // Inicio del portal: solo las ordenes de la propia persona (por su cedula)
+  manejar('solicitudes:resumen', async (): Promise<ResumenSolicitante> => {
+    const s = await usuarioActivo()
+    const [{ rows }, equipos, lista] = await Promise.all([
+      pool.query(
+        `SELECT count(*) FILTER (WHERE estado_id = 1)::int AS esperando,
+                count(*) FILTER (WHERE estado_id = 2)::int AS atendiendo,
+                count(*) FILTER (WHERE estado_id = 3)::int AS en_espera,
+                count(*) FILTER (WHERE estado_id = 5
+                  AND creado_en >= date_trunc('year', now()))::int AS solucionadas
+           FROM tickets WHERE cedula = $1`,
+        [s.cedula]
+      ),
+      equiposDePersona(s.cedula),
+      pool.query(
+        `SELECT t.id, t.anio, t.numero, r.nombre AS sigla, t.creado_en, t.estado_id,
+                e.nombre AS estado, t.descripcion, t.equipo_codigo
+           FROM tickets t
+           JOIN estados e ON e.id = t.estado_id
+           LEFT JOIN repartos r ON r.id = t.reparto_id
+          WHERE t.cedula = $1
+          ORDER BY t.creado_en DESC
+          LIMIT 100`,
+        [s.cedula]
+      )
+    ])
+    const f = rows[0]
+    return {
+      esperando: f.esperando,
+      atendiendo: f.atendiendo,
+      enEspera: f.en_espera,
+      solucionadasAnio: f.solucionadas,
+      equipos: equipos.length,
+      ordenes: lista.rows.map((o): OrdenSolicitante => ({
+        id: o.id,
+        anio: o.anio,
+        numero: o.numero,
+        sigla: o.sigla,
+        creadoEn: o.creado_en.toISOString(),
+        estadoId: o.estado_id,
+        estado: o.estado,
+        descripcion: o.descripcion,
+        equipoCodigo: o.equipo_codigo
+      }))
+    }
+  })
+  // "Abrir" del aviso tras guardar la orden en PDF (2026-12-02): solo un PDF que la persona acaba
+  // de guardar en esta sesion
+  manejar('solicitudes:abrir', async (_e, ruta: unknown): Promise<string> => {
+    await usuarioActivo()
+    const texto = String(ruta ?? '')
+    if (guardados.get(texto) !== obtenerSesion())
+      throw new Error('Solo se abren sus órdenes guardadas.')
+    return shell.openPath(texto)
+  })
   manejar('solicitudes:imprimir', async (e, id: unknown): Promise<string | null> => {
     const s = await usuarioActivo()
     if (!Number.isInteger(id) || Number(id) <= 0) throw new Error('Elija una orden válida.')
@@ -161,7 +333,7 @@ export function registrarIpcSolicitudes(): void {
       throw new Error('Solo puede imprimir sus propias órdenes.')
     const historial = await historialDeVarios([Number(id)])
     const equipos = await equiposDePersona(s.cedula)
-    return ordenesPdf(BrowserWindow.fromWebContents(e.sender), [
+    const ruta = await ordenesPdf(BrowserWindow.fromWebContents(e.sender), [
       {
         ticket: tickets[0],
         eventos: historial.get(Number(id)) ?? [],
@@ -170,5 +342,7 @@ export function registrarIpcSolicitudes(): void {
           null
       }
     ])
+    if (ruta) guardados.set(ruta, obtenerSesion()!)
+    return ruta
   })
 }
