@@ -805,6 +805,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - Puesta al dia y campos bloqueados en gris en modo oscuro
+
+- Pull de 37 commits. Base de la oficina de la 065 a la 070 (066 a 070 y `usuario_app.sql`, sin errores), con respaldo previo en `D:\Respaldos_HelpDeskntes_066_070_20261203_0822.backup`.
+- Pedido de Christopher: en Altas, telefono y correo se veian activos en modo oscuro aunque estan bloqueados hasta "Modificar datos". `oscuro.css` les daba a todos los campos el mismo fondo. Ahora los bloqueados van sobre fondo gris apagado, con borde punteado, letra gris y cursor de prohibido. En modo claro ya salian en gris.
+
 ### 2026-12-03 (PC de casa de Christopher) - Boton de encerar que no hacia nada
 
 - Causa: el `Popconfirm` alrededor de `BotonConAyuda` se abria, pero se dibujaba fuera de la pantalla (en -16000, -8500), asi que el boton parecia no funcionar. Pasaba igual en "Quitar" de Pies de firma y en "Abrir el asistente de restauración".

@@ -632,3 +632,34 @@ html[data-tema='oscuro'] .pastel-relieve .recharts-default-tooltip {
 html[data-tema='oscuro'] .vista-hoja-trabajo {
   background: var(--oscuro-fondo);
 }
+
+/* Campos bloqueados en modo oscuro (2026-12-03, pedido de Christopher): antes tenian el mismo fondo
+   que los activos y parecian editables. Van en gris apagado, sin relieve, con la letra gris, hasta
+   que "Modificar datos" los habilita. */
+html[data-tema='oscuro'] body .ant-input.ant-input-disabled,
+html[data-tema='oscuro'] body .ant-input[disabled],
+html[data-tema='oscuro'] body .ant-input-affix-wrapper-disabled,
+html[data-tema='oscuro'] body .ant-input-number-disabled,
+html[data-tema='oscuro'] body .ant-picker-disabled,
+html[data-tema='oscuro'] body .ant-select-disabled,
+html[data-tema='oscuro'] body .ant-select-disabled .ant-select-selector {
+  background: #1c1c1f !important;
+  border-color: #2c2c31 !important;
+  border-style: dashed !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+html[data-tema='oscuro'] body .ant-input.ant-input-disabled,
+html[data-tema='oscuro'] body .ant-input[disabled],
+html[data-tema='oscuro'] body .ant-input-affix-wrapper-disabled .ant-input,
+html[data-tema='oscuro'] body .ant-input-number-disabled .ant-input-number-input,
+html[data-tema='oscuro'] body .ant-picker-disabled input,
+html[data-tema='oscuro'] body .ant-select-disabled .ant-select-selection-item,
+html[data-tema='oscuro'] body .ant-select-disabled .ant-select-content-value,
+html[data-tema='oscuro'] body textarea.ant-input[disabled] {
+  color: #8e8e97 !important;
+  -webkit-text-fill-color: #8e8e97 !important;
+}
+html[data-tema='oscuro'] body .ant-input-affix-wrapper-disabled .ant-input {
+  border-style: none !important;
+}
