@@ -854,6 +854,37 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 - Pull de 37 commits. Base de la oficina de la 065 a la 070 (066 a 070 y `usuario_app.sql`, sin errores), con respaldo previo en `D:\Respaldos_HelpDeskntes_066_070_20261203_0822.backup`.
 - Pedido de Christopher: en Altas, telefono y correo se veian activos en modo oscuro aunque estan bloqueados hasta "Modificar datos". `oscuro.css` les daba a todos los campos el mismo fondo. Ahora los bloqueados van sobre fondo gris apagado, con borde punteado, letra gris y cursor de prohibido. En modo claro ya salian en gris.
+### 2026-12-03 (Laptop de Rosa) - Al abrir sin configurar solo se pregunta cliente o servidor
+
+- **Pedido de Rosa:** al abrir una PC sin configurar, que solo pregunte si es cliente o servidor y no pida clave; y la pantalla de preparacion salia blanca con letras blancas en modo oscuro.
+- `pages/TipoDePc.tsx` (nuevo): dos opciones grandes, **Cliente** y **Servidor**. Sale siempre que falta `config.json` (antes, si la PC tenia PostgreSQL, iba directo a la preparacion de TICs con clave).
+  - **Cliente:** `InicioAutomatico` (busca solo el servidor en la red y se entra con la cuenta de cada persona, sin clave de conexion).
+  - **Servidor:** `ConfiguracionInicial`, ahora solo para el servidor: pide una vez la clave de su base (sin ella no se puede guardar la conexion) y tiene "Volver". Sin la eleccion de rol ni la IP a mano.
+- **Modo oscuro:** las reglas de `oscuro.css` solo cubrian los recuadros dentro de `.area-contenido`; las pantallas de inicio van en `.pantalla-inicio` con su regla propia.
+- `App.tsx`: estado `tipoPc`. `EstadoConfiguracion.manual` ya no decide la pantalla.
+- En la laptop, para probar como cliente, el `config.json` de servidor se guardo en `C:UsersosysRespaldos_HelpDeskconfig_servidor_laptop.json` (fuera del repositorio).
+- Typecheck y lint sin errores.
+
+### 2026-12-03 (Laptop de Rosa) - Puesta al dia hasta la 070
+
+- `main` con lo de Christopher del 1 al 3 de diciembre (base completa en un solo archivo, migraciones en `DESARROLADORES/migraciones`). Typecheck sin errores.
+- **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_068_20261203_0836.backup` (45 tablas); aplicadas la 068, la 069 y la 070 de `DESARROLADORES/migraciones` y `db/usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
+
+### 2026-12-01 (Laptop de Rosa) - Puesta al dia hasta la 067
+
+- `main` con los 55 cambios de Christopher del 30 de noviembre y 1 de diciembre. `npm install` y typecheck sin errores.
+- **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_066_20261201_1915.backup` (45 tablas); aplicadas la 066, la 067 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
+
+
+### 2026-11-30 (Laptop de Rosa) - Puesta al dia con lo de Christopher (056 a 065)
+
+- **Pedido de Rosa:** actualizar el proyecto y borrar lo viejo.
+- `main` igual a `origin/main` (`f91d1f5`). La rama de Rosa del 25 ya estaba unida a `main`.
+- **Borradas las ramas locales viejas:** `rosa-categorias-reportes`, `rosa-escalafon-csv`, `rosa-hoja-trabajo`, `rosa-hoja-trabajo-2026-11-25`, `rosa-modificacion-equipo` y `rosa-orden-trabajo`. Las ramas en GitHub siguen. Tres commits viejos que solo estaban en la laptop (la hoja en Word y dos versiones anteriores del informe tecnico) ya estaban reemplazados en `main`.
+- Borradas tambien (pedido de Rosa) la copia vieja del proyecto `C:UsersosysHelpDesk-FAE` (sin cambios ni commits propios) y `DescargasHelpDesk_para_Rosa_2026-11-05.backup`.
+- Sin archivos viejos sueltos (`git clean -n`); se borro `out/`. `npm install` y typecheck sin errores.
+- **Base `HelpDesk_prueba_respaldo`:** respaldo `C:UsersosysRespaldos_HelpDeskantes_056_20261130_0948.backup` (44 tablas); aplicadas de la 056 a la 065 y `usuario_app.sql`, con `PGCLIENTENCODING=UTF8`. Siguen 12 tickets, 2 tecnicos y 316 equipos.
+
 
 ### 2026-12-03 (PC de casa de Christopher) - Boton de encerar que no hacia nada
 

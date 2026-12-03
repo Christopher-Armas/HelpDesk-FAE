@@ -663,3 +663,15 @@ html[data-tema='oscuro'] body textarea.ant-input[disabled] {
 html[data-tema='oscuro'] body .ant-input-affix-wrapper-disabled .ant-input {
   border-style: none !important;
 }
+/* Pantallas de una PC sin configurar (2026-12-03): sus recuadros estan fuera de .area-contenido, por
+   eso quedaban blancos con letras claras */
+html[data-tema='oscuro'] body .pantalla-inicio .ant-card {
+  background: var(--oscuro-superficie);
+  border-color: var(--oscuro-borde);
+}
+html[data-tema='oscuro'] body .pantalla-inicio .ant-card.tipo-pc-opcion {
+  background: var(--oscuro-superficie-2);
+}
+html[data-tema='oscuro'] body .pantalla-inicio .ant-card.tipo-pc-opcion:hover {
+  border-color: #1677ff;
+}
