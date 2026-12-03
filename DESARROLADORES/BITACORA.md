@@ -805,6 +805,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - Paso 1 de Altas con el mismo estilo que el portal
+
+- Pedido de Christopher: los 3 roles con el mismo estilo; el portal es el mas actualizado.
+- `NuevoTicket.tsx`, paso 1:
+  - Nombres bloqueado (antes parecia editable);
+  - Grado y Reparto bloqueados como campos grises iguales a los demas, y como listas solo con "Modificar datos";
+  - "Equipos asignados" es solo el texto de cuantos tiene, sin recuadro ni botones.
+- Elegir, registrar o asignar un equipo se hace en las tarjetas del paso 2, que ya confirman.
+- Se quita el panel deslizable de equipos, que se abria solo al elegir a alguien con equipos; `EquiposAsignados.tsx` queda borrado porque nadie mas lo usaba.
+- Tipos y lint sin errores. Falta verlo en pantalla.
+
 ### 2026-12-03 (PC de la oficina) - "Siendo atendido por" en el portal y en Consulta
 
 - Pedido de Christopher: en los 3 roles, el estado "SIENDO ATENDIDO" con el tecnico. Atencion ya lo tenia (2026-12-02).

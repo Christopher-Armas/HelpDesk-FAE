@@ -2,25 +2,12 @@ import CampoConAyuda from '../../components/CampoConAyuda'
 import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import {
-  Button,
-  Alert,
-  Card,
-  Form,
-  Input,
-  message,
-  Modal,
-  Result,
-  Select,
-  Space,
-  Typography
-} from 'antd'
+import { Button, Alert, Card, Form, Input, message, Modal, Result, Select, Typography } from 'antd'
 import HojaPapel from '../../components/HojaPapel'
 import {
   DesktopOutlined,
   ExportOutlined,
   PlusCircleOutlined,
-  PlusOutlined,
   SwapOutlined,
   ToolOutlined
 } from '@ant-design/icons'
@@ -29,7 +16,6 @@ import OpcionesTarjeta from '../../components/OpcionesTarjeta'
 import dayjs from 'dayjs'
 import CampoCedula from '../../components/CampoCedula'
 import type { PersonaEquipo } from '../../components/CampoPersonaEquipo'
-import EquiposAsignados from '../../components/EquiposAsignados'
 import { telefonoValido } from '../../../../shared/telefono'
 import {
   descripcionConServicio,
@@ -62,12 +48,7 @@ import {
   PasosRegistro,
   UbicacionPersona
 } from '../../components/RegistroTicket'
-import {
-  confirmarGenerar,
-  etiquetaDeEquipo,
-  ubicacionFaltante,
-  type TipoUbicacion
-} from '../../utils/registroTicket'
+import { confirmarGenerar, ubicacionFaltante, type TipoUbicacion } from '../../utils/registroTicket'
 import './NuevoTicket.css'
 
 // Altas en dos pasos:
@@ -159,8 +140,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   const cedulaActual = useRef<string | null>(null)
   // La revision distingue incluso volver a elegir la misma persona tras cambiarla.
   const revisionPersona = useRef(0)
-  // El panel deslizable de equipos (EquiposAsignados) abierto
-  const [verEquipos, setVerEquipos] = useState(false)
   const [eleccion, setEleccion] = useState<string>('')
   // Con un equipo de por medio hay que responder si lo deja (no aplica a red, impresora u otro
   // servicio, ni cuando no se reciben equipos)
@@ -204,7 +183,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       setEditando(false)
       setError('')
       setEquiposPersona([])
-      setVerEquipos(false)
       setEleccion('')
       setEquipo(null)
       setEquipoEnTics(false)
@@ -243,7 +221,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         .then((lista) => {
           if (revisionPersona.current !== revision) return
           actualizarEquipos(lista)
-          setVerEquipos(lista.length > 0)
           // Sin correo en el escalafon: se sugiere el de su equipo (no pisa lo que ya se escribio)
           const delEquipo = lista.find((x) => x.correo)?.correo
           if (!p.correo && delEquipo && cedulaActual.current === p.cedula)
@@ -290,7 +267,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Asignar un equipo del inventario a la persona (2026-12-01, pedido de Christopher): pantalla
   // propia, como "Registrar equipo nuevo"; al confirmar vuelve aqui y se vuelven a leer sus equipos
   function abrirAsignar(): void {
-    setVerEquipos(false)
     navegar('/asignar-equipo', {
       state: {
         cedula: persona?.cedula ?? '',
@@ -301,7 +277,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   // Equipo nuevo para la persona del ticket: pantalla "Ingresar equipo" con su cedula de custodio;
   // al guardar vuelve aqui y la lista de sus equipos se vuelve a leer
   function registrarEquipoNuevo(): void {
-    setVerEquipos(false)
     navegar('/ingresar-equipo', { state: { cedula: persona?.cedula ?? '', desdeAltas: true } })
   }
 
@@ -340,35 +315,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
       vigente = false
     }
   }, [pathname, cedulaPersona, actualizarEquipos])
-
-  // Abre el panel de equipos leyendo otra vez la lista: pudo cambiar desde que se busco a la
-  // persona (por ejemplo, se le asigno un equipo en el Panel de equipos)
-  function abrirEquipos(): void {
-    setVerEquipos(true)
-    if (!persona) return
-    const cedula = persona.cedula
-    const revision = revisionPersona.current
-    Promise.resolve()
-      .then(() => window.api.equiposDePersona(cedula))
-      .then((lista) => {
-        if (revisionPersona.current === revision) actualizarEquipos(lista)
-      })
-      .catch(() => {})
-  }
-
-  // Desde el recuadro de equipos asignados del paso 1: el equipo elegido "entra a TICs", asi que
-  // en el paso 2 ya sale marcado que la persona lo deja (si en estos dias se reciben equipos)
-  function elegirDesdeAsignados(valor: string): void {
-    elegirEquipo(valor)
-    setVerEquipos(false)
-    const e = equiposPersona.find((x) => `p${x.id}` === valor)
-    if (e && !sinRecibirEquipos) {
-      setEquipoEnTics(true)
-      setRespondioEquipo(true)
-    }
-  }
-
-  const etiquetaEquipo = etiquetaDeEquipo
 
   useEffect(() => {
     Promise.all([
@@ -732,17 +678,22 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               {/* Datos del escalafon: se llenan solos y quedan bloqueados. "Modificar datos" desbloquea
                 el grado, el reparto y el telefono; los nombres no se cambian */}
               <Form.Item label="Nombres">
-                <Input value={persona?.nombres ?? ''} readOnly disabled={!persona} />
+                <Input value={persona?.nombres ?? ''} disabled />
               </Form.Item>
+              {/* Bloqueados se ven como los demas campos, igual que en el portal (2026-12-03); con
+                  Modificar datos pasan a ser listas */}
               <Form.Item label="Grado">
-                <Select
-                  value={gradoId}
-                  onChange={setGradoId}
-                  options={grados.map((g) => ({ value: g.id, label: g.nombre }))}
-                  showSearch
-                  optionFilterProp="label"
-                  disabled={!editando}
-                />
+                {editando ? (
+                  <Select
+                    value={gradoId}
+                    onChange={setGradoId}
+                    options={grados.map((g) => ({ value: g.id, label: g.nombre }))}
+                    showSearch
+                    optionFilterProp="label"
+                  />
+                ) : (
+                  <Input value={grado} disabled />
+                )}
               </Form.Item>
               {/* A que reparto va el ticket (063): sale solo del reparto de la persona */}
               <CampoConAyuda
@@ -753,14 +704,17 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 }
                 label="Reparto"
               >
-                <Select
-                  value={repartoId}
-                  onChange={setRepartoId}
-                  options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-                  showSearch
-                  optionFilterProp="label"
-                  disabled={!editando}
-                />
+                {editando ? (
+                  <Select
+                    value={repartoId}
+                    onChange={setRepartoId}
+                    options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                    showSearch
+                    optionFilterProp="label"
+                  />
+                ) : (
+                  <Input value={reparto} disabled />
+                )}
               </CampoConAyuda>
 
               {/* Directoria, seccion (015) y subseccion (020): piezas comunes con el portal */}
@@ -823,54 +777,20 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 </Form.Item>
               )}
 
-              {/* Los equipos se ven en un panel que se desliza encima (EquiposAsignados), sin
-                    cambiar esta pantalla. Aqui: cuantos tiene (o que no tiene), el boton para
-                    verlos y elegir el que entra a TICs, y debajo asignar o registrar uno. */}
+              {/* Equipos asignados: solo cuantos tiene, como en el portal */}
               {persona && (
                 <Form.Item label="Equipos asignados">
-                  <div className="aviso-equipos">
-                    <Typography.Text
-                      strong
-                      type={equiposPersona.length === 0 ? 'secondary' : undefined}
-                    >
-                      <DesktopOutlined />{' '}
-                      {equiposPersona.length === 0
-                        ? 'No tiene equipos asignados'
-                        : `${equiposPersona.length} ${equiposPersona.length === 1 ? 'equipo asignado' : 'equipos asignados'}`}
-                    </Typography.Text>
-                    {equiposPersona.length > 0 && (
-                      <Button type="primary" ghost onClick={abrirEquipos}>
-                        Ver y elegir el equipo
-                      </Button>
-                    )}
-                  </div>
-                  {equipo && eleccion.startsWith('p') && (
-                    <Typography.Text type="success" style={{ display: 'block', marginTop: 6 }}>
-                      Entra a TICs: {etiquetaEquipo(equipo, false)}
-                    </Typography.Text>
-                  )}
-                  {/* Dos botones (2026-11-30, pedido de Christopher): el "+" llevaba al Panel y no
-                      a agregar. Registrar abre Ingresar equipo con esta persona de custodio. */}
-                  <Space wrap style={{ marginTop: 6 }}>
-                    <BotonConAyuda
-                      ayuda={
-                        'Abre el registro de un equipo que todavía no está en el inventario, con este solicitante como responsable. Después vuelve al ticket.'
-                      }
-                      icon={<PlusOutlined />}
-                      onClick={registrarEquipoNuevo}
-                    >
-                      Registrar equipo nuevo
-                    </BotonConAyuda>
-                    <BotonConAyuda
-                      ayuda={
-                        'Busca un equipo que ya está en el inventario (en la bodega o a nombre de otra persona, por ejemplo alguien que ya salió) y lo pasa a este solicitante. Queda en el historial del equipo.'
-                      }
-                      icon={<SwapOutlined />}
-                      onClick={abrirAsignar}
-                    >
-                      Asignar equipo existente
-                    </BotonConAyuda>
-                  </Space>
+                  {/* Solo el texto, como en el portal (2026-12-03): elegir, registrar o asignar un
+                      equipo se hace en las tarjetas de la hoja */}
+                  <Typography.Text
+                    strong
+                    type={equiposPersona.length === 0 ? 'secondary' : undefined}
+                  >
+                    <DesktopOutlined />{' '}
+                    {equiposPersona.length === 0
+                      ? 'No tiene equipos asignados'
+                      : `${equiposPersona.length} ${equiposPersona.length === 1 ? 'equipo asignado' : 'equipos asignados'}`}
+                  </Typography.Text>
                 </Form.Item>
               )}
 
@@ -905,22 +825,6 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               </BotonConAyuda>
             </div>
           </Card>
-          {/* Panel deslizable con los equipos: se abre solo si tiene equipos, o con el boton */}
-          {persona && (
-            <EquiposAsignados
-              key={persona.cedula}
-              // Solo en Altas: Altas sigue montada al ir a otra pantalla y el panel quedaba encima
-              abierto={verEquipos && pathname === '/altas'}
-              alCerrar={() => setVerEquipos(false)}
-              nombre={`${grado} ${persona.nombres}`}
-              reparto={reparto}
-              equipos={equiposPersona}
-              eleccion={eleccion}
-              alElegir={elegirDesdeAsignados}
-              alIrAlPanel={abrirAsignar}
-              alRegistrarNuevo={registrarEquipoNuevo}
-            />
-          )}
         </>
       )}
 
