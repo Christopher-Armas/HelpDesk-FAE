@@ -1,4 +1,4 @@
-import { equipoPorRegistrar } from './equipoPorRegistrar'
+import { equipoPorAsignar, equipoPorRegistrar } from './equipoPorRegistrar'
 
 // Servicio sin equipo que eligio la persona (red, impresora compartida u otro): la orden llega
 // con esta primera linea en la descripcion, como "Equipo por registrar" (2026-12-02). Sirve para
@@ -33,6 +33,11 @@ export function categoriaSugerida(ticket: {
   if (servicio === 'red') return 'Red y Conectividad'
   if (servicio === 'impresora') return 'Impresoras y Escáneres'
   if (servicio === 'otro') return 'Software y Sistemas'
-  if (ticket.equipoCodigo || equipoPorRegistrar(ticket.descripcion)) return 'Equipos de Cómputo'
+  if (
+    ticket.equipoCodigo ||
+    equipoPorRegistrar(ticket.descripcion) ||
+    equipoPorAsignar(ticket.descripcion)
+  )
+    return 'Equipos de Cómputo'
   return null
 }

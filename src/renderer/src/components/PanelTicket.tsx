@@ -34,7 +34,7 @@ import BotonVolver from './BotonVolver'
 import OpcionesTarjeta from './OpcionesTarjeta'
 import { ayudaCategoria, iconoCategoria } from './iconoCategoria'
 import { borrarBorrador, guardarBorrador, leerBorrador } from '../utils/borradorAtencion'
-import { equipoPorRegistrar } from '../../../shared/equipoPorRegistrar'
+import { equipoPorAsignar, equipoPorRegistrar } from '../../../shared/equipoPorRegistrar'
 import { categoriaSugerida } from '../../../shared/servicioAfectado'
 
 // Las que siguen en una ventana aparte; tomar y solucionar se hacen en la hoja
@@ -419,6 +419,12 @@ function PanelTicket({
             <Descriptions.Item label="Equipo por registrar" span={2}>
               {equipoPorRegistrar(ticket.descripcion)}: no está en el inventario. Regístrelo en
               Equipos con el custodio y anote su código en este ticket.
+            </Descriptions.Item>
+          )}
+          {equipoPorAsignar(ticket.descripcion) && (
+            <Descriptions.Item label="Equipo por asignar" span={2}>
+              {equipoPorAsignar(ticket.descripcion)}: está en el inventario a nombre de otra
+              persona. Páselo al solicitante con Asignar equipo existente si corresponde.
             </Descriptions.Item>
           )}
           <Descriptions.Item label="Requerimiento / Reporte de falla" span={2}>

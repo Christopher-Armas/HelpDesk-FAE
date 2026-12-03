@@ -31,6 +31,7 @@ import {
   PlusCircleOutlined,
   DesktopOutlined,
   PrinterOutlined,
+  SwapOutlined,
   ToolOutlined,
   ExportOutlined
 } from '@ant-design/icons'
@@ -77,7 +78,10 @@ export default function PortalUsuario({
   const equipoId = eleccion.startsWith('p') ? Number(eleccion.slice(1)) : null
   // "nuevo": un equipo que no aparece en su lista; lo describe y TICs lo registra
   const [equipoNuevo, setEquipoNuevo] = useState('')
-  const esNuevo = eleccion === 'nuevo'
+  // "Registrar equipo nuevo" y "Asignar equipo existente" (2026-12-03, las mismas tarjetas que en
+  // Altas): la persona solo describe el equipo; TICs cambia el inventario al atender
+  const esAsignar = eleccion === 'asignar'
+  const esNuevo = eleccion === 'nuevo' || esAsignar
   // ¿Deja el equipo en TICs? (2026-12-03, pedido de Christopher: igual que en Altas, para los 3
   // roles). Solo si el problema es un equipo; null mientras no responda.
   const [dejaEquipo, setDejaEquipo] = useState<boolean | null>(null)
@@ -171,6 +175,21 @@ export default function PortalUsuario({
       })
     } else void salir()
   }
+  // Antes de elegir registrar o asignar se pregunta si esta seguro (2026-12-03, pedido de
+  // Christopher)
+  function confirmarEquipo(v: 'nuevo' | 'asignar'): void {
+    modal.confirm({
+      title:
+        v === 'nuevo' ? '¿Desea registrar un equipo nuevo?' : '¿Desea asignar un equipo existente?',
+      content:
+        v === 'nuevo'
+          ? 'Describa el equipo que no está en el inventario. TICs lo registrará a su nombre al atender el ticket.'
+          : 'Describa el equipo (código del sticker y a nombre de quién está). TICs lo pasará a su nombre al atender el ticket.',
+      okText: v === 'nuevo' ? 'Sí, registrar equipo' : 'Sí, asignar equipo',
+      cancelText: 'No, volver',
+      onOk: () => setEleccion(v)
+    })
+  }
   async function registrar(): Promise<void> {
     if (ocupado.current) return
     ocupado.current = true
@@ -184,6 +203,7 @@ export default function PortalUsuario({
           descripcion,
           equipoId,
           equipoNuevo: esNuevo ? equipoNuevo.trim() : undefined,
+          equipoAccion: esNuevo ? (esAsignar ? 'asignar' : 'registrar') : undefined,
           servicio: eleccion.startsWith('ninguno:') ? eleccion.slice(8) : undefined,
           dejaEquipo: esEquipo && dejaEquipo === true
         })
@@ -198,7 +218,7 @@ export default function PortalUsuario({
   // Antes de generar, la persona revisa sus datos (2026-12-02, pedido de Christopher)
   function confirmar(): void {
     const afectado = esNuevo
-      ? `Equipo por registrar: ${equipoNuevo.trim()}`
+      ? `${esAsignar ? 'Equipo por asignar' : 'Equipo por registrar'}: ${equipoNuevo.trim()}`
       : elegido
         ? [elegido.codigoTic, [elegido.marca, elegido.modelo].filter(Boolean).join(' ')]
             .filter(Boolean)
@@ -649,13 +669,22 @@ export default function PortalUsuario({
                           <OpcionesProblema
                             equipos={equipos}
                             valor={eleccion}
-                            onChange={setEleccion}
+                            onChange={(v) => {
+                              if (v === 'nuevo' || v === 'asignar') confirmarEquipo(v)
+                              else setEleccion(v)
+                            }}
                             extra={[
                               {
                                 valor: 'nuevo',
-                                titulo: 'Mi equipo no aparece',
-                                detalle: 'Descríbalo y TICs lo registrará al atenderlo',
+                                titulo: 'Registrar equipo nuevo',
+                                detalle: 'No está en el inventario: descríbalo y TICs lo registra',
                                 icono: <PlusCircleOutlined />
+                              },
+                              {
+                                valor: 'asignar',
+                                titulo: 'Asignar equipo existente',
+                                detalle: 'Está a nombre de otra persona: TICs lo pasa al suyo',
+                                icono: <SwapOutlined />
                               }
                             ]}
                           />
@@ -665,8 +694,12 @@ export default function PortalUsuario({
                               maxLength={200}
                               value={equipoNuevo}
                               onChange={(e) => setEquipoNuevo(e.target.value)}
-                              placeholder="Tipo, marca, modelo y código del sticker si lo tiene. Ej.: Laptop Dell Latitude, TIC-0452"
-                              aria-label="Describa el equipo que no aparece"
+                              placeholder={
+                                esAsignar
+                                  ? 'Código del sticker y a nombre de quién está. Ej.: TIC-0452, a nombre del SGOS. PÉREZ'
+                                  : 'Tipo, marca, modelo y código del sticker si lo tiene. Ej.: Laptop Dell Latitude, TIC-0452'
+                              }
+                              aria-label="Describa el equipo"
                             />
                           )}
                           {elegido && <FichaEquipo equipo={elegido} />}

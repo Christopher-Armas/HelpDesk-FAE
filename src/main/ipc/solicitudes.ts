@@ -20,7 +20,10 @@ import { ticketsPorNumeros } from '../datos/consulta'
 import { historialDeVarios } from '../datos/atencion'
 import { ordenesPdf } from '../reportes'
 import { telefonoValido } from '../../shared/telefono'
-import { descripcionConEquipoNuevo } from '../../shared/equipoPorRegistrar'
+import {
+  descripcionConEquipoAsignar,
+  descripcionConEquipoNuevo
+} from '../../shared/equipoPorRegistrar'
 import { descripcionConServicio, esServicio } from '../../shared/servicioAfectado'
 import type {
   OrdenSolicitante,
@@ -103,6 +106,7 @@ export function registrarIpcSolicitudes(): void {
       equipoNuevo?: unknown
       servicio?: unknown
       dejaEquipo?: unknown
+      equipoAccion?: unknown
     }
     const clave = String(d?.clave ?? '')
     if (!/^[a-zA-Z0-9-]{16,64}$/.test(clave)) throw new Error('Vuelva a abrir el formulario.')
@@ -127,7 +131,9 @@ export function registrarIpcSolicitudes(): void {
     // recepcion en los ultimos dias del ano (031).
     const deja = d.dejaEquipo === true && (d.equipoId != null || !!equipoNuevo)
     const textoOrden = equipoNuevo
-      ? descripcionConEquipoNuevo(equipoNuevo, descripcion)
+      ? d.equipoAccion === 'asignar'
+        ? descripcionConEquipoAsignar(equipoNuevo, descripcion)
+        : descripcionConEquipoNuevo(equipoNuevo, descripcion)
       : servicio
         ? descripcionConServicio(servicio, descripcion)
         : descripcion

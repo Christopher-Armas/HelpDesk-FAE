@@ -1,4 +1,4 @@
-import { equipoPorRegistrar } from '../../../../shared/equipoPorRegistrar'
+import { equipoPorAsignar, equipoPorRegistrar } from '../../../../shared/equipoPorRegistrar'
 import AyudaControl from '../../components/AyudaControl'
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Alert, Badge, Card, Space, Table, Tabs, Tag, Typography, message } from 'antd'
@@ -196,6 +196,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
         <>
           <EtiquetaPrioridad nivel={t.prioridad} caso={t.casoPrioritario} />
           {equipoPorRegistrar(t.descripcion) && <Tag>Equipo por registrar</Tag>}
+          {equipoPorAsignar(t.descripcion) && <Tag>Equipo por asignar</Tag>}
         </>
       )
     },

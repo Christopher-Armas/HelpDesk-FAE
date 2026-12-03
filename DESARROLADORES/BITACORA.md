@@ -805,6 +805,21 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - Portal con "Registrar equipo nuevo" y "Asignar equipo existente"
+
+- Pedido de Christopher: las mismas tarjetas de Altas en los 3 roles, con confirmacion "¿esta seguro?". Christopher eligio que en el portal queden como solicitud: el usuario no cambia el inventario.
+- `PortalUsuario.tsx`:
+  - "Mi equipo no aparece" pasa a ser dos tarjetas, "Registrar equipo nuevo" y "Asignar equipo existente";
+  - cada una confirma antes de elegirse y pide describir el equipo (para asignar: codigo y a nombre de quien esta).
+- `equipoPorRegistrar.ts`:
+  - nuevo prefijo "Equipo por asignar: " (`descripcionConEquipoAsignar`, `equipoPorAsignar`);
+  - `solicitudes:registrar` recibe `equipoAccion`.
+- Donde se ve el aviso:
+  - en el detalle del ticket, "Equipo por asignar";
+  - en Atencion, la etiqueta "Equipo por asignar";
+  - la categoria sugerida queda en Equipos de Computo.
+- Tipos, lint y pruebas sin errores (prueba nueva del prefijo).
+
 ### 2026-12-03 (PC de la oficina) - Altas pregunta antes de registrar o asignar un equipo
 
 - Pedido de Christopher: las tarjetas "Registrar equipo nuevo" y "Asignar equipo existente" de "¿Cual es su problema?" preguntan si esta seguro antes de abrir la pantalla, porque cambian el inventario.

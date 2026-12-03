@@ -110,6 +110,8 @@ const api = {
     // Servicio sin equipo: 'red', 'impresora' u 'otro'
     servicio?: string
     dejaEquipo?: boolean
+    // El equipo descrito: 'asignar' si ya esta en el inventario a nombre de otro
+    equipoAccion?: 'registrar' | 'asignar'
   }): Promise<TicketRegistrado> => ipcRenderer.invoke('solicitudes:registrar', datos),
   agregarUbicacionSolicitante: (
     tipo: 'directoria' | 'seccion' | 'subseccion',

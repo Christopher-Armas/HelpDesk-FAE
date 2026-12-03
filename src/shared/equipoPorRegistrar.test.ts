@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { descripcionConEquipoNuevo, equipoPorRegistrar } from './equipoPorRegistrar'
+import {
+  descripcionConEquipoAsignar,
+  descripcionConEquipoNuevo,
+  equipoPorAsignar,
+  equipoPorRegistrar
+} from './equipoPorRegistrar'
 
 describe('equipo por registrar', () => {
   it('lo guarda en la primera linea y lo vuelve a leer', () => {
@@ -10,5 +15,15 @@ describe('equipo por registrar', () => {
   it('una orden comun no lo trae', () => {
     expect(equipoPorRegistrar('No hay internet')).toBeNull()
     expect(equipoPorRegistrar(null)).toBeNull()
+  })
+})
+
+describe('equipo por asignar', () => {
+  it('lo guarda en la primera linea y no se confunde con uno por registrar', () => {
+    const d = descripcionConEquipoAsignar('TIC-0452, a nombre del SGOS. PEREZ', 'Lento')
+    expect(d).toBe('Equipo por asignar: TIC-0452, a nombre del SGOS. PEREZ
+Lento')
+    expect(equipoPorAsignar(d)).toBe('TIC-0452, a nombre del SGOS. PEREZ')
+    expect(equipoPorRegistrar(d)).toBeNull()
   })
 })
