@@ -1,5 +1,5 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a db/schema.sql mas las migraciones 001 a 070 aplicadas en orden (los archivos originales
+-- Equivale a db/schema.sql mas las migraciones 001 a 071 aplicadas en orden (los archivos originales
 -- quedan como historial en DESARROLADORES/migraciones). No trae personas, tickets ni equipos: el
 -- escalafon se carga desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
@@ -9,7 +9,7 @@
 --   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 --
 -- Administrador inicial: usuario general, clave temporal GENERAL (pide cambiarla al entrar).
--- Generada con pg_dump 18.6 el 2026-12-03 (base_completa 001-069 mas la 070).
+-- Generada con pg_dump 18.6 el 2026-12-03 (base_completa 001-070 mas la 071).
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -56,21 +56,21 @@ CREATE DOMAIN public.nombre_abreviado AS character varying(30)
 CREATE FUNCTION public.activar_administrador(p_id integer, p_activo boolean, p_quien integer) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT p_activo THEN
-    IF p_id = p_quien THEN
-      RAISE EXCEPTION 'No puede desactivarse a sí mismo.';
-    END IF;
-    IF (SELECT count(*) FROM administradores WHERE activo AND id <> p_id) = 0 THEN
-      RAISE EXCEPTION 'Tiene que quedar al menos un administrador activo.';
-    END IF;
-  END IF;
-  UPDATE administradores SET activo = p_activo WHERE id = p_id;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe ese administrador.';
-  END IF;
-END;
+    AS $$
+BEGIN
+  IF NOT p_activo THEN
+    IF p_id = p_quien THEN
+      RAISE EXCEPTION 'No puede desactivarse a sí mismo.';
+    END IF;
+    IF (SELECT count(*) FROM administradores WHERE activo AND id <> p_id) = 0 THEN
+      RAISE EXCEPTION 'Tiene que quedar al menos un administrador activo.';
+    END IF;
+  END IF;
+  UPDATE administradores SET activo = p_activo WHERE id = p_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe ese administrador.';
+  END IF;
+END;
 $$;
 
 
@@ -81,8 +81,8 @@ $$;
 CREATE FUNCTION public.activar_solicitante(p_id integer, p_activo boolean) RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  UPDATE usuarios_solicitantes SET activo = p_activo WHERE id = p_id;
+    AS $$
+  UPDATE usuarios_solicitantes SET activo = p_activo WHERE id = p_id;
 $$;
 
 
@@ -103,116 +103,116 @@ CREATE FUNCTION public.activar_tecnico(p_id integer, p_activo boolean) RETURNS v
 CREATE FUNCTION public.actualizar_personal(p_cedula text, p_grado_id integer, p_reparto_id integer, p_telefono text, p_pc text, p_ticket_id integer DEFAULT NULL::integer, p_directoria_id integer DEFAULT NULL::integer, p_seccion_id integer DEFAULT NULL::integer, p_subseccion_id integer DEFAULT NULL::integer) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_grado_id      INT;
-  v_reparto_id    INT;
-  v_telefono      TEXT;
-  v_directoria_id INT;
-  v_seccion_id    INT;
-  v_subseccion_id INT;
-  v_nueva_dir     INT;
-  v_nueva_sec     INT;
-  v_nueva_sub     INT;
-  v_cambios       INT := 0;
-BEGIN
-  SELECT grado_id, reparto_id, telefono, directoria_id, seccion_id, subseccion_id
-  INTO v_grado_id, v_reparto_id, v_telefono, v_directoria_id, v_seccion_id, v_subseccion_id
-  FROM personal WHERE cedula = p_cedula FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'La cédula % no consta en el escalafón.', p_cedula;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM grados WHERE id = p_grado_id) THEN
-    RAISE EXCEPTION 'El grado elegido no existe.';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto_id) THEN
-    RAISE EXCEPTION 'El reparto elegido no existe.';
-  END IF;
-  IF coalesce(p_telefono, '') !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$' THEN
-    RAISE EXCEPTION 'El teléfono % no es válido.', p_telefono;
-  END IF;
-
-  -- NULL deja lo que tenia; 0 la deja vacia ("Ninguna", 068)
-  v_nueva_dir := CASE
-    WHEN p_directoria_id = 0 THEN NULL
-    ELSE coalesce(p_directoria_id, v_directoria_id)
-  END;
-  v_nueva_sec := CASE
-    WHEN p_seccion_id = 0 THEN NULL
-    WHEN p_seccion_id IS NOT NULL THEN p_seccion_id
-    WHEN v_nueva_dir IS DISTINCT FROM v_directoria_id THEN NULL
-    ELSE v_seccion_id
-  END;
-  v_nueva_sub := CASE
-    WHEN p_subseccion_id = 0 THEN NULL
-    WHEN p_subseccion_id IS NOT NULL THEN p_subseccion_id
-    WHEN v_nueva_sec IS DISTINCT FROM v_seccion_id THEN NULL
-    ELSE v_subseccion_id
-  END;
-  IF v_nueva_dir IS NOT NULL AND NOT EXISTS (SELECT 1 FROM directorias WHERE id = v_nueva_dir) THEN
-    RAISE EXCEPTION 'La directoría elegida no existe.';
-  END IF;
-  IF v_nueva_sec IS NOT NULL
-     AND NOT EXISTS (SELECT 1 FROM secciones WHERE id = v_nueva_sec AND directoria_id = v_nueva_dir) THEN
-    RAISE EXCEPTION 'La sección elegida no es de esa directoría.';
-  END IF;
-  IF v_nueva_sub IS NOT NULL
-     AND NOT EXISTS (SELECT 1 FROM subsecciones WHERE id = v_nueva_sub AND seccion_id = v_nueva_sec) THEN
-    RAISE EXCEPTION 'La subsección elegida no es de esa sección.';
-  END IF;
-
-  IF p_grado_id <> v_grado_id THEN
-    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
-    SELECT p_cedula, 'grado', a.nombre, d.nombre, p_pc, p_ticket_id
-    FROM grados a, grados d WHERE a.id = v_grado_id AND d.id = p_grado_id;
-    v_cambios := v_cambios + 1;
-  END IF;
-
-  IF p_reparto_id <> v_reparto_id THEN
-    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
-    SELECT p_cedula, 'reparto', a.nombre, d.nombre, p_pc, p_ticket_id
-    FROM repartos a, repartos d WHERE a.id = v_reparto_id AND d.id = p_reparto_id;
-    v_cambios := v_cambios + 1;
-  END IF;
-
-  IF p_telefono IS DISTINCT FROM v_telefono THEN
-    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
-    VALUES (p_cedula, 'telefono', v_telefono, p_telefono, p_pc, p_ticket_id);
-    v_cambios := v_cambios + 1;
-  END IF;
-
-  IF v_nueva_dir IS DISTINCT FROM v_directoria_id THEN
-    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
-    VALUES (p_cedula, 'directoria',
-            (SELECT nombre FROM directorias WHERE id = v_directoria_id),
-            (SELECT nombre FROM directorias WHERE id = v_nueva_dir), p_pc, p_ticket_id);
-    v_cambios := v_cambios + 1;
-  END IF;
-
-  IF v_nueva_sec IS DISTINCT FROM v_seccion_id THEN
-    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
-    VALUES (p_cedula, 'seccion',
-            (SELECT nombre FROM secciones WHERE id = v_seccion_id),
-            (SELECT nombre FROM secciones WHERE id = v_nueva_sec), p_pc, p_ticket_id);
-    v_cambios := v_cambios + 1;
-  END IF;
-
-  IF v_nueva_sub IS DISTINCT FROM v_subseccion_id THEN
-    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
-    VALUES (p_cedula, 'subseccion',
-            (SELECT nombre FROM subsecciones WHERE id = v_subseccion_id),
-            (SELECT nombre FROM subsecciones WHERE id = v_nueva_sub), p_pc, p_ticket_id);
-    v_cambios := v_cambios + 1;
-  END IF;
-
-  IF v_cambios > 0 THEN
-    UPDATE personal
-    SET grado_id = p_grado_id, reparto_id = p_reparto_id, telefono = p_telefono,
-        directoria_id = v_nueva_dir, seccion_id = v_nueva_sec, subseccion_id = v_nueva_sub
-    WHERE cedula = p_cedula;
-  END IF;
-  RETURN v_cambios;
-END;
+    AS $_$
+DECLARE
+  v_grado_id      INT;
+  v_reparto_id    INT;
+  v_telefono      TEXT;
+  v_directoria_id INT;
+  v_seccion_id    INT;
+  v_subseccion_id INT;
+  v_nueva_dir     INT;
+  v_nueva_sec     INT;
+  v_nueva_sub     INT;
+  v_cambios       INT := 0;
+BEGIN
+  SELECT grado_id, reparto_id, telefono, directoria_id, seccion_id, subseccion_id
+  INTO v_grado_id, v_reparto_id, v_telefono, v_directoria_id, v_seccion_id, v_subseccion_id
+  FROM personal WHERE cedula = p_cedula FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'La cédula % no consta en el escalafón.', p_cedula;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM grados WHERE id = p_grado_id) THEN
+    RAISE EXCEPTION 'El grado elegido no existe.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto_id) THEN
+    RAISE EXCEPTION 'El reparto elegido no existe.';
+  END IF;
+  IF coalesce(p_telefono, '') !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$' THEN
+    RAISE EXCEPTION 'El teléfono % no es válido.', p_telefono;
+  END IF;
+
+  -- NULL deja lo que tenia; 0 la deja vacia ("Ninguna", 068)
+  v_nueva_dir := CASE
+    WHEN p_directoria_id = 0 THEN NULL
+    ELSE coalesce(p_directoria_id, v_directoria_id)
+  END;
+  v_nueva_sec := CASE
+    WHEN p_seccion_id = 0 THEN NULL
+    WHEN p_seccion_id IS NOT NULL THEN p_seccion_id
+    WHEN v_nueva_dir IS DISTINCT FROM v_directoria_id THEN NULL
+    ELSE v_seccion_id
+  END;
+  v_nueva_sub := CASE
+    WHEN p_subseccion_id = 0 THEN NULL
+    WHEN p_subseccion_id IS NOT NULL THEN p_subseccion_id
+    WHEN v_nueva_sec IS DISTINCT FROM v_seccion_id THEN NULL
+    ELSE v_subseccion_id
+  END;
+  IF v_nueva_dir IS NOT NULL AND NOT EXISTS (SELECT 1 FROM directorias WHERE id = v_nueva_dir) THEN
+    RAISE EXCEPTION 'La directoría elegida no existe.';
+  END IF;
+  IF v_nueva_sec IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM secciones WHERE id = v_nueva_sec AND directoria_id = v_nueva_dir) THEN
+    RAISE EXCEPTION 'La sección elegida no es de esa directoría.';
+  END IF;
+  IF v_nueva_sub IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM subsecciones WHERE id = v_nueva_sub AND seccion_id = v_nueva_sec) THEN
+    RAISE EXCEPTION 'La subsección elegida no es de esa sección.';
+  END IF;
+
+  IF p_grado_id <> v_grado_id THEN
+    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
+    SELECT p_cedula, 'grado', a.nombre, d.nombre, p_pc, p_ticket_id
+    FROM grados a, grados d WHERE a.id = v_grado_id AND d.id = p_grado_id;
+    v_cambios := v_cambios + 1;
+  END IF;
+
+  IF p_reparto_id <> v_reparto_id THEN
+    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
+    SELECT p_cedula, 'reparto', a.nombre, d.nombre, p_pc, p_ticket_id
+    FROM repartos a, repartos d WHERE a.id = v_reparto_id AND d.id = p_reparto_id;
+    v_cambios := v_cambios + 1;
+  END IF;
+
+  IF p_telefono IS DISTINCT FROM v_telefono THEN
+    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
+    VALUES (p_cedula, 'telefono', v_telefono, p_telefono, p_pc, p_ticket_id);
+    v_cambios := v_cambios + 1;
+  END IF;
+
+  IF v_nueva_dir IS DISTINCT FROM v_directoria_id THEN
+    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
+    VALUES (p_cedula, 'directoria',
+            (SELECT nombre FROM directorias WHERE id = v_directoria_id),
+            (SELECT nombre FROM directorias WHERE id = v_nueva_dir), p_pc, p_ticket_id);
+    v_cambios := v_cambios + 1;
+  END IF;
+
+  IF v_nueva_sec IS DISTINCT FROM v_seccion_id THEN
+    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
+    VALUES (p_cedula, 'seccion',
+            (SELECT nombre FROM secciones WHERE id = v_seccion_id),
+            (SELECT nombre FROM secciones WHERE id = v_nueva_sec), p_pc, p_ticket_id);
+    v_cambios := v_cambios + 1;
+  END IF;
+
+  IF v_nueva_sub IS DISTINCT FROM v_subseccion_id THEN
+    INSERT INTO personal_historial (cedula, dato, antes, despues, pc, ticket_id)
+    VALUES (p_cedula, 'subseccion',
+            (SELECT nombre FROM subsecciones WHERE id = v_subseccion_id),
+            (SELECT nombre FROM subsecciones WHERE id = v_nueva_sub), p_pc, p_ticket_id);
+    v_cambios := v_cambios + 1;
+  END IF;
+
+  IF v_cambios > 0 THEN
+    UPDATE personal
+    SET grado_id = p_grado_id, reparto_id = p_reparto_id, telefono = p_telefono,
+        directoria_id = v_nueva_dir, seccion_id = v_nueva_sec, subseccion_id = v_nueva_sub
+    WHERE cedula = p_cedula;
+  END IF;
+  RETURN v_cambios;
+END;
 $_$;
 
 
@@ -223,8 +223,8 @@ $_$;
 CREATE FUNCTION public.administrador_es_maestro(p_id integer) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT coalesce((SELECT maestro FROM administradores WHERE id = p_id AND activo), false);
+    AS $$
+  SELECT coalesce((SELECT maestro FROM administradores WHERE id = p_id AND activo), false);
 $$;
 
 
@@ -235,8 +235,8 @@ $$;
 CREATE FUNCTION public.administradores_maestros() RETURNS SETOF integer
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT id FROM administradores WHERE maestro;
+    AS $$
+  SELECT id FROM administradores WHERE maestro;
 $$;
 
 
@@ -247,18 +247,18 @@ $$;
 CREATE FUNCTION public.agregar_directoria(p_nombre text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_nombre TEXT := normalizar_abreviado(p_nombre);
-  v_id     INT;
-BEGIN
-  IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
-    RAISE EXCEPTION 'La directoría va abreviada: solo letras, sin números y máximo 10 (por ejemplo DIGTIC).';
-  END IF;
-  INSERT INTO directorias (nombre) VALUES (v_nombre) ON CONFLICT (nombre) DO NOTHING;
-  SELECT id INTO v_id FROM directorias WHERE nombre = v_nombre;
-  RETURN v_id;
-END;
+    AS $_$
+DECLARE
+  v_nombre TEXT := normalizar_abreviado(p_nombre);
+  v_id     INT;
+BEGIN
+  IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
+    RAISE EXCEPTION 'La directoría va abreviada: solo letras, sin números y máximo 10 (por ejemplo DIGTIC).';
+  END IF;
+  INSERT INTO directorias (nombre) VALUES (v_nombre) ON CONFLICT (nombre) DO NOTHING;
+  SELECT id INTO v_id FROM directorias WHERE nombre = v_nombre;
+  RETURN v_id;
+END;
 $_$;
 
 
@@ -269,22 +269,22 @@ $_$;
 CREATE FUNCTION public.agregar_seccion(p_directoria_id integer, p_nombre text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_nombre TEXT := normalizar_abreviado(p_nombre);
-  v_id     INT;
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM directorias WHERE id = p_directoria_id) THEN
-    RAISE EXCEPTION 'Primero elija la directoría.';
-  END IF;
-  IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
-    RAISE EXCEPTION 'La sección va abreviada: solo letras, sin números y máximo 10 (por ejemplo SOPORTE).';
-  END IF;
-  INSERT INTO secciones (directoria_id, nombre) VALUES (p_directoria_id, v_nombre)
-  ON CONFLICT (directoria_id, nombre) DO NOTHING;
-  SELECT id INTO v_id FROM secciones WHERE directoria_id = p_directoria_id AND nombre = v_nombre;
-  RETURN v_id;
-END;
+    AS $_$
+DECLARE
+  v_nombre TEXT := normalizar_abreviado(p_nombre);
+  v_id     INT;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM directorias WHERE id = p_directoria_id) THEN
+    RAISE EXCEPTION 'Primero elija la directoría.';
+  END IF;
+  IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
+    RAISE EXCEPTION 'La sección va abreviada: solo letras, sin números y máximo 10 (por ejemplo SOPORTE).';
+  END IF;
+  INSERT INTO secciones (directoria_id, nombre) VALUES (p_directoria_id, v_nombre)
+  ON CONFLICT (directoria_id, nombre) DO NOTHING;
+  SELECT id INTO v_id FROM secciones WHERE directoria_id = p_directoria_id AND nombre = v_nombre;
+  RETURN v_id;
+END;
 $_$;
 
 
@@ -295,20 +295,20 @@ $_$;
 CREATE FUNCTION public.agregar_subseccion(p_seccion_id integer, p_nombre text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_nombre TEXT;
-  v_id     INT;
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM secciones WHERE id = p_seccion_id) THEN
-    RAISE EXCEPTION 'Primero elija la sección.';
-  END IF;
-  v_nombre := validar_abreviado(p_nombre, 'subsección');
-  INSERT INTO subsecciones (seccion_id, nombre) VALUES (p_seccion_id, v_nombre)
-  ON CONFLICT (seccion_id, nombre) DO NOTHING;
-  SELECT id INTO v_id FROM subsecciones WHERE seccion_id = p_seccion_id AND nombre = v_nombre;
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_nombre TEXT;
+  v_id     INT;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM secciones WHERE id = p_seccion_id) THEN
+    RAISE EXCEPTION 'Primero elija la sección.';
+  END IF;
+  v_nombre := validar_abreviado(p_nombre, 'subsección');
+  INSERT INTO subsecciones (seccion_id, nombre) VALUES (p_seccion_id, v_nombre)
+  ON CONFLICT (seccion_id, nombre) DO NOTHING;
+  SELECT id INTO v_id FROM subsecciones WHERE seccion_id = p_seccion_id AND nombre = v_nombre;
+  RETURN v_id;
+END;
 $$;
 
 
@@ -319,19 +319,19 @@ $$;
 CREATE FUNCTION public.agregar_tecnico(p_nombres text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_nombres TEXT := upper(regexp_replace(btrim(coalesce(p_nombres, '')), '\s+', ' ', 'g'));
-  v_id INT;
-BEGIN
-  IF length(v_nombres) < 3 THEN
-    RAISE EXCEPTION 'Escriba el nombre del técnico (al menos 3 letras).';
-  END IF;
-  INSERT INTO tecnicos (nombres) VALUES (v_nombres)
-  ON CONFLICT (nombres) DO UPDATE SET activo = true
-  RETURNING id INTO v_id;
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_nombres TEXT := upper(regexp_replace(btrim(coalesce(p_nombres, '')), '\s+', ' ', 'g'));
+  v_id INT;
+BEGIN
+  IF length(v_nombres) < 3 THEN
+    RAISE EXCEPTION 'Escriba el nombre del técnico (al menos 3 letras).';
+  END IF;
+  INSERT INTO tecnicos (nombres) VALUES (v_nombres)
+  ON CONFLICT (nombres) DO UPDATE SET activo = true
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
 $$;
 
 
@@ -342,25 +342,25 @@ $$;
 CREATE FUNCTION public.agregar_ubicacion(p_nombre text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_nombre TEXT := upper(regexp_replace(btrim(coalesce(p_nombre, '')), '\s+', ' ', 'g'));
-  v_id     INT;
-BEGIN
-  IF v_nombre = '' THEN
-    RAISE EXCEPTION 'Escriba el nombre del lugar.';
-  END IF;
-  IF length(v_nombre) > 80 THEN
-    RAISE EXCEPTION 'El nombre del lugar es muy largo (máximo 80 letras).';
-  END IF;
-  SELECT id INTO v_id FROM ubicaciones WHERE nombre = v_nombre;
-  IF FOUND THEN
-    UPDATE ubicaciones SET activa = true WHERE id = v_id;
-    RETURN v_id;
-  END IF;
-  INSERT INTO ubicaciones (nombre) VALUES (v_nombre) RETURNING id INTO v_id;
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_nombre TEXT := upper(regexp_replace(btrim(coalesce(p_nombre, '')), '\s+', ' ', 'g'));
+  v_id     INT;
+BEGIN
+  IF v_nombre = '' THEN
+    RAISE EXCEPTION 'Escriba el nombre del lugar.';
+  END IF;
+  IF length(v_nombre) > 80 THEN
+    RAISE EXCEPTION 'El nombre del lugar es muy largo (máximo 80 letras).';
+  END IF;
+  SELECT id INTO v_id FROM ubicaciones WHERE nombre = v_nombre;
+  IF FOUND THEN
+    UPDATE ubicaciones SET activa = true WHERE id = v_id;
+    RETURN v_id;
+  END IF;
+  INSERT INTO ubicaciones (nombre) VALUES (v_nombre) RETURNING id INTO v_id;
+  RETURN v_id;
+END;
 $$;
 
 
@@ -371,34 +371,34 @@ $$;
 CREATE FUNCTION public.anotar_movimiento(p_equipo integer, p_tipo text, p_de text, p_de_cedula text, p_motivo text, p_usuario text, p_pc text) RETURNS integer
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_e  equipos%ROWTYPE;
-  v_a  TEXT;
-  v_id INT;
-BEGIN
-  SELECT * INTO v_e FROM equipos WHERE id = p_equipo;
-  v_a := custodio_equipo(v_e);
-  INSERT INTO equipos_movimientos (equipo_id, tipo, de_custodio, de_cedula, a_custodio, a_cedula,
-                                   motivo, usuario, pc)
-  VALUES (p_equipo, p_tipo, p_de, p_de_cedula, v_a, v_e.responsable_cedula,
-          nullif(btrim(p_motivo), ''), coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE'), p_pc)
-  RETURNING id INTO v_id;
-
-  INSERT INTO equipos_historial (equipo_id, nota, pc)
-  VALUES (p_equipo,
-          CASE p_tipo
-            WHEN 'INGRESO' THEN 'Ingresado a cargo de ' || coalesce(v_a, 'nadie')
-            WHEN 'CAMBIO DE CUSTODIO' THEN 'Custodio cambiado: de ' || coalesce(p_de, 'nadie')
-                                           || ' a ' || coalesce(v_a, 'nadie')
-            WHEN 'A BODEGA' THEN 'Enviado a ' || v_a || ' (lo tenía ' || coalesce(p_de, 'nadie') || ')'
-            WHEN 'A REPARACIÓN' THEN 'Enviado a reparación'
-            WHEN 'REPARADO' THEN 'Reparado'
-            WHEN 'BAJA' THEN 'Dado de baja'
-          END || coalesce(': ' || nullif(btrim(p_motivo), ''), ''),
-          p_pc);
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_e  equipos%ROWTYPE;
+  v_a  TEXT;
+  v_id INT;
+BEGIN
+  SELECT * INTO v_e FROM equipos WHERE id = p_equipo;
+  v_a := custodio_equipo(v_e);
+  INSERT INTO equipos_movimientos (equipo_id, tipo, de_custodio, de_cedula, a_custodio, a_cedula,
+                                   motivo, usuario, pc)
+  VALUES (p_equipo, p_tipo, p_de, p_de_cedula, v_a, v_e.responsable_cedula,
+          nullif(btrim(p_motivo), ''), coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE'), p_pc)
+  RETURNING id INTO v_id;
+
+  INSERT INTO equipos_historial (equipo_id, nota, pc)
+  VALUES (p_equipo,
+          CASE p_tipo
+            WHEN 'INGRESO' THEN 'Ingresado a cargo de ' || coalesce(v_a, 'nadie')
+            WHEN 'CAMBIO DE CUSTODIO' THEN 'Custodio cambiado: de ' || coalesce(p_de, 'nadie')
+                                           || ' a ' || coalesce(v_a, 'nadie')
+            WHEN 'A BODEGA' THEN 'Enviado a ' || v_a || ' (lo tenía ' || coalesce(p_de, 'nadie') || ')'
+            WHEN 'A REPARACIÓN' THEN 'Enviado a reparación'
+            WHEN 'REPARADO' THEN 'Reparado'
+            WHEN 'BAJA' THEN 'Dado de baja'
+          END || coalesce(': ' || nullif(btrim(p_motivo), ''), ''),
+          p_pc);
+  RETURN v_id;
+END;
 $$;
 
 
@@ -409,103 +409,103 @@ $$;
 CREATE FUNCTION public.aplicar_escalafon(p_carga integer, p_confirmar_pocos boolean) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_resumen JSONB;
-BEGIN
-  PERFORM pg_advisory_xact_lock(727021);
-
-  -- Tambien revisa que la carga exista y no este aplicada
-  v_resumen := vista_previa_escalafon(p_carga);
-  IF (v_resumen ->> 'pocos')::BOOLEAN AND NOT coalesce(p_confirmar_pocos, false) THEN
-    RAISE EXCEPTION 'El archivo trae % personas y hay % vigentes. Confirme que el archivo está completo.',
-      v_resumen ->> 'filasValidas', v_resumen ->> 'vigentesActuales';
-  END IF;
-
-  IF to_regclass('pg_temp.clasificacion') IS NOT NULL THEN
-    DROP TABLE pg_temp.clasificacion;
-  END IF;
-  CREATE TEMP TABLE clasificacion ON COMMIT DROP AS SELECT * FROM clasificar_escalafon(p_carga);
-  ANALYZE clasificacion;
-
-  INSERT INTO grados (nombre)
-  SELECT DISTINCT grado FROM escalafon_nuevo WHERE carga_id = p_carga
-  ON CONFLICT (nombre) DO NOTHING;
-  INSERT INTO repartos (nombre)
-  SELECT DISTINCT reparto FROM escalafon_nuevo WHERE carga_id = p_carga
-  ON CONFLICT (nombre) DO NOTHING;
-
-  INSERT INTO cargas_escalafon_detalle (carga_id, cedula, nombres, accion, detalle)
-  SELECT p_carga, cedula, nombres, accion, detalle FROM clasificacion WHERE accion <> 'SIN CAMBIOS';
-
-  INSERT INTO personal (cedula, nombres, sexo, telefono, grado_id, reparto_id)
-  SELECT n.cedula, n.nombres, n.sexo,
-         CASE WHEN n.telefono ~ '^(09[0-9]{8}|0[2-7][0-9]{7})$' THEN n.telefono END,
-         g.id, r.id
-  FROM escalafon_nuevo n
-  JOIN clasificacion c ON c.cedula = n.cedula AND c.accion = 'NUEVO'
-  JOIN grados g ON g.nombre = n.grado
-  JOIN repartos r ON r.nombre = n.reparto
-  WHERE n.carga_id = p_carga;
-
-  -- La directoria, la seccion y la subseccion no vienen en el Excel: se conservan, salvo que la
-  -- persona cambie de reparto (052 y 053): las de su reparto anterior ya no le corresponden y se
-  -- vacian, con su nota en el historial. Altas las vuelve a completar desde su equipo o a mano.
-  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
-  SELECT p.cedula, x.dato, x.antes, NULL, 'ESCALAFON ' || p_carga
-  FROM personal p
-  JOIN escalafon_nuevo n ON n.carga_id = p_carga AND n.cedula = p.cedula
-  JOIN clasificacion c ON c.cedula = n.cedula AND c.accion IN ('ACTUALIZADO', 'REACTIVADO')
-  JOIN repartos r ON r.nombre = n.reparto
-  CROSS JOIN LATERAL (VALUES
-    ('directoria', (SELECT nombre FROM directorias WHERE id = p.directoria_id)),
-    ('seccion', (SELECT nombre FROM secciones WHERE id = p.seccion_id)),
-    ('subseccion', (SELECT nombre FROM subsecciones WHERE id = p.subseccion_id))
-  ) AS x(dato, antes)
-  WHERE p.reparto_id IS DISTINCT FROM r.id AND x.antes IS NOT NULL;
-
-  UPDATE personal p
-  SET nombres = n.nombres,
-      sexo = n.sexo,
-      grado_id = g.id,
-      directoria_id = CASE WHEN p.reparto_id IS DISTINCT FROM r.id THEN NULL ELSE p.directoria_id END,
-      seccion_id = CASE WHEN p.reparto_id IS DISTINCT FROM r.id THEN NULL ELSE p.seccion_id END,
-      subseccion_id = CASE WHEN p.reparto_id IS DISTINCT FROM r.id THEN NULL ELSE p.subseccion_id END,
-      reparto_id = r.id,
-      telefono = CASE WHEN n.telefono ~ '^(09[0-9]{8}|0[2-7][0-9]{7})$' THEN n.telefono
-                      ELSE p.telefono END,
-      origen = 'escalafon',
-      vigente = true,
-      no_vigente_desde = NULL
-  FROM escalafon_nuevo n
-  JOIN clasificacion c ON c.cedula = n.cedula AND c.accion IN ('ACTUALIZADO', 'REACTIVADO')
-  JOIN grados g ON g.nombre = n.grado
-  JOIN repartos r ON r.nombre = n.reparto
-  WHERE n.carga_id = p_carga AND p.cedula = n.cedula;
-
-  UPDATE personal p SET vigente = false, no_vigente_desde = now()
-  FROM clasificacion c
-  WHERE c.cedula = p.cedula AND c.accion = 'NO VIGENTE';
-
-  DELETE FROM personal p
-  USING clasificacion c
-  WHERE c.cedula = p.cedula AND c.accion = 'ELIMINADO';
-
-  UPDATE cargas_escalafon
-  SET aplicada_en = now(),
-      nuevos = (v_resumen ->> 'nuevos')::INT,
-      actualizados = (v_resumen ->> 'actualizados')::INT,
-      reactivados = (v_resumen ->> 'reactivados')::INT,
-      sin_cambios = (v_resumen ->> 'sinCambios')::INT,
-      pasivos = (v_resumen ->> 'noVigentes')::INT,
-      eliminados = (v_resumen ->> 'eliminados')::INT
-  WHERE id = p_carga;
-
-  -- La tabla de paso se vacia: el detalle ya quedo guardado
-  DELETE FROM escalafon_nuevo WHERE carga_id = p_carga;
-
-  RETURN v_resumen;
-END;
+    AS $_$
+DECLARE
+  v_resumen JSONB;
+BEGIN
+  PERFORM pg_advisory_xact_lock(727021);
+
+  -- Tambien revisa que la carga exista y no este aplicada
+  v_resumen := vista_previa_escalafon(p_carga);
+  IF (v_resumen ->> 'pocos')::BOOLEAN AND NOT coalesce(p_confirmar_pocos, false) THEN
+    RAISE EXCEPTION 'El archivo trae % personas y hay % vigentes. Confirme que el archivo está completo.',
+      v_resumen ->> 'filasValidas', v_resumen ->> 'vigentesActuales';
+  END IF;
+
+  IF to_regclass('pg_temp.clasificacion') IS NOT NULL THEN
+    DROP TABLE pg_temp.clasificacion;
+  END IF;
+  CREATE TEMP TABLE clasificacion ON COMMIT DROP AS SELECT * FROM clasificar_escalafon(p_carga);
+  ANALYZE clasificacion;
+
+  INSERT INTO grados (nombre)
+  SELECT DISTINCT grado FROM escalafon_nuevo WHERE carga_id = p_carga
+  ON CONFLICT (nombre) DO NOTHING;
+  INSERT INTO repartos (nombre)
+  SELECT DISTINCT reparto FROM escalafon_nuevo WHERE carga_id = p_carga
+  ON CONFLICT (nombre) DO NOTHING;
+
+  INSERT INTO cargas_escalafon_detalle (carga_id, cedula, nombres, accion, detalle)
+  SELECT p_carga, cedula, nombres, accion, detalle FROM clasificacion WHERE accion <> 'SIN CAMBIOS';
+
+  INSERT INTO personal (cedula, nombres, sexo, telefono, grado_id, reparto_id)
+  SELECT n.cedula, n.nombres, n.sexo,
+         CASE WHEN n.telefono ~ '^(09[0-9]{8}|0[2-7][0-9]{7})$' THEN n.telefono END,
+         g.id, r.id
+  FROM escalafon_nuevo n
+  JOIN clasificacion c ON c.cedula = n.cedula AND c.accion = 'NUEVO'
+  JOIN grados g ON g.nombre = n.grado
+  JOIN repartos r ON r.nombre = n.reparto
+  WHERE n.carga_id = p_carga;
+
+  -- La directoria, la seccion y la subseccion no vienen en el Excel: se conservan, salvo que la
+  -- persona cambie de reparto (052 y 053): las de su reparto anterior ya no le corresponden y se
+  -- vacian, con su nota en el historial. Altas las vuelve a completar desde su equipo o a mano.
+  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
+  SELECT p.cedula, x.dato, x.antes, NULL, 'ESCALAFON ' || p_carga
+  FROM personal p
+  JOIN escalafon_nuevo n ON n.carga_id = p_carga AND n.cedula = p.cedula
+  JOIN clasificacion c ON c.cedula = n.cedula AND c.accion IN ('ACTUALIZADO', 'REACTIVADO')
+  JOIN repartos r ON r.nombre = n.reparto
+  CROSS JOIN LATERAL (VALUES
+    ('directoria', (SELECT nombre FROM directorias WHERE id = p.directoria_id)),
+    ('seccion', (SELECT nombre FROM secciones WHERE id = p.seccion_id)),
+    ('subseccion', (SELECT nombre FROM subsecciones WHERE id = p.subseccion_id))
+  ) AS x(dato, antes)
+  WHERE p.reparto_id IS DISTINCT FROM r.id AND x.antes IS NOT NULL;
+
+  UPDATE personal p
+  SET nombres = n.nombres,
+      sexo = n.sexo,
+      grado_id = g.id,
+      directoria_id = CASE WHEN p.reparto_id IS DISTINCT FROM r.id THEN NULL ELSE p.directoria_id END,
+      seccion_id = CASE WHEN p.reparto_id IS DISTINCT FROM r.id THEN NULL ELSE p.seccion_id END,
+      subseccion_id = CASE WHEN p.reparto_id IS DISTINCT FROM r.id THEN NULL ELSE p.subseccion_id END,
+      reparto_id = r.id,
+      telefono = CASE WHEN n.telefono ~ '^(09[0-9]{8}|0[2-7][0-9]{7})$' THEN n.telefono
+                      ELSE p.telefono END,
+      origen = 'escalafon',
+      vigente = true,
+      no_vigente_desde = NULL
+  FROM escalafon_nuevo n
+  JOIN clasificacion c ON c.cedula = n.cedula AND c.accion IN ('ACTUALIZADO', 'REACTIVADO')
+  JOIN grados g ON g.nombre = n.grado
+  JOIN repartos r ON r.nombre = n.reparto
+  WHERE n.carga_id = p_carga AND p.cedula = n.cedula;
+
+  UPDATE personal p SET vigente = false, no_vigente_desde = now()
+  FROM clasificacion c
+  WHERE c.cedula = p.cedula AND c.accion = 'NO VIGENTE';
+
+  DELETE FROM personal p
+  USING clasificacion c
+  WHERE c.cedula = p.cedula AND c.accion = 'ELIMINADO';
+
+  UPDATE cargas_escalafon
+  SET aplicada_en = now(),
+      nuevos = (v_resumen ->> 'nuevos')::INT,
+      actualizados = (v_resumen ->> 'actualizados')::INT,
+      reactivados = (v_resumen ->> 'reactivados')::INT,
+      sin_cambios = (v_resumen ->> 'sinCambios')::INT,
+      pasivos = (v_resumen ->> 'noVigentes')::INT,
+      eliminados = (v_resumen ->> 'eliminados')::INT
+  WHERE id = p_carga;
+
+  -- La tabla de paso se vacia: el detalle ya quedo guardado
+  DELETE FROM escalafon_nuevo WHERE carga_id = p_carga;
+
+  RETURN v_resumen;
+END;
 $_$;
 
 
@@ -516,97 +516,97 @@ $_$;
 CREATE FUNCTION public.aplicar_inventario(p_carga integer) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_resumen JSONB := vista_previa_inventario(p_carga);
-  v_carga   cargas_inventario%ROWTYPE;
-  -- Que cambia se decide antes de tocar nada
-  v_cambian INT[] := ARRAY(SELECT fila FROM clasificar_inventario(p_carga) WHERE accion = 'ACTUALIZADO');
-BEGIN
-  SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga FOR UPDATE;
-
-  -- Historial de lo que cambia, antes de cambiarlo
-  INSERT INTO equipos_historial (equipo_id, nota, cambios, pc)
-  SELECT e.id, 'Carga de inventario: ' || v_carga.archivo,
-         coalesce(cambios_entre(datos_equipo(e), jsonb_strip_nulls(datos_equipo(n))), '{}'::JSONB)
-           || CASE WHEN e.reparto_id <> v_carga.reparto_id
-                   THEN jsonb_build_object('reparto', jsonb_build_object(
-                          'antes', (SELECT nombre FROM repartos WHERE id = e.reparto_id),
-                          'despues', (SELECT nombre FROM repartos WHERE id = v_carga.reparto_id)))
-                   ELSE '{}'::JSONB END
-           || CASE WHEN n.responsable_cedula IS NOT NULL
-                    AND n.responsable_cedula IS DISTINCT FROM e.responsable_cedula
-                   THEN jsonb_build_object('responsable_cedula', jsonb_build_object(
-                          'antes', e.responsable_cedula, 'despues', n.responsable_cedula))
-                   ELSE '{}'::JSONB END
-           || CASE WHEN otros_despues(e.otros, n.otros) IS DISTINCT FROM e.otros
-                   THEN jsonb_build_object('otros', jsonb_build_object(
-                          'antes', e.otros, 'despues', otros_despues(e.otros, n.otros)))
-                   ELSE '{}'::JSONB END
-           || CASE WHEN e.estado = 'BAJA'
-                   THEN '{"estado": {"antes": "BAJA", "despues": "ACTIVO"}}'::JSONB
-                   ELSE '{}'::JSONB END,
-         v_carga.pc
-  FROM inventario_nuevo n
-  JOIN equipos e ON e.id = n.equipo_id
-  WHERE n.carga_id = p_carga AND n.fila = ANY (v_cambian);
-
-  UPDATE equipos e
-  SET reparto_id = v_carga.reparto_id,
-      responsable_cedula = coalesce(n.responsable_cedula, e.responsable_cedula),
-      responsable_texto = coalesce(n.responsable_texto, e.responsable_texto),
-      codigo = coalesce(n.codigo, e.codigo), serial = coalesce(n.serial, e.serial),
-      marca = coalesce(n.marca, e.marca), modelo = coalesce(n.modelo, e.modelo),
-      nombre = coalesce(n.nombre, e.nombre), mac = coalesce(n.mac, e.mac),
-      ip = coalesce(n.ip, e.ip), sistema = coalesce(n.sistema, e.sistema),
-      almacenamiento = coalesce(n.almacenamiento, e.almacenamiento),
-      procesador = coalesce(n.procesador, e.procesador), memoria = coalesce(n.memoria, e.memoria),
-      ubicacion = coalesce(n.ubicacion, e.ubicacion), area = coalesce(n.area, e.area),
-      otros = otros_despues(e.otros, n.otros),
-      directoria_id = coalesce(n.directoria_id, e.directoria_id),
-      seccion_id = CASE WHEN n.directoria_id IS NOT NULL THEN n.seccion_id ELSE e.seccion_id END,
-      estado = 'ACTIVO', actualizado_en = now()
-  FROM inventario_nuevo n
-  WHERE n.carga_id = p_carga AND e.id = n.equipo_id AND n.fila = ANY (v_cambian);
-
-  WITH nuevos AS (
-    INSERT INTO equipos (codigo, reparto_id, responsable_cedula, responsable_texto, serial, marca,
-                         modelo, nombre, mac, ip, sistema, almacenamiento, procesador, memoria,
-                         ubicacion, area, otros, directoria_id, seccion_id)
-    SELECT n.codigo, v_carga.reparto_id, n.responsable_cedula, n.responsable_texto, n.serial,
-           n.marca, n.modelo, n.nombre, n.mac, n.ip, n.sistema, n.almacenamiento, n.procesador,
-           n.memoria, n.ubicacion, n.area, n.otros, n.directoria_id, n.seccion_id
-    FROM inventario_nuevo n
-    WHERE n.carga_id = p_carga AND n.equipo_id IS NULL
-    ORDER BY n.fila
-    RETURNING id
-  )
-  INSERT INTO equipos_historial (equipo_id, nota, pc)
-  SELECT id, 'Alta por carga de inventario: ' || v_carga.archivo, v_carga.pc FROM nuevos;
-
-  -- Completa la directoria y la seccion de los responsables que no la tienen en el escalafon,
-  -- con la de su equipo. Nunca cambia una directoria que ya estaba.
-  UPDATE personal p
-  SET directoria_id = n.directoria_id, seccion_id = n.seccion_id
-  -- El responsable es el del archivo o, si no trae, el que el equipo ya tenia
-  FROM (SELECT DISTINCT ON (r.cedula) r.cedula, n.directoria_id, n.seccion_id
-        FROM inventario_nuevo n
-        LEFT JOIN equipos e ON e.id = n.equipo_id
-        CROSS JOIN LATERAL (SELECT coalesce(n.responsable_cedula, e.responsable_cedula) AS cedula) r
-        WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL AND r.cedula IS NOT NULL
-        ORDER BY r.cedula, n.fila) n
-  WHERE p.cedula = n.cedula AND p.directoria_id IS NULL;
-
-  UPDATE cargas_inventario
-  SET aplicada_en = now(),
-      nuevos = (v_resumen ->> 'nuevos')::INT,
-      actualizados = (v_resumen ->> 'actualizados')::INT,
-      sin_cambios = (v_resumen ->> 'sinCambios')::INT,
-      sin_responsable = (v_resumen ->> 'sinResponsable')::INT
-  WHERE id = p_carga;
-  DELETE FROM inventario_nuevo WHERE carga_id = p_carga;
-  RETURN v_resumen;
-END;
+    AS $$
+DECLARE
+  v_resumen JSONB := vista_previa_inventario(p_carga);
+  v_carga   cargas_inventario%ROWTYPE;
+  -- Que cambia se decide antes de tocar nada
+  v_cambian INT[] := ARRAY(SELECT fila FROM clasificar_inventario(p_carga) WHERE accion = 'ACTUALIZADO');
+BEGIN
+  SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga FOR UPDATE;
+
+  -- Historial de lo que cambia, antes de cambiarlo
+  INSERT INTO equipos_historial (equipo_id, nota, cambios, pc)
+  SELECT e.id, 'Carga de inventario: ' || v_carga.archivo,
+         coalesce(cambios_entre(datos_equipo(e), jsonb_strip_nulls(datos_equipo(n))), '{}'::JSONB)
+           || CASE WHEN e.reparto_id <> v_carga.reparto_id
+                   THEN jsonb_build_object('reparto', jsonb_build_object(
+                          'antes', (SELECT nombre FROM repartos WHERE id = e.reparto_id),
+                          'despues', (SELECT nombre FROM repartos WHERE id = v_carga.reparto_id)))
+                   ELSE '{}'::JSONB END
+           || CASE WHEN n.responsable_cedula IS NOT NULL
+                    AND n.responsable_cedula IS DISTINCT FROM e.responsable_cedula
+                   THEN jsonb_build_object('responsable_cedula', jsonb_build_object(
+                          'antes', e.responsable_cedula, 'despues', n.responsable_cedula))
+                   ELSE '{}'::JSONB END
+           || CASE WHEN otros_despues(e.otros, n.otros) IS DISTINCT FROM e.otros
+                   THEN jsonb_build_object('otros', jsonb_build_object(
+                          'antes', e.otros, 'despues', otros_despues(e.otros, n.otros)))
+                   ELSE '{}'::JSONB END
+           || CASE WHEN e.estado = 'BAJA'
+                   THEN '{"estado": {"antes": "BAJA", "despues": "ACTIVO"}}'::JSONB
+                   ELSE '{}'::JSONB END,
+         v_carga.pc
+  FROM inventario_nuevo n
+  JOIN equipos e ON e.id = n.equipo_id
+  WHERE n.carga_id = p_carga AND n.fila = ANY (v_cambian);
+
+  UPDATE equipos e
+  SET reparto_id = v_carga.reparto_id,
+      responsable_cedula = coalesce(n.responsable_cedula, e.responsable_cedula),
+      responsable_texto = coalesce(n.responsable_texto, e.responsable_texto),
+      codigo = coalesce(n.codigo, e.codigo), serial = coalesce(n.serial, e.serial),
+      marca = coalesce(n.marca, e.marca), modelo = coalesce(n.modelo, e.modelo),
+      nombre = coalesce(n.nombre, e.nombre), mac = coalesce(n.mac, e.mac),
+      ip = coalesce(n.ip, e.ip), sistema = coalesce(n.sistema, e.sistema),
+      almacenamiento = coalesce(n.almacenamiento, e.almacenamiento),
+      procesador = coalesce(n.procesador, e.procesador), memoria = coalesce(n.memoria, e.memoria),
+      ubicacion = coalesce(n.ubicacion, e.ubicacion), area = coalesce(n.area, e.area),
+      otros = otros_despues(e.otros, n.otros),
+      directoria_id = coalesce(n.directoria_id, e.directoria_id),
+      seccion_id = CASE WHEN n.directoria_id IS NOT NULL THEN n.seccion_id ELSE e.seccion_id END,
+      estado = 'ACTIVO', actualizado_en = now()
+  FROM inventario_nuevo n
+  WHERE n.carga_id = p_carga AND e.id = n.equipo_id AND n.fila = ANY (v_cambian);
+
+  WITH nuevos AS (
+    INSERT INTO equipos (codigo, reparto_id, responsable_cedula, responsable_texto, serial, marca,
+                         modelo, nombre, mac, ip, sistema, almacenamiento, procesador, memoria,
+                         ubicacion, area, otros, directoria_id, seccion_id)
+    SELECT n.codigo, v_carga.reparto_id, n.responsable_cedula, n.responsable_texto, n.serial,
+           n.marca, n.modelo, n.nombre, n.mac, n.ip, n.sistema, n.almacenamiento, n.procesador,
+           n.memoria, n.ubicacion, n.area, n.otros, n.directoria_id, n.seccion_id
+    FROM inventario_nuevo n
+    WHERE n.carga_id = p_carga AND n.equipo_id IS NULL
+    ORDER BY n.fila
+    RETURNING id
+  )
+  INSERT INTO equipos_historial (equipo_id, nota, pc)
+  SELECT id, 'Alta por carga de inventario: ' || v_carga.archivo, v_carga.pc FROM nuevos;
+
+  -- Completa la directoria y la seccion de los responsables que no la tienen en el escalafon,
+  -- con la de su equipo. Nunca cambia una directoria que ya estaba.
+  UPDATE personal p
+  SET directoria_id = n.directoria_id, seccion_id = n.seccion_id
+  -- El responsable es el del archivo o, si no trae, el que el equipo ya tenia
+  FROM (SELECT DISTINCT ON (r.cedula) r.cedula, n.directoria_id, n.seccion_id
+        FROM inventario_nuevo n
+        LEFT JOIN equipos e ON e.id = n.equipo_id
+        CROSS JOIN LATERAL (SELECT coalesce(n.responsable_cedula, e.responsable_cedula) AS cedula) r
+        WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL AND r.cedula IS NOT NULL
+        ORDER BY r.cedula, n.fila) n
+  WHERE p.cedula = n.cedula AND p.directoria_id IS NULL;
+
+  UPDATE cargas_inventario
+  SET aplicada_en = now(),
+      nuevos = (v_resumen ->> 'nuevos')::INT,
+      actualizados = (v_resumen ->> 'actualizados')::INT,
+      sin_cambios = (v_resumen ->> 'sinCambios')::INT,
+      sin_responsable = (v_resumen ->> 'sinResponsable')::INT
+  WHERE id = p_carga;
+  DELETE FROM inventario_nuevo WHERE carga_id = p_carga;
+  RETURN v_resumen;
+END;
 $$;
 
 
@@ -617,30 +617,30 @@ $$;
 CREATE FUNCTION public.archivar_vencidos() RETURNS integer
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_total INT := cerrar_anios_pendientes();
-  v_filas INT;
-BEGIN
-  UPDATE tickets SET estado_id = 4
-  WHERE estado_id IN (1, 2)
-    AND equipo_recibido_en IS NOT NULL
-    AND equipo_recibido_en + make_interval(days => dias_espera()) <= now();
-  GET DIAGNOSTICS v_filas = ROW_COUNT;
-  v_total := v_total + v_filas;
-
-  UPDATE tickets SET estado_id = 4
-  WHERE estado_id = 3 AND fin_espera_repuesto(en_espera_desde) <= now();
-  GET DIAGNOSTICS v_filas = ROW_COUNT;
-  v_total := v_total + v_filas;
-
-  UPDATE tickets SET estado_id = 7
-  WHERE estado_id = 4
-    AND (equipo_recibido_en IS NULL OR equipo_devuelto_en IS NOT NULL)
-    AND fin_archivado(archivado_en) <= now();
-  GET DIAGNOSTICS v_filas = ROW_COUNT;
-  RETURN v_total + v_filas;
-END;
+    AS $$
+DECLARE
+  v_total INT := cerrar_anios_pendientes();
+  v_filas INT;
+BEGIN
+  UPDATE tickets SET estado_id = 4
+  WHERE estado_id IN (1, 2)
+    AND equipo_recibido_en IS NOT NULL
+    AND equipo_recibido_en + make_interval(days => dias_espera()) <= now();
+  GET DIAGNOSTICS v_filas = ROW_COUNT;
+  v_total := v_total + v_filas;
+
+  UPDATE tickets SET estado_id = 4
+  WHERE estado_id = 3 AND fin_espera_repuesto(en_espera_desde) <= now();
+  GET DIAGNOSTICS v_filas = ROW_COUNT;
+  v_total := v_total + v_filas;
+
+  UPDATE tickets SET estado_id = 7
+  WHERE estado_id = 4
+    AND (equipo_recibido_en IS NULL OR equipo_devuelto_en IS NOT NULL)
+    AND fin_archivado(archivado_en) <= now();
+  GET DIAGNOSTICS v_filas = ROW_COUNT;
+  RETURN v_total + v_filas;
+END;
 $$;
 
 
@@ -651,26 +651,26 @@ $$;
 CREATE FUNCTION public.asignar_responsable(p_equipo integer, p_cedula text, p_pc text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_e  equipos%ROWTYPE;
-  v_de TEXT;
-BEGIN
-  SELECT * INTO v_e FROM equipos WHERE id = p_equipo FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe ese equipo.';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = p_cedula) THEN
-    RAISE EXCEPTION 'Esa cédula no consta en el escalafón.';
-  END IF;
-  IF v_e.responsable_cedula IS NOT DISTINCT FROM p_cedula THEN
-    RETURN;
-  END IF;
-  v_de := custodio_equipo(v_e);
-  PERFORM poner_custodio(p_equipo, jsonb_build_object('cedula', p_cedula));
-  PERFORM anotar_movimiento(p_equipo, 'CAMBIO DE CUSTODIO', v_de, v_e.responsable_cedula,
-                            'Asignado en Equipos sin responsable', 'ADMINISTRADOR', p_pc);
-END;
+    AS $$
+DECLARE
+  v_e  equipos%ROWTYPE;
+  v_de TEXT;
+BEGIN
+  SELECT * INTO v_e FROM equipos WHERE id = p_equipo FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe ese equipo.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = p_cedula) THEN
+    RAISE EXCEPTION 'Esa cédula no consta en el escalafón.';
+  END IF;
+  IF v_e.responsable_cedula IS NOT DISTINCT FROM p_cedula THEN
+    RETURN;
+  END IF;
+  v_de := custodio_equipo(v_e);
+  PERFORM poner_custodio(p_equipo, jsonb_build_object('cedula', p_cedula));
+  PERFORM anotar_movimiento(p_equipo, 'CAMBIO DE CUSTODIO', v_de, v_e.responsable_cedula,
+                            'Asignado en Equipos sin responsable', 'ADMINISTRADOR', p_pc);
+END;
 $$;
 
 
@@ -681,16 +681,16 @@ $$;
 CREATE FUNCTION public.bloquear_encerado(p_quien integer) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT administrador_es_maestro(p_quien) THEN
-    RAISE EXCEPTION 'Solo un administrador maestro puede hacer esto.';
-  END IF;
-  INSERT INTO configuracion (clave, valor, descripcion)
-  VALUES ('encerado_bloqueado', to_char(now(), 'YYYY-MM-DD HH24:MI'),
-    'Inicio del uso real: encerar el sistema esta bloqueado desde la app')
-  ON CONFLICT (clave) DO NOTHING;
-END;
+    AS $$
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo un administrador maestro puede hacer esto.';
+  END IF;
+  INSERT INTO configuracion (clave, valor, descripcion)
+  VALUES ('encerado_bloqueado', to_char(now(), 'YYYY-MM-DD HH24:MI'),
+    'Inicio del uso real: encerar el sistema esta bloqueado desde la app')
+  ON CONFLICT (clave) DO NOTHING;
+END;
 $$;
 
 
@@ -701,31 +701,31 @@ $$;
 CREATE FUNCTION public.cambiar_clave(p_usuario text, p_clave_actual text, p_clave_nueva text) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_admin administradores%ROWTYPE;
-BEGIN
-  IF length(coalesce(p_clave_nueva, '')) < 8 THEN
-    RAISE EXCEPTION 'La clave nueva debe tener al menos 8 caracteres.';
-  END IF;
-  SELECT * INTO v_admin FROM administradores
-  WHERE usuario = lower(btrim(p_usuario)) AND activo FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Usuario o clave incorrectos.';
-  END IF;
-  IF v_admin.bloqueado_hasta > now() THEN
-    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
-      ceil(extract(epoch FROM v_admin.bloqueado_hasta - now()) / 60)::int;
-  END IF;
-  IF v_admin.clave_cifrada <> crypt(coalesce(p_clave_actual, ''), v_admin.clave_cifrada) THEN
-    PERFORM contar_intento_fallido(v_admin.id);
-    RETURN NULL;
-  END IF;
-  IF p_clave_nueva = p_clave_actual THEN
-    RAISE EXCEPTION 'La clave nueva tiene que ser distinta de la actual.';
-  END IF;
-  RETURN poner_clave(v_admin.id, p_clave_nueva);
-END;
+    AS $$
+DECLARE
+  v_admin administradores%ROWTYPE;
+BEGIN
+  IF length(coalesce(p_clave_nueva, '')) < 8 THEN
+    RAISE EXCEPTION 'La clave nueva debe tener al menos 8 caracteres.';
+  END IF;
+  SELECT * INTO v_admin FROM administradores
+  WHERE usuario = lower(btrim(p_usuario)) AND activo FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Usuario o clave incorrectos.';
+  END IF;
+  IF v_admin.bloqueado_hasta > now() THEN
+    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
+      ceil(extract(epoch FROM v_admin.bloqueado_hasta - now()) / 60)::int;
+  END IF;
+  IF v_admin.clave_cifrada <> crypt(coalesce(p_clave_actual, ''), v_admin.clave_cifrada) THEN
+    PERFORM contar_intento_fallido(v_admin.id);
+    RETURN NULL;
+  END IF;
+  IF p_clave_nueva = p_clave_actual THEN
+    RAISE EXCEPTION 'La clave nueva tiene que ser distinta de la actual.';
+  END IF;
+  RETURN poner_clave(v_admin.id, p_clave_nueva);
+END;
 $$;
 
 
@@ -736,23 +736,23 @@ $$;
 CREATE FUNCTION public.cambiar_clave_solicitante(p_id integer, p_actual text, p_nueva text) RETURNS boolean
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE v usuarios_solicitantes%ROWTYPE;
-BEGIN
-  SELECT * INTO v FROM usuarios_solicitantes WHERE id = p_id FOR UPDATE;
-  IF NOT FOUND OR NOT v.activo OR v.bloqueado_hasta > clock_timestamp() THEN RETURN false; END IF;
-  IF v.clave_cifrada <> crypt(coalesce(p_actual, ''), v.clave_cifrada) THEN
-    UPDATE usuarios_solicitantes SET intentos = intentos + 1,
-      bloqueado_hasta = CASE WHEN intentos + 1 >= 5 THEN clock_timestamp() + interval '5 minutes' ELSE NULL END
-    WHERE id = p_id;
-    RETURN false;
-  END IF;
-  IF octet_length(p_nueva) > 72 THEN RAISE EXCEPTION 'La clave admite hasta 72 bytes.'; END IF;
-  PERFORM revisar_clave_segura(p_nueva, v.clave_cifrada);
-  UPDATE usuarios_solicitantes SET clave_cifrada = crypt(p_nueva, gen_salt('bf', 10)),
-    clave_temporal = false, intentos = 0, bloqueado_hasta = NULL WHERE id = p_id;
-  RETURN true;
-END;
+    AS $$
+DECLARE v usuarios_solicitantes%ROWTYPE;
+BEGIN
+  SELECT * INTO v FROM usuarios_solicitantes WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND OR NOT v.activo OR v.bloqueado_hasta > clock_timestamp() THEN RETURN false; END IF;
+  IF v.clave_cifrada <> crypt(coalesce(p_actual, ''), v.clave_cifrada) THEN
+    UPDATE usuarios_solicitantes SET intentos = intentos + 1,
+      bloqueado_hasta = CASE WHEN intentos + 1 >= 5 THEN clock_timestamp() + interval '5 minutes' ELSE NULL END
+    WHERE id = p_id;
+    RETURN false;
+  END IF;
+  IF octet_length(p_nueva) > 72 THEN RAISE EXCEPTION 'La clave admite hasta 72 bytes.'; END IF;
+  PERFORM revisar_clave_segura(p_nueva, v.clave_cifrada);
+  UPDATE usuarios_solicitantes SET clave_cifrada = crypt(p_nueva, gen_salt('bf', 10)),
+    clave_temporal = false, intentos = 0, bloqueado_hasta = NULL WHERE id = p_id;
+  RETURN true;
+END;
 $$;
 
 
@@ -763,32 +763,32 @@ $$;
 CREATE FUNCTION public.cambiar_clave_tecnico(p_id integer, p_actual text, p_nueva text) RETURNS boolean
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_tec tecnicos%ROWTYPE;
-BEGIN
-  SELECT * INTO v_tec FROM tecnicos WHERE id = p_id AND activo FOR UPDATE;
-  IF NOT FOUND OR v_tec.clave_cifrada IS NULL THEN
-    RAISE EXCEPTION 'Este técnico no tiene clave todavía.';
-  END IF;
-  IF v_tec.bloqueado_hasta > now() THEN
-    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
-      ceil(extract(epoch FROM v_tec.bloqueado_hasta - now()) / 60)::int;
-  END IF;
-  IF v_tec.clave_cifrada <> crypt(coalesce(p_actual, ''), v_tec.clave_cifrada) THEN
-    UPDATE tecnicos
-    SET intentos_fallidos = intentos_fallidos + 1,
-        bloqueado_hasta = CASE WHEN intentos_fallidos + 1 >= 5 THEN now() + interval '5 minutes' END
-    WHERE id = p_id;
-    RETURN false;
-  END IF;
-  PERFORM revisar_clave_segura(p_nueva, v_tec.clave_cifrada);
-  UPDATE tecnicos
-  SET clave_cifrada = crypt(p_nueva, gen_salt('bf', 10)), intentos_fallidos = 0,
-      bloqueado_hasta = NULL
-  WHERE id = p_id;
-  RETURN true;
-END;
+    AS $$
+DECLARE
+  v_tec tecnicos%ROWTYPE;
+BEGIN
+  SELECT * INTO v_tec FROM tecnicos WHERE id = p_id AND activo FOR UPDATE;
+  IF NOT FOUND OR v_tec.clave_cifrada IS NULL THEN
+    RAISE EXCEPTION 'Este técnico no tiene clave todavía.';
+  END IF;
+  IF v_tec.bloqueado_hasta > now() THEN
+    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
+      ceil(extract(epoch FROM v_tec.bloqueado_hasta - now()) / 60)::int;
+  END IF;
+  IF v_tec.clave_cifrada <> crypt(coalesce(p_actual, ''), v_tec.clave_cifrada) THEN
+    UPDATE tecnicos
+    SET intentos_fallidos = intentos_fallidos + 1,
+        bloqueado_hasta = CASE WHEN intentos_fallidos + 1 >= 5 THEN now() + interval '5 minutes' END
+    WHERE id = p_id;
+    RETURN false;
+  END IF;
+  PERFORM revisar_clave_segura(p_nueva, v_tec.clave_cifrada);
+  UPDATE tecnicos
+  SET clave_cifrada = crypt(p_nueva, gen_salt('bf', 10)), intentos_fallidos = 0,
+      bloqueado_hasta = NULL
+  WHERE id = p_id;
+  RETURN true;
+END;
 $$;
 
 
@@ -799,16 +799,45 @@ $$;
 CREATE FUNCTION public.cambiar_prioridad_grado(p_grado_id integer, p_prioridad smallint) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF p_prioridad IS NULL OR p_prioridad NOT BETWEEN 1 AND 4 THEN
+    RAISE EXCEPTION 'La prioridad no es válida.';
+  END IF;
+  UPDATE grados SET prioridad = p_prioridad WHERE id = p_grado_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'El grado no existe.';
+  END IF;
+END;
+$$;
+
+
+--
+-- Name: cambiar_reparto_trabajo(text, integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.cambiar_reparto_trabajo(p_rol text, p_id integer, p_reparto integer, p_quien integer) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
     AS $$
 BEGIN
-  IF p_prioridad IS NULL OR p_prioridad NOT BETWEEN 1 AND 4 THEN
-    RAISE EXCEPTION 'La prioridad no es válida.';
+  IF NOT coalesce(administrador_es_maestro(p_quien), false) THEN
+    RAISE EXCEPTION 'Solo el administrador maestro puede cambiar el reparto de trabajo.';
   END IF;
-  UPDATE grados SET prioridad = p_prioridad WHERE id = p_grado_id;
+  IF p_reparto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN
+    RAISE EXCEPTION 'Ese reparto no existe.';
+  END IF;
+  IF p_rol = 'tecnico' THEN
+    UPDATE tecnicos SET reparto_id = p_reparto WHERE id = p_id AND eliminado_en IS NULL;
+  ELSIF p_rol = 'admin' THEN
+    UPDATE administradores SET reparto_id = p_reparto WHERE id = p_id;
+  ELSE
+    RAISE EXCEPTION 'Tipo de cuenta no valido.';
+  END IF;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'El grado no existe.';
+    RAISE EXCEPTION 'No existe esa cuenta.';
   END IF;
-END;
+END
 $$;
 
 
@@ -819,19 +848,19 @@ $$;
 CREATE FUNCTION public.cambiar_tipo_administrador(p_id integer, p_maestro boolean, p_quien integer) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT administrador_es_maestro(p_quien) THEN
-    RAISE EXCEPTION 'Solo un administrador maestro puede cambiar el tipo.';
-  END IF;
-  IF p_id = p_quien THEN
-    RAISE EXCEPTION 'No puede cambiar su propio tipo.';
-  END IF;
-  UPDATE administradores SET maestro = p_maestro WHERE id = p_id;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe ese administrador.';
-  END IF;
-END;
+    AS $$
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo un administrador maestro puede cambiar el tipo.';
+  END IF;
+  IF p_id = p_quien THEN
+    RAISE EXCEPTION 'No puede cambiar su propio tipo.';
+  END IF;
+  UPDATE administradores SET maestro = p_maestro WHERE id = p_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe ese administrador.';
+  END IF;
+END;
 $$;
 
 
@@ -841,10 +870,10 @@ $$;
 
 CREATE FUNCTION public.cambios_entre(p_antes jsonb, p_despues jsonb) RETURNS jsonb
     LANGUAGE sql IMMUTABLE
-    AS $$
-  SELECT jsonb_object_agg(d.key, jsonb_build_object('antes', p_antes -> d.key, 'despues', d.value))
-  FROM jsonb_each(p_despues) d
-  WHERE d.value IS DISTINCT FROM p_antes -> d.key
+    AS $$
+  SELECT jsonb_object_agg(d.key, jsonb_build_object('antes', p_antes -> d.key, 'despues', d.value))
+  FROM jsonb_each(p_despues) d
+  WHERE d.value IS DISTINCT FROM p_antes -> d.key
 $$;
 
 
@@ -854,26 +883,26 @@ $$;
 
 CREATE FUNCTION public.cedula_valida(p_cedula text) RETURNS boolean
     LANGUAGE plpgsql IMMUTABLE
-    AS $_$
-DECLARE
-  v_suma  INT := 0;
-  v_valor INT;
-BEGIN
-  IF p_cedula IS NULL OR p_cedula !~ '^[0-9]{10}$' THEN
-    RETURN false;
-  END IF;
-  IF substr(p_cedula, 1, 2)::INT NOT BETWEEN 1 AND 24 THEN
-    RETURN false;
-  END IF;
-  FOR i IN 1..9 LOOP
-    v_valor := substr(p_cedula, i, 1)::INT * CASE WHEN i % 2 = 1 THEN 2 ELSE 1 END;
-    IF v_valor > 9 THEN
-      v_valor := v_valor - 9;
-    END IF;
-    v_suma := v_suma + v_valor;
-  END LOOP;
-  RETURN (10 - v_suma % 10) % 10 = substr(p_cedula, 10, 1)::INT;
-END;
+    AS $_$
+DECLARE
+  v_suma  INT := 0;
+  v_valor INT;
+BEGIN
+  IF p_cedula IS NULL OR p_cedula !~ '^[0-9]{10}$' THEN
+    RETURN false;
+  END IF;
+  IF substr(p_cedula, 1, 2)::INT NOT BETWEEN 1 AND 24 THEN
+    RETURN false;
+  END IF;
+  FOR i IN 1..9 LOOP
+    v_valor := substr(p_cedula, i, 1)::INT * CASE WHEN i % 2 = 1 THEN 2 ELSE 1 END;
+    IF v_valor > 9 THEN
+      v_valor := v_valor - 9;
+    END IF;
+    v_suma := v_suma + v_valor;
+  END LOOP;
+  RETURN (10 - v_suma % 10) % 10 = substr(p_cedula, 10, 1)::INT;
+END;
 $_$;
 
 
@@ -884,25 +913,25 @@ $_$;
 CREATE FUNCTION public.cerrar_anio(p_anio integer) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_cerrados INT;
-BEGIN
-  IF p_anio >= extract(year FROM hoy_ecuador()) THEN
-    RAISE EXCEPTION 'El año % todavía no termina.', p_anio;
-  END IF;
-  IF EXISTS (SELECT 1 FROM cierres_anio WHERE anio = p_anio) THEN
-    RETURN 0;
-  END IF;
-  PERFORM set_config('helpdesk.cierre_anio', p_anio::TEXT, true);
-  UPDATE tickets SET estado_id = 7
-  WHERE estado_id IN (1, 2, 3, 4)
-    AND creado_en < make_timestamptz(p_anio + 1, 1, 1, 0, 0, 0, 'America/Guayaquil');
-  GET DIAGNOSTICS v_cerrados = ROW_COUNT;
-  PERFORM set_config('helpdesk.cierre_anio', '', true);
-  INSERT INTO cierres_anio (anio, tickets_cerrados) VALUES (p_anio, v_cerrados);
-  RETURN v_cerrados;
-END;
+    AS $$
+DECLARE
+  v_cerrados INT;
+BEGIN
+  IF p_anio >= extract(year FROM hoy_ecuador()) THEN
+    RAISE EXCEPTION 'El año % todavía no termina.', p_anio;
+  END IF;
+  IF EXISTS (SELECT 1 FROM cierres_anio WHERE anio = p_anio) THEN
+    RETURN 0;
+  END IF;
+  PERFORM set_config('helpdesk.cierre_anio', p_anio::TEXT, true);
+  UPDATE tickets SET estado_id = 7
+  WHERE estado_id IN (1, 2, 3, 4)
+    AND creado_en < make_timestamptz(p_anio + 1, 1, 1, 0, 0, 0, 'America/Guayaquil');
+  GET DIAGNOSTICS v_cerrados = ROW_COUNT;
+  PERFORM set_config('helpdesk.cierre_anio', '', true);
+  INSERT INTO cierres_anio (anio, tickets_cerrados) VALUES (p_anio, v_cerrados);
+  RETURN v_cerrados;
+END;
 $$;
 
 
@@ -913,25 +942,25 @@ $$;
 CREATE FUNCTION public.cerrar_anios_pendientes() RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_actual INT := extract(year FROM hoy_ecuador());
-  v_anio   INT;
-  v_total  INT := 0;
-BEGIN
-  FOR v_anio IN
-    SELECT DISTINCT extract(year FROM creado_en AT TIME ZONE 'America/Guayaquil')::INT
-    FROM tickets
-    WHERE estado_id IN (1, 2, 3, 4)
-      AND creado_en < make_timestamptz(v_actual, 1, 1, 0, 0, 0, 'America/Guayaquil')
-    UNION
-    SELECT v_actual - 1
-    ORDER BY 1
-  LOOP
-    v_total := v_total + cerrar_anio(v_anio);
-  END LOOP;
-  RETURN v_total;
-END;
+    AS $$
+DECLARE
+  v_actual INT := extract(year FROM hoy_ecuador());
+  v_anio   INT;
+  v_total  INT := 0;
+BEGIN
+  FOR v_anio IN
+    SELECT DISTINCT extract(year FROM creado_en AT TIME ZONE 'America/Guayaquil')::INT
+    FROM tickets
+    WHERE estado_id IN (1, 2, 3, 4)
+      AND creado_en < make_timestamptz(v_actual, 1, 1, 0, 0, 0, 'America/Guayaquil')
+    UNION
+    SELECT v_actual - 1
+    ORDER BY 1
+  LOOP
+    v_total := v_total + cerrar_anio(v_anio);
+  END LOOP;
+  RETURN v_total;
+END;
 $$;
 
 
@@ -942,56 +971,56 @@ $$;
 CREATE FUNCTION public.clasificar_escalafon(p_carga integer) RETURNS TABLE(cedula character varying, nombres character varying, accion text, detalle text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-  WITH comparacion AS (
-    SELECT n.cedula, n.nombres, p.cedula AS en_base, p.vigente, p.origen,
-           concat_ws('; ',
-             CASE WHEN p.nombres IS DISTINCT FROM n.nombres
-                  THEN 'nombres de ' || p.nombres || ' a ' || n.nombres END,
-             CASE WHEN p.sexo IS DISTINCT FROM n.sexo
-                  THEN 'sexo de ' || p.sexo || ' a ' || n.sexo END,
-             CASE WHEN g.nombre IS DISTINCT FROM n.grado
-                  THEN 'grado de ' || g.nombre || ' a ' || n.grado END,
-             CASE WHEN r.nombre IS DISTINCT FROM n.reparto
-                  THEN 'reparto de ' || r.nombre || ' a ' || n.reparto
-                       || CASE WHEN p.directoria_id IS NOT NULL OR p.seccion_id IS NOT NULL
-                               THEN ' (se vacían su directoría y su sección)' ELSE '' END END,
-             -- El telefono solo cambia si el del Excel es valido: si no, se conserva el de la base
-             CASE WHEN n.telefono ~ '^(09[0-9]{8}|0[2-7][0-9]{7})$'
-                   AND p.telefono IS DISTINCT FROM n.telefono
-                  THEN 'teléfono de ' || coalesce(p.telefono, 'ninguno') || ' a ' || n.telefono END
-           ) AS cambios
-    FROM escalafon_nuevo n
-    LEFT JOIN personal p ON p.cedula = n.cedula
-    LEFT JOIN grados g ON g.id = p.grado_id
-    LEFT JOIN repartos r ON r.id = p.reparto_id
-    WHERE n.carga_id = p_carga
-  )
-  SELECT c.cedula, c.nombres,
-         CASE
-           WHEN c.en_base IS NULL THEN 'NUEVO'
-           WHEN NOT c.vigente THEN 'REACTIVADO'
-           WHEN c.origen = 'externo' THEN 'REACTIVADO'
-           WHEN c.cambios <> '' THEN 'ACTUALIZADO'
-           ELSE 'SIN CAMBIOS'
-         END,
-         CASE
-           WHEN c.en_base IS NULL THEN NULL
-           WHEN NOT c.vigente THEN concat_ws('; ', 'vuelve a constar en el escalafón', nullif(c.cambios, ''))
-           WHEN c.origen = 'externo' THEN concat_ws('; ', 'era externo', nullif(c.cambios, ''))
-           ELSE nullif(c.cambios, '')
-         END
-  FROM comparacion c
-  UNION ALL
-  -- Del escalafon, vigentes y que ya no constan en el Excel
-  SELECT p.cedula, p.nombres,
-         CASE WHEN persona_con_historia(p.cedula) THEN 'NO VIGENTE' ELSE 'ELIMINADO' END,
-         CASE WHEN persona_con_historia(p.cedula)
-              THEN 'ya no consta; se conserva porque tiene tickets o historial'
-              ELSE 'ya no consta y no tiene tickets' END
-  FROM personal p
-  WHERE p.origen = 'escalafon' AND p.vigente
-    AND NOT EXISTS (SELECT 1 FROM escalafon_nuevo n WHERE n.carga_id = p_carga AND n.cedula = p.cedula);
+    AS $_$
+  WITH comparacion AS (
+    SELECT n.cedula, n.nombres, p.cedula AS en_base, p.vigente, p.origen,
+           concat_ws('; ',
+             CASE WHEN p.nombres IS DISTINCT FROM n.nombres
+                  THEN 'nombres de ' || p.nombres || ' a ' || n.nombres END,
+             CASE WHEN p.sexo IS DISTINCT FROM n.sexo
+                  THEN 'sexo de ' || p.sexo || ' a ' || n.sexo END,
+             CASE WHEN g.nombre IS DISTINCT FROM n.grado
+                  THEN 'grado de ' || g.nombre || ' a ' || n.grado END,
+             CASE WHEN r.nombre IS DISTINCT FROM n.reparto
+                  THEN 'reparto de ' || r.nombre || ' a ' || n.reparto
+                       || CASE WHEN p.directoria_id IS NOT NULL OR p.seccion_id IS NOT NULL
+                               THEN ' (se vacían su directoría y su sección)' ELSE '' END END,
+             -- El telefono solo cambia si el del Excel es valido: si no, se conserva el de la base
+             CASE WHEN n.telefono ~ '^(09[0-9]{8}|0[2-7][0-9]{7})$'
+                   AND p.telefono IS DISTINCT FROM n.telefono
+                  THEN 'teléfono de ' || coalesce(p.telefono, 'ninguno') || ' a ' || n.telefono END
+           ) AS cambios
+    FROM escalafon_nuevo n
+    LEFT JOIN personal p ON p.cedula = n.cedula
+    LEFT JOIN grados g ON g.id = p.grado_id
+    LEFT JOIN repartos r ON r.id = p.reparto_id
+    WHERE n.carga_id = p_carga
+  )
+  SELECT c.cedula, c.nombres,
+         CASE
+           WHEN c.en_base IS NULL THEN 'NUEVO'
+           WHEN NOT c.vigente THEN 'REACTIVADO'
+           WHEN c.origen = 'externo' THEN 'REACTIVADO'
+           WHEN c.cambios <> '' THEN 'ACTUALIZADO'
+           ELSE 'SIN CAMBIOS'
+         END,
+         CASE
+           WHEN c.en_base IS NULL THEN NULL
+           WHEN NOT c.vigente THEN concat_ws('; ', 'vuelve a constar en el escalafón', nullif(c.cambios, ''))
+           WHEN c.origen = 'externo' THEN concat_ws('; ', 'era externo', nullif(c.cambios, ''))
+           ELSE nullif(c.cambios, '')
+         END
+  FROM comparacion c
+  UNION ALL
+  -- Del escalafon, vigentes y que ya no constan en el Excel
+  SELECT p.cedula, p.nombres,
+         CASE WHEN persona_con_historia(p.cedula) THEN 'NO VIGENTE' ELSE 'ELIMINADO' END,
+         CASE WHEN persona_con_historia(p.cedula)
+              THEN 'ya no consta; se conserva porque tiene tickets o historial'
+              ELSE 'ya no consta y no tiene tickets' END
+  FROM personal p
+  WHERE p.origen = 'escalafon' AND p.vigente
+    AND NOT EXISTS (SELECT 1 FROM escalafon_nuevo n WHERE n.carga_id = p_carga AND n.cedula = p.cedula);
 $_$;
 
 
@@ -1002,40 +1031,40 @@ $_$;
 CREATE FUNCTION public.clasificar_inventario(p_carga integer) RETURNS TABLE(fila integer, equipo_id integer, codigo character varying, serial character varying, mac character varying, nombre character varying, accion text, detalle text, responsable_cedula character varying, responsable_texto character varying)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT n.fila, e.id, coalesce(n.codigo, e.codigo), coalesce(n.serial, e.serial),
-         coalesce(n.mac, e.mac), coalesce(n.nombre, e.nombre),
-         CASE WHEN e.id IS NULL THEN 'NUEVO'
-              WHEN e.reparto_id <> c.reparto_id
-                OR cambios_entre(datos_equipo(e), jsonb_strip_nulls(datos_equipo(n))) IS NOT NULL
-                OR otros_despues(e.otros, n.otros) IS DISTINCT FROM e.otros
-                OR (n.directoria_id IS NOT NULL
-                    AND (n.directoria_id, n.seccion_id) IS DISTINCT FROM (e.directoria_id, e.seccion_id))
-                OR (n.responsable_cedula IS NOT NULL
-                    AND n.responsable_cedula IS DISTINCT FROM e.responsable_cedula)
-                OR e.estado = 'BAJA'
-                THEN 'ACTUALIZADO'
-              ELSE 'SIN CAMBIOS' END,
-         CASE WHEN e.id IS NOT NULL THEN nullif(concat_ws('; ',
-           CASE WHEN e.reparto_id <> c.reparto_id
-                THEN 'pasa del reparto ' || (SELECT nombre FROM repartos WHERE id = e.reparto_id) END,
-           CASE WHEN e.estado = 'BAJA' THEN 'estaba dado de baja' END,
-           (SELECT string_agg(k, ', ' ORDER BY k)
-            FROM jsonb_object_keys(cambios_entre(datos_equipo(e),
-                                                 jsonb_strip_nulls(datos_equipo(n)))) k),
-           CASE WHEN otros_despues(e.otros, n.otros) IS DISTINCT FROM e.otros
-                THEN 'otros datos' END,
-           CASE WHEN n.directoria_id IS NOT NULL
-                 AND (n.directoria_id, n.seccion_id) IS DISTINCT FROM (e.directoria_id, e.seccion_id)
-                THEN 'directoría' END,
-           CASE WHEN n.responsable_cedula IS NOT NULL
-                 AND n.responsable_cedula IS DISTINCT FROM e.responsable_cedula
-                THEN 'responsable' END), '') END,
-         coalesce(n.responsable_cedula, e.responsable_cedula), n.responsable_texto
-  FROM inventario_nuevo n
-  JOIN cargas_inventario c ON c.id = n.carga_id
-  LEFT JOIN equipos e ON e.id = n.equipo_id
-  WHERE n.carga_id = p_carga
+    AS $$
+  SELECT n.fila, e.id, coalesce(n.codigo, e.codigo), coalesce(n.serial, e.serial),
+         coalesce(n.mac, e.mac), coalesce(n.nombre, e.nombre),
+         CASE WHEN e.id IS NULL THEN 'NUEVO'
+              WHEN e.reparto_id <> c.reparto_id
+                OR cambios_entre(datos_equipo(e), jsonb_strip_nulls(datos_equipo(n))) IS NOT NULL
+                OR otros_despues(e.otros, n.otros) IS DISTINCT FROM e.otros
+                OR (n.directoria_id IS NOT NULL
+                    AND (n.directoria_id, n.seccion_id) IS DISTINCT FROM (e.directoria_id, e.seccion_id))
+                OR (n.responsable_cedula IS NOT NULL
+                    AND n.responsable_cedula IS DISTINCT FROM e.responsable_cedula)
+                OR e.estado = 'BAJA'
+                THEN 'ACTUALIZADO'
+              ELSE 'SIN CAMBIOS' END,
+         CASE WHEN e.id IS NOT NULL THEN nullif(concat_ws('; ',
+           CASE WHEN e.reparto_id <> c.reparto_id
+                THEN 'pasa del reparto ' || (SELECT nombre FROM repartos WHERE id = e.reparto_id) END,
+           CASE WHEN e.estado = 'BAJA' THEN 'estaba dado de baja' END,
+           (SELECT string_agg(k, ', ' ORDER BY k)
+            FROM jsonb_object_keys(cambios_entre(datos_equipo(e),
+                                                 jsonb_strip_nulls(datos_equipo(n)))) k),
+           CASE WHEN otros_despues(e.otros, n.otros) IS DISTINCT FROM e.otros
+                THEN 'otros datos' END,
+           CASE WHEN n.directoria_id IS NOT NULL
+                 AND (n.directoria_id, n.seccion_id) IS DISTINCT FROM (e.directoria_id, e.seccion_id)
+                THEN 'directoría' END,
+           CASE WHEN n.responsable_cedula IS NOT NULL
+                 AND n.responsable_cedula IS DISTINCT FROM e.responsable_cedula
+                THEN 'responsable' END), '') END,
+         coalesce(n.responsable_cedula, e.responsable_cedula), n.responsable_texto
+  FROM inventario_nuevo n
+  JOIN cargas_inventario c ON c.id = n.carga_id
+  LEFT JOIN equipos e ON e.id = n.equipo_id
+  WHERE n.carga_id = p_carga
 $$;
 
 
@@ -1045,13 +1074,13 @@ $$;
 
 CREATE FUNCTION public.codigo_tic_fijo() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  IF NEW.codigo_tic IS DISTINCT FROM OLD.codigo_tic THEN
-    RAISE EXCEPTION 'El código TIC de un equipo no se puede cambiar.';
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  IF NEW.codigo_tic IS DISTINCT FROM OLD.codigo_tic THEN
+    RAISE EXCEPTION 'El código TIC de un equipo no se puede cambiar.';
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -1062,42 +1091,42 @@ $$;
 CREATE FUNCTION public.completar_ubicacion_personal(p_cedula text, p_reparto integer, p_directoria integer, p_seccion integer, p_equipos jsonb, p_pc text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE v_p personal%ROWTYPE; v_actual JSONB;
-BEGIN
-  SELECT * INTO v_p FROM personal WHERE cedula = p_cedula FOR UPDATE;
-  IF NOT FOUND OR NOT v_p.vigente OR p_directoria IS NULL OR v_p.reparto_id <> p_reparto THEN
-    RAISE EXCEPTION 'Los datos del personal cambiaron. Actualice la consulta.';
-  END IF;
-  PERFORM id FROM equipos WHERE responsable_cedula = p_cedula AND estado = 'ACTIVO' ORDER BY id FOR UPDATE;
-  SELECT jsonb_agg(jsonb_build_object('id', id, 'version', actualizado_en::text) ORDER BY id)
-    INTO v_actual FROM equipos WHERE responsable_cedula = p_cedula AND estado = 'ACTIVO';
-  IF v_actual IS NULL OR v_actual IS DISTINCT FROM p_equipos OR EXISTS (
-    SELECT 1 FROM equipos WHERE responsable_cedula = p_cedula AND estado = 'ACTIVO'
-      AND (en_reparacion OR reparto_id <> p_reparto OR directoria_id IS DISTINCT FROM p_directoria
-        OR seccion_id IS DISTINCT FROM p_seccion)) THEN
-    RAISE EXCEPTION 'El inventario cambió o sus ubicaciones no coinciden. Actualice la consulta.';
-  END IF;
-  IF (v_p.directoria_id IS NOT NULL AND v_p.directoria_id <> p_directoria)
-    OR (v_p.seccion_id IS NOT NULL AND v_p.seccion_id IS DISTINCT FROM p_seccion) THEN
-    RAISE EXCEPTION 'La ubicación del personal ya tiene otro dato. Revíselo manualmente.';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM directorias WHERE id = p_directoria)
-    OR (p_seccion IS NOT NULL AND NOT EXISTS (SELECT 1 FROM secciones
-      WHERE id = p_seccion AND directoria_id = p_directoria)) THEN
-    RAISE EXCEPTION 'La directoría o la sección propuesta no es válida.';
-  END IF;
-  IF v_p.directoria_id IS NULL THEN
-    INSERT INTO personal_historial(cedula, dato, antes, despues, pc)
-    SELECT p_cedula, 'directoria', NULL, nombre, p_pc FROM directorias WHERE id = p_directoria;
-  END IF;
-  IF v_p.seccion_id IS NULL AND p_seccion IS NOT NULL THEN
-    INSERT INTO personal_historial(cedula, dato, antes, despues, pc)
-    SELECT p_cedula, 'seccion', NULL, nombre, p_pc FROM secciones WHERE id = p_seccion;
-  END IF;
-  UPDATE personal SET directoria_id = coalesce(directoria_id, p_directoria),
-    seccion_id = coalesce(seccion_id, p_seccion) WHERE cedula = p_cedula;
-END;
+    AS $$
+DECLARE v_p personal%ROWTYPE; v_actual JSONB;
+BEGIN
+  SELECT * INTO v_p FROM personal WHERE cedula = p_cedula FOR UPDATE;
+  IF NOT FOUND OR NOT v_p.vigente OR p_directoria IS NULL OR v_p.reparto_id <> p_reparto THEN
+    RAISE EXCEPTION 'Los datos del personal cambiaron. Actualice la consulta.';
+  END IF;
+  PERFORM id FROM equipos WHERE responsable_cedula = p_cedula AND estado = 'ACTIVO' ORDER BY id FOR UPDATE;
+  SELECT jsonb_agg(jsonb_build_object('id', id, 'version', actualizado_en::text) ORDER BY id)
+    INTO v_actual FROM equipos WHERE responsable_cedula = p_cedula AND estado = 'ACTIVO';
+  IF v_actual IS NULL OR v_actual IS DISTINCT FROM p_equipos OR EXISTS (
+    SELECT 1 FROM equipos WHERE responsable_cedula = p_cedula AND estado = 'ACTIVO'
+      AND (en_reparacion OR reparto_id <> p_reparto OR directoria_id IS DISTINCT FROM p_directoria
+        OR seccion_id IS DISTINCT FROM p_seccion)) THEN
+    RAISE EXCEPTION 'El inventario cambió o sus ubicaciones no coinciden. Actualice la consulta.';
+  END IF;
+  IF (v_p.directoria_id IS NOT NULL AND v_p.directoria_id <> p_directoria)
+    OR (v_p.seccion_id IS NOT NULL AND v_p.seccion_id IS DISTINCT FROM p_seccion) THEN
+    RAISE EXCEPTION 'La ubicación del personal ya tiene otro dato. Revíselo manualmente.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM directorias WHERE id = p_directoria)
+    OR (p_seccion IS NOT NULL AND NOT EXISTS (SELECT 1 FROM secciones
+      WHERE id = p_seccion AND directoria_id = p_directoria)) THEN
+    RAISE EXCEPTION 'La directoría o la sección propuesta no es válida.';
+  END IF;
+  IF v_p.directoria_id IS NULL THEN
+    INSERT INTO personal_historial(cedula, dato, antes, despues, pc)
+    SELECT p_cedula, 'directoria', NULL, nombre, p_pc FROM directorias WHERE id = p_directoria;
+  END IF;
+  IF v_p.seccion_id IS NULL AND p_seccion IS NOT NULL THEN
+    INSERT INTO personal_historial(cedula, dato, antes, despues, pc)
+    SELECT p_cedula, 'seccion', NULL, nombre, p_pc FROM secciones WHERE id = p_seccion;
+  END IF;
+  UPDATE personal SET directoria_id = coalesce(directoria_id, p_directoria),
+    seccion_id = coalesce(seccion_id, p_seccion) WHERE cedula = p_cedula;
+END;
 $$;
 
 
@@ -1108,11 +1137,11 @@ $$;
 CREATE FUNCTION public.contar_intento_fallido(p_id integer) RETURNS void
     LANGUAGE sql
     SET search_path TO 'public'
-    AS $$
-  UPDATE administradores
-  SET intentos_fallidos = intentos_fallidos + 1,
-      bloqueado_hasta = CASE WHEN intentos_fallidos + 1 >= 5 THEN now() + interval '5 minutes' END
-  WHERE id = p_id;
+    AS $$
+  UPDATE administradores
+  SET intentos_fallidos = intentos_fallidos + 1,
+      bloqueado_hasta = CASE WHEN intentos_fallidos + 1 >= 5 THEN now() + interval '5 minutes' END
+  WHERE id = p_id;
 $$;
 
 
@@ -1122,18 +1151,18 @@ $$;
 
 CREATE FUNCTION public.correo_equipo(p_correo text) RETURNS text
     LANGUAGE plpgsql IMMUTABLE
-    AS $_$
-DECLARE
-  v TEXT := nullif(lower(btrim(p_correo)), '');
-BEGIN
-  IF v IS NOT NULL AND v !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
-    RAISE EXCEPTION 'El correo % no es válido (debe ser como nombre@dominio.gob.ec).', v;
-  END IF;
-  IF length(v) > 150 THEN
-    RAISE EXCEPTION 'El correo es muy largo (máximo 150 letras).';
-  END IF;
-  RETURN v;
-END;
+    AS $_$
+DECLARE
+  v TEXT := nullif(lower(btrim(p_correo)), '');
+BEGIN
+  IF v IS NOT NULL AND v !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
+    RAISE EXCEPTION 'El correo % no es válido (debe ser como nombre@dominio.gob.ec).', v;
+  END IF;
+  IF length(v) > 150 THEN
+    RAISE EXCEPTION 'El correo es muy largo (máximo 150 letras).';
+  END IF;
+  RETURN v;
+END;
 $_$;
 
 
@@ -1144,24 +1173,24 @@ $_$;
 CREATE FUNCTION public.crear_administrador(p_usuario text, p_nombre text) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_usuario TEXT := lower(btrim(coalesce(p_usuario, '')));
-  v_clave   TEXT := nueva_clave_temporal();
-BEGIN
-  IF v_usuario !~ '^[a-z0-9._-]{3,30}$' THEN
-    RAISE EXCEPTION 'El usuario debe tener de 3 a 30 letras, números, punto, guion o guion bajo, sin espacios.';
-  END IF;
-  IF nullif(btrim(p_nombre), '') IS NULL THEN
-    RAISE EXCEPTION 'Escriba el nombre del administrador.';
-  END IF;
-  IF EXISTS (SELECT 1 FROM administradores WHERE usuario = v_usuario) THEN
-    RAISE EXCEPTION 'Ya existe el usuario %.', v_usuario;
-  END IF;
-  INSERT INTO administradores (usuario, nombre, clave_cifrada, clave_temporal)
-  VALUES (v_usuario, upper(btrim(p_nombre)), crypt(v_clave, gen_salt('bf', 10)), true);
-  RETURN v_clave;
-END;
+    AS $_$
+DECLARE
+  v_usuario TEXT := lower(btrim(coalesce(p_usuario, '')));
+  v_clave   TEXT := nueva_clave_temporal();
+BEGIN
+  IF v_usuario !~ '^[a-z0-9._-]{3,30}$' THEN
+    RAISE EXCEPTION 'El usuario debe tener de 3 a 30 letras, números, punto, guion o guion bajo, sin espacios.';
+  END IF;
+  IF nullif(btrim(p_nombre), '') IS NULL THEN
+    RAISE EXCEPTION 'Escriba el nombre del administrador.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM administradores WHERE usuario = v_usuario) THEN
+    RAISE EXCEPTION 'Ya existe el usuario %.', v_usuario;
+  END IF;
+  INSERT INTO administradores (usuario, nombre, clave_cifrada, clave_temporal)
+  VALUES (v_usuario, upper(btrim(p_nombre)), crypt(v_clave, gen_salt('bf', 10)), true);
+  RETURN v_clave;
+END;
 $_$;
 
 
@@ -1172,17 +1201,17 @@ $_$;
 CREATE FUNCTION public.crear_clave_tecnico(p_id integer, p_clave text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  PERFORM revisar_clave_segura(p_clave);
-  UPDATE tecnicos
-  SET clave_cifrada = crypt(p_clave, gen_salt('bf', 10)), intentos_fallidos = 0,
-      bloqueado_hasta = NULL, ultimo_ingreso = now()
-  WHERE id = p_id AND activo AND clave_cifrada IS NULL;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Este técnico ya tiene clave: entre con ella.';
-  END IF;
-END;
+    AS $$
+BEGIN
+  PERFORM revisar_clave_segura(p_clave);
+  UPDATE tecnicos
+  SET clave_cifrada = crypt(p_clave, gen_salt('bf', 10)), intentos_fallidos = 0,
+      bloqueado_hasta = NULL, ultimo_ingreso = now()
+  WHERE id = p_id AND activo AND clave_cifrada IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Este técnico ya tiene clave: entre con ella.';
+  END IF;
+END;
 $$;
 
 
@@ -1246,14 +1275,14 @@ CREATE TABLE public.equipos (
 CREATE FUNCTION public.custodio_equipo(e public.equipos) RETURNS text
     LANGUAGE sql STABLE
     SET search_path TO 'public'
-    AS $$
-  SELECT CASE
-    WHEN e.responsable_cedula IS NOT NULL THEN
-      (SELECT g.nombre || ' ' || p.nombres
-       FROM personal p JOIN grados g ON g.id = p.grado_id WHERE p.cedula = e.responsable_cedula)
-    WHEN e.responsable_texto IS NOT NULL THEN e.responsable_texto
-    WHEN e.ubicacion_id IS NOT NULL THEN (SELECT nombre FROM ubicaciones WHERE id = e.ubicacion_id)
-  END
+    AS $$
+  SELECT CASE
+    WHEN e.responsable_cedula IS NOT NULL THEN
+      (SELECT g.nombre || ' ' || p.nombres
+       FROM personal p JOIN grados g ON g.id = p.grado_id WHERE p.cedula = e.responsable_cedula)
+    WHEN e.responsable_texto IS NOT NULL THEN e.responsable_texto
+    WHEN e.ubicacion_id IS NOT NULL THEN (SELECT nombre FROM ubicaciones WHERE id = e.ubicacion_id)
+  END
 $$;
 
 
@@ -1263,11 +1292,11 @@ $$;
 
 CREATE FUNCTION public.datos_equipo(e public.equipos) RETURNS jsonb
     LANGUAGE sql IMMUTABLE
-    AS $$
-  SELECT jsonb_build_object('codigo', e.codigo, 'serial', e.serial, 'marca', e.marca,
-    'modelo', e.modelo, 'nombre', e.nombre, 'mac', e.mac, 'ip', e.ip, 'sistema', e.sistema,
-    'almacenamiento', e.almacenamiento, 'procesador', e.procesador, 'memoria', e.memoria,
-    'ubicacion', e.ubicacion, 'area', e.area, 'responsable_texto', e.responsable_texto)
+    AS $$
+  SELECT jsonb_build_object('codigo', e.codigo, 'serial', e.serial, 'marca', e.marca,
+    'modelo', e.modelo, 'nombre', e.nombre, 'mac', e.mac, 'ip', e.ip, 'sistema', e.sistema,
+    'almacenamiento', e.almacenamiento, 'procesador', e.procesador, 'memoria', e.memoria,
+    'ubicacion', e.ubicacion, 'area', e.area, 'responsable_texto', e.responsable_texto)
 $$;
 
 
@@ -1306,11 +1335,11 @@ CREATE TABLE public.inventario_nuevo (
 
 CREATE FUNCTION public.datos_equipo(e public.inventario_nuevo) RETURNS jsonb
     LANGUAGE sql IMMUTABLE
-    AS $$
-  SELECT jsonb_build_object('codigo', e.codigo, 'serial', e.serial, 'marca', e.marca,
-    'modelo', e.modelo, 'nombre', e.nombre, 'mac', e.mac, 'ip', e.ip, 'sistema', e.sistema,
-    'almacenamiento', e.almacenamiento, 'procesador', e.procesador, 'memoria', e.memoria,
-    'ubicacion', e.ubicacion, 'area', e.area, 'responsable_texto', e.responsable_texto)
+    AS $$
+  SELECT jsonb_build_object('codigo', e.codigo, 'serial', e.serial, 'marca', e.marca,
+    'modelo', e.modelo, 'nombre', e.nombre, 'mac', e.mac, 'ip', e.ip, 'sistema', e.sistema,
+    'almacenamiento', e.almacenamiento, 'procesador', e.procesador, 'memoria', e.memoria,
+    'ubicacion', e.ubicacion, 'area', e.area, 'responsable_texto', e.responsable_texto)
 $$;
 
 
@@ -1321,26 +1350,26 @@ $$;
 CREATE FUNCTION public.depurar_datos_vencidos(OUT ingresos_borrados integer, OUT detalle_borrado integer, OUT cargas_sin_aplicar integer) RETURNS record
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_meses_ingresos INT := (SELECT valor::INT FROM configuracion
-                           WHERE clave = 'meses_registro_ingresos');
-  v_meses_detalle  INT := (SELECT valor::INT FROM configuracion
-                           WHERE clave = 'meses_detalle_escalafon');
-BEGIN
-  DELETE FROM ingresos WHERE fecha < now() - make_interval(months => v_meses_ingresos);
-  GET DIAGNOSTICS ingresos_borrados = ROW_COUNT;
-
-  DELETE FROM cargas_escalafon_detalle d
-  USING cargas_escalafon c
-  WHERE c.id = d.carga_id AND c.aplicada_en < now() - make_interval(months => v_meses_detalle);
-  GET DIAGNOSTICS detalle_borrado = ROW_COUNT;
-
-  -- Con su tabla de paso (ON DELETE CASCADE)
-  DELETE FROM cargas_escalafon
-  WHERE aplicada_en IS NULL AND preparada_en < now() - interval '1 day';
-  GET DIAGNOSTICS cargas_sin_aplicar = ROW_COUNT;
-END;
+    AS $$
+DECLARE
+  v_meses_ingresos INT := (SELECT valor::INT FROM configuracion
+                           WHERE clave = 'meses_registro_ingresos');
+  v_meses_detalle  INT := (SELECT valor::INT FROM configuracion
+                           WHERE clave = 'meses_detalle_escalafon');
+BEGIN
+  DELETE FROM ingresos WHERE fecha < now() - make_interval(months => v_meses_ingresos);
+  GET DIAGNOSTICS ingresos_borrados = ROW_COUNT;
+
+  DELETE FROM cargas_escalafon_detalle d
+  USING cargas_escalafon c
+  WHERE c.id = d.carga_id AND c.aplicada_en < now() - make_interval(months => v_meses_detalle);
+  GET DIAGNOSTICS detalle_borrado = ROW_COUNT;
+
+  -- Con su tabla de paso (ON DELETE CASCADE)
+  DELETE FROM cargas_escalafon
+  WHERE aplicada_en IS NULL AND preparada_en < now() - interval '1 day';
+  GET DIAGNOSTICS cargas_sin_aplicar = ROW_COUNT;
+END;
 $$;
 
 
@@ -1361,13 +1390,13 @@ CREATE FUNCTION public.desbloquear_administrador(p_id integer) RETURNS void
 CREATE FUNCTION public.desbloquear_encerado(p_quien integer) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT administrador_es_maestro(p_quien) THEN
-    RAISE EXCEPTION 'Solo un administrador maestro puede hacer esto.';
-  END IF;
-  DELETE FROM configuracion WHERE clave = 'encerado_bloqueado';
-END;
+    AS $$
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo un administrador maestro puede hacer esto.';
+  END IF;
+  DELETE FROM configuracion WHERE clave = 'encerado_bloqueado';
+END;
 $$;
 
 
@@ -1388,8 +1417,8 @@ CREATE FUNCTION public.desbloquear_tecnico(p_id integer) RETURNS void
 CREATE FUNCTION public.descartar_escalafon(p_carga integer) RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  DELETE FROM cargas_escalafon WHERE id = p_carga AND aplicada_en IS NULL;
+    AS $$
+  DELETE FROM cargas_escalafon WHERE id = p_carga AND aplicada_en IS NULL;
 $$;
 
 
@@ -1440,69 +1469,69 @@ CREATE FUNCTION public.dias_repuesto() RETURNS integer
 CREATE FUNCTION public.editar_equipo(p_equipo integer, p_datos jsonb, p_usuario text, p_pc text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_e       equipos%ROWTYPE;
-  v_antes   JSONB;
-  v_cambios JSONB;
-  v_codigo  TEXT := nullif(upper(regexp_replace(btrim(p_datos ->> 'codigo'), '\s+', ' ', 'g')), '');
-  v_serial  TEXT := nullif(upper(btrim(p_datos ->> 'serial')), '');
-  v_reparto INT := (p_datos ->> 'reparto_id')::INT;
-BEGIN
-  SELECT * INTO v_e FROM equipos WHERE id = p_equipo FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe ese equipo.';
-  END IF;
-  IF v_e.estado = 'BAJA' THEN
-    RAISE EXCEPTION 'El equipo está dado de baja: ya no se puede corregir.';
-  END IF;
-  IF v_codigo IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE codigo = v_codigo AND id <> p_equipo) THEN
-    RAISE EXCEPTION 'El código del bien % ya es de otro equipo.', v_codigo;
-  END IF;
-  IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial AND id <> p_equipo) THEN
-    RAISE EXCEPTION 'La serie % ya es de otro equipo.', v_serial;
-  END IF;
-  IF v_reparto IS NULL OR NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
-    RAISE EXCEPTION 'Elija el reparto del equipo.';
-  END IF;
-
-  v_antes := ficha_equipo(v_e);
-  UPDATE equipos
-  SET codigo = v_codigo, serial = v_serial,
-      nombre = left(nullif(upper(btrim(p_datos ->> 'nombre')), ''), 120),
-      usuario = left(nullif(btrim(p_datos ->> 'usuario'), ''), 100),
-      correo = correo_equipo(p_datos ->> 'correo'),
-      tipo = left(nullif(upper(btrim(p_datos ->> 'tipo')), ''), 30),
-      propiedad = coalesce(nullif(upper(btrim(p_datos ->> 'propiedad')), ''), 'INSTITUCIONAL'),
-      marca = nullif(upper(btrim(p_datos ->> 'marca')), ''),
-      modelo = left(nullif(btrim(p_datos ->> 'modelo'), ''), 120),
-      procesador = left(nullif(btrim(p_datos ->> 'procesador'), ''), 120),
-      memoria = left(nullif(btrim(p_datos ->> 'memoria'), ''), 60),
-      almacenamiento = left(nullif(btrim(p_datos ->> 'almacenamiento'), ''), 60),
-      sistema = left(nullif(btrim(p_datos ->> 'sistema'), ''), 120),
-      ip = left(nullif(btrim(p_datos ->> 'ip'), ''), 45),
-      mac = left(nullif(upper(btrim(p_datos ->> 'mac')), ''), 30),
-      conexion = valor_de_lista(p_datos ->> 'conexion', ARRAY['CABLE', 'WIFI', 'SIN RED'],
-                                'La conexión'),
-      directorio_activo = valor_de_lista(p_datos ->> 'directorio_activo',
-                                         ARRAY['AGREGADO', 'PENDIENTE'], 'El Directorio Activo'),
-      tag_ocs = tag_de_equipo(p_datos ->> 'tag'),
-      reparto_id = v_reparto,
-      directoria_id = (p_datos ->> 'directoria_id')::INT,
-      seccion_id = (p_datos ->> 'seccion_id')::INT
-  WHERE id = p_equipo;
-
-  SELECT cambios_entre(v_antes, ficha_equipo(e)) INTO v_cambios FROM equipos e WHERE e.id = p_equipo;
-  IF v_cambios IS NULL THEN
-    RETURN;
-  END IF;
-  UPDATE equipos SET actualizado_en = now() WHERE id = p_equipo;
-  INSERT INTO equipos_historial (equipo_id, nota, cambios, pc)
-  VALUES (p_equipo,
-          'Datos corregidos por ' || coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE') || ': '
-            || (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(v_cambios) k),
-          v_cambios, p_pc);
-END;
+    AS $$
+DECLARE
+  v_e       equipos%ROWTYPE;
+  v_antes   JSONB;
+  v_cambios JSONB;
+  v_codigo  TEXT := nullif(upper(regexp_replace(btrim(p_datos ->> 'codigo'), '\s+', ' ', 'g')), '');
+  v_serial  TEXT := nullif(upper(btrim(p_datos ->> 'serial')), '');
+  v_reparto INT := (p_datos ->> 'reparto_id')::INT;
+BEGIN
+  SELECT * INTO v_e FROM equipos WHERE id = p_equipo FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe ese equipo.';
+  END IF;
+  IF v_e.estado = 'BAJA' THEN
+    RAISE EXCEPTION 'El equipo está dado de baja: ya no se puede corregir.';
+  END IF;
+  IF v_codigo IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE codigo = v_codigo AND id <> p_equipo) THEN
+    RAISE EXCEPTION 'El código del bien % ya es de otro equipo.', v_codigo;
+  END IF;
+  IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial AND id <> p_equipo) THEN
+    RAISE EXCEPTION 'La serie % ya es de otro equipo.', v_serial;
+  END IF;
+  IF v_reparto IS NULL OR NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
+    RAISE EXCEPTION 'Elija el reparto del equipo.';
+  END IF;
+
+  v_antes := ficha_equipo(v_e);
+  UPDATE equipos
+  SET codigo = v_codigo, serial = v_serial,
+      nombre = left(nullif(upper(btrim(p_datos ->> 'nombre')), ''), 120),
+      usuario = left(nullif(btrim(p_datos ->> 'usuario'), ''), 100),
+      correo = correo_equipo(p_datos ->> 'correo'),
+      tipo = left(nullif(upper(btrim(p_datos ->> 'tipo')), ''), 30),
+      propiedad = coalesce(nullif(upper(btrim(p_datos ->> 'propiedad')), ''), 'INSTITUCIONAL'),
+      marca = nullif(upper(btrim(p_datos ->> 'marca')), ''),
+      modelo = left(nullif(btrim(p_datos ->> 'modelo'), ''), 120),
+      procesador = left(nullif(btrim(p_datos ->> 'procesador'), ''), 120),
+      memoria = left(nullif(btrim(p_datos ->> 'memoria'), ''), 60),
+      almacenamiento = left(nullif(btrim(p_datos ->> 'almacenamiento'), ''), 60),
+      sistema = left(nullif(btrim(p_datos ->> 'sistema'), ''), 120),
+      ip = left(nullif(btrim(p_datos ->> 'ip'), ''), 45),
+      mac = left(nullif(upper(btrim(p_datos ->> 'mac')), ''), 30),
+      conexion = valor_de_lista(p_datos ->> 'conexion', ARRAY['CABLE', 'WIFI', 'SIN RED'],
+                                'La conexión'),
+      directorio_activo = valor_de_lista(p_datos ->> 'directorio_activo',
+                                         ARRAY['AGREGADO', 'PENDIENTE'], 'El Directorio Activo'),
+      tag_ocs = tag_de_equipo(p_datos ->> 'tag'),
+      reparto_id = v_reparto,
+      directoria_id = (p_datos ->> 'directoria_id')::INT,
+      seccion_id = (p_datos ->> 'seccion_id')::INT
+  WHERE id = p_equipo;
+
+  SELECT cambios_entre(v_antes, ficha_equipo(e)) INTO v_cambios FROM equipos e WHERE e.id = p_equipo;
+  IF v_cambios IS NULL THEN
+    RETURN;
+  END IF;
+  UPDATE equipos SET actualizado_en = now() WHERE id = p_equipo;
+  INSERT INTO equipos_historial (equipo_id, nota, cambios, pc)
+  VALUES (p_equipo,
+          'Datos corregidos por ' || coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE') || ': '
+            || (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(v_cambios) k),
+          v_cambios, p_pc);
+END;
 $$;
 
 
@@ -1513,30 +1542,30 @@ $$;
 CREATE FUNCTION public.eliminar_tecnico(p_id integer, p_quien integer, p_motivo text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_abiertos INT;
-  v_quien    TEXT;
-BEGIN
-  IF NOT administrador_es_maestro(p_quien) THEN
-    RAISE EXCEPTION 'Solo el administrador maestro puede eliminar un técnico.';
-  END IF;
-  IF btrim(coalesce(p_motivo, '')) = '' THEN
-    RAISE EXCEPTION 'Escriba el motivo para eliminar al técnico.';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM tecnicos WHERE id = p_id AND eliminado_en IS NULL) THEN
-    RAISE EXCEPTION 'El técnico no existe o ya fue eliminado.';
-  END IF;
-  SELECT count(*) INTO v_abiertos FROM tickets WHERE tecnico_id = p_id AND estado_id IN (1, 2, 3);
-  IF v_abiertos > 0 THEN
-    RAISE EXCEPTION 'El técnico tiene % ticket(s) abierto(s). Asígnelos a otro técnico antes de eliminarlo.', v_abiertos;
-  END IF;
-  SELECT nombre INTO v_quien FROM administradores WHERE id = p_quien;
-  UPDATE tecnicos
-  SET activo = false, clave_cifrada = NULL, bloqueado_hasta = NULL,
-      eliminado_en = now(), eliminado_por = v_quien, eliminado_motivo = left(btrim(p_motivo), 300)
-  WHERE id = p_id;
-END;
+    AS $$
+DECLARE
+  v_abiertos INT;
+  v_quien    TEXT;
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo el administrador maestro puede eliminar un técnico.';
+  END IF;
+  IF btrim(coalesce(p_motivo, '')) = '' THEN
+    RAISE EXCEPTION 'Escriba el motivo para eliminar al técnico.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM tecnicos WHERE id = p_id AND eliminado_en IS NULL) THEN
+    RAISE EXCEPTION 'El técnico no existe o ya fue eliminado.';
+  END IF;
+  SELECT count(*) INTO v_abiertos FROM tickets WHERE tecnico_id = p_id AND estado_id IN (1, 2, 3);
+  IF v_abiertos > 0 THEN
+    RAISE EXCEPTION 'El técnico tiene % ticket(s) abierto(s). Asígnelos a otro técnico antes de eliminarlo.', v_abiertos;
+  END IF;
+  SELECT nombre INTO v_quien FROM administradores WHERE id = p_quien;
+  UPDATE tecnicos
+  SET activo = false, clave_cifrada = NULL, bloqueado_hasta = NULL,
+      eliminado_en = now(), eliminado_por = v_quien, eliminado_motivo = left(btrim(p_motivo), 300)
+  WHERE id = p_id;
+END;
 $$;
 
 
@@ -1547,18 +1576,18 @@ $$;
 CREATE FUNCTION public.emitir_informe_tecnico(p_anio smallint, p_codigo text, p_asunto text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_numero INT;
-BEGIN
-  INSERT INTO numeracion_informes (anio, ultimo) VALUES (p_anio, 1)
-  ON CONFLICT (anio) DO UPDATE SET ultimo = numeracion_informes.ultimo + 1
-  RETURNING ultimo INTO v_numero;
-  INSERT INTO informes_tecnicos (anio, numero, codigo, asunto, pc)
-  VALUES (p_anio, v_numero, upper(btrim(p_codigo)), btrim(p_asunto),
-          coalesce(nullif(btrim(p_pc), ''), 'SIN NOMBRE'));
-  RETURN v_numero;
-END;
+    AS $$
+DECLARE
+  v_numero INT;
+BEGIN
+  INSERT INTO numeracion_informes (anio, ultimo) VALUES (p_anio, 1)
+  ON CONFLICT (anio) DO UPDATE SET ultimo = numeracion_informes.ultimo + 1
+  RETURNING ultimo INTO v_numero;
+  INSERT INTO informes_tecnicos (anio, numero, codigo, asunto, pc)
+  VALUES (p_anio, v_numero, upper(btrim(p_codigo)), btrim(p_asunto),
+          coalesce(nullif(btrim(p_pc), ''), 'SIN NOMBRE'));
+  RETURN v_numero;
+END;
 $$;
 
 
@@ -1569,28 +1598,28 @@ $$;
 CREATE FUNCTION public.encerar_sistema(p_quien integer) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT administrador_es_maestro(p_quien) THEN
-    RAISE EXCEPTION 'Solo un administrador maestro puede encerar el sistema.';
-  END IF;
-  IF EXISTS (SELECT 1 FROM configuracion WHERE clave = 'encerado_bloqueado') THEN
-    RAISE EXCEPTION 'El sistema ya está en uso real: encerar está bloqueado. Solo TICs puede desbloquearlo.';
-  END IF;
-  DELETE FROM ticket_historial;
-  UPDATE personal_historial SET ticket_id = NULL WHERE ticket_id IS NOT NULL;
-  DELETE FROM tickets;
-  DELETE FROM ticket_reservas;
-  DELETE FROM numeracion_anual;
-  DELETE FROM informes_tecnicos;
-  DELETE FROM numeracion_informes;
-  DELETE FROM tecnicos;
-  -- Los contadores internos vuelven a empezar
-  PERFORM setval(pg_get_serial_sequence('tickets', 'id'), 1, false);
-  PERFORM setval(pg_get_serial_sequence('ticket_historial', 'id'), 1, false);
-  PERFORM setval(pg_get_serial_sequence('tecnicos', 'id'), 1, false);
-  PERFORM setval(pg_get_serial_sequence('informes_tecnicos', 'id'), 1, false);
-END;
+    AS $$
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo un administrador maestro puede encerar el sistema.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM configuracion WHERE clave = 'encerado_bloqueado') THEN
+    RAISE EXCEPTION 'El sistema ya está en uso real: encerar está bloqueado. Solo TICs puede desbloquearlo.';
+  END IF;
+  DELETE FROM ticket_historial;
+  UPDATE personal_historial SET ticket_id = NULL WHERE ticket_id IS NOT NULL;
+  DELETE FROM tickets;
+  DELETE FROM ticket_reservas;
+  DELETE FROM numeracion_anual;
+  DELETE FROM informes_tecnicos;
+  DELETE FROM numeracion_informes;
+  DELETE FROM tecnicos;
+  -- Los contadores internos vuelven a empezar
+  PERFORM setval(pg_get_serial_sequence('tickets', 'id'), 1, false);
+  PERFORM setval(pg_get_serial_sequence('ticket_historial', 'id'), 1, false);
+  PERFORM setval(pg_get_serial_sequence('tecnicos', 'id'), 1, false);
+  PERFORM setval(pg_get_serial_sequence('informes_tecnicos', 'id'), 1, false);
+END;
 $$;
 
 
@@ -1601,10 +1630,10 @@ $$;
 CREATE FUNCTION public.estado_encerado() RETURNS TABLE(tickets bigint, tecnicos bigint, informes bigint, bloqueado boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT (SELECT count(*) FROM tickets), (SELECT count(*) FROM tecnicos),
-    (SELECT count(*) FROM informes_tecnicos),
-    EXISTS (SELECT 1 FROM configuracion WHERE clave = 'encerado_bloqueado');
+    AS $$
+  SELECT (SELECT count(*) FROM tickets), (SELECT count(*) FROM tecnicos),
+    (SELECT count(*) FROM informes_tecnicos),
+    EXISTS (SELECT 1 FROM configuracion WHERE clave = 'encerado_bloqueado');
 $$;
 
 
@@ -1615,10 +1644,10 @@ $$;
 CREATE FUNCTION public.estado_solicitante(p_id integer) RETURNS TABLE(cedula text, clave_temporal boolean)
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT u.cedula, u.clave_temporal FROM usuarios_solicitantes u
-  JOIN personal p ON p.cedula = u.cedula
-  WHERE u.id = p_id AND u.activo AND p.vigente;
+    AS $$
+  SELECT u.cedula, u.clave_temporal FROM usuarios_solicitantes u
+  JOIN personal p ON p.cedula = u.cedula
+  WHERE u.id = p_id AND u.activo AND p.vigente;
 $$;
 
 
@@ -1629,13 +1658,13 @@ $$;
 CREATE FUNCTION public.exigir_persona_vigente() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = NEW.cedula AND vigente) THEN
-    RAISE EXCEPTION 'Esta persona ya no consta en el escalafón y no puede generar tickets.';
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = NEW.cedula AND vigente) THEN
+    RAISE EXCEPTION 'Esta persona ya no consta en el escalafón y no puede generar tickets.';
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -1646,16 +1675,16 @@ $$;
 CREATE FUNCTION public.ficha_equipo(e public.equipos) RETURNS jsonb
     LANGUAGE sql STABLE
     SET search_path TO 'public'
-    AS $$
-  SELECT jsonb_build_object('codigo', e.codigo, 'serial', e.serial, 'nombre', e.nombre,
-    'usuario', e.usuario, 'correo', e.correo, 'tipo', e.tipo, 'propiedad', e.propiedad,
-    'marca', e.marca, 'modelo', e.modelo, 'mac', e.mac, 'ip', e.ip,
-    'almacenamiento', e.almacenamiento, 'memoria', e.memoria, 'procesador', e.procesador,
-    'sistema', e.sistema, 'conexion', e.conexion, 'directorio_activo', e.directorio_activo,
-    'tag', e.tag_ocs,
-    'reparto', (SELECT nombre FROM repartos WHERE id = e.reparto_id),
-    'directoria', (SELECT nombre FROM directorias WHERE id = e.directoria_id),
-    'seccion', (SELECT nombre FROM secciones WHERE id = e.seccion_id))
+    AS $$
+  SELECT jsonb_build_object('codigo', e.codigo, 'serial', e.serial, 'nombre', e.nombre,
+    'usuario', e.usuario, 'correo', e.correo, 'tipo', e.tipo, 'propiedad', e.propiedad,
+    'marca', e.marca, 'modelo', e.modelo, 'mac', e.mac, 'ip', e.ip,
+    'almacenamiento', e.almacenamiento, 'memoria', e.memoria, 'procesador', e.procesador,
+    'sistema', e.sistema, 'conexion', e.conexion, 'directorio_activo', e.directorio_activo,
+    'tag', e.tag_ocs,
+    'reparto', (SELECT nombre FROM repartos WHERE id = e.reparto_id),
+    'directoria', (SELECT nombre FROM directorias WHERE id = e.directoria_id),
+    'seccion', (SELECT nombre FROM secciones WHERE id = e.seccion_id))
 $$;
 
 
@@ -1686,22 +1715,22 @@ CREATE FUNCTION public.fin_espera_repuesto(p_en_espera_desde timestamp with time
 CREATE FUNCTION public.guardar_administrador(p_usuario text, p_nombre text, p_clave text) RETURNS text
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_id INT;
-BEGIN
-  IF nullif(btrim(p_nombre), '') IS NULL THEN
-    RAISE EXCEPTION 'Escriba el nombre del administrador.';
-  END IF;
-  IF length(coalesce(p_clave, '')) < 8 THEN
-    RAISE EXCEPTION 'La clave debe tener al menos 8 caracteres.';
-  END IF;
-  INSERT INTO administradores (usuario, nombre, clave_cifrada)
-  VALUES (lower(btrim(p_usuario)), upper(btrim(p_nombre)), '')
-  ON CONFLICT (usuario) DO UPDATE SET nombre = EXCLUDED.nombre, activo = true
-  RETURNING id INTO v_id;
-  RETURN poner_clave(v_id, p_clave);
-END;
+    AS $$
+DECLARE
+  v_id INT;
+BEGIN
+  IF nullif(btrim(p_nombre), '') IS NULL THEN
+    RAISE EXCEPTION 'Escriba el nombre del administrador.';
+  END IF;
+  IF length(coalesce(p_clave, '')) < 8 THEN
+    RAISE EXCEPTION 'La clave debe tener al menos 8 caracteres.';
+  END IF;
+  INSERT INTO administradores (usuario, nombre, clave_cifrada)
+  VALUES (lower(btrim(p_usuario)), upper(btrim(p_nombre)), '')
+  ON CONFLICT (usuario) DO UPDATE SET nombre = EXCLUDED.nombre, activo = true
+  RETURNING id INTO v_id;
+  RETURN poner_clave(v_id, p_clave);
+END;
 $$;
 
 
@@ -1712,26 +1741,26 @@ $$;
 CREATE FUNCTION public.guardar_correo(p_cedula text, p_correo text, p_pc text) RETURNS boolean
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_antes TEXT;
-  v_nuevo TEXT := nullif(lower(btrim(p_correo)), '');
-BEGIN
-  SELECT correo INTO v_antes FROM personal WHERE cedula = p_cedula FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe la persona con esa cédula.';
-  END IF;
-  IF v_nuevo IS NOT NULL AND v_nuevo !~ '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' THEN
-    RAISE EXCEPTION 'El correo % no es válido (debe ser como nombre@fae.mil.ec).', v_nuevo;
-  END IF;
-  IF v_nuevo IS NOT DISTINCT FROM v_antes THEN
-    RETURN false;
-  END IF;
-  UPDATE personal SET correo = v_nuevo WHERE cedula = p_cedula;
-  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
-  VALUES (p_cedula, 'correo', v_antes, v_nuevo, p_pc);
-  RETURN true;
-END
+    AS $_$
+DECLARE
+  v_antes TEXT;
+  v_nuevo TEXT := nullif(lower(btrim(p_correo)), '');
+BEGIN
+  SELECT correo INTO v_antes FROM personal WHERE cedula = p_cedula FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe la persona con esa cédula.';
+  END IF;
+  IF v_nuevo IS NOT NULL AND v_nuevo !~ '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' THEN
+    RAISE EXCEPTION 'El correo % no es válido (debe ser como nombre@fae.mil.ec).', v_nuevo;
+  END IF;
+  IF v_nuevo IS NOT DISTINCT FROM v_antes THEN
+    RETURN false;
+  END IF;
+  UPDATE personal SET correo = v_nuevo WHERE cedula = p_cedula;
+  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
+  VALUES (p_cedula, 'correo', v_antes, v_nuevo, p_pc);
+  RETURN true;
+END
 $_$;
 
 
@@ -1742,32 +1771,32 @@ $_$;
 CREATE FUNCTION public.guardar_firma_orden(p_clave text, p_nombre text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_valor TEXT := nullif(btrim(regexp_replace(coalesce(p_nombre, ''), '\s+', ' ', 'g')), '');
-BEGIN
-  IF p_clave NOT IN ('firma_supervisor', 'firma_jefe', 'firma_supervisor_ci', 'firma_jefe_ci') THEN
-    RAISE EXCEPTION 'Solo se guardan las firmas del supervisor y del jefe de departamento.';
-  END IF;
-  IF p_clave LIKE '%\_ci' AND v_valor IS NOT NULL AND v_valor !~ '^\d{10}$' THEN
-    RAISE EXCEPTION 'La cédula debe tener 10 números.';
-  END IF;
-  IF length(v_valor) > 150 THEN
-    RAISE EXCEPTION 'El nombre admite hasta 150 caracteres.';
-  END IF;
-  IF v_valor IS NULL THEN
-    DELETE FROM configuracion WHERE clave = p_clave;
-  ELSE
-    INSERT INTO configuracion (clave, valor, descripcion)
-    VALUES (p_clave, upper(v_valor),
-      CASE p_clave
-        WHEN 'firma_supervisor' THEN 'Grado y nombre del supervisor en la orden de trabajo'
-        WHEN 'firma_jefe' THEN 'Grado y nombre del jefe de departamento en la orden de trabajo'
-        WHEN 'firma_supervisor_ci' THEN 'Cédula del supervisor en la orden de trabajo'
-        ELSE 'Cédula del jefe de departamento en la orden de trabajo' END)
-    ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor;
-  END IF;
-END;
+    AS $_$
+DECLARE
+  v_valor TEXT := nullif(btrim(regexp_replace(coalesce(p_nombre, ''), '\s+', ' ', 'g')), '');
+BEGIN
+  IF p_clave NOT IN ('firma_supervisor', 'firma_jefe', 'firma_supervisor_ci', 'firma_jefe_ci') THEN
+    RAISE EXCEPTION 'Solo se guardan las firmas del supervisor y del jefe de departamento.';
+  END IF;
+  IF p_clave LIKE '%\_ci' AND v_valor IS NOT NULL AND v_valor !~ '^\d{10}$' THEN
+    RAISE EXCEPTION 'La cédula debe tener 10 números.';
+  END IF;
+  IF length(v_valor) > 150 THEN
+    RAISE EXCEPTION 'El nombre admite hasta 150 caracteres.';
+  END IF;
+  IF v_valor IS NULL THEN
+    DELETE FROM configuracion WHERE clave = p_clave;
+  ELSE
+    INSERT INTO configuracion (clave, valor, descripcion)
+    VALUES (p_clave, upper(v_valor),
+      CASE p_clave
+        WHEN 'firma_supervisor' THEN 'Grado y nombre del supervisor en la orden de trabajo'
+        WHEN 'firma_jefe' THEN 'Grado y nombre del jefe de departamento en la orden de trabajo'
+        WHEN 'firma_supervisor_ci' THEN 'Cédula del supervisor en la orden de trabajo'
+        ELSE 'Cédula del jefe de departamento en la orden de trabajo' END)
+    ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor;
+  END IF;
+END;
 $_$;
 
 
@@ -1778,18 +1807,18 @@ $_$;
 CREATE FUNCTION public.guardar_formato_inventario(p_nombre text, p_mapeo jsonb) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF btrim(coalesce(p_nombre, '')) = '' THEN
-    RAISE EXCEPTION 'Póngale un nombre al formato.';
-  END IF;
-  IF jsonb_typeof(p_mapeo) IS DISTINCT FROM 'object' OR p_mapeo = '{}'::JSONB THEN
-    RAISE EXCEPTION 'El formato no relaciona ninguna columna.';
-  END IF;
-  INSERT INTO formatos_inventario (nombre, mapeo)
-  VALUES (left(btrim(p_nombre), 80), p_mapeo)
-  ON CONFLICT (nombre) DO UPDATE SET mapeo = EXCLUDED.mapeo, actualizado_en = now();
-END;
+    AS $$
+BEGIN
+  IF btrim(coalesce(p_nombre, '')) = '' THEN
+    RAISE EXCEPTION 'Póngale un nombre al formato.';
+  END IF;
+  IF jsonb_typeof(p_mapeo) IS DISTINCT FROM 'object' OR p_mapeo = '{}'::JSONB THEN
+    RAISE EXCEPTION 'El formato no relaciona ninguna columna.';
+  END IF;
+  INSERT INTO formatos_inventario (nombre, mapeo)
+  VALUES (left(btrim(p_nombre), 80), p_mapeo)
+  ON CONFLICT (nombre) DO UPDATE SET mapeo = EXCLUDED.mapeo, actualizado_en = now();
+END;
 $$;
 
 
@@ -1800,14 +1829,14 @@ $$;
 CREATE FUNCTION public.guardar_parte_version(p_id integer, p_n integer, p_datos bytea) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM versiones_app WHERE id = p_id AND NOT lista AND p_n < partes) THEN
-    RAISE EXCEPTION 'Esa parte no corresponde a una versión que se esté subiendo.';
-  END IF;
-  INSERT INTO versiones_app_partes (version_id, n, datos) VALUES (p_id, p_n, p_datos)
-  ON CONFLICT (version_id, n) DO UPDATE SET datos = EXCLUDED.datos;
-END;
+    AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM versiones_app WHERE id = p_id AND NOT lista AND p_n < partes) THEN
+    RAISE EXCEPTION 'Esa parte no corresponde a una versión que se esté subiendo.';
+  END IF;
+  INSERT INTO versiones_app_partes (version_id, n, datos) VALUES (p_id, p_n, p_datos)
+  ON CONFLICT (version_id, n) DO UPDATE SET datos = EXCLUDED.datos;
+END;
 $$;
 
 
@@ -1818,21 +1847,21 @@ $$;
 CREATE FUNCTION public.habilitar_solicitante(p_cedula text) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE v_clave TEXT := p_cedula;
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = p_cedula AND vigente) THEN
-    RAISE EXCEPTION 'La persona debe constar vigente en el escalafón.';
-  END IF;
-  IF EXISTS (SELECT 1 FROM usuarios_solicitantes WHERE cedula = p_cedula) THEN
-    v_clave := nueva_clave_temporal();
-  END IF;
-  INSERT INTO usuarios_solicitantes (cedula, clave_cifrada)
-  VALUES (p_cedula, crypt(v_clave, gen_salt('bf', 10)))
-  ON CONFLICT (cedula) DO UPDATE SET clave_cifrada = EXCLUDED.clave_cifrada,
-    activo = true, clave_temporal = true, intentos = 0, bloqueado_hasta = NULL;
-  RETURN v_clave;
-END;
+    AS $$
+DECLARE v_clave TEXT := p_cedula;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = p_cedula AND vigente) THEN
+    RAISE EXCEPTION 'La persona debe constar vigente en el escalafón.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM usuarios_solicitantes WHERE cedula = p_cedula) THEN
+    v_clave := nueva_clave_temporal();
+  END IF;
+  INSERT INTO usuarios_solicitantes (cedula, clave_cifrada)
+  VALUES (p_cedula, crypt(v_clave, gen_salt('bf', 10)))
+  ON CONFLICT (cedula) DO UPDATE SET clave_cifrada = EXCLUDED.clave_cifrada,
+    activo = true, clave_temporal = true, intentos = 0, bloqueado_hasta = NULL;
+  RETURN v_clave;
+END;
 $$;
 
 
@@ -1843,29 +1872,29 @@ $$;
 CREATE FUNCTION public.habilitar_solicitantes_nuevos(p_cedulas text[]) RETURNS TABLE(cedula text, creada boolean)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE v_cedula TEXT; v_creada BOOLEAN;
-BEGIN
-  IF coalesce(cardinality(p_cedulas), 0) NOT BETWEEN 1 AND 25 THEN
-    RAISE EXCEPTION 'Seleccione entre 1 y 25 personas por lote.';
-  END IF;
-  IF EXISTS (SELECT 1 FROM unnest(p_cedulas) AS x(c) WHERE c IS NULL OR c !~ '^[0-9]{10}$') THEN
-    RAISE EXCEPTION 'La selección contiene una cédula inválida.';
-  END IF;
-  FOR v_cedula IN SELECT DISTINCT p.cedula::text FROM personal p
-    WHERE p.cedula = ANY(p_cedulas) AND p.vigente ORDER BY p.cedula::text
-  LOOP
-    IF EXISTS (SELECT 1 FROM usuarios_solicitantes u WHERE u.cedula = v_cedula) THEN
-      RETURN QUERY SELECT v_cedula, false;
-    ELSE
-      INSERT INTO usuarios_solicitantes (cedula, clave_cifrada)
-      VALUES (v_cedula, crypt(v_cedula, gen_salt('bf', 10)))
-      ON CONFLICT ON CONSTRAINT usuarios_solicitantes_cedula_key DO NOTHING;
-      v_creada := FOUND;
-      RETURN QUERY SELECT v_cedula, v_creada;
-    END IF;
-  END LOOP;
-END;
+    AS $_$
+DECLARE v_cedula TEXT; v_creada BOOLEAN;
+BEGIN
+  IF coalesce(cardinality(p_cedulas), 0) NOT BETWEEN 1 AND 25 THEN
+    RAISE EXCEPTION 'Seleccione entre 1 y 25 personas por lote.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM unnest(p_cedulas) AS x(c) WHERE c IS NULL OR c !~ '^[0-9]{10}$') THEN
+    RAISE EXCEPTION 'La selección contiene una cédula inválida.';
+  END IF;
+  FOR v_cedula IN SELECT DISTINCT p.cedula::text FROM personal p
+    WHERE p.cedula = ANY(p_cedulas) AND p.vigente ORDER BY p.cedula::text
+  LOOP
+    IF EXISTS (SELECT 1 FROM usuarios_solicitantes u WHERE u.cedula = v_cedula) THEN
+      RETURN QUERY SELECT v_cedula, false;
+    ELSE
+      INSERT INTO usuarios_solicitantes (cedula, clave_cifrada)
+      VALUES (v_cedula, crypt(v_cedula, gen_salt('bf', 10)))
+      ON CONFLICT ON CONSTRAINT usuarios_solicitantes_cedula_key DO NOTHING;
+      v_creada := FOUND;
+      RETURN QUERY SELECT v_cedula, v_creada;
+    END IF;
+  END LOOP;
+END;
 $_$;
 
 
@@ -1885,30 +1914,30 @@ CREATE FUNCTION public.hoy_ecuador() RETURNS date
 CREATE FUNCTION public.imagenes_validar() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  texto TEXT;
-BEGIN
-  IF NEW.tipo = 'image/png' THEN
-    IF substring(NEW.datos FROM 1 FOR 8) <> '\x89504e470d0a1a0a'::bytea THEN
-      RAISE EXCEPTION 'La imagen "%" no es un PNG válido.', NEW.clave;
-    END IF;
-  ELSE
-    BEGIN
-      texto := convert_from(NEW.datos, 'UTF8');
-    EXCEPTION WHEN OTHERS THEN
-      RAISE EXCEPTION 'La imagen "%" no es un SVG válido (no es texto UTF-8).', NEW.clave;
-    END;
-    IF texto !~* '<svg[\s>]' THEN
-      RAISE EXCEPTION 'La imagen "%" no es un SVG válido.', NEW.clave;
-    END IF;
-    IF texto ~* '<script|<foreignobject|javascript:|\son[a-z]+\s*=|href\s*=\s*["'']\s*(https?:|//)' THEN
-      RAISE EXCEPTION 'La imagen "%" trae código o enlaces externos: no se acepta.', NEW.clave;
-    END IF;
-  END IF;
-  NEW.actualizado_en := now();
-  RETURN NEW;
-END;
+    AS $$
+DECLARE
+  texto TEXT;
+BEGIN
+  IF NEW.tipo = 'image/png' THEN
+    IF substring(NEW.datos FROM 1 FOR 8) <> '\x89504e470d0a1a0a'::bytea THEN
+      RAISE EXCEPTION 'La imagen "%" no es un PNG válido.', NEW.clave;
+    END IF;
+  ELSE
+    BEGIN
+      texto := convert_from(NEW.datos, 'UTF8');
+    EXCEPTION WHEN OTHERS THEN
+      RAISE EXCEPTION 'La imagen "%" no es un SVG válido (no es texto UTF-8).', NEW.clave;
+    END;
+    IF texto !~* '<svg[\s>]' THEN
+      RAISE EXCEPTION 'La imagen "%" no es un SVG válido.', NEW.clave;
+    END IF;
+    IF texto ~* '<script|<foreignobject|javascript:|\son[a-z]+\s*=|href\s*=\s*["'']\s*(https?:|//)' THEN
+      RAISE EXCEPTION 'La imagen "%" trae código o enlaces externos: no se acepta.', NEW.clave;
+    END IF;
+  END IF;
+  NEW.actualizado_en := now();
+  RETURN NEW;
+END;
 $$;
 
 
@@ -1919,67 +1948,67 @@ $$;
 CREATE FUNCTION public.ingresar_equipo(p_datos jsonb, p_custodio jsonb, p_motivo text, p_usuario text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_codigo  TEXT := nullif(upper(regexp_replace(btrim(p_datos ->> 'codigo'), '\s+', ' ', 'g')), '');
-  v_serial  TEXT := nullif(upper(btrim(p_datos ->> 'serial')), '');
-  v_reparto INT := (p_datos ->> 'reparto_id')::INT;
-  v_correo  TEXT := correo_equipo(p_datos ->> 'correo');
-  v_conexion TEXT := valor_de_lista(p_datos ->> 'conexion', ARRAY['CABLE', 'WIFI', 'SIN RED'],
-                                    'La conexión');
-  v_da      TEXT := valor_de_lista(p_datos ->> 'directorio_activo', ARRAY['AGREGADO', 'PENDIENTE'],
-                                   'El Directorio Activo');
-  v_tag     TEXT := tag_de_equipo(p_datos ->> 'tag');
-  v_id      INT;
-BEGIN
-  IF v_codigo IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE codigo = v_codigo) THEN
-    RAISE EXCEPTION 'El código del bien % ya es de otro equipo: búsquelo en el panel.', v_codigo;
-  END IF;
-  IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial) THEN
-    RAISE EXCEPTION 'La serie % ya es de otro equipo: búsquelo en el panel.', v_serial;
-  END IF;
-  -- Con una persona del escalafon, el reparto sale de ella
-  IF v_reparto IS NULL AND nullif(btrim(p_custodio ->> 'cedula'), '') IS NOT NULL THEN
-    SELECT reparto_id INTO v_reparto FROM personal WHERE cedula = btrim(p_custodio ->> 'cedula');
-  END IF;
-  IF v_reparto IS NULL THEN
-    RAISE EXCEPTION 'Elija el reparto del equipo.';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
-    RAISE EXCEPTION 'No existe ese reparto.';
-  END IF;
-
-  INSERT INTO equipos (codigo, reparto_id, serial, nombre, usuario, correo, tipo, propiedad, marca,
-                       modelo, procesador, memoria, almacenamiento, sistema, ip, mac, conexion,
-                       directorio_activo, tag_ocs)
-  VALUES (v_codigo, v_reparto, v_serial,
-          left(nullif(upper(btrim(p_datos ->> 'nombre')), ''), 120),
-          left(nullif(btrim(p_datos ->> 'usuario'), ''), 100),
-          v_correo,
-          left(nullif(upper(btrim(p_datos ->> 'tipo')), ''), 30),
-          coalesce(nullif(upper(btrim(p_datos ->> 'propiedad')), ''), 'INSTITUCIONAL'),
-          nullif(upper(btrim(p_datos ->> 'marca')), ''),
-          left(nullif(btrim(p_datos ->> 'modelo'), ''), 120),
-          left(nullif(btrim(p_datos ->> 'procesador'), ''), 120),
-          left(nullif(btrim(p_datos ->> 'memoria'), ''), 60),
-          left(nullif(btrim(p_datos ->> 'almacenamiento'), ''), 60),
-          left(nullif(btrim(p_datos ->> 'sistema'), ''), 120),
-          left(nullif(btrim(p_datos ->> 'ip'), ''), 45),
-          left(nullif(upper(btrim(p_datos ->> 'mac')), ''), 30),
-          v_conexion, v_da, v_tag)
-  RETURNING id INTO v_id;
-
-  PERFORM poner_custodio(v_id, p_custodio);
-  -- El reparto, la directoria y la seccion elegidos mandan sobre los de la persona
-  UPDATE equipos
-  SET reparto_id = v_reparto,
-      directoria_id = coalesce((p_datos ->> 'directoria_id')::INT, directoria_id),
-      seccion_id = CASE WHEN (p_datos ->> 'directoria_id') IS NOT NULL
-                        THEN (p_datos ->> 'seccion_id')::INT ELSE seccion_id END
-  WHERE id = v_id;
-  PERFORM anotar_movimiento(v_id, 'INGRESO', NULL, NULL, p_motivo, p_usuario, p_pc);
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_codigo  TEXT := nullif(upper(regexp_replace(btrim(p_datos ->> 'codigo'), '\s+', ' ', 'g')), '');
+  v_serial  TEXT := nullif(upper(btrim(p_datos ->> 'serial')), '');
+  v_reparto INT := (p_datos ->> 'reparto_id')::INT;
+  v_correo  TEXT := correo_equipo(p_datos ->> 'correo');
+  v_conexion TEXT := valor_de_lista(p_datos ->> 'conexion', ARRAY['CABLE', 'WIFI', 'SIN RED'],
+                                    'La conexión');
+  v_da      TEXT := valor_de_lista(p_datos ->> 'directorio_activo', ARRAY['AGREGADO', 'PENDIENTE'],
+                                   'El Directorio Activo');
+  v_tag     TEXT := tag_de_equipo(p_datos ->> 'tag');
+  v_id      INT;
+BEGIN
+  IF v_codigo IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE codigo = v_codigo) THEN
+    RAISE EXCEPTION 'El código del bien % ya es de otro equipo: búsquelo en el panel.', v_codigo;
+  END IF;
+  IF v_serial IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE serial = v_serial) THEN
+    RAISE EXCEPTION 'La serie % ya es de otro equipo: búsquelo en el panel.', v_serial;
+  END IF;
+  -- Con una persona del escalafon, el reparto sale de ella
+  IF v_reparto IS NULL AND nullif(btrim(p_custodio ->> 'cedula'), '') IS NOT NULL THEN
+    SELECT reparto_id INTO v_reparto FROM personal WHERE cedula = btrim(p_custodio ->> 'cedula');
+  END IF;
+  IF v_reparto IS NULL THEN
+    RAISE EXCEPTION 'Elija el reparto del equipo.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
+    RAISE EXCEPTION 'No existe ese reparto.';
+  END IF;
+
+  INSERT INTO equipos (codigo, reparto_id, serial, nombre, usuario, correo, tipo, propiedad, marca,
+                       modelo, procesador, memoria, almacenamiento, sistema, ip, mac, conexion,
+                       directorio_activo, tag_ocs)
+  VALUES (v_codigo, v_reparto, v_serial,
+          left(nullif(upper(btrim(p_datos ->> 'nombre')), ''), 120),
+          left(nullif(btrim(p_datos ->> 'usuario'), ''), 100),
+          v_correo,
+          left(nullif(upper(btrim(p_datos ->> 'tipo')), ''), 30),
+          coalesce(nullif(upper(btrim(p_datos ->> 'propiedad')), ''), 'INSTITUCIONAL'),
+          nullif(upper(btrim(p_datos ->> 'marca')), ''),
+          left(nullif(btrim(p_datos ->> 'modelo'), ''), 120),
+          left(nullif(btrim(p_datos ->> 'procesador'), ''), 120),
+          left(nullif(btrim(p_datos ->> 'memoria'), ''), 60),
+          left(nullif(btrim(p_datos ->> 'almacenamiento'), ''), 60),
+          left(nullif(btrim(p_datos ->> 'sistema'), ''), 120),
+          left(nullif(btrim(p_datos ->> 'ip'), ''), 45),
+          left(nullif(upper(btrim(p_datos ->> 'mac')), ''), 30),
+          v_conexion, v_da, v_tag)
+  RETURNING id INTO v_id;
+
+  PERFORM poner_custodio(v_id, p_custodio);
+  -- El reparto, la directoria y la seccion elegidos mandan sobre los de la persona
+  UPDATE equipos
+  SET reparto_id = v_reparto,
+      directoria_id = coalesce((p_datos ->> 'directoria_id')::INT, directoria_id),
+      seccion_id = CASE WHEN (p_datos ->> 'directoria_id') IS NOT NULL
+                        THEN (p_datos ->> 'seccion_id')::INT ELSE seccion_id END
+  WHERE id = v_id;
+  PERFORM anotar_movimiento(v_id, 'INGRESO', NULL, NULL, p_motivo, p_usuario, p_pc);
+  RETURN v_id;
+END;
 $$;
 
 
@@ -1990,20 +2019,20 @@ $$;
 CREATE FUNCTION public.iniciar_version(p_version text, p_obligatoria boolean, p_notas text, p_sha256 text, p_firma text, p_tamano bigint, p_partes integer, p_usuario text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_id INT;
-BEGIN
-  IF EXISTS (SELECT 1 FROM versiones_app WHERE version = p_version AND lista) THEN
-    RAISE EXCEPTION 'La versión % ya está publicada. Suba una versión más nueva.', p_version;
-  END IF;
-  DELETE FROM versiones_app WHERE version = p_version;
-  INSERT INTO versiones_app (version, obligatoria, notas, sha256, firma, tamano, partes, subida_por)
-  VALUES (p_version, coalesce(p_obligatoria, false), coalesce(btrim(p_notas), ''), lower(p_sha256),
-          p_firma, p_tamano, p_partes, coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE'))
-  RETURNING id INTO v_id;
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_id INT;
+BEGIN
+  IF EXISTS (SELECT 1 FROM versiones_app WHERE version = p_version AND lista) THEN
+    RAISE EXCEPTION 'La versión % ya está publicada. Suba una versión más nueva.', p_version;
+  END IF;
+  DELETE FROM versiones_app WHERE version = p_version;
+  INSERT INTO versiones_app (version, obligatoria, notas, sha256, firma, tamano, partes, subida_por)
+  VALUES (p_version, coalesce(p_obligatoria, false), coalesce(btrim(p_notas), ''), lower(p_sha256),
+          p_firma, p_tamano, p_partes, coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE'))
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
 $$;
 
 
@@ -2023,12 +2052,12 @@ CREATE FUNCTION public.limpiar_codigo(p_codigo text) RETURNS text
 CREATE FUNCTION public.listar_conexiones() RETURNS TABLE(cliente_id character varying, nombre character varying, ip text, usuario character varying, rol character varying, version character varying, ultimo_contacto timestamp with time zone, conectada boolean)
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT p.cliente_id, p.nombre, coalesce(host(p.ip), 'Local'), p.usuario, p.rol, p.version,
-    p.ultimo_contacto, p.ultimo_contacto >= clock_timestamp() - interval '3 minutes'
-  FROM presencia_clientes p
-  WHERE p.ultimo_contacto >= clock_timestamp() - interval '30 days'
-  ORDER BY p.ultimo_contacto DESC LIMIT 500;
+    AS $$
+  SELECT p.cliente_id, p.nombre, coalesce(host(p.ip), 'Local'), p.usuario, p.rol, p.version,
+    p.ultimo_contacto, p.ultimo_contacto >= clock_timestamp() - interval '3 minutes'
+  FROM presencia_clientes p
+  WHERE p.ultimo_contacto >= clock_timestamp() - interval '30 days'
+  ORDER BY p.ultimo_contacto DESC LIMIT 500;
 $$;
 
 
@@ -2039,10 +2068,10 @@ $$;
 CREATE FUNCTION public.listar_solicitantes() RETURNS TABLE(id integer, cedula text, nombre text, activo boolean, clave_temporal boolean, bloqueado boolean)
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT u.id, u.cedula, p.nombres::text, u.activo, u.clave_temporal,
-    coalesce(u.bloqueado_hasta > clock_timestamp(), false)
-  FROM usuarios_solicitantes u JOIN personal p ON p.cedula = u.cedula ORDER BY p.nombres;
+    AS $$
+  SELECT u.id, u.cedula, p.nombres::text, u.activo, u.clave_temporal,
+    coalesce(u.bloqueado_hasta > clock_timestamp(), false)
+  FROM usuarios_solicitantes u JOIN personal p ON p.cedula = u.cedula ORDER BY p.nombres;
 $$;
 
 
@@ -2063,67 +2092,67 @@ CREATE FUNCTION public.meses_archivado() RETURNS integer
 CREATE FUNCTION public.mover_equipo(p_equipo integer, p_tipo text, p_custodio jsonb, p_motivo text, p_usuario text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_e      equipos%ROWTYPE;
-  v_de     TEXT;
-  v_de_ced TEXT;
-  v_motivo TEXT := nullif(btrim(p_motivo), '');
-BEGIN
-  SELECT * INTO v_e FROM equipos WHERE id = p_equipo FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe ese equipo.';
-  END IF;
-  IF v_e.estado = 'BAJA' THEN
-    RAISE EXCEPTION 'El equipo está dado de baja: ya no se puede mover.';
-  END IF;
-  v_de := custodio_equipo(v_e);
-  v_de_ced := v_e.responsable_cedula;
-
-  CASE p_tipo
-    WHEN 'CAMBIO DE CUSTODIO' THEN
-      IF v_e.en_reparacion THEN
-        RAISE EXCEPTION 'El equipo está en reparación: primero márquelo como reparado.';
-      END IF;
-      IF v_motivo IS NULL THEN
-        RAISE EXCEPTION 'Escriba el motivo del cambio de custodio.';
-      END IF;
-      PERFORM poner_custodio(p_equipo, coalesce(p_custodio, '{}'::JSONB));
-      SELECT * INTO v_e FROM equipos WHERE id = p_equipo;
-      IF custodio_equipo(v_e) IS NOT DISTINCT FROM v_de THEN
-        RAISE EXCEPTION 'Ese ya es el custodio del equipo.';
-      END IF;
-    WHEN 'A BODEGA' THEN
-      IF v_e.en_reparacion THEN
-        RAISE EXCEPTION 'El equipo está en reparación: primero márquelo como reparado.';
-      END IF;
-      IF situacion_equipo(v_e) = 'EN BODEGA' THEN
-        RAISE EXCEPTION 'El equipo ya está en la bodega.';
-      END IF;
-      PERFORM poner_custodio(p_equipo,
-        jsonb_build_object('ubicacion_id', (SELECT id FROM ubicaciones WHERE nombre = 'BODEGA TICS')));
-    WHEN 'A REPARACIÓN' THEN
-      IF v_e.en_reparacion THEN
-        RAISE EXCEPTION 'El equipo ya está en reparación.';
-      END IF;
-      UPDATE equipos SET en_reparacion = true, actualizado_en = now() WHERE id = p_equipo;
-    WHEN 'REPARADO' THEN
-      IF NOT v_e.en_reparacion THEN
-        RAISE EXCEPTION 'El equipo no está en reparación.';
-      END IF;
-      UPDATE equipos SET en_reparacion = false, actualizado_en = now() WHERE id = p_equipo;
-    WHEN 'BAJA' THEN
-      IF v_motivo IS NULL THEN
-        RAISE EXCEPTION 'Escriba el motivo de la baja.';
-      END IF;
-      UPDATE equipos SET estado = 'BAJA', en_reparacion = false, actualizado_en = now()
-      WHERE id = p_equipo;
-    ELSE
-      RAISE EXCEPTION 'Movimiento desconocido: %.', p_tipo;
-  END CASE;
-
-  RETURN anotar_movimiento(p_equipo, p_tipo, v_de, v_de_ced, v_motivo, p_usuario, p_pc);
-END;
+    AS $$
+DECLARE
+  v_e      equipos%ROWTYPE;
+  v_de     TEXT;
+  v_de_ced TEXT;
+  v_motivo TEXT := nullif(btrim(p_motivo), '');
+BEGIN
+  SELECT * INTO v_e FROM equipos WHERE id = p_equipo FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe ese equipo.';
+  END IF;
+  IF v_e.estado = 'BAJA' THEN
+    RAISE EXCEPTION 'El equipo está dado de baja: ya no se puede mover.';
+  END IF;
+  v_de := custodio_equipo(v_e);
+  v_de_ced := v_e.responsable_cedula;
+
+  CASE p_tipo
+    WHEN 'CAMBIO DE CUSTODIO' THEN
+      IF v_e.en_reparacion THEN
+        RAISE EXCEPTION 'El equipo está en reparación: primero márquelo como reparado.';
+      END IF;
+      IF v_motivo IS NULL THEN
+        RAISE EXCEPTION 'Escriba el motivo del cambio de custodio.';
+      END IF;
+      PERFORM poner_custodio(p_equipo, coalesce(p_custodio, '{}'::JSONB));
+      SELECT * INTO v_e FROM equipos WHERE id = p_equipo;
+      IF custodio_equipo(v_e) IS NOT DISTINCT FROM v_de THEN
+        RAISE EXCEPTION 'Ese ya es el custodio del equipo.';
+      END IF;
+    WHEN 'A BODEGA' THEN
+      IF v_e.en_reparacion THEN
+        RAISE EXCEPTION 'El equipo está en reparación: primero márquelo como reparado.';
+      END IF;
+      IF situacion_equipo(v_e) = 'EN BODEGA' THEN
+        RAISE EXCEPTION 'El equipo ya está en la bodega.';
+      END IF;
+      PERFORM poner_custodio(p_equipo,
+        jsonb_build_object('ubicacion_id', (SELECT id FROM ubicaciones WHERE nombre = 'BODEGA TICS')));
+    WHEN 'A REPARACIÓN' THEN
+      IF v_e.en_reparacion THEN
+        RAISE EXCEPTION 'El equipo ya está en reparación.';
+      END IF;
+      UPDATE equipos SET en_reparacion = true, actualizado_en = now() WHERE id = p_equipo;
+    WHEN 'REPARADO' THEN
+      IF NOT v_e.en_reparacion THEN
+        RAISE EXCEPTION 'El equipo no está en reparación.';
+      END IF;
+      UPDATE equipos SET en_reparacion = false, actualizado_en = now() WHERE id = p_equipo;
+    WHEN 'BAJA' THEN
+      IF v_motivo IS NULL THEN
+        RAISE EXCEPTION 'Escriba el motivo de la baja.';
+      END IF;
+      UPDATE equipos SET estado = 'BAJA', en_reparacion = false, actualizado_en = now()
+      WHERE id = p_equipo;
+    ELSE
+      RAISE EXCEPTION 'Movimiento desconocido: %.', p_tipo;
+  END CASE;
+
+  RETURN anotar_movimiento(p_equipo, p_tipo, v_de, v_de_ced, v_motivo, p_usuario, p_pc);
+END;
 $$;
 
 
@@ -2134,23 +2163,23 @@ $$;
 CREATE FUNCTION public.mover_subsecciones(p_de integer, p_a integer, p_directoria integer) RETURNS void
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_sub   RECORD;
-  v_nueva INT;
-BEGIN
-  FOR v_sub IN SELECT id, nombre FROM subsecciones WHERE seccion_id = p_de LOOP
-    SELECT id INTO v_nueva FROM subsecciones WHERE seccion_id = p_a AND nombre = v_sub.nombre;
-    IF v_nueva IS NULL THEN
-      INSERT INTO subsecciones (seccion_id, nombre) VALUES (p_a, v_sub.nombre)
-      RETURNING id INTO v_nueva;
-    END IF;
-    UPDATE personal SET directoria_id = p_directoria, seccion_id = p_a, subseccion_id = v_nueva
-    WHERE subseccion_id = v_sub.id;
-    DELETE FROM subsecciones WHERE id = v_sub.id;
-    v_nueva := NULL;
-  END LOOP;
-END;
+    AS $$
+DECLARE
+  v_sub   RECORD;
+  v_nueva INT;
+BEGIN
+  FOR v_sub IN SELECT id, nombre FROM subsecciones WHERE seccion_id = p_de LOOP
+    SELECT id INTO v_nueva FROM subsecciones WHERE seccion_id = p_a AND nombre = v_sub.nombre;
+    IF v_nueva IS NULL THEN
+      INSERT INTO subsecciones (seccion_id, nombre) VALUES (p_a, v_sub.nombre)
+      RETURNING id INTO v_nueva;
+    END IF;
+    UPDATE personal SET directoria_id = p_directoria, seccion_id = p_a, subseccion_id = v_nueva
+    WHERE subseccion_id = v_sub.id;
+    DELETE FROM subsecciones WHERE id = v_sub.id;
+    v_nueva := NULL;
+  END LOOP;
+END;
 $$;
 
 
@@ -2160,9 +2189,9 @@ $$;
 
 CREATE FUNCTION public.nombre_prioridad(p_nivel smallint) RETURNS text
     LANGUAGE sql IMMUTABLE
-    AS $$
-  SELECT CASE p_nivel WHEN 1 THEN 'Baja' WHEN 2 THEN 'Media' WHEN 3 THEN 'Alta'
-                      WHEN 4 THEN 'Crítica' END
+    AS $$
+  SELECT CASE p_nivel WHEN 1 THEN 'Baja' WHEN 2 THEN 'Media' WHEN 3 THEN 'Alta'
+                      WHEN 4 THEN 'Crítica' END
 $$;
 
 
@@ -2182,20 +2211,20 @@ CREATE FUNCTION public.normalizar_abreviado(p_nombre text) RETURNS text
 CREATE FUNCTION public.nueva_clave_temporal() RETURNS text
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_grupos CONSTANT TEXT[] := ARRAY['ABCDEFGHJKMNPQRSTUVWXYZ', 'ABCDEFGHJKMNPQRSTUVWXYZ',
-    'ABCDEFGHJKMNPQRSTUVWXYZ', 'ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghjkmnpqrstuvwxyz',
-    'abcdefghjkmnpqrstuvwxyz', 'abcdefghjkmnpqrstuvwxyz', '23456789', '23456789', '23456789'];
-  v_bytes BYTEA := gen_random_bytes(10);
-  v_clave TEXT := '';
-BEGIN
-  FOR i IN 1..10 LOOP
-    v_clave := v_clave
-      || substr(v_grupos[i], get_byte(v_bytes, i - 1) % length(v_grupos[i]) + 1, 1);
-  END LOOP;
-  RETURN v_clave;
-END;
+    AS $$
+DECLARE
+  v_grupos CONSTANT TEXT[] := ARRAY['ABCDEFGHJKMNPQRSTUVWXYZ', 'ABCDEFGHJKMNPQRSTUVWXYZ',
+    'ABCDEFGHJKMNPQRSTUVWXYZ', 'ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghjkmnpqrstuvwxyz',
+    'abcdefghjkmnpqrstuvwxyz', 'abcdefghjkmnpqrstuvwxyz', '23456789', '23456789', '23456789'];
+  v_bytes BYTEA := gen_random_bytes(10);
+  v_clave TEXT := '';
+BEGIN
+  FOR i IN 1..10 LOOP
+    v_clave := v_clave
+      || substr(v_grupos[i], get_byte(v_bytes, i - 1) % length(v_grupos[i]) + 1, 1);
+  END LOOP;
+  RETURN v_clave;
+END;
 $$;
 
 
@@ -2206,20 +2235,20 @@ $$;
 CREATE FUNCTION public.nuevo_codigo_recuperacion() RETURNS text
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_letras CONSTANT TEXT := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  v_bytes  BYTEA := gen_random_bytes(12);
-  v_codigo TEXT := '';
-BEGIN
-  FOR i IN 0..11 LOOP
-    v_codigo := v_codigo || substr(v_letras, get_byte(v_bytes, i) % length(v_letras) + 1, 1);
-    IF i IN (3, 7) THEN
-      v_codigo := v_codigo || '-';
-    END IF;
-  END LOOP;
-  RETURN v_codigo;
-END;
+    AS $$
+DECLARE
+  v_letras CONSTANT TEXT := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  v_bytes  BYTEA := gen_random_bytes(12);
+  v_codigo TEXT := '';
+BEGIN
+  FOR i IN 0..11 LOOP
+    v_codigo := v_codigo || substr(v_letras, get_byte(v_bytes, i) % length(v_letras) + 1, 1);
+    IF i IN (3, 7) THEN
+      v_codigo := v_codigo || '-';
+    END IF;
+  END LOOP;
+  RETURN v_codigo;
+END;
 $$;
 
 
@@ -2239,10 +2268,10 @@ CREATE FUNCTION public.otros_despues(p_antes jsonb, p_archivo jsonb) RETURNS jso
 CREATE FUNCTION public.persona_con_historia(p_cedula text) RETURNS boolean
     LANGUAGE sql STABLE
     SET search_path TO 'public'
-    AS $$
-  SELECT EXISTS (SELECT 1 FROM tickets WHERE cedula = p_cedula)
-      OR EXISTS (SELECT 1 FROM tecnicos WHERE cedula = p_cedula)
-      OR EXISTS (SELECT 1 FROM personal_historial WHERE cedula = p_cedula);
+    AS $$
+  SELECT EXISTS (SELECT 1 FROM tickets WHERE cedula = p_cedula)
+      OR EXISTS (SELECT 1 FROM tecnicos WHERE cedula = p_cedula)
+      OR EXISTS (SELECT 1 FROM personal_historial WHERE cedula = p_cedula);
 $$;
 
 
@@ -2253,18 +2282,18 @@ $$;
 CREATE FUNCTION public.poner_clave(p_id integer, p_clave text) RETURNS text
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_codigo TEXT := nuevo_codigo_recuperacion();
-BEGIN
-  PERFORM revisar_clave_segura(p_clave, (SELECT clave_cifrada FROM administradores WHERE id = p_id));
-  UPDATE administradores
-  SET clave_cifrada = crypt(p_clave, gen_salt('bf', 10)),
-      codigo_cifrado = crypt(limpiar_codigo(v_codigo), gen_salt('bf', 10)),
-      clave_temporal = false, intentos_fallidos = 0, bloqueado_hasta = NULL
-  WHERE id = p_id;
-  RETURN v_codigo;
-END;
+    AS $$
+DECLARE
+  v_codigo TEXT := nuevo_codigo_recuperacion();
+BEGIN
+  PERFORM revisar_clave_segura(p_clave, (SELECT clave_cifrada FROM administradores WHERE id = p_id));
+  UPDATE administradores
+  SET clave_cifrada = crypt(p_clave, gen_salt('bf', 10)),
+      codigo_cifrado = crypt(limpiar_codigo(v_codigo), gen_salt('bf', 10)),
+      clave_temporal = false, intentos_fallidos = 0, bloqueado_hasta = NULL
+  WHERE id = p_id;
+  RETURN v_codigo;
+END;
 $$;
 
 
@@ -2275,47 +2304,47 @@ $$;
 CREATE FUNCTION public.poner_custodio(p_equipo integer, p_custodio jsonb) RETURNS void
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_cedula TEXT := nullif(btrim(p_custodio ->> 'cedula'), '');
-  v_nombre TEXT := nullif(upper(regexp_replace(btrim(p_custodio ->> 'nombre'), '\s+', ' ', 'g')), '');
-  v_lugar INT := (p_custodio ->> 'ubicacion_id')::INT;
-  v_reparto INT := (p_custodio ->> 'reparto_id')::INT;
-  v_persona personal%ROWTYPE;
-BEGIN
-  IF (v_cedula IS NOT NULL)::INT + (v_nombre IS NOT NULL)::INT + (v_lugar IS NOT NULL)::INT <> 1 THEN
-    RAISE EXCEPTION 'Elija un solo custodio: una persona del escalafón, una persona escrita a mano o un lugar.';
-  END IF;
-  IF v_cedula IS NOT NULL THEN
-    SELECT * INTO v_persona FROM personal WHERE cedula = v_cedula AND vigente;
-    IF NOT FOUND THEN RAISE EXCEPTION 'La persona debe constar vigente en el escalafón.'; END IF;
-    -- El reparto del equipo no cambia. La directoria y la seccion de la persona solo se usan si al
-    -- equipo le faltan; la seccion, solo si es de la misma directoria del equipo.
-    UPDATE equipos SET responsable_cedula = v_cedula, responsable_texto = NULL, ubicacion_id = NULL,
-      seccion_id = CASE
-        WHEN seccion_id IS NOT NULL THEN seccion_id
-        WHEN coalesce(directoria_id, v_persona.directoria_id) = v_persona.directoria_id
-          THEN v_persona.seccion_id
-      END,
-      directoria_id = coalesce(directoria_id, v_persona.directoria_id),
-      actualizado_en = now() WHERE id = p_equipo;
-  ELSIF v_nombre IS NOT NULL THEN
-    IF length(v_nombre) > 150 THEN RAISE EXCEPTION 'El nombre del custodio es muy largo (máximo 150 letras).'; END IF;
-    IF v_reparto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
-      RAISE EXCEPTION 'No existe ese reparto.';
-    END IF;
-    -- Una persona escrita a mano tampoco mueve el equipo de su directoria y seccion
-    UPDATE equipos SET responsable_cedula = NULL, responsable_texto = v_nombre, ubicacion_id = NULL,
-      reparto_id = coalesce(v_reparto, reparto_id), actualizado_en = now() WHERE id = p_equipo;
-  ELSE
-    IF NOT EXISTS (SELECT 1 FROM ubicaciones WHERE id = v_lugar AND activa) THEN
-      RAISE EXCEPTION 'No existe ese lugar.';
-    END IF;
-    -- Un lugar (la bodega, por ejemplo) si es la ubicacion: se quitan la directoria y la seccion
-    UPDATE equipos SET responsable_cedula = NULL, responsable_texto = NULL, ubicacion_id = v_lugar,
-      directoria_id = NULL, seccion_id = NULL, actualizado_en = now() WHERE id = p_equipo;
-  END IF;
-END;
+    AS $$
+DECLARE
+  v_cedula TEXT := nullif(btrim(p_custodio ->> 'cedula'), '');
+  v_nombre TEXT := nullif(upper(regexp_replace(btrim(p_custodio ->> 'nombre'), '\s+', ' ', 'g')), '');
+  v_lugar INT := (p_custodio ->> 'ubicacion_id')::INT;
+  v_reparto INT := (p_custodio ->> 'reparto_id')::INT;
+  v_persona personal%ROWTYPE;
+BEGIN
+  IF (v_cedula IS NOT NULL)::INT + (v_nombre IS NOT NULL)::INT + (v_lugar IS NOT NULL)::INT <> 1 THEN
+    RAISE EXCEPTION 'Elija un solo custodio: una persona del escalafón, una persona escrita a mano o un lugar.';
+  END IF;
+  IF v_cedula IS NOT NULL THEN
+    SELECT * INTO v_persona FROM personal WHERE cedula = v_cedula AND vigente;
+    IF NOT FOUND THEN RAISE EXCEPTION 'La persona debe constar vigente en el escalafón.'; END IF;
+    -- El reparto del equipo no cambia. La directoria y la seccion de la persona solo se usan si al
+    -- equipo le faltan; la seccion, solo si es de la misma directoria del equipo.
+    UPDATE equipos SET responsable_cedula = v_cedula, responsable_texto = NULL, ubicacion_id = NULL,
+      seccion_id = CASE
+        WHEN seccion_id IS NOT NULL THEN seccion_id
+        WHEN coalesce(directoria_id, v_persona.directoria_id) = v_persona.directoria_id
+          THEN v_persona.seccion_id
+      END,
+      directoria_id = coalesce(directoria_id, v_persona.directoria_id),
+      actualizado_en = now() WHERE id = p_equipo;
+  ELSIF v_nombre IS NOT NULL THEN
+    IF length(v_nombre) > 150 THEN RAISE EXCEPTION 'El nombre del custodio es muy largo (máximo 150 letras).'; END IF;
+    IF v_reparto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
+      RAISE EXCEPTION 'No existe ese reparto.';
+    END IF;
+    -- Una persona escrita a mano tampoco mueve el equipo de su directoria y seccion
+    UPDATE equipos SET responsable_cedula = NULL, responsable_texto = v_nombre, ubicacion_id = NULL,
+      reparto_id = coalesce(v_reparto, reparto_id), actualizado_en = now() WHERE id = p_equipo;
+  ELSE
+    IF NOT EXISTS (SELECT 1 FROM ubicaciones WHERE id = v_lugar AND activa) THEN
+      RAISE EXCEPTION 'No existe ese lugar.';
+    END IF;
+    -- Un lugar (la bodega, por ejemplo) si es la ubicacion: se quitan la directoria y la seccion
+    UPDATE equipos SET responsable_cedula = NULL, responsable_texto = NULL, ubicacion_id = v_lugar,
+      directoria_id = NULL, seccion_id = NULL, actualizado_en = now() WHERE id = p_equipo;
+  END IF;
+END;
 $$;
 
 
@@ -2326,58 +2355,58 @@ $$;
 CREATE FUNCTION public.preparar_escalafon(p_archivo text, p_filas jsonb, p_filas_con_error integer, p_administrador text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_carga INT;
-  v_mala  TEXT;
-BEGIN
-  -- Dos administradores no pueden cargar a la vez
-  PERFORM pg_advisory_xact_lock(727021);
-
-  IF p_filas IS NULL OR jsonb_typeof(p_filas) <> 'array' OR jsonb_array_length(p_filas) = 0 THEN
-    RAISE EXCEPTION 'El archivo no tiene personal válido.';
-  END IF;
-
-  DELETE FROM cargas_escalafon WHERE aplicada_en IS NULL;
-
-  INSERT INTO cargas_escalafon (archivo, administrador, pc, filas_validas, filas_con_error)
-  VALUES (btrim(p_archivo), lower(btrim(p_administrador)), p_pc, jsonb_array_length(p_filas),
-          coalesce(p_filas_con_error, 0))
-  RETURNING id INTO v_carga;
-
-  BEGIN
-    INSERT INTO escalafon_nuevo (carga_id, cedula, nombres, sexo, telefono, grado, reparto)
-    SELECT v_carga, btrim(f.cedula),
-           upper(regexp_replace(btrim(f.nombres), '\s+', ' ', 'g')),
-           upper(btrim(f.sexo)),
-           nullif(btrim(f.telefono), ''),
-           upper(btrim(f.grado)),
-           upper(btrim(f.reparto))
-    FROM jsonb_to_recordset(p_filas)
-      AS f(cedula TEXT, nombres TEXT, sexo TEXT, telefono TEXT, grado TEXT, reparto TEXT);
-  EXCEPTION
-    WHEN unique_violation THEN
-      RAISE EXCEPTION 'El archivo tiene cédulas repetidas.';
-    WHEN not_null_violation THEN
-      RAISE EXCEPTION 'El archivo tiene filas sin cédula, nombres, sexo, grado o reparto.';
-  END;
-
-  -- La app ya reviso todo; la base lo vuelve a revisar por si acaso
-  SELECT cedula INTO v_mala FROM escalafon_nuevo
-  WHERE carga_id = v_carga
-    AND (NOT cedula_valida(cedula) OR nombres = '' OR grado = '' OR reparto = ''
-         OR sexo NOT IN ('M', 'F'))
-  LIMIT 1;
-  IF FOUND THEN
-    RAISE EXCEPTION 'El archivo tiene una fila inválida (cédula %).', v_mala;
-  END IF;
-
-  -- Sin estadisticas de la tabla recien llenada, la comparacion con personal tarda 6 s en vez de
-  -- 70 ms (medido con las 8.113 personas)
-  ANALYZE escalafon_nuevo;
-
-  RETURN v_carga;
-END;
+    AS $$
+DECLARE
+  v_carga INT;
+  v_mala  TEXT;
+BEGIN
+  -- Dos administradores no pueden cargar a la vez
+  PERFORM pg_advisory_xact_lock(727021);
+
+  IF p_filas IS NULL OR jsonb_typeof(p_filas) <> 'array' OR jsonb_array_length(p_filas) = 0 THEN
+    RAISE EXCEPTION 'El archivo no tiene personal válido.';
+  END IF;
+
+  DELETE FROM cargas_escalafon WHERE aplicada_en IS NULL;
+
+  INSERT INTO cargas_escalafon (archivo, administrador, pc, filas_validas, filas_con_error)
+  VALUES (btrim(p_archivo), lower(btrim(p_administrador)), p_pc, jsonb_array_length(p_filas),
+          coalesce(p_filas_con_error, 0))
+  RETURNING id INTO v_carga;
+
+  BEGIN
+    INSERT INTO escalafon_nuevo (carga_id, cedula, nombres, sexo, telefono, grado, reparto)
+    SELECT v_carga, btrim(f.cedula),
+           upper(regexp_replace(btrim(f.nombres), '\s+', ' ', 'g')),
+           upper(btrim(f.sexo)),
+           nullif(btrim(f.telefono), ''),
+           upper(btrim(f.grado)),
+           upper(btrim(f.reparto))
+    FROM jsonb_to_recordset(p_filas)
+      AS f(cedula TEXT, nombres TEXT, sexo TEXT, telefono TEXT, grado TEXT, reparto TEXT);
+  EXCEPTION
+    WHEN unique_violation THEN
+      RAISE EXCEPTION 'El archivo tiene cédulas repetidas.';
+    WHEN not_null_violation THEN
+      RAISE EXCEPTION 'El archivo tiene filas sin cédula, nombres, sexo, grado o reparto.';
+  END;
+
+  -- La app ya reviso todo; la base lo vuelve a revisar por si acaso
+  SELECT cedula INTO v_mala FROM escalafon_nuevo
+  WHERE carga_id = v_carga
+    AND (NOT cedula_valida(cedula) OR nombres = '' OR grado = '' OR reparto = ''
+         OR sexo NOT IN ('M', 'F'))
+  LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'El archivo tiene una fila inválida (cédula %).', v_mala;
+  END IF;
+
+  -- Sin estadisticas de la tabla recien llenada, la comparacion con personal tarda 6 s en vez de
+  -- 70 ms (medido con las 8.113 personas)
+  ANALYZE escalafon_nuevo;
+
+  RETURN v_carga;
+END;
 $$;
 
 
@@ -2388,78 +2417,78 @@ $$;
 CREATE FUNCTION public.preparar_inventario(p_archivo text, p_reparto integer, p_filas jsonb, p_errores integer, p_admin text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_carga INT;
-  v_repetidas INT;
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN
-    RAISE EXCEPTION 'Elija el reparto de los equipos.';
-  END IF;
-  IF jsonb_array_length(coalesce(p_filas, '[]')) = 0 THEN
-    RAISE EXCEPTION 'El archivo no tiene ningún equipo válido.';
-  END IF;
-  DELETE FROM cargas_inventario WHERE aplicada_en IS NULL;
-
-  INSERT INTO cargas_inventario (archivo, reparto_id, administrador, pc, filas_validas, filas_con_error)
-  VALUES (btrim(p_archivo), p_reparto, btrim(p_admin), p_pc, jsonb_array_length(p_filas), p_errores)
-  RETURNING id INTO v_carga;
-
-  INSERT INTO inventario_nuevo (carga_id, fila, codigo, responsable_cedula, responsable_texto,
-    serial, marca, modelo, nombre, mac, ip, sistema, almacenamiento, procesador, memoria,
-    ubicacion, area, otros, directoria_id, seccion_id)
-  SELECT v_carga, f.fila,
-         nullif(upper(regexp_replace(btrim(f.codigo), '\s+', ' ', 'g')), ''),
-         -- La cedula solo si es de alguien del escalafon
-         (SELECT p.cedula FROM personal p WHERE p.cedula = btrim(f.responsable_cedula)),
-         nullif(btrim(f.responsable_texto), ''), nullif(btrim(f.serial), ''),
-         nullif(btrim(f.marca), ''), nullif(btrim(f.modelo), ''), nullif(btrim(f.nombre), ''),
-         nullif(btrim(f.mac), ''), nullif(btrim(f.ip), ''), nullif(btrim(f.sistema), ''),
-         nullif(btrim(f.almacenamiento), ''), nullif(btrim(f.procesador), ''),
-         nullif(btrim(f.memoria), ''), nullif(btrim(f.ubicacion), ''), nullif(btrim(f.area), ''),
-         nullif(f.otros, '{}'::JSONB),
-         (SELECT d.id FROM directorias d WHERE d.id = f.directoria_id),
-         -- La seccion solo si es de esa directoria
-         (SELECT s.id FROM secciones s WHERE s.id = f.seccion_id AND s.directoria_id = f.directoria_id)
-  FROM jsonb_to_recordset(p_filas) AS f(fila INT, codigo TEXT, responsable_cedula TEXT,
-    responsable_texto TEXT, serial TEXT, marca TEXT, modelo TEXT, nombre TEXT, mac TEXT, ip TEXT,
-    sistema TEXT, almacenamiento TEXT, procesador TEXT, memoria TEXT, ubicacion TEXT, area TEXT,
-    otros JSONB, directoria_id INT, seccion_id INT);
-
-  -- Que equipo ya existente es cada fila: por codigo del bien, serie, MAC o nombre (en el reparto)
-  UPDATE inventario_nuevo n
-  SET equipo_id = coalesce(
-    (SELECT e.id FROM equipos e WHERE e.codigo = n.codigo),
-    (SELECT e.id FROM equipos e WHERE e.serial = n.serial ORDER BY e.id LIMIT 1),
-    (SELECT e.id FROM equipos e WHERE e.mac = n.mac ORDER BY e.id LIMIT 1),
-    (SELECT e.id FROM equipos e
-     WHERE upper(e.nombre) = upper(n.nombre) AND e.reparto_id = p_reparto ORDER BY e.id LIMIT 1),
-    -- Desde la 036, la IP como ultimo recurso, tambien solo dentro del mismo reparto
-    (SELECT e.id FROM equipos e
-     WHERE e.ip = n.ip AND e.reparto_id = p_reparto ORDER BY e.id LIMIT 1))
-  WHERE n.carga_id = v_carga;
-
-  -- Si dos filas resultan ser el mismo equipo (una por codigo y otra por serie, por ejemplo), vale
-  -- la primera y las otras cuentan como filas con error
-  DELETE FROM inventario_nuevo n
-  WHERE n.carga_id = v_carga AND n.equipo_id IS NOT NULL
-    AND EXISTS (SELECT 1 FROM inventario_nuevo m
-                WHERE m.carga_id = v_carga AND m.equipo_id = n.equipo_id AND m.fila < n.fila);
-  GET DIAGNOSTICS v_repetidas = ROW_COUNT;
-  -- Lo mismo con un codigo del bien que aparece en dos filas
-  DELETE FROM inventario_nuevo n
-  WHERE n.carga_id = v_carga AND n.codigo IS NOT NULL
-    AND EXISTS (SELECT 1 FROM inventario_nuevo m
-                WHERE m.carga_id = v_carga AND m.codigo = n.codigo AND m.fila < n.fila);
-  IF v_repetidas > 0 OR FOUND THEN
-    UPDATE cargas_inventario
-    SET filas_validas = (SELECT count(*) FROM inventario_nuevo WHERE carga_id = v_carga),
-        filas_con_error = p_errores + jsonb_array_length(p_filas)
-                          - (SELECT count(*) FROM inventario_nuevo WHERE carga_id = v_carga)
-    WHERE id = v_carga;
-  END IF;
-  RETURN v_carga;
-END;
+    AS $$
+DECLARE
+  v_carga INT;
+  v_repetidas INT;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN
+    RAISE EXCEPTION 'Elija el reparto de los equipos.';
+  END IF;
+  IF jsonb_array_length(coalesce(p_filas, '[]')) = 0 THEN
+    RAISE EXCEPTION 'El archivo no tiene ningún equipo válido.';
+  END IF;
+  DELETE FROM cargas_inventario WHERE aplicada_en IS NULL;
+
+  INSERT INTO cargas_inventario (archivo, reparto_id, administrador, pc, filas_validas, filas_con_error)
+  VALUES (btrim(p_archivo), p_reparto, btrim(p_admin), p_pc, jsonb_array_length(p_filas), p_errores)
+  RETURNING id INTO v_carga;
+
+  INSERT INTO inventario_nuevo (carga_id, fila, codigo, responsable_cedula, responsable_texto,
+    serial, marca, modelo, nombre, mac, ip, sistema, almacenamiento, procesador, memoria,
+    ubicacion, area, otros, directoria_id, seccion_id)
+  SELECT v_carga, f.fila,
+         nullif(upper(regexp_replace(btrim(f.codigo), '\s+', ' ', 'g')), ''),
+         -- La cedula solo si es de alguien del escalafon
+         (SELECT p.cedula FROM personal p WHERE p.cedula = btrim(f.responsable_cedula)),
+         nullif(btrim(f.responsable_texto), ''), nullif(btrim(f.serial), ''),
+         nullif(btrim(f.marca), ''), nullif(btrim(f.modelo), ''), nullif(btrim(f.nombre), ''),
+         nullif(btrim(f.mac), ''), nullif(btrim(f.ip), ''), nullif(btrim(f.sistema), ''),
+         nullif(btrim(f.almacenamiento), ''), nullif(btrim(f.procesador), ''),
+         nullif(btrim(f.memoria), ''), nullif(btrim(f.ubicacion), ''), nullif(btrim(f.area), ''),
+         nullif(f.otros, '{}'::JSONB),
+         (SELECT d.id FROM directorias d WHERE d.id = f.directoria_id),
+         -- La seccion solo si es de esa directoria
+         (SELECT s.id FROM secciones s WHERE s.id = f.seccion_id AND s.directoria_id = f.directoria_id)
+  FROM jsonb_to_recordset(p_filas) AS f(fila INT, codigo TEXT, responsable_cedula TEXT,
+    responsable_texto TEXT, serial TEXT, marca TEXT, modelo TEXT, nombre TEXT, mac TEXT, ip TEXT,
+    sistema TEXT, almacenamiento TEXT, procesador TEXT, memoria TEXT, ubicacion TEXT, area TEXT,
+    otros JSONB, directoria_id INT, seccion_id INT);
+
+  -- Que equipo ya existente es cada fila: por codigo del bien, serie, MAC o nombre (en el reparto)
+  UPDATE inventario_nuevo n
+  SET equipo_id = coalesce(
+    (SELECT e.id FROM equipos e WHERE e.codigo = n.codigo),
+    (SELECT e.id FROM equipos e WHERE e.serial = n.serial ORDER BY e.id LIMIT 1),
+    (SELECT e.id FROM equipos e WHERE e.mac = n.mac ORDER BY e.id LIMIT 1),
+    (SELECT e.id FROM equipos e
+     WHERE upper(e.nombre) = upper(n.nombre) AND e.reparto_id = p_reparto ORDER BY e.id LIMIT 1),
+    -- Desde la 036, la IP como ultimo recurso, tambien solo dentro del mismo reparto
+    (SELECT e.id FROM equipos e
+     WHERE e.ip = n.ip AND e.reparto_id = p_reparto ORDER BY e.id LIMIT 1))
+  WHERE n.carga_id = v_carga;
+
+  -- Si dos filas resultan ser el mismo equipo (una por codigo y otra por serie, por ejemplo), vale
+  -- la primera y las otras cuentan como filas con error
+  DELETE FROM inventario_nuevo n
+  WHERE n.carga_id = v_carga AND n.equipo_id IS NOT NULL
+    AND EXISTS (SELECT 1 FROM inventario_nuevo m
+                WHERE m.carga_id = v_carga AND m.equipo_id = n.equipo_id AND m.fila < n.fila);
+  GET DIAGNOSTICS v_repetidas = ROW_COUNT;
+  -- Lo mismo con un codigo del bien que aparece en dos filas
+  DELETE FROM inventario_nuevo n
+  WHERE n.carga_id = v_carga AND n.codigo IS NOT NULL
+    AND EXISTS (SELECT 1 FROM inventario_nuevo m
+                WHERE m.carga_id = v_carga AND m.codigo = n.codigo AND m.fila < n.fila);
+  IF v_repetidas > 0 OR FOUND THEN
+    UPDATE cargas_inventario
+    SET filas_validas = (SELECT count(*) FROM inventario_nuevo WHERE carga_id = v_carga),
+        filas_con_error = p_errores + jsonb_array_length(p_filas)
+                          - (SELECT count(*) FROM inventario_nuevo WHERE carga_id = v_carga)
+    WHERE id = v_carga;
+  END IF;
+  RETURN v_carga;
+END;
 $$;
 
 
@@ -2470,8 +2499,8 @@ $$;
 CREATE FUNCTION public.proximo_informe_tecnico(p_anio smallint) RETURNS integer
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT coalesce((SELECT ultimo FROM numeracion_informes WHERE anio = p_anio), 0) + 1
+    AS $$
+  SELECT coalesce((SELECT ultimo FROM numeracion_informes WHERE anio = p_anio), 0) + 1
 $$;
 
 
@@ -2482,10 +2511,10 @@ $$;
 CREATE FUNCTION public.recibe_equipos(p_fecha date DEFAULT NULL::date) RETURNS boolean
     LANGUAGE sql STABLE
     SET search_path TO 'public'
-    AS $$
-  SELECT f <= make_date(extract(year FROM f)::int, 12, 31)
-              - (SELECT valor::int FROM configuracion WHERE clave = 'dias_sin_recibir_fin_anio')
-  FROM (SELECT coalesce(p_fecha, hoy_ecuador()) AS f) x
+    AS $$
+  SELECT f <= make_date(extract(year FROM f)::int, 12, 31)
+              - (SELECT valor::int FROM configuracion WHERE clave = 'dias_sin_recibir_fin_anio')
+  FROM (SELECT coalesce(p_fecha, hoy_ecuador()) AS f) x
 $$;
 
 
@@ -2496,31 +2525,31 @@ $$;
 CREATE FUNCTION public.recuperar_clave(p_usuario text, p_codigo text, p_clave_nueva text) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_admin administradores%ROWTYPE;
-BEGIN
-  IF length(coalesce(p_clave_nueva, '')) < 8 THEN
-    RAISE EXCEPTION 'La clave nueva debe tener al menos 8 caracteres.';
-  END IF;
-  SELECT * INTO v_admin FROM administradores
-  WHERE usuario = lower(btrim(p_usuario)) AND activo FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Usuario o código incorrectos.';
-  END IF;
-  IF v_admin.bloqueado_hasta > now() THEN
-    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
-      ceil(extract(epoch FROM v_admin.bloqueado_hasta - now()) / 60)::int;
-  END IF;
-  IF v_admin.codigo_cifrado IS NULL THEN
-    RAISE EXCEPTION 'Este usuario todavía no tiene código de recuperación: la clave se cambia en la PC servidor con crear_admin.mjs.';
-  END IF;
-  IF v_admin.codigo_cifrado <> crypt(limpiar_codigo(p_codigo), v_admin.codigo_cifrado) THEN
-    PERFORM contar_intento_fallido(v_admin.id);
-    RETURN NULL;
-  END IF;
-  RETURN poner_clave(v_admin.id, p_clave_nueva);
-END;
+    AS $$
+DECLARE
+  v_admin administradores%ROWTYPE;
+BEGIN
+  IF length(coalesce(p_clave_nueva, '')) < 8 THEN
+    RAISE EXCEPTION 'La clave nueva debe tener al menos 8 caracteres.';
+  END IF;
+  SELECT * INTO v_admin FROM administradores
+  WHERE usuario = lower(btrim(p_usuario)) AND activo FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Usuario o código incorrectos.';
+  END IF;
+  IF v_admin.bloqueado_hasta > now() THEN
+    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
+      ceil(extract(epoch FROM v_admin.bloqueado_hasta - now()) / 60)::int;
+  END IF;
+  IF v_admin.codigo_cifrado IS NULL THEN
+    RAISE EXCEPTION 'Este usuario todavía no tiene código de recuperación: la clave se cambia en la PC servidor con crear_admin.mjs.';
+  END IF;
+  IF v_admin.codigo_cifrado <> crypt(limpiar_codigo(p_codigo), v_admin.codigo_cifrado) THEN
+    PERFORM contar_intento_fallido(v_admin.id);
+    RETURN NULL;
+  END IF;
+  RETURN poner_clave(v_admin.id, p_clave_nueva);
+END;
 $$;
 
 
@@ -2531,47 +2560,47 @@ $$;
 CREATE FUNCTION public.reemplazar_equipo(p_anterior integer, p_nuevo integer, p_cedula text, p_version_anterior timestamp with time zone, p_version_nuevo timestamp with time zone, p_motivo text, p_usuario text, p_pc text) RETURNS integer[]
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE v_a equipos%ROWTYPE; v_n equipos%ROWTYPE; v_mov_a INT; v_mov_n INT; v_lugar TEXT;
-BEGIN
-  IF p_anterior = p_nuevo OR length(btrim(coalesce(p_motivo,''))) NOT BETWEEN 1 AND 500 THEN
-    RAISE EXCEPTION 'Elija dos equipos distintos y escriba el motivo del reemplazo.';
-  END IF;
-  PERFORM cedula FROM personal WHERE cedula = p_cedula AND vigente FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'La persona ya no consta vigente.'; END IF;
-  PERFORM id FROM equipos WHERE id IN (p_anterior, p_nuevo) ORDER BY id FOR UPDATE;
-  SELECT * INTO v_a FROM equipos WHERE id = p_anterior;
-  SELECT * INTO v_n FROM equipos WHERE id = p_nuevo;
-  IF v_a.id IS NULL OR v_n.id IS NULL OR v_a.actualizado_en IS DISTINCT FROM p_version_anterior
-    OR v_n.actualizado_en IS DISTINCT FROM p_version_nuevo THEN
-    RAISE EXCEPTION 'Los equipos cambiaron. Actualice la consulta antes de continuar.';
-  END IF;
-  IF v_a.estado <> 'ACTIVO' OR v_a.en_reparacion OR v_a.responsable_cedula IS DISTINCT FROM p_cedula THEN
-    RAISE EXCEPTION 'El equipo anterior ya no está disponible a nombre de esa persona.';
-  END IF;
-  IF v_n.estado <> 'ACTIVO' OR v_n.en_reparacion OR situacion_equipo(v_n) NOT IN ('EN BODEGA','SIN CUSTODIO') THEN
-    RAISE EXCEPTION 'El reemplazo debe estar en bodega o sin custodio. Primero registre su devolución.';
-  END IF;
-  SELECT concat_ws(' / ', r.nombre, coalesce(d.nombre,'Directoría sin asignar'),
-    coalesce(s.nombre,'Sección sin asignar')) INTO v_lugar
-    FROM repartos r LEFT JOIN directorias d ON d.id = v_a.directoria_id
-    LEFT JOIN secciones s ON s.id = v_a.seccion_id WHERE r.id = v_a.reparto_id;
-  v_mov_a := mover_equipo(p_anterior, 'A BODEGA', NULL,
-    'Reemplazo por ' || v_n.codigo_tic || '. Retirado de ' || v_lugar || '. ' || p_motivo, p_usuario, p_pc);
-  UPDATE equipos SET directoria_id = NULL, seccion_id = NULL WHERE id = p_anterior;
-  v_mov_n := mover_equipo(p_nuevo, 'CAMBIO DE CUSTODIO', jsonb_build_object('cedula', p_cedula),
-    'Reemplaza a ' || v_a.codigo_tic || '. Entregado en ' || v_lugar || '. ' || p_motivo, p_usuario, p_pc);
-  -- La entrega se confirma en la ubicacion registrada del equipo retirado.
-  UPDATE equipos SET reparto_id = v_a.reparto_id, directoria_id = v_a.directoria_id,
-    seccion_id = v_a.seccion_id, actualizado_en = now() WHERE id = p_nuevo;
-  INSERT INTO equipos_historial(equipo_id, nota, cambios, pc)
-    SELECT p_anterior, 'Ubicación retirada al devolver a bodega. Reemplazo registrado por ' || p_usuario,
-      cambios_entre(ficha_equipo(v_a), ficha_equipo(e)), p_pc FROM equipos e WHERE id = p_anterior;
-  INSERT INTO equipos_historial(equipo_id, nota, cambios, pc)
-    SELECT p_nuevo, 'Ubicación confirmada al entregar reemplazo. Registrado por ' || p_usuario,
-      cambios_entre(ficha_equipo(v_n), ficha_equipo(e)), p_pc FROM equipos e WHERE id = p_nuevo;
-  RETURN ARRAY[v_mov_a, v_mov_n];
-END;
+    AS $$
+DECLARE v_a equipos%ROWTYPE; v_n equipos%ROWTYPE; v_mov_a INT; v_mov_n INT; v_lugar TEXT;
+BEGIN
+  IF p_anterior = p_nuevo OR length(btrim(coalesce(p_motivo,''))) NOT BETWEEN 1 AND 500 THEN
+    RAISE EXCEPTION 'Elija dos equipos distintos y escriba el motivo del reemplazo.';
+  END IF;
+  PERFORM cedula FROM personal WHERE cedula = p_cedula AND vigente FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'La persona ya no consta vigente.'; END IF;
+  PERFORM id FROM equipos WHERE id IN (p_anterior, p_nuevo) ORDER BY id FOR UPDATE;
+  SELECT * INTO v_a FROM equipos WHERE id = p_anterior;
+  SELECT * INTO v_n FROM equipos WHERE id = p_nuevo;
+  IF v_a.id IS NULL OR v_n.id IS NULL OR v_a.actualizado_en IS DISTINCT FROM p_version_anterior
+    OR v_n.actualizado_en IS DISTINCT FROM p_version_nuevo THEN
+    RAISE EXCEPTION 'Los equipos cambiaron. Actualice la consulta antes de continuar.';
+  END IF;
+  IF v_a.estado <> 'ACTIVO' OR v_a.en_reparacion OR v_a.responsable_cedula IS DISTINCT FROM p_cedula THEN
+    RAISE EXCEPTION 'El equipo anterior ya no está disponible a nombre de esa persona.';
+  END IF;
+  IF v_n.estado <> 'ACTIVO' OR v_n.en_reparacion OR situacion_equipo(v_n) NOT IN ('EN BODEGA','SIN CUSTODIO') THEN
+    RAISE EXCEPTION 'El reemplazo debe estar en bodega o sin custodio. Primero registre su devolución.';
+  END IF;
+  SELECT concat_ws(' / ', r.nombre, coalesce(d.nombre,'Directoría sin asignar'),
+    coalesce(s.nombre,'Sección sin asignar')) INTO v_lugar
+    FROM repartos r LEFT JOIN directorias d ON d.id = v_a.directoria_id
+    LEFT JOIN secciones s ON s.id = v_a.seccion_id WHERE r.id = v_a.reparto_id;
+  v_mov_a := mover_equipo(p_anterior, 'A BODEGA', NULL,
+    'Reemplazo por ' || v_n.codigo_tic || '. Retirado de ' || v_lugar || '. ' || p_motivo, p_usuario, p_pc);
+  UPDATE equipos SET directoria_id = NULL, seccion_id = NULL WHERE id = p_anterior;
+  v_mov_n := mover_equipo(p_nuevo, 'CAMBIO DE CUSTODIO', jsonb_build_object('cedula', p_cedula),
+    'Reemplaza a ' || v_a.codigo_tic || '. Entregado en ' || v_lugar || '. ' || p_motivo, p_usuario, p_pc);
+  -- La entrega se confirma en la ubicacion registrada del equipo retirado.
+  UPDATE equipos SET reparto_id = v_a.reparto_id, directoria_id = v_a.directoria_id,
+    seccion_id = v_a.seccion_id, actualizado_en = now() WHERE id = p_nuevo;
+  INSERT INTO equipos_historial(equipo_id, nota, cambios, pc)
+    SELECT p_anterior, 'Ubicación retirada al devolver a bodega. Reemplazo registrado por ' || p_usuario,
+      cambios_entre(ficha_equipo(v_a), ficha_equipo(e)), p_pc FROM equipos e WHERE id = p_anterior;
+  INSERT INTO equipos_historial(equipo_id, nota, cambios, pc)
+    SELECT p_nuevo, 'Ubicación confirmada al entregar reemplazo. Registrado por ' || p_usuario,
+      cambios_entre(ficha_equipo(v_n), ficha_equipo(e)), p_pc FROM equipos e WHERE id = p_nuevo;
+  RETURN ARRAY[v_mov_a, v_mov_n];
+END;
 $$;
 
 
@@ -2582,13 +2611,13 @@ $$;
 CREATE FUNCTION public.registrar_actividad(p_rol text, p_usuario text, p_pc text, p_accion text, p_detalle text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  INSERT INTO actividad (rol, usuario, pc, accion, detalle)
-  VALUES (p_rol, left(p_usuario, 150), left(p_pc, 100), left(p_accion, 120), left(p_detalle, 300));
-  -- Conservacion de 12 meses: lo vencido se borra al anotar (con el indice por fecha es rapido)
-  DELETE FROM actividad WHERE fecha < now() - INTERVAL '12 months';
-END;
+    AS $$
+BEGIN
+  INSERT INTO actividad (rol, usuario, pc, accion, detalle)
+  VALUES (p_rol, left(p_usuario, 150), left(p_pc, 100), left(p_accion, 120), left(p_detalle, 300));
+  -- Conservacion de 12 meses: lo vencido se borra al anotar (con el indice por fecha es rapido)
+  DELETE FROM actividad WHERE fecha < now() - INTERVAL '12 months';
+END;
 $$;
 
 
@@ -2599,14 +2628,14 @@ $$;
 CREATE FUNCTION public.registrar_actividad(p_rol text, p_usuario text, p_pc text, p_accion text, p_detalle text, p_nombre text, p_cedula text, p_ip text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  INSERT INTO actividad (rol, usuario, pc, accion, detalle, nombre, cedula, ip)
-  VALUES (p_rol, left(p_usuario, 150), left(p_pc, 100), left(p_accion, 120), left(p_detalle, 300),
-          left(nullif(btrim(p_nombre), ''), 150), left(nullif(btrim(p_cedula), ''), 30),
-          left(nullif(btrim(p_ip), ''), 45));
-  DELETE FROM actividad WHERE fecha < now() - INTERVAL '12 months';
-END;
+    AS $$
+BEGIN
+  INSERT INTO actividad (rol, usuario, pc, accion, detalle, nombre, cedula, ip)
+  VALUES (p_rol, left(p_usuario, 150), left(p_pc, 100), left(p_accion, 120), left(p_detalle, 300),
+          left(nullif(btrim(p_nombre), ''), 150), left(nullif(btrim(p_cedula), ''), 30),
+          left(nullif(btrim(p_ip), ''), 45));
+  DELETE FROM actividad WHERE fecha < now() - INTERVAL '12 months';
+END;
 $$;
 
 
@@ -2617,10 +2646,10 @@ $$;
 CREATE FUNCTION public.registrar_clave_firma(p_clave_publica text, p_firma text, p_usuario text) RETURNS integer
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  INSERT INTO claves_firma (clave_publica, firma, creada_por)
-  VALUES (btrim(p_clave_publica), p_firma, coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE'))
-  RETURNING id
+    AS $$
+  INSERT INTO claves_firma (clave_publica, firma, creada_por)
+  VALUES (btrim(p_clave_publica), p_firma, coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE'))
+  RETURNING id
 $$;
 
 
@@ -2631,53 +2660,53 @@ $$;
 CREATE FUNCTION public.registrar_equipo(p_cedula text, p_datos jsonb, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_persona personal%ROWTYPE;
-  v_codigo  TEXT := nullif(upper(regexp_replace(btrim(p_datos ->> 'codigo'), '\s+', ' ', 'g')), '');
-  v_reparto INT := (nullif(btrim(p_datos ->> 'reparto_id'), ''))::INT;
-  v_id      INT;
-BEGIN
-  SELECT * INTO v_persona FROM personal WHERE cedula = btrim(p_cedula);
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Esa cédula no consta en el escalafón.';
-  END IF;
-  -- El reparto del equipo es el inventario al que pertenece (052). Si no se elige, el de la persona.
-  v_reparto := coalesce(v_reparto, v_persona.reparto_id);
-  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
-    RAISE EXCEPTION 'No existe ese reparto.';
-  END IF;
-  IF v_codigo IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE codigo = v_codigo) THEN
-    RAISE EXCEPTION 'El código del bien % ya es de otro equipo del inventario: elíjalo con "Otro equipo".', v_codigo;
-  END IF;
-
-  INSERT INTO equipos (codigo, reparto_id, directoria_id, seccion_id, responsable_cedula, serial,
-                       nombre, tipo, propiedad, marca, modelo, procesador, memoria, almacenamiento,
-                       sistema, ip, mac)
-  VALUES (v_codigo, v_reparto, v_persona.directoria_id, v_persona.seccion_id,
-          v_persona.cedula,
-          nullif(upper(btrim(p_datos ->> 'serial')), ''),
-          left(nullif(upper(btrim(p_datos ->> 'nombre')), ''), 120),
-          left(nullif(upper(btrim(p_datos ->> 'tipo')), ''), 30),
-          coalesce(nullif(upper(btrim(p_datos ->> 'propiedad')), ''), 'INSTITUCIONAL'),
-          nullif(upper(btrim(p_datos ->> 'marca')), ''),
-          left(nullif(btrim(p_datos ->> 'modelo'), ''), 120),
-          left(nullif(btrim(p_datos ->> 'procesador'), ''), 120),
-          left(nullif(btrim(p_datos ->> 'memoria'), ''), 60),
-          left(nullif(btrim(p_datos ->> 'almacenamiento'), ''), 60),
-          left(nullif(btrim(p_datos ->> 'sistema'), ''), 120),
-          left(nullif(btrim(p_datos ->> 'ip'), ''), 45),
-          left(nullif(upper(btrim(p_datos ->> 'mac')), ''), 30))
-  RETURNING id INTO v_id;
-
-  -- El movimiento deja tambien la nota del historial
-  INSERT INTO equipos_movimientos (equipo_id, tipo, a_custodio, a_cedula, motivo, usuario, pc)
-  VALUES (v_id, 'INGRESO', (SELECT custodio_equipo(e) FROM equipos e WHERE e.id = v_id),
-          v_persona.cedula, 'Registrado desde Altas: no estaba en el inventario', 'ALTAS', p_pc);
-  INSERT INTO equipos_historial (equipo_id, nota, pc)
-  VALUES (v_id, 'Registrado desde Altas: no estaba en el inventario', p_pc);
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_persona personal%ROWTYPE;
+  v_codigo  TEXT := nullif(upper(regexp_replace(btrim(p_datos ->> 'codigo'), '\s+', ' ', 'g')), '');
+  v_reparto INT := (nullif(btrim(p_datos ->> 'reparto_id'), ''))::INT;
+  v_id      INT;
+BEGIN
+  SELECT * INTO v_persona FROM personal WHERE cedula = btrim(p_cedula);
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa cédula no consta en el escalafón.';
+  END IF;
+  -- El reparto del equipo es el inventario al que pertenece (052). Si no se elige, el de la persona.
+  v_reparto := coalesce(v_reparto, v_persona.reparto_id);
+  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = v_reparto) THEN
+    RAISE EXCEPTION 'No existe ese reparto.';
+  END IF;
+  IF v_codigo IS NOT NULL AND EXISTS (SELECT 1 FROM equipos WHERE codigo = v_codigo) THEN
+    RAISE EXCEPTION 'El código del bien % ya es de otro equipo del inventario: elíjalo con "Otro equipo".', v_codigo;
+  END IF;
+
+  INSERT INTO equipos (codigo, reparto_id, directoria_id, seccion_id, responsable_cedula, serial,
+                       nombre, tipo, propiedad, marca, modelo, procesador, memoria, almacenamiento,
+                       sistema, ip, mac)
+  VALUES (v_codigo, v_reparto, v_persona.directoria_id, v_persona.seccion_id,
+          v_persona.cedula,
+          nullif(upper(btrim(p_datos ->> 'serial')), ''),
+          left(nullif(upper(btrim(p_datos ->> 'nombre')), ''), 120),
+          left(nullif(upper(btrim(p_datos ->> 'tipo')), ''), 30),
+          coalesce(nullif(upper(btrim(p_datos ->> 'propiedad')), ''), 'INSTITUCIONAL'),
+          nullif(upper(btrim(p_datos ->> 'marca')), ''),
+          left(nullif(btrim(p_datos ->> 'modelo'), ''), 120),
+          left(nullif(btrim(p_datos ->> 'procesador'), ''), 120),
+          left(nullif(btrim(p_datos ->> 'memoria'), ''), 60),
+          left(nullif(btrim(p_datos ->> 'almacenamiento'), ''), 60),
+          left(nullif(btrim(p_datos ->> 'sistema'), ''), 120),
+          left(nullif(btrim(p_datos ->> 'ip'), ''), 45),
+          left(nullif(upper(btrim(p_datos ->> 'mac')), ''), 30))
+  RETURNING id INTO v_id;
+
+  -- El movimiento deja tambien la nota del historial
+  INSERT INTO equipos_movimientos (equipo_id, tipo, a_custodio, a_cedula, motivo, usuario, pc)
+  VALUES (v_id, 'INGRESO', (SELECT custodio_equipo(e) FROM equipos e WHERE e.id = v_id),
+          v_persona.cedula, 'Registrado desde Altas: no estaba en el inventario', 'ALTAS', p_pc);
+  INSERT INTO equipos_historial (equipo_id, nota, pc)
+  VALUES (v_id, 'Registrado desde Altas: no estaba en el inventario', p_pc);
+  RETURN v_id;
+END;
 $$;
 
 
@@ -2688,10 +2717,10 @@ $$;
 CREATE FUNCTION public.registrar_ingreso(p_rol text, p_usuario text, p_evento text, p_pc text) RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  INSERT INTO ingresos (rol, usuario, evento, pc)
-  VALUES (p_rol, left(coalesce(nullif(btrim(p_usuario), ''), '(vacío)'), 150), p_evento,
-          left(p_pc, 100));
+    AS $$
+  INSERT INTO ingresos (rol, usuario, evento, pc)
+  VALUES (p_rol, left(coalesce(nullif(btrim(p_usuario), ''), '(vacío)'), 150), p_evento,
+          left(p_pc, 100));
 $$;
 
 
@@ -2702,10 +2731,10 @@ $$;
 CREATE FUNCTION public.registrar_ingreso(p_rol text, p_usuario text, p_evento text, p_pc text, p_ip text) RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  INSERT INTO ingresos (rol, usuario, evento, pc, ip)
-  VALUES (p_rol, left(coalesce(nullif(btrim(p_usuario), ''), '(vacío)'), 150), p_evento,
-          left(p_pc, 100), left(nullif(btrim(p_ip), ''), 45));
+    AS $$
+  INSERT INTO ingresos (rol, usuario, evento, pc, ip)
+  VALUES (p_rol, left(coalesce(nullif(btrim(p_usuario), ''), '(vacío)'), 150), p_evento,
+          left(p_pc, 100), left(nullif(btrim(p_ip), ''), 45));
 $$;
 
 
@@ -2716,12 +2745,12 @@ $$;
 CREATE FUNCTION public.registrar_presencia(p_id text, p_nombre text, p_usuario text, p_rol text, p_version text) RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  INSERT INTO presencia_clientes (cliente_id, nombre, ip, usuario, rol, version)
-  VALUES (p_id, left(p_nombre, 100), inet_client_addr(), left(p_usuario, 150), p_rol, left(p_version, 30))
-  ON CONFLICT (cliente_id) DO UPDATE SET nombre = EXCLUDED.nombre, ip = EXCLUDED.ip,
-    usuario = EXCLUDED.usuario, rol = EXCLUDED.rol, version = EXCLUDED.version,
-    ultimo_contacto = clock_timestamp();
+    AS $$
+  INSERT INTO presencia_clientes (cliente_id, nombre, ip, usuario, rol, version)
+  VALUES (p_id, left(p_nombre, 100), inet_client_addr(), left(p_usuario, 150), p_rol, left(p_version, 30))
+  ON CONFLICT (cliente_id) DO UPDATE SET nombre = EXCLUDED.nombre, ip = EXCLUDED.ip,
+    usuario = EXCLUDED.usuario, rol = EXCLUDED.rol, version = EXCLUDED.version,
+    ultimo_contacto = clock_timestamp();
 $$;
 
 
@@ -2732,37 +2761,37 @@ $$;
 CREATE FUNCTION public.registrar_ticket(p_numero integer, p_cedula text, p_telefono text, p_descripcion text, p_pc text, p_equipo_en_tics boolean DEFAULT false, p_entregado_por text DEFAULT NULL::text, p_modelo text DEFAULT NULL::text, p_equipo_codigo text DEFAULT NULL::text, p_entregado_cedula text DEFAULT NULL::text, OUT numero integer, OUT creado timestamp with time zone) RETURNS record
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_codigo TEXT := nullif(upper(regexp_replace(btrim(p_equipo_codigo), '\s+', ' ', 'g')), '');
-BEGIN
-  IF p_equipo_en_tics AND nullif(btrim(p_entregado_por), '') IS NULL THEN
-    RAISE EXCEPTION 'Escriba quién deja el equipo.';
-  END IF;
-  IF p_equipo_en_tics AND nullif(btrim(p_modelo), '') IS NULL THEN
-    RAISE EXCEPTION 'Escriba el modelo del equipo.';
-  END IF;
-  IF length(v_codigo) > 30 THEN
-    RAISE EXCEPTION 'El código del equipo tiene más de 30 caracteres.';
-  END IF;
-
-  UPDATE ticket_reservas SET usado = true WHERE ticket_reservas.numero = p_numero AND NOT usado;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'El número de ticket % no está reservado o ya se usó.', p_numero;
-  END IF;
-
-  INSERT INTO tickets (id, cedula, telefono, descripcion, pc_registro, equipo_recibido_en,
-                       equipo_entregado_por, equipo_marca_modelo, equipo_codigo,
-                       equipo_entregado_cedula)
-  OVERRIDING SYSTEM VALUE
-  VALUES (p_numero, p_cedula, p_telefono, p_descripcion, p_pc,
-          CASE WHEN p_equipo_en_tics THEN now() END,
-          CASE WHEN p_equipo_en_tics THEN upper(btrim(p_entregado_por)) END,
-          CASE WHEN p_equipo_en_tics THEN btrim(p_modelo) END,
-          v_codigo,
-          CASE WHEN p_equipo_en_tics THEN nullif(btrim(p_entregado_cedula), '') END)
-  RETURNING id, creado_en INTO numero, creado;
-END;
+    AS $$
+DECLARE
+  v_codigo TEXT := nullif(upper(regexp_replace(btrim(p_equipo_codigo), '\s+', ' ', 'g')), '');
+BEGIN
+  IF p_equipo_en_tics AND nullif(btrim(p_entregado_por), '') IS NULL THEN
+    RAISE EXCEPTION 'Escriba quién deja el equipo.';
+  END IF;
+  IF p_equipo_en_tics AND nullif(btrim(p_modelo), '') IS NULL THEN
+    RAISE EXCEPTION 'Escriba el modelo del equipo.';
+  END IF;
+  IF length(v_codigo) > 30 THEN
+    RAISE EXCEPTION 'El código del equipo tiene más de 30 caracteres.';
+  END IF;
+
+  UPDATE ticket_reservas SET usado = true WHERE ticket_reservas.numero = p_numero AND NOT usado;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'El número de ticket % no está reservado o ya se usó.', p_numero;
+  END IF;
+
+  INSERT INTO tickets (id, cedula, telefono, descripcion, pc_registro, equipo_recibido_en,
+                       equipo_entregado_por, equipo_marca_modelo, equipo_codigo,
+                       equipo_entregado_cedula)
+  OVERRIDING SYSTEM VALUE
+  VALUES (p_numero, p_cedula, p_telefono, p_descripcion, p_pc,
+          CASE WHEN p_equipo_en_tics THEN now() END,
+          CASE WHEN p_equipo_en_tics THEN upper(btrim(p_entregado_por)) END,
+          CASE WHEN p_equipo_en_tics THEN btrim(p_modelo) END,
+          v_codigo,
+          CASE WHEN p_equipo_en_tics THEN nullif(btrim(p_entregado_cedula), '') END)
+  RETURNING id, creado_en INTO numero, creado;
+END;
 $$;
 
 
@@ -2773,42 +2802,42 @@ $$;
 CREATE FUNCTION public.registrar_ticket(p_numero integer, p_cedula text, p_telefono text, p_descripcion text, p_pc text, p_equipo_en_tics boolean, p_entregado_por text, p_modelo text, p_equipo_codigo text, p_entregado_cedula text, p_prioridad smallint, p_caso_prioritario boolean, OUT numero integer, OUT creado timestamp with time zone) RETURNS record
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_codigo TEXT := nullif(upper(regexp_replace(btrim(p_equipo_codigo), '\s+', ' ', 'g')), '');
-BEGIN
-  IF p_equipo_en_tics AND nullif(btrim(p_entregado_por), '') IS NULL THEN
-    RAISE EXCEPTION 'Escriba quién deja el equipo.';
-  END IF;
-  IF p_equipo_en_tics AND nullif(btrim(p_modelo), '') IS NULL THEN
-    RAISE EXCEPTION 'Escriba el modelo del equipo.';
-  END IF;
-  IF length(v_codigo) > 30 THEN
-    RAISE EXCEPTION 'El código del equipo tiene más de 30 caracteres.';
-  END IF;
-  IF p_prioridad IS NOT NULL AND p_prioridad NOT BETWEEN 1 AND 4 THEN
-    RAISE EXCEPTION 'La prioridad no es válida.';
-  END IF;
-
-  UPDATE ticket_reservas SET usado = true WHERE ticket_reservas.numero = p_numero AND NOT usado;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'El número de ticket % no está reservado o ya se usó.', p_numero;
-  END IF;
-
-  INSERT INTO tickets (id, cedula, telefono, descripcion, pc_registro, equipo_recibido_en,
-                       equipo_entregado_por, equipo_marca_modelo, equipo_codigo,
-                       equipo_entregado_cedula, prioridad, caso_prioritario)
-  OVERRIDING SYSTEM VALUE
-  VALUES (p_numero, p_cedula, p_telefono, p_descripcion, p_pc,
-          CASE WHEN p_equipo_en_tics THEN now() END,
-          CASE WHEN p_equipo_en_tics THEN upper(btrim(p_entregado_por)) END,
-          CASE WHEN p_equipo_en_tics THEN btrim(p_modelo) END,
-          v_codigo,
-          CASE WHEN p_equipo_en_tics THEN nullif(btrim(p_entregado_cedula), '') END,
-          p_prioridad,
-          coalesce(p_caso_prioritario, false))
-  RETURNING id, creado_en INTO numero, creado;
-END;
+    AS $$
+DECLARE
+  v_codigo TEXT := nullif(upper(regexp_replace(btrim(p_equipo_codigo), '\s+', ' ', 'g')), '');
+BEGIN
+  IF p_equipo_en_tics AND nullif(btrim(p_entregado_por), '') IS NULL THEN
+    RAISE EXCEPTION 'Escriba quién deja el equipo.';
+  END IF;
+  IF p_equipo_en_tics AND nullif(btrim(p_modelo), '') IS NULL THEN
+    RAISE EXCEPTION 'Escriba el modelo del equipo.';
+  END IF;
+  IF length(v_codigo) > 30 THEN
+    RAISE EXCEPTION 'El código del equipo tiene más de 30 caracteres.';
+  END IF;
+  IF p_prioridad IS NOT NULL AND p_prioridad NOT BETWEEN 1 AND 4 THEN
+    RAISE EXCEPTION 'La prioridad no es válida.';
+  END IF;
+
+  UPDATE ticket_reservas SET usado = true WHERE ticket_reservas.numero = p_numero AND NOT usado;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'El número de ticket % no está reservado o ya se usó.', p_numero;
+  END IF;
+
+  INSERT INTO tickets (id, cedula, telefono, descripcion, pc_registro, equipo_recibido_en,
+                       equipo_entregado_por, equipo_marca_modelo, equipo_codigo,
+                       equipo_entregado_cedula, prioridad, caso_prioritario)
+  OVERRIDING SYSTEM VALUE
+  VALUES (p_numero, p_cedula, p_telefono, p_descripcion, p_pc,
+          CASE WHEN p_equipo_en_tics THEN now() END,
+          CASE WHEN p_equipo_en_tics THEN upper(btrim(p_entregado_por)) END,
+          CASE WHEN p_equipo_en_tics THEN btrim(p_modelo) END,
+          v_codigo,
+          CASE WHEN p_equipo_en_tics THEN nullif(btrim(p_entregado_cedula), '') END,
+          p_prioridad,
+          coalesce(p_caso_prioritario, false))
+  RETURNING id, creado_en INTO numero, creado;
+END;
 $$;
 
 
@@ -2819,25 +2848,25 @@ $$;
 CREATE FUNCTION public.renombrar_directoria(p_id integer, p_nombre text, p_admin text, p_pc text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_antes TEXT;
-  v_nuevo TEXT := validar_abreviado(p_nombre, 'directoría');
-BEGIN
-  SELECT nombre INTO v_antes FROM directorias WHERE id = p_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'La directoría ya no existe.';
-  END IF;
-  IF v_nuevo = v_antes THEN
-    RETURN;
-  END IF;
-  IF EXISTS (SELECT 1 FROM directorias WHERE nombre = v_nuevo) THEN
-    RAISE EXCEPTION 'Ya existe la directoría %: use "Unir" para juntarlas.', v_nuevo;
-  END IF;
-  UPDATE directorias SET nombre = v_nuevo WHERE id = p_id;
-  INSERT INTO catalogo_historial (que, accion, antes, despues, admin, pc)
-  VALUES ('directoria', 'renombrar', v_antes, v_nuevo, p_admin, p_pc);
-END;
+    AS $$
+DECLARE
+  v_antes TEXT;
+  v_nuevo TEXT := validar_abreviado(p_nombre, 'directoría');
+BEGIN
+  SELECT nombre INTO v_antes FROM directorias WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'La directoría ya no existe.';
+  END IF;
+  IF v_nuevo = v_antes THEN
+    RETURN;
+  END IF;
+  IF EXISTS (SELECT 1 FROM directorias WHERE nombre = v_nuevo) THEN
+    RAISE EXCEPTION 'Ya existe la directoría %: use "Unir" para juntarlas.', v_nuevo;
+  END IF;
+  UPDATE directorias SET nombre = v_nuevo WHERE id = p_id;
+  INSERT INTO catalogo_historial (que, accion, antes, despues, admin, pc)
+  VALUES ('directoria', 'renombrar', v_antes, v_nuevo, p_admin, p_pc);
+END;
 $$;
 
 
@@ -2848,26 +2877,26 @@ $$;
 CREATE FUNCTION public.renombrar_seccion(p_id integer, p_nombre text, p_admin text, p_pc text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_antes TEXT;
-  v_dir   INT;
-  v_nuevo TEXT := validar_abreviado(p_nombre, 'sección');
-BEGIN
-  SELECT nombre, directoria_id INTO v_antes, v_dir FROM secciones WHERE id = p_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'La sección ya no existe.';
-  END IF;
-  IF v_nuevo = v_antes THEN
-    RETURN;
-  END IF;
-  IF EXISTS (SELECT 1 FROM secciones WHERE directoria_id = v_dir AND nombre = v_nuevo) THEN
-    RAISE EXCEPTION 'Ya existe la sección % en esa directoría: use "Unir" para juntarlas.', v_nuevo;
-  END IF;
-  UPDATE secciones SET nombre = v_nuevo WHERE id = p_id;
-  INSERT INTO catalogo_historial (que, accion, antes, despues, admin, pc)
-  VALUES ('seccion', 'renombrar', v_antes, v_nuevo, p_admin, p_pc);
-END;
+    AS $$
+DECLARE
+  v_antes TEXT;
+  v_dir   INT;
+  v_nuevo TEXT := validar_abreviado(p_nombre, 'sección');
+BEGIN
+  SELECT nombre, directoria_id INTO v_antes, v_dir FROM secciones WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'La sección ya no existe.';
+  END IF;
+  IF v_nuevo = v_antes THEN
+    RETURN;
+  END IF;
+  IF EXISTS (SELECT 1 FROM secciones WHERE directoria_id = v_dir AND nombre = v_nuevo) THEN
+    RAISE EXCEPTION 'Ya existe la sección % en esa directoría: use "Unir" para juntarlas.', v_nuevo;
+  END IF;
+  UPDATE secciones SET nombre = v_nuevo WHERE id = p_id;
+  INSERT INTO catalogo_historial (que, accion, antes, despues, admin, pc)
+  VALUES ('seccion', 'renombrar', v_antes, v_nuevo, p_admin, p_pc);
+END;
 $$;
 
 
@@ -2878,26 +2907,65 @@ $$;
 CREATE FUNCTION public.renombrar_subseccion(p_id integer, p_nombre text, p_admin text, p_pc text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_antes TEXT;
+  v_sec   INT;
+  v_nuevo TEXT := validar_abreviado(p_nombre, 'subsección');
+BEGIN
+  SELECT nombre, seccion_id INTO v_antes, v_sec FROM subsecciones WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'La subsección ya no existe.';
+  END IF;
+  IF v_nuevo = v_antes THEN
+    RETURN;
+  END IF;
+  IF EXISTS (SELECT 1 FROM subsecciones WHERE seccion_id = v_sec AND nombre = v_nuevo) THEN
+    RAISE EXCEPTION 'Ya existe la subsección % en esa sección: use "Unir" para juntarlas.', v_nuevo;
+  END IF;
+  UPDATE subsecciones SET nombre = v_nuevo WHERE id = p_id;
+  INSERT INTO catalogo_historial (que, accion, antes, despues, admin, pc)
+  VALUES ('subseccion', 'renombrar', v_antes, v_nuevo, p_admin, p_pc);
+END;
+$$;
+
+
+--
+-- Name: reparto_de_trabajo(text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reparto_de_trabajo(p_rol text, p_id integer) RETURNS TABLE(id integer, sigla text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
     AS $$
-DECLARE
-  v_antes TEXT;
-  v_sec   INT;
-  v_nuevo TEXT := validar_abreviado(p_nombre, 'subsección');
-BEGIN
-  SELECT nombre, seccion_id INTO v_antes, v_sec FROM subsecciones WHERE id = p_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'La subsección ya no existe.';
-  END IF;
-  IF v_nuevo = v_antes THEN
-    RETURN;
-  END IF;
-  IF EXISTS (SELECT 1 FROM subsecciones WHERE seccion_id = v_sec AND nombre = v_nuevo) THEN
-    RAISE EXCEPTION 'Ya existe la subsección % en esa sección: use "Unir" para juntarlas.', v_nuevo;
-  END IF;
-  UPDATE subsecciones SET nombre = v_nuevo WHERE id = p_id;
-  INSERT INTO catalogo_historial (que, accion, antes, despues, admin, pc)
-  VALUES ('subseccion', 'renombrar', v_antes, v_nuevo, p_admin, p_pc);
-END;
+  SELECT r.id, r.nombre::text
+  FROM repartos r
+  WHERE r.id = CASE p_rol
+    WHEN 'tecnico' THEN (SELECT coalesce(t.reparto_id, p.reparto_id)
+                         FROM tecnicos t LEFT JOIN personal p ON p.cedula = t.cedula
+                         WHERE t.id = p_id)
+    WHEN 'admin' THEN (SELECT a.reparto_id FROM administradores a WHERE a.id = p_id)
+  END
+$$;
+
+
+--
+-- Name: repartos_de_trabajo(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.repartos_de_trabajo() RETURNS TABLE(rol text, id integer, reparto_id integer, sigla text, del_escalafon boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT 'tecnico', t.id, coalesce(t.reparto_id, p.reparto_id), r.nombre::text,
+         t.reparto_id IS NULL AND p.reparto_id IS NOT NULL
+  FROM tecnicos t
+  LEFT JOIN personal p ON p.cedula = t.cedula
+  LEFT JOIN repartos r ON r.id = coalesce(t.reparto_id, p.reparto_id)
+  UNION ALL
+  SELECT 'admin', a.id, a.reparto_id, r.nombre::text, false
+  FROM administradores a
+  LEFT JOIN repartos r ON r.id = a.reparto_id
 $$;
 
 
@@ -2908,19 +2976,19 @@ $$;
 CREATE FUNCTION public.reservar_numero_ticket(p_pc text, p_reparto integer) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_id   INT := nextval(pg_get_serial_sequence('tickets', 'id'));
-  v_anio SMALLINT := extract(year FROM hoy_ecuador());
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN
-    RAISE EXCEPTION 'Elija el reparto del ticket.';
-  END IF;
-  INSERT INTO ticket_reservas (numero, pc, anio, numero_anual, reparto_id)
-  VALUES (v_id, coalesce(nullif(btrim(p_pc), ''), 'SIN NOMBRE'), v_anio,
-          siguiente_numero_anual(p_reparto, v_anio), p_reparto);
-  RETURN v_id;
-END;
+    AS $$
+DECLARE
+  v_id   INT := nextval(pg_get_serial_sequence('tickets', 'id'));
+  v_anio SMALLINT := extract(year FROM hoy_ecuador());
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN
+    RAISE EXCEPTION 'Elija el reparto del ticket.';
+  END IF;
+  INSERT INTO ticket_reservas (numero, pc, anio, numero_anual, reparto_id)
+  VALUES (v_id, coalesce(nullif(btrim(p_pc), ''), 'SIN NOMBRE'), v_anio,
+          siguiente_numero_anual(p_reparto, v_anio), p_reparto);
+  RETURN v_id;
+END;
 $$;
 
 
@@ -2931,14 +2999,14 @@ $$;
 CREATE FUNCTION public.reservar_ticket_del_anio(p_pc text, p_reparto integer, OUT id integer, OUT anio smallint, OUT numero integer, OUT sigla text) RETURNS record
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_reserva INT := reservar_numero_ticket(p_pc, p_reparto);
-BEGIN
-  id := v_reserva;
-  SELECT r.anio, r.numero_anual, rp.nombre INTO anio, numero, sigla
-  FROM ticket_reservas r JOIN repartos rp ON rp.id = r.reparto_id WHERE r.numero = v_reserva;
-END;
+    AS $$
+DECLARE
+  v_reserva INT := reservar_numero_ticket(p_pc, p_reparto);
+BEGIN
+  id := v_reserva;
+  SELECT r.anio, r.numero_anual, rp.nombre INTO anio, numero, sigla
+  FROM ticket_reservas r JOIN repartos rp ON rp.id = r.reparto_id WHERE r.numero = v_reserva;
+END;
 $$;
 
 
@@ -2949,19 +3017,19 @@ $$;
 CREATE FUNCTION public.restablecer_clave_administrador(p_id integer) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_clave TEXT := nueva_clave_temporal();
-BEGIN
-  UPDATE administradores
-  SET clave_cifrada = crypt(v_clave, gen_salt('bf', 10)), clave_temporal = true,
-      intentos_fallidos = 0, bloqueado_hasta = NULL
-  WHERE id = p_id;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe ese administrador.';
-  END IF;
-  RETURN v_clave;
-END;
+    AS $$
+DECLARE
+  v_clave TEXT := nueva_clave_temporal();
+BEGIN
+  UPDATE administradores
+  SET clave_cifrada = crypt(v_clave, gen_salt('bf', 10)), clave_temporal = true,
+      intentos_fallidos = 0, bloqueado_hasta = NULL
+  WHERE id = p_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe ese administrador.';
+  END IF;
+  RETURN v_clave;
+END;
 $$;
 
 
@@ -2972,9 +3040,9 @@ $$;
 CREATE FUNCTION public.restablecer_clave_tecnico(p_id integer) RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  UPDATE tecnicos SET clave_cifrada = NULL, intentos_fallidos = 0, bloqueado_hasta = NULL
-  WHERE id = p_id
+    AS $$
+  UPDATE tecnicos SET clave_cifrada = NULL, intentos_fallidos = 0, bloqueado_hasta = NULL
+  WHERE id = p_id
 $$;
 
 
@@ -2985,27 +3053,27 @@ $$;
 CREATE FUNCTION public.revisar_clave_segura(p_clave text, p_anterior text DEFAULT NULL::text) RETURNS void
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF length(coalesce(p_clave, '')) < 8 THEN
-    RAISE EXCEPTION 'La clave debe tener al menos 8 caracteres.';
-  END IF;
-  IF p_clave ~ '\s' THEN
-    RAISE EXCEPTION 'La clave no puede tener espacios.';
-  END IF;
-  IF p_clave !~ '[A-ZÁÉÍÓÚÜÑ]' THEN
-    RAISE EXCEPTION 'La clave debe tener al menos una letra mayúscula.';
-  END IF;
-  IF p_clave !~ '[a-záéíóúüñ]' THEN
-    RAISE EXCEPTION 'La clave debe tener al menos una letra minúscula.';
-  END IF;
-  IF p_clave !~ '[0-9]' THEN
-    RAISE EXCEPTION 'La clave debe tener al menos un número.';
-  END IF;
-  IF nullif(p_anterior, '') IS NOT NULL AND crypt(p_clave, p_anterior) = p_anterior THEN
-    RAISE EXCEPTION 'La clave nueva tiene que ser distinta de la anterior.';
-  END IF;
-END;
+    AS $$
+BEGIN
+  IF length(coalesce(p_clave, '')) < 8 THEN
+    RAISE EXCEPTION 'La clave debe tener al menos 8 caracteres.';
+  END IF;
+  IF p_clave ~ '\s' THEN
+    RAISE EXCEPTION 'La clave no puede tener espacios.';
+  END IF;
+  IF p_clave !~ '[A-ZÁÉÍÓÚÜÑ]' THEN
+    RAISE EXCEPTION 'La clave debe tener al menos una letra mayúscula.';
+  END IF;
+  IF p_clave !~ '[a-záéíóúüñ]' THEN
+    RAISE EXCEPTION 'La clave debe tener al menos una letra minúscula.';
+  END IF;
+  IF p_clave !~ '[0-9]' THEN
+    RAISE EXCEPTION 'La clave debe tener al menos un número.';
+  END IF;
+  IF nullif(p_anterior, '') IS NOT NULL AND crypt(p_clave, p_anterior) = p_anterior THEN
+    RAISE EXCEPTION 'La clave nueva tiene que ser distinta de la anterior.';
+  END IF;
+END;
 $$;
 
 
@@ -3016,13 +3084,13 @@ $$;
 CREATE FUNCTION public.revisar_queda_maestro() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM administradores WHERE maestro AND activo) THEN
-    RAISE EXCEPTION 'Tiene que quedar al menos un administrador maestro activo.';
-  END IF;
-  RETURN NULL;
-END;
+    AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM administradores WHERE maestro AND activo) THEN
+    RAISE EXCEPTION 'Tiene que quedar al menos un administrador maestro activo.';
+  END IF;
+  RETURN NULL;
+END;
 $$;
 
 
@@ -3033,10 +3101,10 @@ $$;
 CREATE FUNCTION public.siguiente_numero_anual(p_reparto integer, p_anio smallint) RETURNS integer
     LANGUAGE sql
     SET search_path TO 'public'
-    AS $$
-  INSERT INTO numeracion_anual (reparto_id, anio, ultimo) VALUES (p_reparto, p_anio, 1)
-  ON CONFLICT (reparto_id, anio) DO UPDATE SET ultimo = numeracion_anual.ultimo + 1
-  RETURNING ultimo
+    AS $$
+  INSERT INTO numeracion_anual (reparto_id, anio, ultimo) VALUES (p_reparto, p_anio, 1)
+  ON CONFLICT (reparto_id, anio) DO UPDATE SET ultimo = numeracion_anual.ultimo + 1
+  RETURNING ultimo
 $$;
 
 
@@ -3047,15 +3115,15 @@ $$;
 CREATE FUNCTION public.situacion_equipo(e public.equipos) RETURNS text
     LANGUAGE sql STABLE
     SET search_path TO 'public'
-    AS $$
-  SELECT CASE
-    WHEN e.estado = 'BAJA' THEN 'BAJA'
-    WHEN e.en_reparacion THEN 'EN REPARACIÓN'
-    WHEN e.ubicacion_id = (SELECT id FROM ubicaciones WHERE nombre = 'BODEGA TICS') THEN 'EN BODEGA'
-    WHEN e.responsable_cedula IS NOT NULL OR e.responsable_texto IS NOT NULL
-      OR e.ubicacion_id IS NOT NULL THEN 'CON RESPONSABLE'
-    ELSE 'SIN CUSTODIO'
-  END
+    AS $$
+  SELECT CASE
+    WHEN e.estado = 'BAJA' THEN 'BAJA'
+    WHEN e.en_reparacion THEN 'EN REPARACIÓN'
+    WHEN e.ubicacion_id = (SELECT id FROM ubicaciones WHERE nombre = 'BODEGA TICS') THEN 'EN BODEGA'
+    WHEN e.responsable_cedula IS NOT NULL OR e.responsable_texto IS NOT NULL
+      OR e.ubicacion_id IS NOT NULL THEN 'CON RESPONSABLE'
+    ELSE 'SIN CUSTODIO'
+  END
 $$;
 
 
@@ -3065,19 +3133,19 @@ $$;
 
 CREATE FUNCTION public.tag_de_equipo(p_tag text) RETURNS text
     LANGUAGE plpgsql IMMUTABLE
-    AS $_$
-DECLARE
-  v TEXT := nullif(regexp_replace(coalesce(p_tag, ''), '\s', '', 'g'), '');
-BEGIN
-  -- Excel y algunos programas le quitan el cero de adelante a la cedula
-  IF v ~ '^[0-9]{9}$' THEN
-    v := '0' || v;
-  END IF;
-  IF v IS NOT NULL AND v !~ '^[0-9]{10}$' THEN
-    RAISE EXCEPTION 'El TAG % no es una cédula: deben ser 10 cifras.', v;
-  END IF;
-  RETURN v;
-END;
+    AS $_$
+DECLARE
+  v TEXT := nullif(regexp_replace(coalesce(p_tag, ''), '\s', '', 'g'), '');
+BEGIN
+  -- Excel y algunos programas le quitan el cero de adelante a la cedula
+  IF v ~ '^[0-9]{9}$' THEN
+    v := '0' || v;
+  END IF;
+  IF v IS NOT NULL AND v !~ '^[0-9]{10}$' THEN
+    RAISE EXCEPTION 'El TAG % no es una cédula: deben ser 10 cifras.', v;
+  END IF;
+  RETURN v;
+END;
 $_$;
 
 
@@ -3088,12 +3156,12 @@ $_$;
 CREATE FUNCTION public.tecnicos_eliminados() RETURNS TABLE(id integer, nombres text, eliminado_en timestamp with time zone, eliminado_por text, motivo text, tickets integer)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT t.id, t.nombres::text, t.eliminado_en, t.eliminado_por::text, t.eliminado_motivo::text,
-         (SELECT count(*)::int FROM tickets k WHERE k.tecnico_id = t.id)
-  FROM tecnicos t
-  WHERE t.eliminado_en IS NOT NULL
-  ORDER BY t.eliminado_en DESC
+    AS $$
+  SELECT t.id, t.nombres::text, t.eliminado_en, t.eliminado_por::text, t.eliminado_motivo::text,
+         (SELECT count(*)::int FROM tickets k WHERE k.tecnico_id = t.id)
+  FROM tecnicos t
+  WHERE t.eliminado_en IS NOT NULL
+  ORDER BY t.eliminado_en DESC
 $$;
 
 
@@ -3104,25 +3172,25 @@ $$;
 CREATE FUNCTION public.terminar_version(p_id integer) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v versiones_app%ROWTYPE;
-  v_partes INT;
-  v_bytes BIGINT;
-BEGIN
-  SELECT * INTO v FROM versiones_app WHERE id = p_id AND NOT lista FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Esa versión no se está subiendo.';
-  END IF;
-  SELECT count(*), coalesce(sum(length(datos)), 0) INTO v_partes, v_bytes
-  FROM versiones_app_partes WHERE version_id = p_id;
-  IF v_partes <> v.partes OR v_bytes <> v.tamano THEN
-    RAISE EXCEPTION 'La subida quedó incompleta (% de % partes). Vuelva a publicar.', v_partes, v.partes;
-  END IF;
-  UPDATE versiones_app SET lista = true, subida_en = clock_timestamp() WHERE id = p_id;
-  DELETE FROM versiones_app
-  WHERE id NOT IN (SELECT id FROM versiones_app WHERE lista ORDER BY subida_en DESC, id DESC LIMIT 2);
-END;
+    AS $$
+DECLARE
+  v versiones_app%ROWTYPE;
+  v_partes INT;
+  v_bytes BIGINT;
+BEGIN
+  SELECT * INTO v FROM versiones_app WHERE id = p_id AND NOT lista FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa versión no se está subiendo.';
+  END IF;
+  SELECT count(*), coalesce(sum(length(datos)), 0) INTO v_partes, v_bytes
+  FROM versiones_app_partes WHERE version_id = p_id;
+  IF v_partes <> v.partes OR v_bytes <> v.tamano THEN
+    RAISE EXCEPTION 'La subida quedó incompleta (% de % partes). Vuelva a publicar.', v_partes, v.partes;
+  END IF;
+  UPDATE versiones_app SET lista = true, subida_en = clock_timestamp() WHERE id = p_id;
+  DELETE FROM versiones_app
+  WHERE id NOT IN (SELECT id FROM versiones_app WHERE lista ORDER BY subida_en DESC, id DESC LIMIT 2);
+END;
 $$;
 
 
@@ -3133,197 +3201,197 @@ $$;
 CREATE FUNCTION public.tickets_antes() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  -- Reabrir o reactivar con el equipo en TICs: el plazo empieza de nuevo desde ahora
-  v_recibir_de_nuevo BOOLEAN := false;
-  v_cierre TEXT := nullif(current_setting('helpdesk.cierre_anio', true), '');
-BEGIN
-  IF TG_OP = 'INSERT' THEN
-    -- Todo ticket nace PENDIENTE, con fecha del servidor
-    NEW.estado_id := 1;
-    NEW.tecnico_id := NULL;
-    NEW.falla_encontrada := NULL;
-    NEW.solucion := NULL;
-    NEW.motivo_espera := NULL;
-    NEW.motivo_anulacion := NULL;
-    NEW.motivo_reactivacion := NULL;
-    NEW.en_espera_desde := NULL;
-    NEW.archivado_en := NULL;
-    NEW.equipo_devuelto_en := NULL;
-    NEW.equipo_retirado_por := NULL;
-    NEW.cierre_anio := NULL;
-    NEW.equipo_recibido_en := CASE WHEN NEW.equipo_recibido_en IS NOT NULL THEN now() END;
-    NEW.creado_en := now();
-    NEW.actualizado_en := now();
-    RETURN NEW;
-  END IF;
-
-  -- Datos que no se corrigen nunca
-  IF NEW.id <> OLD.id OR NEW.cedula <> OLD.cedula OR NEW.pc_registro <> OLD.pc_registro
-     OR NEW.creado_en <> OLD.creado_en THEN
-    RAISE EXCEPTION 'No se puede cambiar el número, la cédula, la PC ni la fecha de registro del ticket.';
-  END IF;
-  -- El ano del cierre solo lo pone cerrar_anio()
-  IF v_cierre IS NULL THEN
-    NEW.cierre_anio := OLD.cierre_anio;
-  END IF;
-
-  IF NEW.estado_id <> OLD.estado_id THEN
-    IF NOT EXISTS (SELECT 1 FROM transiciones WHERE desde = OLD.estado_id AND hacia = NEW.estado_id) THEN
-      RAISE EXCEPTION 'No se puede pasar de % a %.',
-        (SELECT nombre FROM estados WHERE id = OLD.estado_id),
-        (SELECT nombre FROM estados WHERE id = NEW.estado_id);
-    END IF;
-
-    -- Un ano cerrado no se reabre (031): hay que generar un ticket nuevo
-    IF NEW.estado_id = 2 AND OLD.estado_id IN (4, 5) AND EXISTS (
-         SELECT 1 FROM cierres_anio
-         WHERE anio = extract(year FROM OLD.creado_en AT TIME ZONE 'America/Guayaquil')) THEN
-      RAISE EXCEPTION 'El año % ya se cerró: este ticket no se puede reabrir. Genere un ticket nuevo.',
-        extract(year FROM OLD.creado_en AT TIME ZONE 'America/Guayaquil');
-    END IF;
-
-    IF NEW.estado_id = 3 THEN
-      NEW.en_espera_desde := now();
-    ELSIF NEW.estado_id = 5 AND OLD.equipo_recibido_en IS NOT NULL THEN
-      -- Se soluciona con el equipo en TICs: se entrega en ese momento (013)
-      IF nullif(btrim(NEW.equipo_retirado_por), '') IS NULL THEN
-        RAISE EXCEPTION 'Anote quién se lleva el equipo.';
-      END IF;
-      NEW.equipo_devuelto_en := now();
-    ELSIF NEW.estado_id = 4 AND OLD.estado_id = 3 THEN
-      -- EN ESPERA (029): se archiva al cumplir los dias esperando el repuesto, haya o no equipo.
-      -- La fecha es la del vencimiento real
-      IF fin_espera_repuesto(OLD.en_espera_desde) > now() THEN
-        RAISE EXCEPTION 'El ticket todavía no cumple % días en espera.', dias_repuesto();
-      END IF;
-      NEW.archivado_en := fin_espera_repuesto(OLD.en_espera_desde);
-    ELSIF NEW.estado_id = 4 THEN
-      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
-      IF OLD.equipo_recibido_en IS NULL THEN
-        RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
-      END IF;
-      IF OLD.equipo_recibido_en + make_interval(days => dias_espera()) > now() THEN
-        RAISE EXCEPTION 'El equipo todavía no cumple % días en TICs.', dias_espera();
-      END IF;
-      NEW.archivado_en := OLD.equipo_recibido_en + make_interval(days => dias_espera());
-    ELSIF NEW.estado_id = 7 AND v_cierre IS NOT NULL THEN
-      -- Cierre de ano (031): desde cualquier estado abierto; el equipo puede seguir en TICs
-      NEW.cierre_anio := v_cierre::SMALLINT;
-    ELSIF NEW.estado_id = 7 THEN
-      -- NO SOLUCIONADO (029): un archivado que cumplio los meses sin solucion, con el equipo fuera
-      -- de TICs (si lo dejaron)
-      IF OLD.estado_id <> 4 THEN
-        RAISE EXCEPTION 'Solo un ticket archivado pasa a NO SOLUCIONADO (o todos al cerrar el año).';
-      END IF;
-      IF OLD.equipo_recibido_en IS NOT NULL AND OLD.equipo_devuelto_en IS NULL THEN
-        RAISE EXCEPTION 'Primero hay que devolver el equipo.';
-      END IF;
-      IF fin_archivado(OLD.archivado_en) > now() THEN
-        RAISE EXCEPTION 'Todavía no se cumplen los % meses archivado.', meses_archivado();
-      END IF;
-    ELSIF NEW.estado_id = 2 AND OLD.estado_id IN (3, 4, 5) THEN
-      NEW.en_espera_desde := NULL;
-      -- Llego el repuesto (029): si el equipo se devolvio mientras esperaba, la persona lo trae de
-      -- nuevo y el plazo de los dias en TICs empieza otra vez
-      IF OLD.estado_id = 3 AND OLD.equipo_devuelto_en IS NOT NULL THEN
-        IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
-           OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
-          RAISE EXCEPTION 'El equipo ya salió de TICs: la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
-        END IF;
-        NEW.equipo_entregado_por := upper(btrim(NEW.equipo_entregado_por));
-        NEW.equipo_marca_modelo := btrim(NEW.equipo_marca_modelo);
-        NEW.equipo_devuelto_en := NULL;
-        NEW.motivo_devolucion := NULL;
-        NEW.equipo_retirado_por := NULL;
-        v_recibir_de_nuevo := true;
-      END IF;
-      IF OLD.estado_id IN (4, 5) THEN
-        -- Reabrir un archivado o reactivar un solucionado
-        IF OLD.estado_id = 5 AND nullif(btrim(NEW.motivo_reactivacion), '') IS NULL THEN
-          RAISE EXCEPTION 'Escriba por qué se reactiva el ticket.';
-        END IF;
-        NEW.motivo_reactivacion := nullif(btrim(NEW.motivo_reactivacion), '');
-        NEW.archivado_en := NULL;
-        IF OLD.estado_id = 5 THEN
-          -- Se vuelven a escribir al solucionar de nuevo; los anteriores quedan en el historial
-          NEW.categoria_id := NULL;
-          NEW.falla_encontrada := NULL;
-          NEW.solucion := NULL;
-        END IF;
-        IF OLD.equipo_recibido_en IS NOT NULL THEN
-          IF OLD.equipo_devuelto_en IS NOT NULL THEN
-            -- El equipo ya salio de TICs: la persona lo trae de nuevo
-            IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
-               OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
-              RAISE EXCEPTION 'El equipo ya salió de TICs: para reactivar, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
-            END IF;
-            NEW.equipo_entregado_por := upper(btrim(NEW.equipo_entregado_por));
-            NEW.equipo_marca_modelo := btrim(NEW.equipo_marca_modelo);
-            NEW.equipo_devuelto_en := NULL;
-            NEW.motivo_devolucion := NULL;
-            NEW.equipo_retirado_por := NULL;
-          END IF;
-          -- En los dos casos el equipo esta en TICs y el plazo empieza de nuevo
-          v_recibir_de_nuevo := true;
-        END IF;
-      END IF;
-    END IF;
-  ELSE
-    IF (SELECT final FROM estados WHERE id = OLD.estado_id) THEN
-      IF OLD.estado_id = 5
-         AND (to_jsonb(NEW) - 'solucion' - 'categoria_id' - 'actualizado_en')
-           = (to_jsonb(OLD) - 'solucion' - 'categoria_id' - 'actualizado_en') THEN
-        -- De un SOLUCIONADO solo se corrigen el trabajo realizado y la categoria (Modificacion, 038)
-        IF nullif(btrim(NEW.solucion), '') IS NULL THEN
-          RAISE EXCEPTION 'El trabajo realizado no puede quedar vacío.';
-        END IF;
-        NEW.solucion := btrim(NEW.solucion);
-        IF NEW.categoria_id IS DISTINCT FROM OLD.categoria_id
-           AND NOT EXISTS (SELECT 1 FROM categorias WHERE id = NEW.categoria_id AND activa) THEN
-          RAISE EXCEPTION 'Elija una de las categorías vigentes.';
-        END IF;
-      ELSIF OLD.estado_id = 7 AND OLD.equipo_recibido_en IS NOT NULL
-            AND OLD.equipo_devuelto_en IS NULL AND NEW.equipo_devuelto_en IS NOT NULL
-            AND (to_jsonb(NEW) - 'equipo_devuelto_en' - 'motivo_devolucion' - 'equipo_retirado_por'
-                 - 'equipo_retirado_cedula' - 'actualizado_en')
-              = (to_jsonb(OLD) - 'equipo_devuelto_en' - 'motivo_devolucion' - 'equipo_retirado_por'
-                 - 'equipo_retirado_cedula' - 'actualizado_en') THEN
-        -- Cerrado por fin de ano con el equipo en TICs (031): todavia se marca "Equipo devuelto"
-        NULL;
-      ELSE
-        RAISE EXCEPTION 'El ticket ya está cerrado (%): no se puede modificar.',
-          (SELECT nombre FROM estados WHERE id = OLD.estado_id);
-      END IF;
-    ELSIF NEW.categoria_id IS DISTINCT FROM OLD.categoria_id AND NEW.categoria_id IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM categorias WHERE id = NEW.categoria_id AND activa) THEN
-      -- A un ticket abierto se le pone o cambia la categoria en Modificacion (038): solo las vigentes
-      RAISE EXCEPTION 'Elija una de las categorías vigentes.';
-    END IF;
-    NEW.en_espera_desde := OLD.en_espera_desde;
-    NEW.archivado_en := OLD.archivado_en;
-  END IF;
-
-  -- Las fechas del equipo las pone la base, nunca la PC
-  IF v_recibir_de_nuevo THEN
-    NEW.equipo_recibido_en := now();
-  ELSIF OLD.equipo_recibido_en IS NULL AND NEW.equipo_recibido_en IS NOT NULL THEN
-    NEW.equipo_recibido_en := now();
-  ELSIF OLD.equipo_recibido_en IS NOT NULL AND NEW.equipo_recibido_en IS NOT NULL THEN
-    NEW.equipo_recibido_en := OLD.equipo_recibido_en;
-  END IF;
-  IF OLD.equipo_devuelto_en IS NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
-    NEW.equipo_devuelto_en := now();
-  ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
-    NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
-  END IF;
-  -- Quien se lleva el equipo: en mayusculas y sin espacios de mas
-  NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
-
-  NEW.actualizado_en := now();
-  RETURN NEW;
-END;
+    AS $$
+DECLARE
+  -- Reabrir o reactivar con el equipo en TICs: el plazo empieza de nuevo desde ahora
+  v_recibir_de_nuevo BOOLEAN := false;
+  v_cierre TEXT := nullif(current_setting('helpdesk.cierre_anio', true), '');
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    -- Todo ticket nace PENDIENTE, con fecha del servidor
+    NEW.estado_id := 1;
+    NEW.tecnico_id := NULL;
+    NEW.falla_encontrada := NULL;
+    NEW.solucion := NULL;
+    NEW.motivo_espera := NULL;
+    NEW.motivo_anulacion := NULL;
+    NEW.motivo_reactivacion := NULL;
+    NEW.en_espera_desde := NULL;
+    NEW.archivado_en := NULL;
+    NEW.equipo_devuelto_en := NULL;
+    NEW.equipo_retirado_por := NULL;
+    NEW.cierre_anio := NULL;
+    NEW.equipo_recibido_en := CASE WHEN NEW.equipo_recibido_en IS NOT NULL THEN now() END;
+    NEW.creado_en := now();
+    NEW.actualizado_en := now();
+    RETURN NEW;
+  END IF;
+
+  -- Datos que no se corrigen nunca
+  IF NEW.id <> OLD.id OR NEW.cedula <> OLD.cedula OR NEW.pc_registro <> OLD.pc_registro
+     OR NEW.creado_en <> OLD.creado_en THEN
+    RAISE EXCEPTION 'No se puede cambiar el número, la cédula, la PC ni la fecha de registro del ticket.';
+  END IF;
+  -- El ano del cierre solo lo pone cerrar_anio()
+  IF v_cierre IS NULL THEN
+    NEW.cierre_anio := OLD.cierre_anio;
+  END IF;
+
+  IF NEW.estado_id <> OLD.estado_id THEN
+    IF NOT EXISTS (SELECT 1 FROM transiciones WHERE desde = OLD.estado_id AND hacia = NEW.estado_id) THEN
+      RAISE EXCEPTION 'No se puede pasar de % a %.',
+        (SELECT nombre FROM estados WHERE id = OLD.estado_id),
+        (SELECT nombre FROM estados WHERE id = NEW.estado_id);
+    END IF;
+
+    -- Un ano cerrado no se reabre (031): hay que generar un ticket nuevo
+    IF NEW.estado_id = 2 AND OLD.estado_id IN (4, 5) AND EXISTS (
+         SELECT 1 FROM cierres_anio
+         WHERE anio = extract(year FROM OLD.creado_en AT TIME ZONE 'America/Guayaquil')) THEN
+      RAISE EXCEPTION 'El año % ya se cerró: este ticket no se puede reabrir. Genere un ticket nuevo.',
+        extract(year FROM OLD.creado_en AT TIME ZONE 'America/Guayaquil');
+    END IF;
+
+    IF NEW.estado_id = 3 THEN
+      NEW.en_espera_desde := now();
+    ELSIF NEW.estado_id = 5 AND OLD.equipo_recibido_en IS NOT NULL THEN
+      -- Se soluciona con el equipo en TICs: se entrega en ese momento (013)
+      IF nullif(btrim(NEW.equipo_retirado_por), '') IS NULL THEN
+        RAISE EXCEPTION 'Anote quién se lleva el equipo.';
+      END IF;
+      NEW.equipo_devuelto_en := now();
+    ELSIF NEW.estado_id = 4 AND OLD.estado_id = 3 THEN
+      -- EN ESPERA (029): se archiva al cumplir los dias esperando el repuesto, haya o no equipo.
+      -- La fecha es la del vencimiento real
+      IF fin_espera_repuesto(OLD.en_espera_desde) > now() THEN
+        RAISE EXCEPTION 'El ticket todavía no cumple % días en espera.', dias_repuesto();
+      END IF;
+      NEW.archivado_en := fin_espera_repuesto(OLD.en_espera_desde);
+    ELSIF NEW.estado_id = 4 THEN
+      -- Solo se archiva si el equipo esta en TICs y vencio el plazo; la fecha es la del vencimiento real
+      IF OLD.equipo_recibido_en IS NULL THEN
+        RAISE EXCEPTION 'Solo se archiva un ticket con el equipo en TICs.';
+      END IF;
+      IF OLD.equipo_recibido_en + make_interval(days => dias_espera()) > now() THEN
+        RAISE EXCEPTION 'El equipo todavía no cumple % días en TICs.', dias_espera();
+      END IF;
+      NEW.archivado_en := OLD.equipo_recibido_en + make_interval(days => dias_espera());
+    ELSIF NEW.estado_id = 7 AND v_cierre IS NOT NULL THEN
+      -- Cierre de ano (031): desde cualquier estado abierto; el equipo puede seguir en TICs
+      NEW.cierre_anio := v_cierre::SMALLINT;
+    ELSIF NEW.estado_id = 7 THEN
+      -- NO SOLUCIONADO (029): un archivado que cumplio los meses sin solucion, con el equipo fuera
+      -- de TICs (si lo dejaron)
+      IF OLD.estado_id <> 4 THEN
+        RAISE EXCEPTION 'Solo un ticket archivado pasa a NO SOLUCIONADO (o todos al cerrar el año).';
+      END IF;
+      IF OLD.equipo_recibido_en IS NOT NULL AND OLD.equipo_devuelto_en IS NULL THEN
+        RAISE EXCEPTION 'Primero hay que devolver el equipo.';
+      END IF;
+      IF fin_archivado(OLD.archivado_en) > now() THEN
+        RAISE EXCEPTION 'Todavía no se cumplen los % meses archivado.', meses_archivado();
+      END IF;
+    ELSIF NEW.estado_id = 2 AND OLD.estado_id IN (3, 4, 5) THEN
+      NEW.en_espera_desde := NULL;
+      -- Llego el repuesto (029): si el equipo se devolvio mientras esperaba, la persona lo trae de
+      -- nuevo y el plazo de los dias en TICs empieza otra vez
+      IF OLD.estado_id = 3 AND OLD.equipo_devuelto_en IS NOT NULL THEN
+        IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
+           OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
+          RAISE EXCEPTION 'El equipo ya salió de TICs: la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
+        END IF;
+        NEW.equipo_entregado_por := upper(btrim(NEW.equipo_entregado_por));
+        NEW.equipo_marca_modelo := btrim(NEW.equipo_marca_modelo);
+        NEW.equipo_devuelto_en := NULL;
+        NEW.motivo_devolucion := NULL;
+        NEW.equipo_retirado_por := NULL;
+        v_recibir_de_nuevo := true;
+      END IF;
+      IF OLD.estado_id IN (4, 5) THEN
+        -- Reabrir un archivado o reactivar un solucionado
+        IF OLD.estado_id = 5 AND nullif(btrim(NEW.motivo_reactivacion), '') IS NULL THEN
+          RAISE EXCEPTION 'Escriba por qué se reactiva el ticket.';
+        END IF;
+        NEW.motivo_reactivacion := nullif(btrim(NEW.motivo_reactivacion), '');
+        NEW.archivado_en := NULL;
+        IF OLD.estado_id = 5 THEN
+          -- Se vuelven a escribir al solucionar de nuevo; los anteriores quedan en el historial
+          NEW.categoria_id := NULL;
+          NEW.falla_encontrada := NULL;
+          NEW.solucion := NULL;
+        END IF;
+        IF OLD.equipo_recibido_en IS NOT NULL THEN
+          IF OLD.equipo_devuelto_en IS NOT NULL THEN
+            -- El equipo ya salio de TICs: la persona lo trae de nuevo
+            IF nullif(btrim(NEW.equipo_entregado_por), '') IS NULL
+               OR nullif(btrim(NEW.equipo_marca_modelo), '') IS NULL THEN
+              RAISE EXCEPTION 'El equipo ya salió de TICs: para reactivar, la persona debe traerlo de nuevo. Indique quién trae el equipo y el modelo.';
+            END IF;
+            NEW.equipo_entregado_por := upper(btrim(NEW.equipo_entregado_por));
+            NEW.equipo_marca_modelo := btrim(NEW.equipo_marca_modelo);
+            NEW.equipo_devuelto_en := NULL;
+            NEW.motivo_devolucion := NULL;
+            NEW.equipo_retirado_por := NULL;
+          END IF;
+          -- En los dos casos el equipo esta en TICs y el plazo empieza de nuevo
+          v_recibir_de_nuevo := true;
+        END IF;
+      END IF;
+    END IF;
+  ELSE
+    IF (SELECT final FROM estados WHERE id = OLD.estado_id) THEN
+      IF OLD.estado_id = 5
+         AND (to_jsonb(NEW) - 'solucion' - 'categoria_id' - 'actualizado_en')
+           = (to_jsonb(OLD) - 'solucion' - 'categoria_id' - 'actualizado_en') THEN
+        -- De un SOLUCIONADO solo se corrigen el trabajo realizado y la categoria (Modificacion, 038)
+        IF nullif(btrim(NEW.solucion), '') IS NULL THEN
+          RAISE EXCEPTION 'El trabajo realizado no puede quedar vacío.';
+        END IF;
+        NEW.solucion := btrim(NEW.solucion);
+        IF NEW.categoria_id IS DISTINCT FROM OLD.categoria_id
+           AND NOT EXISTS (SELECT 1 FROM categorias WHERE id = NEW.categoria_id AND activa) THEN
+          RAISE EXCEPTION 'Elija una de las categorías vigentes.';
+        END IF;
+      ELSIF OLD.estado_id = 7 AND OLD.equipo_recibido_en IS NOT NULL
+            AND OLD.equipo_devuelto_en IS NULL AND NEW.equipo_devuelto_en IS NOT NULL
+            AND (to_jsonb(NEW) - 'equipo_devuelto_en' - 'motivo_devolucion' - 'equipo_retirado_por'
+                 - 'equipo_retirado_cedula' - 'actualizado_en')
+              = (to_jsonb(OLD) - 'equipo_devuelto_en' - 'motivo_devolucion' - 'equipo_retirado_por'
+                 - 'equipo_retirado_cedula' - 'actualizado_en') THEN
+        -- Cerrado por fin de ano con el equipo en TICs (031): todavia se marca "Equipo devuelto"
+        NULL;
+      ELSE
+        RAISE EXCEPTION 'El ticket ya está cerrado (%): no se puede modificar.',
+          (SELECT nombre FROM estados WHERE id = OLD.estado_id);
+      END IF;
+    ELSIF NEW.categoria_id IS DISTINCT FROM OLD.categoria_id AND NEW.categoria_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM categorias WHERE id = NEW.categoria_id AND activa) THEN
+      -- A un ticket abierto se le pone o cambia la categoria en Modificacion (038): solo las vigentes
+      RAISE EXCEPTION 'Elija una de las categorías vigentes.';
+    END IF;
+    NEW.en_espera_desde := OLD.en_espera_desde;
+    NEW.archivado_en := OLD.archivado_en;
+  END IF;
+
+  -- Las fechas del equipo las pone la base, nunca la PC
+  IF v_recibir_de_nuevo THEN
+    NEW.equipo_recibido_en := now();
+  ELSIF OLD.equipo_recibido_en IS NULL AND NEW.equipo_recibido_en IS NOT NULL THEN
+    NEW.equipo_recibido_en := now();
+  ELSIF OLD.equipo_recibido_en IS NOT NULL AND NEW.equipo_recibido_en IS NOT NULL THEN
+    NEW.equipo_recibido_en := OLD.equipo_recibido_en;
+  END IF;
+  IF OLD.equipo_devuelto_en IS NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
+    NEW.equipo_devuelto_en := now();
+  ELSIF OLD.equipo_devuelto_en IS NOT NULL AND NEW.equipo_devuelto_en IS NOT NULL THEN
+    NEW.equipo_devuelto_en := OLD.equipo_devuelto_en;
+  END IF;
+  -- Quien se lleva el equipo: en mayusculas y sin espacios de mas
+  NEW.equipo_retirado_por := upper(nullif(btrim(NEW.equipo_retirado_por), ''));
+
+  NEW.actualizado_en := now();
+  RETURN NEW;
+END;
 $$;
 
 
@@ -3334,28 +3402,28 @@ $$;
 CREATE FUNCTION public.tickets_cedulas_equipo() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  NEW.equipo_entregado_cedula := nullif(btrim(NEW.equipo_entregado_cedula), '');
-  NEW.equipo_retirado_cedula := nullif(btrim(NEW.equipo_retirado_cedula), '');
-  IF TG_OP = 'UPDATE' THEN
-    IF NEW.equipo_entregado_por IS DISTINCT FROM OLD.equipo_entregado_por
-       AND NEW.equipo_entregado_cedula IS NOT DISTINCT FROM OLD.equipo_entregado_cedula THEN
-      NEW.equipo_entregado_cedula := NULL;
-    END IF;
-    IF NEW.equipo_retirado_por IS DISTINCT FROM OLD.equipo_retirado_por
-       AND NEW.equipo_retirado_cedula IS NOT DISTINCT FROM OLD.equipo_retirado_cedula THEN
-      NEW.equipo_retirado_cedula := NULL;
-    END IF;
-  END IF;
-  IF NEW.equipo_entregado_por IS NULL THEN
-    NEW.equipo_entregado_cedula := NULL;
-  END IF;
-  IF NEW.equipo_retirado_por IS NULL THEN
-    NEW.equipo_retirado_cedula := NULL;
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  NEW.equipo_entregado_cedula := nullif(btrim(NEW.equipo_entregado_cedula), '');
+  NEW.equipo_retirado_cedula := nullif(btrim(NEW.equipo_retirado_cedula), '');
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.equipo_entregado_por IS DISTINCT FROM OLD.equipo_entregado_por
+       AND NEW.equipo_entregado_cedula IS NOT DISTINCT FROM OLD.equipo_entregado_cedula THEN
+      NEW.equipo_entregado_cedula := NULL;
+    END IF;
+    IF NEW.equipo_retirado_por IS DISTINCT FROM OLD.equipo_retirado_por
+       AND NEW.equipo_retirado_cedula IS NOT DISTINCT FROM OLD.equipo_retirado_cedula THEN
+      NEW.equipo_retirado_cedula := NULL;
+    END IF;
+  END IF;
+  IF NEW.equipo_entregado_por IS NULL THEN
+    NEW.equipo_entregado_cedula := NULL;
+  END IF;
+  IF NEW.equipo_retirado_por IS NULL THEN
+    NEW.equipo_retirado_cedula := NULL;
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -3366,106 +3434,106 @@ $$;
 CREATE FUNCTION public.tickets_despues() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  -- La app indica su PC con: SET LOCAL helpdesk.pc = '...'
-  v_pc     TEXT := coalesce(nullif(current_setting('helpdesk.pc', true), ''), NEW.pc_registro);
-  v_nota   TEXT;
-  v_fecha  TIMESTAMPTZ := now();
-  v_cambios JSONB;
-BEGIN
-  IF TG_OP = 'INSERT' THEN
-    INSERT INTO ticket_historial (ticket_id, estado_anterior, estado_nuevo, nota, pc)
-    VALUES (NEW.id, NULL, NEW.estado_id,
-            CASE WHEN NEW.equipo_recibido_en IS NOT NULL
-                 THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END
-            || CASE WHEN NEW.caso_prioritario THEN ' · Caso prioritario' ELSE '' END,
-            NEW.pc_registro);
-
-    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
-    UPDATE personal SET telefono = NEW.telefono
-    WHERE cedula = NEW.cedula
-      AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
-  ELSIF NEW.estado_id <> OLD.estado_id THEN
-    v_nota := CASE NEW.estado_id
-      WHEN 2 THEN CASE
-        WHEN OLD.estado_id = 3 AND OLD.equipo_devuelto_en IS NOT NULL
-          THEN 'Llegó el repuesto: ' || NEW.equipo_entregado_por || ' trajo de nuevo el equipo, el plazo empieza de nuevo'
-        WHEN OLD.estado_id NOT IN (4, 5) THEN 'Tomado por el técnico'
-        -- "Reabierto: <motivo> · <equipo>" o "Reactivado: <motivo> · <equipo>"
-        ELSE CASE WHEN OLD.estado_id = 5 THEN 'Reactivado: ' ELSE 'Reabierto: ' END
-          || concat_ws(' · ',
-               NEW.motivo_reactivacion,
-               CASE
-                 WHEN OLD.equipo_recibido_en IS NULL THEN NULL
-                 WHEN OLD.equipo_devuelto_en IS NULL
-                   THEN 'el equipo seguía en TICs, el plazo empieza de nuevo'
-                 ELSE NEW.equipo_entregado_por || ' trajo de nuevo el equipo, el plazo empieza de nuevo'
-               END)
-      END
-      WHEN 3 THEN NEW.motivo_espera
-      WHEN 4 THEN CASE WHEN OLD.estado_id = 3
-        THEN 'Archivado automáticamente: pasaron ' || dias_repuesto() || ' días en espera sin el repuesto'
-        ELSE 'Archivado automáticamente: se cumplió el plazo con el equipo en TICs' END
-      WHEN 5 THEN NEW.solucion
-                  || coalesce(' · Equipo entregado a ' || NEW.equipo_retirado_por, '')
-      WHEN 6 THEN NEW.motivo_anulacion
-      WHEN 7 THEN CASE WHEN NEW.cierre_anio IS NOT NULL
-        THEN 'Cerrado por fin del año ' || NEW.cierre_anio
-             || ': no se solucionó hasta el 31 de diciembre. Si el problema sigue, debe generar un ticket nuevo'
-             || CASE WHEN NEW.equipo_recibido_en IS NOT NULL AND NEW.equipo_devuelto_en IS NULL
-                     THEN ' · El equipo sigue en TICs: hay que devolverlo' ELSE '' END
-        ELSE 'Cerrado automáticamente como NO SOLUCIONADO: pasaron ' || meses_archivado()
-             || ' meses archivado sin solución' END
-    END;
-    IF NEW.estado_id = 4 THEN
-      v_fecha := NEW.archivado_en;
-    ELSIF NEW.estado_id = 7 AND NEW.cierre_anio IS NOT NULL THEN
-      -- El ultimo momento del ano que se cerro
-      v_fecha := make_timestamptz(NEW.cierre_anio, 12, 31, 23, 59, 59, 'America/Guayaquil');
-    ELSIF NEW.estado_id = 7 THEN
-      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue despues
-      v_fecha := greatest(fin_archivado(NEW.archivado_en), NEW.equipo_devuelto_en);
-    END IF;
-    INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
-    VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
-  ELSE
-    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
-    SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
-    INTO v_cambios
-    FROM jsonb_each(to_jsonb(NEW)) n
-    JOIN jsonb_each(to_jsonb(OLD)) o USING (key)
-    WHERE n.value IS DISTINCT FROM o.value AND n.key <> 'actualizado_en';
-    IF v_cambios IS NOT NULL THEN
-      INSERT INTO ticket_historial (ticket_id, estado_anterior, estado_nuevo, tecnico_id, nota, cambios, pc)
-      VALUES (NEW.id, OLD.estado_id, NEW.estado_id, NEW.tecnico_id,
-              CASE WHEN v_cambios ? 'equipo_devuelto_en' THEN 'Equipo devuelto: ' || NEW.motivo_devolucion
-                   WHEN v_cambios ? 'equipo_recibido_en' AND NEW.equipo_recibido_en IS NULL
-                     THEN 'Corregido: no dejó el equipo en TICs'
-                   WHEN v_cambios ? 'equipo_recibido_en' THEN 'Equipo recibido en TICs'
-                   WHEN v_cambios ? 'caso_prioritario' AND NEW.caso_prioritario
-                     THEN 'Marcado como caso prioritario'
-                   WHEN v_cambios ? 'caso_prioritario'
-                     THEN 'Quitada la marca de caso prioritario · Prioridad ' || nombre_prioridad(NEW.prioridad)
-                   WHEN v_cambios ? 'prioridad'
-                     THEN 'Prioridad cambiada a ' || nombre_prioridad(NEW.prioridad)
-                   WHEN v_cambios ? 'solucion' AND v_cambios ? 'categoria_id'
-                     THEN 'Trabajo realizado y categoría corregidos'
-                   WHEN v_cambios ? 'solucion' THEN 'Trabajo realizado corregido'
-                   WHEN v_cambios ? 'categoria_id' THEN 'Categoría corregida'
-                   ELSE 'Corrección de datos' END,
-              v_cambios, v_pc);
-    END IF;
-  END IF;
-
-  PERFORM pg_notify('tickets_cambios',
-    json_build_object(
-      'id', NEW.id,
-      'accion', TG_OP,
-      'estado_id', NEW.estado_id,
-      'estado_anterior', CASE WHEN TG_OP = 'UPDATE' THEN OLD.estado_id END)::text);
-  RETURN NEW;
-END;
+    AS $_$
+DECLARE
+  -- La app indica su PC con: SET LOCAL helpdesk.pc = '...'
+  v_pc     TEXT := coalesce(nullif(current_setting('helpdesk.pc', true), ''), NEW.pc_registro);
+  v_nota   TEXT;
+  v_fecha  TIMESTAMPTZ := now();
+  v_cambios JSONB;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO ticket_historial (ticket_id, estado_anterior, estado_nuevo, nota, pc)
+    VALUES (NEW.id, NULL, NEW.estado_id,
+            CASE WHEN NEW.equipo_recibido_en IS NOT NULL
+                 THEN 'Alta del ticket con el equipo en TICs' ELSE 'Alta del ticket' END
+            || CASE WHEN NEW.caso_prioritario THEN ' · Caso prioritario' ELSE '' END,
+            NEW.pc_registro);
+
+    -- Si el escalafon no tiene un telefono valido, se guarda el que dio la persona
+    UPDATE personal SET telefono = NEW.telefono
+    WHERE cedula = NEW.cedula
+      AND (telefono IS NULL OR telefono !~ '^(09[0-9]{8}|0[2-7][0-9]{7})$');
+  ELSIF NEW.estado_id <> OLD.estado_id THEN
+    v_nota := CASE NEW.estado_id
+      WHEN 2 THEN CASE
+        WHEN OLD.estado_id = 3 AND OLD.equipo_devuelto_en IS NOT NULL
+          THEN 'Llegó el repuesto: ' || NEW.equipo_entregado_por || ' trajo de nuevo el equipo, el plazo empieza de nuevo'
+        WHEN OLD.estado_id NOT IN (4, 5) THEN 'Tomado por el técnico'
+        -- "Reabierto: <motivo> · <equipo>" o "Reactivado: <motivo> · <equipo>"
+        ELSE CASE WHEN OLD.estado_id = 5 THEN 'Reactivado: ' ELSE 'Reabierto: ' END
+          || concat_ws(' · ',
+               NEW.motivo_reactivacion,
+               CASE
+                 WHEN OLD.equipo_recibido_en IS NULL THEN NULL
+                 WHEN OLD.equipo_devuelto_en IS NULL
+                   THEN 'el equipo seguía en TICs, el plazo empieza de nuevo'
+                 ELSE NEW.equipo_entregado_por || ' trajo de nuevo el equipo, el plazo empieza de nuevo'
+               END)
+      END
+      WHEN 3 THEN NEW.motivo_espera
+      WHEN 4 THEN CASE WHEN OLD.estado_id = 3
+        THEN 'Archivado automáticamente: pasaron ' || dias_repuesto() || ' días en espera sin el repuesto'
+        ELSE 'Archivado automáticamente: se cumplió el plazo con el equipo en TICs' END
+      WHEN 5 THEN NEW.solucion
+                  || coalesce(' · Equipo entregado a ' || NEW.equipo_retirado_por, '')
+      WHEN 6 THEN NEW.motivo_anulacion
+      WHEN 7 THEN CASE WHEN NEW.cierre_anio IS NOT NULL
+        THEN 'Cerrado por fin del año ' || NEW.cierre_anio
+             || ': no se solucionó hasta el 31 de diciembre. Si el problema sigue, debe generar un ticket nuevo'
+             || CASE WHEN NEW.equipo_recibido_en IS NOT NULL AND NEW.equipo_devuelto_en IS NULL
+                     THEN ' · El equipo sigue en TICs: hay que devolverlo' ELSE '' END
+        ELSE 'Cerrado automáticamente como NO SOLUCIONADO: pasaron ' || meses_archivado()
+             || ' meses archivado sin solución' END
+    END;
+    IF NEW.estado_id = 4 THEN
+      v_fecha := NEW.archivado_en;
+    ELSIF NEW.estado_id = 7 AND NEW.cierre_anio IS NOT NULL THEN
+      -- El ultimo momento del ano que se cerro
+      v_fecha := make_timestamptz(NEW.cierre_anio, 12, 31, 23, 59, 59, 'America/Guayaquil');
+    ELSIF NEW.estado_id = 7 THEN
+      -- La fecha real del cierre: al cumplir los meses, o al devolver el equipo si fue despues
+      v_fecha := greatest(fin_archivado(NEW.archivado_en), NEW.equipo_devuelto_en);
+    END IF;
+    INSERT INTO ticket_historial (ticket_id, fecha, estado_anterior, estado_nuevo, tecnico_id, nota, pc)
+    VALUES (NEW.id, v_fecha, OLD.estado_id, NEW.estado_id, NEW.tecnico_id, v_nota, v_pc);
+  ELSE
+    -- Correccion de datos (Modificacion) o equipo recibido/devuelto: se guarda que cambio
+    SELECT jsonb_object_agg(n.key, jsonb_build_object('antes', o.value, 'despues', n.value))
+    INTO v_cambios
+    FROM jsonb_each(to_jsonb(NEW)) n
+    JOIN jsonb_each(to_jsonb(OLD)) o USING (key)
+    WHERE n.value IS DISTINCT FROM o.value AND n.key <> 'actualizado_en';
+    IF v_cambios IS NOT NULL THEN
+      INSERT INTO ticket_historial (ticket_id, estado_anterior, estado_nuevo, tecnico_id, nota, cambios, pc)
+      VALUES (NEW.id, OLD.estado_id, NEW.estado_id, NEW.tecnico_id,
+              CASE WHEN v_cambios ? 'equipo_devuelto_en' THEN 'Equipo devuelto: ' || NEW.motivo_devolucion
+                   WHEN v_cambios ? 'equipo_recibido_en' AND NEW.equipo_recibido_en IS NULL
+                     THEN 'Corregido: no dejó el equipo en TICs'
+                   WHEN v_cambios ? 'equipo_recibido_en' THEN 'Equipo recibido en TICs'
+                   WHEN v_cambios ? 'caso_prioritario' AND NEW.caso_prioritario
+                     THEN 'Marcado como caso prioritario'
+                   WHEN v_cambios ? 'caso_prioritario'
+                     THEN 'Quitada la marca de caso prioritario · Prioridad ' || nombre_prioridad(NEW.prioridad)
+                   WHEN v_cambios ? 'prioridad'
+                     THEN 'Prioridad cambiada a ' || nombre_prioridad(NEW.prioridad)
+                   WHEN v_cambios ? 'solucion' AND v_cambios ? 'categoria_id'
+                     THEN 'Trabajo realizado y categoría corregidos'
+                   WHEN v_cambios ? 'solucion' THEN 'Trabajo realizado corregido'
+                   WHEN v_cambios ? 'categoria_id' THEN 'Categoría corregida'
+                   ELSE 'Corrección de datos' END,
+              v_cambios, v_pc);
+    END IF;
+  END IF;
+
+  PERFORM pg_notify('tickets_cambios',
+    json_build_object(
+      'id', NEW.id,
+      'accion', TG_OP,
+      'estado_id', NEW.estado_id,
+      'estado_anterior', CASE WHEN TG_OP = 'UPDATE' THEN OLD.estado_id END)::text);
+  RETURN NEW;
+END;
 $_$;
 
 
@@ -3476,16 +3544,16 @@ $_$;
 CREATE FUNCTION public.tickets_fin_de_anio() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NEW.equipo_recibido_en IS NOT NULL
-     AND (TG_OP = 'INSERT' OR NEW.equipo_recibido_en IS DISTINCT FROM OLD.equipo_recibido_en)
-     AND NOT recibe_equipos() THEN
-    RAISE EXCEPTION 'En los últimos % días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.',
-      (SELECT valor FROM configuracion WHERE clave = 'dias_sin_recibir_fin_anio');
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  IF NEW.equipo_recibido_en IS NOT NULL
+     AND (TG_OP = 'INSERT' OR NEW.equipo_recibido_en IS DISTINCT FROM OLD.equipo_recibido_en)
+     AND NOT recibe_equipos() THEN
+    RAISE EXCEPTION 'En los últimos % días del año no se reciben equipos: su plazo pasaría al año siguiente. Registre el ticket sin dejar el equipo.',
+      (SELECT valor FROM configuracion WHERE clave = 'dias_sin_recibir_fin_anio');
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -3496,20 +3564,20 @@ $$;
 CREATE FUNCTION public.tickets_numero_anual() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NEW.anio IS NULL OR NEW.numero IS NULL THEN
-    SELECT r.anio, r.numero_anual, r.reparto_id INTO NEW.anio, NEW.numero, NEW.reparto_id
-    FROM ticket_reservas r WHERE r.numero = NEW.id;
-    IF NOT FOUND THEN
-      NEW.reparto_id := coalesce(NEW.reparto_id,
-        (SELECT reparto_id FROM personal WHERE cedula = NEW.cedula));
-      NEW.anio := extract(year FROM coalesce(NEW.creado_en, now()) AT TIME ZONE 'America/Guayaquil');
-      NEW.numero := siguiente_numero_anual(NEW.reparto_id, NEW.anio);
-    END IF;
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  IF NEW.anio IS NULL OR NEW.numero IS NULL THEN
+    SELECT r.anio, r.numero_anual, r.reparto_id INTO NEW.anio, NEW.numero, NEW.reparto_id
+    FROM ticket_reservas r WHERE r.numero = NEW.id;
+    IF NOT FOUND THEN
+      NEW.reparto_id := coalesce(NEW.reparto_id,
+        (SELECT reparto_id FROM personal WHERE cedula = NEW.cedula));
+      NEW.anio := extract(year FROM coalesce(NEW.creado_en, now()) AT TIME ZONE 'America/Guayaquil');
+      NEW.numero := siguiente_numero_anual(NEW.reparto_id, NEW.anio);
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -3519,13 +3587,13 @@ $$;
 
 CREATE FUNCTION public.tickets_numero_fijo() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-  IF NEW.anio IS DISTINCT FROM OLD.anio OR NEW.numero IS DISTINCT FROM OLD.numero THEN
-    RAISE EXCEPTION 'El número del ticket no se puede cambiar.';
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  IF NEW.anio IS DISTINCT FROM OLD.anio OR NEW.numero IS DISTINCT FROM OLD.numero THEN
+    RAISE EXCEPTION 'El número del ticket no se puede cambiar.';
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -3536,19 +3604,19 @@ $$;
 CREATE FUNCTION public.tickets_prioridad() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF TG_OP = 'INSERT' AND NEW.prioridad IS NULL THEN
-    SELECT g.prioridad INTO NEW.prioridad
-    FROM personal p JOIN grados g ON g.id = p.grado_id
-    WHERE p.cedula = NEW.cedula;
-    NEW.prioridad := coalesce(NEW.prioridad, 1);
-  END IF;
-  IF NEW.caso_prioritario THEN
-    NEW.prioridad := 4;
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  IF TG_OP = 'INSERT' AND NEW.prioridad IS NULL THEN
+    SELECT g.prioridad INTO NEW.prioridad
+    FROM personal p JOIN grados g ON g.id = p.grado_id
+    WHERE p.cedula = NEW.cedula;
+    NEW.prioridad := coalesce(NEW.prioridad, 1);
+  END IF;
+  IF NEW.caso_prioritario THEN
+    NEW.prioridad := 4;
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -3559,13 +3627,13 @@ $$;
 CREATE FUNCTION public.tickets_reparto_fijo() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NEW.reparto_id IS DISTINCT FROM OLD.reparto_id THEN
-    RAISE EXCEPTION 'El reparto del ticket no se puede cambiar.';
-  END IF;
-  RETURN NEW;
-END;
+    AS $$
+BEGIN
+  IF NEW.reparto_id IS DISTINCT FROM OLD.reparto_id THEN
+    RAISE EXCEPTION 'El reparto del ticket no se puede cambiar.';
+  END IF;
+  RETURN NEW;
+END;
 $$;
 
 
@@ -3576,49 +3644,49 @@ $$;
 CREATE FUNCTION public.unir_directorias(p_origen integer, p_destino integer, p_admin text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_antes   TEXT;
-  v_despues TEXT;
-  v_seccion RECORD;
-  v_nueva   INT;
-  v_total   INT;
-BEGIN
-  IF p_origen = p_destino THEN
-    RAISE EXCEPTION 'Elija dos directorías distintas.';
-  END IF;
-  SELECT nombre INTO v_antes FROM directorias WHERE id = p_origen FOR UPDATE;
-  SELECT nombre INTO v_despues FROM directorias WHERE id = p_destino FOR UPDATE;
-  IF v_antes IS NULL OR v_despues IS NULL THEN
-    RAISE EXCEPTION 'Alguna de las directorías ya no existe.';
-  END IF;
-
-  SELECT count(*) INTO v_total FROM personal WHERE directoria_id = p_origen;
-  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
-  SELECT cedula, 'directoria', v_antes, v_despues, p_pc
-  FROM personal WHERE directoria_id = p_origen;
-
-  FOR v_seccion IN SELECT id, nombre FROM secciones WHERE directoria_id = p_origen LOOP
-    SELECT id INTO v_nueva FROM secciones
-    WHERE directoria_id = p_destino AND nombre = v_seccion.nombre;
-    IF v_nueva IS NULL THEN
-      INSERT INTO secciones (directoria_id, nombre) VALUES (p_destino, v_seccion.nombre)
-      RETURNING id INTO v_nueva;
-    END IF;
-    PERFORM mover_subsecciones(v_seccion.id, v_nueva, p_destino);
-    UPDATE personal SET directoria_id = p_destino, seccion_id = v_nueva
-    WHERE seccion_id = v_seccion.id;
-    DELETE FROM secciones WHERE id = v_seccion.id;
-    v_nueva := NULL;
-  END LOOP;
-
-  UPDATE personal SET directoria_id = p_destino WHERE directoria_id = p_origen;
-  DELETE FROM directorias WHERE id = p_origen;
-
-  INSERT INTO catalogo_historial (que, accion, antes, despues, personas, admin, pc)
-  VALUES ('directoria', 'unir', v_antes, v_despues, v_total, p_admin, p_pc);
-  RETURN v_total;
-END;
+    AS $$
+DECLARE
+  v_antes   TEXT;
+  v_despues TEXT;
+  v_seccion RECORD;
+  v_nueva   INT;
+  v_total   INT;
+BEGIN
+  IF p_origen = p_destino THEN
+    RAISE EXCEPTION 'Elija dos directorías distintas.';
+  END IF;
+  SELECT nombre INTO v_antes FROM directorias WHERE id = p_origen FOR UPDATE;
+  SELECT nombre INTO v_despues FROM directorias WHERE id = p_destino FOR UPDATE;
+  IF v_antes IS NULL OR v_despues IS NULL THEN
+    RAISE EXCEPTION 'Alguna de las directorías ya no existe.';
+  END IF;
+
+  SELECT count(*) INTO v_total FROM personal WHERE directoria_id = p_origen;
+  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
+  SELECT cedula, 'directoria', v_antes, v_despues, p_pc
+  FROM personal WHERE directoria_id = p_origen;
+
+  FOR v_seccion IN SELECT id, nombre FROM secciones WHERE directoria_id = p_origen LOOP
+    SELECT id INTO v_nueva FROM secciones
+    WHERE directoria_id = p_destino AND nombre = v_seccion.nombre;
+    IF v_nueva IS NULL THEN
+      INSERT INTO secciones (directoria_id, nombre) VALUES (p_destino, v_seccion.nombre)
+      RETURNING id INTO v_nueva;
+    END IF;
+    PERFORM mover_subsecciones(v_seccion.id, v_nueva, p_destino);
+    UPDATE personal SET directoria_id = p_destino, seccion_id = v_nueva
+    WHERE seccion_id = v_seccion.id;
+    DELETE FROM secciones WHERE id = v_seccion.id;
+    v_nueva := NULL;
+  END LOOP;
+
+  UPDATE personal SET directoria_id = p_destino WHERE directoria_id = p_origen;
+  DELETE FROM directorias WHERE id = p_origen;
+
+  INSERT INTO catalogo_historial (que, accion, antes, despues, personas, admin, pc)
+  VALUES ('directoria', 'unir', v_antes, v_despues, v_total, p_admin, p_pc);
+  RETURN v_total;
+END;
 $$;
 
 
@@ -3629,37 +3697,37 @@ $$;
 CREATE FUNCTION public.unir_secciones(p_origen integer, p_destino integer, p_admin text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_origen  secciones%ROWTYPE;
-  v_destino secciones%ROWTYPE;
-  v_total   INT;
-BEGIN
-  IF p_origen = p_destino THEN
-    RAISE EXCEPTION 'Elija dos secciones distintas.';
-  END IF;
-  SELECT * INTO v_origen FROM secciones WHERE id = p_origen FOR UPDATE;
-  SELECT * INTO v_destino FROM secciones WHERE id = p_destino FOR UPDATE;
-  IF v_origen.id IS NULL OR v_destino.id IS NULL THEN
-    RAISE EXCEPTION 'Alguna de las secciones ya no existe.';
-  END IF;
-  IF v_origen.directoria_id <> v_destino.directoria_id THEN
-    RAISE EXCEPTION 'Solo se unen secciones de la misma directoría.';
-  END IF;
-
-  SELECT count(*) INTO v_total FROM personal WHERE seccion_id = p_origen;
-  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
-  SELECT cedula, 'seccion', v_origen.nombre, v_destino.nombre, p_pc
-  FROM personal WHERE seccion_id = p_origen;
-
-  PERFORM mover_subsecciones(p_origen, p_destino, v_destino.directoria_id);
-  UPDATE personal SET seccion_id = p_destino WHERE seccion_id = p_origen;
-
-  DELETE FROM secciones WHERE id = p_origen;
-  INSERT INTO catalogo_historial (que, accion, antes, despues, personas, admin, pc)
-  VALUES ('seccion', 'unir', v_origen.nombre, v_destino.nombre, v_total, p_admin, p_pc);
-  RETURN v_total;
-END;
+    AS $$
+DECLARE
+  v_origen  secciones%ROWTYPE;
+  v_destino secciones%ROWTYPE;
+  v_total   INT;
+BEGIN
+  IF p_origen = p_destino THEN
+    RAISE EXCEPTION 'Elija dos secciones distintas.';
+  END IF;
+  SELECT * INTO v_origen FROM secciones WHERE id = p_origen FOR UPDATE;
+  SELECT * INTO v_destino FROM secciones WHERE id = p_destino FOR UPDATE;
+  IF v_origen.id IS NULL OR v_destino.id IS NULL THEN
+    RAISE EXCEPTION 'Alguna de las secciones ya no existe.';
+  END IF;
+  IF v_origen.directoria_id <> v_destino.directoria_id THEN
+    RAISE EXCEPTION 'Solo se unen secciones de la misma directoría.';
+  END IF;
+
+  SELECT count(*) INTO v_total FROM personal WHERE seccion_id = p_origen;
+  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
+  SELECT cedula, 'seccion', v_origen.nombre, v_destino.nombre, p_pc
+  FROM personal WHERE seccion_id = p_origen;
+
+  PERFORM mover_subsecciones(p_origen, p_destino, v_destino.directoria_id);
+  UPDATE personal SET seccion_id = p_destino WHERE seccion_id = p_origen;
+
+  DELETE FROM secciones WHERE id = p_origen;
+  INSERT INTO catalogo_historial (que, accion, antes, despues, personas, admin, pc)
+  VALUES ('seccion', 'unir', v_origen.nombre, v_destino.nombre, v_total, p_admin, p_pc);
+  RETURN v_total;
+END;
 $$;
 
 
@@ -3670,35 +3738,35 @@ $$;
 CREATE FUNCTION public.unir_subsecciones(p_origen integer, p_destino integer, p_admin text, p_pc text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_origen  subsecciones%ROWTYPE;
-  v_destino subsecciones%ROWTYPE;
-  v_total   INT;
-BEGIN
-  IF p_origen = p_destino THEN
-    RAISE EXCEPTION 'Elija dos subsecciones distintas.';
-  END IF;
-  SELECT * INTO v_origen FROM subsecciones WHERE id = p_origen FOR UPDATE;
-  SELECT * INTO v_destino FROM subsecciones WHERE id = p_destino FOR UPDATE;
-  IF v_origen.id IS NULL OR v_destino.id IS NULL THEN
-    RAISE EXCEPTION 'Alguna de las subsecciones ya no existe.';
-  END IF;
-  IF v_origen.seccion_id <> v_destino.seccion_id THEN
-    RAISE EXCEPTION 'Solo se unen subsecciones de la misma sección.';
-  END IF;
-
-  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
-  SELECT cedula, 'subseccion', v_origen.nombre, v_destino.nombre, p_pc
-  FROM personal WHERE subseccion_id = p_origen;
-  UPDATE personal SET subseccion_id = p_destino WHERE subseccion_id = p_origen;
-  GET DIAGNOSTICS v_total = ROW_COUNT;
-
-  DELETE FROM subsecciones WHERE id = p_origen;
-  INSERT INTO catalogo_historial (que, accion, antes, despues, personas, admin, pc)
-  VALUES ('subseccion', 'unir', v_origen.nombre, v_destino.nombre, v_total, p_admin, p_pc);
-  RETURN v_total;
-END;
+    AS $$
+DECLARE
+  v_origen  subsecciones%ROWTYPE;
+  v_destino subsecciones%ROWTYPE;
+  v_total   INT;
+BEGIN
+  IF p_origen = p_destino THEN
+    RAISE EXCEPTION 'Elija dos subsecciones distintas.';
+  END IF;
+  SELECT * INTO v_origen FROM subsecciones WHERE id = p_origen FOR UPDATE;
+  SELECT * INTO v_destino FROM subsecciones WHERE id = p_destino FOR UPDATE;
+  IF v_origen.id IS NULL OR v_destino.id IS NULL THEN
+    RAISE EXCEPTION 'Alguna de las subsecciones ya no existe.';
+  END IF;
+  IF v_origen.seccion_id <> v_destino.seccion_id THEN
+    RAISE EXCEPTION 'Solo se unen subsecciones de la misma sección.';
+  END IF;
+
+  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
+  SELECT cedula, 'subseccion', v_origen.nombre, v_destino.nombre, p_pc
+  FROM personal WHERE subseccion_id = p_origen;
+  UPDATE personal SET subseccion_id = p_destino WHERE subseccion_id = p_origen;
+  GET DIAGNOSTICS v_total = ROW_COUNT;
+
+  DELETE FROM subsecciones WHERE id = p_origen;
+  INSERT INTO catalogo_historial (que, accion, antes, despues, personas, admin, pc)
+  VALUES ('subseccion', 'unir', v_origen.nombre, v_destino.nombre, v_total, p_admin, p_pc);
+  RETURN v_total;
+END;
 $$;
 
 
@@ -3709,11 +3777,11 @@ $$;
 CREATE FUNCTION public.usuarios_administradores() RETURNS TABLE(id integer, usuario text, nombre text, activo boolean, bloqueado boolean, clave_temporal boolean, ultimo_ingreso timestamp with time zone)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT a.id, a.usuario, a.nombre, a.activo, coalesce(a.bloqueado_hasta > now(), false),
-         a.clave_temporal, a.ultimo_ingreso
-  FROM administradores a
-  ORDER BY a.activo DESC, a.nombre
+    AS $$
+  SELECT a.id, a.usuario, a.nombre, a.activo, coalesce(a.bloqueado_hasta > now(), false),
+         a.clave_temporal, a.ultimo_ingreso
+  FROM administradores a
+  ORDER BY a.activo DESC, a.nombre
 $$;
 
 
@@ -3724,12 +3792,12 @@ $$;
 CREATE FUNCTION public.usuarios_tecnicos() RETURNS TABLE(id integer, nombres text, activo boolean, tiene_clave boolean, bloqueado boolean, ultimo_ingreso timestamp with time zone)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT t.id, t.nombres, t.activo, t.clave_cifrada IS NOT NULL,
-         coalesce(t.bloqueado_hasta > now(), false), t.ultimo_ingreso
-  FROM tecnicos t
-  WHERE t.eliminado_en IS NULL
-  ORDER BY t.activo DESC, t.nombres
+    AS $$
+  SELECT t.id, t.nombres, t.activo, t.clave_cifrada IS NOT NULL,
+         coalesce(t.bloqueado_hasta > now(), false), t.ultimo_ingreso
+  FROM tecnicos t
+  WHERE t.eliminado_en IS NULL
+  ORDER BY t.activo DESC, t.nombres
 $$;
 
 
@@ -3740,15 +3808,15 @@ $$;
 CREATE FUNCTION public.validar_abreviado(p_nombre text, p_que text) RETURNS text
     LANGUAGE plpgsql
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_nombre TEXT := normalizar_abreviado(p_nombre);
-BEGIN
-  IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
-    RAISE EXCEPTION 'La % va abreviada: solo letras, sin números y máximo 10.', p_que;
-  END IF;
-  RETURN v_nombre;
-END;
+    AS $_$
+DECLARE
+  v_nombre TEXT := normalizar_abreviado(p_nombre);
+BEGIN
+  IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
+    RAISE EXCEPTION 'La % va abreviada: solo letras, sin números y máximo 10.', p_que;
+  END IF;
+  RETURN v_nombre;
+END;
 $_$;
 
 
@@ -3758,15 +3826,15 @@ $_$;
 
 CREATE FUNCTION public.valor_de_lista(p_valor text, p_lista text[], p_que text) RETURNS text
     LANGUAGE plpgsql IMMUTABLE
-    AS $$
-DECLARE
-  v TEXT := nullif(upper(btrim(p_valor)), '');
-BEGIN
-  IF v IS NOT NULL AND NOT v = ANY (p_lista) THEN
-    RAISE EXCEPTION '% debe ser %.', p_que, array_to_string(p_lista, ', ');
-  END IF;
-  RETURN v;
-END;
+    AS $$
+DECLARE
+  v TEXT := nullif(upper(btrim(p_valor)), '');
+BEGIN
+  IF v IS NOT NULL AND NOT v = ANY (p_lista) THEN
+    RAISE EXCEPTION '% debe ser %.', p_que, array_to_string(p_lista, ', ');
+  END IF;
+  RETURN v;
+END;
 $$;
 
 
@@ -3777,23 +3845,23 @@ $$;
 CREATE FUNCTION public.ver_actividad(p_desde date, p_hasta date, p_texto text, p_limite integer) RETURNS TABLE(fecha timestamp with time zone, rol text, usuario text, pc text, accion text, detalle text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT * FROM (
-    SELECT i.fecha, i.rol::TEXT AS rol, i.usuario::TEXT AS usuario, i.pc::TEXT AS pc,
-      CASE i.evento WHEN 'ENTRADA' THEN 'Entró al HelpDesk'
-                    WHEN 'SALIDA' THEN 'Salió del HelpDesk'
-                    ELSE 'Clave equivocada al entrar' END AS accion,
-      NULL::TEXT AS detalle
-    FROM ingresos i
-    UNION ALL
-    SELECT a.fecha, a.rol::TEXT, a.usuario::TEXT, a.pc::TEXT, a.accion::TEXT, a.detalle::TEXT
-    FROM actividad a
-  ) t
-  WHERE t.fecha >= p_desde AND t.fecha < p_hasta + 1
-    AND (coalesce(btrim(p_texto), '') = ''
-         OR concat_ws(' ', t.usuario, t.pc, t.accion, t.detalle) ILIKE '%' || btrim(p_texto) || '%')
-  ORDER BY t.fecha DESC
-  LIMIT least(greatest(coalesce(p_limite, 500), 1), 2000);
+    AS $$
+  SELECT * FROM (
+    SELECT i.fecha, i.rol::TEXT AS rol, i.usuario::TEXT AS usuario, i.pc::TEXT AS pc,
+      CASE i.evento WHEN 'ENTRADA' THEN 'Entró al HelpDesk'
+                    WHEN 'SALIDA' THEN 'Salió del HelpDesk'
+                    ELSE 'Clave equivocada al entrar' END AS accion,
+      NULL::TEXT AS detalle
+    FROM ingresos i
+    UNION ALL
+    SELECT a.fecha, a.rol::TEXT, a.usuario::TEXT, a.pc::TEXT, a.accion::TEXT, a.detalle::TEXT
+    FROM actividad a
+  ) t
+  WHERE t.fecha >= p_desde AND t.fecha < p_hasta + 1
+    AND (coalesce(btrim(p_texto), '') = ''
+         OR concat_ws(' ', t.usuario, t.pc, t.accion, t.detalle) ILIKE '%' || btrim(p_texto) || '%')
+  ORDER BY t.fecha DESC
+  LIMIT least(greatest(coalesce(p_limite, 500), 1), 2000);
 $$;
 
 
@@ -3804,34 +3872,34 @@ $$;
 CREATE FUNCTION public.ver_actividad_completa(p_desde date, p_hasta date, p_texto text, p_rol text, p_limite integer) RETURNS TABLE(fecha timestamp with time zone, rol text, usuario text, nombre text, cedula text, pc text, ip text, accion text, detalle text)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-  SELECT * FROM (
-    SELECT i.fecha, i.rol::TEXT AS rol, i.usuario::TEXT AS usuario,
-      CASE i.rol WHEN 'admin' THEN (SELECT a.nombre FROM administradores a WHERE a.usuario = i.usuario)
-                 ELSE i.usuario END::TEXT AS nombre,
-      CASE i.rol WHEN 'admin' THEN (SELECT a.usuario FROM administradores a WHERE a.usuario = i.usuario)
-                 ELSE (SELECT t.cedula FROM tecnicos t WHERE t.nombres = i.usuario LIMIT 1) END::TEXT
-        AS cedula,
-      i.pc::TEXT AS pc, i.ip::TEXT AS ip,
-      CASE i.evento WHEN 'ENTRADA' THEN 'Entró al HelpDesk'
-                    WHEN 'SALIDA' THEN 'Salió del HelpDesk'
-                    ELSE 'Clave equivocada al entrar' END AS accion,
-      NULL::TEXT AS detalle
-    FROM ingresos i
-    UNION ALL
-    SELECT a.fecha, a.rol::TEXT, a.usuario::TEXT, a.nombre::TEXT, a.cedula::TEXT, a.pc::TEXT,
-      a.ip::TEXT, a.accion::TEXT, a.detalle::TEXT
-    FROM actividad a
-  ) t
-  WHERE t.fecha >= p_desde AND t.fecha < p_hasta + 1
-    AND (coalesce(p_rol, 'todos') = 'todos'
-         OR (p_rol = 'fallidos' AND t.accion = 'Clave equivocada al entrar')
-         OR (p_rol IN ('admin', 'tecnico') AND t.rol = p_rol))
-    AND (coalesce(btrim(p_texto), '') = ''
-         OR concat_ws(' ', t.usuario, t.nombre, t.cedula, t.pc, t.ip, t.accion, t.detalle)
-            ILIKE '%' || btrim(p_texto) || '%')
-  ORDER BY t.fecha DESC
-  LIMIT least(greatest(coalesce(p_limite, 500), 1), 2000);
+    AS $$
+  SELECT * FROM (
+    SELECT i.fecha, i.rol::TEXT AS rol, i.usuario::TEXT AS usuario,
+      CASE i.rol WHEN 'admin' THEN (SELECT a.nombre FROM administradores a WHERE a.usuario = i.usuario)
+                 ELSE i.usuario END::TEXT AS nombre,
+      CASE i.rol WHEN 'admin' THEN (SELECT a.usuario FROM administradores a WHERE a.usuario = i.usuario)
+                 ELSE (SELECT t.cedula FROM tecnicos t WHERE t.nombres = i.usuario LIMIT 1) END::TEXT
+        AS cedula,
+      i.pc::TEXT AS pc, i.ip::TEXT AS ip,
+      CASE i.evento WHEN 'ENTRADA' THEN 'Entró al HelpDesk'
+                    WHEN 'SALIDA' THEN 'Salió del HelpDesk'
+                    ELSE 'Clave equivocada al entrar' END AS accion,
+      NULL::TEXT AS detalle
+    FROM ingresos i
+    UNION ALL
+    SELECT a.fecha, a.rol::TEXT, a.usuario::TEXT, a.nombre::TEXT, a.cedula::TEXT, a.pc::TEXT,
+      a.ip::TEXT, a.accion::TEXT, a.detalle::TEXT
+    FROM actividad a
+  ) t
+  WHERE t.fecha >= p_desde AND t.fecha < p_hasta + 1
+    AND (coalesce(p_rol, 'todos') = 'todos'
+         OR (p_rol = 'fallidos' AND t.accion = 'Clave equivocada al entrar')
+         OR (p_rol IN ('admin', 'tecnico') AND t.rol = p_rol))
+    AND (coalesce(btrim(p_texto), '') = ''
+         OR concat_ws(' ', t.usuario, t.nombre, t.cedula, t.pc, t.ip, t.accion, t.detalle)
+            ILIKE '%' || btrim(p_texto) || '%')
+  ORDER BY t.fecha DESC
+  LIMIT least(greatest(coalesce(p_limite, 500), 1), 2000);
 $$;
 
 
@@ -3842,32 +3910,32 @@ $$;
 CREATE FUNCTION public.verificar_administrador(p_usuario text, p_clave text, OUT id integer, OUT nombre text, OUT clave_temporal boolean) RETURNS record
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_admin administradores%ROWTYPE;
-BEGIN
-  SELECT * INTO v_admin FROM administradores a
-  WHERE a.usuario = lower(btrim(p_usuario)) AND a.activo
-  FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Usuario o clave incorrectos.';
-  END IF;
-  IF v_admin.bloqueado_hasta > now() THEN
-    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
-      ceil(extract(epoch FROM v_admin.bloqueado_hasta - now()) / 60)::int;
-  END IF;
-  IF v_admin.clave_cifrada <> crypt(coalesce(p_clave, ''), v_admin.clave_cifrada) THEN
-    -- El intento fallido tiene que quedar guardado: no se lanza error, se devuelve vacio
-    PERFORM contar_intento_fallido(v_admin.id);
-    RETURN;
-  END IF;
-  UPDATE administradores a
-  SET intentos_fallidos = 0, bloqueado_hasta = NULL, ultimo_ingreso = now()
-  WHERE a.id = v_admin.id;
-  id := v_admin.id;
-  nombre := v_admin.nombre;
-  clave_temporal := v_admin.clave_temporal;
-END;
+    AS $$
+DECLARE
+  v_admin administradores%ROWTYPE;
+BEGIN
+  SELECT * INTO v_admin FROM administradores a
+  WHERE a.usuario = lower(btrim(p_usuario)) AND a.activo
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Usuario o clave incorrectos.';
+  END IF;
+  IF v_admin.bloqueado_hasta > now() THEN
+    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
+      ceil(extract(epoch FROM v_admin.bloqueado_hasta - now()) / 60)::int;
+  END IF;
+  IF v_admin.clave_cifrada <> crypt(coalesce(p_clave, ''), v_admin.clave_cifrada) THEN
+    -- El intento fallido tiene que quedar guardado: no se lanza error, se devuelve vacio
+    PERFORM contar_intento_fallido(v_admin.id);
+    RETURN;
+  END IF;
+  UPDATE administradores a
+  SET intentos_fallidos = 0, bloqueado_hasta = NULL, ultimo_ingreso = now()
+  WHERE a.id = v_admin.id;
+  id := v_admin.id;
+  nombre := v_admin.nombre;
+  clave_temporal := v_admin.clave_temporal;
+END;
 $$;
 
 
@@ -3878,21 +3946,21 @@ $$;
 CREATE FUNCTION public.verificar_solicitante(p_cedula text, p_clave text) RETURNS TABLE(id integer, nombre text, clave_temporal boolean)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE v usuarios_solicitantes%ROWTYPE;
-BEGIN
-  SELECT * INTO v FROM usuarios_solicitantes WHERE cedula = p_cedula FOR UPDATE;
-  IF NOT FOUND OR NOT v.activo OR v.bloqueado_hasta > clock_timestamp() THEN RETURN; END IF;
-  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = p_cedula AND vigente) THEN RETURN; END IF;
-  IF v.clave_cifrada <> crypt(coalesce(p_clave, ''), v.clave_cifrada) THEN
-    UPDATE usuarios_solicitantes SET intentos = CASE WHEN v.bloqueado_hasta IS NOT NULL THEN 1 ELSE intentos + 1 END,
-      bloqueado_hasta = CASE WHEN v.bloqueado_hasta IS NULL AND intentos + 1 >= 5
-        THEN clock_timestamp() + interval '5 minutes' ELSE NULL END WHERE usuarios_solicitantes.id = v.id;
-    RETURN;
-  END IF;
-  UPDATE usuarios_solicitantes SET intentos = 0, bloqueado_hasta = NULL WHERE usuarios_solicitantes.id = v.id;
-  RETURN QUERY SELECT v.id, p.nombres::text, v.clave_temporal FROM personal p WHERE p.cedula = p_cedula;
-END;
+    AS $$
+DECLARE v usuarios_solicitantes%ROWTYPE;
+BEGIN
+  SELECT * INTO v FROM usuarios_solicitantes WHERE cedula = p_cedula FOR UPDATE;
+  IF NOT FOUND OR NOT v.activo OR v.bloqueado_hasta > clock_timestamp() THEN RETURN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = p_cedula AND vigente) THEN RETURN; END IF;
+  IF v.clave_cifrada <> crypt(coalesce(p_clave, ''), v.clave_cifrada) THEN
+    UPDATE usuarios_solicitantes SET intentos = CASE WHEN v.bloqueado_hasta IS NOT NULL THEN 1 ELSE intentos + 1 END,
+      bloqueado_hasta = CASE WHEN v.bloqueado_hasta IS NULL AND intentos + 1 >= 5
+        THEN clock_timestamp() + interval '5 minutes' ELSE NULL END WHERE usuarios_solicitantes.id = v.id;
+    RETURN;
+  END IF;
+  UPDATE usuarios_solicitantes SET intentos = 0, bloqueado_hasta = NULL WHERE usuarios_solicitantes.id = v.id;
+  RETURN QUERY SELECT v.id, p.nombres::text, v.clave_temporal FROM personal p WHERE p.cedula = p_cedula;
+END;
 $$;
 
 
@@ -3903,38 +3971,38 @@ $$;
 CREATE FUNCTION public.verificar_tecnico(p_id integer, p_clave text, OUT id integer, OUT nombre text, OUT sin_clave boolean) RETURNS record
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_tec tecnicos%ROWTYPE;
-BEGIN
-  SELECT * INTO v_tec FROM tecnicos t WHERE t.id = p_id AND t.activo FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Ese técnico ya no está activo.';
-  END IF;
-  IF v_tec.clave_cifrada IS NULL THEN
-    id := v_tec.id;
-    nombre := v_tec.nombres;
-    sin_clave := true;
-    RETURN;
-  END IF;
-  IF v_tec.bloqueado_hasta > now() THEN
-    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
-      ceil(extract(epoch FROM v_tec.bloqueado_hasta - now()) / 60)::int;
-  END IF;
-  IF v_tec.clave_cifrada <> crypt(coalesce(p_clave, ''), v_tec.clave_cifrada) THEN
-    UPDATE tecnicos t
-    SET intentos_fallidos = t.intentos_fallidos + 1,
-        bloqueado_hasta = CASE WHEN t.intentos_fallidos + 1 >= 5 THEN now() + interval '5 minutes' END
-    WHERE t.id = v_tec.id;
-    RETURN;
-  END IF;
-  UPDATE tecnicos t
-  SET intentos_fallidos = 0, bloqueado_hasta = NULL, ultimo_ingreso = now()
-  WHERE t.id = v_tec.id;
-  id := v_tec.id;
-  nombre := v_tec.nombres;
-  sin_clave := false;
-END;
+    AS $$
+DECLARE
+  v_tec tecnicos%ROWTYPE;
+BEGIN
+  SELECT * INTO v_tec FROM tecnicos t WHERE t.id = p_id AND t.activo FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Ese técnico ya no está activo.';
+  END IF;
+  IF v_tec.clave_cifrada IS NULL THEN
+    id := v_tec.id;
+    nombre := v_tec.nombres;
+    sin_clave := true;
+    RETURN;
+  END IF;
+  IF v_tec.bloqueado_hasta > now() THEN
+    RAISE EXCEPTION 'Demasiados intentos fallidos. Espere % minutos e intente de nuevo.',
+      ceil(extract(epoch FROM v_tec.bloqueado_hasta - now()) / 60)::int;
+  END IF;
+  IF v_tec.clave_cifrada <> crypt(coalesce(p_clave, ''), v_tec.clave_cifrada) THEN
+    UPDATE tecnicos t
+    SET intentos_fallidos = t.intentos_fallidos + 1,
+        bloqueado_hasta = CASE WHEN t.intentos_fallidos + 1 >= 5 THEN now() + interval '5 minutes' END
+    WHERE t.id = v_tec.id;
+    RETURN;
+  END IF;
+  UPDATE tecnicos t
+  SET intentos_fallidos = 0, bloqueado_hasta = NULL, ultimo_ingreso = now()
+  WHERE t.id = v_tec.id;
+  id := v_tec.id;
+  nombre := v_tec.nombres;
+  sin_clave := false;
+END;
 $$;
 
 
@@ -3945,25 +4013,25 @@ $$;
 CREATE FUNCTION public.vincular_cedula_tecnico(p_id integer, p_cedula text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_cedula TEXT := nullif(btrim(p_cedula), '');
-BEGIN
-  PERFORM 1 FROM tecnicos WHERE id = p_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'No existe ese técnico.';
-  END IF;
-  IF v_cedula IS NOT NULL THEN
-    IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = v_cedula AND vigente) THEN
-      RAISE EXCEPTION 'La cédula % no consta vigente en el escalafón.', v_cedula;
-    END IF;
-    IF EXISTS (SELECT 1 FROM tecnicos WHERE cedula = v_cedula AND id <> p_id) THEN
-      RAISE EXCEPTION 'Esa cédula ya está vinculada a otro técnico.';
-    END IF;
-  END IF;
-  -- Vacia la desvincula
-  UPDATE tecnicos SET cedula = v_cedula WHERE id = p_id;
-END;
+    AS $$
+DECLARE
+  v_cedula TEXT := nullif(btrim(p_cedula), '');
+BEGIN
+  PERFORM 1 FROM tecnicos WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No existe ese técnico.';
+  END IF;
+  IF v_cedula IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = v_cedula AND vigente) THEN
+      RAISE EXCEPTION 'La cédula % no consta vigente en el escalafón.', v_cedula;
+    END IF;
+    IF EXISTS (SELECT 1 FROM tecnicos WHERE cedula = v_cedula AND id <> p_id) THEN
+      RAISE EXCEPTION 'Esa cédula ya está vinculada a otro técnico.';
+    END IF;
+  END IF;
+  -- Vacia la desvincula
+  UPDATE tecnicos SET cedula = v_cedula WHERE id = p_id;
+END;
 $$;
 
 
@@ -3974,40 +4042,40 @@ $$;
 CREATE FUNCTION public.vista_previa_escalafon(p_carga integer) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_resultado JSONB;
-  v_vigentes  INT;
-  v_validas   INT;
-BEGIN
-  SELECT filas_validas INTO v_validas FROM cargas_escalafon WHERE id = p_carga AND aplicada_en IS NULL;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Esa carga no existe o ya se aplicó. Vuelva a elegir el archivo.';
-  END IF;
-  SELECT count(*) INTO v_vigentes FROM personal WHERE origen = 'escalafon' AND vigente;
-
-  SELECT jsonb_build_object(
-    'carga', p_carga,
-    'filasValidas', v_validas,
-    'vigentesActuales', v_vigentes,
-    'pocos', v_validas < v_vigentes * (SELECT valor::NUMERIC FROM configuracion
-                                       WHERE clave = 'minimo_escalafon_pct') / 100,
-    'nuevos', count(*) FILTER (WHERE accion = 'NUEVO'),
-    'actualizados', count(*) FILTER (WHERE accion = 'ACTUALIZADO'),
-    'reactivados', count(*) FILTER (WHERE accion = 'REACTIVADO'),
-    'sinCambios', count(*) FILTER (WHERE accion = 'SIN CAMBIOS'),
-    'noVigentes', count(*) FILTER (WHERE accion = 'NO VIGENTE'),
-    'eliminados', count(*) FILTER (WHERE accion = 'ELIMINADO'),
-    'gradosNuevos', (SELECT coalesce(jsonb_agg(DISTINCT n.grado), '[]') FROM escalafon_nuevo n
-                     WHERE n.carga_id = p_carga
-                       AND NOT EXISTS (SELECT 1 FROM grados g WHERE g.nombre = n.grado)),
-    'repartosNuevos', (SELECT coalesce(jsonb_agg(DISTINCT n.reparto), '[]') FROM escalafon_nuevo n
-                       WHERE n.carga_id = p_carga
-                         AND NOT EXISTS (SELECT 1 FROM repartos r WHERE r.nombre = n.reparto)))
-  INTO v_resultado
-  FROM clasificar_escalafon(p_carga);
-  RETURN v_resultado;
-END;
+    AS $$
+DECLARE
+  v_resultado JSONB;
+  v_vigentes  INT;
+  v_validas   INT;
+BEGIN
+  SELECT filas_validas INTO v_validas FROM cargas_escalafon WHERE id = p_carga AND aplicada_en IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa carga no existe o ya se aplicó. Vuelva a elegir el archivo.';
+  END IF;
+  SELECT count(*) INTO v_vigentes FROM personal WHERE origen = 'escalafon' AND vigente;
+
+  SELECT jsonb_build_object(
+    'carga', p_carga,
+    'filasValidas', v_validas,
+    'vigentesActuales', v_vigentes,
+    'pocos', v_validas < v_vigentes * (SELECT valor::NUMERIC FROM configuracion
+                                       WHERE clave = 'minimo_escalafon_pct') / 100,
+    'nuevos', count(*) FILTER (WHERE accion = 'NUEVO'),
+    'actualizados', count(*) FILTER (WHERE accion = 'ACTUALIZADO'),
+    'reactivados', count(*) FILTER (WHERE accion = 'REACTIVADO'),
+    'sinCambios', count(*) FILTER (WHERE accion = 'SIN CAMBIOS'),
+    'noVigentes', count(*) FILTER (WHERE accion = 'NO VIGENTE'),
+    'eliminados', count(*) FILTER (WHERE accion = 'ELIMINADO'),
+    'gradosNuevos', (SELECT coalesce(jsonb_agg(DISTINCT n.grado), '[]') FROM escalafon_nuevo n
+                     WHERE n.carga_id = p_carga
+                       AND NOT EXISTS (SELECT 1 FROM grados g WHERE g.nombre = n.grado)),
+    'repartosNuevos', (SELECT coalesce(jsonb_agg(DISTINCT n.reparto), '[]') FROM escalafon_nuevo n
+                       WHERE n.carga_id = p_carga
+                         AND NOT EXISTS (SELECT 1 FROM repartos r WHERE r.nombre = n.reparto)))
+  INTO v_resultado
+  FROM clasificar_escalafon(p_carga);
+  RETURN v_resultado;
+END;
 $$;
 
 
@@ -4018,41 +4086,41 @@ $$;
 CREATE FUNCTION public.vista_previa_inventario(p_carga integer) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_carga cargas_inventario%ROWTYPE;
-BEGIN
-  SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga AND aplicada_en IS NULL;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Esa carga no existe o ya se aplicó. Vuelva a elegir el archivo.';
-  END IF;
-  RETURN (
-    SELECT jsonb_build_object(
-      'carga', p_carga,
-      'filasValidas', v_carga.filas_validas,
-      'filasConError', v_carga.filas_con_error,
-      'nuevos', count(*) FILTER (WHERE accion = 'NUEVO'),
-      'actualizados', count(*) FILTER (WHERE accion = 'ACTUALIZADO'),
-      'sinCambios', count(*) FILTER (WHERE accion = 'SIN CAMBIOS'),
-      'sinResponsable', count(*) FILTER (WHERE responsable_cedula IS NULL),
-      'sinSerie', count(*) FILTER (WHERE serial IS NULL),
-      -- Equipos con su directoria reconocida, y personas del escalafon sin directoria a las que
-      -- se les completa con la de su equipo (036)
-      'conDirectoria', (SELECT count(*) FROM inventario_nuevo n
-                        WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL),
-      'completanDirectoria', (SELECT count(DISTINCT p.cedula)
-                              FROM inventario_nuevo n
-                              JOIN personal p ON p.cedula = coalesce(n.responsable_cedula,
-                                (SELECT e.responsable_cedula FROM equipos e WHERE e.id = n.equipo_id))
-                              WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL
-                                AND p.directoria_id IS NULL),
-      -- Equipos del reparto que ya estaban y no vienen en el archivo (no se tocan)
-      'noAparecen', (SELECT count(*) FROM equipos e
-                     WHERE e.reparto_id = v_carga.reparto_id AND e.estado = 'ACTIVO'
-                       AND NOT EXISTS (SELECT 1 FROM inventario_nuevo n
-                                       WHERE n.carga_id = p_carga AND n.equipo_id = e.id)))
-    FROM clasificar_inventario(p_carga));
-END;
+    AS $$
+DECLARE
+  v_carga cargas_inventario%ROWTYPE;
+BEGIN
+  SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga AND aplicada_en IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa carga no existe o ya se aplicó. Vuelva a elegir el archivo.';
+  END IF;
+  RETURN (
+    SELECT jsonb_build_object(
+      'carga', p_carga,
+      'filasValidas', v_carga.filas_validas,
+      'filasConError', v_carga.filas_con_error,
+      'nuevos', count(*) FILTER (WHERE accion = 'NUEVO'),
+      'actualizados', count(*) FILTER (WHERE accion = 'ACTUALIZADO'),
+      'sinCambios', count(*) FILTER (WHERE accion = 'SIN CAMBIOS'),
+      'sinResponsable', count(*) FILTER (WHERE responsable_cedula IS NULL),
+      'sinSerie', count(*) FILTER (WHERE serial IS NULL),
+      -- Equipos con su directoria reconocida, y personas del escalafon sin directoria a las que
+      -- se les completa con la de su equipo (036)
+      'conDirectoria', (SELECT count(*) FROM inventario_nuevo n
+                        WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL),
+      'completanDirectoria', (SELECT count(DISTINCT p.cedula)
+                              FROM inventario_nuevo n
+                              JOIN personal p ON p.cedula = coalesce(n.responsable_cedula,
+                                (SELECT e.responsable_cedula FROM equipos e WHERE e.id = n.equipo_id))
+                              WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL
+                                AND p.directoria_id IS NULL),
+      -- Equipos del reparto que ya estaban y no vienen en el archivo (no se tocan)
+      'noAparecen', (SELECT count(*) FROM equipos e
+                     WHERE e.reparto_id = v_carga.reparto_id AND e.estado = 'ACTIVO'
+                       AND NOT EXISTS (SELECT 1 FROM inventario_nuevo n
+                                       WHERE n.carga_id = p_carga AND n.equipo_id = e.id)))
+    FROM clasificar_inventario(p_carga));
+END;
 $$;
 
 
@@ -4106,6 +4174,7 @@ CREATE TABLE public.administradores (
     clave_temporal boolean DEFAULT false NOT NULL,
     codigo_cifrado text,
     maestro boolean DEFAULT false NOT NULL,
+    reparto_id integer,
     CONSTRAINT administradores_usuario_check CHECK (((usuario)::text ~ '^[a-z0-9._]{3,30}$'::text))
 );
 
@@ -4809,7 +4878,8 @@ CREATE TABLE public.tecnicos (
     ultimo_ingreso timestamp with time zone,
     eliminado_en timestamp with time zone,
     eliminado_por character varying(200),
-    eliminado_motivo character varying(300)
+    eliminado_motivo character varying(300),
+    reparto_id integer
 );
 
 
@@ -5092,7 +5162,7 @@ ALTER TABLE ONLY public.repartos ALTER COLUMN id SET DEFAULT nextval('public.rep
 -- Data for Name: administradores; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.administradores (id, usuario, nombre, clave_cifrada, activo, intentos_fallidos, bloqueado_hasta, ultimo_ingreso, creado_en, clave_temporal, codigo_cifrado, maestro) OVERRIDING SYSTEM VALUE VALUES (1, 'general', 'ADMINISTRADOR GENERAL', '$2a$10$w32cJke92aDYqb2oc6BXnu.qhA11diMXmNe7kPnLN7kHcfIWTA7zS', true, 0, NULL, NULL, '2026-12-01 22:41:27.63034-05', true, NULL, true);
+INSERT INTO public.administradores (id, usuario, nombre, clave_cifrada, activo, intentos_fallidos, bloqueado_hasta, ultimo_ingreso, creado_en, clave_temporal, codigo_cifrado, maestro, reparto_id) OVERRIDING SYSTEM VALUE VALUES (1, 'general', 'ADMINISTRADOR GENERAL', '$2a$10$w32cJke92aDYqb2oc6BXnu.qhA11diMXmNe7kPnLN7kHcfIWTA7zS', true, 0, NULL, NULL, '2026-12-01 22:41:27.63034-05', true, NULL, true, NULL);
 
 
 --
@@ -5345,6 +5415,7 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('067_prioridad', '
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('068_ubicacion_ninguna', '2026-12-02 23:00:00-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('069_categorias_por_tipo_de_problema', '2026-12-02 23:30:00-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('070_eliminar_tecnico', '2026-12-03 00:01:58.964963-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('071_reparto_de_trabajo', '2026-12-03 09:44:49.283178-05');
 
 
 --
@@ -6421,6 +6492,14 @@ CREATE TRIGGER tickets_reparto_fijo BEFORE UPDATE OF reparto_id ON public.ticket
 
 
 --
+-- Name: administradores administradores_reparto_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.administradores
+    ADD CONSTRAINT administradores_reparto_id_fkey FOREIGN KEY (reparto_id) REFERENCES public.repartos(id);
+
+
+--
 -- Name: cargas_escalafon_detalle cargas_escalafon_detalle_carga_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6602,6 +6681,14 @@ ALTER TABLE ONLY public.subsecciones
 
 ALTER TABLE ONLY public.tecnicos
     ADD CONSTRAINT tecnicos_cedula_fkey FOREIGN KEY (cedula) REFERENCES public.personal(cedula);
+
+
+--
+-- Name: tecnicos tecnicos_reparto_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tecnicos
+    ADD CONSTRAINT tecnicos_reparto_id_fkey FOREIGN KEY (reparto_id) REFERENCES public.repartos(id);
 
 
 --
@@ -6805,6 +6892,13 @@ REVOKE ALL ON FUNCTION public.cambiar_clave_solicitante(p_id integer, p_actual t
 --
 
 REVOKE ALL ON FUNCTION public.cambiar_clave_tecnico(p_id integer, p_actual text, p_nueva text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION cambiar_reparto_trabajo(p_rol text, p_id integer, p_reparto integer, p_quien integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.cambiar_reparto_trabajo(p_rol text, p_id integer, p_reparto integer, p_quien integer) FROM PUBLIC;
 
 
 --
@@ -7155,6 +7249,20 @@ REVOKE ALL ON FUNCTION public.registrar_ingreso(p_rol text, p_usuario text, p_ev
 --
 
 REVOKE ALL ON FUNCTION public.registrar_presencia(p_id text, p_nombre text, p_usuario text, p_rol text, p_version text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION reparto_de_trabajo(p_rol text, p_id integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.reparto_de_trabajo(p_rol text, p_id integer) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION repartos_de_trabajo(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.repartos_de_trabajo() FROM PUBLIC;
 
 
 --

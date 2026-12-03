@@ -51,6 +51,7 @@ import type {
   EstadoEncerado,
   ResultadoEncerado,
   UsuarioTecnico,
+  RepartoTrabajo,
   TecnicoEliminado,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -139,6 +140,12 @@ declare global {
         administradores: UsuarioAdministrador[]
         tecnicos: UsuarioTecnico[]
       }>
+      repartoTrabajo: () => Promise<RepartoTrabajo | null>
+      cambiarRepartoTrabajo: (
+        rol: 'tecnico' | 'admin',
+        id: number,
+        repartoId: number | null
+      ) => Promise<void>
       crearAdministrador: (usuario: string, nombre: string, maestro: boolean) => Promise<string>
       tipoAdministrador: (id: number, maestro: boolean) => Promise<void>
       firmasOrden: () => Promise<FirmasOrden>

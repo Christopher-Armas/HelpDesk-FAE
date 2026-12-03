@@ -6,6 +6,7 @@ import { anotarError, esInesperado } from './registroErrores'
 import { obtenerSesion } from './sesion'
 import { revisarPermisoIpc } from './permisosIpc'
 import { registrarActividad } from './actividad'
+import { recortarAmbito, revisarAmbito } from './repartoTrabajo'
 import { mensajeErrorConexion } from '../shared/erroresConexion'
 
 // Revisa quien envia cada mensaje a la base (lista de seguridad de Electron, punto 17: "validar el
@@ -38,8 +39,11 @@ export function manejar(canal: string, funcion: Manejador): void {
       throw new Error('Pedido rechazado: no viene de la pantalla del HelpDesk.')
     }
     try {
-      revisarPermisoIpc(canal, obtenerSesion())
-      const resultado = await funcion(evento, ...datos)
+      const sesion = obtenerSesion()
+      revisarPermisoIpc(canal, sesion)
+      // El tecnico solo ve y atiende los tickets de su reparto (071)
+      await revisarAmbito(canal, datos, sesion)
+      const resultado = await recortarAmbito(canal, await funcion(evento, ...datos), sesion)
       // Quien hizo que (058): solo las acciones que cambian datos; no demora la respuesta
       void registrarActividad(canal, datos, resultado)
       return resultado

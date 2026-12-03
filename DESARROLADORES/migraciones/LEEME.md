@@ -1,6 +1,6 @@
 # Migraciones originales (historial)
 
-Cambios de la base del 001 al 070, en el orden en que se aplicaron, y `schema.sql` (las tablas del
+Cambios de la base del 001 al 071, en el orden en que se aplicaron, y `schema.sql` (las tablas del
 escalafon, anteriores al 001). Desde el 2026-12-01 la base nueva se crea con `db/base_completa.sql`,
 que equivale a `schema.sql` mas estas migraciones. Se conservan para:
 

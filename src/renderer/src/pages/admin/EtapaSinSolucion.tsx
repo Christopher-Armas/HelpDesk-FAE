@@ -188,7 +188,11 @@ function Lista({
         cambiar={vista.cambiar}
         siglas={(datos?.tickets ?? []).map((t) => t.sigla)}
       />
-      {gruposReparto(filtrarReparto(datos?.tickets ?? [], vista.valor), vista.valor).map((g) => (
+      {gruposReparto(
+        filtrarReparto(datos?.tickets ?? [], vista.valor),
+        vista.valor,
+        vista.propio
+      ).map((g) => (
         <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
           <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
           <Table

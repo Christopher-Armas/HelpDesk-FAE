@@ -2088,3 +2088,34 @@ body .ant-card.tipo-pc-opcion:hover {
   font-size: 36px;
   color: #1677ff;
 }
+
+/* Franja "Trabajando en:" de las pantallas de tickets (071, 2026-12-03, SelectorReparto.tsx): deja
+   claro en que reparto trabaja la cuenta y, si puede, cual se esta viendo. */
+.franja-reparto {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border: 1px solid #b9d6fb;
+  border-left: 4px solid #1677ff;
+  border-radius: 8px;
+  background: #eef5ff;
+  color: #0b3a6e;
+  font-size: 14px;
+}
+.franja-reparto-nota {
+  margin-left: auto;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+}
+html[data-tema='oscuro'] .franja-reparto {
+  border-color: #2f4a6e;
+  border-left-color: #4096ff;
+  background: #1c2738;
+  color: #cfe3ff;
+}
+html[data-tema='oscuro'] .franja-reparto-nota {
+  color: #a1a1aa;
+}

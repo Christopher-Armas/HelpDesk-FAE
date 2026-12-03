@@ -12,6 +12,7 @@ import {
   Input,
   Modal,
   Radio,
+  Select,
   Space,
   Table,
   Tabs,
@@ -57,6 +58,7 @@ const ultimo = (fecha: string | null): string => (fecha ? fechaHora(fecha) : 'Nu
 function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element {
   const { message, modal } = App.useApp()
   const sesion = useSesion()
+  const esMaestroSesion = sesion?.maestro === true
   const [administradores, setAdministradores] = useState<UsuarioAdministrador[]>([])
   const [tecnicos, setTecnicos] = useState<UsuarioTecnico[]>([])
   // Tecnicos eliminados dejando registro (070)
@@ -77,6 +79,14 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
   const [personaVin, setPersonaVin] = useState<Persona | null>(null)
   const [correoVin, setCorreoVin] = useState('')
   const [buscandoVin, setBuscandoVin] = useState(false)
+  // Reparto de trabajo de cada cuenta (071): lo cambia solo el maestro
+  const [repartos, setRepartos] = useState<{ id: number; nombre: string }[]>([])
+  useEffect(() => {
+    window.api
+      .listarRepartos()
+      .then(setRepartos)
+      .catch(() => setRepartos([]))
+  }, [])
 
   const cargar = useCallback(async (): Promise<void> => {
     try {
@@ -267,9 +277,64 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
     </Space>
   )
 
+  // Columna "Reparto de trabajo" (071, 2026-12-03): en que reparto trabaja la cuenta. El tecnico ve
+  // solo los tickets de ese reparto; el administrador normal abre en el suyo. Del tecnico sale de
+  // su cedula salvo que el maestro ponga otro; vale desde su proximo ingreso.
+  const columnaReparto = <T extends UsuarioTecnico | UsuarioAdministrador>(
+    rol: 'tecnico' | 'admin'
+  ): ColumnsType<T>[number] => ({
+    title: (
+      <EtiquetaConAyuda ayuda="El reparto cuyos tickets ve y atiende. El técnico solo ve los de su reparto; el administrador normal abre en el suyo y puede ver todos. El cambio vale desde su próximo ingreso.">
+        Reparto de trabajo
+      </EtiquetaConAyuda>
+    ),
+    key: 'reparto',
+    width: 210,
+    render: (_: unknown, c: T) =>
+      esMaestroSesion ? (
+        <>
+          <Select
+            size="small"
+            style={{ width: 170 }}
+            showSearch
+            optionFilterProp="label"
+            allowClear
+            placeholder={rol === 'tecnico' ? 'El de su cédula' : 'Sin reparto'}
+            aria-label="Reparto de trabajo"
+            value={c.repartoDelEscalafon ? undefined : (c.repartoId ?? undefined)}
+            onChange={(v: number | undefined) =>
+              void hacer(
+                () => window.api.cambiarRepartoTrabajo(rol, c.id, v ?? null),
+                'Reparto de trabajo guardado. Vale desde su próximo ingreso.'
+              )
+            }
+            options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+          />
+          {c.repartoDelEscalafon && (
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+              {c.reparto} (de su cédula)
+            </Typography.Text>
+          )}
+        </>
+      ) : c.reparto ? (
+        <>
+          {c.reparto}
+          {c.repartoDelEscalafon && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {' '}
+              (de su cédula)
+            </Typography.Text>
+          )}
+        </>
+      ) : (
+        <Typography.Text type="warning">Sin reparto</Typography.Text>
+      )
+  })
+
   const columnasAdmin: ColumnsType<UsuarioAdministrador> = [
     { title: 'Usuario', dataIndex: 'usuario', width: 150 },
     { title: 'Nombre', dataIndex: 'nombre' },
+    columnaReparto<UsuarioAdministrador>('admin'),
     {
       title: 'Tipo y estado',
       key: 'estado',
@@ -366,6 +431,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
           <Typography.Text type="secondary">Sin vincular</Typography.Text>
         )
     },
+    columnaReparto<UsuarioTecnico>('tecnico'),
     {
       title: 'Estado',
       key: 'estado',

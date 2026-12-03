@@ -52,6 +52,7 @@ import type {
   EstadoEncerado,
   ResultadoEncerado,
   UsuarioTecnico,
+  RepartoTrabajo,
   TecnicoEliminado,
   UsuarioSolicitante,
   FiltroHabilitacion,
@@ -158,6 +159,14 @@ const api = {
     administradores: UsuarioAdministrador[]
     tecnicos: UsuarioTecnico[]
   }> => ipcRenderer.invoke('usuarios:listar'),
+  // Reparto de trabajo (071): el de quien entro, y cambiarlo (solo el maestro)
+  repartoTrabajo: (): Promise<RepartoTrabajo | null> =>
+    ipcRenderer.invoke('sesion:reparto-trabajo'),
+  cambiarRepartoTrabajo: (
+    rol: 'tecnico' | 'admin',
+    id: number,
+    repartoId: number | null
+  ): Promise<void> => ipcRenderer.invoke('usuarios:cambiar-reparto-trabajo', rol, id, repartoId),
   crearAdministrador: (usuario: string, nombre: string, maestro: boolean): Promise<string> =>
     ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre, maestro),
   // Firmas de la orden de trabajo (059): leer con sesion, guardar solo el administrador

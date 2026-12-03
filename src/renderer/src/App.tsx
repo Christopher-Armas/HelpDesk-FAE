@@ -64,6 +64,7 @@ import AvisoConexion from './components/AvisoConexion'
 import CambiarClave from './components/CambiarClave'
 import { mostrarCodigo } from './utils/codigoRecuperacion'
 import ImagenBase from './components/ImagenBase'
+import ProveedorVistaReparto from './components/ProveedorVistaReparto'
 
 const { Sider, Header, Content } = Layout
 // Si falla una carga, el limite de errores permite volver a Altas conservando el ticket.
@@ -961,11 +962,14 @@ function App(): React.JSX.Element {
                       alCambiarSesion={setSesion}
                     />
                   ) : (
-                    <Principal
-                      sesion={sesion}
-                      alSalir={() => setSesion(null)}
-                      alCambiarSesion={setSesion}
-                    />
+                    // Reparto de trabajo de la cuenta para las pantallas de tickets (071)
+                    <ProveedorVistaReparto key={`${sesion.rol}-${sesion.id}`} sesion={sesion}>
+                      <Principal
+                        sesion={sesion}
+                        alSalir={() => setSesion(null)}
+                        alCambiarSesion={setSesion}
+                      />
+                    </ProveedorVistaReparto>
                   )}
                 </HashRouter>
               </ContextoSesion.Provider>

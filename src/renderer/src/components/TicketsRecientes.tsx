@@ -92,21 +92,23 @@ function TicketsRecientes({
         cambiar={vista.cambiar}
         siglas={(tickets ?? []).map((t) => t.sigla)}
       />
-      {gruposReparto(filtrarReparto(tickets ?? [], vista.valor), vista.valor).map((g) => (
-        <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
-          <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
-          <Table<TicketConsulta>
-            rowKey="id"
-            size="small"
-            loading={tickets === null}
-            dataSource={g.filas}
-            columns={columnas}
-            pagination={false}
-            onRow={(t) => ({ onDoubleClick: () => alElegir(t) })}
-            locale={{ emptyText: 'Todavía no hay tickets registrados.' }}
-          />
-        </div>
-      ))}
+      {gruposReparto(filtrarReparto(tickets ?? [], vista.valor), vista.valor, vista.propio).map(
+        (g) => (
+          <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
+            <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
+            <Table<TicketConsulta>
+              rowKey="id"
+              size="small"
+              loading={tickets === null}
+              dataSource={g.filas}
+              columns={columnas}
+              pagination={false}
+              onRow={(t) => ({ onDoubleClick: () => alElegir(t) })}
+              locale={{ emptyText: 'Todavía no hay tickets registrados.' }}
+            />
+          </div>
+        )
+      )}
     </Card>
   )
 }

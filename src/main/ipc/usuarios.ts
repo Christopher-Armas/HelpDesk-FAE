@@ -1,7 +1,13 @@
 import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
 import { exigirAdministrador, exigirMaestro, obtenerSesion } from '../sesion'
-import type { TecnicoEliminado, UsuarioAdministrador, UsuarioTecnico } from '../../shared/tipos'
+import type {
+  RepartoTrabajo,
+  TecnicoEliminado,
+  UsuarioAdministrador,
+  UsuarioTecnico
+} from '../../shared/tipos'
+import { repartoDeSesion } from '../repartoTrabajo'
 
 // Pantalla "Usuarios y claves" (migracion 032): todo es solo para el administrador. Las claves
 // nunca salen de la base: aqui solo se ve si hay clave, si esta bloqueado y el ultimo ingreso.
@@ -25,7 +31,7 @@ export function registrarIpcUsuarios(): void {
         () => true,
         () => false
       )
-      const [a, t, v, m] = await Promise.all([
+      const [a, t, v, m, rt] = await Promise.all([
         maestro ? pool.query('SELECT * FROM usuarios_administradores()') : { rows: [] },
         pool.query('SELECT * FROM usuarios_tecnicos()'),
         // Cedula vinculada (056) y el correo de esa persona (045)
@@ -34,8 +40,27 @@ export function registrarIpcUsuarios(): void {
         ),
         maestro
           ? pool.query<{ id: number }>('SELECT id FROM administradores_maestros() AS id')
-          : { rows: [] as { id: number }[] }
+          : { rows: [] as { id: number }[] },
+        // Reparto de trabajo de cada cuenta (071)
+        pool.query<{
+          rol: string
+          id: number
+          reparto_id: number | null
+          sigla: string | null
+          del_escalafon: boolean
+        }>('SELECT * FROM repartos_de_trabajo()')
       ])
+      const reparto = (
+        rol: string,
+        cuenta: number
+      ): Pick<UsuarioTecnico, 'repartoId' | 'reparto' | 'repartoDelEscalafon'> => {
+        const f = rt.rows.find((x) => x.rol === rol && x.id === cuenta)
+        return {
+          repartoId: f?.reparto_id ?? null,
+          reparto: f?.sigla ?? null,
+          repartoDelEscalafon: f?.del_escalafon ?? false
+        }
+      }
       const maestros = new Set(m.rows.map((f) => f.id))
       const vinculo = new Map(v.rows.map((f) => [f.id, f]))
       return {
@@ -47,7 +72,8 @@ export function registrarIpcUsuarios(): void {
           bloqueado: f.bloqueado,
           claveTemporal: f.clave_temporal,
           ultimoIngreso: iso(f.ultimo_ingreso),
-          maestro: maestros.has(f.id)
+          maestro: maestros.has(f.id),
+          ...reparto('admin', f.id)
         })),
         tecnicos: t.rows.map((f) => ({
           id: f.id,
@@ -57,9 +83,31 @@ export function registrarIpcUsuarios(): void {
           bloqueado: f.bloqueado,
           ultimoIngreso: iso(f.ultimo_ingreso),
           cedula: vinculo.get(f.id)?.cedula ?? null,
-          correo: vinculo.get(f.id)?.correo ?? null
+          correo: vinculo.get(f.id)?.correo ?? null,
+          ...reparto('tecnico', f.id)
         }))
       }
+    }
+  )
+
+  // Reparto de trabajo (071): el de quien entro, para abrir las pantallas en su reparto
+  manejar('sesion:reparto-trabajo', (): Promise<RepartoTrabajo | null> =>
+    repartoDeSesion(obtenerSesion())
+  )
+
+  // Solo el maestro lo cambia; null: el tecnico vuelve al de su cedula, el administrador sin reparto
+  manejar(
+    'usuarios:cambiar-reparto-trabajo',
+    async (_e, rol: unknown, cuenta: unknown, reparto: unknown): Promise<void> => {
+      await exigirMaestro()
+      if (rol !== 'tecnico' && rol !== 'admin') throw new Error('Tipo de cuenta no válido.')
+      const nuevo = reparto == null ? null : id(reparto)
+      await pool.query('SELECT cambiar_reparto_trabajo($1, $2, $3, $4)', [
+        rol,
+        id(cuenta),
+        nuevo,
+        obtenerSesion()?.id
+      ])
     }
   )
 

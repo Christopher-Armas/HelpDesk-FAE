@@ -1,7 +1,7 @@
 import { equipoPorAsignar, equipoPorRegistrar } from '../../../../shared/equipoPorRegistrar'
 import AyudaControl from '../../components/AyudaControl'
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Alert, Badge, Card, Space, Table, Tabs, Tag, Typography, message } from 'antd'
+import { Button, Alert, Badge, Card, Space, Table, Tabs, Tag, message } from 'antd'
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
@@ -20,8 +20,8 @@ import { colorDePlazo, diaDePlazo, equipoPorDevolver } from '../../../../shared/
 import LineaEquipo from '../../components/LineaEquipo'
 import { EtiquetaPrioridad } from '../../components/PrioridadTicket'
 import TituloWidget from '../../components/TituloWidget'
-import SelectorReparto from '../../components/SelectorReparto'
-import { useRepartoVista } from '../../utils/repartoVista'
+import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
+import { ordenarSiglas, useRepartoVista } from '../../utils/repartoVista'
 
 // Cada cuanto se recarga la lista, ademas de con cada aviso de cambio
 const RECARGAR_MS = 2 * 60 * 1000
@@ -466,17 +466,16 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
             children: (
               <>
                 {(agrupados && lista.length > 0
-                  ? [...new Set(lista.map((t) => t.sigla))].sort()
+                  ? ordenarSiglas(
+                      lista.map((t) => t.sigla),
+                      vista.propio
+                    )
                   : [null]
                 ).map((grupo) => {
                   const filas = grupo === null ? lista : lista.filter((t) => t.sigla === grupo)
                   return (
                     <div key={grupo ?? 'uno'} style={{ marginBottom: agrupados ? 20 : 0 }}>
-                      {grupo !== null && (
-                        <Typography.Title level={5} style={{ margin: '4px 0 8px' }}>
-                          {grupo} ({filas.length})
-                        </Typography.Title>
-                      )}
+                      <TituloGrupo sigla={grupo} cantidad={filas.length} />
                       <Table
                         rowKey="id"
                         size="middle"

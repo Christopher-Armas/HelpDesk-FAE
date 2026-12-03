@@ -1,4 +1,4 @@
-// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 070) en un
+// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 071) en un
 // esquema temporal, dentro de una transaccion que al final se deshace: no queda nada en la base real.
 // Necesita config.json (usuario postgres) y el escalafon cargado.
 import { readFileSync } from 'fs'
@@ -167,7 +167,8 @@ describe('migraciones', () => {
       '067_prioridad',
       '068_ubicacion_ninguna',
       '069_categorias_por_tipo_de_problema',
-      '070_eliminar_tecnico'
+      '070_eliminar_tecnico',
+      '071_reparto_de_trabajo'
     ])
   })
 

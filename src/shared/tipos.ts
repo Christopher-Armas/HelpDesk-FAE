@@ -14,6 +14,12 @@ export interface Sesion {
   maestro?: boolean
 }
 
+// Reparto en el que trabaja una cuenta de TICs (071)
+export interface RepartoTrabajo {
+  id: number
+  sigla: string
+}
+
 export interface UsuarioSolicitante {
   id: number
   cedula: string
@@ -95,6 +101,10 @@ export interface UsuarioAdministrador {
   claveTemporal: boolean
   ultimoIngreso: string | null
   maestro: boolean
+  // Reparto de trabajo (071): el tecnico lo toma de su cedula salvo que el maestro ponga otro
+  repartoId: number | null
+  reparto: string | null
+  repartoDelEscalafon: boolean
 }
 
 // Tecnico eliminado dejando registro (migracion 070)
@@ -118,6 +128,10 @@ export interface UsuarioTecnico {
   // Su cedula del escalafon (056) y el correo de esa persona (045): salen en la orden de trabajo
   cedula: string | null
   correo: string | null
+  // Reparto de trabajo (071): el tecnico lo toma de su cedula salvo que el maestro ponga otro
+  repartoId: number | null
+  reparto: string | null
+  repartoDelEscalafon: boolean
 }
 
 // Control de equipos (migraciones 033 y 035)

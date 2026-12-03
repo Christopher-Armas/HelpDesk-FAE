@@ -805,6 +805,34 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-03 (PC de la oficina) - Reparto de trabajo de cada cuenta (migracion 071)
+
+- Pedido de Christopher: que cada reparto trabaje con lo suyo; un tecnico no deberia ver los tickets de todos los repartos.
+- Decisiones de Christopher:
+  - el tecnico ve solo su reparto, sin selector;
+  - el administrador normal abre en su reparto y puede ver todos;
+  - el maestro abre en todos.
+- **071** (`DESARROLADORES/migraciones/071_reparto_de_trabajo.sql`):
+  - `tecnicos.reparto_id` y `administradores.reparto_id`;
+  - `reparto_de_trabajo(rol, id)`: el tecnico toma el de su cedula salvo que el maestro ponga otro;
+  - `repartos_de_trabajo()`;
+  - `cambiar_reparto_trabajo(...)`, que exige un maestro en la base.
+  - Permisos en `usuario_app.sql`. Aplicada en la oficina con respaldo previo (`D:\Respaldos_HelpDeskntes_071_20261203_0937.backup`).
+  - `db/base_completa.sql` regenerada con pg_dump desde una base temporal (001-070 mas la 071); estructura identica a la de las migraciones; bases temporales borradas.
+- **Proceso principal** (`src/main/repartoTrabajo.ts`, llamado desde `ipcSeguro.ts`):
+  - al tecnico se le recortan las listas de tickets (bandeja, avisos, consulta, bajas, reportes, tickets del equipo);
+  - se rechazan las acciones sobre tickets de otro reparto ("Ese ticket es de otro reparto");
+  - sin reparto no ve tickets.
+  - El reparto se lee una vez por sesion. Canales nuevos: `sesion:reparto-trabajo` y `usuarios:cambiar-reparto-trabajo` (maestro).
+- **Pantallas:**
+  - `ProveedorVistaReparto.tsx` da la vista a todas las pantallas de tickets; la eleccion vale para la sesion, ya no se recuerda en la PC;
+  - `SelectorReparto` muestra la franja "Trabajando en: ESMA": el tecnico sin selector; el administrador con "Ver:" y "Todos los repartos";
+  - con todos los repartos, el propio va primero con la etiqueta "Su reparto";
+  - Usuarios y claves tiene la columna "Reparto de trabajo": el maestro lo cambia; vacio es el de la cedula.
+- En la oficina, el tecnico CBOS Armas sale en ESMA por su cedula. JAVIER (sin cedula) y el administrador general quedan sin reparto hasta que el maestro se lo asigne.
+- Altas sigue registrando tickets para cualquier persona; el ticket va al reparto de esa persona.
+- Tipos y lint sin errores. Pruebas: 143 del programa (nueva de la vista por reparto) y 141 de la base.
+
 ### 2026-12-03 (PC de la oficina) - Paso 1 de Altas con el mismo estilo que el portal
 
 - Pedido de Christopher: los 3 roles con el mismo estilo; el portal es el mas actualizado.

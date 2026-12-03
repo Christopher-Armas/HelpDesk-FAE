@@ -500,7 +500,7 @@ function Bajas(): React.JSX.Element {
                 cambiar={vista.cambiar}
                 siglas={ticketsPersona.map((t) => t.sigla)}
               />
-              {gruposReparto(tickets, vista.valor).map((g) => (
+              {gruposReparto(tickets, vista.valor, vista.propio).map((g) => (
                 <div key={g.sigla ?? 'uno'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
                   <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
                   <Table
@@ -529,7 +529,7 @@ function Bajas(): React.JSX.Element {
             cambiar={vista.cambiar}
             siglas={(anulados ?? []).map((t) => t.sigla)}
           />
-          {gruposReparto(anuladosVistos, vista.valor).map((g) => (
+          {gruposReparto(anuladosVistos, vista.valor, vista.propio).map((g) => (
             <div key={g.sigla ?? 'anulados'} style={{ marginBottom: g.sigla ? 20 : 0 }}>
               <TituloGrupo sigla={g.sigla} cantidad={g.filas.length} />
               <Table
