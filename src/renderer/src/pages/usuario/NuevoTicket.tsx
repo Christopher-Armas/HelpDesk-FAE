@@ -722,7 +722,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
         <>
           <Card
             title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
-            style={{ maxWidth: 640, margin: '0 auto' }}
+            className="registro-ticket-tarjeta"
           >
             {pasos}
             <Form layout="vertical">

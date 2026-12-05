@@ -48,15 +48,15 @@ export function PortadaInicio({
       </div>
       {alNuevo && alActualizar && (
         <div className="inicio-portada-acciones">
-          <Button type="primary" icon={<FileAddOutlined />} onClick={alNuevo}>
+          <Button
+            className="inicio-boton-nuevo"
+            type="primary"
+            icon={<FileAddOutlined />}
+            onClick={alNuevo}
+          >
             {textoNuevo}
           </Button>
-          <Button
-            ghost
-            className="inicio-boton-claro"
-            icon={<ReloadOutlined />}
-            onClick={alActualizar}
-          >
+          <Button className="inicio-boton-claro" icon={<ReloadOutlined />} onClick={alActualizar}>
             Actualizar cifras
           </Button>
         </div>
@@ -67,13 +67,15 @@ export function PortadaInicio({
 
 export function GrupoTarjetas({
   titulo,
-  tarjetas
+  tarjetas,
+  tono = 'normal'
 }: {
   titulo: string
   tarjetas: TarjetaInicio[]
+  tono?: 'normal' | 'equipos'
 }): React.JSX.Element {
   return (
-    <section className="inicio-seccion" aria-label={titulo}>
+    <section className="inicio-seccion" data-tono={tono} aria-label={titulo}>
       <h2 className="inicio-seccion-titulo">{titulo}</h2>
       <div className="inicio-tarjetas">
         {tarjetas.map(({ clave, icono: Icono, cifra, nombre, detalle, alerta, ir }) => {

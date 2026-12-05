@@ -29,6 +29,7 @@ import TituloWidget from '../../components/TituloWidget'
 import InicioSolicitante from './InicioSolicitante'
 import {
   PlusCircleOutlined,
+  HomeOutlined,
   DesktopOutlined,
   PrinterOutlined,
   SwapOutlined,
@@ -51,7 +52,7 @@ import CambiarClave from '../../components/CambiarClave'
 import AvisoConexion from '../../components/AvisoConexion'
 import { limpiarError, numeroTicket } from '../../utils/formato'
 import { telefonoValido } from '../../../../shared/telefono'
-import ImagenBase from '../../components/ImagenBase'
+import MarcaMenu from '../../components/MarcaMenu'
 import './NuevoTicket.css'
 import MenuPerfil from '../../components/MenuPerfil'
 
@@ -410,19 +411,16 @@ export default function PortalUsuario({
 
   return (
     <Layout className="armazon">
-      <Layout.Sider theme="dark" width={230} className="menu-lateral">
-        <div className="marca">
-          HelpDesk TI
-          <ImagenBase clave="icono_app" alt="Sello de la FAE" />
-        </div>
+      <Layout.Sider theme="dark" width={254} className="menu-lateral">
+        <MarcaMenu />
         {/* Como el de TICs: quien entro va en el menu de perfil de arriba */}
         <Menu
           theme="dark"
           mode="inline"
           selectedKeys={[vista === 'inicio' ? 'inicio' : 'orden']}
           items={[
-            { key: 'inicio', label: 'Inicio' },
-            { key: 'orden', label: 'Generar orden de trabajo' }
+            { key: 'inicio', label: 'Inicio', icon: <HomeOutlined /> },
+            { key: 'orden', label: 'Generar orden de trabajo', icon: <PlusCircleOutlined /> }
           ]}
           onClick={({ key }) => (key === 'orden' ? irAOrden() : setVista('inicio'))}
         />
@@ -430,7 +428,16 @@ export default function PortalUsuario({
       <Layout className="zona-pantalla">
         <Layout.Header className="cabecera" style={{ justifyContent: 'space-between' }}>
           <Typography.Title level={4} style={{ margin: 0 }}>
-            Mesa de ayuda - FAE
+            Mesa de ayuda
+            {(vista === 'verificar' || vista === 'orden') && (
+              <>
+                <span className="cabecera-separador" aria-hidden="true">
+                  {' '}
+                  /{' '}
+                </span>
+                Nuevo ticket
+              </>
+            )}
           </Typography.Title>
           {/* El mismo menu de perfil que administradores y tecnicos */}
           <MenuPerfil
@@ -481,7 +488,7 @@ export default function PortalUsuario({
               // "Nuevo ticket" con los pasos; aqui la persona es siempre quien entro
               <Card
                 title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}
-                style={{ maxWidth: 640, margin: '0 auto' }}
+                className="registro-ticket-tarjeta"
               >
                 {pasos}
                 <Form layout="vertical">

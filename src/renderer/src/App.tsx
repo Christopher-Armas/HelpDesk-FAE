@@ -1,5 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
+import {
+  BarChartOutlined,
+  ClockCircleOutlined,
+  DesktopOutlined,
+  FileSearchOutlined,
+  HomeOutlined,
+  InboxOutlined,
+  QuestionCircleOutlined,
+  SettingOutlined
+} from '@ant-design/icons'
 import AyudaControl from './components/AyudaControl'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import {
@@ -64,6 +74,7 @@ import AvisoConexion from './components/AvisoConexion'
 import CambiarClave from './components/CambiarClave'
 import { mostrarCodigo } from './utils/codigoRecuperacion'
 import ImagenBase from './components/ImagenBase'
+import MarcaMenu from './components/MarcaMenu'
 
 const { Sider, Header, Content } = Layout
 // Si falla una carga, el limite de errores permite volver a Altas conservando el ticket.
@@ -76,7 +87,6 @@ const InformeTecnico = lazy(() => import('./pages/admin/reportes/InformeTecnico'
 const ReporteEquipos = lazy(() => import('./pages/admin/equipos/ReporteEquipos'))
 
 // Menu lateral en secciones desplegables.
-// Solo texto: los iconos se dejan para el final.
 // 1. Ingreso de tickets: el trabajo del dia, en el orden de la vida del ticket.
 // 2. Consulta de incidencias: el plazo de cada estado de un ticket sin solucion (7 dias para el
 //    equipo en TICs, 30 dias EN ESPERA y 3 meses ARCHIVADO, migracion 029) y los anulados.
@@ -97,6 +107,15 @@ const grupoDe: Record<string, Grupo> = {
   'reportes-equipos': 'equipos',
   base: 'sistema',
   ayuda: 'sistema'
+}
+const iconosSeccion: Record<string, React.ReactNode> = {
+  ingreso: <InboxOutlined />,
+  incidencias: <ClockCircleOutlined />,
+  reportes: <BarChartOutlined />,
+  equipos: <DesktopOutlined />,
+  'reportes-equipos': <FileSearchOutlined />,
+  base: <SettingOutlined />,
+  ayuda: <QuestionCircleOutlined />
 }
 const secciones: {
   key: string
@@ -213,7 +232,6 @@ const botonDeRuta = (ruta: string): { ruta: string; texto: string } | null => {
   const s = secciones.find((x) => BOTONES[x.key] && x.opciones.some((o) => o.key === ruta))
   return s ? { ruta: BOTONES[s.key], texto: s.label } : null
 }
-const esBoton = (ruta: string): boolean => Object.values(BOTONES).includes(ruta)
 
 interface PropsPrincipal {
   sesion: Sesion
@@ -245,21 +263,15 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         : pathname
   // Ticket pedido desde la campana de avisos
   const ticketPedido = (ubicacion.state as { ticket?: number } | null)?.ticket
-  // Secciones abiertas en el menu: al abrir la app, la de la pantalla actual. Cada una se abre y
-  // se cierra con un clic.
-  // En Administracion (un boton, sin desplegable) no se abre ninguna
-  const [abiertas, setAbiertas] = useState<string[]>(() =>
-    esBoton(rutaMenu)
-      ? []
-      : [secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key ?? 'ingreso']
-  )
-  // Al llegar a otra pantalla (por el menu, un boton, un enlace o la campana) se abre la seccion
-  // que la contiene, asi siempre se ve en que opcion se esta. Se ajusta al dibujar, sin efecto.
+  // Solo se abre el grupo de una ruta que pertenece a un desplegable. Inicio no tiene grupo.
+  const grupoRuta = secciones.find(
+    (s) => !BOTONES[s.key] && s.opciones.some((o) => o.key === rutaMenu)
+  )?.key
+  const [abiertas, setAbiertas] = useState<string[]>(() => (grupoRuta ? [grupoRuta] : []))
   const [rutaAnterior, setRutaAnterior] = useState(pathname)
   if (pathname !== rutaAnterior) {
     setRutaAnterior(pathname)
-    const seccion = secciones.find((s) => s.opciones.some((o) => o.key === rutaMenu))?.key
-    if (seccion && !abiertas.includes(seccion)) setAbiertas([seccion])
+    setAbiertas(grupoRuta ? [grupoRuta] : [])
   }
   // Clic en un aviso de la campana: ir a Atencion con ese ticket abierto, y abrir su seccion
   const abrirTicket = (id: number): void => {
@@ -367,10 +379,11 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   // tarjetas, como el Inicio, en vez de desplegar sus opciones
   const secciones2 = visibles.map((s) =>
     BOTONES[s.key]
-      ? { key: BOTONES[s.key], label: s.label }
+      ? { key: BOTONES[s.key], label: s.label, icon: iconosSeccion[s.key] }
       : {
           key: s.key,
           label: s.label,
+          icon: iconosSeccion[s.key],
           children: s.opciones
             .filter((o) => (esAdmin || !o.soloAdmin) && (esMaestro || !o.soloMaestro))
             .map(({ key, label }) => ({ key, label }))
@@ -414,16 +427,12 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
         ]
   })
 
-  const items = [{ key: '/inicio', label: 'Inicio' }, ...itemsGrupos]
+  const items = [{ key: '/inicio', label: 'Inicio', icon: <HomeOutlined /> }, ...itemsGrupos]
 
   return (
     <Layout className="armazon">
-      <Sider theme="dark" width={230} className="menu-lateral">
-        <div className="marca">
-          HelpDesk TI
-          <ImagenBase clave="icono_app" alt="Sello de la FAE" />
-          {/* Con quien se entro: desde el 2026-11-30 va en el menu de perfil de arriba */}
-        </div>
+      <Sider theme="dark" width={254} className="menu-lateral">
+        <MarcaMenu />
         {/* Menu lateral con animacion al desplegar (2026-11-30, pedido de Christopher): el resto
             del programa sigue sin animaciones (motion: false); solo aqui se activan. El grupo se
             abre deslizandose y sus opciones entran una tras otra (main.css, "Menu lateral"). */}
@@ -458,7 +467,16 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       <Layout className="zona-pantalla">
         <Header className="cabecera" style={{ justifyContent: 'space-between' }}>
           <Typography.Title level={4} style={{ margin: 0 }}>
-            Mesa de ayuda - FAE
+            Mesa de ayuda
+            {pathname === '/altas' && (
+              <>
+                <span className="cabecera-separador" aria-hidden="true">
+                  {' '}
+                  /{' '}
+                </span>
+                Nuevo ticket
+              </>
+            )}
           </Typography.Title>
           <Space size="middle">
             <CampanaAvisos
@@ -834,20 +852,21 @@ function App(): React.JSX.Element {
           // "Estilo de todo el modulo".
           token: {
             // Azul de los botones principales (especificacion UX, 2026-11-30)
-            colorPrimary: '#2563eb',
-            colorLink: '#2563eb',
+            colorPrimary: oscuro ? '#4da3ff' : '#0e4d8b',
+            colorLink: oscuro ? '#4da3ff' : '#0e4d8b',
+            colorWarning: '#f59e0b',
             // Bordes sobrios (2026-11-30): 8 contenedores, 6 controles, 4 etiquetas
             borderRadius: 6,
             borderRadiusLG: 8,
             borderRadiusSM: 4,
-            // En oscuro, grises neutros casi negros como assets/oscuro.css
+            // Superficies del modo oscuro, igual que en assets/oscuro.css
             ...(oscuro
               ? {
-                  colorBgLayout: '#18181b',
-                  colorBgContainer: '#212124',
-                  colorBgElevated: '#2a2a2e',
-                  colorBorder: '#3a3a40',
-                  colorBorderSecondary: '#36363b'
+                  colorBgLayout: '#2b4055',
+                  colorBgContainer: '#344c62',
+                  colorBgElevated: '#3c556e',
+                  colorBorder: '#6c849a',
+                  colorBorderSecondary: '#58718a'
                 }
               : {}),
             // Las pantallas y los desplegables se muestran sin animacion en equipos modestos.
@@ -885,9 +904,9 @@ function App(): React.JSX.Element {
               cellHoverBg: oscuro ? '#323237' : '#e6f4ff'
             },
             Table: {
-              headerBg: oscuro ? '#212124' : '#f0f7ff',
-              headerColor: oscuro ? '#a1a1aa' : '#0b3a6e',
-              rowHoverBg: oscuro ? '#323237' : '#e6f4ff',
+              headerBg: oscuro ? '#3c556e' : '#f0f7ff',
+              headerColor: oscuro ? '#d4e3f0' : '#0b3a6e',
+              rowHoverBg: oscuro ? '#45637e' : '#e6f4ff',
               headerSplitColor: 'rgba(22, 119, 255, 0.15)'
             },
             Card: {

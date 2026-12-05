@@ -805,6 +805,106 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-05 (PC de casa de Christopher) - Cierre del diseno en su rama
+
+- Se agrupan los cambios de ingreso, Inicio, menu, cabecera y registro de tickets en la rama diseno-helpdesk a pedido de Christopher. Sin cambios en el servidor, base de datos ni permisos.
+- Se conservan el formulario de ingreso sencillo, las ondas en capas y las paletas clara y oscura aprobadas durante la revision.
+
+### 2026-12-05 (PC de casa de Christopher) - Ondas en bandas superpuestas
+
+- Christopher aclaro que el degradado debe verse como bandas curvas de celeste translucido a azul profundo. Se rehizo la ola inferior continua con capas y se ajusto la curva superior al mismo estilo.
+- Compilacion y diff correctos. Vista compuesta comprobada a 1024 y 1440 px en claro y oscuro. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Degradado de las curvas del login
+
+- Una ola continua abajo y una curva arriba con el mismo degradado de cuatro tonos y borde claro. Ambas se comparten entre claro y oscuro.
+- Compilacion y diff correctos. Tonos del degradado comprobados por muestras de la vista aislada en Electron en ambos temas. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Formulario de ingreso sencillo y una ola
+
+- Se recupera el estilo inicial del formulario en claro y oscuro: sin tarjeta, pestanas de texto y controles normales. Se conservan la imagen, el titulo y el radar.
+- Una sola ola continua cruza el borde inferior completo, con la misma geometria y opacidad en los dos temas.
+- Tipos, lint dirigido y compilacion correctos. Vista en Electron a 1024 y 1440 px en claro y oscuro. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Detalles del login claro y oscuro
+
+- Se ajustan las ondas, el selector de roles y el boton de ingreso segun las dos referencias. Tarjeta clara sobre celeste o azul profundo en oscuro. Imagen de la FAE conservada y titulo con contraste por tema. Sin cambios de autenticacion.
+- Compilacion correcta. Vista aislada de ambos temas a 1024 y 1440 px con tarjeta completa, nombres de los tres roles visibles y boton activo con degradado. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Nuevas referencias de Altas y contraste de seleccion
+
+- Menu activo con texto blanco y resaltado de opciones normales con el color de texto del tema. Ondas y fondos ajustados a las referencias clara y oscura.
+- Se conservan la tarjeta y las dimensiones de los campos. Los campos bloqueados de Nuevo ticket usan un fondo coherente con su tema y siguen bloqueados.
+- Tipos, compilacion y diff correctos. Verificados Altas, seleccion y cursor en el renderer compilado con datos ficticios en ambos modos. Reiniciado a pedido de Christopher y ventana respondiendo.
+
+### 2026-12-05 (PC de casa de Christopher) - Ondas visibles y modo oscuro mas claro
+
+- Aumenta la presencia de las ondas en la parte inferior del contenido, con sus colores propios para cada tema. El modo oscuro pasa a azul pizarra mas claro en fondo, menu, cabecera, tarjetas y superficies de controles.
+- Tipos, lint dirigido y compilacion correctos. Vista de Inicio verificada en ambos temas con datos ficticios, incluidos pixeles de fondo y ondas. Contrastes de texto revisados superiores a 4,5:1. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Colores de la nueva referencia para Inicio
+
+- Modo claro: barra celeste, menu celeste con texto azul, opcion activa azul profundo y fondo de contenido casi blanco. Tarjetas de tickets #014CA9 y de equipos #67C1FD. Se conserva el estilo oscuro y el menu plegado en Inicio.
+- Tipos, lint dirigido, compilacion y diff correctos. Colores de tarjetas verificados en ambos temas con datos ficticios. Aplicacion reiniciada y ventana nueva respondiendo.
+
+### 2026-12-05 (PC de casa de Christopher) - Paleta de cinco colores
+
+- Se adopta la referencia: azul #1D81E2 para accion principal, #4DA3FF para resalte, #0E4D8B como azul profundo, #F59E0B para avisos y #06B6D4 para acentos. Las acciones peligrosas conservan su rojo.
+- Tipos, lint dirigido y compilacion correctos. Inicio verificado en Electron con datos ficticios en ambos temas. Contraste calculado de 4,72:1 para texto sobre el azul principal. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Inicio con menu cerrado y paleta azul
+
+- Inicio arranca con los grupos plegados. Los grupos se abren manualmente o al entrar a una de sus rutas. Se retoma el azul de referencia #3A95DB como acento, con fondos mas profundos para el contraste y ondas en ambos temas.
+- Compilacion, tipos, lint dirigido y diff correctos. En Electron con datos ficticios se verificaron Inicio plegado, apertura y cierre manuales, y fondos con ondas en los dos temas. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Radar de ingreso y coherencia del modo oscuro
+
+- Detalle de radar tenue arriba a la derecha del ingreso. El menu oscuro pinta un fondo continuo y deja transparentes el contenedor interno y el menu raiz.
+- Cabecera con controles de campana y perfil coordinados. Inicio usa azules de la misma paleta en portada, botones y cifras. Corregido separador DIRACE FAE.
+- Tipos, lint dirigido y compilacion correctos. Inicio compilado verificado en Electron con datos ficticios y login en vista aislada en claro y oscuro a 1024 y 1440 px. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Estilo de la referencia en el ingreso
+
+- El ingreso habitual y el automatico comparten marco y selector de roles. Tarjeta centrada, iconos, ondas decorativas y linea junto al titulo. Se conserva el JPG de la FAE sin filtro ni cambios en autenticacion.
+- Tipos, lint dirigido y compilacion correctos. Vista aislada en Electron en claro y oscuro, a 1024 y 1440 px de ancho, con las tres etiquetas completas. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Estilo de la referencia en Nuevo ticket
+
+- En claro, marco con menu azul, sello junto a HelpDesk TI y DIRACE FAE, iconos y ondas al pie. Cabecera celeste con perfil de iniciales y fondo de trabajo con ondas.
+- Nuevo ticket usa el encabezado de la referencia y una tarjeta blanca centrada con pie celeste. Los tres roles conservan sus permisos, rutas, campos y flujo. En oscuro se conservan tonos de pizarra y contraste.
+- Tipos, lint dirigido y compilacion correctos. Vista aislada en Electron con los dos temas para comprobar tarjeta, submenu, seleccion, fondos y boton desactivado. Pendiente abrir la nueva compilacion en la sesion del usuario.
+
+### 2026-12-05 (PC de casa de Christopher) - Contraste del submenu y del ingreso
+
+- El fondo del submenu abierto usa la misma paleta que su texto en claro y oscuro. Se corrige la regla que quedaba por debajo de los estilos de Ant Design.
+- Panel de ingreso celeste tenue en claro y azul grisaceo en oscuro, con borde fino en lugar de sombra sobre la imagen. Las etiquetas de roles ya caben completas.
+- Vista aislada con Ant Design en Electron: fallo reproducido antes, corregido despues, contraste 11,90:1 en claro y 12,02:1 en oscuro. Tipos, compilacion y diff correctos. Aplicacion reiniciada a pedido de Christopher. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Paleta del menu y barra superior
+
+- La barra superior y el menu de los tres roles adoptan celeste suave en claro y azul pizarra en oscuro al cambiar el tema. Se conservan navegacion y controles.
+- Compilacion correcta. Contraste de texto calculado de al menos 5,13:1 en claro y 4,82:1 en oscuro para los pares revisados. Se reinicio la aplicacion a pedido de Christopher y la ventana nueva responde. Revision visual pendiente con sesion iniciada.
+
+### 2026-12-05 (PC de casa de Christopher) - Titulo HELPDESK en el ingreso
+
+- El titulo muestra HELPDESK sobre FAE en el ingreso normal y el automatico. Compilado y reabierto con la ventana respondiendo.
+
+### 2026-12-05 (PC de casa de Christopher) - Nueva imagen de ingreso sin filtro
+
+- Se reemplaza la imagen del ingreso por el diseno celeste de la FAE con radares y aviones. Se elimina el velo y se usa texto azul oscuro para mantener el contraste.
+- Se conserva el formulario. Compilacion y tipos correctos. El JPG generado coincide con el adjunto y se verifico el encuadre por calculo. A pedido del usuario se cerro normalmente y se reabrio la aplicacion. La ventana nueva responde.
+
+### 2026-12-05 (PC de casa de Christopher) - Actualizacion a c53cd77
+
+- main actualizado por avance rapido desde 8be722a, con 17 commits de origin/main. Conservada la anotacion local de apertura.
+- Cambios de Portal, Altas, Consulta, inicio y modo oscuro. No cambiaron los archivos de base de datos ni dependencias. No se aplicaron migraciones.
+- Tipos, lint de src y compilacion correctos. Se cerro normalmente la instancia anterior y la nueva ventana HelpDesk TI responde. Sin pruebas funcionales con cuentas ni publicacion.
+
+### 2026-12-05 (PC de casa de Christopher) - Apertura de HelpDesk
+
+- Abierta la compilacion local de main (8be722a). Ventana HelpDesk TI visible y respondiendo. PostgreSQL ya estaba activo.
+- La referencia remota avanzo 17 commits. No se integraron cambios ni se modificaron datos.
+
 ### 2026-12-03 (PC de la oficina) - "Siendo atendido por" en el portal y en Consulta
 
 - Pedido de Christopher: en los 3 roles, el estado "SIENDO ATENDIDO" con el tecnico. Atencion ya lo tenia (2026-12-02).

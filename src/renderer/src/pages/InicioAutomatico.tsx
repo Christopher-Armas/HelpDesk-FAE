@@ -1,5 +1,7 @@
+import MarcoIngreso from '../components/MarcoIngreso'
+import SelectorRolIngreso from '../components/SelectorRolIngreso'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Form, Input, Segmented, Select, Space, Spin, Typography } from 'antd'
+import { Alert, Button, Form, Input, Select, Space, Spin, Typography } from 'antd'
 import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import type { EstadoInicio, IngresoAutomatico } from '../../../shared/inicioAutomatico'
 import type { Sesion, Tecnico } from '../../../shared/tipos'
@@ -85,82 +87,73 @@ export default function InicioAutomatico({
     }
   }
   return (
-    <div className="login-fondo">
-      <div className="login-escena">
-        <div className="login-titulo">
-          MESA DE AYUDA
-          <br />
-          <span className="login-titulo-color">FAE</span>
-        </div>
-      </div>
-      <div className="login-lado">
-        <div className="login-formulario">
-          <Typography.Title level={2}>HelpDesk TI</Typography.Title>
-          <Space orientation="vertical" size={20} style={{ width: '100%' }}>
-            <Space>
-              {!estado.disponible && <Spin size="small" />}
-              <Typography.Text>{estado.mensaje}</Typography.Text>
-            </Space>
-            <Segmented
-              value={rol}
+    <MarcoIngreso>
+      <Typography.Title level={2}>HelpDesk TI</Typography.Title>
+      <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+        <Space>
+          {!estado.disponible && <Spin size="small" />}
+          <Typography.Text>{estado.mensaje}</Typography.Text>
+        </Space>
+        <SelectorRolIngreso
+          value={rol}
+          disabled={entrando}
+          onChange={(valor) => {
+            setRol(valor)
+            setUsuario('')
+            setClave('')
+            setError('')
+          }}
+        />
+        <Form layout="vertical" onFinish={() => void ingresar()}>
+          <Form.Item
+            label={rol === 'admin' ? 'Usuario' : rol === 'tecnico' ? 'Su nombre' : 'Cédula'}
+          >
+            {rol === 'tecnico' ? (
+              <Select
+                showSearch
+                optionFilterProp="label"
+                value={usuario || undefined}
+                disabled={entrando || !estado.disponible}
+                placeholder="Elija su nombre"
+                onChange={setUsuario}
+                options={tecnicos.map((t) => ({ value: `id:${t.id}`, label: t.nombres }))}
+              />
+            ) : (
+              <Input
+                prefix={<UserOutlined />}
+                autoFocus
+                autoComplete="username"
+                value={usuario}
+                disabled={entrando}
+                maxLength={rol === 'admin' ? 100 : 10}
+                inputMode={rol === 'admin' ? 'text' : 'numeric'}
+                onChange={(e) => setUsuario(e.target.value)}
+              />
+            )}
+          </Form.Item>
+          <Form.Item label="Clave">
+            <Input.Password
+              placeholder={rol === 'usuario' ? 'Primera vez: su cédula' : 'Su clave'}
+              prefix={<LockOutlined />}
+              autoComplete="current-password"
+              value={clave}
               disabled={entrando}
-              options={[
-                { value: 'usuario', label: 'Usuario' },
-                { value: 'tecnico', label: 'Técnico' },
-                { value: 'admin', label: 'Administrador' }
-              ]}
-              onChange={(valor) => {
-                setRol(valor as IngresoAutomatico['rol'])
-                setUsuario('')
-                setClave('')
-                setError('')
-              }}
+              onChange={(e) => setClave(e.target.value)}
             />
-            <Form layout="vertical" onFinish={() => void ingresar()}>
-              <Form.Item
-                label={rol === 'admin' ? 'Usuario' : rol === 'tecnico' ? 'Su nombre' : 'Cédula'}
-              >
-                {rol === 'tecnico' ? (
-                  <Select
-                    showSearch
-                    optionFilterProp="label"
-                    value={usuario || undefined}
-                    disabled={entrando || !estado.disponible}
-                    placeholder="Elija su nombre"
-                    onChange={setUsuario}
-                    options={tecnicos.map((t) => ({ value: `id:${t.id}`, label: t.nombres }))}
-                  />
-                ) : (
-                  <Input
-                    prefix={<UserOutlined />}
-                    autoFocus
-                    autoComplete="username"
-                    value={usuario}
-                    disabled={entrando}
-                    maxLength={rol === 'admin' ? 100 : 10}
-                    inputMode={rol === 'admin' ? 'text' : 'numeric'}
-                    onChange={(e) => setUsuario(e.target.value)}
-                  />
-                )}
-              </Form.Item>
-              <Form.Item label="Clave">
-                <Input.Password
-                  placeholder={rol === 'usuario' ? 'Primera vez: su cédula' : 'Su clave'}
-                  prefix={<LockOutlined />}
-                  autoComplete="current-password"
-                  value={clave}
-                  disabled={entrando}
-                  onChange={(e) => setClave(e.target.value)}
-                />
-              </Form.Item>
-              {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-              <Button block type="primary" htmlType="submit" loading={entrando} disabled={!listo}>
-                Ingresar
-              </Button>
-            </Form>
-          </Space>
-        </div>
-      </div>
-    </div>
+          </Form.Item>
+          {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+          <Button
+            className="login-boton"
+            block
+            type="primary"
+            htmlType="submit"
+            loading={entrando}
+            disabled={!listo}
+          >
+            Ingresar
+          </Button>
+        </Form>
+      </Space>
+    </MarcoIngreso>
   )
 }

@@ -1,3 +1,13 @@
+/* Paleta institucional para ambos temas. */
+:root {
+  --azul-acento: #1d81e2;
+  --azul-resalte: #4da3ff;
+  --azul-profundo: #0e4d8b;
+  --naranja-alerta: #f59e0b;
+  --cian-acento: #06b6d4;
+  --texto-sobre-azul: #041321;
+}
+
 *,
 *::before,
 *::after {
@@ -86,17 +96,49 @@ body {
   height: 100%;
   overflow: hidden;
 }
-.menu-lateral {
+/* Paleta compartida entre la barra de titulo y el menu de los tres roles. */
+.ventana {
+  --marco-fondo: #e6f5fc;
+  --marco-celeste: #d5ebf8;
+  --marco-texto: #17334f;
+  --marco-secundario: #395872;
+  --marco-borde: #adcadd;
+  --marco-submenu: #edf7fc;
+  --marco-hover: #d1e8f7;
+  --marco-elegido: #b8dbf1;
+  --marco-marca: #245c92;
+  --marco-grupo-equipos: #216264;
+  --marco-grupo-sistema: #705225;
+}
+html[data-tema='oscuro'] .ventana {
+  --marco-fondo: #243e56;
+  --marco-celeste: #304d66;
+  --marco-texto: #f3f9fd;
+  --marco-secundario: #d6e6f1;
+  --marco-borde: #55758f;
+  --marco-submenu: #1e344a;
+  --marco-hover: #36556e;
+  --marco-elegido: #426582;
+  --marco-marca: #a6dbff;
+  --marco-grupo-equipos: #a7dedb;
+  --marco-grupo-sistema: #f1d397;
+}
+.ventana .menu-lateral {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: linear-gradient(155deg, var(--marco-celeste), var(--marco-fondo) 65%);
+  border-right: 1px solid var(--marco-borde);
+}
+.menu-lateral .marca {
+  color: var(--marco-texto);
 }
 .zona-pantalla {
   height: 100%;
   overflow: hidden;
 }
 
-/* Ventana: arriba la barra de titulo (32 px, azul marino) y debajo el resto.
+/* Ventana: arriba la barra de titulo (32 px) y debajo el resto.
    A la derecha, los botones de minimizar, maximizar y cerrar (BotonesVentana.tsx). */
 .ventana {
   height: 100vh;
@@ -111,10 +153,9 @@ body {
   align-items: center;
   gap: 8px;
   padding-left: 8px;
-  /* Un solo azul marino, entre el azul noche del menu y el azul del ingreso */
-  background: #051b38;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  color: #fff;
+  background: linear-gradient(90deg, var(--marco-celeste), var(--marco-fondo) 70%);
+  border-bottom: 1px solid var(--marco-borde);
+  color: var(--marco-texto);
   font-size: 12px;
   user-select: none;
   -webkit-app-region: drag;
@@ -175,15 +216,14 @@ body .panel-lateral .ant-drawer-body {
   height: 18px;
 }
 
-/* Botones de la ventana en una capsula de vidrio: sin borde, con un velo blanco muy tenue y los
-   simbolos en gris claro. Al pasar el mouse se ilumina en blanco translucido; el de cerrar, en rojo. */
+/* Botones de ventana con los mismos colores del marco, salvo la accion de cerrar. */
 .botones-ventana {
   margin-left: auto;
   margin-right: 6px;
   display: flex;
   padding: 0 4px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.045);
+  background: var(--marco-submenu);
   backdrop-filter: none;
   -webkit-app-region: no-drag;
 }
@@ -195,7 +235,7 @@ body .panel-lateral .ant-drawer-body {
   justify-content: center;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--marco-secundario);
   cursor: pointer;
   border-radius: 6px;
   transition:
@@ -203,14 +243,15 @@ body .panel-lateral .ant-drawer-body {
     background 0.08s;
 }
 .botones-ventana button:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
+  color: var(--marco-texto);
+  background: var(--marco-hover);
 }
 .botones-ventana button.cerrar:hover {
-  background: rgba(232, 17, 35, 0.85);
+  color: #fff;
+  background: #ad2035;
 }
 .botones-ventana button:focus-visible {
-  outline: 2px solid #1677ff;
+  outline: 2px solid var(--marco-marca);
   outline-offset: 1px;
 }
 .ventana-cuerpo {
@@ -230,17 +271,34 @@ body .panel-lateral .ant-drawer-body {
   margin: 16px;
 }
 
-/* Menu lateral: solo los titulos de las secciones (Ingreso de tickets, Administracion...) llevan
-   el estilo de vidrio de los botones de la ventana. Las opciones de adentro (Altas, Consulta...)
-   quedan con el estilo normal, con la elegida en azul. */
-.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title {
-  transition: background 0.08s;
+/* Colores del menu sin alterar sus grupos, controles ni animacion. */
+body .menu-lateral .ant-menu-dark.ant-menu-root {
+  background: transparent;
 }
-.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title:hover {
-  background: rgba(255, 255, 255, 0.14);
+body .menu-lateral .ant-menu-dark.ant-menu-inline .ant-menu-sub.ant-menu-inline {
+  background: var(--marco-submenu);
 }
-.menu-lateral .ant-menu-dark > .ant-menu-submenu-selected > .ant-menu-submenu-title {
-  background: rgba(255, 255, 255, 0.08);
+body .ventana .menu-lateral .ant-menu-dark .ant-menu-item:not(.ant-menu-item-disabled),
+body .ventana .menu-lateral .ant-menu-dark .ant-menu-submenu:not(.ant-menu-submenu-disabled) > .ant-menu-submenu-title {
+  color: var(--marco-texto);
+}
+body .ventana .menu-lateral .ant-menu-dark .ant-menu-item:not(.ant-menu-item-disabled):not(.ant-menu-item-selected):is(:hover, :active, .ant-menu-item-active),
+body .ventana .menu-lateral .ant-menu-dark .ant-menu-submenu:not(.ant-menu-submenu-disabled):not(.ant-menu-submenu-selected) > .ant-menu-submenu-title:is(:hover, :active) {
+  color: var(--marco-texto);
+  background: var(--marco-hover);
+}
+body .ventana .menu-lateral .ant-menu-dark .ant-menu-item.ant-menu-item-selected:not(.ant-menu-item-disabled),
+body .ventana .menu-lateral .ant-menu-dark .ant-menu-submenu.ant-menu-submenu-selected:not(.ant-menu-submenu-disabled) > .ant-menu-submenu-title {
+  color: #fff;
+  background: var(--marco-elegido);
+  box-shadow: inset 3px 0 0 var(--marco-seleccion-borde, var(--azul-resalte));
+}
+body .ventana .menu-lateral .ant-menu-dark :is(.ant-menu-item, .ant-menu-submenu-title) :is(.ant-menu-item-icon, .ant-menu-submenu-arrow) {
+  color: inherit;
+}
+body .menu-lateral .ant-menu-dark :is(.ant-menu-item, .ant-menu-submenu-title):focus-visible {
+  outline: 2px solid var(--marco-marca);
+  outline-offset: -2px;
 }
 /* Mas espacio entre las secciones del menu y entre sus opciones:
    cada una se lee aparte */
@@ -257,67 +315,97 @@ body .panel-lateral .ant-drawer-body {
   margin-block: 4px;
 }
 
-/* La opcion elegida del menu lleva el degradado del ingreso, como la opcion elegida de las listas */
 .menu-lateral .ant-menu-dark .ant-menu-item {
   border-radius: 9px;
 }
-.menu-lateral .ant-menu-dark .ant-menu-item-selected {
-  background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%);
-  box-shadow: 0 6px 14px rgba(22, 119, 255, 0.3);
-}
 
-/* Ingreso (Login.tsx), a pantalla completa en azul y blanco:
-   - izquierda: logotipo FAE con la Tierra (assets/ingreso.jpg), entero para no cortar las letras,
-     bajo un velo azul marino (2026-12-02), y el titulo abajo a la izquierda;
-   - derecha: panel blanco con el titulo grande, campos con icono y boton con degradado. */
+/* Ingreso con la misma tarjeta para la conexion habitual y la automatica. */
 .login-fondo {
+  position: relative;
   height: 100%;
-  min-height: 560px;
+  min-height: 0;
   display: flex;
-  background: #fff;
+  overflow: hidden;
+  background: linear-gradient(155deg, #c8e7f9, #e9f5ff 58%, #d8edfc);
+}
+.login-fondo::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: clamp(76px, 22vh, 200px);
+  background: url('./ondas-login.svg') center bottom / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.login-fondo::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto auto;
+  width: min(28vw, 330px);
+  height: min(24vh, 220px);
+  background: url('./radar-ingreso.svg') top right / contain no-repeat;
+  pointer-events: none;
 }
 .login-escena {
   position: relative;
   flex: 1;
+  min-width: 0;
   overflow: hidden;
-  padding: 32px 40px;
+  padding: 28px clamp(28px, 4vw, 62px) clamp(64px, 10vh, 112px);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  color: #fff;
+  color: #122b54;
   background:
-    linear-gradient(rgba(27, 31, 78, 0.45), rgba(27, 31, 78, 0.45)),
-    url('./ingreso.jpg') center / contain no-repeat,
-    #000;
-}
-.login-escena > .login-titulo {
-  position: relative;
-  z-index: 1;
+    url('./onda-ingreso.svg') left top / 47% 38% no-repeat,
+    #91d3f2 url('./ingreso.jpg') 18% center / cover no-repeat;
 }
 .login-titulo {
-  font-size: 44px;
+  position: relative;
+  z-index: 2;
+  padding-inline-start: 14px;
+  border-inline-start: 6px solid var(--azul-acento);
+  font-size: clamp(32px, 3vw, 44px);
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0.5px;
+  line-height: 1.04;
+  letter-spacing: 0.3px;
 }
 .login-titulo-color {
-  background: linear-gradient(90deg, #69b1ff, #e6f4ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #173e73;
 }
 .login-lado {
-  flex: 0 0 460px;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 clamp(416px, 33vw, 550px);
+  min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 32px 48px;
-  background: #fff;
-  box-shadow: -12px 0 40px rgba(0, 21, 41, 0.25);
-  z-index: 1;
+  overflow-y: auto;
+  padding: 24px 18px;
+  background: transparent;
 }
+/* Formulario sencillo, separado de la decoracion del ingreso. */
 .login-formulario {
   width: 100%;
+  max-width: 400px;
+  margin-block: auto;
+}
+.login-lado .login-roles.ant-segmented {
+  margin-bottom: 24px;
+}
+.login-lado .login-roles.ant-segmented-block .ant-segmented-item {
+  flex: 1 1 auto;
+}
+.login-lado .login-roles .ant-segmented-item-label {
+  padding-inline: 8px;
+}
+@media (max-width: 1060px) {
+  .login-lado {
+    flex-basis: 400px;
+    padding-inline: 18px;
+  }
 }
 .login-indicacion {
   margin: 8px 0 24px;
@@ -988,7 +1076,7 @@ body .menu-lateral::-webkit-scrollbar-track {
 }
 .menu-lateral .plazo-menu {
   font-size: 11.5px;
-  opacity: 0.65;
+  color: var(--marco-secundario);
 }
 /* Los nombres con plazo son largos ("En espera de repuesto (30 días)"): en vez de cortarlos con
    "...", el nombre pasa a una segunda linea y la opcion crece lo necesario */
@@ -1510,16 +1598,16 @@ body .menu-lateral .ant-menu .titulo-grupo .ant-menu-item-group-title {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.5px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--marco-secundario);
 }
 body .menu-lateral .ant-menu .titulo-tickets .ant-menu-item-group-title {
-  color: #69b1ff;
+  color: var(--marco-marca);
 }
 body .menu-lateral .ant-menu .titulo-equipos .ant-menu-item-group-title {
-  color: #5cdbd3;
+  color: var(--marco-grupo-equipos);
 }
 body .menu-lateral .ant-menu .titulo-sistema .ant-menu-item-group-title {
-  color: #ffd666;
+  color: var(--marco-grupo-sistema);
 }
 
 /* Un solo globo de ayuda por etiqueta, con el mismo estilo de los botones. */
@@ -2021,8 +2109,8 @@ body .ant-input-affix-wrapper-disabled,
 body .ant-input-number-disabled,
 body .ant-picker-disabled,
 body .ant-select-disabled .ant-select-selector {
-  background: #eef0f3;
-  border-color: #c9ced6;
+  background: var(--campo-bloqueado-fondo, #eef0f3);
+  border-color: var(--campo-bloqueado-borde, #c9ced6);
 }
 /* Notas grises bajo los campos ("Falta llenar...") un poco mas oscuras */
 body .ant-form-item-explain:not(.ant-form-item-explain-error):not(.ant-form-item-explain-warning) {

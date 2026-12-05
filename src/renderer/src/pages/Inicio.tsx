@@ -202,7 +202,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
       />
       <EstadoCifras cargado={cifras !== null} error={error} />
       {cifras && <GrupoTarjetas titulo="Tickets abiertos" tarjetas={tickets.filter(ver)} />}
-      {cifras && <GrupoTarjetas titulo="Equipos" tarjetas={equipos.filter(ver)} />}
+      {cifras && <GrupoTarjetas titulo="Equipos" tarjetas={equipos.filter(ver)} tono="equipos" />}
     </div>
   )
 }

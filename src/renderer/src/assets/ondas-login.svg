@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 260" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="espuma" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#b9eaff" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#6fc8f7" stop-opacity=".81"/>
+    </linearGradient>
+    <linearGradient id="marea" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#9bdfff" stop-opacity=".85"/>
+      <stop offset=".51" stop-color="#4eaee9"/>
+      <stop offset="1" stop-color="#2995d6"/>
+    </linearGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="1" y2=".35">
+      <stop stop-color="#075092"/>
+      <stop offset=".33" stop-color="#0f70b8"/>
+      <stop offset=".66" stop-color="#51b0e9"/>
+      <stop offset="1" stop-color="#0c6bb4"/>
+    </linearGradient>
+    <linearGradient id="profundo" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#064781" stop-opacity=".24"/>
+      <stop offset=".62" stop-color="#208ecf" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#034886" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="luz" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#e8faff" stop-opacity=".26"/>
+      <stop offset=".27" stop-color="#e8faff"/>
+      <stop offset=".64" stop-color="#b4e6ff" stop-opacity=".39"/>
+      <stop offset="1" stop-color="#e8faff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#espuma)" d="M0 242C156 214 284 198 391 123C483 59 531 -31 609 8C699 55 746 151 915 177C1160 216 1390 126 1600 55V260H0Z"/>
+  <path fill="url(#marea)" d="M0 254C177 228 311 225 435 145C530 84 575 5 650 34C744 72 793 169 964 192C1180 219 1397 141 1600 83V260H0Z"/>
+  <path fill="url(#mar)" d="M0 260C192 250 339 242 479 168C572 118 635 40 705 67C818 111 855 189 1012 205C1223 226 1414 162 1600 111V260H0Z"/>
+  <path fill="url(#profundo)" d="M239 260C400 257 518 213 619 150C717 90 756 113 861 176C1030 274 1259 211 1405 181C1489 163 1554 151 1600 149V260Z"/>
+  <path fill="none" stroke="url(#luz)" stroke-width="2.5" vector-effect="non-scaling-stroke" d="M0 260C192 250 339 242 479 168C572 118 635 40 705 67C818 111 855 189 1012 205C1223 226 1414 162 1600 111"/>
+</svg>
