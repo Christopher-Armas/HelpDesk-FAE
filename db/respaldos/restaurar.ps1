@@ -10,7 +10,9 @@ param(
   [Parameter(Mandatory = $true)][string]$Archivo,
   [string]$Base = 'HelpDesk_restaurada',
   [string]$Config = (Join-Path $PSScriptRoot '..\..\config.json'),
-  [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave'
+  [string]$ArchivoClave = 'C:\ProgramData\HelpDesk\respaldo.clave',
+  # Para un respaldo de antes de cambiar la frase: pide la anterior
+  [switch]$PedirFrase
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,7 +33,8 @@ $temporal = $null
 try {
   $origen = $Archivo
   if ($Archivo -like '*.cifrado') {
-    $frase = Read-FraseGuardada $ArchivoClave
+    $frase = $null
+    if (-not $PedirFrase) { $frase = Read-FraseGuardada $ArchivoClave }
     if (-not $frase) {
       $segura = Read-Host 'Frase de respaldo' -AsSecureString
       $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($segura)

@@ -78,6 +78,7 @@ import type {
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
+import type { FraseCambiada } from '../shared/fraseRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
 import type {
   DatosConfiguracion,
@@ -486,6 +487,9 @@ const api = {
   abrirRestauracion: (desde: 'menu' | 'inicio'): Promise<void> =>
     ipcRenderer.invoke('restaurar:abrir', desde),
   respaldoUsb: (): Promise<void> => ipcRenderer.invoke('respaldo:usb'),
+  cambiarFraseRespaldo: (clave: string, frase: string): Promise<FraseCambiada> =>
+    ipcRenderer.invoke('respaldo:frase', clave, frase),
+  programarRespaldo: (): Promise<void> => ipcRenderer.invoke('respaldo:programar'),
   revisarRespaldo: (): Promise<Revision> => ipcRenderer.invoke('respaldo:revisar'),
   // Registro de errores de esta PC (2026-11-19)
   anotarErrorPantalla: (donde: string, que: string): void =>

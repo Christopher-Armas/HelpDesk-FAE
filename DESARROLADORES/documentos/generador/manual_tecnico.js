@@ -389,7 +389,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     ]),
 
     h1('18. RESPALDOS Y ACTUALIZACIONES'),
-    vineta('Programar los respaldos con **db/respaldos/programar_respaldo.ps1**: dos veces al día, cifrados, y una copia semanal a USB.'),
+    vineta('En la PC servidor, al poner la frase en **Backup y restauración > Frase de los respaldos**, HelpDesk programa solo el respaldo automático: dos veces al día y cifrado. Si falta, se usa el botón **Programar ahora** de esa página. La PC debe quedar encendida y con la sesión de Windows iniciada (puede estar bloqueada). Además, hacer una copia semanal a USB.'),
     vineta('Desde la app, **Backup y restauración** revisa el estado, hace el respaldo externo y restaura el sistema.'),
     vineta('Una versión nueva se instala abriendo el instalador nuevo en cada PC y pulsando **Actualizar**: cierra el HelpDesk abierto y conserva la configuración, los datos y el registro de errores. El instalador no aplica migraciones: se aplican aparte con respaldo previo.'),
 
@@ -429,6 +429,8 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('Respaldo automático dos veces al día (tarea programada de Windows), cifrado con **AES-256**, con la clave derivada de una frase (PBKDF2-SHA256, 200 000 vueltas) y un sello **HMAC-SHA256** que detecta cualquier alteración. La frase queda protegida con DPAPI. Se conservan 30 días.'),
     vineta('Copia externa semanal a una USB desde **Backup y restauración**, con comprobación de que cada copia sea idéntica. Sin la frase, nadie puede leer los respaldos aunque se pierda la USB.'),
     vineta('La restauración se hace primero en una base aparte, muestra qué trae y pide confirmar. La base anterior no se borra: queda guardada con otro nombre.'),
+    vineta('Para recuperar el sistema: si HelpDesk abre, **Backup y restauración > Restaurar sistema**; si la base está dañada, **Restaurar el sistema** en la pantalla de ingreso, que pide la frase. En un servidor nuevo, primero se prepara la PC (sección 10) y se escribe la frase de la Hoja de claves.'),
+    vineta('Si el respaldo es de antes de cambiar la frase, el asistente pide la anterior.'),
     vineta('Una prueba automática de restauración cada cuatro semanas comprueba que los respaldos se pueden recuperar.'),
 
     h2('19.5. ACTUALIZACIONES'),
@@ -447,8 +449,15 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['Usuario y clave de cada administrador y técnico', 'Entrar al HelpDesk.', 'En la base, cifrada (bcrypt). Nadie la puede leer.', 'Cada persona: **Cambiar clave**. El administrador: **Cuentas del personal** o **Cuentas de TICs** (restablecer o desbloquear).'],
       ['Clave de conexión (helpdesk_app)', 'Que cada PC se conecte a la base. Es una sola para todo el sistema.', 'Se escribe una sola vez, en la preparación de la PC servidor. Las demás PCs la reciben al encontrar el servidor. En cada PC queda cifrada para su usuario de Windows.', 'TICs la cambia en PostgreSQL y la vuelve a escribir en la PC servidor.'],
       ['Clave de postgres', 'Administrar la base, respaldos y restauración, solo en el servidor.', 'En el servidor (pgpass.conf de su usuario).', 'TICs la cambia en PostgreSQL y la guarda con **db/respaldos/guardar_clave_postgres.ps1**.'],
-      ['Frase de los respaldos', 'Cifrar y abrir los respaldos (disco y USB).', 'En el servidor, cifrada para su usuario de Windows.', '**db/respaldos/guardar_clave_respaldo.ps1**. Los respaldos anteriores siguen con la frase anterior: conservarla mientras sirvan.']
+      ['Frase de los respaldos', 'Cifrar y abrir los respaldos (disco y USB).', 'En el servidor, cifrada para su usuario de Windows.', 'El administrador maestro, en el servidor: **Backup y restauración > Cambiar frase de respaldo**. Los respaldos anteriores siguen con la frase anterior: conservarla mientras sirvan.']
     ], [1900, 2050, 2450, 2626]),
+    p('**Si se olvida una clave:**'),
+    ...tabla(['Qué se olvidó', 'Qué hacer'], [
+      ['Clave del administrador maestro', 'En el ingreso, recuperarla con el usuario y el **código de recuperación**. Sin el código, otro administrador maestro la restablece en **Cuentas de TICs**. Conviene tener dos administradores maestros.'],
+      ['Clave y código del único administrador maestro', "En el servidor, con la clave de postgres: psql -U postgres -d HelpDesk -c \"SELECT restablecer_clave_administrador(id) FROM administradores WHERE usuario = 'USUARIO'\". Muestra una clave temporal, que se cambia al entrar."],
+      ['Frase de los respaldos, con el servidor funcionando', 'Cambiarla en **Backup y restauración**. En ese momento se saca un respaldo con la frase nueva. Los anteriores solo se abren con la anterior.'],
+      ['Frase de los respaldos, con el servidor dañado', 'Esos respaldos no se pueden abrir. Por eso la frase se guarda en la Hoja de claves, separada de la USB.']
+    ], [3000, 6026]),
 
     h1('20. SOLUCIÓN DE PROBLEMAS'),
     ...tabla(['Síntoma', 'Causa probable', 'Qué revisar'], [

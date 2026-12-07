@@ -18,6 +18,8 @@ const archivos = [
     'CLIENTES/Manual_de_usuario_HelpDesk_TI.docx'
   ],
   ['docs/manuales/Manual_tecnico_HelpDesk_TI.docx', 'SERVIDOR/Manual_tecnico_HelpDesk_TI.docx'],
+  // En blanco: se imprime y se llena a mano
+  ['docs/manuales/Hoja_de_claves_HelpDesk_TI.docx', 'SERVIDOR/Hoja_de_claves_HelpDesk_TI.docx'],
   ['scripts/Preparar equipo principal.bat', 'SERVIDOR/Preparar equipo principal.bat'],
   ['scripts/preparar_equipo_principal.ps1', 'SERVIDOR/preparar_equipo_principal.ps1'],
   ['config.example.json', 'SERVIDOR/config.example.json'],

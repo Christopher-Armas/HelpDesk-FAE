@@ -180,6 +180,8 @@ En el servidor, `C:\ProgramData\HelpDesk\tls` tiene los certificados y la clave 
 
 - Tarea programada (`programar_respaldo.ps1`): respaldos a las 10:00 y 13:30 con `pg_dump`, cifrados con
   AES-256 (frase guardada con DPAPI), 30 dias. Prueba de restauracion cada 4 semanas.
+- La app crea esas tareas al poner la frase de los respaldos, o con "Programar ahora" en Backup y
+  restauracion. Corren con la sesion de Windows de ese usuario iniciada.
 - Desde la app (maestro): revisar la PC, copia a USB y restaurar en una base aparte.
 - Encerar saca un respaldo antes de borrar (`respaldoAhora` en `src/main/restaurar.ts`).
 

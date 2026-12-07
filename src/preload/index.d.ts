@@ -77,6 +77,7 @@ import type {
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
+import type { FraseCambiada } from '../shared/fraseRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
 import type {
   DatosConfiguracion,
@@ -315,6 +316,8 @@ declare global {
       respaldosDisponibles: () => Promise<{ nombre: string; fecha: string; megas: number }[]>
       abrirRestauracion: (desde: 'menu' | 'inicio') => Promise<void>
       respaldoUsb: () => Promise<void>
+      cambiarFraseRespaldo: (clave: string, frase: string) => Promise<FraseCambiada>
+      programarRespaldo: () => Promise<void>
       revisarRespaldo: () => Promise<Revision>
       anotarErrorPantalla: (donde: string, que: string) => void
       registroErrores: () => Promise<EntradaRegistro[]>

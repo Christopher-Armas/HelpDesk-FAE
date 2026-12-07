@@ -3,7 +3,8 @@
 # restauracion) o desde la pantalla de entrada si no hay conexion, en la PC servidor. Todo con ventanas, sin escribir comandos:
 # 1. Elegir el respaldo: la lista de D:\Respaldos_HelpDesk con la fecha en palabras, o "Buscar en
 #    otra carpeta o USB".
-# 2. La frase del respaldo: la guardada en esta PC; si no hay (PC nueva), se pide.
+# 2. La frase del respaldo: la guardada en esta PC; si no hay (PC nueva) o el respaldo es de antes de
+#    cambiarla, se pide.
 # 3. Se restaura APARTE (base HelpDesk_restaurada) y se muestra que trae: tickets, equipos,
 #    personas y hasta que fecha. Hasta aqui no se toco nada.
 # 4. Si se confirma: se cierra el HelpDesk en esta PC, se cortan las conexiones de las otras PCs,
@@ -142,7 +143,7 @@ function Elegir-Respaldo {
 }
 
 # Ventana para escribir la frase sin que se vea
-function Pedir-Frase {
+function Pedir-Frase([string]$Texto = "Paso 2 de 3: escriba la frase del respaldo.`nEs la que se anotó en papel al instalar el HelpDesk (la guarda el jefe de TICs).") {
   $forma = New-Object Windows.Forms.Form
   $forma.Text = $TITULO
   $forma.Size = New-Object Drawing.Size(520, 220)
@@ -152,7 +153,7 @@ function Pedir-Frase {
   $forma.FormBorderStyle = 'FixedDialog'
   $forma.MaximizeBox = $false
   $l = New-Object Windows.Forms.Label
-  $l.Text = "Paso 2 de 3: escriba la frase del respaldo.`nEs la que se anotó en papel al instalar el HelpDesk (la guarda el jefe de TICs)."
+  $l.Text = $Texto
   $l.Location = New-Object Drawing.Point(16, 12)
   $l.Size = New-Object Drawing.Size(480, 48)
   $forma.Controls.Add($l)
@@ -234,16 +235,27 @@ try {
   # Paso 2: la frase (si esta cifrado)
   $origen = $archivo.FullName
   if ($origen -like '*.cifrado') {
-    $frase = if ($PedirFrase) { $null } else { Read-FraseGuardada $ArchivoClave }
+    # Una frase guardada por otro usuario de Windows no se puede leer: se pide
+    $frase = $null
+    if (-not $PedirFrase) { try { $frase = Read-FraseGuardada $ArchivoClave } catch { $frase = $null } }
+    $guardada = [bool]$frase
     if (-not $frase) {
       $frase = Pedir-Frase
       if (-not $frase) { exit 0 }
     }
     $temporal = Join-Path $env:TEMP ('restaurar_{0}.backup' -f [guid]::NewGuid())
     $espera = Mostrar-Espera 'Abriendo el respaldo...'
-    try {
-      Unprotect-Respaldo $origen $temporal $frase
-    } catch {
+    $abierto = $false
+    try { Unprotect-Respaldo $origen $temporal $frase; $abierto = $true } catch { $abierto = $false }
+    if (-not $abierto -and $guardada) {
+      # El respaldo puede ser de antes de cambiar la frase
+      $espera.Close(); $espera = $null
+      $frase = Pedir-Frase "Este respaldo no se abre con la frase actual.`nEscriba la frase anterior, la que se usaba en la fecha del respaldo."
+      if (-not $frase) { exit 0 }
+      $espera = Mostrar-Espera 'Abriendo el respaldo...'
+      try { Unprotect-Respaldo $origen $temporal $frase; $abierto = $true } catch { $abierto = $false }
+    }
+    if (-not $abierto) {
       $espera.Close(); $espera = $null
       throw 'La frase no es la correcta, o el archivo no es un respaldo del HelpDesk o está dañado.'
     }

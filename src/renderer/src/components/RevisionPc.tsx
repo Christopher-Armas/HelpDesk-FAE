@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Alert, Card, Spin, Typography } from 'antd'
+import { Alert, App as AntApp, Button, Card, Spin, Typography } from 'antd'
 import {
   CheckCircleFilled,
   CloseCircleFilled,
@@ -8,6 +8,7 @@ import {
   SafetyOutlined
 } from '@ant-design/icons'
 import TituloWidget from './TituloWidget'
+import { limpiarError } from '../utils/formato'
 import type { EstadoRevision, PuntoRevision, Revision } from '../../../shared/revisionRespaldo'
 
 // Revision de esta PC (Backup y restauracion, 2026-11-18): antes de usar los botones, dice en
@@ -20,7 +21,42 @@ const ICONO: Record<EstadoRevision, React.JSX.Element> = {
   error: <CloseCircleFilled style={{ color: '#ff4d4f' }} />
 }
 
-function Punto({ p }: { p: PuntoRevision }): React.JSX.Element {
+// Boton para programar el respaldo automatico sin comandos
+function BotonProgramar({ alTerminar }: { alTerminar: () => void }): React.JSX.Element {
+  const { modal } = AntApp.useApp()
+  const [programando, setProgramando] = useState(false)
+
+  async function programar(): Promise<void> {
+    setProgramando(true)
+    try {
+      await window.api.programarRespaldo()
+      modal.success({
+        title: 'Respaldo automático programado',
+        content:
+          'Se sacará solo todos los días. Deje esta PC encendida y con la sesión de Windows iniciada; puede estar bloqueada.'
+      })
+      alTerminar()
+    } catch (err) {
+      modal.error({ title: 'No se programó', content: limpiarError(err) })
+    } finally {
+      setProgramando(false)
+    }
+  }
+
+  return (
+    <Button style={{ marginTop: 8 }} loading={programando} onClick={programar}>
+      Programar ahora
+    </Button>
+  )
+}
+
+function Punto({
+  p,
+  alProgramar
+}: {
+  p: PuntoRevision
+  alProgramar?: () => void
+}): React.JSX.Element {
   return (
     <div style={{ display: 'flex', gap: 10, padding: '8px 0', fontSize: 15 }}>
       <span style={{ fontSize: 18, lineHeight: '22px' }}>{ICONO[p.estado]}</span>
@@ -34,19 +70,27 @@ function Punto({ p }: { p: PuntoRevision }): React.JSX.Element {
           </div>
         )}
         {p.arreglo && <div style={{ marginTop: 2 }}>{p.arreglo}</div>}
+        {p.sePuedeProgramar && alProgramar && <BotonProgramar alTerminar={alProgramar} />}
       </div>
     </div>
   )
 }
 
 interface Props {
+  enServidor: boolean
   revision: Revision | null
   revisando: boolean
   error: string
   onRevisar: () => void
 }
 
-function RevisionPc({ revision, revisando, error, onRevisar }: Props): React.JSX.Element {
+function RevisionPc({
+  enServidor,
+  revision,
+  revisando,
+  error,
+  onRevisar
+}: Props): React.JSX.Element {
   const [verTodo, setVerTodo] = useState(false)
   const errores = revision?.puntos.filter((p) => p.estado === 'error') ?? []
   const avisos = revision?.puntos.filter((p) => p.estado === 'aviso') ?? []
@@ -95,7 +139,7 @@ function RevisionPc({ revision, revisando, error, onRevisar }: Props): React.JSX
                 errores.length ? 'Además, conviene revisar:' : 'Funciona, pero conviene revisar:'
               }
               description={avisos.map((p) => (
-                <Punto key={p.clave} p={p} />
+                <Punto key={p.clave} p={p} alProgramar={enServidor ? onRevisar : undefined} />
               ))}
             />
           )}

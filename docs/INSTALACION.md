@@ -162,8 +162,8 @@ a la persona: cada perfil se prepara despues de verificar su cuenta.
 
 ## 5. Respaldos, mantenimiento y piloto
 
-- Preparar las tareas de `db/respaldos/programar_respaldo.ps1`, sus credenciales,
-  frase de respaldo, rutas y cuenta de Windows. Ensayar restauracion en otra base.
+- En la PC servidor, poner la frase en Backup y restauracion > Frase de los respaldos: la app programa
+  sola el respaldo diario. Revisar antes sus credenciales, rutas y cuenta de Windows. Ensayar restauracion en otra base.
 - Conservar una copia fuera del servidor. Confirmar que las tareas funcionan en
   las condiciones reales de la oficina, tambien sin una sesion interactiva.
 - El archivado de `automatico.ts` requiere una instancia de HelpDesk abierta.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Space } from 'antd'
 import RespaldoUsb from './RespaldoUsb'
 import RestaurarSistema from './RestaurarSistema'
+import FraseRespaldo from './FraseRespaldo'
 import RevisionPc from '../../components/RevisionPc'
 import { limpiarError } from '../../utils/formato'
 import type { Revision } from '../../../../shared/revisionRespaldo'
@@ -16,6 +17,7 @@ function BackupYRestauracion(): React.JSX.Element {
   // La revision corre al abrir la pagina: empieza en "revisando"
   const [revisando, setRevisando] = useState(true)
   const [error, setError] = useState('')
+  const [enServidor, setEnServidor] = useState(false)
 
   const pedir = useCallback(() => {
     window.api
@@ -26,6 +28,12 @@ function BackupYRestauracion(): React.JSX.Element {
   }, [])
 
   useEffect(pedir, [pedir])
+  useEffect(() => {
+    window.api
+      .puedeRestaurar()
+      .then(setEnServidor)
+      .catch((err) => setError(limpiarError(err)))
+  }, [])
 
   function revisar(): void {
     setRevisando(true)
@@ -35,9 +43,21 @@ function BackupYRestauracion(): React.JSX.Element {
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <RevisionPc revision={revision} revisando={revisando} error={error} onRevisar={revisar} />
+      <RevisionPc
+        enServidor={enServidor}
+        revision={revision}
+        revisando={revisando}
+        error={error}
+        onRevisar={revisar}
+      />
       <RespaldoUsb revisando={revisando} bloqueo={revision?.bloqueado.backup} />
       <RestaurarSistema revisando={revisando} bloqueo={revision?.bloqueado.restaurar} />
+      <FraseRespaldo
+        enServidor={enServidor}
+        tieneFrase={revision?.puntos.find((p) => p.clave === 'frase')?.estado === 'ok'}
+        revisando={revisando}
+        alCambiar={revisar}
+      />
     </Space>
   )
 }

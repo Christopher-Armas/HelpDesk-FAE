@@ -66,6 +66,23 @@ export async function exigirMaestro(): Promise<void> {
   if (!rows[0]?.maestro) throw new Error('Solo el administrador maestro puede hacer esto.')
 }
 
+// Para lo mas delicado (encerar, frase de los respaldos): ademas de la sesion abierta, el maestro
+// vuelve a escribir su clave. Los intentos fallidos cuentan como en el ingreso.
+export async function confirmarClaveMaestro(clave: unknown): Promise<Sesion> {
+  await exigirMaestro()
+  const sesion = sesionActual
+  const c = String(clave ?? '')
+  if (!c || Buffer.byteLength(c, 'utf8') > 72) throw new Error('Escriba su clave.')
+  const { rows } = await pool.query<{ id: number | null }>(
+    'SELECT id FROM verificar_administrador($1, $2)',
+    [sesion?.usuario ?? '', c]
+  )
+  if (!sesion || !rows[0]?.id || rows[0].id !== sesion.id) {
+    throw new Error('La clave no es correcta.')
+  }
+  return sesion
+}
+
 // Tipo del administrador al entrar (057)
 export async function esMaestro(id: number): Promise<boolean> {
   const { rows } = await pool.query<{ maestro: boolean }>(

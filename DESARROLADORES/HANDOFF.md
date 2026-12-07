@@ -63,6 +63,7 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - [ ] Probar con dos PCs reales: bloquear, permitir y cerrar la sesion.
 
 ### Probar en la app
+- Backup y restauracion > Frase de los respaldos (2026-12-07): cambiar la frase en la PC servidor, ver que saque un respaldo y que el asistente pida la anterior con un respaldo viejo. Antes, anotar la frase actual. Llenar a mano la Hoja de claves.
 - [ ] Portal entrando como usuario: "¿Deja el equipo en TICs?" y las tarjetas de
       registrar y asignar equipo.
 - [ ] Altas con una cuenta de TICs: piezas comunes, tarjetas de equipo y categoria

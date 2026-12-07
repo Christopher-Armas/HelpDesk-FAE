@@ -4,6 +4,7 @@ Desde esta carpeta, con el paquete `docx` de npm y Python con Pillow:
 
 - `node srs_ieee.js ../../../docs/manuales/SRS_HelpDesk_TI.docx capturas.json`
 - `node manual_usuario.js ../../../docs/manuales/Manual_de_usuario_HelpDesk_TI.docx capturas <logo_fae.png>`
+- `node hoja_claves.js ../../../docs/manuales/Hoja_de_claves_HelpDesk_TI.docx` (en blanco, se llena a mano)
 - `python diagramas.py diagramas` (lee `esquema.txt`, exportado con `esquema.sql`)
 - `node manual_tecnico.js ../../../docs/manuales/Manual_tecnico_HelpDesk_TI.docx capturas diagramas <logo_fae.png>`
 

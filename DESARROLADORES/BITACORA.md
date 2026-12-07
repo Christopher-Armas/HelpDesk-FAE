@@ -805,6 +805,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-07 - Frase de los respaldos desde la app y hoja de claves
+- Backup y restauración tiene la tarjeta **Frase de los respaldos** (`FraseRespaldo.tsx`, IPC `respaldo:frase`): solo el maestro, en la PC servidor y con su clave. Al guardarla saca un respaldo con la frase nueva.
+- La frase va a `guardar_clave_respaldo.ps1 -DesdeApp` por la entrada estándar; no queda en registros ni en la línea de comandos. Si falla, sigue la anterior. No deja cambiarla con un usuario de Windows distinto al del respaldo diario.
+- El asistente de restauración pide la frase anterior si el respaldo no abre con la actual. `restaurar.ps1` tiene `-PedirFrase` para lo mismo.
+- `docs/manuales/Hoja_de_claves_HelpDesk_TI.docx`, en blanco para llenar a mano; va en SERVIDOR del paquete de instalación. Manuales de usuario y técnico (19.4 y 19.7) actualizados.
+- Sin migración. Verificado: tipos, lint sin errores, 159 pruebas, compilación y guardado con un archivo de prueba. Falta probar el botón y el asistente en la app.
+
 ### 2026-12-07 (PC de casa de Christopher) - Documentos y orden para la entrega
 
 - Pedido de Christopher: ultimo cambio para entregar, con informes y fotos al dia, y en DESARROLADORES solo lo que no se entrega. La carpeta la borra Christopher.

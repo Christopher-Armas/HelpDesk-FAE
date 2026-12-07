@@ -93,6 +93,9 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'reportes:ordenes': ['Imprimió órdenes de trabajo'],
   'reportes:equipos': ['Descargó un reporte de equipos'],
   'respaldo:usb': ['Sacó el backup externo'],
+  'respaldo:programar': ['Programó el respaldo automático'],
+  // Sin detalle: los datos son la clave y la frase
+  'respaldo:frase': ['Cambió la frase de los respaldos'],
   'restaurar:abrir': ['Abrió Restaurar sistema'],
   'firmas:guardar': ['Cambió una firma de la orden de trabajo', 'texto'],
   // El primer dato es la clave: se anota solo el segundo, el motivo

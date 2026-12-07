@@ -1,6 +1,6 @@
 // Hoja de claves del HelpDesk TI: una pagina para imprimir y llenar A MANO, que se entrega en sobre
 // cerrado al responsable de TICs. Este programa no lleva ningun valor de clave.
-// Uso: node hoja_claves.js <salida.docx>   (guardarla fuera del repositorio, por ejemplo el escritorio)
+// Uso: node hoja_claves.js <salida.docx>   (en blanco va en docs/manuales; llena, nunca en una PC)
 const fs = require('fs')
 const {
   Document,
@@ -33,10 +33,13 @@ const celda = (t, ancho, cabecera = false) =>
   })
 
 const CLAVES = [
-  ['Usuario y clave del administrador "general"', 'Entrar al HelpDesk como administrador.'],
+  ['Administrador maestro: usuario y clave', 'Entrar al HelpDesk con todas las opciones.'],
+  ['Código de recuperación del maestro', 'Poner otra clave si la olvida. Cambia con cada clave nueva.'],
+  ['Segundo administrador maestro: usuario', 'Restablecer la clave del primero.'],
   ['Clave de conexión (helpdesk_app)', 'Preparar la PC servidor (una sola vez).'],
   ['Clave de postgres', 'Administrar la base en el servidor.'],
-  ['Frase de los respaldos', 'Abrir los respaldos (disco y USB).']
+  ['Frase de los respaldos y fecha', 'Abrir los respaldos en otra PC. Respete mayúsculas, tildes y espacios.'],
+  ['Frase anterior y fecha del cambio', 'Abrir los respaldos de antes de esa fecha.']
 ]
 const anchos = [2900, 3000, 3826]
 
@@ -78,7 +81,7 @@ const doc = new Document({
             ...CLAVES.map(
               ([clave, para]) =>
                 new TableRow({
-                  height: { value: 900, rule: 'atLeast' },
+                  height: { value: 860, rule: 'atLeast' },
                   children: [celda(clave, anchos[0]), celda(para, anchos[1]), celda('', anchos[2])]
                 })
             )

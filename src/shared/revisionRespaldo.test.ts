@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarRevision, type DatosRevision } from './revisionRespaldo'
+import { armarRevision, problemaProgramar, type DatosRevision } from './revisionRespaldo'
 
 // Una PC servidor con todo en orden (lo que devolvio revisar.ps1 en la PC de la oficina)
 const bien: DatosRevision = {
@@ -43,7 +43,7 @@ describe('revisión de la PC para backup y restauración', () => {
 
   it('sin la frase guardada no deja sacar el backup, pero sí restaurar', () => {
     const r = armarRevision({ ...bien, frase: 'falta' }, sinFaltas)
-    expect(r.bloqueado.backup).toMatch(/Manual técnico, Respaldos/)
+    expect(r.bloqueado.backup).toMatch(/Frase de los respaldos/)
     expect(r.bloqueado.restaurar).toBeUndefined()
   })
 
@@ -57,6 +57,35 @@ describe('revisión de la PC para backup y restauración', () => {
     expect(r.bloqueado).toEqual({})
     expect(r.puntos.find((x) => x.clave === 'ultimo')?.detalle).toMatch(/hace 3 días/)
     expect(r.puntos.find((x) => x.clave === 'usb')?.estado).toBe('aviso')
+  })
+
+  it('sin la tarea ofrece programarla, sin bloquear nada', () => {
+    const r = armarRevision({ ...bien, tarea: false }, sinFaltas)
+    const tarea = r.puntos.find((x) => x.clave === 'tarea')
+    expect(tarea?.estado).toBe('aviso')
+    expect(tarea?.sePuedeProgramar).toBe(true)
+    expect(tarea?.arreglo).toMatch(/Programar ahora/)
+    expect(r.bloqueado).toEqual({})
+  })
+
+  it('sin la tarea ni la frase, primero pide la frase', () => {
+    for (const frase of ['falta', 'ilegible'] as const) {
+      const r = armarRevision({ ...bien, tarea: false, frase }, sinFaltas)
+      const tarea = r.puntos.find((x) => x.clave === 'tarea')
+      expect(tarea?.sePuedeProgramar).toBe(false)
+      expect(tarea?.arreglo).toMatch(/al poner la frase/)
+    }
+  })
+
+  it('con la tarea ya programada no ofrece el botón', () => {
+    const r = armarRevision(bien, sinFaltas)
+    expect(r.puntos.find((x) => x.clave === 'tarea')?.sePuedeProgramar).toBe(false)
+  })
+
+  it('explica por qué no se pudo programar', () => {
+    expect(problemaProgramar('SIN_FRASE')).toMatch(/frase de los respaldos/)
+    expect(problemaProgramar('SIN_PERMISO')).toMatch(/Ejecutar como administrador/)
+    expect(problemaProgramar('')).toMatch(/avise a TICs/)
   })
 
   it('PowerShell restringido por política bloquea todo', () => {
