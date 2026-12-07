@@ -26,7 +26,9 @@ function IngresarEquipo(): React.JSX.Element {
   useEffect(() => {
     window.api
       .listarUbicaciones()
-      .then((lista) => setBodega(lista.find((u) => u.nombre.toUpperCase().includes('BODEGA')) ?? null))
+      .then((lista) =>
+        setBodega(lista.find((u) => u.nombre.toUpperCase().includes('BODEGA')) ?? null)
+      )
       .catch(() => setBodega(null))
   }, [])
 
@@ -47,7 +49,7 @@ function IngresarEquipo(): React.JSX.Element {
       {/* Volver arriba a la izquierda (2026-11-30): antes solo habia "Cancelar" al pie, que aparece
           recien al elegir al custodio */}
       <div className="cabecera-orden">
-        <BotonVolver texto={desde?.desdeAltas ? 'Altas' : 'Panel de equipos'} onClick={cerrar} />
+        <BotonVolver texto={desde?.desdeAltas ? 'Altas' : 'Control de equipos'} onClick={cerrar} />
       </div>
       <Card
         className="formulario-pantalla"
@@ -88,8 +90,8 @@ function IngresarEquipo(): React.JSX.Element {
         )}
         {aBodega ? (
           <Typography.Text type="secondary">
-            El equipo queda en la bodega. Después se entrega con &quot;Cambiar custodio&quot; en el
-            Panel de equipos o con &quot;Asignar equipo existente&quot; en Altas.
+            El equipo queda en la bodega. Después se entrega con &quot;Cambiar custodio&quot; en
+            Control de equipos o con &quot;Asignar equipo existente&quot; en Altas.
           </Typography.Text>
         ) : (
           <CampoCedula inicial={desde?.cedula} onPersona={setPersona} />

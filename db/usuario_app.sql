@@ -71,7 +71,9 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   activar_tecnico(INT, BOOLEAN), desbloquear_tecnico(INT),
   -- Control de equipos (033). Las de cargar inventario la app solo las deja usar al administrador.
   preparar_inventario(TEXT, INT, JSONB, INT, TEXT, TEXT), clasificar_inventario(INT),
-  vista_previa_inventario(INT), aplicar_inventario(INT), descartar_inventario(INT),
+  vista_previa_inventario(INT), aplicar_inventario(INT, BOOLEAN), descartar_inventario(INT),
+  -- Crear un reparto desde la carga del parque informatico (071), solo el administrador
+  crear_reparto(TEXT),
   -- Desde la 035: el equipo por su numero y los formatos de archivo
   asignar_responsable(INT, TEXT, TEXT), guardar_formato_inventario(TEXT, JSONB),
   -- Registrar un equipo desde Altas (037): tambien los tecnicos

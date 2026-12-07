@@ -805,6 +805,24 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-07 (PC de casa de Christopher) - Menu con tarjetas en tickets y equipos
+
+- Pedido de Christopher: Seguimiento y plazos, Reportes de tickets e Inventario de equipos son un solo boton que abre sus opciones en tarjetas, como Administracion (`MenusTarjetas.tsx`). Los plazos pasan del menu a las tarjetas.
+- Informe tecnico y Reporte de equipos salen del desplegable: cada uno tiene su boton en el menu. Solo Gestion de tickets sigue desplegandose. Mismas rutas y permisos en las pantallas.
+- Panel de equipos se llama ahora Control de equipos en todos los textos visibles; la ruta y los archivos conservan su nombre. Su tarjeta es mas grande por ser la principal, y las de todos los menus (tambien Administracion y Ayuda) llenan el ancho de su fila. Problemas comunes nombraba un boton de Altas que ya no existe: se corrigio.
+
+### 2026-12-07 (PC de casa de Christopher) - Parque informatico de cualquier reparto (migracion 071)
+
+- Pedido de Christopher para usar el sistema en otros repartos. Se amplio Cargar inventario, que ya existia sin acceso en el menu: ahora es "Cargar parque informatico" en Administracion, con "Nuevo reparto".
+- La carga guarda tambien TAG, usuario de Windows, correo, tipo, propiedad, conexion y Directorio Activo, y anota el INGRESO de los equipos nuevos. La RAM y el disco de OCS (MB sin unidad) pasan a GB.
+- Reglas aprobadas: conserva el custodio que el equipo ya tiene y muestra la diferencia, no toca los dados de baja y solo mueve de reparto si se marca. Nombre e IP no unen equipos con otra serie, MAC o codigo.
+- Corregido: la carga fallaba entera con un equipo en bodega, USERID se tomaba como responsable y corregir la ficha de un equipo le borraba el TAG.
+- Panel de equipos con filtro por reparto (tambien en las cifras y el Excel). Panel, Altas, Consulta y las demas busquedas encuentran por TAG, usuario de Windows y MAC escrita de cualquier forma.
+- No se agrego .xls: la libreria instalada no lo lee y el aviso para guardarlo como .xlsx se mantiene.
+- Comprobado: tipos, lint, 147 pruebas de codigo y 151 de base. Recorrido completo con permisos de helpdesk_app sobre la copia `HelpDesk_prueba_071` (317 equipos sin cambios al migrar).
+- Aplicada en la base de casa con autorizacion de Christopher: respaldo `HelpDesk_2026-12-07_1500` con restauracion probada; equipos, tickets y personal iguales antes y despues.
+- Pendiente: oficina, laptop de Rosa y una exportacion real de OCS.
+
 ### 2026-12-05 (PC de casa de Christopher) - Cierre del diseno en su rama
 
 - Se agrupan los cambios de ingreso, Inicio, menu, cabecera y registro de tickets en la rama diseno-helpdesk a pedido de Christopher. Sin cambios en el servidor, base de datos ni permisos.

@@ -89,7 +89,7 @@ export function registrarIpcTickets(): void {
         const asignados = await equiposDePersona(textoCedula)
         if (!asignados.some((e) => e.codigoTic === textoCodigo || e.codigo === textoCodigo)) {
           throw new Error(
-            'El equipo no está asignado a la persona del ticket. Revise la ficha en el Panel de equipos y vuelva a elegirlo.'
+            'El equipo no está asignado a la persona del ticket. Revise la ficha en Control de equipos y vuelva a elegirlo.'
           )
         }
       }

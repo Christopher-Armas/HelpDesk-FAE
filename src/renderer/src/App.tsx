@@ -5,6 +5,7 @@ import {
   ClockCircleOutlined,
   DesktopOutlined,
   FileSearchOutlined,
+  FileTextOutlined,
   HomeOutlined,
   InboxOutlined,
   QuestionCircleOutlined,
@@ -56,6 +57,7 @@ import Inicio from './pages/Inicio'
 import BotonVolver from './components/BotonVolver'
 import Administracion from './pages/admin/Administracion'
 import Ayuda from './pages/Ayuda'
+import { InventarioEquipos, ReportesTickets, SeguimientoPlazos } from './pages/admin/MenusTarjetas'
 import ConfiguracionInicial from './pages/ConfiguracionInicial'
 import TipoDePc, { type TipoPc } from './pages/TipoDePc'
 import InicioAutomatico from './pages/InicioAutomatico'
@@ -104,7 +106,8 @@ const grupoDe: Record<string, Grupo> = {
   incidencias: 'tickets',
   reportes: 'tickets',
   equipos: 'equipos',
-  'reportes-equipos': 'equipos',
+  'informe-tecnico': 'equipos',
+  'reporte-equipos': 'equipos',
   base: 'sistema',
   ayuda: 'sistema'
 }
@@ -113,7 +116,8 @@ const iconosSeccion: Record<string, React.ReactNode> = {
   incidencias: <ClockCircleOutlined />,
   reportes: <BarChartOutlined />,
   equipos: <DesktopOutlined />,
-  'reportes-equipos': <FileSearchOutlined />,
+  'informe-tecnico': <FileTextOutlined />,
+  'reporte-equipos': <FileSearchOutlined />,
   base: <SettingOutlined />,
   ayuda: <QuestionCircleOutlined />
 }
@@ -140,7 +144,6 @@ const secciones: {
     label: 'Seguimiento y plazos',
     soloAdmin: true,
     opciones: [
-      // Con su plazo debajo: lo pone itemsConPlazo con la configuracion
       { key: '/equipos-por-devolver', label: 'Equipos por devolver' },
       { key: '/incidencias-del-mes', label: 'En espera de repuesto' },
       { key: '/esperando-pieza', label: 'Tickets archivados' },
@@ -168,25 +171,28 @@ const secciones: {
     label: 'Inventario de equipos',
     soloAdmin: false,
     opciones: [
-      { key: '/panel-equipos', label: 'Panel de equipos' },
+      { key: '/panel-equipos', label: 'Control de equipos' },
       // Rastreo al menu (guia de botones, 2026-11-30): antes solo se llegaba con un boton del Panel
       { key: '/rastreo-equipos', label: 'Rastreo de equipos' },
       { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
       { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true }
-      // Los equipos se cargaron una sola vez con la plantilla (la matriz del edificio, 2026-11-16).
-      // Desde entonces se ingresan y se corrigen a mano en el Panel de equipos y en Altas; no hay
-      // cargas de actualizacion. El informe en Excel esta en el panel.
+      // Los equipos se ingresan y se corrigen en el Panel de equipos y en Altas. El parque completo de
+      // un reparto se carga en Administracion (071). El informe en Excel esta en el panel.
     ]
   },
   {
-    key: 'reportes-equipos',
-    label: 'Reportes de equipos',
+    // Los dos reportes de equipos, cada uno con su boton (2026-12-07, pedido de Christopher)
+    key: 'informe-tecnico',
+    label: 'Informe técnico',
     soloAdmin: true,
-    opciones: [
-      { key: '/informe-tecnico', label: 'Informe técnico' },
-      // Como "Reporte personalizado" de tickets, pero de equipos (Excel o PDF)
-      { key: '/reporte-equipos', label: 'Reporte de equipos' }
-    ]
+    opciones: [{ key: '/informe-tecnico', label: 'Informe técnico' }]
+  },
+  {
+    // Como "Reporte personalizado" de tickets, pero de equipos (Excel o PDF)
+    key: 'reporte-equipos',
+    label: 'Reporte de equipos',
+    soloAdmin: true,
+    opciones: [{ key: '/reporte-equipos', label: 'Reporte de equipos' }]
   },
   {
     key: 'base',
@@ -194,6 +200,8 @@ const secciones: {
     soloAdmin: true,
     opciones: [
       { key: '/escalafon', label: 'Actualizar escalafón' },
+      // El parque de cada reparto, desde OCS Inventory o un Excel (071)
+      { key: '/cargar-inventario', label: 'Cargar parque informático' },
       // Administradores y tecnicos: crear, restablecer clave, activar y desbloquear (032)
       // Separadas (2026-12-02): las del personal y las de TICs, para no mezclarlas
       { key: '/cuentas-personal', label: 'Cuentas del personal' },
@@ -227,9 +235,20 @@ const secciones: {
 
 // Secciones que son un solo boton (2026-12-02, pedido de Christopher): abren una pantalla con
 // tarjetas, como el Inicio. Sus pantallas marcan ese boton y llevan arriba "volver" a las tarjetas.
-const BOTONES: Record<string, string> = { base: '/administracion', ayuda: '/ayuda' }
+// Informe tecnico y Reporte de equipos abren su pantalla directo, sin tarjetas ni "volver".
+const BOTONES: Record<string, string> = {
+  incidencias: '/seguimiento-plazos',
+  reportes: '/reportes-tickets',
+  equipos: '/inventario-equipos',
+  'informe-tecnico': '/informe-tecnico',
+  'reporte-equipos': '/reporte-equipos',
+  base: '/administracion',
+  ayuda: '/ayuda'
+}
 const botonDeRuta = (ruta: string): { ruta: string; texto: string } | null => {
-  const s = secciones.find((x) => BOTONES[x.key] && x.opciones.some((o) => o.key === ruta))
+  const s = secciones.find(
+    (x) => BOTONES[x.key] && BOTONES[x.key] !== ruta && x.opciones.some((o) => o.key === ruta)
+  )
   return s ? { ruta: BOTONES[s.key], texto: s.label } : null
 }
 
@@ -250,14 +269,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const { pathname } = ubicacion
-  // Opcion del menu de la pantalla actual. Ingresar equipo no esta en el menu: se marca Panel de
-  // equipos, de donde se abre (y se despliega Inventario de equipos)
+  // Opcion del menu de la pantalla actual. Ingresar equipo no esta en el menu: se marca
+  // Inventario de equipos, de donde se abre
   // Asignar equipo (2026-12-01) se abre desde Altas: se marca Altas
   // Las pantallas de Administracion marcan su boton (2026-12-02: ya no es un desplegable)
   const rutaMenu = botonDeRuta(pathname)
     ? botonDeRuta(pathname)!.ruta
     : pathname === '/ingresar-equipo'
-      ? '/panel-equipos'
+      ? BOTONES.equipos
       : pathname === '/asignar-equipo'
         ? '/altas'
         : pathname
@@ -295,7 +314,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       .catch(() => setEscalafon(null))
   }, [esAdmin, pathname])
 
-  // Los plazos de la configuracion, para mostrarlos en el menu (Consulta de incidencias es del
+  // Los plazos de la configuracion, para las tarjetas de Seguimiento y plazos (es del
   // administrador). Se vuelven a leer al cambiar de pantalla, por si se cambio la configuracion.
   const [plazos, setPlazos] = useState<Plazos | null>(null)
   useEffect(() => {
@@ -353,30 +372,9 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     })
   }
 
-  // Plazo de cada etapa debajo de su nombre en el menu: sale de la configuracion
-  // de la base (029); mientras carga o si falla, los de siempre
-  const textoPlazo: Record<string, string> = {
-    '/equipos-por-devolver': `${plazos?.diasEspera ?? 7} días`,
-    '/incidencias-del-mes': `${plazos?.diasRepuesto ?? 30} días`,
-    '/esperando-pieza': `${plazos?.mesesArchivado ?? 3} meses`
-  }
-  const conPlazo = (o: { key: string; label: string }): { key: string; label: React.ReactNode } =>
-    textoPlazo[o.key]
-      ? {
-          key: o.key,
-          label: (
-            <span className="opcion-con-plazo">
-              <span>{o.label}</span>
-              <span className="plazo-menu">{textoPlazo[o.key]}</span>
-            </span>
-          )
-        }
-      : o
-
-  // Cada seccion es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
+  // Gestion de tickets es un desplegable; Altas lleva un punto rojo si hay un ticket a medias
   const visibles = secciones.filter((s) => esAdmin || !s.soloAdmin)
-  // Administracion es un solo boton (2026-12-02, pedido de Christopher): abre una pantalla con
-  // tarjetas, como el Inicio, en vez de desplegar sus opciones
+  // Las demas secciones son un solo boton (BOTONES)
   const secciones2 = visibles.map((s) =>
     BOTONES[s.key]
       ? { key: BOTONES[s.key], label: s.label, icon: iconosSeccion[s.key] }
@@ -404,15 +402,16 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                       </AyudaControl>
                     )
                   }
-                : conPlazo(o)
+                : o
             )
         }
   )
   const nombreRol = esMaestro ? 'Administrador maestro' : esAdmin ? 'Administrador' : 'Técnico'
   // Un titulo antes de la primera seccion de cada grupo; Inicio va primero, fuera de los grupos
   const itemsGrupos = secciones2.flatMap((s, i) => {
-    const grupo = grupoDe[s.key] ?? 'sistema'
-    const anterior = i > 0 ? (grupoDe[secciones2[i - 1].key] ?? 'sistema') : null
+    // Por la clave de la seccion: la de un boton es su ruta
+    const grupo = grupoDe[visibles[i].key]
+    const anterior = i > 0 ? grupoDe[visibles[i - 1].key] : null
     return grupo === anterior
       ? [s]
       : [
@@ -534,7 +533,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               alVolver={() => navegar('/altas')}
               alRecargar={confirmarRecarga}
             >
-              {/* Pantallas de Administracion y de Ayuda: volver a sus tarjetas (2026-12-02) */}
+              {/* Pantallas que se abren desde tarjetas: volver a sus tarjetas (2026-12-02) */}
               {botonDeRuta(pathname) && (
                 <div style={{ marginBottom: 16 }}>
                   <BotonVolver
@@ -677,6 +676,28 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                   <Route
                     path="/ayuda"
                     element={<Ayuda nombre={sesion.nombre} rol={nombreRol} esAdmin={esAdmin} />}
+                  />
+                  <Route
+                    path="/seguimiento-plazos"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <SeguimientoPlazos nombre={sesion.nombre} rol={nombreRol} plazos={plazos} />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/reportes-tickets"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <ReportesTickets nombre={sesion.nombre} rol={nombreRol} />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/inventario-equipos"
+                    element={
+                      <InventarioEquipos nombre={sesion.nombre} rol={nombreRol} esAdmin={esAdmin} />
+                    }
                   />
                   <Route path="/panel-equipos" element={<PanelEquipos />} />
                   {/* Pantalla propia para ingresar un equipo (tecnicos y administradores) */}

@@ -1,4 +1,4 @@
-// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 070) en un
+// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 071) en un
 // esquema temporal, dentro de una transaccion que al final se deshace: no queda nada en la base real.
 // Necesita config.json (usuario postgres) y el escalafon cargado.
 import { readFileSync } from 'fs'
@@ -167,7 +167,8 @@ describe('migraciones', () => {
       '067_prioridad',
       '068_ubicacion_ninguna',
       '069_categorias_por_tipo_de_problema',
-      '070_eliminar_tecnico'
+      '070_eliminar_tecnico',
+      '071_parque_por_reparto'
     ])
   })
 
@@ -2476,13 +2477,14 @@ describe('migraciones', () => {
         `SELECT detalle FROM clasificar_inventario($1) WHERE codigo = 'EQ-1'`,
         [carga]
       )
-      expect(detalle).toMatch(/pasa del reparto .*; ip/)
+      expect(detalle).toBe('ip')
       const vista = await uno<{ v: Record<string, number> }>(
         'SELECT vista_previa_inventario($1) AS v',
         [carga]
       )
-      expect(vista.v).toMatchObject({ actualizados: 1 })
-      await db.query('SELECT aplicar_inventario($1)', [carga])
+      expect(vista.v).toMatchObject({ actualizados: 1, deOtroReparto: 1 })
+      // Desde la 071 solo cambia de reparto si se confirma
+      await db.query('SELECT aplicar_inventario($1, true)', [carga])
       const fila = await uno<{ responsable_cedula: string; reparto_id: number; ip: string }>(
         `SELECT responsable_cedula, reparto_id, ip FROM equipos WHERE codigo = 'EQ-1'`
       )
@@ -2665,6 +2667,204 @@ describe('migraciones', () => {
         /ya es de otro equipo/
       )
       await debeFallar(`SELECT registrar_equipo('1712345675', '{}', 'PC-1')`, [], /no consta/)
+    })
+
+    describe('071: el parque de cualquier reparto', () => {
+      interface Fila {
+        accion: string
+        detalle: string | null
+        otro_reparto: string | null
+        custodio_distinto: string | null
+        de_baja: boolean
+      }
+      const clasificar = async (carga: number): Promise<Fila[]> =>
+        (
+          await db.query<Fila>(
+            `SELECT accion, detalle, otro_reparto, custodio_distinto, de_baja
+             FROM clasificar_inventario($1) ORDER BY fila`,
+            [carga]
+          )
+        ).rows
+      const aplicar = async (carga: number, mover = false): Promise<Record<string, number>> =>
+        (
+          await uno<{ v: Record<string, number> }>('SELECT aplicar_inventario($1, $2) AS v', [
+            carga,
+            mover
+          ])
+        ).v
+      const leer = (serial: string): Promise<Record<string, unknown>> =>
+        uno('SELECT e.*, situacion_equipo(e) AS situacion FROM equipos e WHERE serial = $1', [
+          serial
+        ])
+      let nuevo: number
+
+      it('crea un reparto sin repetirlo, y sus tickets salen con sus siglas', async () => {
+        const crear = async (nombre: string): Promise<number> =>
+          (await uno<{ id: number }>('SELECT crear_reparto($1) AS id', [nombre])).id
+        nuevo = await crear('  prueba   uno ')
+        expect(await crear('PRUEBA UNO')).toBe(nuevo)
+        await debeFallar(`SELECT crear_reparto('  ')`, [], /siglas/)
+        const t = await uno<{ numero: number; sigla: string }>(
+          `SELECT numero, sigla FROM reservar_ticket_del_anio('PC-1', $1)`,
+          [nuevo]
+        )
+        expect(t).toEqual({ numero: 1, sigla: 'PRUEBA UNO' })
+      })
+
+      it('guarda lo que trae OCS y anota el INGRESO; sin TAG queda sin custodio', async () => {
+        const carga = await preparar(nuevo, [
+          {
+            fila: 2,
+            serial: 'OCS-1',
+            nombre: 'PC-OCS-1',
+            mac: 'AA:BB:CC:00:00:01',
+            ip: '10.9.0.1',
+            usuario: 'jperez',
+            tag_ocs: cedulaConTelefono,
+            responsable_cedula: cedulaConTelefono
+          },
+          { fila: 3, serial: 'OCS-2', nombre: 'PC-OCS-2', ip: '10.9.0.2', usuario: 'HP' },
+          // Datos que la tabla no aceptaria: quedan vacios y la carga sigue
+          { fila: 4, serial: 'OCS-3', tag_ocs: '123', correo: 'nada', conexion: 'OTRA' }
+        ])
+        expect(await aplicar(carga)).toMatchObject({ nuevos: 3, sinResponsable: 2 })
+        expect(await leer('OCS-1')).toMatchObject({
+          reparto_id: nuevo,
+          usuario: 'jperez',
+          tag_ocs: cedulaConTelefono,
+          responsable_cedula: cedulaConTelefono,
+          propiedad: 'INSTITUCIONAL',
+          situacion: 'CON RESPONSABLE'
+        })
+        expect(await leer('OCS-2')).toMatchObject({
+          usuario: 'HP',
+          responsable_texto: null,
+          situacion: 'SIN CUSTODIO'
+        })
+        expect(await leer('OCS-3')).toMatchObject({ tag_ocs: null, correo: null, conexion: null })
+        const { rows } = await db.query(
+          `SELECT m.tipo, m.a_cedula, m.usuario, m.motivo FROM equipos_movimientos m
+           JOIN equipos e ON e.id = m.equipo_id WHERE e.serial LIKE 'OCS-%' ORDER BY e.serial`
+        )
+        expect(rows).toHaveLength(3)
+        expect(rows[0]).toEqual({
+          tipo: 'INGRESO',
+          a_cedula: cedulaConTelefono,
+          usuario: 'admin',
+          motivo: 'Carga de inventario: activos.xlsx'
+        })
+      })
+
+      it('una segunda carga parcial no borra nada; el mismo archivo no cambia nada', async () => {
+        await aplicar(await preparar(nuevo, [{ fila: 2, serial: 'OCS-1', memoria: '16 GB' }]))
+        expect(await leer('OCS-1')).toMatchObject({
+          memoria: '16 GB',
+          usuario: 'jperez',
+          ip: '10.9.0.1',
+          tag_ocs: cedulaConTelefono
+        })
+        const otra = await preparar(nuevo, [{ fila: 2, serial: 'OCS-1', memoria: '16 GB' }])
+        expect((await clasificar(otra))[0]).toMatchObject({ accion: 'SIN CAMBIOS', detalle: null })
+      })
+
+      it('conserva el custodio que ya tiene y muestra la diferencia; al que no tiene se lo pone', async () => {
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'OCS-1', responsable_cedula: cedulaSinTelefono, ip: '10.9.0.11' },
+          { fila: 3, serial: 'OCS-2', responsable_cedula: cedulaSinTelefono }
+        ])
+        const [uno1, dos] = await clasificar(carga)
+        expect(uno1).toMatchObject({ accion: 'ACTUALIZADO', detalle: 'ip' })
+        expect(uno1.custodio_distinto).toBeTruthy()
+        expect(dos).toMatchObject({ detalle: 'responsable', custodio_distinto: null })
+        expect(await aplicar(carga)).toMatchObject({ custodioDistinto: 1 })
+        expect(await leer('OCS-1')).toMatchObject({
+          responsable_cedula: cedulaConTelefono,
+          ip: '10.9.0.11'
+        })
+        expect(await leer('OCS-2')).toMatchObject({ responsable_cedula: cedulaSinTelefono })
+        const { tipo } = await uno<{ tipo: string }>(
+          `SELECT m.tipo FROM equipos_movimientos m JOIN equipos e ON e.id = m.equipo_id
+           WHERE e.serial = 'OCS-2' ORDER BY m.id DESC LIMIT 1`
+        )
+        expect(tipo).toBe('CAMBIO DE CUSTODIO')
+      })
+
+      it('un equipo en la bodega sigue ahí y uno dado de baja no se toca', async () => {
+        const mover = (serial: string, tipo: string): Promise<unknown> =>
+          db.query(
+            `SELECT mover_equipo((SELECT id FROM equipos WHERE serial = $1), $2, NULL, 'Prueba', 'ADMIN', 'PC-1')`,
+            [serial, tipo]
+          )
+        await mover('OCS-2', 'A BODEGA')
+        await mover('OCS-3', 'BAJA')
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'OCS-2', responsable_cedula: cedulaConTelefono, memoria: '4 GB' },
+          { fila: 3, serial: 'OCS-3', responsable_cedula: cedulaConTelefono, memoria: '4 GB' }
+        ])
+        expect(await aplicar(carga)).toMatchObject({ actualizados: 1, sinCambios: 1, deBaja: 1 })
+        expect(await leer('OCS-2')).toMatchObject({ situacion: 'EN BODEGA', memoria: '4 GB' })
+        expect(await leer('OCS-3')).toMatchObject({ situacion: 'BAJA', memoria: null })
+      })
+
+      it('un equipo de otro reparto se actualiza, y solo se mueve si se confirma', async () => {
+        const [otro] = await repartos()
+        const filas = [{ fila: 2, serial: 'OCS-1', memoria: '32 GB' }]
+        const carga = await preparar(otro, filas)
+        expect((await clasificar(carga))[0].otro_reparto).toBe('PRUEBA UNO')
+        await aplicar(carga)
+        expect(await leer('OCS-1')).toMatchObject({ reparto_id: nuevo, memoria: '32 GB' })
+        // Ya sin datos que cambiar: moverlo tambien cuenta como actualizado
+        expect(await aplicar(await preparar(otro, filas), true)).toMatchObject({
+          actualizados: 1,
+          sinCambios: 0
+        })
+        expect(await leer('OCS-1')).toMatchObject({ reparto_id: otro })
+        await aplicar(await preparar(nuevo, filas), true)
+      })
+
+      it('la misma IP o nombre con otra serie es otro equipo; la MAC se reconoce con guiones', async () => {
+        await db.query(`UPDATE equipos SET mac = 'AA-BB-CC-00-00-01' WHERE serial = 'OCS-1'`)
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'OCS-9', nombre: 'PC-OCS-1', ip: '10.9.0.11' },
+          { fila: 3, mac: 'AA:BB:CC:00:00:01', sistema: 'Windows 11' },
+          // Solo el nombre: es el que ya estaba
+          { fila: 4, nombre: 'PC-OCS-2', sistema: 'Windows 10' }
+        ])
+        expect((await clasificar(carga)).map((f) => f.accion)).toEqual([
+          'NUEVO',
+          'ACTUALIZADO',
+          'ACTUALIZADO'
+        ])
+        await aplicar(carga)
+        expect(await leer('OCS-1')).toMatchObject({ nombre: 'PC-OCS-1', sistema: 'Windows 11' })
+      })
+
+      it('dos PCs distintas con la IP de un equipo sin serie: una es ese equipo y la otra es nueva', async () => {
+        await aplicar(await preparar(nuevo, [{ fila: 2, ip: '10.9.0.50' }]))
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'IP-A', ip: '10.9.0.50' },
+          { fila: 3, serial: 'IP-B', ip: '10.9.0.50' }
+        ])
+        expect((await clasificar(carga)).map((f) => f.accion)).toEqual(['ACTUALIZADO', 'NUEVO'])
+      })
+
+      it('corregir la ficha no borra el TAG', async () => {
+        await db.query(
+          `SELECT editar_equipo(e.id, jsonb_build_object('serial', e.serial, 'nombre', 'PC-CORREGIDA',
+             'reparto_id', e.reparto_id), 'ADMIN', 'PC-1') FROM equipos e WHERE serial = 'OCS-1'`
+        )
+        expect(await leer('OCS-1')).toMatchObject({
+          nombre: 'PC-CORREGIDA',
+          tag_ocs: cedulaConTelefono
+        })
+      })
+
+      it('el formato de OCS Inventory ya viene guardado', async () => {
+        const { mapeo } = await uno<{ mapeo: Record<string, string> }>(
+          `SELECT mapeo FROM formatos_inventario WHERE nombre = 'OCS Inventory'`
+        )
+        expect(mapeo).toMatchObject({ tag: 'TAG', usuario: 'USERID', serial: 'SSN' })
+      })
     })
 
     it('035: guarda los formatos de archivo y reemplaza el que tiene el mismo nombre', async () => {

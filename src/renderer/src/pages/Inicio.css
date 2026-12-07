@@ -206,9 +206,34 @@ html[data-tema='oscuro'] .inicio-tarjeta-alerta {
 .inicio-tarjeta-fija:hover {
   filter: none;
 }
-/* Tarjeta sin cifra (Administracion): el icono grande arriba */
+/* Tarjeta sin cifra (Administracion y los demas menus): el icono grande arriba */
 .inicio-tarjeta-icono-grande {
   font-size: 30px;
   line-height: 1;
   opacity: 0.85;
+}
+/* En los menus, las tarjetas de cada fila se reparten todo el ancho, sean dos o cinco */
+.inicio-tarjetas:has(> .inicio-tarjeta > .inicio-tarjeta-icono-grande) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.inicio-tarjeta:has(> .inicio-tarjeta-icono-grande) {
+  flex: 1 1 190px;
+}
+/* Opcion principal (Control de equipos): mas ancha que las demas de su fila */
+.inicio-tarjeta.inicio-tarjeta-principal:has(> .inicio-tarjeta-icono-grande) {
+  flex: 1.7 1 323px;
+  min-height: 168px;
+  padding: 22px 24px;
+  gap: 10px;
+}
+.inicio-tarjeta-principal .inicio-tarjeta-icono-grande {
+  font-size: 44px;
+}
+.inicio-tarjeta-principal .inicio-tarjeta-nombre {
+  font-size: 20px;
+  font-weight: 600;
+}
+.inicio-tarjeta-principal .inicio-tarjeta-detalle {
+  font-size: 14px;
 }

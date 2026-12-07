@@ -11,6 +11,7 @@ import {
   Input,
   Row,
   Segmented,
+  Select,
   Space,
   Table,
   Tag,
@@ -31,7 +32,12 @@ import {
   ToolOutlined,
   UserOutlined
 } from '@ant-design/icons'
-import type { Equipo, ResumenEquipos, SituacionEquipo } from '../../../../../../shared/tipos'
+import type {
+  Equipo,
+  ItemEscalafon,
+  ResumenEquipos,
+  SituacionEquipo
+} from '../../../../../../shared/tipos'
 import { nombreDeEquipo, usuarioDeEquipo } from '../../../../../../shared/inventario'
 import CifraWidget from '../../../../components/CifraWidget'
 import TituloWidget from '../../../../components/TituloWidget'
@@ -87,6 +93,9 @@ function PanelEquipos(): React.JSX.Element {
   const [texto, setTexto] = useState(inicial)
   const [situacionInicial] = useState<Filtro>(desde?.situacion ?? 'TODOS')
   const [filtro, setFiltro] = useState<Filtro>(asignarA ? 'EN BODEGA' : situacionInicial)
+  // null: todos los repartos (071)
+  const [repartoId, setRepartoId] = useState<number | null>(null)
+  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState<Equipo | null>(null)
@@ -100,6 +109,7 @@ function PanelEquipos(): React.JSX.Element {
     filtro: FiltroComponente
     texto: string
     situacion: SituacionEquipo | null
+    repartoId: number | null
   } | null>(null)
   const solicitud = useRef(0)
   const mostrados = equipos ?? []
@@ -108,6 +118,7 @@ function PanelEquipos(): React.JSX.Element {
     async (
       busqueda: string,
       f: Filtro,
+      reparto: number | null,
       c: FiltroComponente | null = null,
       pagina = 1
     ): Promise<void> => {
@@ -119,10 +130,11 @@ function PanelEquipos(): React.JSX.Element {
           window.api.paginaParque({
             texto: busqueda,
             situacion: f === 'TODOS' ? null : f,
+            repartoId: reparto,
             componente: c,
             pagina
           }),
-          window.api.resumenEquipos()
+          window.api.resumenEquipos(reparto)
         ])
         if (numero !== solicitud.current) return
         setEquipos(lista.equipos)
@@ -148,7 +160,13 @@ function PanelEquipos(): React.JSX.Element {
   useEffect(() => {
     const controlSolicitud = solicitud
     let vigente = true
-    void Promise.resolve().then(() => cargar(inicial, asignarA ? 'EN BODEGA' : situacionInicial))
+    void Promise.resolve().then(() =>
+      cargar(inicial, asignarA ? 'EN BODEGA' : situacionInicial, null)
+    )
+    window.api
+      .listarRepartos()
+      .then((lista) => vigente && setRepartos(lista))
+      .catch(() => undefined)
     if (abrirId) {
       window.api
         .equipoDelPanel(abrirId)
@@ -163,7 +181,7 @@ function PanelEquipos(): React.JSX.Element {
 
   // Despues de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al dia
   async function refrescar(id: number): Promise<void> {
-    await cargar(texto, filtro)
+    await cargar(texto, filtro, repartoId)
     try {
       const e = await window.api.equipoDelPanel(id)
       setAbierto((a) => (a && a.id === id ? e : a))
@@ -181,7 +199,8 @@ function PanelEquipos(): React.JSX.Element {
       const ruta = await window.api.equiposExcel(
         texto,
         filtro === 'TODOS' ? null : filtro,
-        componente
+        componente,
+        repartoId
       )
       if (ruta) avisoGuardado(message, 'Informe', ruta)
     } catch (err) {
@@ -203,7 +222,12 @@ function PanelEquipos(): React.JSX.Element {
 
   function filtrar(f: Filtro): void {
     setFiltro(f)
-    void cargar(texto, f)
+    void cargar(texto, f, repartoId)
+  }
+
+  function elegirReparto(id: number | null): void {
+    setRepartoId(id)
+    void cargar(texto, filtro, id)
   }
 
   const cifras: { titulo: string; filtro: Filtro; icono: React.ReactNode; color: string }[] = [
@@ -248,9 +272,20 @@ function PanelEquipos(): React.JSX.Element {
     {
       title: 'Usuario',
       key: 'usuario',
-      width: 130,
-      // Sin usuario de Windows, el custodio
-      render: (_: unknown, e: Equipo) => oGuion(usuarioDeEquipo(e))
+      width: 150,
+      // Sin usuario de Windows, el custodio. Debajo, el TAG de OCS.
+      render: (_: unknown, e: Equipo) => (
+        <>
+          {oGuion(usuarioDeEquipo(e))}
+          {e.tag && (
+            <div>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                TAG {e.tag}
+              </Typography.Text>
+            </div>
+          )}
+        </>
+      )
     },
     {
       title: 'Custodio',
@@ -309,7 +344,7 @@ function PanelEquipos(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<DesktopOutlined />}>Panel de equipos</TituloWidget>}
+      title={<TituloWidget icono={<DesktopOutlined />}>Control de equipos</TituloWidget>}
       extra={
         <Space wrap>
           {desdeAltas && <BotonVolver texto="Volver a Altas" onClick={() => navegar('/altas')} />}
@@ -355,7 +390,7 @@ function PanelEquipos(): React.JSX.Element {
               size="small"
               onClick={() => {
                 setTexto('')
-                void cargar('', filtro)
+                void cargar('', filtro, repartoId)
               }}
             >
               Ver todos los equipos
@@ -394,11 +429,12 @@ function PanelEquipos(): React.JSX.Element {
             setDetalleComponente({
               filtro: c,
               texto,
-              situacion: filtro === 'TODOS' ? null : filtro
+              situacion: filtro === 'TODOS' ? null : filtro,
+              repartoId
             })
           else {
             setDetalleComponente(null)
-            void cargar(texto, filtro)
+            void cargar(texto, filtro, repartoId)
           }
         }}
       />
@@ -412,17 +448,27 @@ function PanelEquipos(): React.JSX.Element {
           <Input.Search
             allowClear
             enterButton="Buscar"
-            placeholder="Código TIC, código del bien, serie, dispositivo, usuario, correo, IP, MAC o custodio"
-            style={{ width: 460 }}
+            placeholder="Cédula o TAG, usuario, MAC, IP, serie, código, nombre del equipo o custodio"
+            style={{ width: 560 }}
             value={texto}
             onChange={(e) => {
               setTexto(e.target.value)
-              if (!e.target.value) void cargar('', filtro)
+              if (!e.target.value) void cargar('', filtro, repartoId)
             }}
-            onSearch={(v) => void cargar(v, filtro)}
+            onSearch={(v) => void cargar(v, filtro, repartoId)}
             loading={cargando}
           />
-
+          <Select<number>
+            aria-label="Reparto de los equipos"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="Todos los repartos"
+            style={{ width: 210 }}
+            value={repartoId ?? undefined}
+            options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+            onChange={(id) => elegirReparto(id ?? null)}
+          />
           <Segmented<Filtro>
             value={filtro}
             onChange={filtrar}
@@ -466,6 +512,9 @@ function PanelEquipos(): React.JSX.Element {
                 <Descriptions.Item label="Sistema registrado">
                   {oGuion(e.sistema)}
                 </Descriptions.Item>
+                <Descriptions.Item label="Serie">{oGuion(e.serial)}</Descriptions.Item>
+                <Descriptions.Item label="MAC">{oGuion(e.mac)}</Descriptions.Item>
+                <Descriptions.Item label="IP">{oGuion(e.ip)}</Descriptions.Item>
                 <Descriptions.Item label="Reparto">{e.reparto}</Descriptions.Item>
                 <Descriptions.Item label="Directoría y sección">
                   {[e.directoria, e.seccion].filter(Boolean).join(' / ') || 'Sin asignar'}
@@ -478,14 +527,15 @@ function PanelEquipos(): React.JSX.Element {
             pageSize: 50,
             current: parque?.pagina ?? 1,
             total: parque?.totalFiltrados ?? 0,
-            onChange: (pagina) => void cargar(texto, filtro, componente, pagina),
+            onChange: (pagina) => void cargar(texto, filtro, repartoId, componente, pagina),
             showSizeChanger: false,
             showTotal: (n) => `${n} equipos`
           }}
           locale={{
-            emptyText: texto
-              ? 'No se encontraron equipos con esa búsqueda.'
-              : 'Todavía no hay equipos. Use "Ingresar equipo".'
+            emptyText:
+              texto || repartoId
+                ? 'No se encontraron equipos con esa búsqueda.'
+                : 'Todavía no hay equipos. Use "Ingresar equipo".'
           }}
         />
       </Card>

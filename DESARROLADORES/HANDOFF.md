@@ -1,6 +1,6 @@
 # Estado para retomar - HelpDesk TI
 
-Actualizado: 2026-12-07 (PC de casa), a partir de la bitacora hasta el 2026-12-05.
+Actualizado: 2026-12-07 (PC de casa), con la carga del parque informatico por reparto (071).
 Leer esto primero. El detalle y el historial estan en `BITACORA.md`, que es muy
 grande: buscar en ella por tema o fecha, no leerla entera.
 
@@ -11,11 +11,14 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - `main` y `diseno-helpdesk` apuntan al mismo commit, `a6a8990` (Renovacion visual
   de HelpDesk, 2026-12-05), igual que en la ultima referencia local de GitHub.
 - Version en `package.json`: 1.0.11. Electron 45.4.1.
-- Ultima migracion: 070. La siguiente es la 071.
+- Ultima migracion: 071 (parque informatico por reparto). La siguiente es la 072.
+- La 071 esta aplicada en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
+- El codigo nuevo necesita la 071: sin ella fallan las busquedas de equipos. Orden en cada PC:
+  respaldo, migracion 071, `db/usuario_app.sql` y despues la app.
 
 | PC | Base | Codigo |
 |---|---|---|
-| Casa (Christopher) | 070 | `a6a8990` |
+| Casa (Christopher) | 071 desde el 2026-12-07 | Al dia |
 | Oficina (servidor) | 070 desde el 2026-12-03 | Falta traer la renovacion visual del 5 |
 | Laptop de Rosa | 070 desde el 2026-12-03 (`HelpDesk_prueba_respaldo`) | Falta traer la renovacion visual del 5 |
 
@@ -40,12 +43,20 @@ grande: buscar en ella por tema o fecha, no leerla entera.
   cambia el inventario.
 - Se puede generar el ticket sin directoria o seccion, con confirmacion previa.
 - Consulta es solo para ver.
+- Cargar parque informatico (071): la carga no cambia el custodio que un equipo ya tiene, no toca
+  los dados de baja y solo mueve de reparto si el administrador lo marca. El usuario de Windows
+  (USERID) nunca es el responsable. Nombre e IP no unen equipos con otra serie o MAC.
 - Un tecnico eliminado queda inactivo y con registro; no se borra su fila.
 - Diseno aprobado el 2026-12-05: ingreso sencillo con ondas en capas y paletas clara
   y oscura. Partir de ahi y cambiar poco a la vez.
 - Ayudas en nota gris al pasar el mouse, sin recuadros azules.
 
 ## Pendientes para cerrar
+
+### Parque informatico por reparto (071)
+- [ ] Aplicar la 071 en la oficina y en la laptop de Rosa, y generar el instalador nuevo.
+- [ ] Probar con una exportacion real de OCS de otro reparto: los titulos pueden ser otros.
+- [ ] Borrar la base `HelpDesk_prueba_071` cuando termine la revision.
 
 ### Probar en la app
 - [ ] Portal entrando como usuario: "¿Deja el equipo en TICs?" y las tarjetas de

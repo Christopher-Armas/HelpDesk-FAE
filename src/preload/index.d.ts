@@ -171,7 +171,8 @@ declare global {
         mapeo: Partial<Record<string, number>>,
         nombreFormato: string | null
       ) => Promise<CargaInventarioPreparada>
-      aplicarInventario: (carga: number) => Promise<VistaPreviaInventario>
+      aplicarInventario: (carga: number, mover: boolean) => Promise<VistaPreviaInventario>
+      crearReparto: (nombre: string) => Promise<ItemEscalafon>
       descartarInventario: (carga: number) => Promise<void>
       buscarEquipos: (
         texto: string,
@@ -184,7 +185,7 @@ declare global {
       elegirEquipoParaTicket: (consulta: ConsultaEquipoTicket) => Promise<PaginaEquipoTicket>
       registrarEquipo: (cedula: string, datos: DatosEquipoNuevo) => Promise<Equipo>
       equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null) => Promise<Equipo[]>
-      resumenEquipos: () => Promise<ResumenEquipos>
+      resumenEquipos: (repartoId?: number | null) => Promise<ResumenEquipos>
       paginaParque: (consulta: ConsultaParque) => Promise<PaginaParque>
       consultarRastreo: () => Promise<PanelRastreo>
       completarUbicaciones: (propuestas: CompletarUbicacion[]) => Promise<number>
@@ -206,7 +207,8 @@ declare global {
       equiposExcel: (
         busqueda: string,
         situacion: SituacionEquipo | null,
-        componente?: FiltroComponente | null
+        componente?: FiltroComponente | null,
+        repartoId?: number | null
       ) => Promise<string | null>
       reporteEquipos: (
         formato: 'excel' | 'pdf',

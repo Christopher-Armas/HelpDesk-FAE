@@ -5,14 +5,18 @@ import EtiquetaConAyuda from '../../../components/EtiquetaConAyuda'
 import { useEffect, useState } from 'react'
 import {
   ApartmentOutlined,
+  BankOutlined,
   BarcodeOutlined,
   CheckOutlined,
   FileExcelOutlined,
   PlusCircleOutlined,
+  PlusOutlined,
   QuestionCircleOutlined,
+  StopOutlined,
   SyncOutlined,
   UploadOutlined,
   UserDeleteOutlined,
+  UserSwitchOutlined,
   WarningOutlined
 } from '@ant-design/icons'
 import {
@@ -25,6 +29,7 @@ import {
   Descriptions,
   Form,
   Input,
+  Modal,
   Result,
   Row,
   Select,
@@ -55,7 +60,7 @@ import { limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 import CifraWidget from '../../../components/CifraWidget'
 
-// Cargar inventario (Control de equipos, migraciones 033 y 035). Desde la 035 sirve con cualquier
+// Cargar parque informatico (Administracion; migraciones 033, 035 y 071). Desde la 035 sirve con cualquier
 // Excel o CSV (OCS Inventory, la matriz del COSIBER, la de activos de informacion o una hecha a mano):
 // 1. Se elige el reparto y el archivo.
 // 2. Se relaciona cada columna del archivo con su dato. La app lo sugiere: con un formato guardado
@@ -64,6 +69,8 @@ import CifraWidget from '../../../components/CifraWidget'
 // 3. Se ve el resumen; no se cambia nada hasta pulsar "Aplicar".
 // Los responsables se toman de la columna de la cedula (el TAG de OCS) o se buscan en el escalafon
 // por su nombre; los que no se encuentran quedan en "Equipos sin responsable".
+// Desde la 071 se carga el parque de cualquier reparto (se puede crear aqui). El custodio que un equipo
+// ya tiene no cambia, uno dado de baja no se toca y uno de otro reparto solo se mueve si se marca.
 
 const COLOR_ACCION: Record<CambioInventario['accion'], string> = {
   NUEVO: 'green',
@@ -122,13 +129,31 @@ function Cifras({ v }: { v: VistaPreviaInventario }): React.JSX.Element {
           color: '#08979c'
         },
         {
-          titulo: 'Equipos del reparto que no vienen en el archivo',
+          titulo: 'No vienen en el archivo (se conservan)',
           valor: v.noAparecen,
           icono: <QuestionCircleOutlined />,
           color: '#d46b08'
         },
         {
-          titulo: 'Filas con error',
+          titulo: 'Están en otro reparto',
+          valor: v.deOtroReparto,
+          icono: <BankOutlined />,
+          color: '#d46b08'
+        },
+        {
+          titulo: 'Con otro custodio (se conserva)',
+          valor: v.custodioDistinto,
+          icono: <UserSwitchOutlined />,
+          color: '#d46b08'
+        },
+        {
+          titulo: 'Dados de baja (no se cambian)',
+          valor: v.deBaja,
+          icono: <StopOutlined />,
+          color: '#8c8c8c'
+        },
+        {
+          titulo: 'Filas con error o repetidas',
           valor: v.filasConError,
           icono: <WarningOutlined />,
           color: '#cf1322',
@@ -230,6 +255,11 @@ function CargarInventario(): React.JSX.Element {
   const [aplicada, setAplicada] = useState<VistaPreviaInventario | null>(null)
   const [ocupado, setOcupado] = useState<'leyendo' | 'revisando' | 'aplicando' | null>(null)
   const [error, setError] = useState('')
+  // Pasar a este reparto los equipos que estan en otro (071)
+  const [mover, setMover] = useState(false)
+  // Crear un reparto: null, la ventana esta cerrada
+  const [nuevoReparto, setNuevoReparto] = useState<string | null>(null)
+  const [creando, setCreando] = useState(false)
 
   useEffect(() => {
     window.api
@@ -240,6 +270,23 @@ function CargarInventario(): React.JSX.Element {
 
   const paso = preparada ? 2 : archivo ? 1 : 0
   const problema = archivo ? problemaDeMapeo(mapeo, archivo.titulos.length) : null
+
+  async function crearReparto(): Promise<void> {
+    if (!nuevoReparto?.trim() || creando) return
+    setCreando(true)
+    try {
+      const r = await window.api.crearReparto(nuevoReparto)
+      const yaEstaba = repartos.some((x) => x.id === r.id)
+      setRepartos(await window.api.listarRepartos())
+      setRepartoId(r.id)
+      setNuevoReparto(null)
+      message.success(yaEstaba ? `${r.nombre} ya existía: quedó elegido.` : `${r.nombre} creado.`)
+    } catch (err) {
+      message.error(limpiarError(err))
+    } finally {
+      setCreando(false)
+    }
+  }
 
   async function elegirArchivo(): Promise<void> {
     setOcupado('leyendo')
@@ -264,6 +311,7 @@ function CargarInventario(): React.JSX.Element {
     if (!repartoId || problema) return
     setOcupado('revisando')
     setError('')
+    setMover(false)
     try {
       setPreparada(
         await window.api.prepararInventario(
@@ -295,13 +343,19 @@ function CargarInventario(): React.JSX.Element {
     const v = preparada.vistaPrevia
     modal.confirm({
       title: `¿Aplicar el inventario a ${preparada.reparto}?`,
-      content: `Se agregan ${v.nuevos} equipos nuevos y se actualizan ${v.actualizados}. Lo que el archivo no trae no se borra, y los ${v.noAparecen} equipos del reparto que no vienen en el archivo no se tocan.`,
+      content: `Se agregan ${v.nuevos} equipos nuevos y se actualizan ${v.actualizados}. ${
+        v.deOtroReparto === 0
+          ? ''
+          : mover
+            ? `Los equipos que están en otro reparto (${v.deOtroReparto}) pasan a ${preparada.reparto}. `
+            : `Los equipos que están en otro reparto (${v.deOtroReparto}) siguen donde están. `
+      }Lo que el archivo no trae no se borra, y los ${v.noAparecen} equipos del reparto que no vienen en el archivo no se tocan.`,
       okText: 'Sí, aplicar',
       cancelText: 'Volver',
       onOk: async () => {
         setOcupado('aplicando')
         try {
-          setAplicada(await window.api.aplicarInventario(v.carga))
+          setAplicada(await window.api.aplicarInventario(v.carga, mover))
           setPreparada(null)
           setArchivo(null)
           message.success('Inventario aplicado')
@@ -347,7 +401,31 @@ function CargarInventario(): React.JSX.Element {
         </>
       )
     },
-    { title: 'Qué cambia', dataIndex: 'detalle', render: (d: string | null) => d ?? '-' }
+    { title: 'Qué cambia', dataIndex: 'detalle', render: (d: string | null) => d ?? '-' },
+    {
+      title: 'Revisar',
+      key: 'revisar',
+      width: 260,
+      filters: [
+        { text: 'Está en otro reparto', value: 'reparto' },
+        { text: 'Tiene otro custodio', value: 'custodio' },
+        { text: 'Dado de baja', value: 'baja' }
+      ],
+      onFilter: (valor, c) =>
+        valor === 'reparto'
+          ? c.otroReparto !== null
+          : valor === 'custodio'
+            ? c.custodioDistinto !== null
+            : c.deBaja,
+      render: (_: unknown, c) => (
+        <>
+          {c.otroReparto && <div>Está en {c.otroReparto}</div>}
+          {c.custodioDistinto && <div>El archivo dice {c.custodioDistinto}</div>}
+          {c.deBaja && <div>Dado de baja</div>}
+          {!c.otroReparto && !c.custodioDistinto && !c.deBaja && '-'}
+        </>
+      )
+    }
   ]
 
   const columnasErrores: ColumnsType<ErrorInventario> = [
@@ -360,10 +438,13 @@ function CargarInventario(): React.JSX.Element {
 
   return (
     <Card
-      title={<TituloWidget icono={<UploadOutlined />}>Cargar inventario</TituloWidget>}
+      title={<TituloWidget icono={<UploadOutlined />}>Cargar parque informático</TituloWidget>}
       extra={
         preparada ? (
           <Space>
+            <Button onClick={empezarDeNuevo} disabled={ocupado !== null}>
+              Descartar
+            </Button>
             <Button onClick={volverAColumnas} disabled={ocupado !== null}>
               Volver a las columnas
             </Button>
@@ -373,7 +454,7 @@ function CargarInventario(): React.JSX.Element {
               onClick={aplicar}
               loading={ocupado === 'aplicando'}
             >
-              Aplicar
+              Confirmar y aplicar
             </BotonConAyuda>
           </Space>
         ) : (
@@ -425,7 +506,7 @@ function CargarInventario(): React.JSX.Element {
             Elija el reparto de los equipos y después el Excel (.xlsx) o CSV. Sirve cualquier
             formato: lo que exporta OCS Inventory, la matriz de activos o una hecha a mano. En el
             paso siguiente se indica qué es cada columna.{' '}
-            <b>No se cambia nada hasta que presione &quot;Aplicar&quot;</b>.
+            <b>No se cambia nada hasta que presione &quot;Confirmar y aplicar&quot;</b>.
           </Typography.Paragraph>
           <Form layout="vertical" style={{ maxWidth: 420 }}>
             <CampoConAyuda
@@ -433,14 +514,24 @@ function CargarInventario(): React.JSX.Element {
               label="Reparto de los equipos"
               required
             >
-              <Select
-                showSearch
-                value={repartoId}
-                onChange={setRepartoId}
-                optionFilterProp="label"
-                placeholder="Elija el reparto"
-                options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-              />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Select
+                  showSearch
+                  style={{ flex: 1 }}
+                  value={repartoId}
+                  onChange={setRepartoId}
+                  optionFilterProp="label"
+                  placeholder="Elija el reparto"
+                  options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                />
+                <BotonConAyuda
+                  ayuda="Agrega un reparto que todavía no está en la lista y lo deja elegido."
+                  icon={<PlusOutlined />}
+                  onClick={() => setNuevoReparto('')}
+                >
+                  Nuevo reparto
+                </BotonConAyuda>
+              </div>
             </CampoConAyuda>
           </Form>
           <Button
@@ -511,6 +602,15 @@ function CargarInventario(): React.JSX.Element {
             )}
           </Descriptions>
           <Cifras v={preparada.vistaPrevia} />
+          {preparada.vistaPrevia.deOtroReparto > 0 && (
+            <div style={{ marginBottom: 16 }}>
+              <AyudaControl ayuda="Si no lo marca, se actualizan los datos de esos equipos pero siguen en el reparto donde están.">
+                <Checkbox checked={mover} onChange={(e) => setMover(e.target.checked)}>
+                  {`Pasar a ${preparada.reparto} los equipos que están en otro reparto (${preparada.vistaPrevia.deOtroReparto})`}
+                </Checkbox>
+              </AyudaControl>
+            </div>
+          )}
           {preparada.vistaPrevia.completanDirectoria > 0 && (
             <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
               {`A ${preparada.vistaPrevia.completanDirectoria} personas del escalafón que no tenían directoría se les pondrá la de su equipo (y la sección, si se reconoce). Las que ya tienen directoría no cambian.`}
@@ -562,6 +662,32 @@ function CargarInventario(): React.JSX.Element {
           />
         </>
       )}
+
+      <Modal
+        open={nuevoReparto !== null}
+        title="Nuevo reparto"
+        okText="Crear"
+        cancelText="Cancelar"
+        confirmLoading={creando}
+        okButtonProps={{ disabled: !nuevoReparto?.trim() }}
+        onOk={crearReparto}
+        onCancel={() => setNuevoReparto(null)}
+      >
+        <Form layout="vertical">
+          <Form.Item
+            label="Siglas del reparto"
+            extra="Escríbalas igual que en el escalafón: salen en el número de los tickets."
+          >
+            <Input
+              autoFocus
+              maxLength={150}
+              value={nuevoReparto ?? ''}
+              onChange={(e) => setNuevoReparto(e.target.value.toUpperCase())}
+              onPressEnter={crearReparto}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </Card>
   )
 }

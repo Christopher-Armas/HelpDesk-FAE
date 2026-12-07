@@ -956,7 +956,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               <section className="registro-ticket-cuadro" aria-label="Equipo afectado">
                 {/* Equipos asignados a la persona afectada o un servicio sin equipo. */}
                 <CampoConAyuda
-                  ayuda="Elija un equipo asignado a la persona que necesita atención o el servicio afectado. Si falta un equipo o su asignación es incorrecta, revise su ficha en el Panel de equipos. Quien lo entrega se registra por separado."
+                  ayuda="Elija un equipo asignado a la persona que necesita atención o el servicio afectado. Si falta un equipo o su asignación es incorrecta, revise su ficha en Control de equipos. Quien lo entrega se registra por separado."
                   label="¿Cuál es su problema?"
                 >
                   {/* Todas las opciones a la vista como tarjetas (2026-12-01): un clic en vez de abrir

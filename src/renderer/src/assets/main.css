@@ -300,14 +300,13 @@ body .menu-lateral .ant-menu-dark :is(.ant-menu-item, .ant-menu-submenu-title):f
   outline: 2px solid var(--marco-marca);
   outline-offset: -2px;
 }
-/* Mas espacio entre las secciones del menu y entre sus opciones:
-   cada una se lee aparte */
+/* El desplegable (Gestion de tickets) mide y se separa igual que los botones del menu */
 .menu-lateral .ant-menu-dark.ant-menu-inline > .ant-menu-submenu {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 .menu-lateral .ant-menu-dark.ant-menu-inline > .ant-menu-submenu > .ant-menu-submenu-title {
-  height: 48px;
-  line-height: 48px;
+  height: 40px;
+  line-height: 40px;
 }
 .menu-lateral .ant-menu-dark .ant-menu-sub .ant-menu-item {
   height: 44px;
@@ -1064,32 +1063,6 @@ body .menu-lateral::-webkit-scrollbar-track {
 .cuadro-informe-detalle {
   color: rgba(0, 0, 0, 0.55);
   margin-top: 6px;
-}
-
-/* Menu: el plazo de cada etapa debajo de su nombre, mas chico */
-.menu-lateral .opcion-con-plazo {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  line-height: 1.25;
-}
-.menu-lateral .plazo-menu {
-  font-size: 11.5px;
-  color: var(--marco-secundario);
-}
-/* Los nombres con plazo son largos ("En espera de repuesto (30 días)"): en vez de cortarlos con
-   "...", el nombre pasa a una segunda linea y la opcion crece lo necesario */
-.menu-lateral .ant-menu-dark .ant-menu-sub .ant-menu-item:has(.opcion-con-plazo) {
-  height: auto;
-  min-height: 44px;
-  padding-block: 6px;
-  line-height: 1.25;
-}
-.menu-lateral .ant-menu-item:has(.opcion-con-plazo) .ant-menu-title-content {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
 }
 
 /* Boton de "Opciones" con icono y texto: "Atender" y "Devolver" de Atencion tecnica */

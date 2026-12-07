@@ -3,6 +3,7 @@ import {
   ApiOutlined,
   ClearOutlined,
   CloudServerOutlined,
+  DesktopOutlined,
   EditOutlined,
   FlagOutlined,
   HistoryOutlined,
@@ -29,6 +30,13 @@ function Administracion({ nombre, rol }: { nombre: string; rol: string }): React
       nombre: 'Actualizar escalafón',
       detalle: 'Cargar el escalafón nuevo del personal',
       ir: ir('/escalafon')
+    },
+    {
+      clave: 'parque',
+      icono: DesktopOutlined,
+      nombre: 'Cargar parque informático',
+      detalle: 'Equipos de un reparto desde OCS o Excel',
+      ir: ir('/cargar-inventario')
     },
     {
       clave: 'personal',

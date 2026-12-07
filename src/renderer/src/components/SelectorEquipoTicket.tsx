@@ -147,12 +147,12 @@ export default function SelectorEquipoTicket({
             </Form.Item>
           </Col>
         </Row>
-        <Form.Item label="Nombre del responsable, marca, modelo o dato del equipo">
+        <Form.Item label="Nombre o cédula del responsable, o cualquier dato del equipo">
           <Input
             aria-label="Buscar equipo"
             allowClear
             maxLength={100}
-            placeholder="Puede buscar por el apellido del responsable o la marca del equipo"
+            placeholder="Apellido, cédula o TAG, usuario de Windows, MAC, IP, serie, código o nombre del equipo"
             value={consulta.texto}
             onChange={(e) => filtrar({ texto: e.target.value })}
           />
@@ -227,6 +227,7 @@ export default function SelectorEquipoTicket({
                 {e.nombre && <div>{e.nombre}</div>}
                 <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                   Serie: {e.serial || 'Sin registrar'} · IP: {e.ip || 'Sin registrar'}
+                  {e.mac && ` · MAC: ${e.mac}`}
                 </Typography.Text>
               </>
             )
@@ -239,6 +240,8 @@ export default function SelectorEquipoTicket({
               <>
                 {e.custodio || e.responsable || e.responsableTexto || 'Sin responsable registrado'}
                 {e.responsableCedula && <div>Cédula: {e.responsableCedula}</div>}
+                {e.usuario && <div>Usuario de Windows: {e.usuario}</div>}
+                {e.tag && e.tag !== e.responsableCedula && <div>TAG: {e.tag}</div>}
               </>
             )
           },

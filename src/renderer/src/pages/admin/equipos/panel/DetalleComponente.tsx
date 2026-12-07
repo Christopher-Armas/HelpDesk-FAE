@@ -16,12 +16,14 @@ export default function DetalleComponente({
   filtro,
   texto,
   situacion,
+  repartoId,
   alCerrar,
   alVer
 }: {
   filtro: FiltroComponente
   texto: string
   situacion: SituacionEquipo | null
+  repartoId: number | null
   alCerrar: () => void
   alVer: (equipo: Equipo) => void
 }): React.JSX.Element {
@@ -41,6 +43,7 @@ export default function DetalleComponente({
         const resultado = await window.api.paginaParque({
           texto,
           situacion,
+          repartoId,
           componente: filtro,
           pagina
         })
@@ -54,7 +57,7 @@ export default function DetalleComponente({
         if (numero === solicitud.current) setCargando(false)
       }
     },
-    [filtro, texto, situacion]
+    [filtro, texto, situacion, repartoId]
   )
   useEffect(() => {
     const control = solicitud
@@ -94,7 +97,7 @@ export default function DetalleComponente({
             onClick={async () => {
               setExportando(true)
               try {
-                const ruta = await window.api.equiposExcel(texto, situacion, filtro)
+                const ruta = await window.api.equiposExcel(texto, situacion, filtro, repartoId)
                 if (ruta) avisoGuardado(message, 'Informe', ruta)
               } catch (err) {
                 message.error(limpiarError(err))

@@ -15,6 +15,8 @@ export type TarjetaInicio = {
   detalle?: string
   // Resaltada en rojo suave cuando hay algo (atrasados, prioritarios)
   alerta?: boolean
+  // La opcion principal de la pantalla: mas ancha y con letra mas grande. Va primera.
+  principal?: boolean
   // Sin destino, la tarjeta solo informa (no es un boton)
   ir?: () => void
 }
@@ -78,8 +80,8 @@ export function GrupoTarjetas({
     <section className="inicio-seccion" data-tono={tono} aria-label={titulo}>
       <h2 className="inicio-seccion-titulo">{titulo}</h2>
       <div className="inicio-tarjetas">
-        {tarjetas.map(({ clave, icono: Icono, cifra, nombre, detalle, alerta, ir }) => {
-          const clase = `inicio-tarjeta${alerta ? ' inicio-tarjeta-alerta' : ''}${ir ? '' : ' inicio-tarjeta-fija'}`
+        {tarjetas.map(({ clave, icono: Icono, cifra, nombre, detalle, alerta, principal, ir }) => {
+          const clase = `inicio-tarjeta${alerta ? ' inicio-tarjeta-alerta' : ''}${principal ? ' inicio-tarjeta-principal' : ''}${ir ? '' : ' inicio-tarjeta-fija'}`
           const contenido: ReactNode = (
             <>
               {cifra === undefined ? (

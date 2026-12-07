@@ -6,6 +6,7 @@ import {
   directoriaDe,
   elegirTitulos,
   formatoDeMapeo,
+  macBuscada,
   normalizarCodigo,
   normalizarMac,
   normalizarSerie,
@@ -73,8 +74,8 @@ describe('sugerirMapeo', () => {
   it('reconoce los de OCS Inventory: el TAG es la cédula', () => {
     expect(sugerirMapeo(TITULOS_OCS)).toEqual({
       nombre: 0,
-      cedula: 1,
-      responsable: 2,
+      tag: 1,
+      usuario: 2,
       sistema: 3,
       memoria: 4,
       procesador: 5,
@@ -88,7 +89,25 @@ describe('sugerirMapeo', () => {
   it('reconoce títulos hechos a mano por su palabra clave', () => {
     expect(
       sugerirMapeo(['N°', 'Código Bien', 'Serie PC', 'MAC Address', 'Cédula Custodio', 'Tipo'])
-    ).toEqual({ codigo: 1, serial: 2, mac: 3, cedula: 4 })
+    ).toEqual({ codigo: 1, serial: 2, mac: 3, cedula: 4, tipo: 5 })
+  })
+
+  it('reconoce los nombres internos de OCS y los de su consola en inglés', () => {
+    expect(sugerirMapeo(['TAG', 'NAME', 'USERID', 'SSN', 'MACADDR', 'DISKSIZE', 'OSNAME'])).toEqual(
+      {
+        tag: 0,
+        nombre: 1,
+        usuario: 2,
+        serial: 3,
+        mac: 4,
+        almacenamiento: 5,
+        sistema: 6
+      }
+    )
+    // La velocidad del procesador no es su modelo
+    expect(
+      sugerirMapeo(['Account info: TAG', 'Computer', 'User', 'Operating system', 'CPU (MHz)'])
+    ).toEqual({ tag: 0, nombre: 1, usuario: 2, sistema: 3 })
   })
 
   it('"DIRECCIÓN IP" es la IP y "DIRECCIÓN" sola es la ubicación', () => {
@@ -220,6 +239,67 @@ describe('revisarInventario', () => {
       2
     )
     expect(validas.map((v) => v.cedula)).toEqual(['1712345675', null, null])
+  })
+
+  it('OCS: TAG sin el cero, usuario de Windows que no es el responsable y MB sin unidad', () => {
+    const titulos = ['NAME', 'TAG', 'USERID', 'MEMORY', 'DISKSIZE']
+    const { validas } = revisarInventario(
+      [
+        ['PC-1', '102030405', 'jperez', '8192', '476940'],
+        ['PC-2', '', 'HP', '512', ''],
+        ['PC-3', 'SIN TAG', '', '8 GB', '480 GB']
+      ],
+      sugerirMapeo(titulos),
+      titulos,
+      2
+    )
+    expect(validas[0]).toMatchObject({
+      tag: '0102030405',
+      usuario: 'jperez',
+      responsable: null,
+      memoria: '8 GB',
+      almacenamiento: '466 GB'
+    })
+    expect(validas[1]).toMatchObject({
+      tag: null,
+      cedula: null,
+      usuario: 'HP',
+      responsable: null,
+      memoria: '512 MB'
+    })
+    // Un TAG que no es una cedula no se pierde
+    expect(validas[2]).toMatchObject({ tag: null, otros: { TAG: 'SIN TAG' }, memoria: '8 GB' })
+  })
+
+  it('la misma IP con otra serie es otro equipo; sin serie ni MAC, está repetido', () => {
+    const { validas, errores } = revisarInventario(
+      [
+        ['A1', '10.0.0.5'],
+        ['B2', '10.0.0.5'],
+        ['', '10.0.0.5']
+      ],
+      { serial: 0, ip: 1 },
+      ['SERIE', 'IP'],
+      2
+    )
+    expect(validas.map((v) => v.serial)).toEqual(['A1', 'B2'])
+    expect(errores.map((e) => e.fila)).toEqual([4])
+  })
+
+  it('una marca o una cuenta de fábrica no es el responsable; las listas se entienden', () => {
+    const { validas } = revisarInventario(
+      [['PC-1', 'hp', 'Wi-Fi', 'Sí', 'personal', 'sin correo']],
+      { nombre: 0, responsable: 1, conexion: 2, directorioActivo: 3, propiedad: 4, correo: 5 },
+      ['A', 'B', 'C', 'D', 'E', 'F'],
+      2
+    )
+    expect(validas[0]).toMatchObject({
+      responsable: null,
+      conexion: 'WIFI',
+      directorioActivo: 'AGREGADO',
+      propiedad: 'PERSONAL',
+      correo: null
+    })
   })
 
   it('la marca y el modelo de relleno ("To be filled by O.E.M.") no se guardan', () => {
@@ -384,7 +464,25 @@ describe('directoriaDe', () => {
   })
 })
 
+describe('macBuscada', () => {
+  it('reconoce una MAC escrita de cualquier forma, pero no una cédula ni una IP', () => {
+    expect(macBuscada('10-7c-61-4e-fa-8c')).toBe('107C614EFA8C')
+    expect(macBuscada('107C614EFA8C')).toBe('107C614EFA8C')
+    expect(macBuscada('10:7c:61')).toBe('107C61')
+    expect(macBuscada('1712345675')).toBeNull()
+    expect(macBuscada('10.0.0.15')).toBeNull()
+    expect(macBuscada('')).toBeNull()
+  })
+})
+
 describe('ajustarMapeo', () => {
+  it('"USUARIO" es la persona si trae nombres y no hay TAG; con TAG es la cuenta de Windows', () => {
+    const datos = [['SUBS PEREZ JUAN'], ['SGOS RUIZ ANA']]
+    expect(ajustarMapeo({ usuario: 0 }, datos)).toEqual({ responsable: 0 })
+    expect(ajustarMapeo({ usuario: 0 }, [['jperez'], ['HP']])).toEqual({ usuario: 0 })
+    expect(ajustarMapeo({ usuario: 0, tag: 1 }, datos)).toEqual({ usuario: 0, tag: 1 })
+  })
+
   it('no toma "NOMBRE" como nombre del equipo si es el mismo responsable', () => {
     const datos = [
       ['SUBS JUAN PEREZ', 'SUBS JUAN PEREZ'],

@@ -49,7 +49,7 @@ el programa ni modifica la base de datos.
 
 - `src`: codigo de la aplicacion y pruebas de mantenimiento.
 - `db/base_completa.sql`: la base entera en un solo archivo (estructura, funciones y
-  catalogos iniciales, sin personas ni tickets). Equivale a las migraciones 001 a 067.
+  catalogos iniciales, sin personas ni tickets). Equivale a las migraciones 001 a 071.
 - `db/usuario_app.sql`: permisos de la cuenta limitada con la que se conecta el programa.
 - `db/respaldos`: herramientas de respaldo y restauracion.
 - `db/servidor`: preparacion del servidor.

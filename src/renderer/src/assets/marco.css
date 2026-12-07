@@ -96,9 +96,6 @@ body .menu-lateral .ant-menu-root > .ant-menu-submenu > .ant-menu-submenu-title 
 .menu-lateral .ant-menu-root .ant-menu-item-icon {
   font-size: 18px;
 }
-.menu-lateral .ant-menu-item-selected .plazo-menu {
-  color: inherit;
-}
 html:not([data-tema='oscuro'])
   body
   .menu-lateral

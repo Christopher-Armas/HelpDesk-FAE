@@ -10,6 +10,7 @@ import {
 import {
   cruzarResponsable,
   directoriaDe,
+  macBuscada,
   nombreDeEquipo,
   palabrasNombre,
   type DatoEquipo,
@@ -85,7 +86,8 @@ function aEquipo(f: QueryResultRow): Equipo {
     seccionId: f.seccion_id,
     codigoTic: f.codigo_tic,
     conexion: f.conexion,
-    directorioActivo: f.directorio_activo
+    directorioActivo: f.directorio_activo,
+    tag: f.tag_ocs
   }
 }
 
@@ -168,7 +170,14 @@ export async function prepararInventario(
     area: f.area,
     otros: f.otros,
     directoria_id: f.directoriaId,
-    seccion_id: f.seccionId
+    seccion_id: f.seccionId,
+    usuario: f.usuario,
+    correo: f.correo,
+    tipo: f.tipo,
+    propiedad: f.propiedad,
+    conexion: f.conexion,
+    directorio_activo: f.directorioActivo,
+    tag_ocs: f.tag
   }))
   const { rows } = await pool.query<{ carga: number }>(
     'SELECT preparar_inventario($1, $2, $3, $4, $5, $6) AS carga',
@@ -179,7 +188,7 @@ export async function prepararInventario(
     pool.query<{ v: VistaPreviaInventario }>('SELECT vista_previa_inventario($1) AS v', [carga]),
     pool.query(
       `SELECT fila, codigo, serial, mac, nombre, accion, detalle, responsable_cedula,
-              responsable_texto
+              responsable_texto, otro_reparto, custodio_distinto, de_baja
        FROM clasificar_inventario($1) ORDER BY accion, fila`,
       [carga]
     )
@@ -192,25 +201,51 @@ export async function prepararInventario(
       accion: f.accion,
       detalle: f.detalle || null,
       responsableCedula: f.responsable_cedula,
-      responsableTexto: f.responsable_texto
+      responsableTexto: f.responsable_texto,
+      otroReparto: f.otro_reparto,
+      custodioDistinto: f.custodio_distinto,
+      deBaja: f.de_baja
     }))
   }
 }
 
-export async function aplicarInventario(carga: number): Promise<VistaPreviaInventario> {
+// mover: pasar al reparto de la carga los equipos que estan en otro (071)
+export async function aplicarInventario(
+  carga: number,
+  mover: boolean
+): Promise<VistaPreviaInventario> {
   const { rows } = await pool.query<{ v: VistaPreviaInventario }>(
-    'SELECT aplicar_inventario($1) AS v',
-    [carga]
+    'SELECT aplicar_inventario($1, $2) AS v',
+    [carga, mover]
   )
   return rows[0].v
+}
+
+// Un reparto que todavia no esta (071). Si ya existe, devuelve el mismo.
+export async function crearReparto(nombre: string): Promise<ItemEscalafon> {
+  const { rows } = await pool.query<{ id: number }>('SELECT crear_reparto($1) AS id', [nombre])
+  const reparto = await pool.query<ItemEscalafon>('SELECT id, nombre FROM repartos WHERE id = $1', [
+    rows[0].id
+  ])
+  return reparto.rows[0]
 }
 
 export async function descartarInventario(carga: number): Promise<void> {
   await pool.query('SELECT descartar_inventario($1)', [carga])
 }
 
-// Consulta de equipos: por codigo, serial, MAC, IP, nombre del equipo, cedula o nombre del
-// responsable, y por reparto.
+// Los datos por los que se busca un equipo en todas las pantallas (071), con el patron en $1 ya en
+// MAYUSCULAS y entre %. macParam: el parametro con la MAC sin separadores (o null), asi se encuentra
+// escrita con dos puntos, con guiones o seguida.
+const coincide = (macParam: string): string => `(
+  e.codigo LIKE $1 OR e.codigo_tic LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1
+  OR mac_limpia(e.mac) LIKE '%' || ${macParam}::text || '%' OR e.ip LIKE $1
+  OR upper(e.nombre) LIKE $1 OR upper(e.usuario) LIKE $1 OR upper(e.correo) LIKE $1
+  OR e.tag_ocs LIKE $1 OR e.responsable_cedula LIKE $1 OR upper(e.responsable_texto) LIKE $1
+  OR upper(custodio_equipo(e)) LIKE $1)`
+const patronDe = (texto: string): string => `%${texto.trim().toUpperCase()}%`
+
+// Consulta de equipos: por cualquiera de esos datos y por reparto.
 // Sin texto trae todos (2026-11-10: la pantalla los muestra al abrir). responsable: 'con' solo los
 // que tienen la cedula de su responsable vinculada, 'sin' los que no. Hasta 3.000, por directoria.
 export async function buscarEquipos(
@@ -218,18 +253,14 @@ export async function buscarEquipos(
   repartoId: number | null,
   responsable: 'con' | 'sin' | null
 ): Promise<Equipo[]> {
-  const patron = texto ? `%${texto.toUpperCase()}%` : null
   const { rows } = await pool.query(
     `${SELECCION}
-     WHERE ($1::text IS NULL OR e.codigo LIKE $1 OR e.codigo_tic LIKE $1 OR upper(e.serial) LIKE $1
-            OR upper(e.mac) LIKE $1 OR e.ip LIKE $1 OR upper(e.nombre) LIKE $1
-            OR e.responsable_cedula LIKE $1
-            OR upper(p.nombres) LIKE $1 OR upper(e.responsable_texto) LIKE $1)
+     WHERE ($1::text = '%%' OR ${coincide('$4')})
        AND ($2::int IS NULL OR e.reparto_id = $2)
        AND ($3::text IS NULL OR ($3 = 'con') = (e.responsable_cedula IS NOT NULL))
      ORDER BY d.nombre NULLS LAST, s.nombre NULLS LAST, e.id
      LIMIT 3000`,
-    [patron, repartoId, responsable]
+    [patronDe(texto), repartoId, responsable, macBuscada(texto)]
   )
   return rows.map(aEquipo)
 }
@@ -305,17 +336,14 @@ export async function guardarFormato(
 }
 
 // Buscar otro equipo desde Altas (el asignado no es, o el problema es de otro PC): solo los
-// activos, por codigo, serie, MAC, IP, nombre del equipo o del responsable. Hasta 20.
+// activos, por los mismos datos del panel. Hasta 20.
 export async function buscarEquiposParaTicket(texto: string): Promise<Equipo[]> {
-  const patron = `%${texto.toUpperCase()}%`
   const { rows } = await pool.query(
     `${SELECCION}
-     WHERE e.estado = 'ACTIVO'
-       AND (e.codigo LIKE $1 OR e.codigo_tic LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1 OR e.ip LIKE $1
-            OR upper(e.nombre) LIKE $1 OR upper(p.nombres) LIKE $1 OR upper(e.responsable_texto) LIKE $1)
+     WHERE e.estado = 'ACTIVO' AND ${coincide('$2')}
      ORDER BY e.codigo NULLS LAST, e.id
      LIMIT 20`,
-    [patron]
+    [patronDe(texto), macBuscada(texto)]
   )
   return rows.map(aEquipo)
 }
@@ -342,7 +370,9 @@ export async function paginaEquiposParaTicket(
       SELECT 1 FROM unnest($1::text[]) AS termino(palabra)
       WHERE strpos(translate(lower(concat_ws(' ',
         e.codigo, e.codigo_tic, e.serial, e.ip, e.mac, e.nombre, e.marca, e.modelo,
-        e.tipo, e.responsable_cedula, custodio_equipo(e), e.responsable_texto,
+        -- La MAC tambien con guiones y seguida (071)
+        mac_limpia(e.mac), replace(e.mac, ':', '-'), e.usuario, e.tag_ocs, e.correo, e.tipo,
+        e.responsable_cedula, custodio_equipo(e), e.responsable_texto,
         e.ubicacion, e.area, r.nombre, d.nombre, s.nombre
       )), 'áéíóúüñ', 'aeiouun'), termino.palabra) = 0
     )
@@ -378,7 +408,7 @@ export async function paginaEquiposParaTicket(
     const { rows } = await cliente.query(
       `${SELECCION} ${filtro}
        ORDER BY CASE WHEN lower(e.codigo_tic) = $6 OR lower(e.codigo) = $6
-          OR e.responsable_cedula = $6 OR lower(e.serial) = $6 THEN 0 ELSE 1 END,
+          OR e.responsable_cedula = $6 OR e.tag_ocs = $6 OR lower(e.serial) = $6 THEN 0 ELSE 1 END,
          r.nombre, d.nombre NULLS LAST, s.nombre NULLS LAST, e.codigo_tic, e.id
        LIMIT 20 OFFSET $5`,
       [...parametros, (pagina - 1) * 20, texto]
@@ -416,22 +446,18 @@ export async function registrarEquipo(
 
 // Panel de equipos (migraciones 041 y 042): tecnicos y administradores
 
-// La lista del panel: por codigo, serie, MAC, IP, nombre del equipo, usuario, correo o custodio, y
-// por situacion. Los reportes necesitan todos los registros; la pantalla usa paginaDelParque.
+// La lista del panel: por codigo, serie, MAC, IP, nombre del equipo, TAG, usuario, correo o custodio,
+// y por situacion. Los reportes necesitan todos los registros; la pantalla usa paginaDelParque.
 export async function equiposDelPanel(
   texto: string,
   situacion: SituacionEquipo | null
 ): Promise<Equipo[]> {
-  const patron = `%${texto.toUpperCase()}%`
   const { rows } = await pool.query(
     `${SELECCION}
-     WHERE ($1 = '%%' OR e.codigo LIKE $1 OR e.codigo_tic LIKE $1 OR upper(e.serial) LIKE $1 OR upper(e.mac) LIKE $1
-            OR e.ip LIKE $1 OR upper(e.nombre) LIKE $1 OR upper(e.usuario) LIKE $1
-            OR upper(e.correo) LIKE $1 OR upper(custodio_equipo(e)) LIKE $1
-            OR e.responsable_cedula LIKE $1)
+     WHERE ($1 = '%%' OR ${coincide('$3')})
        AND ($2::text IS NULL OR situacion_equipo(e) = $2)
      ORDER BY e.actualizado_en DESC, e.id DESC`,
-    [patron, situacion]
+    [patronDe(texto), situacion, macBuscada(texto)]
   )
   return rows.map(aEquipo)
 }
@@ -454,13 +480,12 @@ export async function paginaDelParque(
     await cliente.query(
       `DECLARE parque_cursor NO SCROLL CURSOR FOR
       SELECT e.id,e.procesador,e.memoria,e.almacenamiento,e.sistema FROM equipos e
-      WHERE ($1 = '%%' OR e.codigo ILIKE $1 OR e.codigo_tic ILIKE $1 OR e.serial ILIKE $1
-        OR e.mac ILIKE $1 OR e.ip ILIKE $1 OR e.nombre ILIKE $1 OR e.usuario ILIKE $1
-        OR e.correo ILIKE $1 OR custodio_equipo(e) ILIKE $1 OR e.responsable_cedula ILIKE $1
+      WHERE ($1 = '%%' OR ${coincide('$4')}
         OR e.procesador ILIKE $1 OR e.memoria ILIKE $1 OR e.almacenamiento ILIKE $1 OR e.sistema ILIKE $1)
       AND (($2::text IS NULL AND e.estado <> 'BAJA') OR situacion_equipo(e)=$2)
+      AND ($3::int IS NULL OR e.reparto_id = $3)
       ORDER BY e.actualizado_en DESC,e.id DESC`,
-      [`%${consulta.texto}%`, consulta.situacion]
+      [patronDe(consulta.texto), consulta.situacion, consulta.repartoId, macBuscada(consulta.texto)]
     )
     for (;;) {
       const { rows } = await cliente.query('FETCH FORWARD 500 FROM parque_cursor')
@@ -515,9 +540,12 @@ export async function paginaDelParque(
   }
 }
 
-export async function resumenEquipos(): Promise<ResumenEquipos> {
+// Las cifras del panel, de todos los repartos o de uno (071)
+export async function resumenEquipos(repartoId: number | null): Promise<ResumenEquipos> {
   const { rows } = await pool.query<{ situacion: SituacionEquipo; n: number }>(
-    'SELECT situacion_equipo(e) AS situacion, count(*)::int AS n FROM equipos e GROUP BY 1'
+    `SELECT situacion_equipo(e) AS situacion, count(*)::int AS n FROM equipos e
+     WHERE $1::int IS NULL OR e.reparto_id = $1 GROUP BY 1`,
+    [repartoId]
   )
   const resumen: ResumenEquipos = {
     total: 0,

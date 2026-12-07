@@ -210,8 +210,10 @@ const api = {
     nombreFormato: string | null
   ): Promise<CargaInventarioPreparada> =>
     ipcRenderer.invoke('equipos:preparar', repartoId, mapeo, nombreFormato),
-  aplicarInventario: (carga: number): Promise<VistaPreviaInventario> =>
-    ipcRenderer.invoke('equipos:aplicar', carga),
+  aplicarInventario: (carga: number, mover: boolean): Promise<VistaPreviaInventario> =>
+    ipcRenderer.invoke('equipos:aplicar', carga, mover),
+  crearReparto: (nombre: string): Promise<ItemEscalafon> =>
+    ipcRenderer.invoke('equipos:crear-reparto', nombre),
   descartarInventario: (carga: number): Promise<void> =>
     ipcRenderer.invoke('equipos:descartar', carga),
   buscarEquipos: (
@@ -243,7 +245,8 @@ const api = {
   // Panel de equipos (041 y 042): tecnicos y administradores; dar de baja, solo el administrador
   equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null): Promise<Equipo[]> =>
     ipcRenderer.invoke('panel-equipos:listar', busqueda, situacion),
-  resumenEquipos: (): Promise<ResumenEquipos> => ipcRenderer.invoke('panel-equipos:resumen'),
+  resumenEquipos: (repartoId: number | null = null): Promise<ResumenEquipos> =>
+    ipcRenderer.invoke('panel-equipos:resumen', repartoId),
   paginaParque: (consulta: ConsultaParque): Promise<PaginaParque> =>
     ipcRenderer.invoke('panel-equipos:pagina', consulta),
   consultarRastreo: (): Promise<PanelRastreo> => ipcRenderer.invoke('rastreo:consultar'),
@@ -284,9 +287,10 @@ const api = {
   equiposExcel: (
     busqueda: string,
     situacion: SituacionEquipo | null,
-    componente: FiltroComponente | null = null
+    componente: FiltroComponente | null = null,
+    repartoId: number | null = null
   ): Promise<string | null> =>
-    ipcRenderer.invoke('panel-equipos:excel', busqueda, situacion, componente),
+    ipcRenderer.invoke('panel-equipos:excel', busqueda, situacion, componente, repartoId),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
