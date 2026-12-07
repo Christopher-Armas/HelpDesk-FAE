@@ -6,8 +6,11 @@ La aplicacion debe compilar, instalarse y funcionar aunque esta carpeta no exist
 ## Al comenzar
 
 1. Trabajar desde la raiz del repositorio, la carpeta superior a esta.
-   Si la bitacora no tiene la entrada "Puesta al dia del 2026-11-23" de esta PC, seguir primero `ACTUALIZAR_PC.md`.
-2. Leer `DESARROLADORES/BITACORA.md` y `DESARROLADORES/CRONOGRAMA.md`.
+   Buscar en la bitacora la entrada "Puesta al dia del 2026-11-23" de esta PC; si no esta, seguir primero `ACTUALIZAR_PC.md`.
+2. Leer `DESARROLADORES/HANDOFF.md`: estado, decisiones vigentes y pendientes.
+   No leer `BITACORA.md` entera (mas de 700 KB): buscar por tema o fecha y abrir solo esas lineas.
+   Si hay entradas del Historial posteriores a la fecha de `HANDOFF.md`, leerlas tambien.
+   `CRONOGRAMA.md` solo si la tarea trata de fechas o entregas.
 3. Hacer `git fetch --all --prune` y revisar el estado antes de editar.
 4. Conservar cambios existentes. No ejecutar reset destructivo ni publicar sin autorizacion.
 
@@ -24,7 +27,8 @@ La aplicacion debe compilar, instalarse y funcionar aunque esta carpeta no exist
 
 ## Al terminar
 
-1. Actualizar `DESARROLADORES/BITACORA.md`, con entradas nuevas arriba en Historial.
+1. Agregar una entrada breve en `DESARROLADORES/BITACORA.md`, arriba en Historial, y
+   actualizar en `HANDOFF.md` lo que haya cambiado (maximo dos paginas).
 2. Registrar decisiones duraderas en la memoria compartida indicada por el usuario.
 3. Informar cambios, comprobaciones y limites reales.
 

@@ -1,0 +1,95 @@
+# Estado para retomar - HelpDesk TI
+
+Actualizado: 2026-12-07 (PC de casa), a partir de la bitacora hasta el 2026-12-05.
+Leer esto primero. El detalle y el historial estan en `BITACORA.md`, que es muy
+grande: buscar en ella por tema o fecha, no leerla entera.
+
+## Donde estamos
+
+- Etapa final: el sistema se presento y gusto. Solo quedan ajustes, la entrega
+  definitiva a TICs y la documentacion de la ESPE (7 al 11 de diciembre).
+- `main` y `diseno-helpdesk` apuntan al mismo commit, `a6a8990` (Renovacion visual
+  de HelpDesk, 2026-12-05), igual que en la ultima referencia local de GitHub.
+- Version en `package.json`: 1.0.11. Electron 45.4.1.
+- Ultima migracion: 070. La siguiente es la 071.
+
+| PC | Base | Codigo |
+|---|---|---|
+| Casa (Christopher) | 070 | `a6a8990` |
+| Oficina (servidor) | 070 desde el 2026-12-03 | Falta traer la renovacion visual del 5 |
+| Laptop de Rosa | 070 desde el 2026-12-03 (`HelpDesk_prueba_respaldo`) | Falta traer la renovacion visual del 5 |
+
+## Mapa rapido
+
+- App Electron + React + TypeScript + Ant Design, conectada por la red a PostgreSQL.
+- `src/main/ipc`: acciones por tema (atencion, tickets, solicitudes, equipos...).
+- `src/main/permisosIpc.ts`: que puede hacer cada rol.
+- `src/renderer/src/pages`: pantallas. `components/RegistroTicket.tsx`: piezas
+  comunes del registro de tickets para los 3 roles.
+- `db/base_completa.sql`: base nueva. `DESARROLADORES/migraciones`: cambios para
+  bases que ya existen; despues de aplicarlas se corre `db/usuario_app.sql`.
+- Explicacion completa: `docs/ARQUITECTURA.md`.
+
+## Decisiones vigentes
+
+- Tres roles: usuario, tecnico y administrador. El registro del ticket sigue la
+  misma logica en los tres.
+- El ticket va a nombre de quien necesita la atencion, no de quien lleva el equipo.
+- El numero del ticket sale del reparto de la persona.
+- En el portal, registrar o asignar un equipo queda como solicitud: el usuario no
+  cambia el inventario.
+- Se puede generar el ticket sin directoria o seccion, con confirmacion previa.
+- Consulta es solo para ver.
+- Un tecnico eliminado queda inactivo y con registro; no se borra su fila.
+- Diseno aprobado el 2026-12-05: ingreso sencillo con ondas en capas y paletas clara
+  y oscura. Partir de ahi y cambiar poco a la vez.
+- Ayudas en nota gris al pasar el mouse, sin recuadros azules.
+
+## Pendientes para cerrar
+
+### Probar en la app
+- [ ] Portal entrando como usuario: "¿Deja el equipo en TICs?" y las tarjetas de
+      registrar y asignar equipo.
+- [ ] Altas con una cuenta de TICs: piezas comunes, tarjetas de equipo y categoria
+      sugerida.
+- [ ] Eliminar un tecnico (solo administrador maestro y sin tickets abiertos).
+- [ ] Encerar el sistema, solo en una base de prueba: borra datos.
+
+### Decidir
+- [ ] Si se quita el asterisco de directoria y seccion, porque ya no son obligatorias.
+
+### Entrega en la oficina
+- [ ] Traer los ultimos cambios.
+- [ ] Rehacer el instalador con el certificado de la oficina e instalarlo. El 1.0.11
+      del 2026-11-30 no incluye los cambios de diciembre; conviene subir la version.
+- [ ] Cambiar la clave del administrador general. La escribe Christopher.
+- [ ] Limpiar los datos de prueba, con respaldo y autorizacion expresa.
+- [ ] Configurar `respaldo.copiaEn` para tener una copia fuera del servidor.
+
+### Documentos
+- [ ] Manual de usuario, manual tecnico y SRS: estan al 2026-11-30. Actualizar los
+      nombres del menu, las pantallas y las capturas.
+- [ ] Informe de practicas y anexos para la ESPE.
+
+### Confirmar si sigue pendiente
+- La PC servidor de la oficina se conecta con `helpdesk_app` y no con `postgres`.
+  El 2026-11-26 ya activaba la conexion automatica, que exige esa cuenta, pero
+  `SEGURIDAD.md` todavia lo marca abierto.
+- Cedula de cada tecnico cargada en la base de la oficina.
+- Plazos de conservacion de datos, por confirmar con el ingeniero.
+- Hallazgos 2 y 4 de la auditoria del 2026-11-20 (ver `SEGURIDAD.md`).
+
+La seccion "Pendientes" de `BITACORA.md` mezcla tareas viejas ya resueltas, como
+subir Electron a la 45, el TLS de la oficina o las migraciones 012 a 024. Comprobar
+en el codigo o en el Historial antes de trabajar en una de ellas.
+
+## Cuidados
+
+- No tocar datos reales, claves, migraciones aplicadas ni Windows sin autorizacion.
+- Respaldo antes de cualquier cambio en la base de la oficina.
+- No hacer push sin permiso.
+
+## Mantener este archivo
+
+Al terminar, cambiar aqui solo lo que ya no sea cierto: fecha, estado, decisiones y
+pendientes. Maximo dos paginas. El detalle de cada sesion va en `BITACORA.md`.
