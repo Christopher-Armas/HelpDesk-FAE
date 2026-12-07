@@ -98,7 +98,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
     new Paragraph({ spacing: { before: 3600 }, children: [] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 480 }, children: [new TextRun({ text: 'MANUAL DE USUARIO DEL SISTEMA', bold: true, size: 32 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1800 }, children: [new TextRun({ text: '“HelpDesk TI” V 1.0.11', bold: true, size: 32 })] }),
-    new Paragraph({ indent: { left: 700 }, children: [new TextRun({ text: 'Elaborado por: ', bold: true, size: 20 }), new TextRun({ text: '[Nombres completos de los autores]', size: 20 })] }),
+    new Paragraph({ indent: { left: 700 }, children: [new TextRun({ text: 'Elaborado por: ', bold: true, size: 20 }), new TextRun({ text: 'Armas Piarpuezan Christopher Joel y Quito Soto Rosa Silvana', size: 20 })] }),
     new Paragraph({ spacing: { before: 4200 }, alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'Diciembre 2026', size: 18 })] }),
     salto()
   ]

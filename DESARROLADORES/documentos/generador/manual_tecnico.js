@@ -484,8 +484,8 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     ...['Sistema HelpDesk TI', 'Departamento de Tecnologías de la Información y Comunicaciones', 'Fuerza Aérea Ecuatoriana'].map((t) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: t, bold: true, size: 22 })] })),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: 'Versión 1.0.11', size: 22 })] }),
     new Paragraph({ spacing: { after: 300 }, children: [new TextRun({ text: 'Preparado por:', bold: true, size: 22 })] }),
-    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '[Nombre completo del autor 1]      ', size: 22 }), new TextRun({ text: '[correo institucional]', size: 22, color: '0563C1', underline: {} })] }),
-    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [new TextRun({ text: '[Nombre completo del autor 2]      ', size: 22 }), new TextRun({ text: '[correo institucional]', size: 22, color: '0563C1', underline: {} })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Armas Piarpuezan Christopher Joel      ', size: 22 }), new TextRun({ text: 'cjarmas1@espe.edu.ec', size: 22, color: '0563C1', underline: {} })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [new TextRun({ text: 'Quito Soto Rosa Silvana      ', size: 22 }), new TextRun({ text: 'rsquito@espe.edu.ec', size: 22, color: '0563C1', underline: {} })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Fecha: ', bold: true, size: 22 }), new TextRun({ text: 'Quito - Diciembre 2026', size: 22 })] }),
     salto()
   ]

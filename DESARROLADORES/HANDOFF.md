@@ -83,7 +83,7 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 
 ### Documentos
 - [ ] Manual de usuario, manual tecnico y SRS (`docs/manuales`, al 2026-12-07): llenar los
-      campos entre corchetes (autores, correos, carrera, ingeniero responsable).
+      campos entre corchetes (nombre y correo del ingeniero responsable, en el SRS).
 - [ ] Informe de practicas y anexos para la ESPE.
 
 ### Confirmar si sigue pendiente

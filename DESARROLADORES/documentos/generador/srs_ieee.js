@@ -95,7 +95,7 @@ module.exports = function generar(salida, capturas = {}) {
   ]
   const ficha = [
     new Paragraph({ spacing: { before: 600, after: 200 }, children: [new TextRun({ text: 'Ficha del documento', bold: true, size: 30 })] }),
-    ...tabla(['Fecha', 'Revisión', 'Autor', 'Verificado dep. Calidad.'], [['23/11/2026', '1.0', '[Nombres completos de los autores]', ''], ['07/12/2026', '1.1', '[Nombres completos de los autores]', '']], [1700, 1300, 3726, 2300]),
+    ...tabla(['Fecha', 'Revisión', 'Autor', 'Verificado dep. Calidad.'], [['23/11/2026', '1.0', 'Armas Piarpuezan Christopher Joel y Quito Soto Rosa Silvana', ''], ['07/12/2026', '1.1', 'Armas Piarpuezan Christopher Joel y Quito Soto Rosa Silvana', '']], [1700, 1300, 3726, 2300]),
     new Paragraph({ spacing: { before: 2400, after: 120 }, children: [new TextRun({ text: 'Documento validado por las partes en fecha:', size: 20 })] }),
     ...tabla(['Por el proveedor', 'Por el cliente'], [['Estudiantes de prácticas preprofesionales, ESPE\n', 'Departamento de TICs, Fuerza Aérea Ecuatoriana']].map((f) => f.map((x) => x.trim())), [4513, 4513]),
     salto()
@@ -176,8 +176,8 @@ module.exports = function generar(salida, capturas = {}) {
     h2('1.2 Alcance'),
     p('HelpDesk TI es una aplicación de escritorio para Windows que funciona en la red interna y reemplaza el registro manual de las solicitudes de soporte. Gestiona los tickets desde su registro hasta su cierre, los reportes e informes, el inventario de equipos con sus responsables, el escalafón del personal, las cuentas de acceso y los respaldos. No gestiona compras, garantías ni proveedores, y no reemplaza los sistemas institucionales de personal.'),
     h2('1.3 Personal involucrado'),
-    ...tabla(null, [['Nombre', 'Christopher Armas'], ['Rol', 'Analista, diseñador y programador de la base de datos, el proceso principal y el servidor'], ['Categoría profesional', '[Carrera], Universidad de las Fuerzas Armadas ESPE'], ['Responsabilidad', 'Base de datos, seguridad, conexión, instalación y respaldos'], ['Información de contacto', '[Correo institucional]']], [2500, 6526]),
-    ...tabla(null, [['Nombre', 'Rosa [apellidos]'], ['Rol', 'Diseñadora y programadora de pantallas y reportes'], ['Categoría profesional', '[Carrera], Universidad de las Fuerzas Armadas ESPE'], ['Responsabilidad', 'Interfaz de usuario, reportes, hoja de trabajo e informe técnico'], ['Información de contacto', '[Correo institucional]']], [2500, 6526]),
+    ...tabla(null, [['Nombre', 'Armas Piarpuezan Christopher Joel'], ['Rol', 'Analista, diseñador y programador de la base de datos, el proceso principal y el servidor'], ['Categoría profesional', 'Ingeniería en Tecnologías de la Información, Universidad de las Fuerzas Armadas ESPE'], ['Responsabilidad', 'Base de datos, seguridad, conexión, instalación y respaldos'], ['Información de contacto', 'cjarmas1@espe.edu.ec']], [2500, 6526]),
+    ...tabla(null, [['Nombre', 'Quito Soto Rosa Silvana'], ['Rol', 'Diseñadora y programadora de pantallas y reportes'], ['Categoría profesional', 'Ingeniería en Tecnologías de la Información, Universidad de las Fuerzas Armadas ESPE'], ['Responsabilidad', 'Interfaz de usuario, reportes, hoja de trabajo e informe técnico'], ['Información de contacto', 'rsquito@espe.edu.ec']], [2500, 6526]),
     ...tabla(null, [['Nombre', '[Nombre del ingeniero responsable]'], ['Rol', 'Cliente y supervisor del proyecto'], ['Categoría profesional', 'Ingeniero, Departamento de TICs, Fuerza Aérea Ecuatoriana'], ['Responsabilidad', 'Definición de requisitos, revisión y aprobación'], ['Información de contacto', '[Correo institucional]']], [2500, 6526]),
     h2('1.4 Definiciones, acrónimos y abreviaturas'),
     ...tabla(['Nombre', 'Descripción'], [
