@@ -165,6 +165,7 @@ declare global {
       desbloquearTecnico: (id: number) => Promise<void>
       eliminarTecnico: (id: number, motivo: string) => Promise<void>
       tecnicosEliminados: () => Promise<TecnicoEliminado[]>
+      plantillaInventario: () => Promise<string | null>
       abrirInventario: () => Promise<ArchivoInventario | null>
       prepararInventario: (
         repartoId: number,

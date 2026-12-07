@@ -519,14 +519,6 @@ html[data-tema='oscuro'] .widget-titulo .titulo-ayuda:focus-visible {
   color: #fff;
 }
 
-/* Resumen de cuentas que filtra */
-html[data-tema='oscuro'] .contadores-filtro .ant-tag-checkable {
-  border-color: rgba(255, 255, 255, 0.25);
-}
-html[data-tema='oscuro'] .contadores-filtro .contadores-ayuda {
-  color: rgba(255, 255, 255, 0.5);
-}
-
 /* Enlaces en modo oscuro (2026-11-30): el azul de siempre se perdia sobre el fondo oscuro.
    "Ver todo", "ver más", "Más filtros", "Buscar por nombre" y los botones tipo enlace. */
 html[data-tema='oscuro'] a,

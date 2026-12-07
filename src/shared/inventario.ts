@@ -60,7 +60,7 @@ export const DATOS_EQUIPO: { dato: DatoEquipo; etiqueta: string }[] = [
   { dato: 'sistema', etiqueta: 'Sistema operativo' },
   { dato: 'ip', etiqueta: 'IP' },
   { dato: 'conexion', etiqueta: 'Conexión (cable, wifi o sin red)' },
-  { dato: 'directorioActivo', etiqueta: 'Directorio Activo' },
+  { dato: 'directorioActivo', etiqueta: 'Dominio (AGREGADO o PENDIENTE)' },
   { dato: 'ubicacion', etiqueta: 'Ubicación' },
   { dato: 'area', etiqueta: 'Área' }
 ]
@@ -144,7 +144,7 @@ const TITULOS: [DatoEquipo, string[]][] = [
   ['mac', ['MAC', 'DIRECCIONMAC', 'MACADDR', 'MACADDRESS']],
   ['ip', ['IP', 'DIRECCIONIP', 'IPADDR', 'IPADDRESS']],
   ['cedula', ['CEDULA', 'CI', 'CEDULADEIDENTIDAD', 'NUMERODECEDULA', 'CEDULARESPONSABLE']],
-  ['tag', ['TAG', 'TAGOCS', 'ETIQUETA', 'ACCOUNTINFOTAG']],
+  ['tag', ['TAG', 'TAGOCS', 'TAGCEDULA', 'ETIQUETA', 'ACCOUNTINFOTAG']],
   [
     'nombre',
     [
@@ -179,7 +179,7 @@ const TITULOS: [DatoEquipo, string[]][] = [
   ['tipo', ['TIPO', 'TIPODEEQUIPO', 'TIPOEQUIPO']],
   ['propiedad', ['PROPIEDAD']],
   ['conexion', ['CONEXION', 'TIPODECONEXION']],
-  ['directorioActivo', ['DIRECTORIOACTIVO', 'ACTIVEDIRECTORY']]
+  ['directorioActivo', ['DIRECTORIOACTIVO', 'ACTIVEDIRECTORY', 'DOMINIO']]
 ]
 
 // La velocidad del procesador ("CPU (MHz)" en OCS) no es su modelo
@@ -784,7 +784,17 @@ export function directoriaDe(
 // "USUARIO" en una matriz hecha a mano es la persona ("SUBS PEREZ JUAN") y en OCS la cuenta de Windows
 // ("jperez"). Sin TAG ni otra columna del responsable, si casi todos son nombres con espacios, es la
 // persona.
-export function ajustarMapeo(original: MapeoInventario, datos: string[][]): MapeoInventario {
+// "DOMINIO" puede traer el nombre del dominio o WORKGROUP (OCS) en vez de AGREGADO o PENDIENTE: entonces
+// no es ese dato y se conserva en los otros datos del equipo.
+export function ajustarMapeo(sugerido: MapeoInventario, datos: string[][]): MapeoInventario {
+  const original = { ...sugerido }
+  const dominio = original.directorioActivo
+  if (dominio !== undefined) {
+    const valores = datos.map((f) => String(f[dominio] ?? '').trim()).filter(Boolean)
+    if (valores.length > 0 && !valores.some((v) => deLista(v, DIRECTORIO))) {
+      delete original.directorioActivo
+    }
+  }
   let mapeo = original
   const { usuario } = original
   if (usuario !== undefined && original.responsable === undefined && original.tag === undefined) {

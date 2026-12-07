@@ -203,6 +203,7 @@ const api = {
     ipcRenderer.invoke('usuarios:tecnicos-eliminados'),
   // Control de equipos (033 y 035, solo administrador). abrirInventario devuelve null si se
   // cancela; prepararInventario usa el archivo abierto con las columnas ya relacionadas.
+  plantillaInventario: (): Promise<string | null> => ipcRenderer.invoke('equipos:plantilla'),
   abrirInventario: (): Promise<ArchivoInventario | null> => ipcRenderer.invoke('equipos:abrir'),
   prepararInventario: (
     repartoId: number,

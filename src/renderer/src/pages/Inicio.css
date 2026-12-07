@@ -29,7 +29,7 @@ html:not([data-tema='oscuro']) .inicio-portada {
   font-size: 34px;
   font-weight: 800;
   line-height: 1.1;
-  letter-spacing: 0.5px;
+  letter-spacing: -0.01em;
 }
 .inicio-portada-color {
   background: linear-gradient(90deg, #69b1ff, #e6f4ff);
@@ -137,12 +137,16 @@ html
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: filter 0.15s ease;
+  transition:
+    filter 0.12s ease-out,
+    transform 0.12s ease-out;
 }
 html:not([data-tema='oscuro']) .inicio-tarjeta {
   background: #014ca9;
 }
-html:not([data-tema='oscuro']) .inicio-seccion[data-tono='equipos'] .inicio-tarjeta {
+html:not([data-tema='oscuro'])
+  .inicio-seccion[data-tono='equipos']
+  .inicio-tarjeta:not(.inicio-tarjeta-cifra-dibujo) {
   color: #092e54;
   background: #67c1fd;
   border-color: #90d2ff;
@@ -153,8 +157,17 @@ html:not([data-tema='oscuro']) .inicio-seccion[data-tono='equipos'] .inicio-tarj
 .inicio-tarjeta:hover {
   filter: brightness(1.18);
 }
-.inicio-tarjeta:active {
+/* Al presionar se hunde apenas, en el mismo momento del clic */
+.inicio-tarjeta:not(.inicio-tarjeta-fija):active {
   filter: brightness(0.95);
+  transform: scale(0.985);
+  transition-duration: 0.04s;
+}
+/* Windows con las animaciones apagadas: cambia de una vez, sin movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .inicio-tarjeta {
+    transition: none;
+  }
 }
 .inicio-tarjeta:focus-visible {
   outline: 2px solid #69b1ff;
@@ -169,6 +182,7 @@ html:not([data-tema='oscuro']) .inicio-seccion[data-tono='equipos'] .inicio-tarj
   font-size: 34px;
   font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .inicio-tarjeta-icono {
@@ -178,11 +192,15 @@ html:not([data-tema='oscuro']) .inicio-seccion[data-tono='equipos'] .inicio-tarj
 }
 .inicio-tarjeta-nombre {
   font-size: 14px;
+  font-weight: 600;
   line-height: 1.25;
 }
 .inicio-tarjeta-detalle {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.65);
+  line-height: 1.45;
+  /* Sin una palabra sola en la segunda linea */
+  text-wrap: balance;
+  color: rgba(255, 255, 255, 0.82);
 }
 /* Atrasados y prioritarios con algo pendiente: borde naranja de aviso. */
 .inicio-tarjeta-alerta {
@@ -232,8 +250,131 @@ html[data-tema='oscuro'] .inicio-tarjeta-alerta {
 }
 .inicio-tarjeta-principal .inicio-tarjeta-nombre {
   font-size: 20px;
-  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .inicio-tarjeta-principal .inicio-tarjeta-detalle {
   font-size: 14px;
+}
+/* Con dibujo (los menus): blanca y centrada, como los cuadros del Informe tecnico */
+html body .inicio-tarjeta.inicio-tarjeta-dibujo {
+  align-items: center;
+  justify-content: center;
+  min-height: 190px;
+  padding: 22px 18px;
+  border-color: #d6e4ff;
+  background: #fff;
+  color: #1f1f1f;
+  text-align: center;
+}
+html body .inicio-tarjeta.inicio-tarjeta-dibujo:hover {
+  filter: none;
+  border-color: #1677ff;
+  background: #f5f9ff;
+}
+/* Los dibujos de una fila a la misma altura, aunque un nombre ocupe dos lineas */
+html body .inicio-tarjetas:not(:has(> .inicio-tarjeta-principal)) > .inicio-tarjeta-dibujo {
+  justify-content: flex-start;
+  padding-top: 28px;
+}
+.inicio-tarjeta-dibujo .inicio-tarjeta-icono-grande {
+  opacity: 1;
+}
+.inicio-tarjeta-dibujo img {
+  display: block;
+  height: 76px;
+  margin-bottom: 6px;
+}
+.inicio-tarjeta-dibujo.inicio-tarjeta-principal img {
+  height: 100px;
+}
+.inicio-tarjeta-dibujo .inicio-tarjeta-nombre {
+  font-size: 15px;
+}
+.inicio-tarjeta-dibujo.inicio-tarjeta-principal .inicio-tarjeta-nombre {
+  font-size: 20px;
+}
+.inicio-tarjeta-dibujo .inicio-tarjeta-detalle {
+  color: rgba(0, 0, 0, 0.6);
+}
+html[data-tema='oscuro'] body .inicio-tarjeta.inicio-tarjeta-dibujo {
+  border-color: #738ea7;
+  background: #405d77;
+  color: #fff;
+}
+html[data-tema='oscuro'] body .inicio-tarjeta.inicio-tarjeta-dibujo:hover {
+  border-color: #93c5fd;
+  background: #4a6a87;
+}
+/* El contorno oscuro del dibujo necesita fondo blanco, igual que en el Informe tecnico */
+html[data-tema='oscuro'] .inicio-tarjeta-dibujo img {
+  padding: 6px;
+  border-radius: 6px;
+  background: #fff;
+}
+html[data-tema='oscuro'] .inicio-tarjeta-dibujo .inicio-tarjeta-detalle {
+  color: var(--oscuro-texto-2);
+}
+/* Con cifra y dibujo (Inicio): blanca, la cifra a la izquierda y el dibujo a la derecha. Las de cada
+   grupo se reparten el ancho. */
+.inicio-tarjetas:has(> .inicio-tarjeta-cifra-dibujo) {
+  display: flex;
+  flex-wrap: wrap;
+}
+html body .inicio-seccion .inicio-tarjeta.inicio-tarjeta-cifra-dibujo {
+  flex: 1 1 155px;
+  min-height: 132px;
+  padding: 16px 14px;
+  border-color: #d6e4ff;
+  background: #fff;
+  color: #1f1f1f;
+}
+html body .inicio-seccion .inicio-tarjeta.inicio-tarjeta-cifra-dibujo:hover {
+  filter: none;
+  border-color: #1677ff;
+  background: #f5f9ff;
+}
+html body .inicio-seccion .inicio-tarjeta-cifra-dibujo.inicio-tarjeta-alerta {
+  border-color: var(--naranja-alerta);
+}
+/* El filtro puesto (Cuentas del personal) */
+html body .inicio-seccion .inicio-tarjeta-cifra-dibujo.inicio-tarjeta-elegida {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}
+.inicio-tarjeta-cifra-dibujo .inicio-tarjeta-cifra {
+  font-size: 36px;
+  color: #0b3a6e;
+}
+.inicio-tarjeta-cifra-dibujo .inicio-tarjeta-icono {
+  opacity: 1;
+}
+.inicio-tarjeta-cifra-dibujo img {
+  display: block;
+  height: 52px;
+}
+html body .inicio-seccion .inicio-tarjeta-cifra-dibujo .inicio-tarjeta-detalle {
+  color: rgba(0, 0, 0, 0.6);
+}
+html[data-tema='oscuro'] body .inicio-seccion .inicio-tarjeta.inicio-tarjeta-cifra-dibujo {
+  border-color: #738ea7;
+  background: #405d77;
+  color: #fff;
+}
+html[data-tema='oscuro'] body .inicio-seccion .inicio-tarjeta.inicio-tarjeta-cifra-dibujo:hover {
+  border-color: #93c5fd;
+  background: #4a6a87;
+}
+html[data-tema='oscuro'] body .inicio-seccion .inicio-tarjeta-cifra-dibujo.inicio-tarjeta-alerta {
+  border-color: var(--naranja-alerta);
+}
+html[data-tema='oscuro'] .inicio-tarjeta-cifra-dibujo .inicio-tarjeta-cifra {
+  color: #fff;
+}
+html[data-tema='oscuro'] .inicio-tarjeta-cifra-dibujo img {
+  padding: 4px;
+  border-radius: 6px;
+  background: #fff;
+}
+html[data-tema='oscuro'] body .inicio-seccion .inicio-tarjeta-cifra-dibujo .inicio-tarjeta-detalle {
+  color: var(--oscuro-texto-2);
 }

@@ -1,24 +1,17 @@
 import BotonConAyuda from '../../components/BotonConAyuda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Button,
-  Alert,
-  App,
-  Col,
-  Input,
-  Row,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Tooltip,
-  Typography
-} from 'antd'
-import { InfoCircleOutlined } from '@ant-design/icons'
+import { Button, Alert, App, Col, Input, Row, Select, Space, Table, Tag, Typography } from 'antd'
 import type { UsuarioSolicitante } from '../../../../shared/tipos'
 import { limpiarError } from '../../utils/formato'
 import HabilitarSolicitantes from './HabilitarSolicitantes'
 import BotonRecargar from '../../components/BotonRecargar'
+import { GrupoTarjetas } from '../../components/TarjetasInicio'
+import dibujoTemporal from '../../assets/menu/cuenta-temporal.svg'
+import dibujoBloqueada from '../../assets/menu/cuenta-bloqueada.svg'
+import dibujoDesactivada from '../../assets/menu/cuenta-desactivada.svg'
+import dibujoNoVigente from '../../assets/menu/cuenta-no-vigente.svg'
+import dibujoHabilitada from '../../assets/menu/cuenta-habilitada.svg'
+import './CuentasSolicitantes.css'
 
 type Estado = 'todos' | 'activos' | 'desactivados' | 'temporal' | 'bloqueados' | 'noVigentes'
 const normalizar = (texto: string): string =>
@@ -172,135 +165,139 @@ export default function CuentasSolicitantes(): React.JSX.Element {
           }
         />
       )}
-      <Space wrap style={{ margin: '12px 0' }}>
+      <div className="cuentas-arriba">
         <HabilitarSolicitantes alCambiar={cargar} />
-        <BotonRecargar cargando={cargando} onClick={cargar} />
-      </Space>
+        <div className="cuentas-filtros">
+          <Row gutter={[16, 12]}>
+            <Col xs={24} md={12}>
+              <label htmlFor="cuentas-reparto" className="cuentas-filtro">
+                Reparto
+              </label>
 
-      <div style={{ padding: 16, border: '1px solid #dce4ef', borderRadius: 8, marginBottom: 16 }}>
-        <Row gutter={[16, 12]}>
-          <Col xs={24} md={12} xl={6}>
-            <label htmlFor="cuentas-reparto">Reparto</label>
+              <Select
+                id="cuentas-reparto"
+                style={{ width: '100%', marginTop: 4 }}
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="Todos los repartos con cuentas"
+                value={reparto}
+                options={repartos}
+                onChange={(valor) => {
+                  setReparto(valor)
+                  setDirectoria(undefined)
+                  setPagina(1)
+                }}
+              />
+            </Col>
+            <Col xs={24} md={12}>
+              <label htmlFor="cuentas-directoria" className="cuentas-filtro">
+                Directoría
+              </label>
 
-            <Select
-              id="cuentas-reparto"
-              style={{ width: '100%', marginTop: 4 }}
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              placeholder="Todos los repartos con cuentas"
-              value={reparto}
-              options={repartos}
-              onChange={(valor) => {
-                setReparto(valor)
+              <Select
+                id="cuentas-directoria"
+                style={{ width: '100%', marginTop: 4 }}
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="Todas las directorías"
+                value={directoria}
+                options={directorias}
+                onChange={(valor) => {
+                  setDirectoria(valor)
+                  setPagina(1)
+                }}
+              />
+            </Col>
+            <Col xs={24} md={12}>
+              <label htmlFor="cuentas-busqueda" className="cuentas-filtro">
+                Nombre o cédula
+              </label>
+
+              <Input
+                id="cuentas-busqueda"
+                style={{ marginTop: 4 }}
+                allowClear
+                placeholder="Buscar usuario"
+                value={busqueda}
+                onChange={(e) => {
+                  setBusqueda(e.target.value)
+                  setPagina(1)
+                }}
+              />
+            </Col>
+            <Col xs={24} md={12}>
+              <label htmlFor="cuentas-estado" className="cuentas-filtro">
+                Estado de la cuenta
+              </label>
+
+              <Select<Estado>
+                id="cuentas-estado"
+                style={{ width: '100%', marginTop: 4 }}
+                value={estado}
+                onChange={(valor) => {
+                  setEstado(valor)
+                  setPagina(1)
+                }}
+                options={[
+                  { value: 'todos', label: 'Todos los estados' },
+                  { value: 'activos', label: 'Acceso habilitado' },
+                  { value: 'desactivados', label: 'Cuenta desactivada' },
+                  { value: 'temporal', label: 'Clave temporal' },
+                  { value: 'bloqueados', label: 'Bloqueo por intentos' },
+                  { value: 'noVigentes', label: 'Personal no vigente' }
+                ]}
+              />
+            </Col>
+          </Row>
+          <Space wrap style={{ marginTop: 16 }}>
+            <Button
+              disabled={!reparto && !directoria && !busqueda && estado === 'todos'}
+              onClick={() => {
+                setReparto(undefined)
                 setDirectoria(undefined)
+                setBusqueda('')
+                setEstado('todos')
                 setPagina(1)
               }}
-            />
-          </Col>
-          <Col xs={24} md={12} xl={6}>
-            <label htmlFor="cuentas-directoria">Directoría</label>
-
-            <Select
-              id="cuentas-directoria"
-              style={{ width: '100%', marginTop: 4 }}
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              placeholder="Todas las directorías"
-              value={directoria}
-              options={directorias}
-              onChange={(valor) => {
-                setDirectoria(valor)
-                setPagina(1)
-              }}
-            />
-          </Col>
-          <Col xs={24} md={12} xl={6}>
-            <label htmlFor="cuentas-busqueda">Nombre o cédula</label>
-
-            <Input
-              id="cuentas-busqueda"
-              style={{ marginTop: 4 }}
-              allowClear
-              placeholder="Buscar usuario"
-              value={busqueda}
-              onChange={(e) => {
-                setBusqueda(e.target.value)
-                setPagina(1)
-              }}
-            />
-          </Col>
-          <Col xs={24} md={12} xl={6}>
-            <label htmlFor="cuentas-estado">Estado de la cuenta</label>
-
-            <Select<Estado>
-              id="cuentas-estado"
-              style={{ width: '100%', marginTop: 4 }}
-              value={estado}
-              onChange={(valor) => {
-                setEstado(valor)
-                setPagina(1)
-              }}
-              options={[
-                { value: 'todos', label: 'Todos los estados' },
-                { value: 'activos', label: 'Acceso habilitado' },
-                { value: 'desactivados', label: 'Cuenta desactivada' },
-                { value: 'temporal', label: 'Clave temporal' },
-                { value: 'bloqueados', label: 'Bloqueo por intentos' },
-                { value: 'noVigentes', label: 'Personal no vigente' }
-              ]}
-            />
-          </Col>
-        </Row>
-        <Space wrap style={{ marginTop: 16 }}>
-          <Button
-            disabled={!reparto && !directoria && !busqueda && estado === 'todos'}
-            onClick={() => {
-              setReparto(undefined)
-              setDirectoria(undefined)
-              setBusqueda('')
-              setEstado('todos')
-              setPagina(1)
-            }}
-          >
-            Limpiar filtros
-          </Button>
-          <Typography.Text type="secondary">
-            {filtrados.length} cuentas mostradas de {lista.length} registradas
-          </Typography.Text>
-        </Space>
+            >
+              Limpiar filtros
+            </Button>
+            <Typography.Text type="secondary">
+              {filtrados.length} cuentas mostradas de {lista.length} registradas
+            </Typography.Text>
+            <BotonRecargar cargando={cargando} onClick={cargar} />
+          </Space>
+        </div>
       </div>
-      {/* Pulido 5 (2026-11-30): cada cifra del resumen filtra la tabla al pulsarla; pulsarla otra
-          vez vuelve a todas. Es el mismo filtro que "Estado de la cuenta". */}
-      <div className="contadores-filtro">
-        <strong>
-          Resumen ({grupo.length} cuentas)
-          <Tooltip title="Solo personas con cuenta creada. Cuenta el reparto, la directoría y la búsqueda elegidos, antes del filtro de estado. Pulse una cifra para ver solo esas cuentas.">
-            <InfoCircleOutlined className="contadores-ayuda" aria-label="Qué cuenta el resumen" />
-          </Tooltip>
-          :
-        </strong>
-        {(
-          [
-            ['activos', resumen.activos, 'con acceso habilitado'],
-            ['desactivados', resumen.desactivados, 'desactivadas'],
-            ['temporal', resumen.temporal, 'con clave temporal'],
-            ['bloqueados', resumen.bloqueados, 'bloqueadas'],
-            ['noVigentes', resumen.noVigentes, 'no vigentes']
-          ] as [Estado, number, string][]
-        ).map(([clave, n, texto]) => (
-          <Tag.CheckableTag
-            key={clave}
-            checked={estado === clave}
-            onChange={(marcado) => {
-              setEstado(marcado ? clave : 'todos')
+      {/* Cada cifra filtra la tabla al pulsarla; pulsarla otra vez vuelve a todas. Es el mismo filtro
+          que "Estado de la cuenta". */}
+      <div style={{ marginBottom: 16 }}>
+        <GrupoTarjetas
+          titulo={`Resumen (${grupo.length} cuentas)`}
+          ayuda="Solo personas con cuenta creada. Cuenta el reparto, la directoría y la búsqueda elegidos, antes del filtro de estado. Pulse una cifra para ver solo esas cuentas."
+          tarjetas={(
+            [
+              ['activos', 'Con acceso habilitado', dibujoHabilitada],
+              ['temporal', 'Con clave temporal', dibujoTemporal],
+              ['bloqueados', 'Bloqueadas', dibujoBloqueada],
+              ['desactivados', 'Desactivadas', dibujoDesactivada],
+              ['noVigentes', 'No vigentes', dibujoNoVigente]
+            ] as [Exclude<Estado, 'todos'>, string, string][]
+          ).map(([clave, nombre, imagen]) => ({
+            clave,
+            nombre,
+            imagen,
+            cifra: resumen[clave],
+            alerta: clave === 'bloqueados' && resumen.bloqueados > 0,
+            elegida: estado === clave,
+            ir: () => {
+              setEstado(estado === clave ? 'todos' : clave)
               setPagina(1)
-            }}
-          >
-            <b>{n}</b> {texto}
-          </Tag.CheckableTag>
-        ))}
+            }
+          }))}
+        />
       </div>
       <Table<UsuarioSolicitante>
         rowKey="id"

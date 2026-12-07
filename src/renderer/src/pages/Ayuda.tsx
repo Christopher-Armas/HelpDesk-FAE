@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router'
 import { BugOutlined, QuestionCircleOutlined } from '@ant-design/icons'
+import dibujoProblemas from '../assets/menu/problemas.svg'
+import dibujoErrores from '../assets/menu/errores.svg'
 import { GrupoTarjetas, PortadaInicio, type TarjetaInicio } from '../components/TarjetasInicio'
 
 // Ayuda (2026-12-02, pedido de Christopher): un solo boton en el menu, como Administracion, que
@@ -18,6 +20,7 @@ function Ayuda({
     {
       clave: 'problemas',
       icono: QuestionCircleOutlined,
+      imagen: dibujoProblemas,
       nombre: 'Problemas comunes',
       detalle: 'Qué hacer cuando algo no funciona',
       ir: () => void navegar('/problemas-comunes')
@@ -27,6 +30,7 @@ function Ayuda({
           {
             clave: 'errores',
             icono: BugOutlined,
+            imagen: dibujoErrores,
             nombre: 'Registro de errores',
             detalle: 'Lo que falló en esta PC',
             ir: () => void navegar('/registro-errores')

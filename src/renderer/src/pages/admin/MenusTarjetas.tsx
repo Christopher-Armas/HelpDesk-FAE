@@ -14,6 +14,19 @@ import {
   StopOutlined,
   UserDeleteOutlined
 } from '@ant-design/icons'
+import dibujoControl from '../../assets/menu/control-equipos.svg'
+import dibujoRastreo from '../../assets/menu/rastreo-equipos.svg'
+import dibujoConsulta from '../../assets/menu/consulta-equipos.svg'
+import dibujoSinResponsable from '../../assets/menu/equipos-sin-responsable.svg'
+import dibujoPorDevolver from '../../assets/menu/por-devolver.svg'
+import dibujoEsperaRepuesto from '../../assets/menu/espera-repuesto.svg'
+import dibujoArchivados from '../../assets/menu/archivados.svg'
+import dibujoAnulados from '../../assets/menu/anulados.svg'
+import dibujoReportePersonalizado from '../../assets/menu/reporte-personalizado.svg'
+import dibujoInformeMes from '../../assets/menu/informe-mes.svg'
+import dibujoInformeTrimestre from '../../assets/menu/informe-trimestre.svg'
+import dibujoResumenReparto from '../../assets/menu/resumen-reparto.svg'
+import dibujoSecuencia from '../../assets/menu/secuencia.svg'
 import type { Plazos } from '../../../../shared/tipos'
 import { GrupoTarjetas, PortadaInicio, type TarjetaInicio } from '../../components/TarjetasInicio'
 
@@ -59,24 +72,28 @@ export function SeguimientoPlazos({
         {
           ruta: '/equipos-por-devolver',
           icono: RollbackOutlined,
+          imagen: dibujoPorDevolver,
           nombre: 'Equipos por devolver',
           detalle: `Plazo: ${plazos?.diasEspera ?? 7} días`
         },
         {
           ruta: '/incidencias-del-mes',
           icono: ClockCircleOutlined,
+          imagen: dibujoEsperaRepuesto,
           nombre: 'En espera de repuesto',
           detalle: `Plazo: ${plazos?.diasRepuesto ?? 30} días`
         },
         {
           ruta: '/esperando-pieza',
           icono: FolderOutlined,
+          imagen: dibujoArchivados,
           nombre: 'Tickets archivados',
           detalle: `Plazo: ${plazos?.mesesArchivado ?? 3} meses`
         },
         {
           ruta: '/tickets-anulados',
           icono: StopOutlined,
+          imagen: dibujoAnulados,
           nombre: 'Tickets anulados',
           detalle: 'Los tickets dados de baja'
         }
@@ -95,30 +112,35 @@ export function ReportesTickets(quien: Props): React.JSX.Element {
         {
           ruta: '/reportes',
           icono: FileSearchOutlined,
+          imagen: dibujoReportePersonalizado,
           nombre: 'Reporte personalizado',
           detalle: 'Lista de tickets con los filtros que elija'
         },
         {
           ruta: '/informe-del-mes',
           icono: CalendarOutlined,
+          imagen: dibujoInformeMes,
           nombre: 'Informe del mes',
           detalle: 'Cifras de los tickets de un mes'
         },
         {
           ruta: '/informe-del-trimestre',
           icono: BarChartOutlined,
+          imagen: dibujoInformeTrimestre,
           nombre: 'Informe del trimestre',
           detalle: 'Cifras de los tickets de un trimestre'
         },
         {
           ruta: '/resumen-reparto',
           icono: ClusterOutlined,
+          imagen: dibujoResumenReparto,
           nombre: 'Resumen por reparto',
           detalle: 'Tickets de cada reparto'
         },
         {
           ruta: '/control-numeracion',
           icono: OrderedListOutlined,
+          imagen: dibujoSecuencia,
           nombre: 'Auditoría de secuencia',
           detalle: 'Control de la numeración de los tickets'
         }
@@ -136,6 +158,7 @@ export function InventarioEquipos({
     {
       ruta: '/panel-equipos',
       icono: DesktopOutlined,
+      imagen: dibujoControl,
       nombre: 'Control de equipos',
       detalle: 'Todos los equipos: buscar, ingresar, corregir y mover',
       principal: true
@@ -143,8 +166,9 @@ export function InventarioEquipos({
     {
       ruta: '/rastreo-equipos',
       icono: HistoryOutlined,
+      imagen: dibujoRastreo,
       nombre: 'Rastreo de equipos',
-      detalle: 'Por dónde pasó cada equipo'
+      detalle: 'Por dónde pasó cada equipo y quién lo tuvo'
     }
   ]
   if (esAdmin)
@@ -152,12 +176,14 @@ export function InventarioEquipos({
       {
         ruta: '/consulta-equipos',
         icono: SearchOutlined,
+        imagen: dibujoConsulta,
         nombre: 'Consulta de equipos',
         detalle: 'Los datos y los tickets de un equipo'
       },
       {
         ruta: '/equipos-sin-responsable',
         icono: UserDeleteOutlined,
+        imagen: dibujoSinResponsable,
         nombre: 'Equipos sin responsable',
         detalle: 'Asignar una persona a los que no tienen'
       }

@@ -35,6 +35,7 @@ import {
   aplicarInventario,
   asignarResponsable,
   buscarEquipos,
+  catalogoDirectorias,
   codigosDeEquipo,
   crearReparto,
   cruzarResponsables,
@@ -61,7 +62,8 @@ import {
   movimientoPorId,
   equiposPorIds
 } from '../datos/equipos'
-import { actaPdf, equiposExcel, equiposPdf } from '../reportes'
+import { actaPdf, equiposExcel, equiposPdf, plantillaParqueExcel } from '../reportes'
+import { COLUMNAS_PARQUE } from '../../shared/plantillaEquipos'
 import { ticketsDeEquipo } from '../datos/consulta'
 import { leerArchivoInventario, type LecturaInventario } from '../inventarioExcel'
 import { EXTENSIONES_TABLA } from '../tablaExcel'
@@ -92,6 +94,13 @@ let leido: LecturaInventario | null = null
 function titulosCompletos(l: LecturaInventario): string[] {
   const columnas = Math.max(l.titulos.length, ...l.datos.slice(0, 200).map((f) => f.length))
   return Array.from({ length: columnas }, (_, i) => l.titulos[i]?.trim() || `Columna ${i + 1}`)
+}
+
+// La plantilla del HelpDesk se reconoce sola, sin guardarla como formato
+const TITULOS_PARQUE = COLUMNAS_PARQUE.map((c) => c.titulo)
+const FORMATO_PARQUE = {
+  nombre: 'Plantilla del HelpDesk',
+  mapeo: formatoDeMapeo(TITULOS_PARQUE, sugerirMapeo(TITULOS_PARQUE))
 }
 
 // El mapeo como llega de la pantalla: solo datos conocidos y numeros de columna
@@ -344,6 +353,13 @@ export function registrarIpcEquipos(): void {
   })
   // Elegir el archivo del inventario y leerlo. Devuelve sus columnas con ejemplos y la relacion
   // sugerida (la de un formato guardado que encaje, o por los titulos). null si se cancela.
+  manejar('equipos:plantilla', async (e): Promise<string | null> => {
+    exigirAdministrador()
+    return plantillaParqueExcel(
+      BrowserWindow.fromWebContents(e.sender),
+      await catalogoDirectorias()
+    )
+  })
   manejar('equipos:abrir', async (e): Promise<ArchivoInventario | null> => {
     exigirAdministrador()
     const opciones: Electron.OpenDialogOptions = {
@@ -368,7 +384,7 @@ export function registrarIpcEquipos(): void {
     const ejemplos = titulos.map((_, i) =>
       [...new Set(conDatos.map((f) => String(f[i] ?? '').trim()).filter(Boolean))].slice(0, 3)
     )
-    const delFormato = aplicarFormato(titulos, await listarFormatos())
+    const delFormato = aplicarFormato(titulos, [FORMATO_PARQUE, ...(await listarFormatos())])
     return {
       archivo: leido.archivo,
       titulos,

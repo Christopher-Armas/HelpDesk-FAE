@@ -8,6 +8,7 @@ import {
   BankOutlined,
   BarcodeOutlined,
   CheckOutlined,
+  DownloadOutlined,
   FileExcelOutlined,
   PlusCircleOutlined,
   PlusOutlined,
@@ -57,6 +58,7 @@ import type {
   VistaPreviaInventario
 } from '../../../../../shared/tipos'
 import { limpiarError } from '../../../utils/formato'
+import { avisoGuardado } from '../../../utils/avisoGuardado'
 import TituloWidget from '../../../components/TituloWidget'
 import CifraWidget from '../../../components/CifraWidget'
 
@@ -160,7 +162,7 @@ function Cifras({ v }: { v: VistaPreviaInventario }): React.JSX.Element {
           destacar: true
         }
       ].map((c) => (
-        <Col key={c.titulo} xs={12} md={8} xl={6}>
+        <Col key={c.titulo} flex="1 1 220px">
           <CifraWidget {...c} />
         </Col>
       ))}
@@ -253,7 +255,9 @@ function CargarInventario(): React.JSX.Element {
   const [nombreFormato, setNombreFormato] = useState('')
   const [preparada, setPreparada] = useState<CargaInventarioPreparada | null>(null)
   const [aplicada, setAplicada] = useState<VistaPreviaInventario | null>(null)
-  const [ocupado, setOcupado] = useState<'leyendo' | 'revisando' | 'aplicando' | null>(null)
+  const [ocupado, setOcupado] = useState<
+    'plantilla' | 'leyendo' | 'revisando' | 'aplicando' | null
+  >(null)
   const [error, setError] = useState('')
   // Pasar a este reparto los equipos que estan en otro (071)
   const [mover, setMover] = useState(false)
@@ -285,6 +289,19 @@ function CargarInventario(): React.JSX.Element {
       message.error(limpiarError(err))
     } finally {
       setCreando(false)
+    }
+  }
+
+  async function descargarPlantilla(): Promise<void> {
+    setOcupado('plantilla')
+    setError('')
+    try {
+      const ruta = await window.api.plantillaInventario()
+      if (ruta) avisoGuardado(message, 'Plantilla', ruta)
+    } catch (err) {
+      setError(`No se pudo guardar la plantilla: ${limpiarError(err)}`)
+    } finally {
+      setOcupado(null)
     }
   }
 
@@ -504,8 +521,9 @@ function CargarInventario(): React.JSX.Element {
         <>
           <Typography.Paragraph>
             Elija el reparto de los equipos y después el Excel (.xlsx) o CSV. Sirve cualquier
-            formato: lo que exporta OCS Inventory, la matriz de activos o una hecha a mano. En el
-            paso siguiente se indica qué es cada columna.{' '}
+            formato: lo que exporta OCS Inventory, la matriz de activos o una hecha a mano. Si no
+            tiene ninguno, descargue la plantilla, llénela y elíjala aquí. En el paso siguiente se
+            indica qué es cada columna.{' '}
             <b>No se cambia nada hasta que presione &quot;Confirmar y aplicar&quot;</b>.
           </Typography.Paragraph>
           <Form layout="vertical" style={{ maxWidth: 420 }}>
@@ -534,14 +552,25 @@ function CargarInventario(): React.JSX.Element {
               </div>
             </CampoConAyuda>
           </Form>
-          <Button
-            type="primary"
-            disabled={!repartoId}
-            loading={ocupado === 'leyendo'}
-            onClick={elegirArchivo}
-          >
-            Elegir el Excel o CSV…
-          </Button>
+          <Space wrap>
+            <Button
+              type="primary"
+              disabled={!repartoId || ocupado === 'plantilla'}
+              loading={ocupado === 'leyendo'}
+              onClick={elegirArchivo}
+            >
+              Elegir el Excel o CSV…
+            </Button>
+            <BotonConAyuda
+              ayuda="Guarda un Excel vacío con las columnas, las listas para elegir y las instrucciones. Al cargarlo lleno, sus columnas se reconocen solas."
+              icon={<DownloadOutlined />}
+              disabled={ocupado === 'leyendo'}
+              loading={ocupado === 'plantilla'}
+              onClick={descargarPlantilla}
+            >
+              Descargar plantilla
+            </BotonConAyuda>
+          </Space>
         </>
       )}
 

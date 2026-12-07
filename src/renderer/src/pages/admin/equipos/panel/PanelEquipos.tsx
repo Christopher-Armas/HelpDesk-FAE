@@ -400,7 +400,7 @@ function PanelEquipos(): React.JSX.Element {
       )}
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         {cifras.map((c) => (
-          <Col key={c.titulo} xs={12} md={8} xl={4} style={{ flex: '1 1 0' }}>
+          <Col key={c.titulo} flex="1 1 180px">
             <div
               role="button"
               tabIndex={0}

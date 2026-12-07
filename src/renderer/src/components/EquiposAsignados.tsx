@@ -57,7 +57,7 @@ const DATOS: [string, (e: Equipo) => string | null][] = [
   ['IP', (e) => e.ip],
   ['MAC', (e) => e.mac],
   ['Conexión', (e) => e.conexion],
-  ['Directorio Activo', (e) => e.directorioActivo]
+  ['Dominio', (e) => e.directorioActivo]
 ]
 
 function EquiposAsignados({

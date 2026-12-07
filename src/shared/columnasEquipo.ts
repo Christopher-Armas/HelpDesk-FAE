@@ -145,7 +145,7 @@ export const COLUMNAS_EQUIPO: ColumnaEquipo[] = [
   },
   {
     clave: 'directorioActivo',
-    titulo: 'Directorio Activo',
+    titulo: 'Dominio',
     grupo: 'Red',
     ancho: 13,
     resumen: true,

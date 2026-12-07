@@ -19,11 +19,9 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import {
   BarChartOutlined,
-  ColumnWidthOutlined,
   DatabaseOutlined,
   FileExcelOutlined,
   FilePdfOutlined,
-  FilterOutlined,
   InboxOutlined,
   QuestionCircleOutlined,
   ToolOutlined,
@@ -33,6 +31,10 @@ import type { Equipo, SituacionEquipo } from '../../../../../shared/tipos'
 import { SITUACIONES_EQUIPO } from '../../../../../shared/tipos'
 import { TIPOS_EQUIPO } from '../../../../../shared/plantillaEquipos'
 import TituloWidget from '../../../components/TituloWidget'
+import dibujoFiltro from '../../../assets/menu/filtro-equipos.svg'
+import dibujoColumnas from '../../../assets/menu/columnas.svg'
+import dibujoResultado from '../../../assets/menu/resultado-reporte.svg'
+import './ReporteEquipos.css'
 import CifraWidget from '../../../components/CifraWidget'
 import { limpiarError } from '../../../utils/formato'
 import {
@@ -92,7 +94,7 @@ function lineaDe(f: Filtros): string {
     f.tipos.length && `Tipo: ${f.tipos.join(', ')}`,
     f.propiedad && `Propiedad: ${f.propiedad}`,
     f.conexion && `Conexión: ${f.conexion}`,
-    f.directorioActivo && `Directorio Activo: ${f.directorioActivo}`,
+    f.directorioActivo && `Dominio: ${f.directorioActivo}`,
     f.texto.trim() && `Búsqueda: ${f.texto.trim()}`
   ]
   return partes.filter(Boolean).join('. ')
@@ -264,11 +266,10 @@ function ReporteEquipos(): React.JSX.Element {
       <Card
         type="inner"
         size="small"
-        className="recuadro"
-        title={<TituloWidget icono={<FilterOutlined />}>1. Qué equipos</TituloWidget>}
+        className="recuadro reporte-paso"
+        title={<TituloWidget imagen={dibujoFiltro}>1. Qué equipos</TituloWidget>}
         extra={
           <Button
-            size="small"
             disabled={JSON.stringify(f) === JSON.stringify(SIN_FILTROS)}
             onClick={() => setF(SIN_FILTROS)}
           >
@@ -360,8 +361,8 @@ function ReporteEquipos(): React.JSX.Element {
             </Col>
             <Col xs={24} md={8}>
               <CampoConAyuda
-                ayuda="Filtra según la incorporación registrada al dominio institucional."
-                label="Directorio Activo"
+                ayuda="Filtra según la incorporación registrada al dominio institucional (Directorio Activo)."
+                label="Dominio"
                 style={{ marginBottom: 0 }}
               >
                 <Select
@@ -380,8 +381,8 @@ function ReporteEquipos(): React.JSX.Element {
       <Card
         type="inner"
         size="small"
-        className="recuadro"
-        title={<TituloWidget icono={<ColumnWidthOutlined />}>2. Qué columnas</TituloWidget>}
+        className="recuadro reporte-paso"
+        title={<TituloWidget imagen={dibujoColumnas}>2. Qué columnas</TituloWidget>}
         extra={
           <Space size={4} wrap>
             {ATAJOS_COLUMNAS.map((a) => (
@@ -420,10 +421,10 @@ function ReporteEquipos(): React.JSX.Element {
       <Card
         type="inner"
         size="small"
-        className="recuadro"
+        className="recuadro reporte-paso"
         title={
           <TituloWidget
-            icono={<DatabaseOutlined />}
+            imagen={dibujoResultado}
             ayuda="El Excel y el PDF llevan las columnas elegidas. El Excel trae además una hoja de resumen que cuenta los equipos por cada columna elegida que se puede contar (por ejemplo, cuántos tienen 4 GB u 8 GB de RAM). El PDF lleva las firmas."
           >
             {`3. Lo que lleva el reporte (${lista.length} equipos, ${elegidas.length} columnas)`}
@@ -493,7 +494,7 @@ function ReporteEquipos(): React.JSX.Element {
               color: '#d4b106'
             }
           ].map((c) => (
-            <Col key={c.titulo} xs={12} md={8} xl={4} style={{ flex: '1 1 0' }}>
+            <Col key={c.titulo} flex="1 1 180px">
               <CifraWidget {...c} cargando={todos === null} />
             </Col>
           ))}

@@ -805,6 +805,26 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-07 - Fondo del ingreso sin las letras grandes
+
+- Se retiraron las letras FAE del fondo del login en ambos temas. El ala, los aviones y el titulo inferior HELPDESK FAE se conservan.
+
+### 2026-12-07 (PC de casa de Christopher) - Plantilla en Cargar parque informatico
+
+- Pedido de Christopher: el reparto que no tiene OCS descarga ahi una plantilla de Excel con listas e instrucciones. Usa `generarPlantilla`, que estaba sin pantalla, sin las columnas de reparto y lugar. Al cargarla, sus columnas se reconocen solas. Orden por prioridad: TAG (la cedula), responsable y su directoria, codigo del bien, usuario de Windows y dominio, y al final los datos del PC.
+- "Directorio Activo" se llama ahora "Dominio" en la plantilla, las pantallas y los reportes; en la base sigue igual. Si una columna DOMINIO trae WORKGROUP o el nombre del dominio (OCS), no se toma como ese dato.
+- Corregido: la carga del inventario leia el .xlsx sin poner primero la lista de textos (la correccion del 2026-11-18 solo estaba en el escalafon) y a veces no encontraba los titulos.
+
+### 2026-12-07 (PC de casa de Christopher) - Retoque de tarjetas y menu
+
+- Pedido de Christopher. Las tarjetas responden al presionarlas, su nombre va en seminegrita y el detalle se lee mejor. En el menu, el boton se marca al instante y lleva el degradado azul de las listas desplegables. Sin librerias nuevas.
+- Todos los menus de tarjetas (y el Inicio, a prueba) usan tarjetas blancas con dibujo, como los cuadros del Informe tecnico. Los dibujos son propios (`src/renderer/src/assets/menu`), sin licencias de terceros.
+- Los seis cuadros de componentes de Control de equipos llevan su dibujo junto al titulo y ya no muestran una barra de desplazamiento dentro.
+- Los cuadros de cifras llenan toda la fila (Control y Reporte de equipos, escalafon y revision de la carga).
+- Cuentas del personal: el resumen son tarjetas con dibujo y cifra que filtran la lista al pulsarlas.
+- Cuentas del personal: Activar cuentas es un cuadro con dibujo, al lado de los filtros, y su ventana usa el mismo recuadro de campos.
+- Reporte de equipos: los tres pasos van en recuadros blancos con dibujo y los nombres de los filtros en negrita.
+
 ### 2026-12-07 (PC de casa de Christopher) - Menu con tarjetas en tickets y equipos
 
 - Pedido de Christopher: Seguimiento y plazos, Reportes de tickets e Inventario de equipos son un solo boton que abre sus opciones en tarjetas, como Administracion (`MenusTarjetas.tsx`). Los plazos pasan del menu a las tarjetas.

@@ -102,6 +102,17 @@ export type FilaParaPreparar = FilaInventario & {
   seccionId: number | null
 }
 
+export async function catalogoDirectorias(): Promise<DirectoriaCatalogo[]> {
+  const { rows } = await pool.query<DirectoriaCatalogo>(
+    `SELECT d.id, d.nombre,
+            coalesce(json_agg(json_build_object('id', s.id, 'nombre', s.nombre) ORDER BY s.nombre)
+                     FILTER (WHERE s.id IS NOT NULL), '[]') AS secciones
+     FROM directorias d LEFT JOIN secciones s ON s.directoria_id = d.id
+     GROUP BY d.id, d.nombre ORDER BY d.nombre`
+  )
+  return rows
+}
+
 export async function cruzarResponsables(
   filas: FilaInventario[],
   repartoId: number
@@ -112,13 +123,7 @@ export async function cruzarResponsables(
        FROM personal p JOIN grados g ON g.id = p.grado_id`
     ),
     pool.query<{ nombre: string }>('SELECT nombre FROM grados'),
-    pool.query<DirectoriaCatalogo>(
-      `SELECT d.id, d.nombre,
-              coalesce(json_agg(json_build_object('id', s.id, 'nombre', s.nombre))
-                       FILTER (WHERE s.id IS NOT NULL), '[]') AS secciones
-       FROM directorias d LEFT JOIN secciones s ON s.directoria_id = d.id
-       GROUP BY d.id, d.nombre`
-    )
+    catalogoDirectorias()
   ])
   const personas: PersonaParaCruce[] = personal.rows.map((p) => ({
     cedula: p.cedula,
@@ -128,7 +133,7 @@ export async function cruzarResponsables(
   }))
   const palabrasGrado = new Set(grados.rows.flatMap((g) => palabrasNombre(g.nombre)))
   return filas.map((f) => {
-    const lugar = directoriaDe(f.ubicacion, f.area, directorias.rows)
+    const lugar = directoriaDe(f.ubicacion, f.area, directorias)
     const cruce = f.cedula
       ? f.cedula
       : f.responsable

@@ -284,9 +284,9 @@ function FormularioEquipo({
           </Col>
           <Col xs={24} md={8}>
             <CampoConAyuda
-              ayuda="Indica si TICs ya incorporó el equipo al dominio institucional. Si no lo sabe, consulte con el técnico responsable."
+              ayuda="Indica si TICs ya incorporó el equipo al dominio institucional (Directorio Activo). Si no lo sabe, consulte con el técnico responsable."
               name="directorioActivo"
-              label="Directorio Activo"
+              label="Dominio"
             >
               <Select
                 allowClear

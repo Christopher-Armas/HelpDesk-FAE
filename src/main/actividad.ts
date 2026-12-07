@@ -48,6 +48,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'equipos:registrar': ['Registró un equipo nuevo', 'equipoNuevo'],
   'equipos:asignar': ['Asignó un equipo', 'equipoPersona'],
   'equipos:aplicar': ['Cargó el inventario de equipos'],
+  'equipos:plantilla': ['Descargó la plantilla del parque informático'],
   'equipos:crear-reparto': ['Creó un reparto', 'texto'],
   'equipos:descartar': ['Descartó una carga de inventario'],
   'panel-equipos:ingresar': ['Ingresó un equipo en el panel', 'equipoNuevo'],

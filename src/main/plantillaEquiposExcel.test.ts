@@ -4,7 +4,9 @@ import { mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { generarPlantilla, leerPlantilla } from './plantillaEquiposExcel'
-import { COLUMNAS_PLANTILLA, revisarPlantilla } from '../shared/plantillaEquipos'
+import { COLUMNAS_PARQUE, COLUMNAS_PLANTILLA, revisarPlantilla } from '../shared/plantillaEquipos'
+import { revisarInventario, sugerirMapeo } from '../shared/inventario'
+import { leerArchivoInventario } from './inventarioExcel'
 
 // La plantilla de equipos de ida y vuelta: la app la genera, alguien la llena y la app la lee
 let carpeta: string
@@ -87,6 +89,55 @@ describe('plantilla de equipos en Excel', () => {
     for (let i = 0; i < 25; i++) {
       expect((await leerPlantilla(ruta('repetida.xlsx'))).primeraFilaDatos).toBe(2)
     }
+  })
+
+  it('la del parque: sin reparto ni lugar, y la carga reconoce todas sus columnas', async () => {
+    await generarPlantilla(ruta('parque.xlsx'), listas, true)
+    const libro = new ExcelJS.Workbook()
+    await libro.xlsx.readFile(ruta('parque.xlsx'))
+    const titulos = (libro.getWorksheet('Equipos')!.getRow(1).values as string[]).slice(1)
+    expect(titulos).toEqual(COLUMNAS_PARQUE.map((c) => c.titulo))
+    expect(titulos).not.toContain('REPARTO')
+    expect(titulos).toHaveLength(COLUMNAS_PLANTILLA.length - 2)
+    expect(titulos.slice(0, 2)).toEqual(['TAG (CÉDULA)', 'RESPONSABLE'])
+    const mapeo = sugerirMapeo(titulos)
+    expect(Object.values(mapeo).sort((a, b) => a - b)).toEqual(titulos.map((_, i) => i))
+    // Vacia no se carga
+    await expect(leerArchivoInventario(ruta('parque.xlsx'))).rejects.toThrow(/ninguna fila/)
+
+    const llena = new ExcelJS.Workbook()
+    const hoja = llena.addWorksheet('Equipos')
+    hoja.addRow(titulos)
+    const datos: Record<string, string> = {
+      'TAG (CÉDULA)': '0102030400',
+      SERIE: '5CG1',
+      'NOMBRE DEL EQUIPO': 'PC-01',
+      TIPO: 'LAPTOP',
+      CONEXIÓN: 'WIFI',
+      'USUARIO DE WINDOWS': 'jperez',
+      DIRECTORÍA: 'DIRTIC',
+      SECCIÓN: 'REDES',
+      RESPONSABLE: 'SUBS PEREZ JUAN'
+    }
+    hoja.addRow(titulos.map((t) => datos[t] ?? ''))
+    await writeFile(ruta('parque-llena.xlsx'), Buffer.from(await llena.xlsx.writeBuffer()))
+    const l = await leerArchivoInventario(ruta('parque-llena.xlsx'))
+    const r = revisarInventario(l.datos, sugerirMapeo(l.titulos), l.titulos, l.primeraFilaDatos)
+    expect(r.errores).toEqual([])
+    expect(r.validas).toHaveLength(1)
+    expect(r.validas[0]).toMatchObject({
+      tag: '0102030400',
+      cedula: '0102030400',
+      serial: '5CG1',
+      nombre: 'PC-01',
+      tipo: 'LAPTOP',
+      conexion: 'WIFI',
+      usuario: 'jperez',
+      ubicacion: 'DIRTIC',
+      area: 'REDES',
+      responsable: 'SUBS PEREZ JUAN',
+      otros: null
+    })
   })
 
   it('no acepta un Excel que no es la plantilla', async () => {

@@ -1,0 +1,22 @@
+/* Reporte de equipos: los tres pasos en recuadros blancos, con su dibujo y los nombres de los filtros en
+   negrita, como Cuentas del personal */
+html:not([data-tema='oscuro']) body .area-contenido .ant-card.reporte-paso {
+  border-color: #d6e4ff;
+  background: #fff;
+}
+.reporte-paso > .ant-card-head {
+  padding-top: 8px;
+}
+.reporte-paso .ant-form-item-label > label {
+  font-weight: 600;
+}
+.widget-dibujo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+html[data-tema='oscuro'] .widget-dibujo {
+  padding: 3px;
+  border-radius: 6px;
+  background: #fff;
+}

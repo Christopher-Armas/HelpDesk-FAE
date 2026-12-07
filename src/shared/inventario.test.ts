@@ -476,6 +476,22 @@ describe('macBuscada', () => {
 })
 
 describe('ajustarMapeo', () => {
+  it('DOMINIO es si esta agregado, no el nombre del dominio que trae OCS', () => {
+    const mapeo = sugerirMapeo(['SERIE', 'DOMINIO'])
+    expect(mapeo).toEqual({ serial: 0, directorioActivo: 1 })
+    expect(
+      ajustarMapeo(mapeo, [
+        ['A1', 'AGREGADO'],
+        ['A2', '']
+      ])
+    ).toEqual(mapeo)
+    expect(
+      ajustarMapeo(mapeo, [
+        ['A1', 'WORKGROUP'],
+        ['A2', 'fae.local']
+      ])
+    ).toEqual({ serial: 0 })
+  })
   it('"USUARIO" es la persona si trae nombres y no hay TAG; con TAG es la cuenta de Windows', () => {
     const datos = [['SUBS PEREZ JUAN'], ['SGOS RUIZ ANA']]
     expect(ajustarMapeo({ usuario: 0 }, datos)).toEqual({ responsable: 0 })

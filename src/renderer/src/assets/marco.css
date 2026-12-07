@@ -17,8 +17,6 @@ html:not([data-tema='oscuro']) .ventana {
   --marco-borde: #92c9ef;
   --marco-submenu: #d8efff;
   --marco-hover: #afdaf7;
-  --marco-elegido: #0148a2;
-  --marco-seleccion-borde: var(--cian-acento);
   --marco-marca: #0148a2;
   --marco-grupo-equipos: #0c4776;
   --marco-grupo-sistema: #0c4776;
@@ -40,8 +38,6 @@ html[data-tema='oscuro'] .ventana .menu-lateral {
   --marco-borde: #6c9aba;
   --marco-submenu: #1b4266;
   --marco-hover: #2d5f84;
-  --marco-elegido: #1a648f;
-  --marco-seleccion-borde: var(--cian-acento);
   --marco-marca: #d1efff;
   --marco-grupo-equipos: #95e8f4;
   --marco-grupo-sistema: #d1efff;
