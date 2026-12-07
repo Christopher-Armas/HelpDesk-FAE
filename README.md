@@ -6,12 +6,12 @@ Electron, React, TypeScript y PostgreSQL.
 
 ## Uso e instalacion
 
-Consultar [INSTALACION.md](INSTALACION.md) para servidor, clientes y el orden de despliegue.
-El personal tiene una [guia corta de uso](COMO_USAR_HELPDESK.md); la preparacion de las PCs queda a cargo de TICs.
+Consultar [docs/INSTALACION.md](docs/INSTALACION.md) para servidor, clientes y el orden de despliegue.
+El personal tiene una [guia corta de uso](docs/COMO_USAR_HELPDESK.md); la preparacion de las PCs queda a cargo de TICs.
 
-Un solo instalador de Windows para todos los roles. La PC servidor se reconoce sola
-(tiene PostgreSQL) y TICs escribe una vez la clave de conexion; las demas PCs encuentran
-el servidor en la red. La configuracion privada y los respaldos de una instalacion se
+Un solo instalador de Windows para todos los roles. La primera vez se elige si la PC es
+cliente o servidor. En el servidor TICs escribe una vez la clave de conexion; las PCs
+cliente encuentran solas el servidor en la red. La configuracion privada y los respaldos de una instalacion se
 entregan por separado del codigo fuente.
 
 ## Documentacion tecnica
@@ -20,8 +20,8 @@ entregan por separado del codigo fuente.
   datos, permisos, numeracion por reparto, conexion, respaldos, compilacion).
 - [docs/PASO_A_LA_WEB.md](docs/PASO_A_LA_WEB.md): que construir para publicarlo en la red
   de la Fuerza o en la nube, con lista de verificacion.
-- Manual tecnico y manual de usuario en Word (capitulos de seguridad, conexion y fase
-  siguiente por reparto).
+- [docs/manuales](docs/manuales): manual de usuario, manual tecnico y especificacion de
+  requisitos (SRS), en Word.
 
 ## Preparar el codigo fuente
 
@@ -49,7 +49,8 @@ el programa ni modifica la base de datos.
 
 - `src`: codigo de la aplicacion y pruebas de mantenimiento.
 - `db/base_completa.sql`: la base entera en un solo archivo (estructura, funciones y
-  catalogos iniciales, sin personas ni tickets). Equivale a las migraciones 001 a 071.
+  catalogos iniciales, sin personas ni tickets). Equivale a las migraciones 001 a 073.
+- `db/migraciones`: cambios para una base que ya existe (ver su `LEEME.md`).
 - `db/usuario_app.sql`: permisos de la cuenta limitada con la que se conecta el programa.
 - `db/respaldos`: herramientas de respaldo y restauracion.
 - `db/servidor`: preparacion del servidor.

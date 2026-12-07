@@ -1,6 +1,6 @@
 # Estado para retomar - HelpDesk TI
 
-Actualizado: 2026-12-07 (PC de casa), con la carga del parque informatico por reparto (071).
+Actualizado: 2026-12-07 (PC de casa), con los documentos y la carpeta listos para la entrega.
 Leer esto primero. El detalle y el historial estan en `BITACORA.md`, que es muy
 grande: buscar en ella por tema o fecha, no leerla entera.
 
@@ -8,8 +8,8 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 
 - Etapa final: el sistema se presento y gusto. Solo quedan ajustes, la entrega
   definitiva a TICs y la documentacion de la ESPE (7 al 11 de diciembre).
-- `main` y `diseno-helpdesk` apuntan al mismo commit, `a6a8990` (Renovacion visual
-  de HelpDesk, 2026-12-05), igual que en la ultima referencia local de GitHub.
+- Se trabaja en `main`. `diseno-helpdesk` quedo en `a6a8990` (2026-12-05).
+- El proyecto compila, pasa las pruebas y arma el instalador sin esta carpeta (comprobado el 2026-12-07).
 - Version en `package.json`: 1.0.11. Electron 45.4.1.
 - Ultima migracion: 073 (eliminar una PC de Conexiones en red). La siguiente es la 074.
 - De la 071 a la 073 estan aplicadas en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
@@ -29,8 +29,8 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - `src/main/permisosIpc.ts`: que puede hacer cada rol.
 - `src/renderer/src/pages`: pantallas. `components/RegistroTicket.tsx`: piezas
   comunes del registro de tickets para los 3 roles.
-- `db/base_completa.sql`: base nueva. `DESARROLADORES/migraciones`: cambios para
-  bases que ya existen; despues de aplicarlas se corre `db/usuario_app.sql`.
+- `db/base_completa.sql`: base nueva. `db/migraciones`: 071 a 073, para
+  bases que ya existen (001 a 070 en `DESARROLADORES/migraciones`); despues de aplicarlas se corre `db/usuario_app.sql`.
 - Explicacion completa: `docs/ARQUITECTURA.md`.
 
 ## Decisiones vigentes
@@ -82,8 +82,8 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - [ ] Configurar `respaldo.copiaEn` para tener una copia fuera del servidor.
 
 ### Documentos
-- [ ] Manual de usuario, manual tecnico y SRS: estan al 2026-11-30. Actualizar los
-      nombres del menu, las pantallas y las capturas.
+- [ ] Manual de usuario, manual tecnico y SRS (`docs/manuales`, al 2026-12-07): llenar los
+      campos entre corchetes (autores, correos, carrera, ingeniero responsable).
 - [ ] Informe de practicas y anexos para la ESPE.
 
 ### Confirmar si sigue pendiente

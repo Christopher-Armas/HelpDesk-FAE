@@ -106,7 +106,7 @@ dibujar_er('er_sistema', 'Modelo de datos: cuentas, documentos y sistema', {
     'administradores': (40, 90), 'ingresos': (600, 90), 'configuracion': (1160, 90),
     'imagenes': (40, 470), 'informes_tecnicos': (600, 430), 'numeracion_informes': (1160, 360),
     'versiones_app': (40, 830), 'versiones_app_partes': (600, 830), 'migraciones': (1160, 640),
-    'presencia_clientes': (1160, 880), 'cierres_anio': (40, 1180), 'catalogo_historial': (600, 1130)}, maximo=7)
+    'presencia_clientes': (1160, 880), 'cierres_anio': (40, 1180), 'catalogo_historial': (600, 1130), 'pcs_bloqueadas': (1160, 1220), 'actividad': (40, 1480), 'claves_firma': (600, 1480)}, maximo=7)
 
 # Arquitectura
 def caja(d, x, y, w, h, titulo, lineas, fondo=AZUL_C):
@@ -119,7 +119,7 @@ im = Image.new('RGB', (1800, 1000), 'white'); d = ImageDraw.Draw(im)
 d.text((40, 20), 'Arquitectura de HelpDesk TI', font=f_gr, fill=AZUL)
 d.rounded_rectangle([40, 90, 860, 960], radius=24, outline=GRIS, width=2)
 d.text((60, 100), 'Equipo principal (servidor)', font=f_txtb, fill=GRIS)
-caja(d, 80, 160, 740, 300, 'PostgreSQL 18 - base HelpDesk', ['38 tablas y 147 funciones', 'Reglas de estados, plazos y numeración', 'Cuenta limitada helpdesk_app', 'TLS con certificado propio'])
+caja(d, 80, 160, 740, 300, 'PostgreSQL 18 - base HelpDesk', ['41 tablas y 147 funciones', 'Reglas de estados, plazos y numeración', 'Cuenta limitada helpdesk_app', 'TLS con certificado propio'])
 caja(d, 80, 500, 740, 230, 'HelpDesk TI (abierto)', ['Conexión automática de PCs nuevas', 'Archivado automático de tickets', 'Respaldos programados y a USB'])
 caja(d, 80, 770, 740, 160, 'Respaldos', ['Dos veces al día, cifrados', 'Copia semanal externa'], fondo=(245, 245, 245))
 BUS = 1120
@@ -163,8 +163,8 @@ def actor(x, y, nombre):
 d.rounded_rectangle([420, 80, 1380, 1150], radius=24, outline=GRIS, width=3)
 d.text((440, 92), 'Sistema HelpDesk TI', font=f_txtb, fill=GRIS)
 casos = ['Ingresar al sistema', 'Registrar su orden de trabajo', 'Registrar ticket (Altas)', 'Atender ticket', 'Modificar y consultar tickets',
-         'Ver panel de equipos', 'Dar de baja tickets', 'Obtener reportes e informes', 'Gestionar inventario de equipos',
-         'Actualizar escalafón', 'Gestionar usuarios y claves', 'Respaldar y restaurar', 'Publicar actualizaciones']
+         'Controlar y rastrear equipos', 'Dar de baja tickets', 'Obtener reportes e informes', 'Gestionar inventario de equipos',
+         'Actualizar escalafón', 'Gestionar cuentas', 'Respaldar y restaurar', 'Controlar las PCs conectadas']
 pos = {}
 for i, c in enumerate(casos):
     y = 140 + i * 77

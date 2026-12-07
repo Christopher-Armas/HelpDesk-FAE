@@ -150,15 +150,16 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
   ]
 
   // Desde el 2026-11-03 Reporte personalizado tambien muestra la lista completa con su detalle
+  const anulados = vista === 'anulados'
   const columnasLista: ColumnsType<TicketConsulta> = [
     columnas[0],
-    columnas[1],
-    { title: 'Solicitante', dataIndex: 'solicitante', width: 210, ellipsis: true },
+    { ...columnas[1], width: anulados ? 140 : 170 },
+    { title: 'Solicitante', dataIndex: 'solicitante', width: anulados ? 170 : 210, ellipsis: true },
     {
       title: 'Requerimiento',
       dataIndex: 'descripcion',
       // En anulados ocupa lo que sobra, para que la tabla quepa sin barra de desplazamiento
-      ...(vista === 'anulados' ? {} : { width: 280 }),
+      ...(anulados ? {} : { width: 280 }),
       render: (texto: string) => (
         <span
           style={{
@@ -176,14 +177,14 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
     {
       title: 'Categoría',
       dataIndex: 'categoria',
-      width: 140,
+      width: anulados ? 120 : 140,
       ellipsis: true,
       render: (nombre: string | null) => nombre || '-'
     },
     {
       title: 'Técnico',
       dataIndex: 'tecnico',
-      width: 180,
+      width: anulados ? 150 : 180,
       ellipsis: true,
       render: (nombre: string | null) => nombre || 'Sin asignar'
     },
@@ -195,7 +196,7 @@ function Reportes({ vista = 'personalizado' }: Props): React.JSX.Element {
           {
             title: 'Motivo de la anulación',
             dataIndex: 'motivoAnulacion',
-            width: 230,
+            width: 180,
             ellipsis: true
           }
         ]

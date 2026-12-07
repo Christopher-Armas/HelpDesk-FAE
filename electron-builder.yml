@@ -81,5 +81,5 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
-# Las actualizaciones se distribuyen por PostgreSQL desde la aplicacion.
+# Las versiones nuevas se instalan con el .exe que entrega TICs; no se publican en ningun servicio.
 publish: null

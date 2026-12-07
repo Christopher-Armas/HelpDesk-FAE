@@ -1,3 +1,13 @@
+C|actividad|id|bigint|PK
+C|actividad|fecha|timestamp with time zone|
+C|actividad|rol|character varying|
+C|actividad|usuario|character varying|
+C|actividad|pc|character varying|
+C|actividad|accion|character varying|
+C|actividad|detalle|character varying|
+C|actividad|nombre|character varying|
+C|actividad|cedula|character varying|
+C|actividad|ip|character varying|
 C|administradores|id|integer|PK
 C|administradores|usuario|character varying|
 C|administradores|nombre|character varying|
@@ -9,6 +19,7 @@ C|administradores|ultimo_ingreso|timestamp with time zone|
 C|administradores|creado_en|timestamp with time zone|
 C|administradores|clave_temporal|boolean|
 C|administradores|codigo_cifrado|text|
+C|administradores|maestro|boolean|
 C|cargas_escalafon|id|integer|PK
 C|cargas_escalafon|archivo|text|
 C|cargas_escalafon|administrador|text|
@@ -53,9 +64,15 @@ C|catalogo_historial|pc|text|
 C|categorias|id|integer|PK
 C|categorias|nombre|character varying|
 C|categorias|activa|boolean|
+C|categorias|alcance|character varying|
 C|cierres_anio|anio|smallint|PK
 C|cierres_anio|cerrado_en|timestamp with time zone|
 C|cierres_anio|tickets_cerrados|integer|
+C|claves_firma|id|integer|PK
+C|claves_firma|clave_publica|text|
+C|claves_firma|firma|text|
+C|claves_firma|creada_por|character varying|
+C|claves_firma|creada_en|timestamp with time zone|
 C|configuracion|clave|character varying|PK
 C|configuracion|valor|text|
 C|configuracion|descripcion|text|
@@ -127,6 +144,7 @@ C|formatos_inventario|mapeo|jsonb|
 C|formatos_inventario|actualizado_en|timestamp with time zone|
 C|grados|id|integer|PK
 C|grados|nombre|character varying|
+C|grados|prioridad|smallint|
 C|imagenes|clave|text|PK
 C|imagenes|descripcion|text|
 C|imagenes|tipo|text|
@@ -147,6 +165,7 @@ C|ingresos|rol|character varying|
 C|ingresos|usuario|character varying|
 C|ingresos|evento|character varying|
 C|ingresos|pc|character varying|
+C|ingresos|ip|character varying|
 C|inventario_nuevo|carga_id|integer|PK
 C|inventario_nuevo|fila|integer|PK
 C|inventario_nuevo|equipo_id|integer|
@@ -168,12 +187,28 @@ C|inventario_nuevo|area|character varying|
 C|inventario_nuevo|otros|jsonb|
 C|inventario_nuevo|directoria_id|integer|
 C|inventario_nuevo|seccion_id|integer|
+C|inventario_nuevo|usuario|character varying|
+C|inventario_nuevo|correo|character varying|
+C|inventario_nuevo|tipo|character varying|
+C|inventario_nuevo|propiedad|character varying|
+C|inventario_nuevo|conexion|character varying|
+C|inventario_nuevo|directorio_activo|character varying|
+C|inventario_nuevo|tag_ocs|character varying|
 C|migraciones|version|character varying|PK
 C|migraciones|aplicada_en|timestamp with time zone|
 C|numeracion_anual|anio|smallint|PK
 C|numeracion_anual|ultimo|integer|
+C|numeracion_anual|reparto_id|integer|PK
 C|numeracion_informes|anio|smallint|PK
 C|numeracion_informes|ultimo|integer|
+C|pcs_bloqueadas|id|integer|PK
+C|pcs_bloqueadas|cliente_id|character varying|
+C|pcs_bloqueadas|nombre|character varying|
+C|pcs_bloqueadas|motivo|character varying|
+C|pcs_bloqueadas|bloqueada_por|character varying|
+C|pcs_bloqueadas|bloqueada_en|timestamp with time zone|
+C|pcs_bloqueadas|permitida_por|character varying|
+C|pcs_bloqueadas|permitida_en|timestamp with time zone|
 C|personal|cedula|character varying|PK
 C|personal|nombres|character varying|
 C|personal|sexo|character varying|
@@ -202,6 +237,9 @@ C|presencia_clientes|usuario|character varying|
 C|presencia_clientes|rol|character varying|
 C|presencia_clientes|version|character varying|
 C|presencia_clientes|ultimo_contacto|timestamp with time zone|
+C|presencia_clientes|admite_control|boolean|
+C|presencia_clientes|cerrar_usuario|character varying|
+C|presencia_clientes|eliminada_en|timestamp with time zone|
 C|repartos|id|integer|PK
 C|repartos|nombre|character varying|
 C|secciones|id|integer|PK
@@ -219,6 +257,9 @@ C|tecnicos|clave_cifrada|text|
 C|tecnicos|intentos_fallidos|integer|
 C|tecnicos|bloqueado_hasta|timestamp with time zone|
 C|tecnicos|ultimo_ingreso|timestamp with time zone|
+C|tecnicos|eliminado_en|timestamp with time zone|
+C|tecnicos|eliminado_por|character varying|
+C|tecnicos|eliminado_motivo|character varying|
 C|ticket_historial|id|bigint|PK
 C|ticket_historial|ticket_id|integer|
 C|ticket_historial|fecha|timestamp with time zone|
@@ -234,6 +275,7 @@ C|ticket_reservas|pc|character varying|
 C|ticket_reservas|usado|boolean|
 C|ticket_reservas|anio|smallint|
 C|ticket_reservas|numero_anual|integer|
+C|ticket_reservas|reparto_id|integer|
 C|tickets|id|integer|PK
 C|tickets|cedula|character varying|
 C|tickets|telefono|character varying|
@@ -265,6 +307,9 @@ C|tickets|equipo_retirado_cedula|character varying|
 C|tickets|cierre_anio|smallint|
 C|tickets|anio|smallint|
 C|tickets|numero|integer|
+C|tickets|reparto_id|integer|
+C|tickets|prioridad|smallint|
+C|tickets|caso_prioritario|boolean|
 C|transiciones|desde|smallint|PK
 C|transiciones|hacia|smallint|PK
 C|ubicaciones|id|integer|PK
@@ -304,6 +349,8 @@ F|equipos|ubicacion_id|ubicaciones
 F|escalafon_nuevo|carga_id|cargas_escalafon
 F|inventario_nuevo|carga_id|cargas_inventario
 F|inventario_nuevo|equipo_id|equipos
+F|numeracion_anual|reparto_id|repartos
+F|pcs_bloqueadas|cliente_id|presencia_clientes
 F|personal_historial|cedula|personal
 F|personal_historial|ticket_id|tickets
 F|personal|directoria_id|directorias
@@ -318,9 +365,11 @@ F|ticket_historial|estado_anterior|estados
 F|ticket_historial|estado_nuevo|estados
 F|ticket_historial|tecnico_id|tecnicos
 F|ticket_historial|ticket_id|tickets
+F|ticket_reservas|reparto_id|repartos
 F|tickets|categoria_id|categorias
 F|tickets|cedula|personal
 F|tickets|estado_id|estados
+F|tickets|reparto_id|repartos
 F|tickets|tecnico_id|tecnicos
 F|transiciones|desde|estados
 F|transiciones|hacia|estados

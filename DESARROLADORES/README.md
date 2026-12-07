@@ -6,7 +6,8 @@ entregar el programa. Puede retirarse sin afectar la aplicacion.
 ## Contenido
 
 - `BITACORA.md` y `CRONOGRAMA.md`: historial, estado y plan de practicas.
-- `guias`: `README.md`, `INSTALACION.md` y `COMO_USAR_HELPDESK.md` (en la entrega y en el paquete de instalacion van fuera de esta carpeta).
+- `documentos/generador`: genera los Word de `docs/manuales`, con sus capturas y diagramas.
+- `migraciones`: cambios 001 a 070 de la base. Los siguientes estan en `db/migraciones`.
 - `AGENTS.md`, `CLAUDE.md` y `docs/agents`: instrucciones y procedimientos internos.
 - `AUDITORIA*.md`, `CORRECCIONES_SONARQUBE.md`, `PLAN_CIERRE_MENU.md`: revisiones y planes.
 - `pruebas`: prototipos, ensayos locales, capturas y evidencia historica.

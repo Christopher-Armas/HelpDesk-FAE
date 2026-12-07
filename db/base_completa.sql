@@ -1,7 +1,7 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a db/schema.sql mas las migraciones 001 a 073 aplicadas en orden (los archivos originales
--- quedan como historial en DESARROLADORES/migraciones). No trae personas, tickets ni equipos: el
--- escalafon se carga desde la app y los datos reales vuelven con un respaldo (db/respaldos).
+-- Equivale a las migraciones 001 a 073 aplicadas en orden. Para actualizar una base que ya existe se
+-- usan las de db/migraciones. No trae personas, tickets ni equipos: el escalafon se carga
+-- desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
 -- Crear una base nueva y vacia (como postgres, en la PC servidor):
 --   createdb -U postgres -E UTF8 -T template0 HelpDesk

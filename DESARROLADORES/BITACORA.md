@@ -805,6 +805,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-07 (PC de casa de Christopher) - Documentos y orden para la entrega
+
+- Pedido de Christopher: ultimo cambio para entregar, con informes y fotos al dia, y en DESARROLADORES solo lo que no se entrega. La carpeta la borra Christopher.
+- Salieron de esta carpeta: `README.md` (raiz), `docs/INSTALACION.md`, `docs/COMO_USAR_HELPDESK.md`, los tres Word (`docs/manuales`) y las migraciones 071 a 073 (`db/migraciones`, con LEEME), porque la oficina y la laptop de Rosa siguen en la 070. Las 001 a 070 quedan aqui.
+- Los archivos sueltos de `dist`, con datos de personas, pasaron a `historial/sueltos-de-la-raiz`, que git ignora.
+- Manual de usuario, manual tecnico y SRS (revision 1.1) actualizados al menu de hoy, la 073 y el control de PCs. Fotos nuevas de una base temporal con personas inventadas. Los campos entre corchetes los llenan los autores.
+- Tickets anulados: la columna Requerimiento salia aplastada en pantallas de 1440 de ancho; se repartieron los anchos.
+- Comprobado en una copia sin DESARROLADORES: tipos, lint, 151 pruebas de codigo, 159 de base, compilacion, instalador y paquete de instalacion. Ese instalador fue de ensayo: no se instalo.
+
 ### 2026-12-07 (PC de casa de Christopher) - Control de PCs en Conexiones en red (migracion 072)
 
 - Pedido de Christopher: poder desactivar quien se conecta. El administrador maestro bloquea una PC (con motivo), la vuelve a permitir o cierra la sesion abierta en otra PC. Queda en `pcs_bloqueadas` y en el registro de actividad. Decidio que una PC nueva entre normalmente y se bloquee la que no se quiere.

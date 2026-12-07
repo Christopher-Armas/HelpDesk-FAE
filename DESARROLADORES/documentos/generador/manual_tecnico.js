@@ -111,7 +111,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('5.2. SOFTWARE'),
     ...tabla(['Componente', 'Versión', 'Uso'], [
       ['PostgreSQL', '18', 'Base de datos central, solo en el servidor.'],
-      ['HelpDesk TI', '1.0.7', 'Programa instalado en el servidor y en todas las PCs.'],
+      ['HelpDesk TI', '1.0.11', 'Programa instalado en el servidor y en todas las PCs.'],
       ['Node.js y npm', 'LTS', 'Solo para compilar el código fuente y generar el instalador.'],
       ['Git', 'Reciente', 'Control de versiones del código fuente.'],
       ['Visual Studio Code', 'Reciente', 'Editor recomendado para el desarrollo.']
@@ -121,17 +121,18 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     p('El sistema contiene la información de las solicitudes de soporte técnico, del personal según el escalafón y de los equipos informáticos con sus responsables. Todas las PCs usan el mismo programa y se conectan a la base de datos del equipo principal por la red interna con conexión cifrada.'),
     ...imagen('arquitectura', 'Arquitectura del sistema HelpDesk TI'),
     p('En la barra superior se encuentran:'),
-    check('Campana de avisos'), check('Cambiar clave'), check('Cerrar sesión'),
+    check('Campana de avisos'), check('Menú de la cuenta: Cambiar clave, modo claro u oscuro y Cerrar sesión'),
     p('En el menú lateral, según el rol:'),
-    check('Ingreso de tickets: Altas, Atención técnica, Modificación, Consulta y Bajas'),
-    check('Consulta de incidencias'), check('Reportes de tickets'), check('Reportes de equipos'), check('Control de equipos'), check('Administración del sistema'), check('Ayuda'),
+    check('Inicio, con el resumen de tickets y equipos'),
+    check('Gestión de tickets: Altas, Atención técnica, Modificación, Consulta y Bajas'),
+    check('Seguimiento y plazos'), check('Reportes de tickets'), check('Inventario de equipos'), check('Informe técnico'), check('Reporte de equipos'), check('Administración'), check('Ayuda'),
 
     h1('7. DESCRIPCIÓN DE CONTENIDO DEL SISTEMA HELPDESK TI'),
     p('El sistema se desarrolló según las necesidades del Departamento de TICs: un programa sencillo para el personal, que funcione en la red interna sin Internet y que proteja los datos personales. Para ello se usaron las siguientes tecnologías:'),
     h2('7.1. ELECTRON, REACT Y TYPESCRIPT'),
     p('Electron 45 permite crear una aplicación de escritorio para Windows con tecnologías web. Las pantallas están hechas con React 19 y la librería de componentes Ant Design 6. Todo el código está escrito en TypeScript, que revisa los tipos antes de compilar. La compilación usa electron-vite y el instalador se genera con electron-builder (NSIS).'),
     h2('7.2. POSTGRESQL'),
-    p('PostgreSQL 18 guarda toda la información y contiene las reglas del negocio en 147 funciones: estados y transiciones de los tickets, plazos, numeración por año, permisos y conservación de datos. La aplicación se conecta con la librería node-postgres (pg) usando TLS.'),
+    p('PostgreSQL 18 guarda toda la información y contiene las reglas del negocio en 147 funciones: estados y transiciones de los tickets, plazos, numeración por reparto y año, permisos y conservación de datos. La aplicación se conecta con la librería node-postgres (pg) usando TLS.'),
     h2('7.3. OTRAS LIBRERÍAS'),
     vineta('**ExcelJS:** lectura del escalafón y del inventario y generación de reportes en Excel.'),
     vineta('**Generación de PDF:** las hojas, actas e informes se imprimen a PDF desde la propia ventana de Electron.'),
@@ -139,13 +140,13 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h1('8. FUNCIONES PRINCIPALES DEL SISTEMA HELPDESK TI'),
     ...tabla(['Módulo', 'Funciones'], [
-      ['Ingreso de tickets', 'Registro con número automático por año, atención con estados y plazos, modificación, consulta y bajas.'],
-      ['Consulta de incidencias', 'Equipos por devolver, incidencias del mes, esperando pieza y tickets anulados.'],
-      ['Reportes de tickets', 'Reporte personalizado e informes del mes y del trimestre.'],
-      ['Reportes de equipos', 'Informe técnico y reporte de equipos.'],
-      ['Control de equipos', 'Panel de equipos, consulta por reparto, responsables y movimientos.'],
-      ['Administración del sistema', 'Escalafón, usuarios y claves, conexiones y respaldos.'],
-      ['Portal de usuario', 'El personal registra su propia orden de trabajo.']
+      ['Gestión de tickets', 'Registro con número automático por reparto y año, prioridad según el grado, atención con estados y plazos, modificación, consulta y bajas.'],
+      ['Seguimiento y plazos', 'Equipos por devolver, en espera de repuesto, tickets archivados y tickets anulados.'],
+      ['Reportes de tickets', 'Reporte personalizado, informes del mes y del trimestre, resumen por reparto y auditoría de secuencia.'],
+      ['Informe técnico y Reporte de equipos', 'Informe de un equipo en el formato de TICs y listado exportable.'],
+      ['Inventario de equipos', 'Control, rastreo y consulta de equipos, responsables y movimientos.'],
+      ['Administración', 'Escalafón, parque informático por reparto, cuentas del personal y de TICs, conexiones en red y control de PCs, pies de firma, prioridad por grado, respaldos, registro de actividad y encerar.'],
+      ['Portal de usuario', 'El personal registra su propia orden de trabajo y ve su estado.']
     ], [2600, 6426]),
 
     h1('9. ESTRUCTURA DEL PROYECTO'),
@@ -156,10 +157,12 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['src/preload', 'Puente seguro: expone a las pantallas solo las funciones permitidas como window.api.'],
       ['src/renderer', 'Pantallas en React: pages (una por opción del menú) y components (piezas reutilizables).'],
       ['src/shared', 'Tipos y reglas comunes a las tres partes.'],
-      ['db/base_completa.sql', 'La base entera en un archivo (equivale a las migraciones 001 a 067). Junto a ella, usuario_app.sql con los permisos de la cuenta limitada.'],
+      ['db/base_completa.sql', 'La base entera en un archivo (equivale a las migraciones 001 a 073). Junto a ella, usuario_app.sql con los permisos de la cuenta limitada.'],
+      ['db/migraciones', 'Cambios para una base que ya existe (071 a 073), con su LEEME.'],
       ['db/imagenes', 'Lote de las 15 imágenes institucionales y su carga en la base.'],
       ['db/respaldos, db/servidor', 'Respaldos, restauración y preparación del servidor (TLS).'],
       ['scripts', 'Preparación del instalador y del certificado público.'],
+      ['docs', 'Arquitectura, instalación, paso a la web, guía corta del personal y manuales.'],
       ['build, resources, plantillas', 'Configuración del instalador, ícono y plantillas de documentos.']
     ], [2700, 6326]),
     p('Comandos principales: **npm install**, **npm run dev** (desarrollo), **npm run typecheck** y **npm run lint** (revisión), **npm test** y **npm run test:db** (pruebas) y **npm run build:win** (instalador).'),
@@ -176,12 +179,12 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('10.1. PREPARAR LA PC SERVIDOR (UNA SOLA VEZ)'),
     ...pasos([
       'Con PostgreSQL y la base listos (sección 17.1), se crean los certificados con **db/servidor/seguridad_servidor.ps1**. Quedan en **C:\\ProgramData\\HelpDesk\\tls**; el usuario de Windows que abre HelpDesk solo puede leer el certificado y la clave del servidor, no la de la autoridad.',
-      'Se instala HelpDesk y se abre normalmente, sin scripts. Como no tiene configuración, comprueba si PostgreSQL responde en la misma PC (127.0.0.1, puerto 5432). Si responde, sabe que es la PC servidor y muestra **Esta PC necesita preparación**.',
-      'TICs pulsa **Preparación de TICs**. **Equipo principal** viene marcado. Escribe la clave de conexión, pulsa **Probar la conexión** y **Guardar y entrar**.',
+      'Se instala HelpDesk y se abre normalmente, sin scripts. Como no tiene configuración, pregunta **¿Cómo se usará esta computadora?** Se elige **Servidor**.',
+      'En **Preparación del servidor** TICs escribe la clave de conexión, pulsa **Probar la conexión** y **Guardar y entrar**.',
       'La clave se guarda cifrada con la protección de datos de Windows (DPAPI) en **%APPDATA%\\helpdesk-ti\\config.json**. Queda activada la conexión automática para las PCs nuevas y HelpDesk se vuelve a abrir solo.',
-      'Se revisa en **Administración del sistema > Conexiones del HelpDesk** que diga que las PCs nuevas pueden encontrar HelpDesk.'
+      'Se revisa en **Administración > Conexiones en red** que diga que las PCs nuevas pueden encontrar HelpDesk.'
     ]),
-    p('En las PCs de trabajo PostgreSQL no responde, por eso nunca ven esta preparación: siguen el camino de la sección 10.2.'),
+    p('En las PCs de trabajo se elige **Cliente** y siguen el camino de la sección 10.2.'),
 
     h2('10.2. CÓMO UNA PC NUEVA ENCUENTRA EL SERVIDOR'),
     ...pasos([
@@ -212,10 +215,18 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     p('**db/servidor/seguridad_servidor.ps1** deja en **postgresql.conf** ssl = on con TLS 1.2 como mínimo y el certificado en **C:\\ProgramData\\HelpDesk\\tls**. En **pg_hba.conf** solo se admite la cuenta de la aplicación, cifrada y desde la red de la oficina:'),
     ...codigo(['hostssl  "HelpDesk"  helpdesk_app  192.168.0.0/24  scram-sha-256'], 'pg_hba.conf del servidor'),
     p('La cuenta **postgres** solo entra desde la misma PC (127.0.0.1). En el Firewall de Windows se permite la entrada en TCP 5432, TCP 5443 y UDP 5444 solo desde la red local.'),
-    ...imagen('conexiones', 'Conexiones del HelpDesk con la conexión automática activada', 'Captura del sistema HelpDesk TI'),
+    ...imagen('conexiones', 'Conexiones en red', 'Captura del sistema HelpDesk TI'),
+
+    h2('10.6. CONTROL DE PCS'),
+    p('Desde **Conexiones en red** el administrador maestro decide qué PCs pueden entrar (migraciones 072 y 073):'),
+    vineta('Cada conexión dice a la base qué PC es (**helpdesk.cliente**, un identificador propio de la instalación). Las funciones de ingreso y de recuperación de clave llaman a **exigir_pc_permitida()** y rechazan a una PC bloqueada.'),
+    vineta('**Bloquear** pide un motivo y queda en la tabla **pcs_bloqueadas** con quién y cuándo; **Permitir** anota quién la volvió a permitir. La fila no se borra.'),
+    vineta('**Cerrar sesión** saca a la persona en un minuto como máximo. Solo funciona con la versión nueva del programa en esa PC; el bloqueo también alcanza a las versiones anteriores.'),
+    vineta('**Eliminar** quita de la lista una PC sin contacto y sin bloqueo. Si vuelve a abrir HelpDesk, aparece otra vez.'),
+    vineta('La PC servidor nunca queda bloqueada. Todas las PCs usan la misma cuenta de la base, así que este control no reemplaza al firewall ni a pg_hba.conf.'),
 
     h1('11. MODELO DE DATOS'),
-    p('La base tiene 38 tablas. Para que se lean con claridad, el modelo se presenta en cuatro partes. PK es la clave primaria y FK la clave foránea; el punto indica la tabla referida.'),
+    p('La base tiene 41 tablas. Para que se lean con claridad, el modelo se presenta en cuatro partes. PK es la clave primaria y FK la clave foránea; el punto indica la tabla referida.'),
     ...imagen('er_tickets', 'Modelo de datos: tickets y atención'),
     ...imagen('er_personal', 'Modelo de datos: personal y organización'),
     ...imagen('er_equipos', 'Modelo de datos: control de equipos'),
@@ -255,14 +266,22 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       '      revisarPermisoIpc(canal, obtenerSesion())',
       '      ...'
     ], 'src/main/ipcSeguro.ts'),
-    p('Ejemplo de un canal que reserva el número del ticket en Altas:'),
+    p('Ejemplo de un canal que reserva el número del ticket en Altas. El reparto lo busca en la base, no lo manda la pantalla:'),
     ...codigo([
-      "manejar('tickets:reservar', (): Promise<NumeroReservado> => reservarNumero(hostname()))",
+      "manejar('tickets:reservar', async (_e, cedula: unknown) => {",
+      "  const ci = String(cedula ?? '').trim()",
+      '  const { rows } = await pool.query<{ reparto_id: number }>(',
+      "    'SELECT reparto_id FROM personal WHERE cedula = $1 AND vigente',",
+      '    [ci]',
+      '  )',
+      "  if (!rows[0]) throw new Error('La persona no consta vigente en el escalafón.')",
+      '  return reservarNumero(hostname(), rows[0].reparto_id)',
+      '})',
       '',
-      'export async function reservarNumero(pc: string): Promise<NumeroReservado> {',
+      'export async function reservarNumero(pc: string, repartoId: number) {',
       '  const { rows } = await pool.query<NumeroReservado>(',
-      "    'SELECT id, anio, numero FROM reservar_ticket_del_anio($1)',",
-      '    [pc]',
+      "    'SELECT id, anio, numero, sigla FROM reservar_ticket_del_anio($1, $2)',",
+      '    [pc, repartoId]',
       '  )',
       '  return rows[0]',
       '}'
@@ -270,43 +289,45 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h1('13. BASE DE DATOS (MODELO)'),
     h2('13.1. DEFINICIÓN'),
-    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Una base nueva se crea con db/base_completa.sql; los cambios anteriores, numerados del 001 al 067, quedan como historial.'),
+    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Una base nueva se crea con db/base_completa.sql; una base que ya existe se actualiza con los cambios numerados de db/migraciones. La tabla migraciones dice hasta cuál está (001 a 073).'),
     h2('13.2. EJEMPLO DEL MODELO EN EL SISTEMA HELPDESK TI'),
-    p('Función que aparta el siguiente número del ticket y deja registrada la reserva con la PC que la pidió:'),
+    p('Función que aparta el siguiente número del ticket del reparto y deja registrada la reserva con la PC que la pidió:'),
     ...codigo([
-      'CREATE OR REPLACE FUNCTION reservar_numero_ticket(p_pc TEXT) RETURNS INT',
-      'LANGUAGE plpgsql',
-      'SECURITY DEFINER',
-      'SET search_path FROM CURRENT',
+      'CREATE FUNCTION public.reservar_numero_ticket(p_pc text, p_reparto integer)',
+      'RETURNS integer LANGUAGE plpgsql SECURITY DEFINER',
+      "SET search_path TO 'public'",
       'AS $$',
       'DECLARE',
       "  v_id   INT := nextval(pg_get_serial_sequence('tickets', 'id'));",
       '  v_anio SMALLINT := extract(year FROM hoy_ecuador());',
       'BEGIN',
-      '  INSERT INTO ticket_reservas (numero, pc, anio, numero_anual)',
+      '  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN',
+      "    RAISE EXCEPTION 'Elija el reparto del ticket.';",
+      '  END IF;',
+      '  INSERT INTO ticket_reservas (numero, pc, anio, numero_anual, reparto_id)',
       "  VALUES (v_id, coalesce(nullif(btrim(p_pc), ''), 'SIN NOMBRE'), v_anio,",
-      '          siguiente_numero_anual(v_anio));',
+      '          siguiente_numero_anual(p_reparto, v_anio), p_reparto);',
       '  RETURN v_id;',
       'END;',
       '$$;'
-    ], 'DESARROLADORES/migraciones/034_numeracion_por_anio.sql'),
+    ], 'db/base_completa.sql'),
 
     h1('14. PANTALLAS (VISTAS)'),
     h2('14.1. DEFINICIÓN'),
     p('Las vistas son las pantallas en React. No tienen acceso directo a Node ni a la base: solo llaman a las funciones que el puente seguro (preload) expone como window.api.'),
     h2('14.2. EJEMPLO DE VISTA EN EL SISTEMA HELPDESK TI'),
     p('El puente expone la reserva del número a la pantalla de Altas:'),
-    ...codigo(["reservarNumeroTicket: (): Promise<NumeroReservado> => ipcRenderer.invoke('tickets:reservar'),"], 'src/preload/index.ts'),
-    p('La pantalla de Altas llama a window.api.reservarNumeroTicket() al generar el ticket y muestra el número con su año:'),
-    ...imagen('principal', 'Pantalla de Altas (src/renderer/src/pages/usuario/NuevoTicket.tsx)', 'Captura del sistema HelpDesk TI'),
+    ...codigo(['reservarNumeroTicket: (cedula: string): Promise<NumeroReservado> =>', "  ipcRenderer.invoke('tickets:reservar', cedula),"], 'src/preload/index.ts'),
+    p('La pantalla de Altas llama a window.api.reservarNumeroTicket(cedula) al generar el ticket y muestra el número con las siglas del reparto:'),
+    ...imagen('altas-problema', 'Pantalla de Altas (src/renderer/src/pages/usuario/NuevoTicket.tsx)', 'Captura del sistema HelpDesk TI'),
 
     h1('15. DISTRIBUCIÓN DE ROLES DE USUARIO'),
     ...imagen('casos_uso', 'Diagrama general de casos de uso'),
     ...tabla(['Rol', 'Ingresa con', 'Acceso'], [
-      ['Usuario', 'Cédula y clave', 'Portal para registrar su orden de trabajo.'],
-      ['Técnico', 'Su nombre y clave', 'Ingreso de tickets, panel de equipos y problemas comunes.'],
-      ['Administrador maestro', 'Usuario y clave', 'Todo el sistema: administración, reportes, inventario, manejo de administradores y Backup y restauración.'],
-      ['Administrador', 'Usuario y clave', 'Todo lo del maestro, menos manejar otros administradores y Backup y restauración.']
+      ['Usuario', 'Cédula y clave', 'Portal para registrar su orden de trabajo y ver su estado.'],
+      ['Técnico', 'Su nombre y clave', 'Gestión de tickets, control y rastreo de equipos y problemas comunes.'],
+      ['Administrador maestro', 'Usuario y clave', 'Todo el sistema: administración, reportes, inventario, manejo de administradores, control de PCs, Backup y restauración, registro de actividad y encerar.'],
+      ['Administrador', 'Usuario y clave', 'Todo lo del maestro, menos lo reservado al maestro.']
     ], [1800, 2200, 5026]),
     ...imagen('login', 'Ingreso al sistema de acuerdo al rol', 'Captura del sistema HelpDesk TI'),
 
@@ -318,20 +339,18 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['Inventario por reparto', 'Cada reparto carga su propio Excel; el reparto del equipo es el inventario al que pertenece.'],
       ['Equipo y persona independientes', 'Asignar un equipo no cambia su reparto ni su ubicación (052). Un agregado usa un PC de otro reparto sin moverlo de inventario.'],
       ['Equipo nuevo', 'Al registrarlo en Altas se elige de qué reparto es (054).'],
+      ['Numeración por reparto', 'Cada reparto lleva su contador por año y el número se muestra con sus siglas: BAMAS-001/2026 (063 a 065). Sale solo del reparto de la persona según el escalafón. El ticket guarda su reparto (tickets.reparto_id) y no cambia después.'],
+      ['Vista por reparto', 'Las listas y los informes de tickets se pueden filtrar por el reparto del ticket.'],
       ['Ayudas sin sobrescribir', 'La directoría de la persona se completa desde su equipo solo si está vacía; si los repartos no coinciden, solo se avisa.']
     ], [2600, 6426]),
     h2('16.2. LO QUE FALTA'),
     vineta('**Ámbito de las cuentas:** los técnicos y administradores no tienen reparto; todos ven todo.'),
-    vineta('**Reportes por reparto:** el ticket ya guarda su reparto (063), pero los reportes todavía lo toman del escalafón actual de la persona.'),
-    vineta('**Numeración:** ya está hecha (migraciones 063 a 065): cada reparto lleva su contador por año y el N.º se muestra con sus siglas (BAMAS-001/2026). El N.º sale solo del reparto de la persona según el escalafón (lo busca el programa en la base al generar, nadie lo elige), en Altas y en el portal. El ticket guarda su reparto y no cambia después.'),
     vineta('**Red:** el descubrimiento automático (UDP 5444) no cruza a redes o VLAN de otros repartos.'),
     h2('16.3. MODELO PROPUESTO'),
     ...tabla(['Cambio', 'Detalle'], [
       ['tecnicos.reparto_id y administradores.reparto_id', 'Ámbito de cada cuenta. Vacío significa nivel Fuerza (DIRTIC o administrador general).'],
       ['Roles', 'Administrador general (todo), administrador de reparto (sus cuentas, su inventario y sus reportes) y técnico de reparto.'],
-      ['tickets.reparto_id', 'Foto del reparto del solicitante al registrar el ticket. Los reportes dejan de cambiar cuando la persona cambia de reparto.'],
       ['tickets.reparto_atiende_id (opcional)', 'Qué TICs atiende, si un reparto atiende a otro.'],
-      ['Numeración por reparto', 'numeracion_anual con clave (reparto, año): "COMG-015/2026". Cada TICs lleva su secuencia.'],
       ['Equipos', 'Sin cambios: ya tienen reparto (inventario) y ubicación.']
     ], [3200, 5826]),
     h2('16.4. DÓNDE SE APLICA EL FILTRO'),
@@ -341,9 +360,9 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('16.6. PASOS DE IMPLEMENTACIÓN'),
     p('La guía completa para el equipo que lo publique en la red de la Fuerza o en la nube está en el código fuente: **docs/PASO_A_LA_WEB.md** (qué se conserva, la API, el ingreso seguro, el ámbito por reparto, qué TICs atiende, avisos en tiempo real, alojamiento y lista de verificación). El funcionamiento interno está en **docs/ARQUITECTURA.md**.'),
     ...pasos([
-      'Migración: columnas de ámbito en cuentas, tickets.reparto_id y numeración por reparto. Completar los datos existentes: tickets con el reparto actual de su solicitante y cuentas actuales con ámbito COMG o nivel Fuerza.',
-      'Funciones SQL con filtro por ámbito en Atención, Consulta, Modificación, Bajas, incidencias, reportes y equipos.',
-      'Pantallas: elegir el reparto de cada cuenta en Usuarios y claves, y filtro por reparto en reportes para el administrador general.',
+      'Migración: columnas de ámbito en las cuentas. Completar las cuentas actuales con ámbito COMG o nivel Fuerza.',
+      'Funciones SQL con filtro por ámbito en Atención, Consulta, Modificación, Bajas, Seguimiento, reportes y equipos.',
+      'Pantallas: elegir el reparto de cada cuenta en Cuentas de TICs.',
       'Pruebas de permisos por reparto (que un técnico no vea ni cambie tickets de otro reparto).',
       'Piloto con dos repartos antes de extenderlo.'
     ]),
@@ -352,12 +371,12 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('17.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
-      'Base nueva: crearla con **db/base_completa.sql**. Base que ya existe: aplicar en orden las migraciones de **DESARROLADORES/migraciones** que falten (001 a 067); la tabla **migraciones** indica cuáles ya están.',
+      'Base nueva: crearla con **db/base_completa.sql**. Base que ya existe: aplicar en orden las de **db/migraciones** que falten (071 a 073, para una base que está en la 070); la tabla **migraciones** indica cuáles ya están.',
       'Ejecutar **db/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
       'Preparar el certificado TLS con **db/servidor/seguridad_servidor.ps1** y configurar pg_hba.conf y el firewall (sección 10.5).',
-      'Instalar HelpDesk, abrirlo y completar la **Preparación de TICs** con la clave de conexión (sección 10.1).'
+      'Instalar HelpDesk, abrirlo y elegir **Servidor** y completar la preparación con la clave de conexión (sección 10.1).'
     ]),
     h2('17.2. GENERAR EL INSTALADOR'),
     ...codigo(['npm install', 'npm run perfil:conexion -- "RUTA\\servidor-ca.crt"', 'npm run build:win'], 'Comandos desde la carpeta del código fuente'),
@@ -365,7 +384,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('17.3. INSTALAR EN LAS PCS'),
     ...pasos([
       'En el servidor: preparado como en la sección 10.1 (la conexión automática queda activada sola).',
-      'En cada PC: ejecutar el instalador, abrir HelpDesk, esperar **Conexión encontrada** e ingresar con la cuenta habitual. No se escribe ninguna IP ni clave de conexión.',
+      'En cada PC: ejecutar el instalador, abrir HelpDesk, elegir **Cliente**, esperar **Conexión encontrada** e ingresar con la cuenta habitual. No se escribe ninguna IP ni clave de conexión.',
       'Mantener HelpDesk abierto en el servidor: la conexión automática y el archivado automático dependen de él.'
     ]),
 
@@ -379,13 +398,15 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h2('19.1. ACCESO Y CUENTAS'),
     vineta('Tres roles: **administrador**, **técnico** y **usuario solicitante**. Cada uno ve solo las opciones de su rol (sección 15).'),
-    vineta('Dos tipos de administrador (migración 057). El **maestro** puede todo. El **administrador** normal no maneja otros administradores ni usa **Backup y restauración**. El programa le pregunta a la base el tipo en cada una de esas acciones, así que un cambio de tipo vale enseguida. Solo un maestro cambia el tipo de otro (nunca el propio) y la base no deja que quede ningún maestro activo.'),
+    vineta('Dos tipos de administrador (migración 057). El **maestro** puede todo. El **administrador** normal no maneja otros administradores, no controla las PCs y no usa **Backup y restauración**, **Registro de actividad** ni **Encerar el sistema**. El programa le pregunta a la base el tipo en cada una de esas acciones, así que un cambio de tipo vale enseguida. Solo un maestro cambia el tipo de otro (nunca el propio) y la base no deja que quede ningún maestro activo.'),
     vineta('Las claves se guardan cifradas en la base con **bcrypt** (pgcrypto, costo 10). La aplicación no puede leerlas: solo pide a la base que verifique una clave.'),
     vineta('Reglas de clave segura que revisa la base: al menos 8 caracteres, una mayúscula, una minúscula y un número, sin espacios y distinta de la anterior.'),
-    vineta('**Cinco intentos fallidos bloquean la cuenta cinco minutos.** El administrador puede desbloquearla antes desde **Usuarios y claves**.'),
+    vineta('**Cinco intentos fallidos bloquean la cuenta cinco minutos.** El administrador puede desbloquearla antes desde **Cuentas del personal** o **Cuentas de TICs**.'),
     vineta('Las claves temporales (cuentas nuevas o restablecidas) se deben cambiar al entrar.'),
     vineta('Cada ingreso, intento fallido y salida queda registrado con la PC de origen, y se conserva 12 meses.'),
-    vineta('**Registro de actividad** (migración 058): cada acción que cambia datos (registrar, atender, solucionar, anular, modificar, cuentas, equipos, escalafón), cada reporte descargado y cada cambio de seguridad queda anotado con quién estaba conectado, la PC y la hora. El administrador maestro lo ve en **Administración del sistema > Registro de actividad**, junto con los ingresos, lo más reciente arriba. La aplicación solo puede agregar filas: no las cambia ni las borra. Se conserva 12 meses.'),
+    vineta('**Registro de actividad** (migración 058): cada acción que cambia datos (registrar, atender, solucionar, anular, modificar, cuentas, equipos, escalafón), cada reporte descargado y cada cambio de seguridad queda anotado con quién estaba conectado, la PC y la hora. El administrador maestro lo ve en **Administración > Registro de actividad**, junto con los ingresos, lo más reciente arriba. La aplicación solo puede agregar filas: no las cambia ni las borra. Se conserva 12 meses.'),
+
+    vineta('**Control de PCs** (072 y 073): el administrador maestro bloquea, con motivo, la PC que no debe entrar y puede cerrar una sesión a distancia (sección 10.6).'),
 
     h2('19.2. BASE DE DATOS Y CONEXIÓN'),
     vineta('La aplicación se conecta con la cuenta limitada **helpdesk_app**, que solo ejecuta las funciones permitidas y lee las tablas necesarias (**db/usuario_app.sql**). No puede leer las claves ni crear administradores.'),
@@ -423,19 +444,20 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('19.7. CLAVES DEL SISTEMA'),
     p('Los valores de las claves no van en este manual: se escriben a mano en la **Hoja de claves**, que se entrega en sobre cerrado al responsable de TICs y se guarda bajo llave. Esta tabla dice para qué sirve cada una, dónde se guarda y cómo se cambia.'),
     ...tabla(['Clave', 'Para qué sirve', 'Dónde se guarda', 'Cómo se cambia'], [
-      ['Usuario y clave de cada administrador y técnico', 'Entrar al HelpDesk.', 'En la base, cifrada (bcrypt). Nadie la puede leer.', 'Cada persona: Cambiar mi clave. El administrador: **Usuarios y claves** (restablecer o desbloquear).'],
-      ['Clave de conexión (helpdesk_app)', 'Que cada PC se conecte a la base. Es una sola para todo el sistema.', 'Se escribe una sola vez, en la Preparación de TICs de la PC servidor. Las demás PCs la reciben al encontrar el servidor. En cada PC queda cifrada para su usuario de Windows.', 'TICs la cambia en PostgreSQL y la vuelve a escribir en la PC servidor.'],
+      ['Usuario y clave de cada administrador y técnico', 'Entrar al HelpDesk.', 'En la base, cifrada (bcrypt). Nadie la puede leer.', 'Cada persona: **Cambiar clave**. El administrador: **Cuentas del personal** o **Cuentas de TICs** (restablecer o desbloquear).'],
+      ['Clave de conexión (helpdesk_app)', 'Que cada PC se conecte a la base. Es una sola para todo el sistema.', 'Se escribe una sola vez, en la preparación de la PC servidor. Las demás PCs la reciben al encontrar el servidor. En cada PC queda cifrada para su usuario de Windows.', 'TICs la cambia en PostgreSQL y la vuelve a escribir en la PC servidor.'],
       ['Clave de postgres', 'Administrar la base, respaldos y restauración, solo en el servidor.', 'En el servidor (pgpass.conf de su usuario).', 'TICs la cambia en PostgreSQL y la guarda con **db/respaldos/guardar_clave_postgres.ps1**.'],
       ['Frase de los respaldos', 'Cifrar y abrir los respaldos (disco y USB).', 'En el servidor, cifrada para su usuario de Windows.', '**db/respaldos/guardar_clave_respaldo.ps1**. Los respaldos anteriores siguen con la frase anterior: conservarla mientras sirvan.']
     ], [1900, 2050, 2450, 2626]),
 
     h1('20. SOLUCIÓN DE PROBLEMAS'),
     ...tabla(['Síntoma', 'Causa probable', 'Qué revisar'], [
-      ['La PC nueva no encuentra HelpDesk.', 'Servidor cerrado o red que bloquea UDP 5444 / TCP 5443.', 'HelpDesk abierto en el servidor, Conexiones activado, firewall y aislamiento de Wi-Fi.'],
+      ['La PC nueva no encuentra HelpDesk.', 'Servidor cerrado o red que bloquea UDP 5444 / TCP 5443.', 'HelpDesk abierto en el servidor, conexión automática activada en Conexiones en red, firewall y aislamiento de Wi-Fi.'],
       ['Se encontró más de un HelpDesk.', 'Hay otra PC con PostgreSQL y una base del HelpDesk en la red.', 'Apagar o desconectar el servidor que no corresponde (sección 10.4).'],
       ['No se pudo activar la conexión automática.', 'Faltan los certificados o el servidor no usa helpdesk_app.', 'Ejecutar seguridad_servidor.ps1 y volver a preparar la PC servidor (sección 10.1).'],
       ['Encuentra el servidor pero no entra.', 'pg_hba.conf o firewall bloquean TCP 5432.', 'Línea hostssl para la red de la oficina y regla 5432.'],
-      ['El certificado no corresponde.', 'Instalador con el certificado de otro servidor.', 'Generar el instalador con el certificado del servidor de destino.'],
+      ['Al activar la conexión automática avisa que el instalador trae el certificado de otro servidor.', 'Instalador con el certificado de otro servidor.', 'Generar el instalador con el certificado del servidor de destino.'],
+      ['Dice que la PC está bloqueada.', 'El administrador maestro la bloqueó.', 'Conexiones en red > Permitir.'],
       ['Error 28P01 en el registro.', 'Cambió la clave de helpdesk_app.', 'Cerrar y abrir HelpDesk; si sigue, volver a preparar esa PC.'],
       ['Hojas e informes sin logos.', 'Faltan las imágenes en la base.', 'node db/imagenes/cargar_imagenes.mjs --revisar'],
       ['No se archivan los tickets vencidos.', 'Ninguna PC tiene HelpDesk abierto.', 'Mantener HelpDesk abierto en el servidor.']
@@ -460,11 +482,11 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     new Paragraph({ spacing: { before: 1400 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Manual Técnico', bold: true, size: 22 })] }),
     new Paragraph({ children: [new TextRun({ text: 'Para:', bold: true, size: 22 })] }),
     ...['Sistema HelpDesk TI', 'Departamento de Tecnologías de la Información y Comunicaciones', 'Fuerza Aérea Ecuatoriana'].map((t) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: t, bold: true, size: 22 })] })),
-    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: 'Versión 1.0.7', size: 22 })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: 'Versión 1.0.11', size: 22 })] }),
     new Paragraph({ spacing: { after: 300 }, children: [new TextRun({ text: 'Preparado por:', bold: true, size: 22 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '[Nombre completo del autor 1]      ', size: 22 }), new TextRun({ text: '[correo institucional]', size: 22, color: '0563C1', underline: {} })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [new TextRun({ text: '[Nombre completo del autor 2]      ', size: 22 }), new TextRun({ text: '[correo institucional]', size: 22, color: '0563C1', underline: {} })] }),
-    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Fecha: ', bold: true, size: 22 }), new TextRun({ text: 'Quito - Noviembre 2026', size: 22 })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Fecha: ', bold: true, size: 22 }), new TextRun({ text: 'Quito - Diciembre 2026', size: 22 })] }),
     salto()
   ]
   const contenido = [
