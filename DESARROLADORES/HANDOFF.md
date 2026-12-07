@@ -64,6 +64,9 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 
 ### Probar en la app
 - Backup y restauracion > Frase de los respaldos (2026-12-07): cambiar la frase en la PC servidor, ver que saque un respaldo y que el asistente pida la anterior con un respaldo viejo. Antes, anotar la frase actual. Llenar a mano la Hoja de claves.
+- [ ] Respaldo automatico desde la app (2026-12-07): en la PC servidor, con el HelpDesk instalado y sin abrirlo
+      como administrador, poner la frase o pulsar "Programar ahora". Ver las dos tareas en Windows y que
+      salga el respaldo de las 10:00 o 13:30. Solo corren con la sesion de ese usuario iniciada.
 - [ ] Portal entrando como usuario: "¿Deja el equipo en TICs?" y las tarjetas de
       registrar y asignar equipo.
 - [ ] Altas con una cuenta de TICs: piezas comunes, tarjetas de equipo y categoria

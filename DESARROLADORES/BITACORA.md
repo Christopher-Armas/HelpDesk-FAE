@@ -805,6 +805,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-07 - El respaldo automático se programa desde la app
+- Quienes instalan no son técnicos: al poner la frase de los respaldos, HelpDesk crea las tareas de Windows que falten (`programar_respaldo.ps1 -DesdeApp`). Si la tarea falta después, la Revisión de esta PC tiene el botón **Programar ahora** (IPC `respaldo:programar`, solo el maestro y en la PC servidor). No cambia las tareas que ya existen.
+- No va en el instalador: es el mismo para todas las PCs y en ese momento todavía no hay frase.
+- Corregido `probar_restauracion.ps1`: sin `-Carpeta`, como lo llama la tarea, fallaba al arrancar y la prueba de cada 4 semanas nunca corría.
+- Sin migración. Verificado: tipos, lint, 163 pruebas, compilación y el script con las tareas simuladas. Falta probarlo en la app instalada. Manuales de usuario y técnico actualizados.
+
 ### 2026-12-07 - Frase de los respaldos desde la app y hoja de claves
 - Backup y restauración tiene la tarjeta **Frase de los respaldos** (`FraseRespaldo.tsx`, IPC `respaldo:frase`): solo el maestro, en la PC servidor y con su clave. Al guardarla saca un respaldo con la frase nueva.
 - La frase va a `guardar_clave_respaldo.ps1 -DesdeApp` por la entrada estándar; no queda en registros ni en la línea de comandos. Si falla, sigue la anterior. No deja cambiarla con un usuario de Windows distinto al del respaldo diario.
