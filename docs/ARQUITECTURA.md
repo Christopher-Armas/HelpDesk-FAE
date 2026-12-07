@@ -97,7 +97,7 @@ quito (las versiones nuevas se instalan con el `.exe`).
 - `db/base_completa.sql` crea una base nueva y vacia de una vez (estructura, funciones, bloqueos de
   funciones y catalogos iniciales). No trae personas, tickets ni equipos. Cada base nueva recibe su
   propio `servidor_id`. Despues se ejecuta `usuario_app.sql` (permisos de `helpdesk_app`).
-- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 071).
+- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 073).
 - Un cambio nuevo de la base va en un archivo numerado desde `068` (junto a los anteriores, en
   `DESARROLADORES/migraciones`), se aplica en orden, una sola vez,
   con `postgres`, y luego se vuelve a generar `base_completa.sql` con `pg_dump` desde una base

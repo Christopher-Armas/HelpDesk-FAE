@@ -1,4 +1,4 @@
-import type { PanelConexiones } from '../shared/conexiones'
+import type { CierreRemoto, PanelConexiones } from '../shared/conexiones'
 import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/seleccionEquipo'
 import type {
   EstadoInicio,
@@ -305,6 +305,11 @@ declare global {
       listarAvisos: () => Promise<AvisoCampana[]>
       estadoConexion: () => Promise<boolean>
       panelConexiones: () => Promise<PanelConexiones>
+      bloquearPc: (id: string, motivo: string) => Promise<string>
+      permitirPc: (id: string) => Promise<string>
+      eliminarPc: (id: string) => Promise<string>
+      cerrarSesionPc: (id: string) => Promise<string>
+      alCerrarSesionRemota: (funcion: (motivo: CierreRemoto) => void) => () => void
       copiarDiagnosticoConexiones: () => Promise<void>
       puedeRestaurar: () => Promise<boolean>
       respaldosDisponibles: () => Promise<{ nombre: string; fecha: string; megas: number }[]>

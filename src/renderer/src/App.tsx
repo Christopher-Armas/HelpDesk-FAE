@@ -19,11 +19,13 @@ import {
   ConfigProvider,
   Layout,
   Menu,
+  Modal,
   Space,
   Typography,
   theme as temaAntd
 } from 'antd'
 import type { Plazos, RecordatorioEscalafon, Sesion } from '../../shared/tipos'
+import type { CierreRemoto } from '../../shared/conexiones'
 import Login from './pages/Login'
 import RutaProtegida from './routes/RutaProtegida'
 import { ContextoSesion } from './utils/sesion'
@@ -805,6 +807,8 @@ function App(): React.JSX.Element {
   // Quien entro. Sin sesion se muestra el ingreso (Login).
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [revisada, setRevisada] = useState(false)
+  // El administrador cerro la sesion o bloqueo esta PC desde Conexiones en red (072)
+  const [cierre, setCierre] = useState<CierreRemoto | null>(null)
   // Primera pregunta de una PC sin configurar: cliente o servidor
   const [tipoPc, setTipoPc] = useState<TipoPc | null>(null)
   // Sin configuracion en esta PC: solo la pantalla de Configuracion inicial (2026-11-19)
@@ -841,6 +845,15 @@ function App(): React.JSX.Element {
       requestAnimationFrame(() => requestAnimationFrame(quitar))
     }
   }
+
+  useEffect(
+    () =>
+      window.api.alCerrarSesionRemota((motivo) => {
+        setSesion(null)
+        setCierre(motivo)
+      }),
+    []
+  )
 
   // Si la pantalla se vuelve a abrir (por ejemplo, tras un fallo), la sesion sigue en el proceso
   // principal: se recupera en vez de pedir el ingreso otra vez
@@ -1013,6 +1026,18 @@ function App(): React.JSX.Element {
               <Login alEntrar={setSesion} />
             )}
           </div>
+          <Modal
+            open={cierre !== null}
+            title={cierre === 'BLOQUEADA' ? 'Esta PC fue bloqueada' : 'Se cerró su sesión'}
+            okText="Entendido"
+            cancelButtonProps={{ style: { display: 'none' } }}
+            onOk={() => setCierre(null)}
+            onCancel={() => setCierre(null)}
+          >
+            {cierre === 'BLOQUEADA'
+              ? 'TICs bloqueó el acceso a HelpDesk desde esta PC. Comuníquese con TICs para volver a entrar.'
+              : 'El administrador cerró su sesión desde otra PC. Puede volver a entrar con su cuenta.'}
+          </Modal>
           {/* Version nueva publicada: avisa en todas las PCs, hayan entrado o no (047) */}
         </AntApp>
       </ConfigProvider>

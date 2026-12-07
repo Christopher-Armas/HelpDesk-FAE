@@ -18,6 +18,14 @@ export function adoptarSesionInicial(sesion: Sesion): void {
   sesionActual = sesion
 }
 
+// El administrador cerro esta sesion o bloqueo la PC (072). Solo si sigue la misma persona.
+export function cerrarSesionRemota(sesion: Sesion): boolean {
+  if (sesionActual !== sesion) return false
+  anotarIngreso(sesion.rol, sesion.usuario ?? sesion.nombre, 'SALIDA')
+  sesionActual = null
+  return true
+}
+
 // Registro de ingresos (migracion 023): quien entro, quien fallo la clave y quien salio, y desde que
 // PC. Si no se puede anotar (por ejemplo, sin conexion), no impide entrar ni salir.
 function anotarIngreso(

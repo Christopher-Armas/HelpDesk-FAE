@@ -138,6 +138,18 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Control de las PCs (072): la tabla de bloqueos no se lee ni se escribe directo
+DO $$ BEGIN
+  IF to_regprocedure('public.listar_pcs()') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION listar_pcs(), orden_para_pc(TEXT, TEXT), conexion_bloqueada(TEXT, INET),
+      bloquear_pc(TEXT, INT, TEXT, TEXT), permitir_pc(TEXT, INT), cerrar_sesion_pc(TEXT, INT, TEXT)
+      TO helpdesk_app;
+  END IF;
+  IF to_regprocedure('public.eliminar_pc(text,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION eliminar_pc(TEXT, INT) TO helpdesk_app;
+  END IF;
+END $$;
+
 DO $$ BEGIN
   IF to_regprocedure('habilitar_solicitante(text)') IS NOT NULL THEN
     GRANT EXECUTE ON FUNCTION habilitar_solicitante(TEXT), listar_solicitantes(),

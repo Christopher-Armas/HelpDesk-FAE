@@ -11,14 +11,14 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - `main` y `diseno-helpdesk` apuntan al mismo commit, `a6a8990` (Renovacion visual
   de HelpDesk, 2026-12-05), igual que en la ultima referencia local de GitHub.
 - Version en `package.json`: 1.0.11. Electron 45.4.1.
-- Ultima migracion: 071 (parque informatico por reparto). La siguiente es la 072.
-- La 071 esta aplicada en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
+- Ultima migracion: 073 (eliminar una PC de Conexiones en red). La siguiente es la 074.
+- De la 071 a la 073 estan aplicadas en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
 - El codigo nuevo necesita la 071: sin ella fallan las busquedas de equipos. Orden en cada PC:
   respaldo, migracion 071, `db/usuario_app.sql` y despues la app.
 
 | PC | Base | Codigo |
 |---|---|---|
-| Casa (Christopher) | 071 desde el 2026-12-07 | Al dia |
+| Casa (Christopher) | 073 desde el 2026-12-07 | Al dia |
 | Oficina (servidor) | 070 desde el 2026-12-03 | Falta traer la renovacion visual del 5 |
 | Laptop de Rosa | 070 desde el 2026-12-03 (`HelpDesk_prueba_respaldo`) | Falta traer la renovacion visual del 5 |
 
@@ -57,6 +57,10 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - [ ] Aplicar la 071 en la oficina y en la laptop de Rosa, y generar el instalador nuevo.
 - [ ] Probar con una exportacion real de OCS de otro reparto: los titulos pueden ser otros.
 - [ ] Borrar la base `HelpDesk_prueba_071` cuando termine la revision.
+
+### Control de PCs (072 y 073)
+- [ ] Aplicar la 072, la 073 y `db/usuario_app.sql` en la oficina y en la laptop de Rosa, con respaldo.
+- [ ] Probar con dos PCs reales: bloquear, permitir y cerrar la sesion.
 
 ### Probar en la app
 - [ ] Portal entrando como usuario: "¿Deja el equipo en TICs?" y las tarjetas de

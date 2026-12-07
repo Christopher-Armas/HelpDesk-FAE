@@ -1,0 +1,33 @@
+/* Conexiones en red: recuadro blanco con los datos del servidor, como los de Cuentas del personal */
+.conexiones-recuadro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid #d6e4ff;
+  border-radius: 8px;
+}
+.conexiones-recuadro > div {
+  flex: 1 1 190px;
+}
+.conexiones-recuadro > .conexiones-automatica {
+  flex: 2 1 380px;
+}
+.conexiones-nombre {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.conexiones-detalle {
+  display: block;
+  max-width: 260px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.conexiones-boton {
+  margin-top: 8px;
+}
+html[data-tema='oscuro'] .conexiones-recuadro {
+  border-color: #738ea7;
+}

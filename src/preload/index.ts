@@ -8,7 +8,7 @@ import type {
   ReemplazoEquipo,
   UbicacionCompletada
 } from '../shared/rastreoEquipos'
-import type { PanelConexiones } from '../shared/conexiones'
+import type { CierreRemoto, PanelConexiones } from '../shared/conexiones'
 import type {
   EstadoInicio,
   EstadoServidorAutomatico,
@@ -466,6 +466,18 @@ const api = {
   // Conexion con el servidor: si responde ahora, y aviso cuando se cae o vuelve
   estadoConexion: (): Promise<boolean> => ipcRenderer.invoke('conexion:estado'),
   panelConexiones: (): Promise<PanelConexiones> => ipcRenderer.invoke('conexiones:listar'),
+  // Control de las PCs (072), solo el administrador maestro
+  bloquearPc: (id: string, motivo: string): Promise<string> =>
+    ipcRenderer.invoke('conexiones:bloquear', id, motivo),
+  permitirPc: (id: string): Promise<string> => ipcRenderer.invoke('conexiones:permitir', id),
+  eliminarPc: (id: string): Promise<string> => ipcRenderer.invoke('conexiones:eliminar', id),
+  cerrarSesionPc: (id: string): Promise<string> =>
+    ipcRenderer.invoke('conexiones:cerrar-sesion', id),
+  alCerrarSesionRemota: (funcion: (motivo: CierreRemoto) => void): (() => void) => {
+    const oyente = (_e: unknown, motivo: CierreRemoto): void => funcion(motivo)
+    ipcRenderer.on('sesion:cerrada', oyente)
+    return () => ipcRenderer.removeListener('sesion:cerrada', oyente)
+  },
   copiarDiagnosticoConexiones: (): Promise<void> => ipcRenderer.invoke('conexiones:copiar'),
   // Restaurar el sistema (2026-11-18): solo en la PC servidor
   puedeRestaurar: (): Promise<boolean> => ipcRenderer.invoke('restaurar:disponible'),

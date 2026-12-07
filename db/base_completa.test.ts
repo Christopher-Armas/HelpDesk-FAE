@@ -1,4 +1,4 @@
-// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 071) en un
+// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 073) en un
 // esquema temporal, dentro de una transaccion que al final se deshace: no queda nada en la base real.
 // Necesita config.json (usuario postgres) y el escalafon cargado.
 import { readFileSync } from 'fs'
@@ -168,7 +168,9 @@ describe('migraciones', () => {
       '068_ubicacion_ninguna',
       '069_categorias_por_tipo_de_problema',
       '070_eliminar_tecnico',
-      '071_parque_por_reparto'
+      '071_parque_por_reparto',
+      '072_control_de_pcs',
+      '073_eliminar_pc_de_la_lista'
     ])
   })
 
@@ -3708,6 +3710,162 @@ describe('migraciones', () => {
         [id, await maestro(), 'otra vez'],
         /ya fue eliminado/
       )
+    })
+  })
+
+  describe('072: bloquear una PC y cerrar su sesión a distancia', () => {
+    const A = 'a'.repeat(64)
+    const A2 = 'b'.repeat(64)
+    const OTRA = 'c'.repeat(64)
+    const SERVIDOR = 'd'.repeat(64)
+    let maestro: number
+
+    const pc = async (id: string, nombre: string, ip: string, usuario = ''): Promise<void> => {
+      await db.query(
+        `INSERT INTO presencia_clientes (cliente_id, nombre, ip, usuario, rol, version)
+         VALUES ($1, $2, $3, $4, '', '1.0.11')`,
+        [id, nombre, ip, usuario]
+      )
+    }
+    const bloqueada = async (id: string | null, ip: string): Promise<boolean> =>
+      (await uno<{ b: boolean }>('SELECT conexion_bloqueada($1, $2::inet) AS b', [id, ip])).b
+
+    beforeAll(async () => {
+      maestro = (await uno<{ id: number }>('SELECT id FROM administradores WHERE maestro LIMIT 1'))
+        .id
+      await pc(A, 'PC-AJENA', '10.9.0.5', 'PERSONA UNO')
+      await pc(A2, 'pc-ajena', '10.9.0.6')
+      await pc(OTRA, 'PC-TICS', '10.9.0.7', 'PERSONA DOS')
+      await pc(SERVIDOR, 'PC-SERVIDOR', '127.0.0.1')
+    })
+
+    it('solo el maestro, con motivo, y nunca el servidor ni la propia PC', async () => {
+      const sql = 'SELECT bloquear_pc($1, $2, $3, $4)'
+      await debeFallar(sql, [A, 0, 'x', OTRA], /administrador maestro/)
+      await debeFallar(sql, [A, maestro, ' ', OTRA], /motivo/)
+      await debeFallar(sql, [SERVIDOR, maestro, 'x', OTRA], /es el servidor/)
+      await debeFallar(sql, [OTRA, maestro, 'x', OTRA], /está usando/)
+      await debeFallar(sql, [A2, maestro, 'x', A], /está usando/)
+      await debeFallar('SELECT permitir_pc($1, $2)', [A, maestro], /no está bloqueada/)
+    })
+
+    it('bloquea la PC por identificador, por nombre y, en versiones anteriores, por IP', async () => {
+      await db.query('SELECT bloquear_pc($1, $2, $3, $4)', [A, maestro, 'No es de TICs', OTRA])
+      await debeFallar(
+        'SELECT bloquear_pc($1, $2, $3, $4)',
+        [A2, maestro, 'x', OTRA],
+        /ya está bloqueada/
+      )
+      expect(await bloqueada(A, '10.9.0.99')).toBe(true)
+      expect(await bloqueada(A2, '10.9.0.6')).toBe(true)
+      expect(await bloqueada(null, '10.9.0.5')).toBe(true)
+      expect(await bloqueada('', '10.9.0.5')).toBe(true)
+      expect(await bloqueada(OTRA, '10.9.0.5')).toBe(false)
+      expect(await bloqueada(null, '10.9.0.7')).toBe(false)
+      expect(await bloqueada(null, '10.9.0.200')).toBe(false)
+      expect(await bloqueada(A, '127.0.0.1')).toBe(false)
+      const fila = await uno<{ motivo: string; por: string }>(
+        'SELECT bloqueo_motivo AS motivo, bloqueo_por AS por FROM listar_pcs() WHERE cliente_id = $1',
+        [A]
+      )
+      expect(fila.motivo).toBe('No es de TICs')
+      expect(fila.por).toBeTruthy()
+    })
+
+    it('si la IP pasa a otra PC, la nueva no queda bloqueada', async () => {
+      await db.query('SAVEPOINT ip')
+      await db.query(
+        "UPDATE presencia_clientes SET ip = '10.9.0.5', ultimo_contacto = clock_timestamp() WHERE cliente_id = $1",
+        [OTRA]
+      )
+      expect(await bloqueada(null, '10.9.0.5')).toBe(false)
+      await db.query('ROLLBACK TO SAVEPOINT ip')
+    })
+
+    it('todas las formas de ingreso rechazan a la PC bloqueada', async () => {
+      await db.query('SAVEPOINT remota')
+      // La prueba corre en el servidor, que esta exento: se simula una PC de la red
+      await db.query(
+        'CREATE OR REPLACE FUNCTION verif_migraciones.ip_del_servidor(p_ip inet) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$'
+      )
+      await db.query("SELECT set_config('helpdesk.cliente', $1, true)", [A])
+      const intentos: [string, unknown[]][] = [
+        ['SELECT * FROM verificar_administrador($1, $2)', ['general', 'x']],
+        ['SELECT * FROM verificar_tecnico($1, $2)', [tecnico, 'x']],
+        ['SELECT * FROM verificar_solicitante($1, $2)', [cedulaConTelefono, 'x']],
+        ['SELECT crear_clave_tecnico($1, $2)', [tecnico, 'Clave-larga-2026']],
+        ['SELECT recuperar_clave($1, $2, $3)', ['general', 'x', 'Clave-larga-2026']]
+      ]
+      for (const [sql, datos] of intentos) await debeFallar(sql, datos, /bloqueada por TICs/)
+      expect((await uno<{ o: string }>("SELECT orden_para_pc($1, '') AS o", [A])).o).toBe(
+        'BLOQUEADA'
+      )
+      await db.query("SELECT set_config('helpdesk.cliente', $1, true)", [OTRA])
+      await db.query('SELECT * FROM verificar_tecnico($1, $2)', [tecnico, 'x'])
+      await db.query('ROLLBACK TO SAVEPOINT remota')
+    })
+
+    it('el identificador de la PC no reemplaza su nombre en el historial de tickets', async () => {
+      const fuente = readFileSync(join(raiz, 'src/main/db.ts'), 'utf-8')
+      const ajuste = /-c (helpdesk\.\w+)=/.exec(fuente)?.[1]
+      await db.query('SELECT set_config($1, $2, true)', [ajuste, A])
+      const id = await nuevoTicket()
+      const { rows } = await db.query('SELECT pc FROM ticket_historial WHERE ticket_id = $1', [id])
+      expect(rows.map((f) => f.pc)).toEqual(['PC-PRUEBA'])
+    })
+
+    it('al permitirla vuelve a entrar y el bloqueo queda en el registro', async () => {
+      // Desde cualquiera de las filas de la misma PC
+      await db.query('SELECT permitir_pc($1, $2)', [A2, maestro])
+      expect(await bloqueada(A, '10.9.0.5')).toBe(false)
+      const fila = await uno<{ motivo: string; por: string | null }>(
+        'SELECT motivo, permitida_por AS por FROM pcs_bloqueadas WHERE cliente_id = $1',
+        [A]
+      )
+      expect(fila.motivo).toBe('No es de TICs')
+      expect(fila.por).toBeTruthy()
+    })
+
+    it('073: elimina de la lista solo una PC sin contacto y sin bloqueo; si vuelve, aparece', async () => {
+      const eliminar = 'SELECT eliminar_pc($1, $2)'
+      const enLista = async (): Promise<boolean> =>
+        (
+          await uno<{ si: boolean }>(
+            'SELECT EXISTS (SELECT 1 FROM listar_pcs() WHERE cliente_id = $1) AS si',
+            [A]
+          )
+        ).si
+      await db.query('SAVEPOINT lista')
+      await debeFallar(eliminar, [A, 0], /administrador maestro/)
+      await debeFallar(eliminar, [A, maestro], /está conectada/)
+      await db.query(
+        "UPDATE presencia_clientes SET ultimo_contacto = clock_timestamp() - interval '1 day' WHERE cliente_id = $1",
+        [A]
+      )
+      await db.query('SELECT bloquear_pc($1, $2, $3, $4)', [A, maestro, 'x', OTRA])
+      await debeFallar(eliminar, [A, maestro], /está bloqueada/)
+      await db.query('SELECT permitir_pc($1, $2)', [A, maestro])
+      expect(await enLista()).toBe(true)
+      await db.query(eliminar, [A, maestro])
+      expect(await enLista()).toBe(false)
+      await db.query("SELECT registrar_presencia($1, 'PC-AJENA', '', '', '1.0.11')", [A])
+      expect(await enLista()).toBe(true)
+      await db.query('ROLLBACK TO SAVEPOINT lista')
+    })
+
+    it('cierra la sesión una sola vez y solo a la persona que estaba', async () => {
+      const cerrar = 'SELECT cerrar_sesion_pc($1, $2, $3)'
+      const orden = async (usuario: string): Promise<string> =>
+        (await uno<{ o: string }>('SELECT orden_para_pc($1, $2) AS o', [A, usuario])).o
+      await debeFallar(cerrar, [A, maestro, OTRA], /versión anterior/)
+      expect(await orden('PERSONA UNO')).toBe('')
+      await debeFallar(cerrar, [A, 0, OTRA], /administrador maestro/)
+      await debeFallar(cerrar, [A2, maestro, OTRA], /no tiene una sesión/)
+      await db.query(cerrar, [A, maestro, OTRA])
+      expect(await orden('PERSONA UNO')).toBe('CERRAR')
+      expect(await orden('PERSONA UNO')).toBe('')
+      await db.query(cerrar, [A, maestro, OTRA])
+      expect(await orden('PERSONA TRES')).toBe('')
     })
   })
 })

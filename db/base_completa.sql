@@ -1,5 +1,5 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a db/schema.sql mas las migraciones 001 a 071 aplicadas en orden (los archivos originales
+-- Equivale a db/schema.sql mas las migraciones 001 a 073 aplicadas en orden (los archivos originales
 -- quedan como historial en DESARROLADORES/migraciones). No trae personas, tickets ni equipos: el
 -- escalafon se carga desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
@@ -9,7 +9,7 @@
 --   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 --
 -- Administrador inicial: usuario general, clave temporal GENERAL (pide cambiarla al entrar).
--- Generada con pg_dump 18.6 el 2026-12-07 (base_completa 001-070 mas la 071).
+-- Generada con pg_dump 18.6 el 2026-12-07 (base_completa 001-071 mas la 072 y la 073).
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -739,6 +739,45 @@ $$;
 
 
 --
+-- Name: bloquear_pc(text, integer, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.bloquear_pc(p_id text, p_quien integer, p_motivo text, p_esta_pc text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_pc presencia_clientes%ROWTYPE;
+BEGIN
+  v_pc := pc_para_controlar(p_id, p_quien, p_esta_pc);
+  IF btrim(coalesce(p_motivo, '')) = '' THEN
+    RAISE EXCEPTION 'Escriba el motivo para bloquear la PC.';
+  END IF;
+  IF bloqueo_de_pc(p_id, v_pc.nombre) IS NOT NULL THEN
+    RAISE EXCEPTION 'Esa PC ya está bloqueada.';
+  END IF;
+  INSERT INTO pcs_bloqueadas (cliente_id, nombre, motivo, bloqueada_por)
+  SELECT p_id, v_pc.nombre, left(btrim(p_motivo), 300), a.nombre FROM administradores a WHERE a.id = p_quien;
+  RETURN v_pc.nombre;
+END;
+$$;
+
+
+--
+-- Name: bloqueo_de_pc(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.bloqueo_de_pc(p_id text, p_nombre text) RETURNS integer
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT id FROM pcs_bloqueadas
+  WHERE permitida_en IS NULL AND (cliente_id = p_id OR upper(nombre) = upper(p_nombre))
+  ORDER BY id LIMIT 1;
+$$;
+
+
+--
 -- Name: cambiar_clave(text, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -980,6 +1019,30 @@ $$;
 
 
 --
+-- Name: cerrar_sesion_pc(text, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.cerrar_sesion_pc(p_id text, p_quien integer, p_esta_pc text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_pc presencia_clientes%ROWTYPE;
+BEGIN
+  v_pc := pc_para_controlar(p_id, p_quien, p_esta_pc);
+  IF v_pc.usuario = '' THEN
+    RAISE EXCEPTION 'Esa PC no tiene una sesión iniciada.';
+  END IF;
+  IF NOT v_pc.admite_control THEN
+    RAISE EXCEPTION 'Esa PC tiene una versión anterior de HelpDesk, que no permite cerrar la sesión a distancia.';
+  END IF;
+  UPDATE presencia_clientes SET cerrar_usuario = v_pc.usuario WHERE cliente_id = p_id;
+  RETURN v_pc.nombre;
+END;
+$$;
+
+
+--
 -- Name: clasificar_escalafon(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1147,6 +1210,32 @@ $$;
 
 
 --
+-- Name: conexion_bloqueada(text, inet); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.conexion_bloqueada(p_id text, p_ip inet) RETURNS boolean
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_id     TEXT := nullif(p_id, '');
+  v_nombre TEXT;
+BEGIN
+  IF ip_del_servidor(p_ip) THEN
+    RETURN false;
+  END IF;
+  IF v_id IS NULL THEN
+    SELECT cliente_id, nombre INTO v_id, v_nombre FROM presencia_clientes
+    WHERE ip = p_ip ORDER BY ultimo_contacto DESC LIMIT 1;
+  ELSE
+    SELECT nombre INTO v_nombre FROM presencia_clientes WHERE cliente_id = v_id;
+  END IF;
+  RETURN bloqueo_de_pc(v_id, v_nombre) IS NOT NULL;
+END;
+$$;
+
+
+--
 -- Name: contar_intento_fallido(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1219,6 +1308,7 @@ CREATE FUNCTION public.crear_clave_tecnico(p_id integer, p_clave text) RETURNS v
     SET search_path TO 'public'
     AS $$
 BEGIN
+  PERFORM exigir_pc_permitida();
   PERFORM revisar_clave_segura(p_clave);
   UPDATE tecnicos
   SET clave_cifrada = crypt(p_clave, gen_salt('bf', 10)), intentos_fallidos = 0,
@@ -1594,6 +1684,36 @@ $$;
 
 
 --
+-- Name: eliminar_pc(text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.eliminar_pc(p_id text, p_quien integer) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_pc presencia_clientes%ROWTYPE;
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo el administrador maestro puede hacer esto.';
+  END IF;
+  SELECT * INTO v_pc FROM presencia_clientes WHERE cliente_id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa PC ya no está en la lista.';
+  END IF;
+  IF bloqueo_de_pc(p_id, v_pc.nombre) IS NOT NULL THEN
+    RAISE EXCEPTION 'Esa PC está bloqueada: permítala antes de eliminarla de la lista.';
+  END IF;
+  IF v_pc.ultimo_contacto >= clock_timestamp() - interval '3 minutes' THEN
+    RAISE EXCEPTION 'Esa PC está conectada: solo se eliminan las que están sin contacto.';
+  END IF;
+  UPDATE presencia_clientes SET eliminada_en = clock_timestamp() WHERE cliente_id = p_id;
+  RETURN v_pc.nombre;
+END;
+$$;
+
+
+--
 -- Name: eliminar_tecnico(integer, integer, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1720,6 +1840,22 @@ CREATE FUNCTION public.estado_solicitante(p_id integer) RETURNS TABLE(cedula tex
   SELECT u.cedula, u.clave_temporal FROM usuarios_solicitantes u
   JOIN personal p ON p.cedula = u.cedula
   WHERE u.id = p_id AND u.activo AND p.vigente;
+$$;
+
+
+--
+-- Name: exigir_pc_permitida(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exigir_pc_permitida() RETURNS void
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF conexion_bloqueada(current_setting('helpdesk.cliente', true), inet_client_addr()) THEN
+    RAISE EXCEPTION 'Esta PC fue bloqueada por TICs. Comuníquese con TICs para volver a entrar.';
+  END IF;
+END;
 $$;
 
 
@@ -2109,6 +2245,19 @@ $$;
 
 
 --
+-- Name: ip_del_servidor(inet); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ip_del_servidor(p_ip inet) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO 'public'
+    AS $$
+  SELECT p_ip IS NULL OR p_ip <<= '127.0.0.0/8'::inet OR p_ip = '::1'::inet
+    OR coalesce(host(p_ip) = host(inet_server_addr()), false);
+$$;
+
+
+--
 -- Name: limpiar_codigo(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2130,6 +2279,29 @@ CREATE FUNCTION public.listar_conexiones() RETURNS TABLE(cliente_id character va
   FROM presencia_clientes p
   WHERE p.ultimo_contacto >= clock_timestamp() - interval '30 days'
   ORDER BY p.ultimo_contacto DESC LIMIT 500;
+$$;
+
+
+--
+-- Name: listar_pcs(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.listar_pcs() RETURNS TABLE(cliente_id text, nombre text, ip text, usuario text, rol text, version text, ultimo_contacto timestamp with time zone, conectada boolean, es_servidor boolean, admite_control boolean, cerrando boolean, bloqueo_motivo text, bloqueo_por text, bloqueo_en timestamp with time zone)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT p.cliente_id::text, p.nombre::text, coalesce(host(p.ip), 'Local'), p.usuario::text,
+    p.rol::text, p.version::text, p.ultimo_contacto,
+    p.ultimo_contacto >= clock_timestamp() - interval '3 minutes',
+    ip_del_servidor(p.ip), p.admite_control,
+    p.cerrar_usuario IS NOT NULL AND p.cerrar_usuario = p.usuario,
+    b.motivo::text, b.bloqueada_por::text, b.bloqueada_en
+  FROM presencia_clientes p
+  LEFT JOIN pcs_bloqueadas b ON b.id = bloqueo_de_pc(p.cliente_id, p.nombre)
+  WHERE b.id IS NOT NULL
+    OR (p.ultimo_contacto >= clock_timestamp() - interval '30 days'
+      AND (p.eliminada_en IS NULL OR p.ultimo_contacto > p.eliminada_en))
+  ORDER BY (b.id IS NOT NULL) DESC, p.ultimo_contacto DESC LIMIT 500;
 $$;
 
 
@@ -2334,12 +2506,112 @@ $$;
 
 
 --
+-- Name: orden_para_pc(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.orden_para_pc(p_id text, p_usuario text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_cerrar TEXT;
+BEGIN
+  SELECT cerrar_usuario INTO v_cerrar FROM presencia_clientes WHERE cliente_id = p_id FOR UPDATE;
+  UPDATE presencia_clientes SET admite_control = true, cerrar_usuario = NULL WHERE cliente_id = p_id;
+  IF conexion_bloqueada(p_id, inet_client_addr()) THEN
+    RETURN 'BLOQUEADA';
+  END IF;
+  RETURN CASE WHEN v_cerrar = left(p_usuario, 150) THEN 'CERRAR' ELSE '' END;
+END;
+$$;
+
+
+--
 -- Name: otros_despues(jsonb, jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.otros_despues(p_antes jsonb, p_archivo jsonb) RETURNS jsonb
     LANGUAGE sql IMMUTABLE
     AS $$ SELECT nullif(coalesce(p_antes, '{}'::JSONB) || coalesce(p_archivo, '{}'::JSONB), '{}'::JSONB) $$;
+
+
+--
+-- Name: presencia_clientes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.presencia_clientes (
+    cliente_id character varying(64) NOT NULL,
+    nombre character varying(100) NOT NULL,
+    ip inet,
+    usuario character varying(150) NOT NULL,
+    rol character varying(20) NOT NULL,
+    version character varying(30) NOT NULL,
+    ultimo_contacto timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    admite_control boolean DEFAULT false NOT NULL,
+    cerrar_usuario character varying(150),
+    eliminada_en timestamp with time zone,
+    CONSTRAINT presencia_clientes_cliente_id_check CHECK (((cliente_id)::text ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT presencia_clientes_rol_check CHECK (((rol)::text = ANY (ARRAY[('admin'::character varying)::text, ('tecnico'::character varying)::text, ('usuario'::character varying)::text, (''::character varying)::text])))
+);
+
+
+--
+-- Name: pc_para_controlar(text, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.pc_para_controlar(p_id text, p_quien integer, p_esta_pc text) RETURNS public.presencia_clientes
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_pc presencia_clientes%ROWTYPE;
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo el administrador maestro puede hacer esto.';
+  END IF;
+  SELECT * INTO v_pc FROM presencia_clientes WHERE cliente_id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa PC ya no está en la lista.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM presencia_clientes
+             WHERE upper(nombre) = upper(v_pc.nombre) AND ip_del_servidor(ip)) THEN
+    RAISE EXCEPTION 'Esa PC es el servidor: no se puede bloquear ni cerrar su sesión desde aquí.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM presencia_clientes
+             WHERE cliente_id = p_esta_pc
+               AND (cliente_id = p_id OR upper(nombre) = upper(v_pc.nombre))) THEN
+    RAISE EXCEPTION 'Es la PC que está usando: no se puede bloquear ni cerrar su sesión desde aquí.';
+  END IF;
+  RETURN v_pc;
+END;
+$$;
+
+
+--
+-- Name: permitir_pc(text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.permitir_pc(p_id text, p_quien integer) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_nombre TEXT;
+BEGIN
+  IF NOT administrador_es_maestro(p_quien) THEN
+    RAISE EXCEPTION 'Solo el administrador maestro puede hacer esto.';
+  END IF;
+  SELECT nombre INTO v_nombre FROM presencia_clientes WHERE cliente_id = p_id;
+  UPDATE pcs_bloqueadas
+  SET permitida_en = clock_timestamp(),
+      permitida_por = (SELECT nombre FROM administradores WHERE id = p_quien)
+  WHERE permitida_en IS NULL AND (cliente_id = p_id OR upper(nombre) = upper(v_nombre));
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa PC no está bloqueada.';
+  END IF;
+  RETURN v_nombre;
+END;
+$$;
 
 
 --
@@ -2641,6 +2913,7 @@ CREATE FUNCTION public.recuperar_clave(p_usuario text, p_codigo text, p_clave_nu
 DECLARE
   v_admin administradores%ROWTYPE;
 BEGIN
+  PERFORM exigir_pc_permitida();
   IF length(coalesce(p_clave_nueva, '')) < 8 THEN
     RAISE EXCEPTION 'La clave nueva debe tener al menos 8 caracteres.';
   END IF;
@@ -3987,6 +4260,7 @@ CREATE FUNCTION public.verificar_administrador(p_usuario text, p_clave text, OUT
 DECLARE
   v_admin administradores%ROWTYPE;
 BEGIN
+  PERFORM exigir_pc_permitida();
   SELECT * INTO v_admin FROM administradores a
   WHERE a.usuario = lower(btrim(p_usuario)) AND a.activo
   FOR UPDATE;
@@ -4022,6 +4296,7 @@ CREATE FUNCTION public.verificar_solicitante(p_cedula text, p_clave text) RETURN
     AS $$
 DECLARE v usuarios_solicitantes%ROWTYPE;
 BEGIN
+  PERFORM exigir_pc_permitida();
   SELECT * INTO v FROM usuarios_solicitantes WHERE cedula = p_cedula FOR UPDATE;
   IF NOT FOUND OR NOT v.activo OR v.bloqueado_hasta > clock_timestamp() THEN RETURN; END IF;
   IF NOT EXISTS (SELECT 1 FROM personal WHERE cedula = p_cedula AND vigente) THEN RETURN; END IF;
@@ -4048,6 +4323,7 @@ CREATE FUNCTION public.verificar_tecnico(p_id integer, p_clave text, OUT id inte
 DECLARE
   v_tec tecnicos%ROWTYPE;
 BEGIN
+  PERFORM exigir_pc_permitida();
   SELECT * INTO v_tec FROM tecnicos t WHERE t.id = p_id AND t.activo FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Ese técnico ya no está activo.';
@@ -4785,6 +5061,37 @@ CREATE TABLE public.numeracion_informes (
 
 
 --
+-- Name: pcs_bloqueadas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pcs_bloqueadas (
+    id integer NOT NULL,
+    cliente_id character varying(64) NOT NULL,
+    nombre character varying(100) NOT NULL,
+    motivo character varying(300) NOT NULL,
+    bloqueada_por character varying(200) NOT NULL,
+    bloqueada_en timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    permitida_por character varying(200),
+    permitida_en timestamp with time zone,
+    CONSTRAINT pcs_bloqueadas_motivo_check CHECK ((btrim((motivo)::text) <> ''::text))
+);
+
+
+--
+-- Name: pcs_bloqueadas_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.pcs_bloqueadas ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.pcs_bloqueadas_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: personal; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4838,23 +5145,6 @@ ALTER TABLE public.personal_historial ALTER COLUMN id ADD GENERATED ALWAYS AS ID
     NO MINVALUE
     NO MAXVALUE
     CACHE 1
-);
-
-
---
--- Name: presencia_clientes; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.presencia_clientes (
-    cliente_id character varying(64) NOT NULL,
-    nombre character varying(100) NOT NULL,
-    ip inet,
-    usuario character varying(150) NOT NULL,
-    rol character varying(20) NOT NULL,
-    version character varying(30) NOT NULL,
-    ultimo_contacto timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
-    CONSTRAINT presencia_clientes_cliente_id_check CHECK (((cliente_id)::text ~ '^[0-9a-f]{64}$'::text)),
-    CONSTRAINT presencia_clientes_rol_check CHECK (((rol)::text = ANY (ARRAY[('admin'::character varying)::text, ('tecnico'::character varying)::text, ('usuario'::character varying)::text, (''::character varying)::text])))
 );
 
 
@@ -5492,6 +5782,8 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('068_ubicacion_nin
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('069_categorias_por_tipo_de_problema', '2026-12-02 23:30:00-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('070_eliminar_tecnico', '2026-12-03 00:01:58.964963-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('071_parque_por_reparto', '2026-12-07 14:00:07.043151-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('072_control_de_pcs', '2026-12-07 17:11:34.407247-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('073_eliminar_pc_de_la_lista', '2026-12-07 17:18:49.178739-05');
 
 
 --
@@ -5502,6 +5794,12 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('071_parque_por_re
 
 --
 -- Data for Name: numeracion_informes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: pcs_bloqueadas; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 
@@ -5790,6 +6088,13 @@ SELECT pg_catalog.setval('public.informes_tecnicos_id_seq', 1, false);
 --
 
 SELECT pg_catalog.setval('public.ingresos_id_seq', 1, false);
+
+
+--
+-- Name: pcs_bloqueadas_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.pcs_bloqueadas_id_seq', 1, false);
 
 
 --
@@ -6143,6 +6448,14 @@ ALTER TABLE ONLY public.numeracion_informes
 
 
 --
+-- Name: pcs_bloqueadas pcs_bloqueadas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pcs_bloqueadas
+    ADD CONSTRAINT pcs_bloqueadas_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: personal_historial personal_historial_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6435,6 +6748,13 @@ CREATE INDEX ingresos_fecha ON public.ingresos USING btree (fecha);
 
 
 --
+-- Name: pcs_bloqueadas_vigente; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX pcs_bloqueadas_vigente ON public.pcs_bloqueadas USING btree (upper((nombre)::text)) WHERE (permitida_en IS NULL);
+
+
+--
 -- Name: personal_historial_cedula_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6676,6 +6996,14 @@ ALTER TABLE ONLY public.inventario_nuevo
 
 ALTER TABLE ONLY public.numeracion_anual
     ADD CONSTRAINT numeracion_anual_reparto_id_fkey FOREIGN KEY (reparto_id) REFERENCES public.repartos(id);
+
+
+--
+-- Name: pcs_bloqueadas pcs_bloqueadas_cliente_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pcs_bloqueadas
+    ADD CONSTRAINT pcs_bloqueadas_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES public.presencia_clientes(cliente_id);
 
 
 --
@@ -6948,6 +7276,20 @@ REVOKE ALL ON FUNCTION public.bloquear_encerado(p_quien integer) FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION bloquear_pc(p_id text, p_quien integer, p_motivo text, p_esta_pc text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.bloquear_pc(p_id text, p_quien integer, p_motivo text, p_esta_pc text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION bloqueo_de_pc(p_id text, p_nombre text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.bloqueo_de_pc(p_id text, p_nombre text) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION cambiar_clave_solicitante(p_id integer, p_actual text, p_nueva text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -6983,6 +7325,13 @@ REVOKE ALL ON FUNCTION public.cerrar_anios_pendientes() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION cerrar_sesion_pc(p_id text, p_quien integer, p_esta_pc text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.cerrar_sesion_pc(p_id text, p_quien integer, p_esta_pc text) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION clasificar_escalafon(p_carga integer); Type: ACL; Schema: public; Owner: -
 --
 
@@ -7001,6 +7350,13 @@ REVOKE ALL ON FUNCTION public.clasificar_inventario(p_carga integer) FROM PUBLIC
 --
 
 REVOKE ALL ON FUNCTION public.completar_ubicacion_personal(p_cedula text, p_reparto integer, p_directoria integer, p_seccion integer, p_equipos jsonb, p_pc text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION conexion_bloqueada(p_id text, p_ip inet); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.conexion_bloqueada(p_id text, p_ip inet) FROM PUBLIC;
 
 
 --
@@ -7088,6 +7444,13 @@ REVOKE ALL ON FUNCTION public.editar_equipo(p_equipo integer, p_datos jsonb, p_u
 
 
 --
+-- Name: FUNCTION eliminar_pc(p_id text, p_quien integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.eliminar_pc(p_id text, p_quien integer) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION eliminar_tecnico(p_id integer, p_quien integer, p_motivo text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -7120,6 +7483,13 @@ REVOKE ALL ON FUNCTION public.estado_encerado() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION public.estado_solicitante(p_id integer) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION exigir_pc_permitida(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exigir_pc_permitida() FROM PUBLIC;
 
 
 --
@@ -7186,10 +7556,24 @@ REVOKE ALL ON FUNCTION public.iniciar_version(p_version text, p_obligatoria bool
 
 
 --
+-- Name: FUNCTION ip_del_servidor(p_ip inet); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ip_del_servidor(p_ip inet) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION listar_conexiones(); Type: ACL; Schema: public; Owner: -
 --
 
 REVOKE ALL ON FUNCTION public.listar_conexiones() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION listar_pcs(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.listar_pcs() FROM PUBLIC;
 
 
 --
@@ -7225,6 +7609,27 @@ REVOKE ALL ON FUNCTION public.nueva_clave_temporal() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION public.nuevo_codigo_recuperacion() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION orden_para_pc(p_id text, p_usuario text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.orden_para_pc(p_id text, p_usuario text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION pc_para_controlar(p_id text, p_quien integer, p_esta_pc text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.pc_para_controlar(p_id text, p_quien integer, p_esta_pc text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION permitir_pc(p_id text, p_quien integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.permitir_pc(p_id text, p_quien integer) FROM PUBLIC;
 
 
 --

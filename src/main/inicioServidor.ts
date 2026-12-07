@@ -123,6 +123,20 @@ async function autenticar(d: IngresoAutomatico): Promise<Sesion | null> {
     : null
 }
 
+// El ingreso automatico entrega la conexion a la base: una PC bloqueada (072) no la recibe. Aqui la
+// consulta la hace el servidor, por eso se pregunta por la IP de la PC que pide entrar.
+async function pcBloqueada(ip: string): Promise<boolean> {
+  const { rows: base } = await consultar(
+    "SELECT to_regprocedure('public.conexion_bloqueada(text,inet)') IS NOT NULL AS control",
+    []
+  )
+  if (!base[0].control) return false
+  const { rows } = await consultar('SELECT conexion_bloqueada(NULL, $1::inet) AS bloqueada', [
+    ip.replace(/^::ffff:/i, '')
+  ])
+  return rows[0].bloqueada
+}
+
 function admite(ip: string): boolean {
   const ahora = Date.now()
   for (const [clave, v] of intentos) if (ahora - v.desde >= 60_000) intentos.delete(clave)
@@ -144,7 +158,7 @@ function causaDeLaFalla(err: unknown): string {
     return 'No se pudo activar: los puertos 5443 o 5444 están ocupados. ¿Hay otro HelpDesk abierto en esta PC?'
   if (
     e instanceof Error &&
-    /computadora principal|cuenta postgres|certificado no corresponde/.test(e.message)
+    /computadora principal|cuenta postgres|preparado para otro servidor/.test(e.message)
   )
     return `No se pudo activar. ${e.message}`
   return 'No se pudo activar. TICs debe revisar los certificados, la base y la disponibilidad de los puertos.'
@@ -169,7 +183,9 @@ async function iniciar(): Promise<void> {
     const autoridad = new X509Certificate(autoridadInicio())
     const certificado = new X509Certificate(cert)
     if (!certificado.verify(autoridad.publicKey) || Date.parse(certificado.validTo) <= Date.now()) {
-      throw new Error('El certificado no corresponde al instalador de esta red.')
+      throw new Error(
+        'Este HelpDesk está preparado para otro servidor. Active esta opción solo en el servidor para el que se hizo el instalador. Las PCs ya configuradas no la necesitan.'
+      )
     }
     const id = await identificarServidor(pool)
     nuevo = createServer({ cert, key, minVersion: 'TLSv1.2' }, (req, res) => {
@@ -210,6 +226,10 @@ async function iniciar(): Promise<void> {
         enCurso++
         try {
           const datos = await leerCuerpo(req)
+          if (await pcBloqueada(ip)) {
+            responder(res, 423, { error: 'Esta PC fue bloqueada por TICs.' })
+            return
+          }
           const sesion = await autenticar(datos)
           if (!sesion) {
             responder(res, 401, { error: 'Cuenta o clave incorrectas, o acceso no habilitado.' })

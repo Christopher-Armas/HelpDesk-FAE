@@ -805,6 +805,17 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-07 (PC de casa de Christopher) - Control de PCs en Conexiones en red (migracion 072)
+
+- Pedido de Christopher: poder desactivar quien se conecta. El administrador maestro bloquea una PC (con motivo), la vuelve a permitir o cierra la sesion abierta en otra PC. Queda en `pcs_bloqueadas` y en el registro de actividad. Decidio que una PC nueva entre normalmente y se bloquee la que no se quiere.
+- El bloqueo se revisa en la base, en las cinco funciones de ingreso y recuperacion, y en el ingreso automatico. Vale por identificador y por nombre de la PC; a las versiones anteriores se las reconoce por su IP. La app manda su identificador en `helpdesk.cliente` (no en `helpdesk.pc`, que es el nombre del historial de tickets).
+- El servidor esta siempre exento y no se puede bloquear la PC que se usa. Cerrar una sesion abierta necesita la app nueva en esa PC (obedece en un minuto como maximo).
+- Limite: todas las PCs usan la cuenta `helpdesk_app`; quien cambie el nombre o la IP de su PC puede evadirlo. El corte total es en el firewall del servidor.
+- La pantalla usa tarjetas que filtran y el recuadro blanco; se quito el aviso azul. Sin la 072 funciona como antes, sin los botones.
+- Migracion 073: Eliminar quita de la lista una PC sin contacto y sin bloqueo. La fila queda y vuelve a salir si esa PC abre HelpDesk.
+- El aviso del certificado al activar la conexion automatica dice ahora que el programa esta preparado para otro servidor. En casa es lo esperado: trae el certificado de la oficina.
+- Pruebas: 151 de codigo y 159 de base, en un servidor temporal.
+
 ### 2026-12-07 - Fondo del ingreso sin las letras grandes
 
 - Se retiraron las letras FAE del fondo del login en ambos temas. El ala, los aviones y el titulo inferior HELPDESK FAE se conservan.

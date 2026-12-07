@@ -29,6 +29,7 @@ type Detalle =
   | 'equipoNuevo'
   | 'persona'
   | 'segundo'
+  | 'pc'
 const ACCIONES: Record<string, [string, Detalle?]> = {
   'tickets:registrar': ['Registró un ticket', 'registrado'],
   'atencion:tomar': ['Empezó a atender un ticket', 'ticket'],
@@ -99,6 +100,10 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
     'Enceró el sistema (borró tickets, técnicos e informes técnicos)',
     'segundo'
   ],
+  'conexiones:bloquear': ['Bloqueó una PC', 'pc'],
+  'conexiones:permitir': ['Volvió a permitir una PC', 'pc'],
+  'conexiones:eliminar': ['Eliminó una PC de Conexiones en red', 'pc'],
+  'conexiones:cerrar-sesion': ['Cerró la sesión de otra PC', 'pc'],
   'inicio-servidor:activar': ['Activó la conexión automática'],
   'inicio-servidor:desactivar': ['Desactivó la conexión automática']
 }
@@ -136,6 +141,14 @@ async function detalleDe(
   if (tipo === 'texto') return String(datos[0] ?? '').slice(0, 150) || null
   if (tipo === 'persona') return personaDe(datos[0])
   if (tipo === 'segundo') return String(datos[1] ?? '').slice(0, 150) || null
+  // La PC y, al bloquear, el motivo
+  if (tipo === 'pc')
+    return (
+      [resultado, datos[1]]
+        .filter((t) => typeof t === 'string' && t.trim())
+        .join(': ')
+        .slice(0, 150) || null
+    )
   if (tipo === 'equipoNuevo') {
     const e = resultado as { codigoTic?: string | null; codigo?: string | null } | null
     return e?.codigoTic || e?.codigo || null
