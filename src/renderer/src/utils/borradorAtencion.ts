@@ -1,4 +1,4 @@
-// Borrador de lo que el tecnico llena en Atencion tecnica (2026-12-02, pedido de Christopher): si
+// Borrador de lo que el tecnico llena en Atencion tecnica (2026-12-02): si
 // sale del ticket sin solucionarlo (va a revisar el equipo y vuelve), lo escrito y lo elegido sigue
 // ahi. Se guarda en esta PC por ticket y se borra al solucionarlo o cuando el ticket ya no esta abierto.
 export interface BorradorAtencion {

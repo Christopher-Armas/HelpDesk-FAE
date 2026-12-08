@@ -6,7 +6,7 @@ import { parecidos } from '../../../shared/parecido'
 
 // Valor especial de la opcion "+ Agregar …"
 const NUEVO = -1
-// Valor especial de la opcion "Ninguna": deja el campo vacio (2026-12-02, pedido de Christopher:
+// Valor especial de la opcion "Ninguna": deja el campo vacio (2026-12-02:
 // si se eligio mal o se quiere dejar vacio otra vez)
 const NINGUNA = -2
 

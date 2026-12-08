@@ -29,8 +29,8 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - `src/main/permisosIpc.ts`: que puede hacer cada rol.
 - `src/renderer/src/pages`: pantallas. `components/RegistroTicket.tsx`: piezas
   comunes del registro de tickets para los 3 roles.
-- `db/base_completa.sql`: base nueva. `db/migraciones`: 071 a 075, para
-  bases que ya existen (001 a 070 en `DESARROLADORES/migraciones`); despues de aplicarlas se corre `db/usuario_app.sql`.
+- `db/base_completa.sql`: base nueva. Para una base que ya existe, los cambios que falten estan en
+  `DESARROLADORES/migraciones` (001 a 076); despues de aplicarlos se corre `db/usuario_app.sql`.
 - Explicacion completa: `docs/ARQUITECTURA.md`.
 
 ## Decisiones vigentes

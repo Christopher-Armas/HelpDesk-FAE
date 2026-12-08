@@ -15,8 +15,8 @@ import TituloWidget from '../../../components/TituloWidget'
 import BotonVolver from '../../../components/BotonVolver'
 import './AsignarEquipo.css'
 
-// Asignar un equipo que ya esta en el inventario a la persona del ticket (2026-12-01, pedido de
-// Christopher). Pantalla propia como "Ingresar equipo": llega desde Altas con la cedula y el nombre
+// Asignar un equipo que ya esta en el inventario a la persona del ticket (2026-12-01).
+// Pantalla propia como "Ingresar equipo": llega desde Altas con la cedula y el nombre
 // de la persona, tiene [<- Altas] arriba y, al confirmar, vuelve a Altas (que vuelve a leer sus
 // equipos). Antes era un panel lateral que quedaba encima de otras pantallas.
 // Dos formas de encontrar el equipo:

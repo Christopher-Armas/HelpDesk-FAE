@@ -53,7 +53,7 @@ import CuentasSolicitantes from './CuentasSolicitantes'
 
 const ultimo = (fecha: string | null): string => (fecha ? fechaHora(fecha) : 'Nunca')
 
-// grupo (2026-12-02, pedido de Christopher): las cuentas del personal (solicitantes) y las de TICs
+// grupo (2026-12-02): las cuentas del personal (solicitantes) y las de TICs
 // (tecnicos y administradores) van en pantallas separadas para no mezclarlas
 function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element {
   const { message, modal } = App.useApp()

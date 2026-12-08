@@ -21,7 +21,7 @@ import BotonConAyuda from './BotonConAyuda'
 import OpcionesTarjeta from './OpcionesTarjeta'
 import SelectorAbreviado from './SelectorAbreviado'
 
-// Piezas comunes del registro de un ticket (2026-12-02, pedido de Christopher: "todos los cambios
+// Piezas comunes del registro de un ticket (2026-12-02: "todos los cambios
 // deben estar en los 3"). Las usan Altas (tecnico y administrador, NuevoTicket.tsx) y el portal del
 // solicitante (PortalUsuario.tsx): un cambio aqui se ve en las tres. Lo que es solo de TICs
 // (buscar a otra persona, grado y reparto, prioridad, recibir o registrar equipos) queda en Altas.

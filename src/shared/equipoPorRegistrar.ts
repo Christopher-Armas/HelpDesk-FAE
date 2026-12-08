@@ -1,4 +1,4 @@
-// Equipo que no esta en el inventario (2026-12-02, pedido de Christopher): desde el portal, la
+// Equipo que no esta en el inventario (2026-12-02): desde el portal, la
 // persona lo describe y la orden llega con esta primera linea en la descripcion. TICs lo registra
 // en el inventario al atenderla; la persona no modifica el inventario.
 export const PREFIJO_EQUIPO_NUEVO = 'Equipo por registrar: '

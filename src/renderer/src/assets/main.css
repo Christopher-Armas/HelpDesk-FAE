@@ -2050,7 +2050,7 @@ html[data-tema='oscuro'] body .ant-btn.boton-celeste:not(:disabled):hover {
   background: rgba(22, 119, 255, 0.26) !important;
 }
 
-/* Campos bloqueados legibles (2026-12-02, pedido de Christopher): el gris de Ant Design para lo
+/* Campos bloqueados legibles (2026-12-02): el gris de Ant Design para lo
    deshabilitado casi no se ve en pantallas muy claras. El campo sigue gris (se nota que no se
    cambia), pero la letra va oscura. Solo campos; los botones deshabilitados no cambian. */
 body .ant-input.ant-input-disabled,

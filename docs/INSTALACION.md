@@ -47,7 +47,7 @@ actualizar un servidor en uso, como el de la oficina, tampoco se usa el asistent
 3. Revisar PostgreSQL y la tabla `migraciones` de la base. Esta version requiere
    hasta `076_reparto_de_trabajo` y despues `db/usuario_app.sql`. Una base que ya
    existe se actualiza con las migraciones pendientes, en orden y con autorizacion:
-   ver `db/migraciones/LEEME.md`. Una base nueva y vacia se crea con un
+   ver `DESARROLADORES/migraciones/LEEME.md` en el repositorio. Una base nueva y vacia se crea con un
    solo archivo:
 
    ```powershell

@@ -176,8 +176,8 @@ function hoja(
   ]
     .filter(Boolean)
     .join('. ')
-  // Donde esta la persona, en una sola linea como en el Rastreo de equipos (2026-12-02, pedido de
-  // Christopher): reparto, directoria, seccion y, si se conoce, la oficina del equipo
+  // Donde esta la persona, en una sola linea como en el Rastreo de equipos (2026-12-02):
+  // reparto, directoria, seccion y, si se conoce, la oficina del equipo
   const ubicacion = [t.reparto, t.directoria, t.seccion, equipo?.ubicacion ?? equipo?.area]
     .filter(Boolean)
     .join(' · ')

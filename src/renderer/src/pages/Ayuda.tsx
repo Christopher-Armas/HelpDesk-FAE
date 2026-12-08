@@ -4,7 +4,7 @@ import dibujoProblemas from '../assets/menu/problemas.svg'
 import dibujoErrores from '../assets/menu/errores.svg'
 import { GrupoTarjetas, PortadaInicio, type TarjetaInicio } from '../components/TarjetasInicio'
 
-// Ayuda (2026-12-02, pedido de Christopher): un solo boton en el menu, como Administracion, que
+// Ayuda (2026-12-02): un solo boton en el menu, como Administracion, que
 // abre sus opciones en tarjetas. El registro de errores es solo del administrador.
 function Ayuda({
   nombre,

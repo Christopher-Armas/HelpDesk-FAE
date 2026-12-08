@@ -26,7 +26,7 @@ import dibujoEncerar from '../../assets/menu/encerar.svg'
 import { GrupoTarjetas, PortadaInicio, type TarjetaInicio } from '../../components/TarjetasInicio'
 import { useSesion } from '../../utils/sesion'
 
-// Administracion (2026-12-02, pedido de Christopher): un solo boton en el menu que abre esta
+// Administracion (2026-12-02): un solo boton en el menu que abre esta
 // pantalla, con la misma portada y las mismas tarjetas del Inicio. Cada tarjeta abre su pantalla.
 // Las del administrador maestro solo se ven para el.
 function Administracion({ nombre, rol }: { nombre: string; rol: string }): React.JSX.Element {

@@ -83,7 +83,7 @@ export default function PortalUsuario({
   // Altas): la persona solo describe el equipo; TICs cambia el inventario al atender
   const esAsignar = eleccion === 'asignar'
   const esNuevo = eleccion === 'nuevo' || esAsignar
-  // ¿Deja el equipo en TICs? (2026-12-03, pedido de Christopher: igual que en Altas, para los 3
+  // ¿Deja el equipo en TICs? (2026-12-03: igual que en Altas, para los 3
   // roles). Solo si el problema es un equipo; null mientras no responda.
   const [dejaEquipo, setDejaEquipo] = useState<boolean | null>(null)
   const esEquipo = eleccion.startsWith('p') || esNuevo
@@ -176,8 +176,7 @@ export default function PortalUsuario({
       })
     } else void salir()
   }
-  // Antes de elegir registrar o asignar se pregunta si esta seguro (2026-12-03, pedido de
-  // Christopher)
+  // Antes de elegir registrar o asignar se pregunta si esta seguro (2026-12-03)
   function confirmarEquipo(v: 'nuevo' | 'asignar'): void {
     modal.confirm({
       title:
@@ -216,7 +215,7 @@ export default function PortalUsuario({
       setGuardando(false)
     }
   }
-  // Antes de generar, la persona revisa sus datos (2026-12-02, pedido de Christopher)
+  // Antes de generar, la persona revisa sus datos (2026-12-02)
   function confirmar(): void {
     const afectado = esNuevo
       ? `${esAsignar ? 'Equipo por asignar' : 'Equipo por registrar'}: ${equipoNuevo.trim()}`
@@ -274,8 +273,7 @@ export default function PortalUsuario({
       onOk: registrar
     })
   }
-  // Antes de abrir la hoja, la persona verifica sus datos en una pantalla propia (2026-12-02,
-  // pedido de Christopher)
+  // Antes de abrir la hoja, la persona verifica sus datos en una pantalla propia (2026-12-02)
   function irAOrden(): void {
     if (vista === 'orden') return
     setVista(persona ? 'verificar' : 'orden')
@@ -484,7 +482,7 @@ export default function PortalUsuario({
                 {'Cambie la clave temporal que le entregó TICs para empezar a generar órdenes.'}
               </Typography.Paragraph>
             ) : vista === 'verificar' && persona ? (
-              // Paso 1 como en Altas (2026-12-02, pedido de Christopher): la misma tarjeta
+              // Paso 1 como en Altas (2026-12-02): la misma tarjeta
               // "Nuevo ticket" con los pasos; aqui la persona es siempre quien entro
               <Card
                 title={<TituloWidget icono={<PlusCircleOutlined />}>Nuevo ticket</TituloWidget>}

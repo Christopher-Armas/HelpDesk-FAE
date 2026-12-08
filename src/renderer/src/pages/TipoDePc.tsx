@@ -1,7 +1,7 @@
 import { Card, Typography } from 'antd'
 import { DatabaseOutlined, DesktopOutlined } from '@ant-design/icons'
 
-// Primera pregunta al abrir una PC sin configurar (2026-12-03, pedido de Rosa): solo si es cliente
+// Primera pregunta al abrir una PC sin configurar (2026-12-03): solo si es cliente
 // o servidor. El cliente busca solo el servidor en la red y se entra con la cuenta de cada persona,
 // sin clave de conexion. El servidor pasa a su preparacion (la clave de su base, una sola vez).
 

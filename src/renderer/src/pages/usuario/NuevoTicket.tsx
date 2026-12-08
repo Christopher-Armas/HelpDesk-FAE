@@ -56,7 +56,7 @@ import './NuevoTicket.css'
 //    el grado, el reparto, la directoria, la seccion y el telefono (si ascendio o cambio de reparto)
 //    y "Actualizar datos" los guarda en el escalafon (migraciones 009 y 015). Los nombres no se cambian.
 //    "Generar ticket" pregunta si esta seguro y reserva el numero (migracion 003): ahi ya se genera
-//    el ticket de la mesa de ayuda (Christopher, 2026-11-30: no es un "Siguiente"). Desde aqui ya no
+//    el ticket de la mesa de ayuda (2026-11-30: no es un "Siguiente"). Desde aqui ya no
 //    hay marcha atras.
 //    Botones (2026-11-30, documento de arquitectura UI/UX): abajo a la derecha y fijos al pie al
 //    bajar; "Registrar ticket" solo en el paso 2.
@@ -260,11 +260,11 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
   }
 
   // Registrar, asignar de la bodega, corregir la ficha o cambiar el custodio se hacen en el Panel de
-  // equipos (2026-11-30, pedido de Christopher): Altas solo elige. Se abre buscando a esta persona;
+  // equipos (2026-11-30): Altas solo elige. Se abre buscando a esta persona;
   // Altas no se cierra (App.tsx), asi lo escrito se conserva al volver.
   const navegar = useNavigate()
   const { pathname } = useLocation()
-  // Asignar un equipo del inventario a la persona (2026-12-01, pedido de Christopher): pantalla
+  // Asignar un equipo del inventario a la persona (2026-12-01): pantalla
   // propia, como "Registrar equipo nuevo"; al confirmar vuelve aqui y se vuelven a leer sus equipos
   function abrirAsignar(): void {
     navegar('/asignar-equipo', {
@@ -280,8 +280,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
     navegar('/ingresar-equipo', { state: { cedula: persona?.cedula ?? '', desdeAltas: true } })
   }
 
-  // Antes de registrar o asignar desde las tarjetas se pregunta si esta seguro (2026-12-03, pedido
-  // de Christopher): cambian el inventario y es facil pulsarlas por error
+  // Antes de registrar o asignar desde las tarjetas se pregunta si esta seguro (2026-12-03):
+  // cambian el inventario y es facil pulsarlas por error
   function confirmarEquipo(que: 'registrar' | 'asignar'): void {
     const nombre = persona ? `${grado} ${persona.nombres}`.toUpperCase() : 'el solicitante'
     modal.confirm({
@@ -865,8 +865,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                 >
                   {/* Todas las opciones a la vista como tarjetas (2026-12-01): un clic en vez de abrir
                   una lista. Sus equipos primero */}
-                  {/* Si el equipo no aparece, dos tarjetas mas junto a las otras (2026-12-02, pedido
-                  de Christopher; en el portal es "Mi equipo no aparece"). No se quedan elegidas:
+                  {/* Si el equipo no aparece, dos tarjetas mas junto a las otras (2026-12-02;
+                  en el portal es "Mi equipo no aparece"). No se quedan elegidas:
                   abren el registro o la asignacion y al volver se leen otra vez sus equipos */}
                   <OpcionesProblema
                     equipos={equiposPersona}
@@ -950,7 +950,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                           required
                         >
                           {/* El mismo solicitante viene elegido; "Otra persona" despliega el buscador
-                          (2026-12-01, pedido de Christopher) */}
+                          (2026-12-01) */}
                           <EntregaEquipo
                             key={persona.cedula}
                             solicitante={{

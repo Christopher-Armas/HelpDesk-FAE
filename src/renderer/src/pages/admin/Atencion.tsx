@@ -93,7 +93,7 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
   // porque otra PC la soluciono o la anulo, se muestra en modo solo lectura con un aviso
   // en vez de devolver al tecnico a la lista y hacerle perder lo que habia escrito.
   const [ultimoAbierto, setUltimoAbierto] = useState<TicketAtencion | null>(null)
-  // Por reparto (2026-11-30, pedido de Christopher): para no mezclar los tickets de distintos
+  // Por reparto (2026-11-30): para no mezclar los tickets de distintos
   // repartos. "Todos" los muestra agrupados, un bloque por reparto (utils/repartoVista.ts).
   const vista = useRepartoVista()
   const repartoVer = vista.valor
@@ -229,8 +229,8 @@ function Atencion({ ticketInicial, soloDevolver = false }: Props): React.JSX.Ele
         return (
           <div>
             <Space size={4} wrap>
-              {/* Siendo atendido: el tecnico va en la misma etiqueta (2026-12-02, pedido de
-              Christopher: dos lineas con lo mismo se veia repetido) */}
+              {/* Siendo atendido: el tecnico va en la misma etiqueta (2026-12-02:
+              dos lineas con lo mismo se veia repetido) */}
               <Tag color={colorEstado(t.estado)}>
                 {t.estado}
                 {t.estadoId === ESTADOS.EN_PROCESO &&

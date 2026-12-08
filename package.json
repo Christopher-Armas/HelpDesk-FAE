@@ -19,9 +19,7 @@
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run perfil:conexion && npm run build && electron-builder --win --x64 --publish never",
     "perfil:conexion": "node scripts/preparar_conexion_publica.mjs",
-    "entrega:instalacion": "node scripts/preparar_paquete_instalacion.mjs",
-    "build:mac": "electron-vite build && electron-builder --mac",
-    "build:linux": "electron-vite build && electron-builder --linux"
+    "entrega:instalacion": "node scripts/preparar_paquete_instalacion.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

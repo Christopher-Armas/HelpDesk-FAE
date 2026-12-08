@@ -1,4 +1,4 @@
-/* Jerarquia de botones (2026-11-30, especificacion UX aprobada por Christopher). Se carga al final
+/* Jerarquia de botones (2026-11-30, especificacion UX aprobada). Se carga al final
    (main.tsx) y manda sobre main.css, relieve.css y oscuro.css, que tenian el boton principal blanco
    con borde, con degradado o blanco en modo oscuro, segun la zona.
    1. Principal: azul de la paleta y texto oscuro para mantener contraste.

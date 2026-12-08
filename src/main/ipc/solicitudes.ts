@@ -208,7 +208,7 @@ export function registrarIpcSolicitudes(): void {
       throw err
     }
   })
-  // Actualizar sus propios datos desde el portal (2026-12-02, pedido de Christopher): ubicacion
+  // Actualizar sus propios datos desde el portal (2026-12-02): ubicacion
   // (directoria, seccion, subseccion), telefono y correo. El grado y el reparto siguen como en el
   // escalafon: los cambia TICs (el reparto decide el numero del ticket).
   manejar('solicitudes:catalogos', async () => {

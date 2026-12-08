@@ -11,8 +11,8 @@ import CampoCedula from '../../components/CampoCedula'
 
 // Firmas de la orden de trabajo (059 y 060): el grado y nombre y la C.I. del supervisor y del jefe
 // de departamento salen impresos bajo su linea de firma en todas las ordenes. Cambian cada varios
-// meses: se escriben una vez aqui. En la hoja se pueden cambiar solo para una impresion (lo de
-// Rosa, 2026-11-25). "Quitar" deja el recuadro para firmar a mano.
+// meses: se escriben una vez aqui. En la hoja se pueden cambiar solo para una impresion (desde
+// el 2026-11-25). "Quitar" deja el recuadro para firmar a mano.
 
 type Quien = 'supervisor' | 'jefe'
 

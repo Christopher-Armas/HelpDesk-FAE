@@ -805,6 +805,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-08 (PC de la oficina) - Proyecto ordenado para la entrega a TICs
+
+- Pedido de Christopher: dejar el repositorio a nivel profesional para el equipo de TICs.
+- Sin nombres de personas en los comentarios del codigo ("pedido de ..."): quedan la fecha y el motivo. Las migraciones aplicadas no se tocaron.
+- Sin configuracion de Mac y Linux (secciones de `electron-builder.yml`, `build:mac`, `build:linux`, `entitlements.mac.plist`, `icon.icns`): el sistema es solo para Windows. `build:unpack` comprobado.
+- Migraciones 071 a 076 pasadas de `db/migraciones` a `DESARROLADORES/migraciones`, con las 001 a 070, como historial. `db/` queda con `base_completa.sql` (001-076), `usuario_app.sql`, `servidor`, `respaldos`, `imagenes`, `admin` y `datos_prueba.sql`. Referencias actualizadas en README, ARQUITECTURA, INSTALACION y el script del kit.
+- `db/respaldos/antes_033.backup` (datos reales, no estaba en git) se saco a `D:/Respaldos_HelpDesk/sacados_del_proyecto/`.
+- Tipos y lint sin errores; 342 pruebas pasan.
+
 ### 2026-12-08 (PC de la oficina) - Union con la rama asistente-servidor de casa y base en la 076
 
 - Pedido de Christopher: usar lo de casa, ya probado en maquinas virtuales, sin repetir pruebas aqui. Se unio `origin/asistente-servidor`:

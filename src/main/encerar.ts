@@ -8,7 +8,7 @@ import { ipLocal } from './ipLocal'
 import type { EstadoEncerado, ResultadoEncerado } from '../shared/tipos'
 
 // Encerar el sistema (061): deja en cero los tickets, los tecnicos y los informes tecnicos, y la
-// numeracion vuelve a 001. Desde el 2026-11-30 (pedido de Christopher) no es solo para las pruebas:
+// numeracion vuelve a 001. Desde el 2026-11-30 no es solo para las pruebas:
 // el administrador maestro lo usa cuando la oficina lo vea necesario, desde cualquier PC, y confirma
 // con su clave (verificar_administrador cuenta los intentos fallidos y bloquea la cuenta como al
 // entrar). En la PC servidor se saca un respaldo antes de borrar (si no sale, no se borra nada); en

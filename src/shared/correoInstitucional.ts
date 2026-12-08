@@ -1,4 +1,4 @@
-// Correo institucional sugerido (2026-12-02, pedido de Christopher). De los correos ya registrados
+// Correo institucional sugerido (2026-12-02). De los correos ya registrados
 // (231, todos @fae.mil.ec): casi siempre es la inicial del primer nombre + el primer apellido
 // (74 %); si ese ya lo tiene otra persona, el primer nombre completo + el primer apellido. Los
 // nombres del escalafon van "APELLIDO1 APELLIDO2 NOMBRE1 NOMBRE2". Es una sugerencia: la persona o

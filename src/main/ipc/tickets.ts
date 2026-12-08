@@ -25,8 +25,8 @@ export function registrarIpcTickets(): void {
   manejar('tickets:recibeEquipos', () => recibeEquipos())
 
   // "Generar ticket": aparta el numero para mostrarlo desde el principio
-  // El N.º sale del contador del reparto de la persona segun el escalafon (063, decision de
-  // Christopher del 2026-11-30: sin elegirlo a mano, para evitar errores). Lo busca aqui en la base,
+  // El N.º sale del contador del reparto de la persona segun el escalafon (063, desde el
+  // 2026-11-30: sin elegirlo a mano, para evitar errores). Lo busca aqui en la base,
   // no lo manda la pantalla. Si la persona cambio de reparto, se corrige antes con "Actualizar datos".
   manejar('tickets:reservar', async (_e, cedula: unknown): Promise<NumeroReservado> => {
     const ci = String(cedula ?? '').trim()

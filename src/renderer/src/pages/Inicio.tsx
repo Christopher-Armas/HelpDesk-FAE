@@ -34,7 +34,7 @@ import {
   type TarjetaInicio
 } from '../components/TarjetasInicio'
 
-// Pantalla de inicio (2026-12-02, pedido de Christopher): una portada con la foto del avion bajo un
+// Pantalla de inicio (2026-12-02): una portada con la foto del avion bajo un
 // velo azul marino y, debajo, como esta el trabajo hoy. No repite el menu lateral: cada tarjeta es
 // una cifra (tickets esperando, atrasados, prioritarios, equipos por devolver, equipos por
 // situacion) y lleva a la pantalla donde se atiende. El tecnico ve menos tarjetas (las de su

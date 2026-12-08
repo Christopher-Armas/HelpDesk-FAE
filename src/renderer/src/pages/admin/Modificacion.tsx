@@ -507,7 +507,7 @@ function Modificacion(): React.JSX.Element {
           }
           style={{ maxWidth: 900, margin: '0 auto' }}
         >
-          {/* La orden se corrige sobre la misma hoja que se imprime (pedido de Rosa, 2026-11-25):
+          {/* La orden se corrige sobre la misma hoja que se imprime (2026-11-25):
               en la seccion 5 la categoria y el trabajo realizado. Arriba, el estado, el equipo en
               TICs (abiertos) y un solo "Guardar cambios". */}
           {/* Arriba y fijo al bajar por la hoja (2026-11-26), con los botones azules */}

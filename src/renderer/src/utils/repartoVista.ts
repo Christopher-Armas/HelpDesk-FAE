@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-// Tickets por reparto en las pantallas (2026-11-30, pedido de Christopher): para no mezclar los de
+// Tickets por reparto en las pantallas (2026-11-30): para no mezclar los de
 // distintos repartos. "Todos" los muestra agrupados, un bloque por reparto; tambien se puede elegir
 // un reparto. El reparto es el del N.o del ticket (sigla), que sale del reparto de la persona.
 // Desde el 2026-12-03 (076) cada cuenta trabaja en un reparto (App.tsx, ProveedorVistaReparto):

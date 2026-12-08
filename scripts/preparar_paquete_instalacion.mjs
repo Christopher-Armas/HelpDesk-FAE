@@ -23,8 +23,8 @@ const archivos = [
   ['scripts/Preparar equipo principal.bat', 'SERVIDOR/Preparar equipo principal.bat'],
   ['scripts/preparar_equipo_principal.ps1', 'SERVIDOR/preparar_equipo_principal.ps1'],
   ['config.example.json', 'SERVIDOR/config.example.json'],
-  // Base nueva y vacia en un solo archivo y los permisos de la app. db/migraciones es para una base
-  // que ya existe
+  // Base nueva y vacia en un solo archivo y los permisos de la app. Una base que ya existe se pone
+  // al dia con el historial de DESARROLADORES/migraciones
   ['db/base_completa.sql', 'SERVIDOR/db/base_completa.sql'],
   ['db/usuario_app.sql', 'SERVIDOR/db/usuario_app.sql']
 ]

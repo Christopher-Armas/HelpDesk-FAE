@@ -8,7 +8,7 @@ import {
 } from '../../../shared/tipos'
 import './PrioridadTicket.css'
 
-// Prioridad del ticket (migracion 067, 2026-11-30, pedido de Christopher): sale sola del grado del
+// Prioridad del ticket (migracion 067, 2026-11-30): sale sola del grado del
 // solicitante y se puede cambiar. "Caso prioritario" es la marca para lo urgente: lo deja en
 // Critica y lo pone primero en Atencion tecnica. Lo usan Altas (sobre la hoja) y Modificacion.
 

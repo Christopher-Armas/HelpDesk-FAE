@@ -3,7 +3,7 @@ import { TeamOutlined, UserOutlined } from '@ant-design/icons'
 import OpcionesTarjeta from './OpcionesTarjeta'
 import CampoPersonaEquipo, { type PersonaEquipo } from './CampoPersonaEquipo'
 
-// Quien entrega el equipo en Altas (2026-12-01, pedido de Christopher). Casi siempre es el mismo
+// Quien entrega el equipo en Altas (2026-12-01). Casi siempre es el mismo
 // solicitante: viene elegido solo. Si lo trae otra persona, se elige "Otra persona" y se despliega
 // el buscador (cedula o nombre; si no consta en el escalafon, se escribe el nombre). Queda
 // constancia en el ticket de quien lo entrego.

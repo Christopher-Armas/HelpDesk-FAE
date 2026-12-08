@@ -295,7 +295,7 @@ function Consulta(): React.JSX.Element {
       {/* Orden de trabajo abierta: reemplaza a la lista */}
       {contextoAviso}
       {ticketAbierto && (
-        // La orden abierta se ve como la hoja que se imprime (pedido de Rosa, 2026-11-25). Solo para
+        // La orden abierta se ve como la hoja que se imprime (2026-11-25). Solo para
         // ver (2026-11-27): las firmas salen de Firmas de la orden; escribir sobre la hoja, en Modificacion
         <div className="vista-orden-consulta">
           <div className="acciones-orden-consulta">

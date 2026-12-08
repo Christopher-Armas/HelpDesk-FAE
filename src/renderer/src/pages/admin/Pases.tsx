@@ -30,7 +30,7 @@ const COLORES: Record<Pase['estado'], string> = {
   ANULADO: 'default'
 }
 
-// Pases (075, pedido de Christopher): quien sale a otro reparto. El tramite demora, pero sus equipos
+// Pases (075): quien sale a otro reparto. El tramite demora, pero sus equipos
 // se entregan antes. Se completa solo cuando el escalafon trae a la persona en su destino.
 function Pases(): React.JSX.Element {
   const { message, modal } = App.useApp()

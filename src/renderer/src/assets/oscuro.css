@@ -1,4 +1,4 @@
-/* Modo noche (2026-11-30, pedido de Christopher). Los componentes de antd cambian solos con el
+/* Modo noche (2026-11-30). Los componentes de antd cambian solos con el
    algoritmo oscuro (App.tsx); aqui van los colores propios de main.css, relieve.css y las pantallas
    que estaban fijos en claro. Todo cuelga de html[data-tema='oscuro'] (utils/tema.ts).
    Las hojas que imitan papel (Altas, portal, informe tecnico) se quedan blancas, como en la
@@ -161,7 +161,7 @@ html[data-tema='oscuro'] .ant-table-tbody > tr:nth-child(even of .ant-table-row)
 }
 
 /* Listas desplegables y menus */
-/* Fondo de la lista (2026-12-02, error visto por Christopher en el portal): main.css la pone
+/* Fondo de la lista (2026-12-02, error visto en el portal): main.css la pone
    clara (#f7f9fc) y en oscuro las opciones salian en blanco sobre blanco */
 html[data-tema='oscuro'] body .ant-select-dropdown {
   background: var(--oscuro-superficie);
@@ -363,10 +363,10 @@ html[data-tema='oscuro'] body .area-contenido .widget-icono {
   color: color-mix(in srgb, var(--widget, #1677ff) 55%, white);
 }
 
-/* Estilo de tablero moderno (2026-11-30, imagen de referencia de Christopher) */
+/* Estilo de tablero moderno (2026-11-30, con una imagen de referencia) */
 
-/* La barra de la ventana y el menu lateral se quedan con su azul de siempre (pedido de
-   Christopher): no se cambian en modo oscuro. */
+/* La barra de la ventana y el menu lateral se quedan con su azul de siempre: no se
+   cambian en modo oscuro. */
 
 /* Cabecera gris azulada, para que contraste con el fondo y combine con el menu azul */
 html[data-tema='oscuro'] .cabecera {
@@ -594,7 +594,7 @@ html[data-tema='oscuro'] body .hoja-papel.hoja-papel .ant-form-item-label > labe
   color: #111;
 }
 
-/* Revision general (2026-12-02, pedido de Christopher): todo lo que main.css o relieve.css pinta
+/* Revision general (2026-12-02): todo lo que main.css o relieve.css pinta
    claro y en oscuro quedaba claro con letra clara. Asi no hay que corregir pantalla por pantalla. */
 /* Ventanas que se abren encima: calendario, menus (perfil, acciones) y globos */
 html[data-tema='oscuro'] body .ant-picker-dropdown .ant-picker-panel-container,
@@ -646,7 +646,7 @@ html[data-tema='oscuro'] .vista-hoja-trabajo {
   background: var(--oscuro-fondo);
 }
 
-/* Campos bloqueados en modo oscuro (2026-12-03, pedido de Christopher): antes tenian el mismo fondo
+/* Campos bloqueados en modo oscuro (2026-12-03): antes tenian el mismo fondo
    que los activos y parecian editables. Van en gris apagado, sin relieve, con la letra gris, hasta
    que "Modificar datos" los habilita. */
 html[data-tema='oscuro'] body .ant-input.ant-input-disabled,

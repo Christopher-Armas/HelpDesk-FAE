@@ -7,7 +7,7 @@ entregar el programa. Puede retirarse sin afectar la aplicacion.
 
 - `BITACORA.md` y `CRONOGRAMA.md`: historial, estado y plan de practicas.
 - `documentos/generador`: genera los Word de `docs/manuales`, con sus capturas y diagramas.
-- `migraciones`: cambios 001 a 070 de la base. Los siguientes estan en `db/migraciones`.
+- `migraciones`: todos los cambios de la base, del 001 al 076 (historial; la base nueva se crea con `db/base_completa.sql`).
 - `AGENTS.md`, `CLAUDE.md` y `docs/agents`: instrucciones y procedimientos internos.
 - `AUDITORIA*.md`, `CORRECCIONES_SONARQUBE.md`, `PLAN_CIERRE_MENU.md`: revisiones y planes.
 - `pruebas`: prototipos, ensayos locales, capturas y evidencia historica.

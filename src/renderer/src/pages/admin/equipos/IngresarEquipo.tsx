@@ -9,7 +9,7 @@ import EquipoRapido from '../../../components/EquipoRapido'
 import TituloWidget from '../../../components/TituloWidget'
 import BotonVolver from '../../../components/BotonVolver'
 
-// Ingresar equipo como pantalla propia (2026-11-30, pedido de Christopher). Desde el Panel, para
+// Ingresar equipo como pantalla propia (2026-11-30). Desde el Panel, para
 // registrar cualquier equipo nuevo. Desde Altas, para registrarle uno a la persona del ticket: llega
 // con su cedula y, al guardar, vuelve a Altas (que vuelve a leer sus equipos).
 // Es el registro rapido de antes en Altas (casi todo con botones); el custodio es una persona del
@@ -62,8 +62,8 @@ function IngresarEquipo(): React.JSX.Element {
         <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
           ¿Quién queda a cargo del equipo?
         </Typography.Text>
-        {/* Una persona o, si todavia no se sabe a quien se le entrega, la bodega (2026-12-01,
-            pedido de Christopher). Desde Altas siempre es la persona del ticket. */}
+        {/* Una persona o, si todavia no se sabe a quien se le entrega, la bodega (2026-12-01).
+            Desde Altas siempre es la persona del ticket. */}
         {!desde?.desdeAltas && bodega && (
           <div style={{ marginBottom: 14 }}>
             <OpcionesTarjeta

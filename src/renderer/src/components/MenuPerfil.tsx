@@ -3,7 +3,7 @@ import { Dropdown } from 'antd'
 import { DownOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons'
 import InterruptorTema from './InterruptorTema'
 
-// Menu de perfil de la barra superior (2026-11-30, pedido de Christopher), el mismo para
+// Menu de perfil de la barra superior (2026-11-30), el mismo para
 // administradores, tecnicos y usuarios solicitantes: el nombre y el rol en el boton; dentro, el modo
 // de pantalla (Oscuro / Claro), Cambiar clave y Cerrar sesion.
 function MenuPerfil({

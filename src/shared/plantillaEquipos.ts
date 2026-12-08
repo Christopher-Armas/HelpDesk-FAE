@@ -154,7 +154,7 @@ const CAMBIOS_PARQUE: Partial<Record<ClavePlantilla, { titulo?: string; ayuda: s
     ayuda: 'Grado y nombres. Solo si no tiene la cédula.'
   }
 }
-// Por prioridad (pedido de Christopher): quien lo usa, el bien de bodega, la
+// Por prioridad: quien lo usa, el bien de bodega, la
 // cuenta de Windows con el dominio y al final los datos del PC
 const ORDEN_PARQUE: ClavePlantilla[] = [
   'cedula',

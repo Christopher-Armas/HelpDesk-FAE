@@ -1,6 +1,6 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
 -- Equivale a las migraciones 001 a 076 aplicadas en orden. Para actualizar una base que ya existe se
--- usan las de db/migraciones. No trae personas, tickets ni equipos: el escalafon se carga
+-- usan las de DESARROLADORES/migraciones. No trae personas, tickets ni equipos: el escalafon se carga
 -- desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
 -- Crear una base nueva y vacia (como postgres, en la PC servidor):

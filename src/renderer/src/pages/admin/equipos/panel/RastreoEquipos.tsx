@@ -492,7 +492,7 @@ export default function RastreoEquipos(): React.JSX.Element {
           {
             key: 'reemplazo',
             icon: <SwapOutlined />,
-            // La explicacion va en la nota gris al pasar el mouse (2026-11-30, pedido de Christopher)
+            // La explicacion va en la nota gris al pasar el mouse (2026-11-30)
             label: (
               <Tooltip
                 styles={{ root: { maxWidth: 440 } }}

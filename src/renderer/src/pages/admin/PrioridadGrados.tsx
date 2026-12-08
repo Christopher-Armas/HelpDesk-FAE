@@ -13,7 +13,7 @@ import {
 } from '../../../../shared/tipos'
 import '../../components/PrioridadTicket.css'
 
-// Prioridad por grado (migracion 067, 2026-11-30, pedido de Christopher): al registrar un ticket,
+// Prioridad por grado (migracion 067, 2026-11-30): al registrar un ticket,
 // la prioridad sale sola del grado del solicitante. Aqui el administrador elige la de cada grado.
 // El cambio vale para los tickets que se registren desde ahora; los anteriores conservan la suya.
 function PrioridadGrados(): React.JSX.Element {

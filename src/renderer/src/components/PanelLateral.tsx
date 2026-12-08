@@ -1,6 +1,6 @@
 import { Drawer } from 'antd'
 
-// Panel lateral estandar (2026-12-01, pedido de Christopher: "estandaricemos estas hojas"). Todas
+// Panel lateral estandar (2026-12-01: "estandaricemos estas hojas"). Todas
 // las fichas que se abren a la derecha usan este: mismo encabezado (X, titulo y una etiqueta o
 // acciones a la derecha), dos anchos y pie opcional. Se adapta a ventanas angostas (main.css,
 // "Paneles laterales") y empieza debajo de la barra de la ventana, donde la X siempre responde.

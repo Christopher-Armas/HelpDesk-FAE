@@ -154,7 +154,7 @@ const secciones: {
       { key: '/tickets-anulados', label: 'Tickets anulados' }
     ]
   },
-  // Reportes separados por tickets y por equipos (2026-11-30, pedido de Christopher)
+  // Reportes separados por tickets y por equipos (2026-11-30)
   {
     key: 'reportes',
     label: 'Reportes de tickets',
@@ -187,7 +187,7 @@ const secciones: {
     ]
   },
   {
-    // Los dos reportes de equipos, cada uno con su boton (2026-12-07, pedido de Christopher)
+    // Los dos reportes de equipos, cada uno con su boton (2026-12-07)
     key: 'informe-tecnico',
     label: 'Informe técnico',
     soloAdmin: true,
@@ -241,7 +241,7 @@ const secciones: {
   }
 ]
 
-// Secciones que son un solo boton (2026-12-02, pedido de Christopher): abren una pantalla con
+// Secciones que son un solo boton (2026-12-02): abren una pantalla con
 // tarjetas, como el Inicio. Sus pantallas marcan ese boton y llevan arriba "volver" a las tarjetas.
 // Informe tecnico y Reporte de equipos abren su pantalla directo, sin tarjetas ni "volver".
 const BOTONES: Record<string, string> = {
@@ -440,7 +440,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
     <Layout className="armazon">
       <Sider theme="dark" width={254} className="menu-lateral">
         <MarcaMenu />
-        {/* Menu lateral con animacion al desplegar (2026-11-30, pedido de Christopher): el resto
+        {/* Menu lateral con animacion al desplegar (2026-11-30): el resto
             del programa sigue sin animaciones (motion: false); solo aqui se activan. El grupo se
             abre deslizandose y sus opciones entran una tras otra (main.css, "Menu lateral"). */}
         <ConfigProvider
@@ -835,7 +835,7 @@ function App(): React.JSX.Element {
     return t
   })
   const oscuro = tema === 'oscuro'
-  // Cambio fluido (2026-11-30, pedido de Christopher: "cambia medio raro"). Antes cada parte cambiaba
+  // Cambio fluido (2026-11-30: "cambia medio raro"). Antes cada parte cambiaba
   // de color a su ritmo (unas con transicion, otras de golpe). Ahora todo cambia a la vez, sin
   // transiciones propias, y la pantalla entera pasa de un modo al otro con un fundido corto.
   const cambiarTema = (t: Tema): void => {

@@ -2,7 +2,7 @@ import { CheckOutlined } from '@ant-design/icons'
 import { Tooltip } from 'antd'
 import './OpcionesTarjeta.css'
 
-// Opciones como tarjetas (2026-12-01, pedido de Christopher: "mas intuitivo, sin verse viejo").
+// Opciones como tarjetas (2026-12-01: "mas intuitivo, sin verse viejo").
 // Todas las opciones a la vista, con icono, titulo y una linea de explicacion. Se elige con un clic
 // en toda la tarjeta (sin circulito); la elegida queda en azul con una marca en la esquina.
 // Funciona con teclado: Tab llega a cada tarjeta y Enter o Espacio la elige.

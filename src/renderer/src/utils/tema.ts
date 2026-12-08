@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-// Modo claro u oscuro (2026-11-30, pedido de Christopher). Se recuerda en cada PC (localStorage) y
+// Modo claro u oscuro (2026-11-30). Se recuerda en cada PC (localStorage) y
 // se marca en <html data-tema="oscuro"> para los estilos propios (assets/oscuro.css).
 export type Tema = 'claro' | 'oscuro'
 
@@ -30,7 +30,7 @@ export const ContextoTema = createContext<{ tema: Tema; cambiar: (t: Tema) => vo
 
 export const useTema = (): { tema: Tema; cambiar: (t: Tema) => void } => useContext(ContextoTema)
 
-// Equipos con tarjeta grafica antigua (2026-12-03, pedido de Christopher: en la PC de la oficina,
+// Equipos con tarjeta grafica antigua (2026-12-03: en la PC de la oficina,
 // con Intel HD Graphics de 2012, el fundido del cambio de modo se veia a saltos y no fluido como en
 // casa). En esos equipos el cambio es instantaneo. Se reconoce por la tarjeta (Intel HD sin numero
 // o de la serie 2000 a 4600) o porque un cambio con fundido tardo mucho mas de lo previsto; lo

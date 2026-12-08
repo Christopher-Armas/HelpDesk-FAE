@@ -32,8 +32,8 @@ import dibujoSecuencia from '../../assets/menu/secuencia.svg'
 import type { Plazos } from '../../../../shared/tipos'
 import { GrupoTarjetas, PortadaInicio, type TarjetaInicio } from '../../components/TarjetasInicio'
 
-// Seguimiento y plazos, Reportes de tickets e Inventario de equipos (2026-12-07, pedido de
-// Christopher): un solo boton en el menu, como Administracion, que abre sus opciones en tarjetas.
+// Seguimiento y plazos, Reportes de tickets e Inventario de equipos (2026-12-07): un
+// solo boton en el menu, como Administracion, que abre sus opciones en tarjetas.
 type Props = { nombre: string; rol: string }
 type Opcion = Omit<TarjetaInicio, 'clave' | 'ir'> & { ruta: string }
 

@@ -65,7 +65,7 @@ export function registrarIpcPersonal(): void {
   manejar('repartos:listar', (): Promise<ItemEscalafon[]> => listarRepartos())
 
   // Directorias y secciones (migracion 015). La lista ya viene cargada (024). Desde 2026-12-02
-  // (pedido de Christopher) cualquiera con sesion agrega una nueva, como en el portal; el selector
+  // cualquiera con sesion agrega una nueva, como en el portal; el selector
   // pregunta "¿Quiso decir...?" si se parece a una que ya existe y la base exige el formato (016)
   manejar('directorias:listar', (): Promise<ItemEscalafon[]> => listarDirectorias())
   manejar('secciones:listar', (): Promise<Seccion[]> => listarSecciones())
