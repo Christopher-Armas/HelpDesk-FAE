@@ -8,7 +8,7 @@ const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const version = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8')).version
 const nombre = `HelpDesk-${version}-Windows-x64-${new Date().toISOString().replace(/[:.]/g, '-')}`
 const destino = path.join(raiz, 'dist', nombre)
-const instalador = `helpdesk-ti-${version}-setup.exe`
+const instalador = 'HelpDesk-TI-Instalador.exe'
 const archivos = [
   [path.join('dist', instalador), path.join('CLIENTES', instalador)],
   ['docs/INSTALACION.md', 'SERVIDOR/INSTALACION.md'],

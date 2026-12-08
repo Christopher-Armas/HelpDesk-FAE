@@ -29,7 +29,7 @@ describe('preparación de la PC servidor', () => {
     expect(esInstaladorPostgres('postgresql-18.4-1-windows-x64.exe')).toBe(true)
     expect(esInstaladorPostgres('PostgreSQL-18.4-x64.exe')).toBe(true)
     expect(esInstaladorPostgres('postgresql-17.2-1-windows-x64.exe')).toBe(false)
-    expect(esInstaladorPostgres('helpdesk-ti-1.0.11-setup.exe')).toBe(false)
+    expect(esInstaladorPostgres('HelpDesk-TI-Instalador.exe')).toBe(false)
   })
 
   it('cambia solo su línea de pgpass.conf', () => {

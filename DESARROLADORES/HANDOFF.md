@@ -10,7 +10,7 @@ grande: buscar en ella por tema o fecha, no leerla entera.
   definitiva a TICs y la documentacion de la ESPE (7 al 11 de diciembre).
 - Se trabaja en `main`. `diseno-helpdesk` quedo en `a6a8990` (2026-12-05).
 - El proyecto compila, pasa las pruebas y arma el instalador sin esta carpeta (comprobado el 2026-12-07).
-- Version en `package.json`: 1.0.11. Electron 45.4.1.
+- Version en `package.json`: 1.0.12. Electron 45.4.1.
 - Ultima migracion: 073 (eliminar una PC de Conexiones en red). La siguiente es la 074.
 - De la 071 a la 073 estan aplicadas en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
 - El codigo nuevo necesita la 071: sin ella fallan las busquedas de equipos. Orden en cada PC:

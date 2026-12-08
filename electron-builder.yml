@@ -54,7 +54,7 @@ win:
 # helpdesk-ti porque de el sale la carpeta de datos de cada usuario (%APPDATA%\helpdesk-ti), donde
 # estan config.json y el registro de errores.
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
+  artifactName: HelpDesk-TI-Instalador.${ext}
   oneClick: false
   perMachine: true
   allowElevation: true

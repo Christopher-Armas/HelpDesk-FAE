@@ -5,7 +5,7 @@ regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en l
 `PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
 `INSTALACION.md`.
 
-Version descrita: 1.0.11, base con migraciones hasta `073_eliminar_pc_de_la_lista` (`db/base_completa.sql`).
+Version descrita: 1.0.12, base con migraciones hasta `073_eliminar_pc_de_la_lista` (`db/base_completa.sql`).
 
 ## 1. Vista general
 
@@ -195,7 +195,7 @@ npm run lint             # estilo
 npm test                 # pruebas del codigo
 npm run test:db          # pruebas de la base (base local)
 npm run perfil:conexion -- "RUTA\servidor-ca.crt"   # certificado publico del servidor de destino
-npm run build:win        # instalador en dist\helpdesk-ti-<version>-setup.exe
+npm run build:win        # instalador en dist\HelpDesk-TI-Instalador.exe
 ```
 
 - El instalador es por equipo (Archivos de programa), con pagina propia para actualizar, reparar o

@@ -380,7 +380,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     ]),
     h2('17.2. GENERAR EL INSTALADOR'),
     ...codigo(['npm install', 'npm run perfil:conexion -- "RUTA\\servidor-ca.crt"', 'npm run build:win'], 'Comandos desde la carpeta del código fuente'),
-    p('El instalador queda en **dist\\helpdesk-ti-<versión>-setup.exe**. Debe generarse con el certificado público del servidor de destino. Se anota su huella con **Get-FileHash** para comprobar las copias.'),
+    p('El instalador queda en **dist\\HelpDesk-TI-Instalador.exe**. Debe generarse con el certificado público del servidor de destino. Se anota su huella con **Get-FileHash** para comprobar las copias.'),
     h2('17.3. INSTALAR EN LAS PCS'),
     ...pasos([
       'En el servidor: preparado como en la sección 10.1 (la conexión automática queda activada sola).',

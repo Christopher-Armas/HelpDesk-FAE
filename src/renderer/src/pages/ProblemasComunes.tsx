@@ -143,7 +143,7 @@ const PROBLEMAS: Problema[] = [
     tema: 'Actualizaciones',
     problema: 'Hay que pasar a una versión nueva del HelpDesk',
     pasos: [
-      'TICs entrega el instalador nuevo (helpdesk-ti-…-setup.exe).',
+      'TICs entrega el instalador nuevo (HelpDesk-TI-Instalador.exe).',
       'Ábralo en la PC y pulse "Actualizar" y luego "Instalar". Si el HelpDesk está abierto, se cierra solo.',
       'Se conservan la configuración, los datos y el registro de errores. No pide ninguna clave.'
     ],
