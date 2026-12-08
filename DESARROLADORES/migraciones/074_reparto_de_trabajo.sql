@@ -1,4 +1,4 @@
--- 071 (2026-12-03, pedido de Christopher): cada cuenta trabaja en un reparto. El tecnico solo ve
+-- 074 (2026-12-03, pedido de Christopher): cada cuenta trabaja en un reparto. El tecnico solo ve
 -- y atiende los tickets de su reparto; el administrador normal abre en el suyo y puede ver todos;
 -- el maestro abre en todos. El reparto del tecnico sale del escalafon por su cedula, salvo que el
 -- maestro le ponga otro (agregado en otro reparto, o sin cedula). El administrador no tiene cedula:
@@ -74,6 +74,6 @@ $function$;
 REVOKE ALL ON FUNCTION reparto_de_trabajo(text, integer), repartos_de_trabajo(),
   cambiar_reparto_trabajo(text, integer, integer, integer) FROM PUBLIC;
 
-INSERT INTO migraciones (version) VALUES ('071_reparto_de_trabajo');
+INSERT INTO migraciones (version) VALUES ('074_reparto_de_trabajo');
 
 COMMIT;

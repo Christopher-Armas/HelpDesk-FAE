@@ -79,7 +79,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
   const [personaVin, setPersonaVin] = useState<Persona | null>(null)
   const [correoVin, setCorreoVin] = useState('')
   const [buscandoVin, setBuscandoVin] = useState(false)
-  // Reparto de trabajo de cada cuenta (071): lo cambia solo el maestro
+  // Reparto de trabajo de cada cuenta (074): lo cambia solo el maestro
   const [repartos, setRepartos] = useState<{ id: number; nombre: string }[]>([])
   useEffect(() => {
     window.api
@@ -277,7 +277,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
     </Space>
   )
 
-  // Columna "Reparto de trabajo" (071, 2026-12-03): en que reparto trabaja la cuenta. El tecnico ve
+  // Columna "Reparto de trabajo" (074, 2026-12-03): en que reparto trabaja la cuenta. El tecnico ve
   // solo los tickets de ese reparto; el administrador normal abre en el suyo. Del tecnico sale de
   // su cedula salvo que el maestro ponga otro; vale desde su proximo ingreso.
   const columnaReparto = <T extends UsuarioTecnico | UsuarioAdministrador>(

@@ -962,7 +962,7 @@ function App(): React.JSX.Element {
                       alCambiarSesion={setSesion}
                     />
                   ) : (
-                    // Reparto de trabajo de la cuenta para las pantallas de tickets (071)
+                    // Reparto de trabajo de la cuenta para las pantallas de tickets (074)
                     <ProveedorVistaReparto key={`${sesion.rol}-${sesion.id}`} sesion={sesion}>
                       <Principal
                         sesion={sesion}

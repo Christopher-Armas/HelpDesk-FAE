@@ -41,7 +41,7 @@ export function registrarIpcUsuarios(): void {
         maestro
           ? pool.query<{ id: number }>('SELECT id FROM administradores_maestros() AS id')
           : { rows: [] as { id: number }[] },
-        // Reparto de trabajo de cada cuenta (071)
+        // Reparto de trabajo de cada cuenta (074)
         pool.query<{
           rol: string
           id: number
@@ -90,7 +90,7 @@ export function registrarIpcUsuarios(): void {
     }
   )
 
-  // Reparto de trabajo (071): el de quien entro, para abrir las pantallas en su reparto
+  // Reparto de trabajo (074): el de quien entro, para abrir las pantallas en su reparto
   manejar('sesion:reparto-trabajo', (): Promise<RepartoTrabajo | null> =>
     repartoDeSesion(obtenerSesion())
   )

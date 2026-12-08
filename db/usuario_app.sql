@@ -229,7 +229,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- Reparto de trabajo de cada cuenta (071): leerlo, listarlo y cambiarlo (la base exige un maestro)
+-- Reparto de trabajo de cada cuenta (074): leerlo, listarlo y cambiarlo (la base exige un maestro)
 DO $$ BEGIN
   IF to_regprocedure('reparto_de_trabajo(text,integer)') IS NOT NULL THEN
     GRANT EXECUTE ON FUNCTION reparto_de_trabajo(TEXT, INT), repartos_de_trabajo(),

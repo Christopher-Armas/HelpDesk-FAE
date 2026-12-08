@@ -41,7 +41,7 @@ export function manejar(canal: string, funcion: Manejador): void {
     try {
       const sesion = obtenerSesion()
       revisarPermisoIpc(canal, sesion)
-      // El tecnico solo ve y atiende los tickets de su reparto (071)
+      // El tecnico solo ve y atiende los tickets de su reparto (074)
       await revisarAmbito(canal, datos, sesion)
       const resultado = await recortarAmbito(canal, await funcion(evento, ...datos), sesion)
       // Quien hizo que (058): solo las acciones que cambian datos; no demora la respuesta

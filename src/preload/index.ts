@@ -159,7 +159,7 @@ const api = {
     administradores: UsuarioAdministrador[]
     tecnicos: UsuarioTecnico[]
   }> => ipcRenderer.invoke('usuarios:listar'),
-  // Reparto de trabajo (071): el de quien entro, y cambiarlo (solo el maestro)
+  // Reparto de trabajo (074): el de quien entro, y cambiarlo (solo el maestro)
   repartoTrabajo: (): Promise<RepartoTrabajo | null> =>
     ipcRenderer.invoke('sesion:reparto-trabajo'),
   cambiarRepartoTrabajo: (

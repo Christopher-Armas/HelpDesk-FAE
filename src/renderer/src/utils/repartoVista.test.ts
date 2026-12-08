@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gruposReparto, ordenarSiglas, TODOS } from './repartoVista'
 
-describe('vista por reparto (071)', () => {
+describe('vista por reparto (074)', () => {
   it('pone el reparto propio primero y el resto en orden', () => {
     expect(ordenarSiglas(['COMG', 'ESMA', 'AL11', 'COMG'], 'ESMA')).toEqual([
       'ESMA',
