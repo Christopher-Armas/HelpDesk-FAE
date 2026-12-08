@@ -5,7 +5,7 @@ regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en l
 `PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
 `INSTALACION.md`.
 
-Version descrita: 1.0.11, base con migraciones hasta `073_eliminar_pc_de_la_lista` (`db/base_completa.sql`).
+Version descrita: 1.1.0, base con migraciones hasta `074_reparto_de_trabajo` (`db/base_completa.sql`).
 
 ## 1. Vista general
 

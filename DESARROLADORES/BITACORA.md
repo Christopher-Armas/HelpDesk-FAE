@@ -805,6 +805,24 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-08 (PC de la oficina) - Union con lo de casa, base de la oficina en la 074 e instalador 1.1.0
+
+- **Union:** `main` con los 10 commits de casa del 4 al 7 de diciembre (renovacion visual, parque informatico por reparto, control de PCs, manuales). Segun Christopher, la version de casa es la principal.
+- **Prueba de carga de inventario del 2026-12-04** en esta PC (072 local, nunca subida): descartada porque la buena es la 071 de casa. Queda respaldada fuera del repositorio en `D:/Respaldos_HelpDesk/prueba_inventario_oficina_2026-12-04/` (`cambios.patch` y la 072). El sistema de permisos no dejo subirla como rama.
+- **Reparto de trabajo:** la migracion pasa de 071 a **074** y va en `db/migraciones`, como las de casa.
+- **Choques resueltos:**
+  - `App.tsx`: los dos imports;
+  - `EquiposAsignados.tsx`: queda borrado porque nadie lo usa;
+  - LEEME, bitacora y `base_completa` (de casa mas la 074).
+- `db/base_completa.sql` regenerada (001-073 mas la 074) y comprobada identica a aplicar las migraciones.
+- **Base de la oficina**, con respaldo `D:/Respaldos_HelpDesk/antes_adaptar_oficina_20261208_0838.backup`:
+  - se quito lo que creo la prueba (columnas de `inventario_nuevo`, `cargas_inventario.rechazos`, `equipos.ocs_origen/ocs_id` y `crear_reparto`); no tenia datos: 0 cargas y 0 equipos de OCS;
+  - se renombro `071_reparto_de_trabajo` a `074_reparto_de_trabajo` en `migraciones`;
+  - se aplicaron la 071, 072 y 073 de casa y `usuario_app.sql`.
+  - Ensayado antes en una copia restaurada; la estructura quedo igual a la de una base nueva salvo comentarios y permisos viejos. Script en la carpeta del respaldo.
+- **Pendiente de seguridad, ya existia:** la base de la oficina tiene 56 funciones SECURITY DEFINER con EXECUTE para PUBLIC; una base nueva tiene 20. Falta alinearla con los REVOKE de `base_completa.sql`, con ensayo previo.
+- **Version 1.1.0:** `dist/helpdesk-ti-1.1.0-setup.exe`. El certificado incluido es el de la oficina (huella 51:6C:06...:D0, igual a `C:/ProgramData/HelpDesk/tls/ca.crt`). Tipos y lint sin errores; 324 pruebas pasan.
+
 ### 2026-12-03 (PC de la oficina) - Reparto de trabajo de cada cuenta (migracion 071)
 
 - Pedido de Christopher: que cada reparto trabaje con lo suyo; un tecnico no deberia ver los tickets de todos los repartos.
