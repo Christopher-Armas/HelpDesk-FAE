@@ -98,7 +98,12 @@ export const COLUMNAS_PLANTILLA: {
     ancho: 14,
     ayuda: 'Con el que se entra a Windows en ese equipo.'
   },
-  { clave: 'correo', titulo: 'CORREO', ancho: 24, ayuda: 'Correo de quien usa el equipo.' },
+  {
+    clave: 'correo',
+    titulo: 'CORREO INSTITUCIONAL',
+    ancho: 24,
+    ayuda: 'Correo institucional de quien usa el equipo.'
+  },
   { clave: 'reparto', titulo: 'REPARTO', ancho: 14, ayuda: 'Obligatorio. Elija de la lista.' },
   { clave: 'directoria', titulo: 'DIRECTORÍA', ancho: 13, ayuda: 'Elija de la lista.' },
   {

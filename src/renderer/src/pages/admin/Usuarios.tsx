@@ -205,7 +205,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
       message.success(
         quitar
           ? `${vinculando.nombres}: cédula desvinculada`
-          : `${vinculando.nombres}: cédula y correo guardados`
+          : `${vinculando.nombres}: cédula y correo institucional guardados`
       )
       setVinculando(null)
     } catch (err) {
@@ -416,7 +416,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
   const columnasTecnico: ColumnsType<UsuarioTecnico> = [
     { title: 'Nombre', dataIndex: 'nombres' },
     {
-      title: 'Cédula y correo',
+      title: 'Cédula y correo institucional',
       key: 'cedula',
       width: 240,
       render: (_: unknown, t) =>
@@ -424,7 +424,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
           <>
             {t.cedula}
             <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
-              {t.correo ?? 'Sin correo'}
+              {t.correo ?? 'Sin correo institucional'}
             </Typography.Text>
           </>
         ) : (
@@ -458,7 +458,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
         <Space size={8}>
           <BotonOpcion
             tipo="ver"
-            titulo="Cédula y correo"
+            titulo="Cédula y correo institucional"
             icono={<IdcardOutlined />}
             onClick={() => abrirVinculo(t)}
           />
@@ -760,8 +760,8 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
           )}
           {nuevo === 'tecnico' && personaVin && (
             <CampoConAyuda
-              ayuda="Correo de la ficha del técnico en el escalafón. Si lo cambia aquí, también se actualizará allí."
-              label="Correo"
+              ayuda="Correo institucional de la ficha del técnico en el escalafón. Si lo cambia aquí, también se actualizará allí."
+              label="Correo institucional"
             >
               <Input
                 value={correoVin}
@@ -785,7 +785,7 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
 
       <Modal
         open={vinculando !== null}
-        title={vinculando ? `Cédula y correo de ${vinculando.nombres}` : ''}
+        title={vinculando ? `Cédula y correo institucional de ${vinculando.nombres}` : ''}
         onCancel={() => setVinculando(null)}
         footer={
           <Space>
@@ -846,8 +846,8 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
             />
           </CampoConAyuda>
           <CampoConAyuda
-            ayuda="Correo de la ficha del técnico en el escalafón. Si lo cambia aquí, también se actualizará allí."
-            label="Correo"
+            ayuda="Correo institucional de la ficha del técnico en el escalafón. Si lo cambia aquí, también se actualizará allí."
+            label="Correo institucional"
           >
             <Input
               value={correoVin}

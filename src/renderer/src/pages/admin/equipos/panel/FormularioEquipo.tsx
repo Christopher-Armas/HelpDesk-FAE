@@ -240,7 +240,7 @@ function FormularioEquipo({
           <Col xs={24} md={12}>
             <Form.Item
               name="correo"
-              label="Correo electrónico"
+              label="Correo institucional"
               rules={[{ type: 'email', message: 'Escriba un correo válido.' }]}
             >
               <Input maxLength={150} allowClear placeholder="nombre@dominio.gob.ec" />

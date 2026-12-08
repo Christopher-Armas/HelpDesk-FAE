@@ -186,7 +186,7 @@ export const COLUMNAS_EQUIPO: ColumnaEquipo[] = [
   },
   {
     clave: 'correo',
-    titulo: 'Correo',
+    titulo: 'Correo institucional',
     grupo: 'Quién lo tiene',
     ancho: 26,
     resumen: false,

@@ -421,7 +421,8 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
             ? `${subseccion}, ahora de la sección ${seccion}`
             : deA(persona.subseccion, subseccion)
       })
-    if (correoNuevo) cambios.push({ dato: 'Correo', texto: deA(persona.correo, correo) })
+    if (correoNuevo)
+      cambios.push({ dato: 'Correo institucional', texto: deA(persona.correo, correo) })
     if (telefono !== (persona.telefono ?? ''))
       cambios.push({ dato: 'Teléfono', texto: deA(persona.telefono, telefono) })
   }
@@ -762,7 +763,7 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
               {/* Correo: opcional. Si la persona lo tiene, se cambia con Modificar datos */}
               {persona && (
                 <Form.Item
-                  label="Correo"
+                  label="Correo institucional"
                   validateStatus={correoCorrecto ? undefined : 'error'}
                   help={correoCorrecto ? undefined : 'Escríbalo como nombre@fae.mil.ec'}
                 >

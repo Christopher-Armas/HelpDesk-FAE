@@ -538,7 +538,7 @@ export default function PortalUsuario({
                     />
                   </CampoConAyuda>
                   <Form.Item
-                    label="Correo"
+                    label="Correo institucional"
                     validateStatus={correoCorrecto ? undefined : 'error'}
                     help={correoCorrecto ? undefined : 'Escríbalo como nombre@fae.mil.ec'}
                   >

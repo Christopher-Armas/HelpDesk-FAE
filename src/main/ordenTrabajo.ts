@@ -211,7 +211,7 @@ function hoja(
           ${dato('Cédula / ID', e(t.cedula))}
           ${dato('Ubicación', e(ubicacion))}
           ${dato('Teléfono / Ext.', e(t.telefono))}
-          ${llenar('Correo Electrónico', 'correo', t.correo)}
+          ${llenar('Correo Institucional', 'correo', t.correo)}
         </div>
       </div>
       <div>
@@ -225,7 +225,7 @@ function hoja(
                 ? `<div class="dato"><b>Cédula:</b><input class="campo-firma campo-ci" data-firma="tecnicoCi-${t.id}" maxlength="10" inputmode="numeric" aria-label="Cédula del técnico"></div>`
                 : dato('Cédula', e(escrito('tecnicoCi')))
           }
-          ${llenar('Correo / Contacto', 'correoTec', t.tecnicoCorreo)}
+          ${llenar('Correo Institucional', 'correoTec', t.tecnicoCorreo)}
           ${dato('Fecha/Hora Inicio', conFecha(inicio))}
           ${dato('Fecha/Hora Fin', conFecha(fin))}
         </div>

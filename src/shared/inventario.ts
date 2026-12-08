@@ -49,7 +49,7 @@ export const DATOS_EQUIPO: { dato: DatoEquipo; etiqueta: string }[] = [
   { dato: 'cedula', etiqueta: 'Cédula del responsable' },
   { dato: 'responsable', etiqueta: 'Responsable (nombre)' },
   { dato: 'usuario', etiqueta: 'Usuario de Windows' },
-  { dato: 'correo', etiqueta: 'Correo' },
+  { dato: 'correo', etiqueta: 'Correo institucional' },
   { dato: 'tipo', etiqueta: 'Tipo de equipo' },
   { dato: 'propiedad', etiqueta: 'Propiedad (institucional o personal)' },
   { dato: 'marca', etiqueta: 'Marca' },

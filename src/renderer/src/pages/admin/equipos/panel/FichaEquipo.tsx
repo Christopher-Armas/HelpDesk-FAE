@@ -186,7 +186,9 @@ function FichaEquipo({
               {ubicacionDeEquipo({ ...equipo, reparto: null }) ?? '-'}
             </Descriptions.Item>
             <Descriptions.Item label="Usuario">{oGuion(usuarioDeEquipo(equipo))}</Descriptions.Item>
-            <Descriptions.Item label="Correo">{oGuion(equipo.correo)}</Descriptions.Item>
+            <Descriptions.Item label="Correo institucional">
+              {oGuion(equipo.correo)}
+            </Descriptions.Item>
             <Descriptions.Item label="Código TIC">
               <b>{equipo.codigoTic}</b>
             </Descriptions.Item>
