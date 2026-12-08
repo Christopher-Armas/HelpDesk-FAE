@@ -11,7 +11,7 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - Se trabaja en `main`. `diseno-helpdesk` quedo en `a6a8990` (2026-12-05).
 - El proyecto compila, pasa las pruebas y arma el instalador sin esta carpeta (comprobado el 2026-12-07).
 - Version en `package.json`: 1.1.0. Electron 45.4.1.
-- Ultima migracion: 073 (eliminar una PC de Conexiones en red). La siguiente es la 074.
+- Ultima migracion: 076 (reparto de trabajo de cada cuenta). La siguiente es la 077.
 - De la 071 a la 073 estan aplicadas en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
 - El codigo nuevo necesita la 071: sin ella fallan las busquedas de equipos. Orden en cada PC:
   respaldo, migracion 071, `db/usuario_app.sql` y despues la app.
@@ -29,7 +29,7 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - `src/main/permisosIpc.ts`: que puede hacer cada rol.
 - `src/renderer/src/pages`: pantallas. `components/RegistroTicket.tsx`: piezas
   comunes del registro de tickets para los 3 roles.
-- `db/base_completa.sql`: base nueva. `db/migraciones`: 071 a 073, para
+- `db/base_completa.sql`: base nueva. `db/migraciones`: 071 a 075, para
   bases que ya existen (001 a 070 en `DESARROLADORES/migraciones`); despues de aplicarlas se corre `db/usuario_app.sql`.
 - Explicacion completa: `docs/ARQUITECTURA.md`.
 
@@ -46,10 +46,23 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 - Cargar parque informatico (071): la carga no cambia el custodio que un equipo ya tiene, no toca
   los dados de baja y solo mueve de reparto si el administrador lo marca. El usuario de Windows
   (USERID) nunca es el responsable. Nombre e IP no unen equipos con otra serie o MAC.
+- Deshacer una carga (074, solo administrador): quita los equipos que agrego y devuelve los datos de los que cambio.
+  No toca los que cambiaron despues o ya tienen ticket. No sirve para cargas hechas antes de la 074.
+- Pases (075): tecnicos y administradores registran y entregan equipos; solo el administrador completa o anula.
+  La persona sigue en su reparto hasta completar. Se completa solo si el escalafon la trae en su destino.
 - Un tecnico eliminado queda inactivo y con registro; no se borra su fila.
 - Diseno aprobado el 2026-12-05: ingreso sencillo con ondas en capas y paletas clara
   y oscura. Partir de ahi y cambiar poco a la vez.
 - Ayudas en nota gris al pasar el mouse, sin recuadros azules.
+
+## Asistente del servidor (rama `asistente-servidor`, sin unir a `main`)
+
+- Prepara un servidor nuevo desde la app: `src/main/prepararServidor.ts` y `db/servidor/preparar_servidor.ps1`.
+  No toca una PC que ya tiene PostgreSQL.
+- Probado completo el 2026-12-07 en dos maquinas virtuales limpias con Windows Server 2022 (servidor y cliente).
+- [ ] Probarlo en Windows 10 u 11 y en dos PCs fisicas. Despues, decidir si se une a `main`.
+- Para armar el instalador desde otra copia del repositorio, `node_modules` debe ser una carpeta real: con un enlace
+  a la de otra copia, el instalador sale sin todos los modulos y la app no abre.
 
 ## Pendientes para cerrar
 
@@ -61,6 +74,10 @@ grande: buscar en ella por tema o fecha, no leerla entera.
 ### Control de PCs (072 y 073)
 - [ ] Aplicar la 072, la 073 y `db/usuario_app.sql` en la oficina y en la laptop de Rosa, con respaldo.
 - [ ] Probar con dos PCs reales: bloquear, permitir y cerrar la sesion.
+
+### Deshacer carga y pases (074 y 075)
+- [ ] Aplicar la 074, la 075 y `db/usuario_app.sql` en cada PC, con respaldo y despues de la 073.
+- [ ] Probar con datos reales y agregar las dos opciones a los manuales.
 
 ### Probar en la app
 - Backup y restauracion > Frase de los respaldos (2026-12-07): cambiar la frase en la PC servidor, ver que saque un respaldo y que el asistente pida la anterior con un respaldo viejo. Antes, anotar la frase actual. Llenar a mano la Hoja de claves.

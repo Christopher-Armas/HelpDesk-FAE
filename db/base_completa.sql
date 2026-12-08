@@ -1,5 +1,5 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a las migraciones 001 a 074 aplicadas en orden. Para actualizar una base que ya existe se
+-- Equivale a las migraciones 001 a 076 aplicadas en orden. Para actualizar una base que ya existe se
 -- usan las de db/migraciones. No trae personas, tickets ni equipos: el escalafon se carga
 -- desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
@@ -9,7 +9,7 @@
 --   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 --
 -- Administrador inicial: usuario general, clave temporal GENERAL (pide cambiarla al entrar).
--- Generada con pg_dump 18.6 el 2026-12-07 (base_completa 001-073 mas la 074).
+-- Generada con pg_dump 18.6 el 2026-12-07 (base_completa 001-075 mas la 076).
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -403,6 +403,28 @@ $$;
 
 
 --
+-- Name: anular_pase(integer, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.anular_pase(p_pase integer, p_motivo text, p_usuario text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF length(btrim(coalesce(p_motivo, ''))) NOT BETWEEN 1 AND 300 THEN
+    RAISE EXCEPTION 'Escriba el motivo para anular el pase.';
+  END IF;
+  UPDATE pases SET estado = 'ANULADO', cerrado_en = now(), motivo_cierre = btrim(p_motivo),
+    cerrado_por = coalesce(nullif(btrim(p_usuario), ''), 'ADMINISTRADOR')
+  WHERE id = p_pase AND estado = 'EN TRÁMITE';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Ese pase ya no está en trámite.';
+  END IF;
+END;
+$$;
+
+
+--
 -- Name: aplicar_escalafon(integer, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -526,6 +548,7 @@ DECLARE
   v_cambian INT[];
   v_nuevos  INT[];
   v_fila    RECORD;
+  v_personas JSONB;
 BEGIN
   SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga FOR UPDATE;
   v_motivo := 'Carga de inventario: ' || v_carga.archivo;
@@ -536,6 +559,12 @@ BEGIN
   -- Que cambia se decide antes de tocar nada
   v_cambian := ARRAY(SELECT q.fila FROM clasificar_inventario(p_carga) q
                      WHERE q.accion = 'ACTUALIZADO' OR (v_mover AND q.otro_reparto IS NOT NULL));
+
+  -- Como estaba cada equipo, para poder deshacer la carga (074)
+  INSERT INTO cargas_inventario_detalle (carga_id, equipo_id, nuevo, antes)
+  SELECT p_carga, e.id, false, foto_equipo(e)
+  FROM inventario_nuevo n JOIN equipos e ON e.id = n.equipo_id
+  WHERE n.carga_id = p_carga AND n.fila = ANY (v_cambian);
 
   -- Historial de lo que cambia, antes de cambiarlo
   INSERT INTO equipos_historial (equipo_id, nota, cambios, pc)
@@ -621,8 +650,14 @@ BEGIN
   SELECT e.id, 'INGRESO', custodio_equipo(e), e.responsable_cedula, v_motivo, v_quien, v_carga.pc
   FROM equipos e WHERE e.id = ANY (v_nuevos) ORDER BY e.id;
 
+  INSERT INTO cargas_inventario_detalle (carga_id, equipo_id, nuevo)
+  SELECT p_carga, id, true FROM unnest(v_nuevos) AS id;
+  UPDATE cargas_inventario_detalle d SET despues = foto_equipo(e)
+  FROM equipos e WHERE d.carga_id = p_carga AND e.id = d.equipo_id;
+
   -- Completa la directoria y la seccion de los responsables que no la tienen en el escalafon,
   -- con la de su equipo. Nunca cambia una directoria que ya estaba.
+  WITH completadas AS (
   UPDATE personal p
   SET directoria_id = n.directoria_id, seccion_id = n.seccion_id
   -- El responsable es el que el equipo tiene o, si es nuevo, el del archivo
@@ -634,7 +669,10 @@ BEGIN
         WHERE n.carga_id = p_carga AND n.directoria_id IS NOT NULL AND r.cedula IS NOT NULL
           AND e.estado IS DISTINCT FROM 'BAJA'
         ORDER BY r.cedula, n.fila) n
-  WHERE p.cedula = n.cedula AND p.directoria_id IS NULL;
+  WHERE p.cedula = n.cedula AND p.directoria_id IS NULL
+  RETURNING p.cedula, p.directoria_id, p.seccion_id
+  )
+  SELECT coalesce(jsonb_agg(to_jsonb(c)), '[]') INTO v_personas FROM completadas c;
 
   -- Con los que solo cambiaron de reparto
   v_resumen := v_resumen || jsonb_build_object(
@@ -643,6 +681,7 @@ BEGIN
                   - cardinality(v_cambian));
   UPDATE cargas_inventario
   SET aplicada_en = now(),
+      personas = v_personas,
       nuevos = (v_resumen ->> 'nuevos')::INT,
       actualizados = (v_resumen ->> 'actualizados')::INT,
       sin_cambios = (v_resumen ->> 'sinCambios')::INT,
@@ -1048,6 +1087,22 @@ $$;
 
 
 --
+-- Name: cerrar_pase_al_llegar(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.cerrar_pase_al_llegar() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  UPDATE pases SET estado = 'COMPLETADO', cerrado_en = now(), cerrado_por = 'ESCALAFÓN'
+  WHERE cedula = NEW.cedula AND destino_id = NEW.reparto_id AND estado = 'EN TRÁMITE';
+  RETURN NULL;
+END;
+$$;
+
+
+--
 -- Name: cerrar_sesion_pc(text, integer, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1188,6 +1243,52 @@ BEGIN
     RAISE EXCEPTION 'El código TIC de un equipo no se puede cambiar.';
   END IF;
   RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: completar_pase(integer, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.completar_pase(p_pase integer, p_usuario text, p_pc text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_cedula TEXT;
+  v_pase   pases%ROWTYPE;
+  v_p      personal%ROWTYPE;
+BEGIN
+  -- La persona primero, en el mismo orden que el escalafon
+  SELECT cedula INTO v_cedula FROM pases WHERE id = p_pase;
+  SELECT * INTO v_p FROM personal WHERE cedula = v_cedula FOR UPDATE;
+  SELECT * INTO v_pase FROM pases WHERE id = p_pase FOR UPDATE;
+  IF v_pase.id IS NULL OR v_pase.estado <> 'EN TRÁMITE' THEN
+    RAISE EXCEPTION 'Ese pase ya no está en trámite.';
+  END IF;
+  IF v_p.cedula IS NULL OR NOT v_p.vigente THEN
+    RAISE EXCEPTION 'La persona ya no consta vigente en el escalafón: anule el pase.';
+  END IF;
+  UPDATE pases SET estado = 'COMPLETADO', cerrado_en = now(),
+    cerrado_por = coalesce(nullif(btrim(p_usuario), ''), 'ADMINISTRADOR')
+  WHERE id = p_pase;
+  IF v_p.reparto_id = v_pase.destino_id THEN
+    RETURN;
+  END IF;
+  INSERT INTO personal_historial (cedula, dato, antes, despues, pc)
+  SELECT v_cedula, x.dato, x.antes, x.despues, p_pc
+  FROM (VALUES
+    ('reparto', (SELECT nombre FROM repartos WHERE id = v_p.reparto_id)::text,
+                (SELECT nombre FROM repartos WHERE id = v_pase.destino_id)::text),
+    ('directoria', (SELECT nombre FROM directorias WHERE id = v_p.directoria_id)::text, NULL),
+    ('seccion', (SELECT nombre FROM secciones WHERE id = v_p.seccion_id)::text, NULL),
+    ('subseccion', (SELECT nombre FROM subsecciones WHERE id = v_p.subseccion_id)::text, NULL)
+  ) AS x(dato, antes, despues)
+  WHERE x.antes IS NOT NULL;
+  UPDATE personal SET reparto_id = v_pase.destino_id, directoria_id = NULL, seccion_id = NULL,
+    subseccion_id = NULL
+  WHERE cedula = v_cedula;
 END;
 $$;
 
@@ -1610,6 +1711,108 @@ CREATE FUNCTION public.descartar_inventario(p_carga integer) RETURNS void
 
 
 --
+-- Name: deshacer_carga(integer, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.deshacer_carga(p_carga integer, p_motivo text, p_usuario text, p_pc text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_carga  cargas_inventario%ROWTYPE;
+  v_fila   RECORD;
+  v_e      equipos%ROWTYPE;
+  v_a      equipos%ROWTYPE;
+  v_nota   TEXT;
+  v_hecho  TEXT;
+  v_quien  TEXT := coalesce(nullif(btrim(p_usuario), ''), 'ADMINISTRADOR');
+BEGIN
+  IF length(btrim(coalesce(p_motivo, ''))) NOT BETWEEN 1 AND 300 THEN
+    RAISE EXCEPTION 'Escriba el motivo para deshacer la carga.';
+  END IF;
+  SELECT * INTO v_carga FROM cargas_inventario WHERE id = p_carga FOR UPDATE;
+  IF NOT FOUND OR v_carga.aplicada_en IS NULL THEN
+    RAISE EXCEPTION 'Esa carga no existe o no se aplicó.';
+  END IF;
+  IF v_carga.deshecha_en IS NOT NULL THEN
+    RAISE EXCEPTION 'Esa carga ya se deshizo.';
+  END IF;
+  IF v_carga.personas IS NULL THEN
+    RAISE EXCEPTION 'Esa carga es anterior a esta opción y no se puede deshacer.';
+  END IF;
+  v_nota := 'Carga deshecha: ' || v_carga.archivo || '. ' || btrim(p_motivo);
+  -- Una carga a medio revisar puede apuntar a un equipo que se va a quitar
+  DELETE FROM cargas_inventario WHERE aplicada_en IS NULL;
+  PERFORM 1 FROM equipos e JOIN cargas_inventario_detalle d ON d.equipo_id = e.id
+  WHERE d.carga_id = p_carga ORDER BY e.id FOR UPDATE OF e;
+
+  -- Primero se quitan los nuevos: asi queda libre su codigo del bien
+  FOR v_fila IN
+    SELECT r.equipo_id, r.accion, d.antes
+    FROM revisar_deshacer_carga(p_carga) r
+    JOIN cargas_inventario_detalle d ON d.carga_id = p_carga AND d.equipo_id = r.equipo_id
+    ORDER BY d.nuevo DESC, r.equipo_id
+  LOOP
+    v_hecho := 'CONSERVADO';
+    IF v_fila.accion = 'QUITAR' THEN
+      DELETE FROM equipos_movimientos WHERE equipo_id = v_fila.equipo_id;
+      DELETE FROM equipos_historial WHERE equipo_id = v_fila.equipo_id;
+      DELETE FROM equipos WHERE id = v_fila.equipo_id;
+      v_hecho := 'QUITADO';
+    ELSIF v_fila.accion = 'DEVOLVER' THEN
+      SELECT * INTO v_e FROM equipos WHERE id = v_fila.equipo_id;
+      SELECT * INTO v_a FROM jsonb_populate_record(NULL::equipos, v_fila.antes);
+      BEGIN
+        UPDATE equipos SET reparto_id = v_a.reparto_id, codigo = v_a.codigo, serial = v_a.serial,
+          marca = v_a.marca, modelo = v_a.modelo, nombre = v_a.nombre, usuario = v_a.usuario,
+          correo = v_a.correo, tipo = v_a.tipo, propiedad = v_a.propiedad, mac = v_a.mac, ip = v_a.ip,
+          sistema = v_a.sistema, almacenamiento = v_a.almacenamiento, procesador = v_a.procesador,
+          memoria = v_a.memoria, conexion = v_a.conexion, directorio_activo = v_a.directorio_activo,
+          tag_ocs = v_a.tag_ocs, ubicacion = v_a.ubicacion, area = v_a.area, otros = v_a.otros,
+          directoria_id = v_a.directoria_id, seccion_id = v_a.seccion_id,
+          responsable_cedula = v_a.responsable_cedula, responsable_texto = v_a.responsable_texto,
+          ubicacion_id = v_a.ubicacion_id, actualizado_en = now()
+        WHERE id = v_fila.equipo_id;
+        INSERT INTO equipos_historial (equipo_id, nota, cambios, pc)
+        VALUES (v_fila.equipo_id, v_nota,
+                cambios_entre(datos_equipo(v_e) || ficha_equipo(v_e), datos_equipo(v_a) || ficha_equipo(v_a)),
+                p_pc);
+        IF custodio_equipo(v_a) IS DISTINCT FROM custodio_equipo(v_e) THEN
+          PERFORM anotar_movimiento(v_fila.equipo_id, 'CAMBIO DE CUSTODIO', custodio_equipo(v_e),
+                                    v_e.responsable_cedula, v_nota, v_quien, p_pc);
+        END IF;
+        v_hecho := 'DEVUELTO';
+      EXCEPTION WHEN unique_violation OR foreign_key_violation THEN
+        -- Su codigo anterior ya es de otro equipo, o su directoria ya no existe
+        v_hecho := 'CONSERVADO';
+      END;
+    END IF;
+    UPDATE cargas_inventario_detalle SET resultado = v_hecho
+    WHERE carga_id = p_carga AND equipo_id = v_fila.equipo_id;
+  END LOOP;
+
+  -- La directoria que la carga completo en el escalafon, si nadie la cambio y ningun equipo de la
+  -- persona sigue ahi
+  UPDATE personal p SET directoria_id = NULL, seccion_id = NULL
+  FROM jsonb_to_recordset(v_carga.personas) AS x(cedula text, directoria_id int, seccion_id int)
+  WHERE p.cedula = x.cedula AND p.directoria_id = x.directoria_id
+    AND p.seccion_id IS NOT DISTINCT FROM x.seccion_id AND p.subseccion_id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM equipos e WHERE e.responsable_cedula = p.cedula
+                    AND e.estado = 'ACTIVO' AND e.directoria_id = x.directoria_id);
+
+  UPDATE cargas_inventario
+  SET deshecha_en = now(), deshecha_por = v_quien, deshecha_motivo = btrim(p_motivo)
+  WHERE id = p_carga;
+  RETURN (SELECT jsonb_build_object(
+    'quitados', count(*) FILTER (WHERE resultado = 'QUITADO'),
+    'devueltos', count(*) FILTER (WHERE resultado = 'DEVUELTO'),
+    'conservados', count(*) FILTER (WHERE resultado = 'CONSERVADO'))
+    FROM cargas_inventario_detalle WHERE carga_id = p_carga);
+END;
+$$;
+
+
+--
 -- Name: dias_atencion(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1831,6 +2034,45 @@ $$;
 
 
 --
+-- Name: entregar_equipos_pase(integer, jsonb, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.entregar_equipos_pase(p_pase integer, p_equipos jsonb, p_usuario text, p_pc text) RETURNS integer[]
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_pase   pases%ROWTYPE;
+  v_fila   RECORD;
+  v_motivo TEXT;
+  v_movs   INT[] := '{}';
+BEGIN
+  SELECT * INTO v_pase FROM pases WHERE id = p_pase FOR UPDATE;
+  IF NOT FOUND OR v_pase.estado = 'ANULADO' THEN
+    RAISE EXCEPTION 'Ese pase no existe o está anulado.';
+  END IF;
+  v_motivo := 'Pase de ' || v_pase.persona || ' a '
+    || (SELECT nombre FROM repartos WHERE id = v_pase.destino_id)
+    || coalesce(' (' || v_pase.documento || ')', '');
+  FOR v_fila IN
+    SELECT x.id, nullif(btrim(x.cedula), '') AS cedula
+    FROM jsonb_to_recordset(coalesce(p_equipos, '[]')) AS x(id int, cedula text) ORDER BY x.id
+  LOOP
+    PERFORM 1 FROM equipos WHERE id = v_fila.id AND responsable_cedula = v_pase.cedula FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Uno de los equipos ya no está a nombre de esa persona. Actualice la pantalla.';
+    END IF;
+    v_movs := v_movs || CASE WHEN v_fila.cedula IS NULL
+      THEN mover_equipo(v_fila.id, 'A BODEGA', NULL, v_motivo, p_usuario, p_pc)
+      ELSE mover_equipo(v_fila.id, 'CAMBIO DE CUSTODIO', jsonb_build_object('cedula', v_fila.cedula),
+                        v_motivo, p_usuario, p_pc) END;
+  END LOOP;
+  RETURN v_movs;
+END;
+$$;
+
+
+--
 -- Name: equipo_distinto(public.inventario_nuevo, public.equipos); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1943,6 +2185,17 @@ CREATE FUNCTION public.fin_espera_repuesto(p_en_espera_desde timestamp with time
     LANGUAGE sql STABLE
     SET search_path TO 'public'
     AS $$ SELECT p_en_espera_desde + make_interval(days => dias_repuesto()) $$;
+
+
+--
+-- Name: foto_equipo(public.equipos); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.foto_equipo(e public.equipos) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO 'public'
+    SET "TimeZone" TO 'UTC'
+    AS $$ SELECT to_jsonb(e) $$;
 
 
 --
@@ -3153,6 +3406,47 @@ $$;
 
 
 --
+-- Name: registrar_pase(text, integer, date, text, text, jsonb, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.registrar_pase(p_cedula text, p_destino integer, p_fecha date, p_documento text, p_observacion text, p_equipos jsonb, p_usuario text, p_pc text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_p    personal%ROWTYPE;
+  v_pase INT;
+BEGIN
+  SELECT * INTO v_p FROM personal WHERE cedula = p_cedula AND vigente FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'La persona debe constar vigente en el escalafón.';
+  END IF;
+  IF p_fecha IS NULL THEN
+    RAISE EXCEPTION 'Elija la fecha del pase.';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_destino) THEN
+    RAISE EXCEPTION 'Elija el reparto de destino.';
+  END IF;
+  IF v_p.reparto_id = p_destino THEN
+    RAISE EXCEPTION 'La persona ya está en ese reparto.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pases WHERE cedula = p_cedula AND estado = 'EN TRÁMITE') THEN
+    RAISE EXCEPTION 'Esa persona ya tiene un pase en trámite.';
+  END IF;
+  INSERT INTO pases (cedula, persona, origen_id, destino_id, fecha, documento, observacion,
+                     registrado_por, pc)
+  SELECT p_cedula, g.nombre || ' ' || v_p.nombres, v_p.reparto_id, p_destino, p_fecha,
+         nullif(btrim(p_documento), ''), nullif(btrim(p_observacion), ''),
+         coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE'), p_pc
+  FROM grados g WHERE g.id = v_p.grado_id
+  RETURNING id INTO v_pase;
+  RETURN jsonb_build_object('pase', v_pase,
+    'movimientos', to_jsonb(entregar_equipos_pase(v_pase, p_equipos, p_usuario, p_pc)));
+END;
+$$;
+
+
+--
 -- Name: registrar_presencia(text, text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3488,6 +3782,34 @@ BEGIN
     RAISE EXCEPTION 'La clave nueva tiene que ser distinta de la anterior.';
   END IF;
 END;
+$$;
+
+
+--
+-- Name: revisar_deshacer_carga(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.revisar_deshacer_carga(p_carga integer) RETURNS TABLE(equipo_id integer, equipo text, accion text, motivo text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT d.equipo_id,
+         concat_ws(' · ', d.despues ->> 'codigo_tic',
+                   coalesce(d.despues ->> 'nombre', d.despues ->> 'serial', d.despues ->> 'codigo')),
+         CASE WHEN m.motivo IS NOT NULL THEN 'CONSERVAR' WHEN d.nuevo THEN 'QUITAR' ELSE 'DEVOLVER' END,
+         m.motivo
+  FROM cargas_inventario_detalle d
+  JOIN cargas_inventario c ON c.id = d.carga_id
+  LEFT JOIN equipos e ON e.id = d.equipo_id
+  CROSS JOIN LATERAL (SELECT CASE
+    WHEN e.id IS NULL THEN 'ya no está en el inventario'
+    WHEN EXISTS (SELECT 1 FROM tickets t
+                 WHERE (t.equipo_codigo = e.codigo_tic AND (d.nuevo OR t.creado_en >= c.aplicada_en))
+                    OR (t.equipo_codigo = e.codigo AND t.creado_en >= c.aplicada_en))
+      THEN 'ya tiene un ticket'
+    WHEN foto_equipo(e) IS DISTINCT FROM d.despues THEN 'cambió después de la carga'
+  END AS motivo) m
+  WHERE d.carga_id = p_carga
 $$;
 
 
@@ -4681,7 +5003,25 @@ CREATE TABLE public.cargas_inventario (
     nuevos integer,
     actualizados integer,
     sin_cambios integer,
-    sin_responsable integer
+    sin_responsable integer,
+    personas jsonb,
+    deshecha_en timestamp with time zone,
+    deshecha_por text,
+    deshecha_motivo text
+);
+
+
+--
+-- Name: cargas_inventario_detalle; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cargas_inventario_detalle (
+    carga_id integer NOT NULL,
+    equipo_id integer NOT NULL,
+    nuevo boolean NOT NULL,
+    antes jsonb,
+    despues jsonb,
+    resultado character varying(10)
 );
 
 
@@ -5126,6 +5466,46 @@ CREATE TABLE public.numeracion_informes (
     ultimo integer NOT NULL,
     CONSTRAINT numeracion_informes_anio_check CHECK (((anio >= 2000) AND (anio <= 2999))),
     CONSTRAINT numeracion_informes_ultimo_check CHECK ((ultimo >= 0))
+);
+
+
+--
+-- Name: pases; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pases (
+    id integer NOT NULL,
+    cedula character varying(13) NOT NULL,
+    persona text NOT NULL,
+    origen_id integer NOT NULL,
+    destino_id integer NOT NULL,
+    fecha date NOT NULL,
+    documento character varying(100),
+    observacion character varying(500),
+    estado character varying(12) DEFAULT 'EN TRÁMITE'::character varying NOT NULL,
+    registrado_por text NOT NULL,
+    pc text,
+    creado_en timestamp with time zone DEFAULT now() NOT NULL,
+    cerrado_en timestamp with time zone,
+    cerrado_por text,
+    motivo_cierre character varying(300),
+    CONSTRAINT pase_a_otro_reparto CHECK ((origen_id <> destino_id)),
+    CONSTRAINT pase_cerrado_con_fecha CHECK ((((estado)::text = 'EN TRÁMITE'::text) = (cerrado_en IS NULL))),
+    CONSTRAINT pase_estado CHECK (((estado)::text = ANY (ARRAY[('EN TRÁMITE'::character varying)::text, ('COMPLETADO'::character varying)::text, ('ANULADO'::character varying)::text])))
+);
+
+
+--
+-- Name: pases_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.pases ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.pases_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
 );
 
 
@@ -5620,6 +6000,12 @@ INSERT INTO public.cargas_escalafon (id, archivo, administrador, pc, preparada_e
 
 
 --
+-- Data for Name: cargas_inventario_detalle; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
 -- Data for Name: catalogo_historial; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -5854,7 +6240,9 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('070_eliminar_tecn
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('071_parque_por_reparto', '2026-12-07 14:00:07.043151-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('072_control_de_pcs', '2026-12-07 17:11:34.407247-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('073_eliminar_pc_de_la_lista', '2026-12-07 17:18:49.178739-05');
-INSERT INTO public.migraciones (version, aplicada_en) VALUES ('074_reparto_de_trabajo', '2026-12-08 08:37:19.472562-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('074_deshacer_carga', '2026-12-07 21:15:24.837491-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('075_pases', '2026-12-07 21:15:24.967375-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('076_reparto_de_trabajo', '2026-12-08 09:04:18.336763-05');
 
 
 --
@@ -5865,6 +6253,12 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('074_reparto_de_tr
 
 --
 -- Data for Name: numeracion_informes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: pases; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 
@@ -6162,6 +6556,13 @@ SELECT pg_catalog.setval('public.ingresos_id_seq', 1, false);
 
 
 --
+-- Name: pases_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.pases_id_seq', 1, false);
+
+
+--
 -- Name: pcs_bloqueadas_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -6276,6 +6677,14 @@ ALTER TABLE ONLY public.cargas_escalafon_detalle
 
 ALTER TABLE ONLY public.cargas_escalafon
     ADD CONSTRAINT cargas_escalafon_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: cargas_inventario_detalle cargas_inventario_detalle_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cargas_inventario_detalle
+    ADD CONSTRAINT cargas_inventario_detalle_pkey PRIMARY KEY (carga_id, equipo_id);
 
 
 --
@@ -6516,6 +6925,14 @@ ALTER TABLE ONLY public.numeracion_anual
 
 ALTER TABLE ONLY public.numeracion_informes
     ADD CONSTRAINT numeracion_informes_pkey PRIMARY KEY (anio);
+
+
+--
+-- Name: pases pases_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pases
+    ADD CONSTRAINT pases_pkey PRIMARY KEY (id);
 
 
 --
@@ -6819,6 +7236,13 @@ CREATE INDEX ingresos_fecha ON public.ingresos USING btree (fecha);
 
 
 --
+-- Name: pase_en_tramite_unico; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX pase_en_tramite_unico ON public.pases USING btree (cedula) WHERE ((estado)::text = 'EN TRÁMITE'::text);
+
+
+--
 -- Name: pcs_bloqueadas_vigente; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6893,6 +7317,13 @@ CREATE TRIGGER equipos_codigo_tic_fijo BEFORE UPDATE OF codigo_tic ON public.equ
 --
 
 CREATE TRIGGER imagenes_validar BEFORE INSERT OR UPDATE ON public.imagenes FOR EACH ROW EXECUTE FUNCTION public.imagenes_validar();
+
+
+--
+-- Name: personal personal_cierra_pase; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER personal_cierra_pase AFTER UPDATE OF reparto_id ON public.personal FOR EACH ROW WHEN ((old.reparto_id IS DISTINCT FROM new.reparto_id)) EXECUTE FUNCTION public.cerrar_pase_al_llegar();
 
 
 --
@@ -6979,6 +7410,14 @@ ALTER TABLE ONLY public.administradores
 
 ALTER TABLE ONLY public.cargas_escalafon_detalle
     ADD CONSTRAINT cargas_escalafon_detalle_carga_id_fkey FOREIGN KEY (carga_id) REFERENCES public.cargas_escalafon(id);
+
+
+--
+-- Name: cargas_inventario_detalle cargas_inventario_detalle_carga_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cargas_inventario_detalle
+    ADD CONSTRAINT cargas_inventario_detalle_carga_id_fkey FOREIGN KEY (carga_id) REFERENCES public.cargas_inventario(id) ON DELETE CASCADE;
 
 
 --
@@ -7075,6 +7514,22 @@ ALTER TABLE ONLY public.inventario_nuevo
 
 ALTER TABLE ONLY public.numeracion_anual
     ADD CONSTRAINT numeracion_anual_reparto_id_fkey FOREIGN KEY (reparto_id) REFERENCES public.repartos(id);
+
+
+--
+-- Name: pases pases_destino_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pases
+    ADD CONSTRAINT pases_destino_id_fkey FOREIGN KEY (destino_id) REFERENCES public.repartos(id);
+
+
+--
+-- Name: pases pases_origen_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pases
+    ADD CONSTRAINT pases_origen_id_fkey FOREIGN KEY (origen_id) REFERENCES public.repartos(id);
 
 
 --
@@ -7335,6 +7790,13 @@ REVOKE ALL ON FUNCTION public.anotar_movimiento(p_equipo integer, p_tipo text, p
 
 
 --
+-- Name: FUNCTION anular_pase(p_pase integer, p_motivo text, p_usuario text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.anular_pase(p_pase integer, p_motivo text, p_usuario text) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION aplicar_escalafon(p_carga integer, p_confirmar_pocos boolean); Type: ACL; Schema: public; Owner: -
 --
 
@@ -7419,6 +7881,13 @@ REVOKE ALL ON FUNCTION public.cerrar_anios_pendientes() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION cerrar_pase_al_llegar(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.cerrar_pase_al_llegar() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION cerrar_sesion_pc(p_id text, p_quien integer, p_esta_pc text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -7437,6 +7906,13 @@ REVOKE ALL ON FUNCTION public.clasificar_escalafon(p_carga integer) FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION public.clasificar_inventario(p_carga integer) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION completar_pase(p_pase integer, p_usuario text, p_pc text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.completar_pase(p_pase integer, p_usuario text, p_pc text) FROM PUBLIC;
 
 
 --
@@ -7531,6 +8007,13 @@ REVOKE ALL ON FUNCTION public.descartar_inventario(p_carga integer) FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION deshacer_carga(p_carga integer, p_motivo text, p_usuario text, p_pc text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.deshacer_carga(p_carga integer, p_motivo text, p_usuario text, p_pc text) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION editar_equipo(p_equipo integer, p_datos jsonb, p_usuario text, p_pc text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -7563,6 +8046,13 @@ REVOKE ALL ON FUNCTION public.emitir_informe_tecnico(p_anio smallint, p_codigo t
 --
 
 REVOKE ALL ON FUNCTION public.encerar_sistema(p_quien integer) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION entregar_equipos_pase(p_pase integer, p_equipos jsonb, p_usuario text, p_pc text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.entregar_equipos_pase(p_pase integer, p_equipos jsonb, p_usuario text, p_pc text) FROM PUBLIC;
 
 
 --
@@ -7811,6 +8301,13 @@ REVOKE ALL ON FUNCTION public.registrar_ingreso(p_rol text, p_usuario text, p_ev
 
 
 --
+-- Name: FUNCTION registrar_pase(p_cedula text, p_destino integer, p_fecha date, p_documento text, p_observacion text, p_equipos jsonb, p_usuario text, p_pc text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.registrar_pase(p_cedula text, p_destino integer, p_fecha date, p_documento text, p_observacion text, p_equipos jsonb, p_usuario text, p_pc text) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION registrar_presencia(p_id text, p_nombre text, p_usuario text, p_rol text, p_version text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -7864,6 +8361,13 @@ REVOKE ALL ON FUNCTION public.restablecer_clave_tecnico(p_id integer) FROM PUBLI
 --
 
 REVOKE ALL ON FUNCTION public.revisar_clave_segura(p_clave text, p_anterior text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION revisar_deshacer_carga(p_carga integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.revisar_deshacer_carga(p_carga integer) FROM PUBLIC;
 
 
 --

@@ -60,7 +60,7 @@ import BotonVolver from './components/BotonVolver'
 import Administracion from './pages/admin/Administracion'
 import Ayuda from './pages/Ayuda'
 import { InventarioEquipos, ReportesTickets, SeguimientoPlazos } from './pages/admin/MenusTarjetas'
-import ConfiguracionInicial from './pages/ConfiguracionInicial'
+import PrepararServidor from './pages/PrepararServidor'
 import TipoDePc, { type TipoPc } from './pages/TipoDePc'
 import InicioAutomatico from './pages/InicioAutomatico'
 import type { EstadoConfiguracion } from '../../shared/configuracionInicial'
@@ -72,6 +72,7 @@ import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
 import IngresarEquipo from './pages/admin/equipos/IngresarEquipo'
 import AsignarEquipo from './pages/admin/equipos/AsignarEquipo'
 import RastreoEquipos from './pages/admin/equipos/panel/RastreoEquipos'
+import Pases from './pages/admin/Pases'
 import CampanaAvisos from './components/CampanaAvisos'
 import BotonesVentana from './components/BotonesVentana'
 import AvisoConexion from './components/AvisoConexion'
@@ -177,6 +178,8 @@ const secciones: {
       { key: '/panel-equipos', label: 'Control de equipos' },
       // Rastreo al menu (guia de botones, 2026-11-30): antes solo se llegaba con un boton del Panel
       { key: '/rastreo-equipos', label: 'Rastreo de equipos' },
+      // La misma pantalla de Administracion, para que el tecnico llegue desde sus tarjetas (075)
+      { key: '/pases-equipos', label: 'Pases' },
       { key: '/consulta-equipos', label: 'Consulta de equipos', soloAdmin: true },
       { key: '/equipos-sin-responsable', label: 'Equipos sin responsable', soloAdmin: true }
       // Los equipos se ingresan y se corrigen en el Panel de equipos y en Altas. El parque completo de
@@ -209,6 +212,8 @@ const secciones: {
       // Separadas (2026-12-02): las del personal y las de TICs, para no mezclarlas
       { key: '/cuentas-personal', label: 'Cuentas del personal' },
       { key: '/usuarios', label: 'Cuentas de TICs' },
+      // Personal que sale a otro reparto (075)
+      { key: '/pases', label: 'Pases' },
       { key: '/conexiones', label: 'Conexiones en red' },
       // Nombres del supervisor y del jefe en la orden de trabajo (059)
       { key: '/firmas-orden', label: 'Pies de firma' },
@@ -707,6 +712,15 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                   <Route path="/ingresar-equipo" element={<IngresarEquipo />} />
                   <Route path="/asignar-equipo" element={<AsignarEquipo />} />
                   <Route path="/rastreo-equipos" element={<RastreoEquipos />} />
+                  <Route path="/pases-equipos" element={<Pases />} />
+                  <Route
+                    path="/pases"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <Pases />
+                      </RutaProtegida>
+                    }
+                  />
                   <Route
                     path="/reporte-equipos"
                     element={
@@ -991,7 +1005,7 @@ function App(): React.JSX.Element {
               !tipoPc ? (
                 <TipoDePc alElegir={setTipoPc} />
               ) : tipoPc === 'servidor' ? (
-                <ConfiguracionInicial estado={configuracion} alVolver={() => setTipoPc(null)} />
+                <PrepararServidor estado={configuracion} alVolver={() => setTipoPc(null)} />
               ) : (
                 <InicioAutomatico
                   alEntrar={(s) => {
@@ -1015,7 +1029,7 @@ function App(): React.JSX.Element {
                       alCambiarSesion={setSesion}
                     />
                   ) : (
-                    // Reparto de trabajo de la cuenta para las pantallas de tickets (074)
+                    // Reparto de trabajo de la cuenta para las pantallas de tickets (076)
                     <ProveedorVistaReparto key={`${sesion.rol}-${sesion.id}`} sesion={sesion}>
                       <Principal
                         sesion={sesion}

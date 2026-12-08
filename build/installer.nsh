@@ -125,6 +125,19 @@
 !macroend
 
 !macro customInstall
+  ; Desde donde se instalo: ahi busca el asistente del servidor el instalador de PostgreSQL y de ahi
+  ; saca la copia para las demas PCs (prepararServidor.ts)
+  FileOpen $0 "$INSTDIR\origen-instalacion.txt" w
+  FileWriteUTF16LE $0 "$EXEPATH"
+  FileClose $0
+  ; Conexion del servidor de esta institucion, si viene junto al instalador. Es publica, sin claves.
+  ; Va en Archivos comunes: solo la cambia un administrador y no se borra al actualizar.
+  ; En la PC servidor (preparacion.json) no se toca: tiene la suya.
+  ${If} ${FileExists} "$EXEDIR\helpdesk-conexion.json"
+  ${AndIfNot} ${FileExists} "$COMMONFILES64\HelpDesk TI\preparacion.json"
+    CreateDirectory "$COMMONFILES64\HelpDesk TI"
+    CopyFiles /SILENT "$EXEDIR\helpdesk-conexion.json" "$COMMONFILES64\HelpDesk TI\conexion-publica.json"
+  ${EndIf}
   ${If} $HdRol != ""
     FileOpen $0 "$INSTDIR\rol-instalacion.json" w
     FileWrite $0 '{"rol":"$HdRol","servidor":"$HdServidor"}'

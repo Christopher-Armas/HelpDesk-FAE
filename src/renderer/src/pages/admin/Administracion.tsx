@@ -9,11 +9,13 @@ import {
   HistoryOutlined,
   IdcardOutlined,
   KeyOutlined,
+  SwapOutlined,
   TeamOutlined
 } from '@ant-design/icons'
 import dibujoEscalafon from '../../assets/menu/escalafon.svg'
 import dibujoParque from '../../assets/menu/parque.svg'
 import dibujoCuentasPersonal from '../../assets/menu/cuentas-personal.svg'
+import dibujoPases from '../../assets/menu/pases.svg'
 import dibujoCuentasTics from '../../assets/menu/cuentas-tics.svg'
 import dibujoConexiones from '../../assets/menu/conexiones.svg'
 import dibujoFirmas from '../../assets/menu/firmas.svg'
@@ -65,6 +67,14 @@ function Administracion({ nombre, rol }: { nombre: string; rol: string }): React
       nombre: 'Cuentas de TICs',
       detalle: 'Técnicos y administradores: crear, claves y desbloqueo',
       ir: ir('/usuarios')
+    },
+    {
+      clave: 'pases',
+      icono: SwapOutlined,
+      imagen: dibujoPases,
+      nombre: 'Pases',
+      detalle: 'Personal que sale a otro reparto y sus equipos',
+      ir: ir('/pases')
     },
     {
       clave: 'conexiones',

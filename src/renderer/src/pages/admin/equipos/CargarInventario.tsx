@@ -58,6 +58,7 @@ import type {
   VistaPreviaInventario
 } from '../../../../../shared/tipos'
 import { limpiarError } from '../../../utils/formato'
+import CargasAnteriores from './CargasAnteriores'
 import { avisoGuardado } from '../../../utils/avisoGuardado'
 import TituloWidget from '../../../components/TituloWidget'
 import CifraWidget from '../../../components/CifraWidget'
@@ -691,6 +692,8 @@ function CargarInventario(): React.JSX.Element {
           />
         </>
       )}
+
+      {paso === 0 && <CargasAnteriores key={aplicada ? 'aplicada' : 'inicio'} />}
 
       <Modal
         open={nuevoReparto !== null}

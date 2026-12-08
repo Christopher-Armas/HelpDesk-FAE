@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { RepartoTrabajo, Sesion } from '../../../shared/tipos'
 import { ContextoVistaReparto, SIN_REPARTO, TODOS, type VistaReparto } from '../utils/repartoVista'
 
-// Reparto de trabajo de la cuenta (074, 2026-12-03) para todas las pantallas de tickets
+// Reparto de trabajo de la cuenta (076, 2026-12-03) para todas las pantallas de tickets
 // (utils/repartoVista.ts). Se lee al entrar; App.tsx lo crea otra vez con cada sesion (key).
 // - Tecnico: su reparto, sin poder cambiarlo; sin reparto, no ve tickets.
 // - Administrador normal: abre en su reparto (o en todos si no tiene) y puede cambiar.

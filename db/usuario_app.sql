@@ -243,7 +243,27 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- Reparto de trabajo de cada cuenta (074): leerlo, listarlo y cambiarlo (la base exige un maestro)
+-- Deshacer una carga del parque informatico (074), solo el administrador
+DO $$ BEGIN
+  IF to_regprocedure('deshacer_carga(integer,text,text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION revisar_deshacer_carga(INT), deshacer_carga(INT, TEXT, TEXT, TEXT)
+      TO helpdesk_app;
+    REVOKE ALL ON cargas_inventario_detalle FROM helpdesk_app;
+  END IF;
+END $$;
+
+-- Pases (075): tecnicos y administradores registran y entregan equipos; completar y anular, la app
+-- solo lo deja al administrador
+DO $$ BEGIN
+  IF to_regprocedure('completar_pase(integer,text,text)') IS NOT NULL THEN
+    GRANT SELECT ON pases TO helpdesk_app;
+    GRANT EXECUTE ON FUNCTION registrar_pase(TEXT, INT, DATE, TEXT, TEXT, JSONB, TEXT, TEXT),
+      entregar_equipos_pase(INT, JSONB, TEXT, TEXT), completar_pase(INT, TEXT, TEXT),
+      anular_pase(INT, TEXT, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
+
+-- Reparto de trabajo de cada cuenta (076): leerlo, listarlo y cambiarlo (la base exige un maestro)
 DO $$ BEGIN
   IF to_regprocedure('reparto_de_trabajo(text,integer)') IS NOT NULL THEN
     GRANT EXECUTE ON FUNCTION reparto_de_trabajo(TEXT, INT), repartos_de_trabajo(),

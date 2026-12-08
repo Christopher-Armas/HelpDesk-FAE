@@ -3,7 +3,7 @@ import { EnvironmentOutlined } from '@ant-design/icons'
 import { ordenarSiglas, SIN_REPARTO, TODOS, useRepartoVista } from '../utils/repartoVista'
 
 // Franja "Trabajando en:" con el selector de reparto, y titulo de cada grupo de la vista por
-// reparto (utils/repartoVista.ts). Desde el 2026-12-03 (074) cada cuenta tiene su reparto de
+// reparto (utils/repartoVista.ts). Desde el 2026-12-03 (076) cada cuenta tiene su reparto de
 // trabajo: el tecnico solo ve el suyo (sin selector); los administradores pueden ver todos.
 
 // Titulo de cada grupo cuando se ven todos los repartos; el propio va marcado

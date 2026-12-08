@@ -12,15 +12,32 @@ activarla y comprobarla entre PCs antes de aprobar el despliegue en oficina.
 
 ## Distribucion
 
-- `CLIENTES/helpdesk-ti-1.1.0-setup.exe`: el mismo programa para usuarios, tecnicos
+- `CLIENTES/HelpDesk-TI-Instalador.exe`: el mismo programa para usuarios, tecnicos
   y administradores, Windows Intel/AMD de 64 bits.
 - `SERVIDOR`: esta guia, el acceso para preparar el equipo principal, SQL y
   herramientas de respaldo. El personal no utiliza esta carpeta.
 - El kit no contiene datos personales, respaldos, claves privadas ni contrasenas.
 
 La edicion exacta de Windows Server de la oficina sigue pendiente de confirmar.
-El instalador no instala PostgreSQL ni restaura o migra una base automaticamente.
+El instalador no restaura ni migra una base. PostgreSQL lo instala el asistente, solo en un servidor nuevo.
 No se ha ejecutado ni verificado en ese Windows Server.
+
+## Servidor nuevo con el asistente
+
+Para una PC de 64 bits con Windows 10, 11 o Windows Server 2019 en adelante, **sin PostgreSQL**:
+
+1. Armar el kit con el instalador oficial de PostgreSQL 18:
+   `npm run entrega:instalacion -- "RUTA\postgresql-18.x-windows-x64.exe"`.
+2. Instalar HelpDesk desde la carpeta CLIENTES del kit, abrirlo y elegir **Servidor**.
+3. Pulsar **Preparar esta PC** y aceptar el permiso de Windows. Instala PostgreSQL y crea la base, las
+   claves, los certificados y las reglas del firewall (solo red local).
+4. Anotar las dos claves en la Hoja de claves.
+5. Pulsar **Guardar instalador para las demas PCs** y usar esa carpeta en cada PC cliente. Lleva
+   `helpdesk-conexion.json`, la parte publica del certificado de ese servidor: no hace falta volver a
+   compilar el instalador. Los dos archivos van siempre juntos.
+
+Si la PC ya tiene PostgreSQL, el asistente no cambia nada y se siguen las secciones 1 a 3. Para
+actualizar un servidor en uso, como el de la oficina, tampoco se usa el asistente.
 
 ## 1. Preparar la informacion y los certificados
 
@@ -28,7 +45,7 @@ No se ha ejecutado ni verificado en ese Windows Server.
 2. Respaldar la base vigente de la oficina y ensayar los cambios sobre una copia.
    No reemplazarla con la base de casa, que puede contener datos de ensayo.
 3. Revisar PostgreSQL y la tabla `migraciones` de la base. Esta version requiere
-   hasta `074_reparto_de_trabajo` y despues `db/usuario_app.sql`. Una base que ya
+   hasta `076_reparto_de_trabajo` y despues `db/usuario_app.sql`. Una base que ya
    existe se actualiza con las migraciones pendientes, en orden y con autorizacion:
    ver `db/migraciones/LEEME.md`. Una base nueva y vacia se crea con un
    solo archivo:

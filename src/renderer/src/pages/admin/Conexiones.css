@@ -26,6 +26,9 @@
   font-size: 12px;
 }
 .conexiones-boton {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 8px;
 }
 html[data-tema='oscuro'] .conexiones-recuadro {

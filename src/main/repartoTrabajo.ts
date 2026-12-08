@@ -1,7 +1,7 @@
 import { pool } from './db'
 import type { RepartoTrabajo, Sesion } from '../shared/tipos'
 
-// Reparto de trabajo de cada cuenta (074, 2026-12-03, pedido de Christopher). El tecnico solo ve y
+// Reparto de trabajo de cada cuenta (076, 2026-12-03, pedido de Christopher). El tecnico solo ve y
 // atiende los tickets de su reparto: aqui se recortan las listas y se rechazan las acciones sobre
 // tickets de otro reparto, para todos los canales a la vez (ipcSeguro.ts). Los administradores no
 // se limitan aqui: la pantalla abre en su reparto y pueden ver todos.

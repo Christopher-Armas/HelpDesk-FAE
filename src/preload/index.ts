@@ -3,6 +3,14 @@ import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/selecci
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type {
+  CargaAnterior,
+  EntregaPase,
+  Pase,
+  PaseNuevo,
+  ResultadoDeshacer,
+  RevisionDeshacer
+} from '../shared/pases'
+import type {
   CompletarUbicacion,
   PanelRastreo,
   ReemplazoEquipo,
@@ -80,6 +88,11 @@ import type {
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
 import type { FraseCambiada } from '../shared/fraseRespaldo'
+import type {
+  AvancePreparacion,
+  ClavesServidor,
+  EstadoPreparacion
+} from '../shared/prepararServidor'
 import type { EntradaRegistro } from '../shared/registroErrores'
 import type {
   DatosConfiguracion,
@@ -160,7 +173,7 @@ const api = {
     administradores: UsuarioAdministrador[]
     tecnicos: UsuarioTecnico[]
   }> => ipcRenderer.invoke('usuarios:listar'),
-  // Reparto de trabajo (074): el de quien entro, y cambiarlo (solo el maestro)
+  // Reparto de trabajo (076): el de quien entro, y cambiarlo (solo el maestro)
   repartoTrabajo: (): Promise<RepartoTrabajo | null> =>
     ipcRenderer.invoke('sesion:reparto-trabajo'),
   cambiarRepartoTrabajo: (
@@ -225,6 +238,22 @@ const api = {
     ipcRenderer.invoke('equipos:aplicar', carga, mover),
   crearReparto: (nombre: string): Promise<ItemEscalafon> =>
     ipcRenderer.invoke('equipos:crear-reparto', nombre),
+  // Deshacer una carga (074). null: la base todavia no tiene esa opcion
+  cargasAnteriores: (): Promise<CargaAnterior[] | null> => ipcRenderer.invoke('cargas:listar'),
+  revisarDeshacerCarga: (carga: number): Promise<RevisionDeshacer> =>
+    ipcRenderer.invoke('cargas:revisar', carga),
+  deshacerCarga: (carga: number, motivo: string): Promise<ResultadoDeshacer> =>
+    ipcRenderer.invoke('cargas:deshacer', carga, motivo),
+  // Pases (075). Registrar y entregar devuelven los numeros de las actas
+  listarPases: (): Promise<Pase[]> => ipcRenderer.invoke('pases:listar'),
+  registrarPase: ({ cedula, ...datos }: PaseNuevo): Promise<number[]> =>
+    ipcRenderer.invoke('pases:registrar', cedula, datos),
+  entregarEquiposPase: (cedula: string, pase: number, equipos: EntregaPase[]): Promise<number[]> =>
+    ipcRenderer.invoke('pases:entregar', cedula, pase, equipos),
+  completarPase: (cedula: string, pase: number): Promise<void> =>
+    ipcRenderer.invoke('pases:completar', cedula, pase),
+  anularPase: (cedula: string, pase: number, motivo: string): Promise<void> =>
+    ipcRenderer.invoke('pases:anular', cedula, pase, motivo),
   descartarInventario: (carga: number): Promise<void> =>
     ipcRenderer.invoke('equipos:descartar', carga),
   buscarEquipos: (
@@ -522,6 +551,15 @@ const api = {
     ipcRenderer.invoke('configuracion:probar', datos),
   guardarConfiguracion: (datos: DatosConfiguracion): Promise<string> =>
     ipcRenderer.invoke('configuracion:guardar', datos),
+  // Preparar una PC servidor nueva
+  estadoPreparacion: (): Promise<EstadoPreparacion> => ipcRenderer.invoke('preparacion:estado'),
+  avancePreparacion: (): Promise<AvancePreparacion | null> =>
+    ipcRenderer.invoke('preparacion:avance'),
+  elegirInstaladorPostgres: (): Promise<EstadoPreparacion> =>
+    ipcRenderer.invoke('preparacion:elegir'),
+  prepararServidor: (): Promise<ClavesServidor> => ipcRenderer.invoke('preparacion:preparar'),
+  abrirTrasPreparar: (): Promise<void> => ipcRenderer.invoke('preparacion:abrir'),
+  copiaParaClientes: (): Promise<string | null> => ipcRenderer.invoke('preparacion:copia'),
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

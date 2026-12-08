@@ -20,6 +20,7 @@ import { registrarIpcSolicitudes } from './ipc/solicitudes'
 import { registrarIpcHabilitacionSolicitantes } from './ipc/habilitacionSolicitantes'
 import { registrarIpcEquipos } from './ipc/equipos'
 import { registrarIpcRastreo } from './ipc/rastreoEquipos'
+import { registrarIpcPases } from './ipc/pases'
 import { registrarIpcRestaurar } from './restaurar'
 import { obtenerImagen } from './datos/imagenes'
 import { escucharAvisos } from './avisos'
@@ -32,6 +33,7 @@ import { escuchar, manejar } from './ipcSeguro'
 import { anotar, anotarError, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
 import { registrarIpcConfiguracion } from './configuracionInicial'
+import { registrarIpcPrepararServidor } from './prepararServidor'
 import { registrarInicioAutomatico } from './inicioCliente'
 import { registrarServidorAutomatico } from './inicioServidor'
 import { recargarConexionInicial } from './db'
@@ -170,6 +172,7 @@ function iniciarSistema(): void {
   registrarIpcHabilitacionSolicitantes()
   registrarIpcEquipos()
   registrarIpcRastreo()
+  registrarIpcPases()
   registrarIpcRestaurar()
   registrarIpcRegistro()
   registrarServidorAutomatico()
@@ -200,6 +203,7 @@ void app
     // Sin configuracion se busca el servidor y se pide solo la cuenta habitual.
     // La preparacion manual del equipo principal queda disponible con --preparar-servidor.
     registrarIpcConfiguracion()
+    registrarIpcPrepararServidor()
     registrarInicioAutomatico(async (sesion) => {
       await recargarConexionInicial()
       adoptarSesionInicial(sesion)

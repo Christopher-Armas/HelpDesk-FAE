@@ -8,7 +8,7 @@ const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const version = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8')).version
 const nombre = `HelpDesk-${version}-Windows-x64-${new Date().toISOString().replace(/[:.]/g, '-')}`
 const destino = path.join(raiz, 'dist', nombre)
-const instalador = `helpdesk-ti-${version}-setup.exe`
+const instalador = 'HelpDesk-TI-Instalador.exe'
 const archivos = [
   [path.join('dist', instalador), path.join('CLIENTES', instalador)],
   ['docs/INSTALACION.md', 'SERVIDOR/INSTALACION.md'],
@@ -28,6 +28,13 @@ const archivos = [
   ['db/base_completa.sql', 'SERVIDOR/db/base_completa.sql'],
   ['db/usuario_app.sql', 'SERVIDOR/db/usuario_app.sql']
 ]
+// Instalador oficial de PostgreSQL 18 para el asistente del servidor, que lo busca en SERVIDOR:
+//   npm run entrega:instalacion -- "RUTA\\postgresql-18.x-windows-x64.exe"
+const postgres = process.argv[2] ? path.resolve(process.argv[2]) : null
+if (postgres && !/^postgresql-18[\w.-]*\.exe$/i.test(path.basename(postgres)))
+  throw Error('Se necesita el instalador de PostgreSQL 18 (postgresql-18...exe)')
+if (postgres) archivos.push([postgres, path.join('SERVIDOR', path.basename(postgres))])
+else console.warn('Sin el instalador de PostgreSQL: el asistente del servidor pedira elegirlo')
 const extensiones = {
   imagenes: ['.sql', '.json', '.mjs', '.md'],
   migraciones: ['.sql', '.md'],
@@ -45,7 +52,7 @@ for (const [carpeta, permitidas] of Object.entries(extensiones)) {
   }
 }
 for (const [origen] of archivos) {
-  const archivo = path.join(raiz, origen)
+  const archivo = path.resolve(raiz, origen)
   if (!fs.statSync(archivo).isFile() || fs.lstatSync(archivo).isSymbolicLink())
     throw Error('Archivo no permitido: ' + origen)
 }
@@ -71,7 +78,7 @@ const manifiesto = [
 for (const [origen, relativo] of archivos) {
   const archivo = path.join(destino, relativo)
   fs.mkdirSync(path.dirname(archivo), { recursive: true })
-  fs.copyFileSync(path.join(raiz, origen), archivo, fs.constants.COPYFILE_EXCL)
+  fs.copyFileSync(path.resolve(raiz, origen), archivo, fs.constants.COPYFILE_EXCL)
   manifiesto.push({
     archivo: relativo.replaceAll('\\', '/'),
     bytes: fs.statSync(archivo).size,

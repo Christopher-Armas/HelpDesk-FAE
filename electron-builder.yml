@@ -16,6 +16,11 @@ files:
   - resources/**
   - db/respaldos/*.ps1
   - db/usuario_app.sql
+  # Para preparar una PC servidor nueva (prepararServidor.ts): base vacia, imagenes y certificados
+  - db/base_completa.sql
+  - db/imagenes/imagenes.sql
+  - db/servidor/certificados.ps1
+  - db/servidor/preparar_servidor.ps1
   - '!**/*.backup'
   - '!**/*.dump'
   - '!config*.json'
@@ -24,6 +29,9 @@ asarUnpack:
   # Los scripts de respaldo y restauracion los corre PowerShell, que no puede leer dentro de app.asar
   - db/respaldos/**
   - db/usuario_app.sql
+  - db/base_completa.sql
+  - db/imagenes/**
+  - db/servidor/**
 # Cierra las puertas para entrar al programa instalado por fuera de la ventana
 electronFuses:
   runAsNode: false
@@ -46,7 +54,7 @@ win:
 # helpdesk-ti porque de el sale la carpeta de datos de cada usuario (%APPDATA%\helpdesk-ti), donde
 # estan config.json y el registro de errores.
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
+  artifactName: HelpDesk-TI-Instalador.${ext}
   oneClick: false
   perMachine: true
   allowElevation: true

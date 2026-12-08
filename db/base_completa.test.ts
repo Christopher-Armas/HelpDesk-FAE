@@ -1,4 +1,4 @@
-// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 074) en un
+// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 076) en un
 // esquema temporal, dentro de una transaccion que al final se deshace: no queda nada en la base real.
 // Necesita config.json (usuario postgres) y el escalafon cargado.
 import { readFileSync } from 'fs'
@@ -171,7 +171,9 @@ describe('migraciones', () => {
       '071_parque_por_reparto',
       '072_control_de_pcs',
       '073_eliminar_pc_de_la_lista',
-      '074_reparto_de_trabajo'
+      '074_deshacer_carga',
+      '075_pases',
+      '076_reparto_de_trabajo'
     ])
   })
 
@@ -3865,6 +3867,257 @@ describe('migraciones', () => {
       expect(await orden('PERSONA UNO')).toBe('')
       await db.query(cerrar, [A, maestro, OTRA])
       expect(await orden('PERSONA TRES')).toBe('')
+    })
+  })
+
+  describe('074: deshacer una carga del parque informático', () => {
+    const cargar = async (reparto: number, filas: unknown[], mover = false): Promise<number> => {
+      const { carga } = await uno<{ carga: number }>(
+        `SELECT preparar_inventario('parque.xlsx', $1, $2, 0, 'admin', 'PC-1') AS carga`,
+        [reparto, JSON.stringify(filas)]
+      )
+      await db.query('SELECT aplicar_inventario($1, $2)', [carga, mover])
+      return carga
+    }
+    const deshacer = async (carga: number): Promise<Record<string, number>> =>
+      (
+        await uno<{ v: Record<string, number> }>(
+          `SELECT deshacer_carga($1, 'Archivo equivocado', 'ADMIN', 'PC-1') AS v`,
+          [carga]
+        )
+      ).v
+    const foto = async (codigo: string): Promise<Record<string, unknown> | undefined> => {
+      const f = await uno<{ f: Record<string, unknown> } | undefined>(
+        `SELECT to_jsonb(e) - 'actualizado_en' AS f FROM equipos e WHERE codigo = $1`,
+        [codigo]
+      )
+      return f?.f
+    }
+    let reparto: number
+    let otro: number
+    beforeAll(async () => {
+      const { rows } = await db.query<{ id: number }>('SELECT id FROM repartos ORDER BY id LIMIT 2')
+      ;[reparto, otro] = rows.map((f) => f.id)
+    })
+
+    it('quita los nuevos y devuelve los datos, el custodio y el reparto de los que cambió', async () => {
+      await cargar(reparto, [
+        {
+          fila: 1,
+          codigo: 'D74-1',
+          serial: 'SD74-1',
+          marca: 'HP',
+          memoria: '8 GB',
+          otros: { A: '1' }
+        }
+      ])
+      const antes = await foto('D74-1')
+      const carga = await cargar(
+        otro,
+        [
+          {
+            fila: 1,
+            codigo: 'D74-1',
+            serial: 'SD74-1',
+            marca: 'DELL',
+            ip: '10.7.4.1',
+            otros: { A: '2', B: '3' },
+            responsable_cedula: cedulaConTelefono
+          },
+          { fila: 2, codigo: 'D74-2', serial: 'SD74-2' }
+        ],
+        true
+      )
+      expect(await foto('D74-1')).toMatchObject({ marca: 'DELL', reparto_id: otro })
+      expect(await deshacer(carga)).toEqual({ quitados: 1, devueltos: 1, conservados: 0 })
+      expect(await foto('D74-1')).toEqual(antes)
+      expect(await foto('D74-2')).toBeUndefined()
+      const mov = await uno<{ a_custodio: string | null; de_cedula: string }>(
+        `SELECT m.a_custodio, m.de_cedula FROM equipos_movimientos m JOIN equipos e ON e.id = m.equipo_id
+         WHERE e.codigo = 'D74-1' ORDER BY m.id DESC LIMIT 1`
+      )
+      expect(mov).toEqual({ a_custodio: null, de_cedula: cedulaConTelefono })
+      await debeFallar("SELECT deshacer_carga($1, 'x', 'A', 'P')", [carga], /ya se deshizo/)
+    })
+
+    it('se puede volver a cargar el archivo corregido', async () => {
+      const carga = await cargar(reparto, [{ fila: 1, codigo: 'D74-3', serial: 'MAL' }])
+      await deshacer(carga)
+      await cargar(reparto, [{ fila: 1, codigo: 'D74-3', serial: 'BIEN' }])
+      expect(await foto('D74-3')).toMatchObject({ serial: 'BIEN' })
+    })
+
+    it('no toca los que cambiaron después ni los que ya tienen un ticket', async () => {
+      const carga = await cargar(reparto, [
+        { fila: 1, codigo: 'D74-4', serial: 'SD74-4' },
+        { fila: 2, codigo: 'D74-5', serial: 'SD74-5' },
+        { fila: 3, codigo: 'D74-6', serial: 'SD74-6' }
+      ])
+      await db.query(
+        `SELECT mover_equipo((SELECT id FROM equipos WHERE codigo = 'D74-4'), 'A BODEGA', NULL, '', 'T', 'PC')`
+      )
+      const ticket = await nuevoTicket()
+      await db.query(
+        `UPDATE tickets SET equipo_codigo = (SELECT codigo_tic FROM equipos WHERE codigo = 'D74-5')
+         WHERE id = $1`,
+        [ticket]
+      )
+      const { rows } = await db.query(
+        'SELECT accion, motivo FROM revisar_deshacer_carga($1) ORDER BY equipo_id',
+        [carga]
+      )
+      expect(rows).toEqual([
+        { accion: 'CONSERVAR', motivo: 'cambió después de la carga' },
+        { accion: 'CONSERVAR', motivo: 'ya tiene un ticket' },
+        { accion: 'QUITAR', motivo: null }
+      ])
+      expect(await deshacer(carga)).toEqual({ quitados: 1, devueltos: 0, conservados: 2 })
+      expect(await foto('D74-4')).toBeDefined()
+      expect(await foto('D74-5')).toBeDefined()
+    })
+
+    it('la zona horaria de la PC no cambia el resultado', async () => {
+      const carga = await cargar(reparto, [{ fila: 1, codigo: 'D74-7', serial: 'SD74-7' }])
+      await db.query("SET LOCAL timezone TO 'Asia/Tokyo'")
+      const r = await uno<{ accion: string }>('SELECT accion FROM revisar_deshacer_carga($1)', [
+        carga
+      ])
+      await db.query("SET LOCAL timezone TO 'America/Guayaquil'")
+      expect(r.accion).toBe('QUITAR')
+    })
+
+    it('exige motivo y rechaza una carga anterior a la 074', async () => {
+      const carga = await cargar(reparto, [{ fila: 1, codigo: 'D74-8', serial: 'SD74-8' }])
+      await debeFallar("SELECT deshacer_carga($1, ' ', 'A', 'P')", [carga], /motivo/)
+      await db.query('UPDATE cargas_inventario SET personas = NULL WHERE id = $1', [carga])
+      await debeFallar(
+        "SELECT deshacer_carga($1, 'x', 'A', 'P')",
+        [carga],
+        /anterior a esta opción/
+      )
+    })
+  })
+
+  describe('075: pases a otro reparto', () => {
+    let destino: number
+    let origen: number
+    let recibe: string
+    let persona: string
+    const equipoDe = async (codigo: string, cedula: string): Promise<number> => {
+      const { id } = await uno<{ id: number }>(
+        'INSERT INTO equipos (codigo, reparto_id, responsable_cedula) VALUES ($1, $2, $3) RETURNING id',
+        [codigo, origen, cedula]
+      )
+      return id
+    }
+    const registrar = (
+      cedula: string,
+      a: number,
+      equipos: unknown[] = []
+    ): Promise<{ pase: number; movimientos: number[] }> =>
+      uno<{ v: { pase: number; movimientos: number[] } }>(
+        `SELECT registrar_pase($1, $2, '2026-12-10', 'MEMO 15', '', $3, 'TECNICO', 'PC-1') AS v`,
+        [cedula, a, JSON.stringify(equipos)]
+      ).then((f) => f.v)
+    const estadoPase = async (id: number): Promise<string> =>
+      (await uno<{ estado: string }>('SELECT estado FROM pases WHERE id = $1', [id])).estado
+
+    beforeAll(async () => {
+      const { rows } = await db.query<{ cedula: string; reparto_id: number }>(
+        `SELECT cedula, reparto_id FROM personal WHERE vigente AND cedula NOT IN ($1, $2)
+         ORDER BY cedula LIMIT 2`,
+        [cedulaConTelefono, cedulaSinTelefono]
+      )
+      persona = rows[0].cedula
+      origen = rows[0].reparto_id
+      recibe = rows[1].cedula
+      destino = (
+        await uno<{ id: number }>('SELECT id FROM repartos WHERE id <> $1 ORDER BY id LIMIT 1', [
+          origen
+        ])
+      ).id
+    })
+
+    it('entrega un equipo, manda otro a la bodega y la persona sigue en su reparto', async () => {
+      const a = await equipoDe('P75-1', persona)
+      const b = await equipoDe('P75-2', persona)
+      const c = await equipoDe('P75-3', persona)
+      const r = await registrar(persona, destino, [{ id: a, cedula: recibe }, { id: b }])
+      expect(r.movimientos).toHaveLength(2)
+      const { rows } = await db.query(
+        `SELECT codigo, responsable_cedula, situacion_equipo(e) AS s FROM equipos e
+         WHERE codigo LIKE 'P75-%' ORDER BY codigo`
+      )
+      expect(rows).toEqual([
+        { codigo: 'P75-1', responsable_cedula: recibe, s: 'CON RESPONSABLE' },
+        { codigo: 'P75-2', responsable_cedula: null, s: 'EN BODEGA' },
+        { codigo: 'P75-3', responsable_cedula: persona, s: 'CON RESPONSABLE' }
+      ])
+      const p = await uno<{ reparto_id: number; vigente: boolean }>(
+        'SELECT reparto_id, vigente FROM personal WHERE cedula = $1',
+        [persona]
+      )
+      expect(p).toEqual({ reparto_id: origen, vigente: true })
+      await debeFallar(
+        `SELECT registrar_pase($1, $2, '2026-12-10', '', '', '[]', 'T', 'PC')`,
+        [persona, destino],
+        /ya tiene un pase en trámite/
+      )
+      // El que falta se entrega despues; uno que ya no es suyo, no
+      await debeFallar(
+        "SELECT entregar_equipos_pase($1, $2, 'T', 'PC')",
+        [r.pase, JSON.stringify([{ id: a }])],
+        /ya no está a nombre/
+      )
+      await db.query("SELECT entregar_equipos_pase($1, $2, 'T', 'PC')", [
+        r.pase,
+        JSON.stringify([{ id: c }])
+      ])
+      // El administrador lo completa: cambia de reparto y queda en el historial
+      await db.query("SELECT completar_pase($1, 'ADMIN', 'PC')", [r.pase])
+      expect(await estadoPase(r.pase)).toBe('COMPLETADO')
+      const q = await uno<{ reparto_id: number; directoria_id: number | null; notas: number }>(
+        `SELECT reparto_id, directoria_id, (SELECT count(*)::int FROM personal_historial h
+           WHERE h.cedula = p.cedula AND dato = 'reparto') AS notas FROM personal p WHERE cedula = $1`,
+        [persona]
+      )
+      expect(q).toEqual({ reparto_id: destino, directoria_id: null, notas: 1 })
+      await debeFallar(
+        "SELECT completar_pase($1, 'ADMIN', 'PC')",
+        [r.pase],
+        /ya no está en trámite/
+      )
+    })
+
+    it('si un equipo no se puede entregar, no se registra nada', async () => {
+      const a = await equipoDe('P75-4', recibe)
+      await debeFallar(
+        `SELECT registrar_pase($1, $2, '2026-12-10', '', '', $3, 'T', 'PC')`,
+        [recibe, destino, JSON.stringify([{ id: a, cedula: recibe }])],
+        /Ese ya es el custodio|ya está en ese reparto/
+      )
+      const { n } = await uno<{ n: number }>(
+        'SELECT count(*)::int AS n FROM pases WHERE cedula = $1',
+        [recibe]
+      )
+      expect(n).toBe(0)
+    })
+
+    it('se completa solo cuando la persona llega a su destino, no con otro reparto', async () => {
+      const { id: lejos } = await uno<{ id: number }>("SELECT crear_reparto('DESTINO 75') AS id")
+      const r = await registrar(persona, lejos)
+      await db.query('UPDATE personal SET reparto_id = $2 WHERE cedula = $1', [persona, origen])
+      expect(await estadoPase(r.pase)).toBe('EN TRÁMITE')
+      await db.query('UPDATE personal SET reparto_id = $2 WHERE cedula = $1', [persona, lejos])
+      expect(await estadoPase(r.pase)).toBe('COMPLETADO')
+    })
+
+    it('se anula con motivo y se puede registrar otro', async () => {
+      const r = await registrar(persona, origen)
+      await debeFallar("SELECT anular_pase($1, '', 'ADMIN')", [r.pase], /motivo/)
+      await db.query("SELECT anular_pase($1, 'Se suspendió', 'ADMIN')", [r.pase])
+      expect(await estadoPase(r.pase)).toBe('ANULADO')
+      await registrar(persona, origen)
     })
   })
 })

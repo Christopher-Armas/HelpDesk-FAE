@@ -861,6 +861,23 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Elegir, registrar o asignar un equipo se hace en las tarjetas del paso 2, que ya confirman.
 - Se quita el panel deslizable de equipos, que se abria solo al elegir a alguien con equipos; `EquiposAsignados.tsx` queda borrado porque nadie mas lo usaba.
 - Tipos y lint sin errores. Falta verlo en pantalla.
+### 2026-12-07 - Deshacer una carga y pases (074 y 075, rama asistente-servidor)
+- **Cargar parque informático** muestra las cargas anteriores con **Deshacer esta carga** (`CargasAnteriores.tsx`): antes de hacerlo dice qué se quita, qué vuelve a sus datos anteriores y qué no se toca. Pide motivo.
+- **Pases** (`Pases.tsx`, `FormulariosPase.tsx`): en Administración y, para el técnico, en Inventario de equipos. Cada equipo se entrega a otra persona, va a la bodega o se queda por ahora; salen las actas.
+- Sin las migraciones, la app avisa y lo demás sigue igual.
+- Versión 1.0.13. Verificado: tipos, lint, pruebas de la app y de la base, y el recorrido completo en la app con datos inventados. Falta probar con datos reales y en la app instalada.
+
+### 2026-12-07 - Asistente para preparar un servidor nuevo (rama asistente-servidor)
+- Al elegir **Servidor** en una PC sin PostgreSQL, la app la prepara completa (`PrepararServidor.tsx`, `prepararServidor.ts`, `db/servidor/preparar_servidor.ps1`): PostgreSQL 18, base, `helpdesk_app`, imágenes, certificados, TLS, firewall de la red local y energía. Si se corta, sigue donde quedó.
+- Con PostgreSQL ya instalado no cambia nada: queda la pantalla de la clave de conexión.
+- Guarda la clave de postgres para los respaldos (`pgpass.conf`) y muestra las dos claves una vez.
+- Certificados con .NET (`certificados.ps1`), sin openssl. La CA del servidor va en `Archivos comunes\HelpDesk TI\conexion-publica.json` y tiene prioridad sobre la del instalador. Las PCs cliente la reciben con `helpdesk-conexion.json`, junto al instalador.
+- Verificado: tipos, lint, 168 pruebas, instalador compilado, pantallas con datos simulados y el script en un PostgreSQL temporal (base 073, 15 imágenes, conexión cifrada, rechazo de otra CA y reanudación).
+- **Probado en máquinas virtuales limpias** (Windows Server 2022, red marcada como pública, cuenta de administrador con UAC): el asistente terminó en 8 min 30 s; firewall, permisos de las claves y TLS correctos; respaldo y tareas programadas creados sin abrir la app como administrador; tras reiniciar, todo volvió solo. La PC cliente se instaló con la copia del servidor, lo encontró sin IP e ingresó.
+- Corregido por esa prueba: la prueba de restauración daba error en una base nueva, sin personal.
+- Visto y sin cambiar: en el primer ingreso desde una PC nueva, el maestro aparece como "Administrador".
+- Falta: Windows 10 u 11 y dos PCs físicas.
+
 ### 2026-12-07 - El respaldo automático se programa desde la app
 - Quienes instalan no son técnicos: al poner la frase de los respaldos, HelpDesk crea las tareas de Windows que falten (`programar_respaldo.ps1 -DesdeApp`). Si la tarea falta después, la Revisión de esta PC tiene el botón **Programar ahora** (IPC `respaldo:programar`, solo el maestro y en la PC servidor). No cambia las tareas que ya existen.
 - No va en el instalador: es el mismo para todas las PCs y en ese momento todavía no hay frase.
