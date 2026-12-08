@@ -805,6 +805,24 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-08 (PC de la oficina) - Union con la rama asistente-servidor de casa y base en la 076
+
+- Pedido de Christopher: usar lo de casa, ya probado en maquinas virtuales, sin repetir pruebas aqui. Se unio `origin/asistente-servidor`:
+  - asistente para preparar un servidor nuevo desde la app (Servidor, Preparar esta PC: instala PostgreSQL, crea la base y los certificados, configura la red y lo comprueba);
+  - deshacer una carga del parque (074);
+  - pases del personal (075);
+  - instalador sin numero en el nombre.
+- Se usa un solo instalador, como en casa.
+- El reparto de trabajo pasa de 074 a **076**.
+- Choques:
+  - version 1.1.0;
+  - `usuario_app.sql` con los permisos de las tres;
+  - LEEME, documentos y bitacora unidos;
+  - `base_completa.sql` de casa mas la 076, regenerada y comprobada identica.
+- Base de la oficina, con respaldo `D:/Respaldos_HelpDesk/antes_074_075_casa_20261208_0905.backup`: fila `074_reparto_de_trabajo` renombrada a `076_reparto_de_trabajo`, luego 074, 075 y `usuario_app.sql` sin errores. Queda en la 076.
+- Tipos y lint sin errores; 342 pruebas pasan.
+- Christopher pidio quitar la carpeta DESARROLADORES de esta PC: queda solo en GitHub como respaldo (sparse-checkout, no se borra del repositorio).
+
 ### 2026-12-08 (PC de la oficina) - Union con lo de casa, base de la oficina en la 074 e instalador 1.1.0
 
 - **Union:** `main` con los 10 commits de casa del 4 al 7 de diciembre (renovacion visual, parque informatico por reparto, control de PCs, manuales). Segun Christopher, la version de casa es la principal.
