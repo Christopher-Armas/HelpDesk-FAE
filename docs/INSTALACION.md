@@ -28,7 +28,7 @@ No se ha ejecutado ni verificado en ese Windows Server.
 2. Respaldar la base vigente de la oficina y ensayar los cambios sobre una copia.
    No reemplazarla con la base de casa, que puede contener datos de ensayo.
 3. Revisar PostgreSQL y la tabla `migraciones` de la base. Esta version requiere
-   hasta `073_eliminar_pc_de_la_lista` y despues `db/usuario_app.sql`. Una base que ya
+   hasta `074_reparto_de_trabajo` y despues `db/usuario_app.sql`. Una base que ya
    existe se actualiza con las migraciones pendientes, en orden y con autorizacion:
    ver `db/migraciones/LEEME.md`. Una base nueva y vacia se crea con un
    solo archivo:
