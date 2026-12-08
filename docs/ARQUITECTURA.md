@@ -5,7 +5,7 @@ regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en l
 `PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
 `INSTALACION.md`.
 
-Version descrita: 1.0.12, base con migraciones hasta `073_eliminar_pc_de_la_lista` (`db/base_completa.sql`).
+Version descrita: 1.0.13, base con migraciones hasta `075_pases` (`db/base_completa.sql`).
 
 ## 1. Vista general
 
@@ -40,8 +40,8 @@ PC de trabajo (Electron)                 PC servidor
 | `src/preload` | Puente seguro: lo unico que la pantalla puede llamar (`window.api`). |
 | `src/renderer/src` | Pantallas en React. `App.tsx` arma el menu y las rutas. |
 | `src/shared` | Tipos y funciones que usan los dos lados (formato del N.o, cedula, claves...). |
-| `db/base_completa.sql` | La base entera en un archivo (equivale a las migraciones 001 a 073). |
-| `db/migraciones` | Cambios para una base que ya existe (071 a 073), con su `LEEME.md`. |
+| `db/base_completa.sql` | La base entera en un archivo (equivale a las migraciones 001 a 075). |
+| `db/migraciones` | Cambios para una base que ya existe (071 a 075), con su `LEEME.md`. |
 | `db/usuario_app.sql` | Permisos de la cuenta limitada `helpdesk_app`. |
 | `db/respaldos` | Scripts PowerShell de respaldo, copia a USB, restauracion y revision de la PC. |
 | `db/servidor` | `seguridad_servidor.ps1`: certificados TLS y reglas de acceso de PostgreSQL. |
@@ -98,7 +98,7 @@ quito (las versiones nuevas se instalan con el `.exe`).
 - `db/base_completa.sql` crea una base nueva y vacia de una vez (estructura, funciones, bloqueos de
   funciones y catalogos iniciales). No trae personas, tickets ni equipos. Cada base nueva recibe su
   propio `servidor_id`. Despues se ejecuta `usuario_app.sql` (permisos de `helpdesk_app`).
-- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 073).
+- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 075).
 - Un cambio nuevo de la base va en un archivo numerado desde `074` en `db/migraciones`, se aplica en orden, una sola vez,
   con `postgres`, y luego se vuelve a generar `base_completa.sql` con `pg_dump` desde una base
   construida solo con los cambios (sin datos reales). Un cambio aplicado **no se modifica**.

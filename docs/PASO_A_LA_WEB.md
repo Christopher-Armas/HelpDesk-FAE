@@ -7,7 +7,7 @@ Leer antes `ARQUITECTURA.md`.
 
 ## 1. Lo que se conserva tal cual
 
-- **La base de datos** (PostgreSQL 18, migraciones 001 a 073): tablas, funciones, disparadores,
+- **La base de datos** (PostgreSQL 18, migraciones 001 a 075): tablas, funciones, disparadores,
   numeracion por reparto, registro de actividad, conservacion de datos (LOPDP). Es el nucleo y no
   depende de Electron.
 - **Las consultas** de `src/main/datos/*.ts` y el cuerpo de cada canal de `src/main/ipc/*.ts`: son

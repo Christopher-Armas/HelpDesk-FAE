@@ -1,4 +1,4 @@
-# Preparacion de HelpDesk TI 1.0.12 para TICs
+# Preparacion de HelpDesk TI 1.0.13 para TICs
 
 El personal recibe un solo instalador. Abre HelpDesk, espera la conexion e ingresa
 con su cuenta habitual. La primera vez se elige **Cliente**; no escribe direccion,
@@ -45,7 +45,7 @@ actualizar un servidor en uso, como el de la oficina, tampoco se usa el asistent
 2. Respaldar la base vigente de la oficina y ensayar los cambios sobre una copia.
    No reemplazarla con la base de casa, que puede contener datos de ensayo.
 3. Revisar PostgreSQL y la tabla `migraciones` de la base. Esta version requiere
-   hasta `073_eliminar_pc_de_la_lista` y despues `db/usuario_app.sql`. Una base que ya
+   hasta `075_pases` y despues `db/usuario_app.sql`. Una base que ya
    existe se actualiza con las migraciones pendientes, en orden y con autorizacion:
    ver `db/migraciones/LEEME.md`. Una base nueva y vacia se crea con un
    solo archivo:

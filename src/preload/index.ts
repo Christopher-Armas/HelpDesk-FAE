@@ -3,6 +3,14 @@ import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/selecci
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type {
+  CargaAnterior,
+  EntregaPase,
+  Pase,
+  PaseNuevo,
+  ResultadoDeshacer,
+  RevisionDeshacer
+} from '../shared/pases'
+import type {
   CompletarUbicacion,
   PanelRastreo,
   ReemplazoEquipo,
@@ -221,6 +229,22 @@ const api = {
     ipcRenderer.invoke('equipos:aplicar', carga, mover),
   crearReparto: (nombre: string): Promise<ItemEscalafon> =>
     ipcRenderer.invoke('equipos:crear-reparto', nombre),
+  // Deshacer una carga (074). null: la base todavia no tiene esa opcion
+  cargasAnteriores: (): Promise<CargaAnterior[] | null> => ipcRenderer.invoke('cargas:listar'),
+  revisarDeshacerCarga: (carga: number): Promise<RevisionDeshacer> =>
+    ipcRenderer.invoke('cargas:revisar', carga),
+  deshacerCarga: (carga: number, motivo: string): Promise<ResultadoDeshacer> =>
+    ipcRenderer.invoke('cargas:deshacer', carga, motivo),
+  // Pases (075). Registrar y entregar devuelven los numeros de las actas
+  listarPases: (): Promise<Pase[]> => ipcRenderer.invoke('pases:listar'),
+  registrarPase: ({ cedula, ...datos }: PaseNuevo): Promise<number[]> =>
+    ipcRenderer.invoke('pases:registrar', cedula, datos),
+  entregarEquiposPase: (cedula: string, pase: number, equipos: EntregaPase[]): Promise<number[]> =>
+    ipcRenderer.invoke('pases:entregar', cedula, pase, equipos),
+  completarPase: (cedula: string, pase: number): Promise<void> =>
+    ipcRenderer.invoke('pases:completar', cedula, pase),
+  anularPase: (cedula: string, pase: number, motivo: string): Promise<void> =>
+    ipcRenderer.invoke('pases:anular', cedula, pase, motivo),
   descartarInventario: (carga: number): Promise<void> =>
     ipcRenderer.invoke('equipos:descartar', carga),
   buscarEquipos: (

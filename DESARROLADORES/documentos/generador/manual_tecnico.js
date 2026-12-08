@@ -157,8 +157,8 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['src/preload', 'Puente seguro: expone a las pantallas solo las funciones permitidas como window.api.'],
       ['src/renderer', 'Pantallas en React: pages (una por opción del menú) y components (piezas reutilizables).'],
       ['src/shared', 'Tipos y reglas comunes a las tres partes.'],
-      ['db/base_completa.sql', 'La base entera en un archivo (equivale a las migraciones 001 a 073). Junto a ella, usuario_app.sql con los permisos de la cuenta limitada.'],
-      ['db/migraciones', 'Cambios para una base que ya existe (071 a 073), con su LEEME.'],
+      ['db/base_completa.sql', 'La base entera en un archivo (equivale a las migraciones 001 a 075). Junto a ella, usuario_app.sql con los permisos de la cuenta limitada.'],
+      ['db/migraciones', 'Cambios para una base que ya existe (071 a 075), con su LEEME.'],
       ['db/imagenes', 'Lote de las 15 imágenes institucionales y su carga en la base.'],
       ['db/respaldos, db/servidor', 'Respaldos, restauración y preparación del servidor (TLS).'],
       ['scripts', 'Preparación del instalador y del certificado público.'],
@@ -289,7 +289,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h1('13. BASE DE DATOS (MODELO)'),
     h2('13.1. DEFINICIÓN'),
-    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Una base nueva se crea con db/base_completa.sql; una base que ya existe se actualiza con los cambios numerados de db/migraciones. La tabla migraciones dice hasta cuál está (001 a 073).'),
+    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Una base nueva se crea con db/base_completa.sql; una base que ya existe se actualiza con los cambios numerados de db/migraciones. La tabla migraciones dice hasta cuál está (001 a 075).'),
     h2('13.2. EJEMPLO DEL MODELO EN EL SISTEMA HELPDESK TI'),
     p('Función que aparta el siguiente número del ticket del reparto y deja registrada la reserva con la PC que la pidió:'),
     ...codigo([

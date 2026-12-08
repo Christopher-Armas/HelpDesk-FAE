@@ -12,10 +12,12 @@ import {
   RollbackOutlined,
   SearchOutlined,
   StopOutlined,
+  SwapOutlined,
   UserDeleteOutlined
 } from '@ant-design/icons'
 import dibujoControl from '../../assets/menu/control-equipos.svg'
 import dibujoRastreo from '../../assets/menu/rastreo-equipos.svg'
+import dibujoPases from '../../assets/menu/pases.svg'
 import dibujoConsulta from '../../assets/menu/consulta-equipos.svg'
 import dibujoSinResponsable from '../../assets/menu/equipos-sin-responsable.svg'
 import dibujoPorDevolver from '../../assets/menu/por-devolver.svg'
@@ -149,7 +151,7 @@ export function ReportesTickets(quien: Props): React.JSX.Element {
   )
 }
 
-// El tecnico ve solo el Panel y el Rastreo
+// El tecnico ve el Panel, el Rastreo y los Pases (el administrador los tiene en Administracion)
 export function InventarioEquipos({
   esAdmin,
   ...quien
@@ -188,6 +190,14 @@ export function InventarioEquipos({
         detalle: 'Asignar una persona a los que no tienen'
       }
     )
+  else
+    opciones.push({
+      ruta: '/pases-equipos',
+      icono: SwapOutlined,
+      imagen: dibujoPases,
+      nombre: 'Pases',
+      detalle: 'Personal que sale a otro reparto y sus equipos'
+    })
   return (
     <MenuTarjetas {...quien} titulo="INVENTARIO DE EQUIPOS" grupo="Equipos" opciones={opciones} />
   )

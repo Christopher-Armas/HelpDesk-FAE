@@ -805,6 +805,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-07 - Deshacer una carga y pases (074 y 075, rama asistente-servidor)
+- **Cargar parque informático** muestra las cargas anteriores con **Deshacer esta carga** (`CargasAnteriores.tsx`): antes de hacerlo dice qué se quita, qué vuelve a sus datos anteriores y qué no se toca. Pide motivo.
+- **Pases** (`Pases.tsx`, `FormulariosPase.tsx`): en Administración y, para el técnico, en Inventario de equipos. Cada equipo se entrega a otra persona, va a la bodega o se queda por ahora; salen las actas.
+- Sin las migraciones, la app avisa y lo demás sigue igual.
+- Versión 1.0.13. Verificado: tipos, lint, pruebas de la app y de la base, y el recorrido completo en la app con datos inventados. Falta probar con datos reales y en la app instalada.
+
 ### 2026-12-07 - Asistente para preparar un servidor nuevo (rama asistente-servidor)
 - Al elegir **Servidor** en una PC sin PostgreSQL, la app la prepara completa (`PrepararServidor.tsx`, `prepararServidor.ts`, `db/servidor/preparar_servidor.ps1`): PostgreSQL 18, base, `helpdesk_app`, imágenes, certificados, TLS, firewall de la red local y energía. Si se corta, sigue donde quedó.
 - Con PostgreSQL ya instalado no cambia nada: queda la pantalla de la clave de conexión.

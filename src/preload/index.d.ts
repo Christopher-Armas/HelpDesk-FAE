@@ -8,6 +8,14 @@ import type {
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type {
+  CargaAnterior,
+  EntregaPase,
+  Pase,
+  PaseNuevo,
+  ResultadoDeshacer,
+  RevisionDeshacer
+} from '../shared/pases'
+import type {
   CompletarUbicacion,
   PanelRastreo,
   ReemplazoEquipo,
@@ -181,6 +189,18 @@ declare global {
       aplicarInventario: (carga: number, mover: boolean) => Promise<VistaPreviaInventario>
       crearReparto: (nombre: string) => Promise<ItemEscalafon>
       descartarInventario: (carga: number) => Promise<void>
+      cargasAnteriores: () => Promise<CargaAnterior[] | null>
+      revisarDeshacerCarga: (carga: number) => Promise<RevisionDeshacer>
+      deshacerCarga: (carga: number, motivo: string) => Promise<ResultadoDeshacer>
+      listarPases: () => Promise<Pase[]>
+      registrarPase: (datos: PaseNuevo) => Promise<number[]>
+      entregarEquiposPase: (
+        cedula: string,
+        pase: number,
+        equipos: EntregaPase[]
+      ) => Promise<number[]>
+      completarPase: (cedula: string, pase: number) => Promise<void>
+      anularPase: (cedula: string, pase: number, motivo: string) => Promise<void>
       buscarEquipos: (
         texto: string,
         repartoId: number | null,

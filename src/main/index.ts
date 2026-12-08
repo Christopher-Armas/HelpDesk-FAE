@@ -20,6 +20,7 @@ import { registrarIpcSolicitudes } from './ipc/solicitudes'
 import { registrarIpcHabilitacionSolicitantes } from './ipc/habilitacionSolicitantes'
 import { registrarIpcEquipos } from './ipc/equipos'
 import { registrarIpcRastreo } from './ipc/rastreoEquipos'
+import { registrarIpcPases } from './ipc/pases'
 import { registrarIpcRestaurar } from './restaurar'
 import { obtenerImagen } from './datos/imagenes'
 import { escucharAvisos } from './avisos'
@@ -171,6 +172,7 @@ function iniciarSistema(): void {
   registrarIpcHabilitacionSolicitantes()
   registrarIpcEquipos()
   registrarIpcRastreo()
+  registrarIpcPases()
   registrarIpcRestaurar()
   registrarIpcRegistro()
   registrarServidorAutomatico()
