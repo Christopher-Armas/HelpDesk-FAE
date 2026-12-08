@@ -805,6 +805,22 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-08 (PC de la oficina) - Entrega sin guias en texto ni archivos locales de herramientas
+
+- Pedido de Christopher: en lo entregado solo lo del programa.
+- Movidos a `DESARROLADORES/docs`:
+  - `ARQUITECTURA.md`, `COMO_USAR_HELPDESK.md`, `INSTALACION.md` y `PASO_A_LA_WEB.md`;
+  - `db/imagenes/README.md`, renombrado `IMAGENES.md`.
+- En `docs/` quedan solo los manuales Word. `README.md` de la raiz reescrito: apunta a los manuales, la instalacion, la compilacion, la estructura y la verificacion.
+- `scripts/preparar_paquete_instalacion.mjs`:
+  - ya no copia guias `.md` ni crea `EMPEZAR_AQUI.md`;
+  - ya no lee `db/migraciones`, que se habia movido y lo hacia fallar.
+- En la PC de la oficina:
+  - se borraron `.claude/` y su linea en `.git/info/exclude`;
+  - se limpio `dist/` (queda solo el instalador);
+  - `DESARROLADORES/` y `docs/` quedan fuera con sparse-checkout, solo en GitHub.
+- Tipos sin errores; 342 pruebas pasan.
+
 ### 2026-12-08 (PC de la oficina) - Proyecto ordenado para la entrega a TICs
 
 - Pedido de Christopher: dejar el repositorio a nivel profesional para el equipo de TICs.

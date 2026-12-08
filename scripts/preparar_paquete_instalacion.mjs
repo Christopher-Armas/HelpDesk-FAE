@@ -11,8 +11,6 @@ const destino = path.join(raiz, 'dist', nombre)
 const instalador = 'HelpDesk-TI-Instalador.exe'
 const archivos = [
   [path.join('dist', instalador), path.join('CLIENTES', instalador)],
-  ['docs/INSTALACION.md', 'SERVIDOR/INSTALACION.md'],
-  ['docs/COMO_USAR_HELPDESK.md', 'CLIENTES/COMO_USAR_HELPDESK.md'],
   [
     'docs/manuales/Manual_de_usuario_HelpDesk_TI.docx',
     'CLIENTES/Manual_de_usuario_HelpDesk_TI.docx'
@@ -36,8 +34,7 @@ if (postgres && !/^postgresql-18[\w.-]*\.exe$/i.test(path.basename(postgres)))
 if (postgres) archivos.push([postgres, path.join('SERVIDOR', path.basename(postgres))])
 else console.warn('Sin el instalador de PostgreSQL: el asistente del servidor pedira elegirlo')
 const extensiones = {
-  imagenes: ['.sql', '.json', '.mjs', '.md'],
-  migraciones: ['.sql', '.md'],
+  imagenes: ['.sql', '.json', '.mjs'],
   respaldos: ['.ps1'],
   servidor: ['.ps1']
 }
@@ -57,10 +54,6 @@ for (const [origen] of archivos) {
     throw Error('Archivo no permitido: ' + origen)
 }
 fs.mkdirSync(destino)
-fs.writeFileSync(
-  path.join(destino, 'EMPEZAR_AQUI.md'),
-  '# HelpDesk TI\n\nPara usar el programa, abra la carpeta CLIENTES. Ahi estan el instalador y una guia corta.\n\nLa persona que prepara las computadoras debe dejarlas listas antes de entregarlas al personal.\n\nLa carpeta SERVIDOR es solo para quien prepara y mantiene el sistema.\n'
-)
 // Funcion JavaScript ejecutada por Node sin compilacion TypeScript.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 const huella = async (archivo) => {
@@ -68,13 +61,7 @@ const huella = async (archivo) => {
   for await (const bloque of fs.createReadStream(archivo)) hash.update(bloque)
   return hash.digest('hex')
 }
-const manifiesto = [
-  {
-    archivo: 'EMPEZAR_AQUI.md',
-    bytes: fs.statSync(path.join(destino, 'EMPEZAR_AQUI.md')).size,
-    sha256: await huella(path.join(destino, 'EMPEZAR_AQUI.md'))
-  }
-]
+const manifiesto = []
 for (const [origen, relativo] of archivos) {
   const archivo = path.join(destino, relativo)
   fs.mkdirSync(path.dirname(archivo), { recursive: true })

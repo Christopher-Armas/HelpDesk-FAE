@@ -9,6 +9,8 @@ entregar el programa. Puede retirarse sin afectar la aplicacion.
 - `documentos/generador`: genera los Word de `docs/manuales`, con sus capturas y diagramas.
 - `migraciones`: todos los cambios de la base, del 001 al 076 (historial; la base nueva se crea con `db/base_completa.sql`).
 - `AGENTS.md`, `CLAUDE.md` y `docs/agents`: instrucciones y procedimientos internos.
+- `docs`: guias en texto que salieron del proyecto entregado (arquitectura, instalacion, guia de uso,
+  paso a la web e imagenes). Lo vigente para la entrega esta en los manuales Word de `docs/manuales`.
 - `AUDITORIA*.md`, `CORRECCIONES_SONARQUBE.md`, `PLAN_CIERRE_MENU.md`: revisiones y planes.
 - `pruebas`: prototipos, ensayos locales, capturas y evidencia historica.
 - `.vscode` y `HelpDesk.code-workspace`: configuracion del editor.
