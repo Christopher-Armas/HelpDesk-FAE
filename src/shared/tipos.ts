@@ -182,6 +182,8 @@ export interface Equipo {
   codigoTic: string
   conexion: 'CABLE' | 'WIFI' | 'SIN RED' | null
   directorioActivo: 'AGREGADO' | 'PENDIENTE' | null
+  // TAG de OCS Inventory: la cedula de quien usa el equipo (045)
+  tag: string | null
 }
 
 // Panel de equipos (migracion 041)
@@ -267,6 +269,11 @@ export interface VistaPreviaInventario {
   completanDirectoria: number
   // Equipos del reparto que ya estaban y no vienen en el archivo (no se tocan)
   noAparecen: number
+  // Desde la 071: equipos que estan en otro reparto (solo se mueven si se confirma), los que tienen
+  // otro custodio (se conserva) y los dados de baja (no se cambian)
+  deOtroReparto: number
+  custodioDistinto: number
+  deBaja: number
 }
 
 export interface CambioInventario {
@@ -277,6 +284,11 @@ export interface CambioInventario {
   detalle: string | null
   responsableCedula: string | null
   responsableTexto: string | null
+  // El reparto donde esta el equipo, si no es el de la carga
+  otroReparto: string | null
+  // La persona que dice el archivo, si el equipo ya tiene otro custodio
+  custodioDistinto: string | null
+  deBaja: boolean
 }
 
 export interface ErrorInventario {

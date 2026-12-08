@@ -29,6 +29,7 @@ type Detalle =
   | 'equipoNuevo'
   | 'persona'
   | 'segundo'
+  | 'pc'
 const ACCIONES: Record<string, [string, Detalle?]> = {
   'tickets:registrar': ['Registró un ticket', 'registrado'],
   'atencion:tomar': ['Empezó a atender un ticket', 'ticket'],
@@ -48,6 +49,8 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'equipos:registrar': ['Registró un equipo nuevo', 'equipoNuevo'],
   'equipos:asignar': ['Asignó un equipo', 'equipoPersona'],
   'equipos:aplicar': ['Cargó el inventario de equipos'],
+  'equipos:plantilla': ['Descargó la plantilla del parque informático'],
+  'equipos:crear-reparto': ['Creó un reparto', 'texto'],
   'equipos:descartar': ['Descartó una carga de inventario'],
   'panel-equipos:ingresar': ['Ingresó un equipo en el panel', 'equipoNuevo'],
   'panel-equipos:editar': ['Corrigió la ficha de un equipo', 'equipo'],
@@ -90,6 +93,9 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'reportes:ordenes': ['Imprimió órdenes de trabajo'],
   'reportes:equipos': ['Descargó un reporte de equipos'],
   'respaldo:usb': ['Sacó el backup externo'],
+  'respaldo:programar': ['Programó el respaldo automático'],
+  // Sin detalle: los datos son la clave y la frase
+  'respaldo:frase': ['Cambió la frase de los respaldos'],
   'restaurar:abrir': ['Abrió Restaurar sistema'],
   'firmas:guardar': ['Cambió una firma de la orden de trabajo', 'texto'],
   // El primer dato es la clave: se anota solo el segundo, el motivo
@@ -97,6 +103,10 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
     'Enceró el sistema (borró tickets, técnicos e informes técnicos)',
     'segundo'
   ],
+  'conexiones:bloquear': ['Bloqueó una PC', 'pc'],
+  'conexiones:permitir': ['Volvió a permitir una PC', 'pc'],
+  'conexiones:eliminar': ['Eliminó una PC de Conexiones en red', 'pc'],
+  'conexiones:cerrar-sesion': ['Cerró la sesión de otra PC', 'pc'],
   'inicio-servidor:activar': ['Activó la conexión automática'],
   'inicio-servidor:desactivar': ['Desactivó la conexión automática']
 }
@@ -134,6 +144,14 @@ async function detalleDe(
   if (tipo === 'texto') return String(datos[0] ?? '').slice(0, 150) || null
   if (tipo === 'persona') return personaDe(datos[0])
   if (tipo === 'segundo') return String(datos[1] ?? '').slice(0, 150) || null
+  // La PC y, al bloquear, el motivo
+  if (tipo === 'pc')
+    return (
+      [resultado, datos[1]]
+        .filter((t) => typeof t === 'string' && t.trim())
+        .join(': ')
+        .slice(0, 150) || null
+    )
   if (tipo === 'equipoNuevo') {
     const e = resultado as { codigoTic?: string | null; codigo?: string | null } | null
     return e?.codigoTic || e?.codigo || null

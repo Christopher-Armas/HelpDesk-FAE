@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import { Button } from 'antd'
 import { FileAddOutlined, ReloadOutlined } from '@ant-design/icons'
+import EtiquetaConAyuda from './EtiquetaConAyuda'
 import '../pages/Inicio.css'
 
 // Piezas comunes del Inicio (2026-12-02): la misma portada y las mismas tarjetas para el
@@ -8,13 +9,20 @@ import '../pages/Inicio.css'
 
 export type TarjetaInicio = {
   clave: string
-  icono: ComponentType
+  icono?: ComponentType
+  // Dibujo en vez del icono: la tarjeta es blanca, como los cuadros del Informe tecnico. Con cifra, la
+  // cifra sigue a la izquierda y el dibujo va a la derecha.
+  imagen?: string
   // Sin cifra (pantalla de Administracion): solo el icono y el nombre
   cifra?: number
   nombre: string
   detalle?: string
   // Resaltada en rojo suave cuando hay algo (atrasados, prioritarios)
   alerta?: boolean
+  // La opcion principal de la pantalla: mas ancha y con letra mas grande. Va primera.
+  principal?: boolean
+  // Tarjeta que filtra la lista de abajo (Cuentas del personal): si es el filtro puesto
+  elegida?: boolean
   // Sin destino, la tarjeta solo informa (no es un boton)
   ir?: () => void
 }
@@ -48,15 +56,15 @@ export function PortadaInicio({
       </div>
       {alNuevo && alActualizar && (
         <div className="inicio-portada-acciones">
-          <Button type="primary" icon={<FileAddOutlined />} onClick={alNuevo}>
+          <Button
+            className="inicio-boton-nuevo"
+            type="primary"
+            icon={<FileAddOutlined />}
+            onClick={alNuevo}
+          >
             {textoNuevo}
           </Button>
-          <Button
-            ghost
-            className="inicio-boton-claro"
-            icon={<ReloadOutlined />}
-            onClick={alActualizar}
-          >
+          <Button className="inicio-boton-claro" icon={<ReloadOutlined />} onClick={alActualizar}>
             Actualizar cifras
           </Button>
         </div>
@@ -67,46 +75,71 @@ export function PortadaInicio({
 
 export function GrupoTarjetas({
   titulo,
-  tarjetas
+  ayuda,
+  tarjetas,
+  tono = 'normal'
 }: {
   titulo: string
+  ayuda?: string
   tarjetas: TarjetaInicio[]
+  tono?: 'normal' | 'equipos'
 }): React.JSX.Element {
   return (
-    <section className="inicio-seccion" aria-label={titulo}>
-      <h2 className="inicio-seccion-titulo">{titulo}</h2>
+    <section className="inicio-seccion" data-tono={tono} aria-label={titulo}>
+      <h2 className="inicio-seccion-titulo">
+        <EtiquetaConAyuda ayuda={ayuda}>{titulo}</EtiquetaConAyuda>
+      </h2>
       <div className="inicio-tarjetas">
-        {tarjetas.map(({ clave, icono: Icono, cifra, nombre, detalle, alerta, ir }) => {
-          const clase = `inicio-tarjeta${alerta ? ' inicio-tarjeta-alerta' : ''}${ir ? '' : ' inicio-tarjeta-fija'}`
-          const contenido: ReactNode = (
-            <>
-              {cifra === undefined ? (
-                // Sin cifra: el icono grande arriba, en su lugar
-                <span className="inicio-tarjeta-icono-grande" aria-hidden>
-                  <Icono />
-                </span>
-              ) : (
-                <span className="inicio-tarjeta-arriba">
-                  <span className="inicio-tarjeta-cifra">{cifra}</span>
-                  <span className="inicio-tarjeta-icono" aria-hidden>
-                    <Icono />
+        {tarjetas.map(
+          ({
+            clave,
+            icono: Icono,
+            imagen,
+            cifra,
+            nombre,
+            detalle,
+            alerta,
+            principal,
+            elegida,
+            ir
+          }) => {
+            const clase = `inicio-tarjeta${alerta ? ' inicio-tarjeta-alerta' : ''}${principal ? ' inicio-tarjeta-principal' : ''}${!imagen ? '' : cifra === undefined ? ' inicio-tarjeta-dibujo' : ' inicio-tarjeta-cifra-dibujo'}${elegida ? ' inicio-tarjeta-elegida' : ''}${ir ? '' : ' inicio-tarjeta-fija'}`
+            const contenido: ReactNode = (
+              <>
+                {cifra === undefined ? (
+                  // Sin cifra: el icono grande arriba, en su lugar
+                  <span className="inicio-tarjeta-icono-grande" aria-hidden>
+                    {imagen ? <img src={imagen} alt="" draggable={false} /> : Icono && <Icono />}
                   </span>
-                </span>
-              )}
-              <span className="inicio-tarjeta-nombre">{nombre}</span>
-              {detalle && <span className="inicio-tarjeta-detalle">{detalle}</span>}
-            </>
-          )
-          return ir ? (
-            <button key={clave} type="button" className={clase} onClick={ir}>
-              {contenido}
-            </button>
-          ) : (
-            <div key={clave} className={clase}>
-              {contenido}
-            </div>
-          )
-        })}
+                ) : (
+                  <span className="inicio-tarjeta-arriba">
+                    <span className="inicio-tarjeta-cifra">{cifra}</span>
+                    <span className="inicio-tarjeta-icono" aria-hidden>
+                      {imagen ? <img src={imagen} alt="" draggable={false} /> : Icono && <Icono />}
+                    </span>
+                  </span>
+                )}
+                <span className="inicio-tarjeta-nombre">{nombre}</span>
+                {detalle && <span className="inicio-tarjeta-detalle">{detalle}</span>}
+              </>
+            )
+            return ir ? (
+              <button
+                key={clave}
+                type="button"
+                className={clase}
+                aria-pressed={elegida}
+                onClick={ir}
+              >
+                {contenido}
+              </button>
+            ) : (
+              <div key={clave} className={clase}>
+                {contenido}
+              </div>
+            )
+          }
+        )}
       </div>
     </section>
   )

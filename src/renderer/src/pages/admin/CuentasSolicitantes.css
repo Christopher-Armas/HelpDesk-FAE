@@ -1,0 +1,22 @@
+/* Cuentas del personal: a la izquierda el cuadro para activar cuentas y a la derecha los filtros */
+.cuentas-arriba {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 4px 0 16px;
+}
+html body .inicio-tarjeta.cuentas-activar {
+  flex: 1 1 230px;
+}
+.cuentas-filtros {
+  flex: 4 1 480px;
+  padding: 16px;
+  border: 1px solid #d6e4ff;
+  border-radius: 8px;
+}
+.cuentas-filtro {
+  font-weight: 600;
+}
+html[data-tema='oscuro'] .cuentas-filtros {
+  border-color: #738ea7;
+}

@@ -174,7 +174,7 @@ function VistaAnulados(p: PropsVista): React.JSX.Element {
         columns={p.columnas}
         pagination={{ pageSize: 15, hideOnSinglePage: true }}
         tableLayout="fixed"
-        scroll={{ x: 1180 }}
+        scroll={{ x: 1100 }}
         locale={{ emptyText: 'No hay tickets anulados en ese periodo.' }}
       />
     </Card>

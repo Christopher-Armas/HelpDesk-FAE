@@ -9,6 +9,7 @@
 //   si no la MAC, si no el nombre del equipo y si no la IP. Ya no hace falta el codigo del bien.
 // - La cedula del responsable puede venir en una columna propia (el TAG de OCS): asi se une con el
 //   escalafon sin adivinar por el nombre.
+// - El usuario de Windows (USERID de OCS) es un dato del equipo y nunca su responsable (071).
 // - Las columnas que no se relacionan se guardan como "otros datos" del equipo: no se pierde nada.
 
 import { revisarCedula } from './cedula'
@@ -18,8 +19,13 @@ export type DatoEquipo =
   | 'serial'
   | 'mac'
   | 'nombre'
+  | 'tag'
   | 'cedula'
   | 'responsable'
+  | 'usuario'
+  | 'correo'
+  | 'tipo'
+  | 'propiedad'
   | 'marca'
   | 'modelo'
   | 'procesador'
@@ -27,6 +33,8 @@ export type DatoEquipo =
   | 'almacenamiento'
   | 'sistema'
   | 'ip'
+  | 'conexion'
+  | 'directorioActivo'
   | 'ubicacion'
   | 'area'
 
@@ -37,8 +45,13 @@ export const DATOS_EQUIPO: { dato: DatoEquipo; etiqueta: string }[] = [
   { dato: 'serial', etiqueta: 'Número de serie' },
   { dato: 'mac', etiqueta: 'MAC' },
   { dato: 'nombre', etiqueta: 'Nombre del equipo' },
+  { dato: 'tag', etiqueta: 'TAG de OCS (cédula de quien lo usa)' },
   { dato: 'cedula', etiqueta: 'Cédula del responsable' },
   { dato: 'responsable', etiqueta: 'Responsable (nombre)' },
+  { dato: 'usuario', etiqueta: 'Usuario de Windows' },
+  { dato: 'correo', etiqueta: 'Correo' },
+  { dato: 'tipo', etiqueta: 'Tipo de equipo' },
+  { dato: 'propiedad', etiqueta: 'Propiedad (institucional o personal)' },
   { dato: 'marca', etiqueta: 'Marca' },
   { dato: 'modelo', etiqueta: 'Modelo' },
   { dato: 'procesador', etiqueta: 'Procesador' },
@@ -46,6 +59,8 @@ export const DATOS_EQUIPO: { dato: DatoEquipo; etiqueta: string }[] = [
   { dato: 'almacenamiento', etiqueta: 'Disco' },
   { dato: 'sistema', etiqueta: 'Sistema operativo' },
   { dato: 'ip', etiqueta: 'IP' },
+  { dato: 'conexion', etiqueta: 'Conexión (cable, wifi o sin red)' },
+  { dato: 'directorioActivo', etiqueta: 'Dominio (AGREGADO o PENDIENTE)' },
   { dato: 'ubicacion', etiqueta: 'Ubicación' },
   { dato: 'area', etiqueta: 'Área' }
 ]
@@ -64,9 +79,16 @@ export interface FilaInventario {
   serial: string | null
   mac: string | null
   nombre: string | null
+  // El TAG de OCS con forma de cedula (10 cifras); null si no la tiene
+  tag: string | null
+  // La cedula del responsable: la de su columna o, si no viene, la del TAG
   cedula: string | null
   // El responsable como viene en el archivo ("SUBS CARLOS TOAPANTA")
   responsable: string | null
+  usuario: string | null
+  correo: string | null
+  tipo: string | null
+  propiedad: 'INSTITUCIONAL' | 'PERSONAL' | null
   marca: string | null
   modelo: string | null
   procesador: string | null
@@ -74,6 +96,8 @@ export interface FilaInventario {
   almacenamiento: string | null
   sistema: string | null
   ip: string | null
+  conexion: 'CABLE' | 'WIFI' | 'SIN RED' | null
+  directorioActivo: 'AGREGADO' | 'PENDIENTE' | null
   ubicacion: string | null
   area: string | null
   // Las columnas que no se relacionaron: {"titulo": "valor"}; null si no hay
@@ -109,7 +133,8 @@ const TITULOS: [DatoEquipo, string[]][] = [
       'IDBIEN',
       'CODIGOBIEN',
       'STICKER',
-      'ACTIVO'
+      'ACTIVO',
+      'BIEN'
     ]
   ],
   [
@@ -118,29 +143,53 @@ const TITULOS: [DatoEquipo, string[]][] = [
   ],
   ['mac', ['MAC', 'DIRECCIONMAC', 'MACADDR', 'MACADDRESS']],
   ['ip', ['IP', 'DIRECCIONIP', 'IPADDR', 'IPADDRESS']],
-  ['cedula', ['CEDULA', 'CI', 'CEDULADEIDENTIDAD', 'NUMERODECEDULA', 'CEDULARESPONSABLE', 'TAG']],
+  ['cedula', ['CEDULA', 'CI', 'CEDULADEIDENTIDAD', 'NUMERODECEDULA', 'CEDULARESPONSABLE']],
+  ['tag', ['TAG', 'TAGOCS', 'TAGCEDULA', 'ETIQUETA', 'ACCOUNTINFOTAG']],
   [
     'nombre',
-    ['NOMBRE', 'NOMBREDELEQUIPO', 'NOMBREEQUIPO', 'HOSTNAME', 'NAME', 'EQUIPO', 'NOMBREDEEQUIPO']
+    [
+      'NOMBRE',
+      'NOMBREDELEQUIPO',
+      'NOMBREEQUIPO',
+      'HOSTNAME',
+      'NAME',
+      'EQUIPO',
+      'NOMBREDEEQUIPO',
+      'COMPUTER',
+      'COMPUTERNAME',
+      'COMPUTADOR',
+      'COMPUTADORA'
+    ]
   ],
-  ['sistema', ['SISTEMAOPERATIVO', 'SO', 'OS', 'OSNAME', 'SISTEMA']],
-  ['almacenamiento', ['ALMACENAMIENTO', 'DISCO', 'DISCODURO', 'HDD', 'DISK', 'CAPACIDADDISCO']],
+  ['sistema', ['SISTEMAOPERATIVO', 'SO', 'OS', 'OSNAME', 'SISTEMA', 'OPERATINGSYSTEM']],
+  [
+    'almacenamiento',
+    ['ALMACENAMIENTO', 'DISCO', 'DISCODURO', 'HDD', 'DISK', 'CAPACIDADDISCO', 'DISKSIZE']
+  ],
   ['procesador', ['PROCESADOR', 'CPU', 'PROCESSORT', 'TIPODEPROCESADOR']],
   ['memoria', ['MEMORIA', 'RAM', 'MEMORY', 'MEMORIARAM', 'RAMMB', 'MEMORIAMB']],
   ['marca', ['MARCA', 'FABRICANTE', 'SMANUFACTURER', 'MANUFACTURER']],
   ['modelo', ['MODELO', 'SMODEL', 'MODEL']],
   ['ubicacion', ['UBICACION', 'DIRECTORIA', 'DIRECCION', 'REPARTO', 'EDIFICIO']],
   ['area', ['AREAASIGNADA', 'AREA', 'SECCION', 'DEPARTAMENTO', 'OFICINA']],
-  [
-    'responsable',
-    ['RESPONSABLE', 'USUARIO', 'CUSTODIO', 'ASIGNADOA', 'USERID', 'NOMBRERESPONSABLE']
-  ]
+  ['responsable', ['RESPONSABLE', 'CUSTODIO', 'ASIGNADOA', 'NOMBRERESPONSABLE']],
+  // "USUARIO" en una matriz hecha a mano suele ser la persona: lo decide ajustarMapeo con los valores
+  ['usuario', ['USERID', 'USER', 'USERNAME', 'USUARIO', 'USUARIOWINDOWS', 'USUARIODEWINDOWS']],
+  ['correo', ['CORREO', 'CORREOELECTRONICO', 'CORREOINSTITUCIONAL', 'EMAIL', 'MAIL']],
+  ['tipo', ['TIPO', 'TIPODEEQUIPO', 'TIPOEQUIPO']],
+  ['propiedad', ['PROPIEDAD']],
+  ['conexion', ['CONEXION', 'TIPODECONEXION']],
+  ['directorioActivo', ['DIRECTORIOACTIVO', 'ACTIVEDIRECTORY', 'DOMINIO']]
 ]
+
+// La velocidad del procesador ("CPU (MHz)" en OCS) no es su modelo
+const NO_ES_DATO = /[MG]HZ/
 
 // Si el titulo no es uno conocido, se busca una palabra clave dentro de el ("Serie PC", "Codigo
 // Bien Inventario", "Cedula Custodio"). La IP no: "TIPO" tiene "IP" adentro.
 const PALABRAS: [DatoEquipo, RegExp][] = [
   ['cedula', /CEDULA/],
+  ['tag', /TAG$/],
   ['codigo', /CODIGO|STICKER/],
   ['serial', /SERIE|SERIAL/],
   ['mac', /^MAC|MAC$|DIRECCIONMAC/],
@@ -154,13 +203,15 @@ const PALABRAS: [DatoEquipo, RegExp][] = [
   ['modelo', /MODELO/],
   ['ubicacion', /UBICACION|DIRECTORIA/],
   ['area', /AREA|SECCION|DEPARTAMENTO/],
-  ['responsable', /RESPONSABLE|CUSTODIO|USUARIO/]
+  ['responsable', /RESPONSABLE|CUSTODIO/],
+  ['usuario', /USUARIO/],
+  ['correo', /CORREO|EMAIL/]
 ]
 
 // El dato que corresponde a un titulo, o null si no se reconoce
 export function datoDeTitulo(texto: string): DatoEquipo | null {
   const t = normalizarTitulo(texto)
-  if (!t) return null
+  if (!t || NO_ES_DATO.test(t)) return null
   return (
     TITULOS.find(([, nombres]) => nombres.includes(t))?.[0] ??
     PALABRAS.find(([, palabra]) => palabra.test(t))?.[0] ??
@@ -318,6 +369,56 @@ const marcaOModelo = (valor: string, maximo: number): string | null => {
   return t && !SIN_MARCA.test(t) ? t : null
 }
 
+// El TAG de OCS es la cedula de quien usa el equipo. Solo cifras; Excel le quita el cero de adelante
+// o le agrega ".0". null si no quedan 10 cifras.
+export function normalizarTag(valor: string): string | null {
+  const cifras = valor
+    .trim()
+    .replace(/[.,]0+$/, '')
+    .replace(/\D/g, '')
+  const t = cifras.length === 9 ? `0${cifras}` : cifras
+  return /^\d{10}$/.test(t) ? t : null
+}
+
+// Lo que a veces viene como responsable y no es una persona: la marca o la cuenta de fabrica
+const NO_ES_PERSONA =
+  /^(HP|LENOVO|DELL|ASUS|ACER|ADMIN|ADMINISTRADOR|ADMINISTRATOR|USER|USUARIO|INVITADO|GUEST|SOPORTE|TICS?|SISTEMAS|PC|EQUIPO|S\/?N|N\/?A|NINGUNO|-+|\.+|X+|0+)$/
+
+// OCS trae la RAM y el disco en MB y sin unidad ("8192"). Un numero chico no se toca: no se sabe que es.
+const conUnidad = (valor: string | null, minimo: number): string | null => {
+  if (!valor || !/^\d+([.,]0+)?$/.test(valor)) return valor
+  const mb = parseInt(valor, 10)
+  if (mb < minimo) return valor
+  return mb < 1024 ? `${mb} MB` : `${Math.round(mb / 1024)} GB`
+}
+
+// Un valor de lista escrito de varias formas; null si no es ninguna
+function deLista<T extends string>(valor: string, opciones: [T, RegExp][]): T | null {
+  const t = normalizarTitulo(valor)
+  return opciones.find(([, forma]) => forma.test(t))?.[0] ?? null
+}
+const PROPIEDADES: ['INSTITUCIONAL' | 'PERSONAL', RegExp][] = [
+  ['INSTITUCIONAL', /^INSTITUCIONAL$/],
+  ['PERSONAL', /^PERSONAL$/]
+]
+const CONEXIONES: ['CABLE' | 'WIFI' | 'SIN RED', RegExp][] = [
+  ['CABLE', /^(CABLE|CABLEADA|ETHERNET|LAN)$/],
+  ['WIFI', /^(WIFI|INALAMBRICA|WIRELESS|WLAN)$/],
+  ['SIN RED', /^(SINRED|SINCONEXION|NINGUNA)$/]
+]
+const DIRECTORIO: ['AGREGADO' | 'PENDIENTE', RegExp][] = [
+  ['AGREGADO', /^(AGREGADO|SI)$/],
+  ['PENDIENTE', /^(PENDIENTE|NO)$/]
+]
+
+// Lo escrito en un buscador, si es una MAC: con separadores de cualquier tipo (aunque este
+// incompleta) o las 12 cifras seguidas. Devuelve solo las cifras, o null si no es una MAC.
+export function macBuscada(texto: string): string | null {
+  const t = texto.trim().toUpperCase()
+  const forma = /^[0-9A-F]{2}([-:.][0-9A-F]{2})+[-:.]?$/.test(t) || /^[0-9A-F]{12}$/.test(t)
+  return forma ? t.replace(/[-:.]/g, '') : null
+}
+
 export function normalizarSerie(valor: string): string | null {
   const t = limpio(valor, 80)?.toUpperCase() ?? null
   return t && !SIN_SERIE.test(t) ? t : null
@@ -391,7 +492,15 @@ export function revisarInventario(
 ): { validas: FilaInventario[]; errores: ErrorFilaInventario[] } {
   const validas: FilaInventario[] = []
   const errores: ErrorFilaInventario[] = []
-  const vistos = new Map<string, number>()
+  // Las filas ya leidas por cada dato que reconoce al equipo
+  interface Leida {
+    fila: number
+    codigo: string | null
+    serial: string | null
+    mac: string | null
+  }
+  const vistos = new Map<string, Leida[]>()
+  const choca = (a: string | null, b: string | null): boolean => !!a && !!b && a !== b
   const usadas = new Set(Object.values(mapeo))
   const celda = (fila: string[], dato: DatoEquipo): string => {
     const i = mapeo[dato]
@@ -433,8 +542,18 @@ export function revisarInventario(
           nombre && `N ${nombre}`,
           ip && `I ${ip}`
         ].filter((c): c is string => Boolean(c))
-    const anterior = claves.map((c) => vistos.get(c)).find((n) => n !== undefined)
-    if (anterior !== undefined) return error(`Repetido: ya está en la fila ${anterior}.`)
+    // El mismo nombre o IP con otra serie o MAC es otro equipo (la IP cambia de PC), y la misma MAC
+    // con otra serie tambien: un adaptador de red que se presta. Igual lo decide la base (071).
+    const anterior = claves
+      .flatMap((c) =>
+        (vistos.get(c) ?? []).filter(
+          (v) =>
+            /^[CS] /.test(c) ||
+            !(choca(v.serial, serial) || (!c.startsWith('M ') && choca(v.mac, mac)))
+        )
+      )
+      .at(0)
+    if (anterior) return error(`Repetido: ya está en la fila ${anterior.fila}.`)
     const todas = [
       codigo && `C ${codigo}`,
       serial && `S ${serial}`,
@@ -442,17 +561,23 @@ export function revisarInventario(
       nombre && `N ${nombre}`,
       ip && `I ${ip}`
     ].filter((c): c is string => Boolean(c))
-    for (const c of todas) if (!vistos.has(c)) vistos.set(c, numero)
+    const leida = { fila: numero, codigo, serial, mac }
+    for (const c of todas) vistos.set(c, [...(vistos.get(c) ?? []), leida])
 
-    // La cedula solo si es valida; si no, queda el nombre para buscarlo
-    const cedulaTexto = celda(fila, 'cedula').replace(/\D/g, '')
-    const cedulaCompleta = cedulaTexto.length === 9 ? `0${cedulaTexto}` : cedulaTexto
-    const cedula = revisarCedula(cedulaCompleta).valida ? cedulaCompleta : null
+    // La cedula solo si es valida; si no, queda el nombre para buscarlo. Sin columna propia o vacia,
+    // la del TAG.
+    const tag = normalizarTag(celda(fila, 'tag'))
+    const cedulaEscrita = normalizarTag(celda(fila, 'cedula')) ?? tag
+    const cedula = cedulaEscrita && revisarCedula(cedulaEscrita).valida ? cedulaEscrita : null
+    const responsable = limpio(celda(fila, 'responsable'), 150)?.toUpperCase() ?? null
+    const correo = limpio(celda(fila, 'correo'), 150)?.toLowerCase() ?? null
 
     // Las columnas que no se relacionaron, con titulo y valor (menos el numero de orden de la fila)
     const otros: Record<string, string> = {}
-    // Equipo personal: lo escriben en el codigo, la serie o la MAC. Se guarda aqui hasta que el
-    // equipo tenga su propio campo de institucional o personal.
+    // Un TAG que no es una cedula se conserva aqui, para no perderlo
+    const tagEscrito = limpio(celda(fila, 'tag'), 200)
+    if (tagEscrito && !tag) otros['TAG'] = tagEscrito
+    // Equipo personal: lo escriben en el codigo, la serie o la MAC. Se deja tambien en otros datos.
     const dicePersonal = (['codigo', 'serial', 'mac'] as DatoEquipo[]).some((d) =>
       /^PERSONAL$/i.test(celda(fila, d).trim())
     )
@@ -472,15 +597,23 @@ export function revisarInventario(
       serial,
       mac,
       nombre,
+      tag,
       cedula,
-      responsable: limpio(celda(fila, 'responsable'), 150)?.toUpperCase() ?? null,
+      responsable: responsable && !NO_ES_PERSONA.test(responsable) ? responsable : null,
+      usuario: limpio(celda(fila, 'usuario'), 100),
+      correo: correo && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : null,
+      tipo: limpio(celda(fila, 'tipo'), 30)?.toUpperCase() ?? null,
+      propiedad:
+        deLista(celda(fila, 'propiedad'), PROPIEDADES) ?? (dicePersonal ? 'PERSONAL' : null),
       marca: marcaOModelo(celda(fila, 'marca'), 80)?.toUpperCase() ?? null,
       modelo: marcaOModelo(celda(fila, 'modelo'), 120),
       procesador: limpio(celda(fila, 'procesador'), 120),
-      memoria: limpio(celda(fila, 'memoria'), 60),
-      almacenamiento: limpio(celda(fila, 'almacenamiento'), 60),
+      memoria: conUnidad(limpio(celda(fila, 'memoria'), 60), 256),
+      almacenamiento: conUnidad(limpio(celda(fila, 'almacenamiento'), 60), 10000),
       sistema: limpio(celda(fila, 'sistema'), 120),
       ip,
+      conexion: deLista(celda(fila, 'conexion'), CONEXIONES),
+      directorioActivo: deLista(celda(fila, 'directorioActivo'), DIRECTORIO),
       ubicacion: limpio(celda(fila, 'ubicacion'), 100)?.toUpperCase() ?? null,
       area: limpio(celda(fila, 'area'), 100)?.toUpperCase() ?? null,
       otros: Object.keys(otros).length > 0 ? otros : null
@@ -648,7 +781,30 @@ export function directoriaDe(
 // Ajusta el mapeo sugerido: en la plantilla de activos la columna "NOMBRE" trae el nombre del
 // responsable y no el del equipo. Si casi todos sus valores son iguales a los del responsable, no
 // se usa como nombre del equipo.
-export function ajustarMapeo(mapeo: MapeoInventario, datos: string[][]): MapeoInventario {
+// "USUARIO" en una matriz hecha a mano es la persona ("SUBS PEREZ JUAN") y en OCS la cuenta de Windows
+// ("jperez"). Sin TAG ni otra columna del responsable, si casi todos son nombres con espacios, es la
+// persona.
+// "DOMINIO" puede traer el nombre del dominio o WORKGROUP (OCS) en vez de AGREGADO o PENDIENTE: entonces
+// no es ese dato y se conserva en los otros datos del equipo.
+export function ajustarMapeo(sugerido: MapeoInventario, datos: string[][]): MapeoInventario {
+  const original = { ...sugerido }
+  const dominio = original.directorioActivo
+  if (dominio !== undefined) {
+    const valores = datos.map((f) => String(f[dominio] ?? '').trim()).filter(Boolean)
+    if (valores.length > 0 && !valores.some((v) => deLista(v, DIRECTORIO))) {
+      delete original.directorioActivo
+    }
+  }
+  let mapeo = original
+  const { usuario } = original
+  if (usuario !== undefined && original.responsable === undefined && original.tag === undefined) {
+    const valores = datos.map((f) => String(f[usuario] ?? '').trim()).filter(Boolean)
+    const nombres = valores.filter((v) => palabrasNombre(v).length > 1 && !/[\\@]/.test(v)).length
+    if (valores.length > 0 && nombres / valores.length >= 0.6) {
+      mapeo = { ...original, responsable: usuario }
+      delete mapeo.usuario
+    }
+  }
   const { nombre, responsable } = mapeo
   if (nombre === undefined || responsable === undefined) return mapeo
   const pares = datos

@@ -5,9 +5,11 @@ import {
   Button,
   Alert,
   App,
+  Col,
   Input,
   Modal,
   Progress,
+  Row,
   Select,
   Space,
   Table,
@@ -24,6 +26,9 @@ import type {
 } from '../../../../shared/tipos'
 import CampoCedula from '../../components/CampoCedula'
 import { limpiarError } from '../../utils/formato'
+import dibujoActivar from '../../assets/menu/activar-cuentas.svg'
+import '../Inicio.css'
+import './CuentasSolicitantes.css'
 
 interface Props {
   alCambiar: () => Promise<void>
@@ -188,14 +193,15 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
   )
   return (
     <>
-      <BotonConAyuda
-        ayuda={
-          'Permite elegir las personas que podrán entrar al HelpDesk para enviar sus propias solicitudes.'
-        }
+      <button
+        type="button"
+        className="inicio-tarjeta inicio-tarjeta-dibujo cuentas-activar"
         onClick={abrir}
       >
-        Activar cuentas de personal
-      </BotonConAyuda>
+        <img src={dibujoActivar} alt="" draggable={false} />
+        <span className="inicio-tarjeta-nombre">Activar cuentas de personal</span>
+        <span className="inicio-tarjeta-detalle">Elegir quiénes podrán entrar a pedir tickets</span>
+      </button>
       <Modal
         open={abierta}
         title="Activar cuentas de personal"
@@ -270,98 +276,138 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
           </div>
         }
       >
-        <label htmlFor="activar-tipo" style={{ display: 'block', marginBottom: 4 }}>
-          Activar por
-        </label>
+        {/* El mismo recuadro de campos que los filtros de Cuentas del personal */}
+        <div className="cuentas-filtros">
+          <Row gutter={[16, 12]}>
+            <Col xs={24} md={12}>
+              <label htmlFor="activar-tipo" className="cuentas-filtro">
+                Activar por
+              </label>
 
-        <Select
-          id="activar-tipo"
-          style={{ width: 260 }}
-          disabled={procesando || cargando}
-          value={tipo}
-          onChange={(valor) => {
-            setTipo(valor)
-            setRepartoId(undefined)
-            setDirectoriaId(undefined)
-            limpiarVista()
-          }}
-          options={[
-            { value: 'reparto', label: 'Por reparto' },
-            { value: 'directoria', label: 'Por directoría' },
-            { value: 'individual', label: 'Una persona' },
-            { value: 'todos', label: 'Todo el personal vigente' }
-          ]}
-        />
-
-        <div style={{ margin: '16px 0' }}>
-          {tipo === 'reparto' && (
-            <>
-              <AyudaControl ayuda="Elija el reparto del escalafón. Para Comando General use COMG. Después revise las personas seleccionadas.">
-                <Select
-                  style={{ width: '100%' }}
+              <Select
+                id="activar-tipo"
+                style={{ width: '100%', marginTop: 4 }}
+                disabled={procesando || cargando}
+                value={tipo}
+                onChange={(valor) => {
+                  setTipo(valor)
+                  setRepartoId(undefined)
+                  setDirectoriaId(undefined)
+                  limpiarVista()
+                }}
+                options={[
+                  { value: 'reparto', label: 'Por reparto' },
+                  { value: 'directoria', label: 'Por directoría' },
+                  { value: 'individual', label: 'Una persona' },
+                  { value: 'todos', label: 'Todo el personal vigente' }
+                ]}
+              />
+            </Col>
+            <Col xs={24} md={tipo === 'reparto' || tipo === 'directoria' ? 12 : 24}>
+              {tipo === 'reparto' && (
+                <>
+                  <label htmlFor="activar-reparto" className="cuentas-filtro">
+                    Reparto
+                  </label>
+                  <AyudaControl ayuda="Elija el reparto del escalafón. Para Comando General use COMG. Después revise las personas seleccionadas.">
+                    <Select
+                      id="activar-reparto"
+                      style={{ width: '100%', marginTop: 4 }}
+                      disabled={procesando || cargando}
+                      showSearch
+                      optionFilterProp="label"
+                      placeholder="Elija el reparto o unidad"
+                      value={repartoId}
+                      onChange={(id) => {
+                        setRepartoId(id)
+                        limpiarVista()
+                        void consultar({ tipo: 'reparto', repartoId: id })
+                      }}
+                      options={repartos.map((r) => ({
+                        value: r.id,
+                        label: r.nombre === 'COMG' ? 'COMG - Comando General' : r.nombre
+                      }))}
+                    />
+                  </AyudaControl>
+                </>
+              )}
+              {tipo === 'directoria' && (
+                <>
+                  <label htmlFor="activar-directoria" className="cuentas-filtro">
+                    Directoría
+                  </label>
+                  <Select
+                    id="activar-directoria"
+                    style={{ width: '100%', marginTop: 4 }}
+                    disabled={procesando || cargando}
+                    showSearch
+                    optionFilterProp="label"
+                    placeholder="Elija la directoría"
+                    value={directoriaId}
+                    onChange={(id) => {
+                      setDirectoriaId(id)
+                      limpiarVista()
+                      void consultar({ tipo: 'directoria', directoriaId: id === 0 ? null : id })
+                    }}
+                    options={[
+                      ...directorías.map((d) => ({ value: d.id, label: d.nombre })),
+                      { value: 0, label: 'Sin directoría asignada' }
+                    ]}
+                  />
+                </>
+              )}
+              {tipo === 'individual' && (
+                <fieldset
                   disabled={procesando || cargando}
-                  showSearch
-                  optionFilterProp="label"
-                  placeholder="Elija el reparto o unidad"
-                  value={repartoId}
-                  onChange={(id) => {
-                    setRepartoId(id)
-                    limpiarVista()
-                    void consultar({ tipo: 'reparto', repartoId: id })
-                  }}
-                  options={repartos.map((r) => ({
-                    value: r.id,
-                    label: r.nombre === 'COMG' ? 'COMG - Comando General' : r.nombre
-                  }))}
+                  style={{ border: 0, padding: 0, margin: 0 }}
+                >
+                  <CampoCedula soloVigentes onPersona={alElegirPersona} />
+                </fieldset>
+              )}
+              {tipo === 'todos' && (
+                <Space direction="vertical" size={8}>
+                  <Typography.Text>
+                    Incluye todas las personas vigentes, tengan o no una directoría asignada. Es una
+                    lista grande: se carga al pedirla.
+                  </Typography.Text>
+                  <Button
+                    loading={cargando}
+                    disabled={procesando}
+                    onClick={() => void consultar({ tipo: 'todos' })}
+                  >
+                    Ver todo el personal vigente
+                  </Button>
+                </Space>
+              )}
+            </Col>
+            {vista && vista.personas.length > 1 && (
+              <Col xs={24}>
+                <label htmlFor="activar-busqueda" className="cuentas-filtro">
+                  Nombre o cédula
+                </label>
+                <Input
+                  id="activar-busqueda"
+                  allowClear
+                  placeholder="Buscar en la lista por nombre, cédula, reparto o directoría"
+                  value={busqueda}
+                  disabled={procesando}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  style={{ marginTop: 4 }}
                 />
-              </AyudaControl>
-            </>
-          )}
-          {tipo === 'directoria' && (
-            <Select
-              style={{ width: '100%' }}
-              disabled={procesando || cargando}
-              showSearch
-              optionFilterProp="label"
-              placeholder="Elija la directoría"
-              value={directoriaId}
-              onChange={(id) => {
-                setDirectoriaId(id)
-                limpiarVista()
-                void consultar({ tipo: 'directoria', directoriaId: id === 0 ? null : id })
-              }}
-              options={[
-                ...directorías.map((d) => ({ value: d.id, label: d.nombre })),
-                { value: 0, label: 'Sin directoría asignada' }
-              ]}
-            />
-          )}
-          {tipo === 'individual' && (
-            <fieldset
-              disabled={procesando || cargando}
-              style={{ border: 0, padding: 0, margin: 0 }}
-            >
-              <CampoCedula soloVigentes onPersona={alElegirPersona} />
-            </fieldset>
-          )}
-          {tipo === 'todos' && (
-            <Space direction="vertical" size={8}>
-              <Typography.Text>
-                Incluye todas las personas vigentes, tengan o no una directoría asignada. Es una
-                lista grande: se carga al pedirla.
-              </Typography.Text>
-              <Button
-                loading={cargando}
-                disabled={procesando}
-                onClick={() => void consultar({ tipo: 'todos' })}
-              >
-                Ver todo el personal vigente
-              </Button>
-            </Space>
+              </Col>
+            )}
+          </Row>
+          {vista && (
+            <Typography.Text type="secondary" style={{ display: 'block', marginTop: 12 }}>
+              {vista.personas.length} personas encontradas. {seleccion.length} seleccionadas.{' '}
+              {existentes} con cuenta existente (se conservarán).
+            </Typography.Text>
           )}
         </div>
         {cargando && vista === null && tipo !== 'todos' && (
-          <Typography.Text type="secondary">Cargando la lista…</Typography.Text>
+          <Typography.Text type="secondary" style={{ display: 'block', marginTop: 12 }}>
+            Cargando la lista…
+          </Typography.Text>
         )}
         {error && <Alert style={{ marginTop: 12 }} type="error" showIcon title={error} />}
         {vista && (
@@ -375,21 +421,8 @@ export default function HabilitarSolicitantes({ alCambiar }: Props): React.JSX.E
                 }
               </Typography.Paragraph>
             )}
-            <Typography.Paragraph style={{ marginTop: 16 }}>
-              {vista.personas.length} personas encontradas. {seleccion.length} seleccionadas.{' '}
-              {existentes} con cuenta existente (se conservarán).
-            </Typography.Paragraph>
-
-            <Input.Search
-              allowClear
-              placeholder="Filtrar por nombre, cédula, reparto o directoría"
-              value={busqueda}
-              disabled={procesando}
-              onChange={(e) => setBusqueda(e.target.value)}
-              style={{ marginBottom: 12 }}
-            />
-
             <Table<CandidatoSolicitante>
+              style={{ marginTop: 16 }}
               rowKey="cedula"
               size="small"
               dataSource={personas}

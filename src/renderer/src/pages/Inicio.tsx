@@ -12,6 +12,17 @@ import {
   UserDeleteOutlined,
   UserOutlined
 } from '@ant-design/icons'
+import dibujoEsperando from '../assets/menu/esperando.svg'
+import dibujoAtendiendo from '../assets/menu/atendiendo.svg'
+import dibujoAtrasados from '../assets/menu/atrasados.svg'
+import dibujoPrioritarios from '../assets/menu/prioritarios.svg'
+import dibujoEsperaRepuesto from '../assets/menu/espera-repuesto.svg'
+import dibujoPorDevolver from '../assets/menu/por-devolver.svg'
+import dibujoControlEquipos from '../assets/menu/control-equipos.svg'
+import dibujoConResponsable from '../assets/menu/con-responsable.svg'
+import dibujoBodega from '../assets/menu/bodega.svg'
+import dibujoReparacion from '../assets/menu/reparacion.svg'
+import dibujoEquiposSinResponsable from '../assets/menu/equipos-sin-responsable.svg'
 import type { SituacionEquipo } from '../../../shared/tipos'
 import { diaDePlazo } from '../../../shared/etapas'
 import { useSesion } from '../utils/sesion'
@@ -94,6 +105,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'esperando',
           icono: HourglassOutlined,
+          imagen: dibujoEsperando,
           cifra: cifras.esperando,
           nombre: 'Esperando atención',
           ir: atencion
@@ -101,6 +113,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'atendiendo',
           icono: ToolOutlined,
+          imagen: dibujoAtendiendo,
           cifra: cifras.atendiendo,
           nombre: 'Siendo atendidos',
           ir: atencion
@@ -108,6 +121,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'atrasados',
           icono: ExclamationCircleOutlined,
+          imagen: dibujoAtrasados,
           cifra: cifras.atrasados,
           nombre: 'Atrasados',
           detalle: `Pasaron sus ${cifras.diasAtencion} días`,
@@ -117,6 +131,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'prioritarios',
           icono: FlagOutlined,
+          imagen: dibujoPrioritarios,
           cifra: cifras.prioritarios,
           nombre: 'Casos prioritarios',
           detalle: 'Abiertos',
@@ -126,6 +141,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'espera',
           icono: ClockCircleOutlined,
+          imagen: dibujoEsperaRepuesto,
           cifra: cifras.enEspera,
           nombre: 'En espera de repuesto',
           ir: () => void navegar(esAdmin ? '/incidencias-del-mes' : '/atencion')
@@ -133,6 +149,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'devolver',
           icono: RollbackOutlined,
+          imagen: dibujoPorDevolver,
           cifra: cifras.porDevolver,
           nombre: 'Equipos por devolver',
           ir: () => void navegar(esAdmin ? '/equipos-por-devolver' : '/atencion')
@@ -144,6 +161,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'total',
           icono: DesktopOutlined,
+          imagen: dibujoControlEquipos,
           cifra: cifras.equipos.total,
           nombre: 'Equipos registrados',
           ir: panel()
@@ -151,6 +169,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'responsable',
           icono: UserOutlined,
+          imagen: dibujoConResponsable,
           cifra: cifras.equipos['CON RESPONSABLE'],
           nombre: 'Con responsable',
           ir: panel('CON RESPONSABLE')
@@ -158,6 +177,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'bodega',
           icono: InboxOutlined,
+          imagen: dibujoBodega,
           cifra: cifras.equipos['EN BODEGA'],
           nombre: 'En bodega',
           ir: panel('EN BODEGA')
@@ -165,6 +185,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'reparacion',
           icono: ToolOutlined,
+          imagen: dibujoReparacion,
           cifra: cifras.equipos['EN REPARACIÓN'],
           nombre: 'En reparación',
           ir: panel('EN REPARACIÓN')
@@ -172,6 +193,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
         {
           clave: 'sin-custodio',
           icono: UserDeleteOutlined,
+          imagen: dibujoEquiposSinResponsable,
           cifra: cifras.equipos['SIN CUSTODIO'],
           nombre: 'Sin custodio',
           ir: panel('SIN CUSTODIO')
@@ -202,7 +224,7 @@ export default function Inicio({ nombre, rol }: Props): React.JSX.Element {
       />
       <EstadoCifras cargado={cifras !== null} error={error} />
       {cifras && <GrupoTarjetas titulo="Tickets abiertos" tarjetas={tickets.filter(ver)} />}
-      {cifras && <GrupoTarjetas titulo="Equipos" tarjetas={equipos.filter(ver)} />}
+      {cifras && <GrupoTarjetas titulo="Equipos" tarjetas={equipos.filter(ver)} tono="equipos" />}
     </div>
   )
 }

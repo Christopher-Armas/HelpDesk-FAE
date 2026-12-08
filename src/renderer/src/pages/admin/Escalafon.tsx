@@ -128,7 +128,7 @@ function Resumen({ r }: { r: VistaPreviaEscalafon }): React.JSX.Element {
   return (
     <Row gutter={[16, 16]}>
       {datos.map((d) => (
-        <Col key={d.titulo} xs={12} md={8} xl={4}>
+        <Col key={d.titulo} flex="1 1 180px">
           <CifraWidget {...d} />
         </Col>
       ))}

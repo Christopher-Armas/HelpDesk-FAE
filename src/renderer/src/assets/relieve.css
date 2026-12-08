@@ -81,38 +81,12 @@ body .area-contenido .ant-segmented .ant-segmented-item-selected {
   color: #0b3a6e;
   box-shadow: 0 0 0 1px #c8d5e5;
 }
-.menu-lateral,
-.menu-lateral .ant-menu-dark {
-  background: #071c34;
-}
 .sesion-menu {
   background: linear-gradient(145deg, #132d49, #0a203a);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
     1px 2px 3px #031225,
     inset 1px 1px 0 #15324f;
-}
-.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title {
-  border-radius: 14px;
-}
-.menu-lateral .ant-menu-dark > .ant-menu-submenu > .ant-menu-submenu-title:hover,
-.menu-lateral .ant-menu-dark > .ant-menu-submenu-selected > .ant-menu-submenu-title {
-  background: linear-gradient(145deg, #18334f, #10263f);
-  box-shadow:
-    1px 2px 3px #031225,
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-.menu-lateral .ant-menu-dark .ant-menu-sub {
-  background: #06182c;
-  box-shadow:
-    inset 1px 2px 3px #020d1c,
-    inset -1px -1px 0 #112b44;
-}
-.menu-lateral .ant-menu-dark .ant-menu-item-selected {
-  background: #0b3a6e;
-  box-shadow:
-    1px 2px 3px #020e20,
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .pastel-relieve .recharts-pie-label-text {
   paint-order: stroke;

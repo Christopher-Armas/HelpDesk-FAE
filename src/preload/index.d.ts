@@ -1,4 +1,4 @@
-import type { PanelConexiones } from '../shared/conexiones'
+import type { CierreRemoto, PanelConexiones } from '../shared/conexiones'
 import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/seleccionEquipo'
 import type {
   EstadoInicio,
@@ -78,6 +78,7 @@ import type {
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
+import type { FraseCambiada } from '../shared/fraseRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
 import type {
   DatosConfiguracion,
@@ -172,13 +173,15 @@ declare global {
       desbloquearTecnico: (id: number) => Promise<void>
       eliminarTecnico: (id: number, motivo: string) => Promise<void>
       tecnicosEliminados: () => Promise<TecnicoEliminado[]>
+      plantillaInventario: () => Promise<string | null>
       abrirInventario: () => Promise<ArchivoInventario | null>
       prepararInventario: (
         repartoId: number,
         mapeo: Partial<Record<string, number>>,
         nombreFormato: string | null
       ) => Promise<CargaInventarioPreparada>
-      aplicarInventario: (carga: number) => Promise<VistaPreviaInventario>
+      aplicarInventario: (carga: number, mover: boolean) => Promise<VistaPreviaInventario>
+      crearReparto: (nombre: string) => Promise<ItemEscalafon>
       descartarInventario: (carga: number) => Promise<void>
       buscarEquipos: (
         texto: string,
@@ -191,7 +194,7 @@ declare global {
       elegirEquipoParaTicket: (consulta: ConsultaEquipoTicket) => Promise<PaginaEquipoTicket>
       registrarEquipo: (cedula: string, datos: DatosEquipoNuevo) => Promise<Equipo>
       equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null) => Promise<Equipo[]>
-      resumenEquipos: () => Promise<ResumenEquipos>
+      resumenEquipos: (repartoId?: number | null) => Promise<ResumenEquipos>
       paginaParque: (consulta: ConsultaParque) => Promise<PaginaParque>
       consultarRastreo: () => Promise<PanelRastreo>
       completarUbicaciones: (propuestas: CompletarUbicacion[]) => Promise<number>
@@ -213,7 +216,8 @@ declare global {
       equiposExcel: (
         busqueda: string,
         situacion: SituacionEquipo | null,
-        componente?: FiltroComponente | null
+        componente?: FiltroComponente | null,
+        repartoId?: number | null
       ) => Promise<string | null>
       reporteEquipos: (
         formato: 'excel' | 'pdf',
@@ -309,11 +313,18 @@ declare global {
       listarAvisos: () => Promise<AvisoCampana[]>
       estadoConexion: () => Promise<boolean>
       panelConexiones: () => Promise<PanelConexiones>
+      bloquearPc: (id: string, motivo: string) => Promise<string>
+      permitirPc: (id: string) => Promise<string>
+      eliminarPc: (id: string) => Promise<string>
+      cerrarSesionPc: (id: string) => Promise<string>
+      alCerrarSesionRemota: (funcion: (motivo: CierreRemoto) => void) => () => void
       copiarDiagnosticoConexiones: () => Promise<void>
       puedeRestaurar: () => Promise<boolean>
       respaldosDisponibles: () => Promise<{ nombre: string; fecha: string; megas: number }[]>
       abrirRestauracion: (desde: 'menu' | 'inicio') => Promise<void>
       respaldoUsb: () => Promise<void>
+      cambiarFraseRespaldo: (clave: string, frase: string) => Promise<FraseCambiada>
+      programarRespaldo: () => Promise<void>
       revisarRespaldo: () => Promise<Revision>
       anotarErrorPantalla: (donde: string, que: string) => void
       registroErrores: () => Promise<EntradaRegistro[]>

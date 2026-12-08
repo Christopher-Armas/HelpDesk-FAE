@@ -88,11 +88,14 @@ function consultar(
                       ? 'Cuenta o clave incorrectas, o acceso no habilitado.'
                       : res.statusCode === 429
                         ? 'Espere un minuto antes de volver a ingresar.'
-                        : 'No se pudo ingresar. Solicite ayuda a TICs.'
+                        : res.statusCode === 423
+                          ? 'Esta PC fue bloqueada por TICs. Comuníquese con TICs para volver a entrar.'
+                          : 'No se pudo ingresar. Solicite ayuda a TICs.'
                   ),
                   {
-                    code:
-                      res.statusCode === 401 || res.statusCode === 429 ? 'HD_CUENTA' : 'HD_SERVIDOR'
+                    code: [401, 423, 429].includes(res.statusCode ?? 0)
+                      ? 'HD_CUENTA'
+                      : 'HD_SERVIDOR'
                   }
                 )
               )

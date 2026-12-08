@@ -1,8 +1,11 @@
+import MarcoIngreso from '../components/MarcoIngreso'
+import SelectorRolIngreso from '../components/SelectorRolIngreso'
 import CampoConAyuda from '../components/CampoConAyuda'
 import { useEffect, useState } from 'react'
 import RestaurarDesdeInicio from '../components/RestaurarDesdeInicio'
-import { Alert, Button, App, Form, Input, Segmented, Select } from 'antd'
+import { Alert, Button, App, Form, Input, Select } from 'antd'
 import type { Sesion, Tecnico } from '../../../shared/tipos'
+import type { IngresoAutomatico } from '../../../shared/inicioAutomatico'
 import { limpiarError } from '../utils/formato'
 import { mostrarCodigo } from '../utils/codigoRecuperacion'
 import { claveSegura } from '../../../shared/claves'
@@ -13,26 +16,6 @@ interface Props {
   alEntrar: (sesion: Sesion) => void
 }
 
-// Marco del ingreso, a pantalla completa (estilos .login-* en main.css):
-// - a la izquierda, el logotipo FAE con la Tierra bajo un velo azul marino y el titulo abajo;
-// - a la derecha, un panel blanco con el formulario.
-function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return (
-    <div className="login-fondo">
-      <div className="login-escena">
-        <div className="login-titulo">
-          MESA DE AYUDA
-          <br />
-          <span className="login-titulo-color">FAE</span>
-        </div>
-      </div>
-      <div className="login-lado">
-        <div className="login-formulario">{children}</div>
-      </div>
-    </div>
-  )
-}
-
 // Ingreso a la app, como el del sistema anterior (pestanas Usuario y Mantenimiento):
 // - Tecnico: elige su nombre y escribe su clave (migracion 032). Si todavia no tiene (primera vez o
 //   se la restablecio el administrador), aqui mismo la crea. Ve "Ingreso de tickets".
@@ -40,7 +23,7 @@ function MarcoIngreso({ children }: { children: React.ReactNode }): React.JSX.El
 //   "¿Olvido su clave?": usuario + codigo de recuperacion + clave nueva (migracion 018).
 function Login({ alEntrar }: Props): React.JSX.Element {
   const { modal } = App.useApp()
-  const [pestana, setPestana] = useState('usuario')
+  const [pestana, setPestana] = useState<IngresoAutomatico['rol']>('usuario')
   // Formulario "¿Olvido su clave?"
   const [recuperando, setRecuperando] = useState(false)
   const [codigo, setCodigo] = useState('')
@@ -212,9 +195,7 @@ function Login({ alEntrar }: Props): React.JSX.Element {
 
   return (
     <MarcoIngreso>
-      <Segmented
-        block
-        size="large"
+      <SelectorRolIngreso
         value={pestana}
         onChange={(valor) => {
           setPestana(valor)
@@ -222,12 +203,6 @@ function Login({ alEntrar }: Props): React.JSX.Element {
           setUsuario('')
           setClave('')
         }}
-        options={[
-          { value: 'usuario', label: 'Usuario' },
-          { value: 'tecnico', label: 'Técnico' },
-          { value: 'admin', label: 'Administrador' }
-        ]}
-        style={{ marginBottom: 24 }}
       />
 
       {pestana === 'tecnico' ? (

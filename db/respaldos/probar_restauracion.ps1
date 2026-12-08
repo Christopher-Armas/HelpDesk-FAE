@@ -16,7 +16,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'cifrado.ps1')
-$registro = Join-Path $Carpeta 'respaldos.log'
 $prueba = 'HelpDesk_prueba_restauracion'
 
 function Anotar([string]$texto) {
@@ -30,6 +29,8 @@ $Config = Resolve-ConfigHelpDesk $Config
 $todo = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $db = if ($todo.admin) { $todo.admin } else { $todo.db }
 $Carpeta = Resolve-CarpetaRespaldos $Carpeta $Config
+# Despues de saber la carpeta: la tarea programada no la pasa
+$registro = Join-Path $Carpeta 'respaldos.log'
 $bin = Find-BinPostgres
 if (-not $bin) { throw 'En esta PC no se encontro PostgreSQL (pg_dump, pg_restore y psql).' }
 $psql = Join-Path $bin 'psql.exe'

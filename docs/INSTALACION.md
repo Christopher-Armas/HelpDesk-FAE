@@ -1,8 +1,9 @@
 # Preparacion de HelpDesk TI 1.0.11 para TICs
 
 El personal recibe un solo instalador. Abre HelpDesk, espera la conexion e ingresa
-con su cuenta habitual. No elige tipo de PC, direccion, puerto ni clave de base.
-Su guia corta esta en `CLIENTES/COMO_USAR_HELPDESK.md`. El funcionamiento interno esta en
+con su cuenta habitual. La primera vez se elige **Cliente**; no escribe direccion,
+puerto ni clave de base.
+Su guia corta es `COMO_USAR_HELPDESK.md`. El funcionamiento interno esta en
 `docs/ARQUITECTURA.md`.
 
 Esta guia es para el responsable que prepara una vez el equipo principal y el
@@ -27,9 +28,9 @@ No se ha ejecutado ni verificado en ese Windows Server.
 2. Respaldar la base vigente de la oficina y ensayar los cambios sobre una copia.
    No reemplazarla con la base de casa, que puede contener datos de ensayo.
 3. Revisar PostgreSQL y la tabla `migraciones` de la base. Esta version requiere
-   hasta `067_prioridad` y despues `db/usuario_app.sql`. Una base que ya existe se
-   actualiza con las migraciones pendientes, en orden y con autorizacion (estan en
-   el codigo fuente, carpeta de desarrollo). Una base nueva y vacia se crea con un
+   hasta `073_eliminar_pc_de_la_lista` y despues `db/usuario_app.sql`. Una base que ya
+   existe se actualiza con las migraciones pendientes, en orden y con autorizacion:
+   ver `db/migraciones/LEEME.md`. Una base nueva y vacia se crea con un
    solo archivo:
 
    ```powershell
@@ -76,21 +77,19 @@ El instalador generado en casa confia en la CA del entorno de casa; antes de la
 entrega de oficina se debe reconstruir con la CA de su servidor. No basta con
 cambiar la direccion ni se desactiva TLS para aceptar otro servidor.
 
-El codigo fuente limpio se genera con el procedimiento interno del proyecto.
 No entregar copias manuales de la carpeta de trabajo ni su historial Git.
 
 ## 3. Activar el equipo principal una vez
 
 1. Instalar HelpDesk en el equipo que tiene PostgreSQL y la base preparada.
 2. Si esa PC ya tiene conexion valida, abrir HelpDesk normalmente.
-3. Si es una instalacion nueva, abrir HelpDesk normalmente. Como la base esta en
-   esa misma PC, aparece sola la **Configuracion inicial** con **PC servidor**
-   marcado. El responsable escribe una sola vez la clave de conexion
+3. Si es una instalacion nueva, abrir HelpDesk normalmente. En **¿Cómo se usará esta
+   computadora?** se elige **Servidor**. El responsable escribe una sola vez la clave de conexion
    (helpdesk_app) y pulsa **Guardar y entrar**. No hace falta abrir ningun
    script (`SERVIDOR/Preparar equipo principal.bat` queda solo como respaldo).
 4. Al guardar como PC servidor, la conexion automatica para las PCs nuevas
    queda activada y arranca sola. Ingresar como administrador y revisar en
-   **Administración del sistema > Conexiones del HelpDesk** que indique que las PCs
+   **Administración > Conexiones en red** que indique que las PCs
    nuevas pueden encontrar HelpDesk. Si dice que no se pudo activar, revisar
    los certificados (paso 5 de la seccion 1).
 5. Si se desactivo, se vuelve a activar ahi con **Activar en el equipo principal**.
@@ -126,7 +125,7 @@ No anunciar que puede reparar cualquier problema externo automaticamente.
 ## 4. Usar las PCs cliente
 
 1. Instalar el mismo EXE del despliegue. No instalar PostgreSQL, Node.js, Git o Docker.
-2. Abrir HelpDesk en la red autorizada. Se muestra **Buscando HelpDesk**.
+2. Abrir HelpDesk en la red autorizada y elegir **Cliente**. El programa busca el servidor.
 3. Cuando encuentre la conexion, ingresar con la cuenta habitual. Usuario:
    cedula y clave. Tecnico: nombre y clave existente. Administrador: usuario y clave.
 4. La conexion se guarda protegida para ese usuario de Windows y la persona
@@ -163,8 +162,8 @@ a la persona: cada perfil se prepara despues de verificar su cuenta.
 
 ## 5. Respaldos, mantenimiento y piloto
 
-- Preparar las tareas de `db/respaldos/programar_respaldo.ps1`, sus credenciales,
-  frase de respaldo, rutas y cuenta de Windows. Ensayar restauracion en otra base.
+- En la PC servidor, poner la frase en Backup y restauracion > Frase de los respaldos: la app programa
+  sola el respaldo diario. Revisar antes sus credenciales, rutas y cuenta de Windows. Ensayar restauracion en otra base.
 - Conservar una copia fuera del servidor. Confirmar que las tareas funcionan en
   las condiciones reales de la oficina, tambien sin una sesion interactiva.
 - El archivado de `automatico.ts` requiere una instancia de HelpDesk abierta.
@@ -179,10 +178,23 @@ a la persona: cada perfil se prepara despues de verificar su cuenta.
 - El instalador no tiene firma de codigo. El instalador generado no tiene
   certificado de editor de Windows; verificar su origen y huella al distribuirlo.
 
-En esta sesion se compila e inspecciona el paquete. No se ejecuta el instalador,
-no se activa el nuevo servicio sobre el servidor de uso ni se cambian Windows o
-la base real. Las pruebas entre clientes y el piloto de oficina siguen pendientes
-hasta su ejecucion y revision; compilar no demuestra que la red permita conectarse.
+Las pruebas entre PCs y el piloto de oficina siguen pendientes hasta su ejecucion y
+revision; compilar no demuestra que la red permita conectarse.
+
+## 6. Controlar que PCs entran
+
+En **Administración > Conexiones en red** el administrador maestro ve las PCs que
+abrieron HelpDesk en los ultimos 30 dias y puede:
+
+- **Bloquear**: nadie entra desde esa PC hasta que se la permita. Pide un motivo.
+- **Permitir**: quita el bloqueo.
+- **Cerrar sesión**: saca a la persona en un minuto como maximo. Necesita la version
+  nueva del programa en esa PC.
+- **Eliminar**: quita de la lista una PC sin contacto y sin bloqueo. Si vuelve a abrir
+  HelpDesk, aparece otra vez.
+
+La PC servidor no se puede bloquear. Todas las PCs usan la misma cuenta de la base:
+este control no reemplaza al firewall ni a `pg_hba.conf`. Falta probarlo con dos PCs.
 
 ## Referencia del descubrimiento
 

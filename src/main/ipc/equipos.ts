@@ -35,7 +35,9 @@ import {
   aplicarInventario,
   asignarResponsable,
   buscarEquipos,
+  catalogoDirectorias,
   codigosDeEquipo,
+  crearReparto,
   cruzarResponsables,
   descartarInventario,
   buscarEquiposParaTicket,
@@ -60,7 +62,8 @@ import {
   movimientoPorId,
   equiposPorIds
 } from '../datos/equipos'
-import { actaPdf, equiposExcel, equiposPdf } from '../reportes'
+import { actaPdf, equiposExcel, equiposPdf, plantillaParqueExcel } from '../reportes'
+import { COLUMNAS_PARQUE } from '../../shared/plantillaEquipos'
 import { ticketsDeEquipo } from '../datos/consulta'
 import { leerArchivoInventario, type LecturaInventario } from '../inventarioExcel'
 import { EXTENSIONES_TABLA } from '../tablaExcel'
@@ -91,6 +94,13 @@ let leido: LecturaInventario | null = null
 function titulosCompletos(l: LecturaInventario): string[] {
   const columnas = Math.max(l.titulos.length, ...l.datos.slice(0, 200).map((f) => f.length))
   return Array.from({ length: columnas }, (_, i) => l.titulos[i]?.trim() || `Columna ${i + 1}`)
+}
+
+// La plantilla del HelpDesk se reconoce sola, sin guardarla como formato
+const TITULOS_PARQUE = COLUMNAS_PARQUE.map((c) => c.titulo)
+const FORMATO_PARQUE = {
+  nombre: 'Plantilla del HelpDesk',
+  mapeo: formatoDeMapeo(TITULOS_PARQUE, sugerirMapeo(TITULOS_PARQUE))
 }
 
 // El mapeo como llega de la pantalla: solo datos conocidos y numeros de columna
@@ -187,6 +197,7 @@ export function registrarIpcEquipos(): void {
       p.texto.length > 100 ||
       !Number.isSafeInteger(p.pagina) ||
       p.pagina < 1 ||
+      (p.repartoId !== null && (!Number.isSafeInteger(p.repartoId) || p.repartoId <= 0)) ||
       (p.situacion !== null && !SITUACIONES_EQUIPO.includes(p.situacion)) ||
       (p.componente !== null &&
         (!p.componente ||
@@ -208,13 +219,15 @@ export function registrarIpcEquipos(): void {
       e,
       busqueda: unknown,
       situacion: unknown,
-      componente: unknown
+      componente: unknown,
+      repartoId: unknown
     ): Promise<string | null> => {
       exigirAdministrador()
       const s = SITUACIONES_EQUIPO.includes(situacion as SituacionEquipo)
         ? (situacion as SituacionEquipo)
         : null
       const b = texto(busqueda, 100)
+      const r = enteroONulo(repartoId, 'el reparto')
       const c = (componente ?? null) as FiltroComponente | null
       if (
         c &&
@@ -225,11 +238,19 @@ export function registrarIpcEquipos(): void {
         throw new Error('Filtro de componente no válido.')
       const sesion = obtenerSesion()
       const lista = (
-        await paginaDelParque({ texto: b, situacion: s, componente: c, pagina: 1 }, true)
+        await paginaDelParque(
+          { texto: b, situacion: s, repartoId: r, componente: c, pagina: 1 },
+          true
+        )
       ).equipos
+      const reparto = r
+        ? (await pool.query<{ nombre: string }>('SELECT nombre FROM repartos WHERE id = $1', [r]))
+            .rows[0]?.nombre
+        : null
       if (obtenerSesion() !== sesion) throw new Error('La sesión cambió. Vuelva a ingresar.')
       const filtro = [
         s ? `Situación: ${s}` : 'Equipos en uso (sin los de baja)',
+        reparto && `Reparto: ${reparto}`,
         b && `Búsqueda: ${b}`,
         c && `${TITULOS_COMPONENTE[c.campo]}: ${c.valor}`
       ]
@@ -250,9 +271,9 @@ export function registrarIpcEquipos(): void {
       return equiposDelPanel(texto(busqueda, 100), s)
     }
   )
-  manejar('panel-equipos:resumen', (): Promise<ResumenEquipos> => {
+  manejar('panel-equipos:resumen', (_e, repartoId: unknown): Promise<ResumenEquipos> => {
     exigirSesion()
-    return resumenEquipos()
+    return resumenEquipos(enteroONulo(repartoId, 'el reparto'))
   })
   manejar('panel-equipos:equipo', (_e, id: unknown): Promise<Equipo> => {
     exigirSesion()
@@ -332,6 +353,13 @@ export function registrarIpcEquipos(): void {
   })
   // Elegir el archivo del inventario y leerlo. Devuelve sus columnas con ejemplos y la relacion
   // sugerida (la de un formato guardado que encaje, o por los titulos). null si se cancela.
+  manejar('equipos:plantilla', async (e): Promise<string | null> => {
+    exigirAdministrador()
+    return plantillaParqueExcel(
+      BrowserWindow.fromWebContents(e.sender),
+      await catalogoDirectorias()
+    )
+  })
   manejar('equipos:abrir', async (e): Promise<ArchivoInventario | null> => {
     exigirAdministrador()
     const opciones: Electron.OpenDialogOptions = {
@@ -356,7 +384,7 @@ export function registrarIpcEquipos(): void {
     const ejemplos = titulos.map((_, i) =>
       [...new Set(conDatos.map((f) => String(f[i] ?? '').trim()).filter(Boolean))].slice(0, 3)
     )
-    const delFormato = aplicarFormato(titulos, await listarFormatos())
+    const delFormato = aplicarFormato(titulos, [FORMATO_PARQUE, ...(await listarFormatos())])
     return {
       archivo: leido.archivo,
       titulos,
@@ -425,11 +453,20 @@ export function registrarIpcEquipos(): void {
     }
   )
 
-  manejar('equipos:aplicar', async (_e, carga: unknown): Promise<VistaPreviaInventario> => {
+  // mover: el administrador confirmo pasar a este reparto los equipos que estan en otro (071)
+  manejar(
+    'equipos:aplicar',
+    async (_e, carga: unknown, mover: unknown): Promise<VistaPreviaInventario> => {
+      exigirAdministrador()
+      const resumen = await aplicarInventario(entero(carga, 'la carga'), mover === true)
+      leido = null
+      return resumen
+    }
+  )
+  // Un reparto que todavia no esta, desde la carga del parque informatico (071)
+  manejar('equipos:crear-reparto', (_e, nombre: unknown): Promise<ItemEscalafon> => {
     exigirAdministrador()
-    const resumen = await aplicarInventario(entero(carga, 'la carga'))
-    leido = null
-    return resumen
+    return crearReparto(texto(nombre, 150))
   })
   manejar('equipos:descartar', (_e, carga: unknown): Promise<void> => {
     exigirAdministrador()

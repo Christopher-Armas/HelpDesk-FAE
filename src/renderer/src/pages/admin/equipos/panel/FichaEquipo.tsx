@@ -207,10 +207,9 @@ function FichaEquipo({
             <Descriptions.Item label="IP">{oGuion(equipo.ip)}</Descriptions.Item>
             <Descriptions.Item label="MAC">{oGuion(equipo.mac)}</Descriptions.Item>
             <Descriptions.Item label="Conexión">{oGuion(equipo.conexion)}</Descriptions.Item>
-            <Descriptions.Item label="Directorio Activo">
-              {oGuion(equipo.directorioActivo)}
-            </Descriptions.Item>
-            <Descriptions.Item label="Propiedad" span={2}>
+            <Descriptions.Item label="Dominio">{oGuion(equipo.directorioActivo)}</Descriptions.Item>
+            <Descriptions.Item label="TAG (OCS)">{oGuion(equipo.tag)}</Descriptions.Item>
+            <Descriptions.Item label="Propiedad">
               {equipo.propiedad === 'PERSONAL' ? (
                 <Tag color="orange">PERSONAL</Tag>
               ) : (

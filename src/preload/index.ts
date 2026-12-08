@@ -8,7 +8,7 @@ import type {
   ReemplazoEquipo,
   UbicacionCompletada
 } from '../shared/rastreoEquipos'
-import type { PanelConexiones } from '../shared/conexiones'
+import type { CierreRemoto, PanelConexiones } from '../shared/conexiones'
 import type {
   EstadoInicio,
   EstadoServidorAutomatico,
@@ -79,6 +79,7 @@ import type {
 } from '../shared/tipos'
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
+import type { FraseCambiada } from '../shared/fraseRespaldo'
 import type { EntradaRegistro } from '../shared/registroErrores'
 import type {
   DatosConfiguracion,
@@ -212,6 +213,7 @@ const api = {
     ipcRenderer.invoke('usuarios:tecnicos-eliminados'),
   // Control de equipos (033 y 035, solo administrador). abrirInventario devuelve null si se
   // cancela; prepararInventario usa el archivo abierto con las columnas ya relacionadas.
+  plantillaInventario: (): Promise<string | null> => ipcRenderer.invoke('equipos:plantilla'),
   abrirInventario: (): Promise<ArchivoInventario | null> => ipcRenderer.invoke('equipos:abrir'),
   prepararInventario: (
     repartoId: number,
@@ -219,8 +221,10 @@ const api = {
     nombreFormato: string | null
   ): Promise<CargaInventarioPreparada> =>
     ipcRenderer.invoke('equipos:preparar', repartoId, mapeo, nombreFormato),
-  aplicarInventario: (carga: number): Promise<VistaPreviaInventario> =>
-    ipcRenderer.invoke('equipos:aplicar', carga),
+  aplicarInventario: (carga: number, mover: boolean): Promise<VistaPreviaInventario> =>
+    ipcRenderer.invoke('equipos:aplicar', carga, mover),
+  crearReparto: (nombre: string): Promise<ItemEscalafon> =>
+    ipcRenderer.invoke('equipos:crear-reparto', nombre),
   descartarInventario: (carga: number): Promise<void> =>
     ipcRenderer.invoke('equipos:descartar', carga),
   buscarEquipos: (
@@ -252,7 +256,8 @@ const api = {
   // Panel de equipos (041 y 042): tecnicos y administradores; dar de baja, solo el administrador
   equiposDelPanel: (busqueda: string, situacion: SituacionEquipo | null): Promise<Equipo[]> =>
     ipcRenderer.invoke('panel-equipos:listar', busqueda, situacion),
-  resumenEquipos: (): Promise<ResumenEquipos> => ipcRenderer.invoke('panel-equipos:resumen'),
+  resumenEquipos: (repartoId: number | null = null): Promise<ResumenEquipos> =>
+    ipcRenderer.invoke('panel-equipos:resumen', repartoId),
   paginaParque: (consulta: ConsultaParque): Promise<PaginaParque> =>
     ipcRenderer.invoke('panel-equipos:pagina', consulta),
   consultarRastreo: (): Promise<PanelRastreo> => ipcRenderer.invoke('rastreo:consultar'),
@@ -293,9 +298,10 @@ const api = {
   equiposExcel: (
     busqueda: string,
     situacion: SituacionEquipo | null,
-    componente: FiltroComponente | null = null
+    componente: FiltroComponente | null = null,
+    repartoId: number | null = null
   ): Promise<string | null> =>
-    ipcRenderer.invoke('panel-equipos:excel', busqueda, situacion, componente),
+    ipcRenderer.invoke('panel-equipos:excel', busqueda, situacion, componente, repartoId),
 
   buscarPersona: (cedula: string): Promise<Persona | null> =>
     ipcRenderer.invoke('personal:buscar', cedula),
@@ -470,6 +476,18 @@ const api = {
   // Conexion con el servidor: si responde ahora, y aviso cuando se cae o vuelve
   estadoConexion: (): Promise<boolean> => ipcRenderer.invoke('conexion:estado'),
   panelConexiones: (): Promise<PanelConexiones> => ipcRenderer.invoke('conexiones:listar'),
+  // Control de las PCs (072), solo el administrador maestro
+  bloquearPc: (id: string, motivo: string): Promise<string> =>
+    ipcRenderer.invoke('conexiones:bloquear', id, motivo),
+  permitirPc: (id: string): Promise<string> => ipcRenderer.invoke('conexiones:permitir', id),
+  eliminarPc: (id: string): Promise<string> => ipcRenderer.invoke('conexiones:eliminar', id),
+  cerrarSesionPc: (id: string): Promise<string> =>
+    ipcRenderer.invoke('conexiones:cerrar-sesion', id),
+  alCerrarSesionRemota: (funcion: (motivo: CierreRemoto) => void): (() => void) => {
+    const oyente = (_e: unknown, motivo: CierreRemoto): void => funcion(motivo)
+    ipcRenderer.on('sesion:cerrada', oyente)
+    return () => ipcRenderer.removeListener('sesion:cerrada', oyente)
+  },
   copiarDiagnosticoConexiones: (): Promise<void> => ipcRenderer.invoke('conexiones:copiar'),
   // Restaurar el sistema (2026-11-18): solo en la PC servidor
   puedeRestaurar: (): Promise<boolean> => ipcRenderer.invoke('restaurar:disponible'),
@@ -478,6 +496,9 @@ const api = {
   abrirRestauracion: (desde: 'menu' | 'inicio'): Promise<void> =>
     ipcRenderer.invoke('restaurar:abrir', desde),
   respaldoUsb: (): Promise<void> => ipcRenderer.invoke('respaldo:usb'),
+  cambiarFraseRespaldo: (clave: string, frase: string): Promise<FraseCambiada> =>
+    ipcRenderer.invoke('respaldo:frase', clave, frase),
+  programarRespaldo: (): Promise<void> => ipcRenderer.invoke('respaldo:programar'),
   revisarRespaldo: (): Promise<Revision> => ipcRenderer.invoke('respaldo:revisar'),
   // Registro de errores de esta PC (2026-11-19)
   anotarErrorPantalla: (donde: string, que: string): void =>

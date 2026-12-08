@@ -1,6 +1,6 @@
 import { pool } from './db'
 import { manejar } from './ipcSeguro'
-import { exigirMaestro, obtenerSesion } from './sesion'
+import { confirmarClaveMaestro, exigirMaestro, obtenerSesion } from './sesion'
 import { anotar } from './registroErrores'
 import { esPcServidor, respaldoAhora } from './restaurar'
 import { hostname } from 'os'
@@ -52,22 +52,13 @@ export function registrarIpcEncerar(): void {
     'encerar:ejecutar',
     async (_e, clave: unknown, motivoRecibido: unknown): Promise<ResultadoEncerado> => {
       await exigirMaestro()
-      const sesion = obtenerSesion()
       const motivo = String(motivoRecibido ?? '')
         .trim()
         .slice(0, 250)
       if (motivo.length < MINIMO_MOTIVO) {
         throw new Error('Escriba el motivo o el memorando que autoriza el borrado.')
       }
-      const c = String(clave ?? '')
-      if (!c || Buffer.byteLength(c, 'utf8') > 72) throw new Error('Escriba su clave.')
-      const { rows } = await pool.query<{ id: number | null }>(
-        'SELECT id FROM verificar_administrador($1, $2)',
-        [sesion?.usuario ?? '', c]
-      )
-      if (!sesion || !rows[0]?.id || rows[0].id !== sesion.id) {
-        throw new Error('La clave no es correcta.')
-      }
+      const sesion = await confirmarClaveMaestro(clave)
       // Primero queda anotado quien va a borrar y por que (antes del respaldo, asi tambien queda
       // dentro de el). La clave nunca se anota.
       const base = [

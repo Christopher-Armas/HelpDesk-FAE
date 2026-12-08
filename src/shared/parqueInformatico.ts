@@ -9,6 +9,8 @@ export interface FiltroComponente {
 export interface ConsultaParque {
   texto: string
   situacion: SituacionEquipo | null
+  // null: todos los repartos
+  repartoId: number | null
   componente: FiltroComponente | null
   pagina: number
 }

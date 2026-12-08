@@ -1,7 +1,7 @@
 /* Jerarquia de botones (2026-11-30, especificacion UX aprobada por Christopher). Se carga al final
    (main.tsx) y manda sobre main.css, relieve.css y oscuro.css, que tenian el boton principal blanco
    con borde, con degradado o blanco en modo oscuro, segun la zona.
-   1. Principal: azul solido #2563EB, texto blanco, en modo claro y oscuro.
+   1. Principal: azul de la paleta y texto oscuro para mantener contraste.
    2. Secundario: el de Ant Design con borde (sin cambios aqui).
    3. Etiquetas de estado (no se pulsan): pildora sin borde con fondo suave.
    4. Peligroso: rojo solido (danger de Ant Design).
@@ -12,9 +12,9 @@ html
   .ant-btn.ant-btn-primary.ant-btn-primary.ant-btn-primary:not(:disabled):not(
     .ant-btn-dangerous
   ):not(.ant-btn-background-ghost):not(.login-boton) {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
+  background: var(--azul-acento);
+  border-color: var(--azul-acento);
+  color: var(--texto-sobre-azul);
   box-shadow: none;
 }
 html
@@ -22,9 +22,9 @@ html
   .ant-btn.ant-btn-primary.ant-btn-primary.ant-btn-primary:not(:disabled):not(
     .ant-btn-dangerous
   ):not(.ant-btn-background-ghost):not(.login-boton):hover {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  color: #fff;
+  background: var(--azul-resalte);
+  border-color: var(--azul-resalte);
+  color: var(--texto-sobre-azul);
 }
 
 /* Desactivado: gris, para que no parezca que se puede pulsar */
@@ -38,9 +38,9 @@ html
   .ant-btn.ant-btn-primary.ant-btn-primary.ant-btn-primary.ant-btn-primary.ant-btn-primary.ant-btn-disabled:not(
     .ant-btn-dangerous
   ) {
-  background: #f1f5f9;
+  background: var(--boton-inactivo-fondo, #f1f5f9);
   border-color: #cbd5e1;
-  color: #94a3b8;
+  color: var(--boton-inactivo-texto, #94a3b8);
   opacity: 1;
   box-shadow: none;
 }
@@ -54,9 +54,9 @@ html[data-tema='oscuro']
   .ant-btn.ant-btn-primary.ant-btn-primary.ant-btn-primary.ant-btn-primary.ant-btn-primary.ant-btn-disabled:not(
     .ant-btn-dangerous
   ) {
-  background: #232936;
+  background: var(--boton-inactivo-fondo, #232936);
   border-color: #2e3646;
-  color: #64748b;
+  color: var(--boton-inactivo-texto, #64748b);
 }
 
 /* Etiquetas de estado: pildoras sin borde (las que se pulsan, como las cifras que filtran, no) */

@@ -11,21 +11,33 @@ const destino = path.join(raiz, 'dist', nombre)
 const instalador = `helpdesk-ti-${version}-setup.exe`
 const archivos = [
   [path.join('dist', instalador), path.join('CLIENTES', instalador)],
-  ['DESARROLADORES/guias/INSTALACION.md', 'SERVIDOR/INSTALACION.md'],
-  ['DESARROLADORES/guias/COMO_USAR_HELPDESK.md', 'CLIENTES/COMO_USAR_HELPDESK.md'],
+  ['docs/INSTALACION.md', 'SERVIDOR/INSTALACION.md'],
+  ['docs/COMO_USAR_HELPDESK.md', 'CLIENTES/COMO_USAR_HELPDESK.md'],
+  [
+    'docs/manuales/Manual_de_usuario_HelpDesk_TI.docx',
+    'CLIENTES/Manual_de_usuario_HelpDesk_TI.docx'
+  ],
+  ['docs/manuales/Manual_tecnico_HelpDesk_TI.docx', 'SERVIDOR/Manual_tecnico_HelpDesk_TI.docx'],
+  // En blanco: se imprime y se llena a mano
+  ['docs/manuales/Hoja_de_claves_HelpDesk_TI.docx', 'SERVIDOR/Hoja_de_claves_HelpDesk_TI.docx'],
   ['scripts/Preparar equipo principal.bat', 'SERVIDOR/Preparar equipo principal.bat'],
   ['scripts/preparar_equipo_principal.ps1', 'SERVIDOR/preparar_equipo_principal.ps1'],
   ['config.example.json', 'SERVIDOR/config.example.json'],
-  // Base nueva y vacia en un solo archivo (antes, las migraciones 001 a 069) y los permisos de la app
+  // Base nueva y vacia en un solo archivo y los permisos de la app. db/migraciones es para una base
+  // que ya existe
   ['db/base_completa.sql', 'SERVIDOR/db/base_completa.sql'],
   ['db/usuario_app.sql', 'SERVIDOR/db/usuario_app.sql']
 ]
-for (const carpeta of ['imagenes', 'respaldos', 'servidor']) {
+const extensiones = {
+  imagenes: ['.sql', '.json', '.mjs', '.md'],
+  migraciones: ['.sql', '.md'],
+  respaldos: ['.ps1'],
+  servidor: ['.ps1']
+}
+for (const [carpeta, permitidas] of Object.entries(extensiones)) {
   for (const entrada of fs.readdirSync(path.join(raiz, 'db', carpeta), { withFileTypes: true })) {
     if (!entrada.isFile()) continue
-    const extension = path.extname(entrada.name)
-    if (!(carpeta === 'imagenes' ? ['.sql', '.json', '.mjs', '.md'] : ['.ps1']).includes(extension))
-      continue
+    if (!permitidas.includes(path.extname(entrada.name))) continue
     archivos.push([
       path.join('db', carpeta, entrada.name),
       path.join('SERVIDOR', 'db', carpeta, entrada.name)

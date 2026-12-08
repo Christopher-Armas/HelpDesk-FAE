@@ -1,5 +1,6 @@
 import { Pool, type PoolConfig } from 'pg'
 import { datosConexion } from './configuracion'
+import { idDeEstaPc } from './identidadPc'
 
 // Datos de conexion de config.json, seccion "db" (usuario helpdesk_app; la clave va cifrada, ver
 // configuracion.ts). Tambien los usa la conexion que escucha los avisos en tiempo real (avisos.ts).
@@ -8,6 +9,8 @@ export const configDb: PoolConfig = {
   connectionTimeoutMillis: 5000,
   keepAlive: true,
   keepAliveInitialDelayMillis: 10_000,
+  // La base reconoce a esta PC en cada conexion: asi el ingreso rechaza a las bloqueadas (072)
+  options: `-c helpdesk.cliente=${idDeEstaPc()}`,
   ...datosConexion()
 }
 

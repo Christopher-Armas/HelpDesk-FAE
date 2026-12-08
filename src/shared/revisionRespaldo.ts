@@ -13,6 +13,8 @@ export interface PuntoRevision {
   estado: EstadoRevision
   detalle?: string
   arreglo?: string
+  // Lo arregla la app con un boton, en la PC servidor
+  sePuedeProgramar?: boolean
   afecta: Parte[]
 }
 
@@ -53,6 +55,17 @@ function horasEnPalabras(h: number): string {
   if (h < 1) return 'hace menos de una hora'
   if (h < 48) return `hace ${Math.round(h)} horas`
   return `hace ${Math.round(h / 24)} días`
+}
+
+// Lo que respondio programar_respaldo.ps1, en palabras simples
+export function problemaProgramar(respuesta: string): string {
+  if (respuesta === 'SIN_FRASE') {
+    return 'No se programó el respaldo automático: este usuario de Windows no tiene la frase de los respaldos. Póngala en Frase de los respaldos, o entre a Windows con el usuario que la guardó.'
+  }
+  if (respuesta === 'SIN_PERMISO') {
+    return 'No se programó el respaldo automático: Windows no dio permiso. Cierre HelpDesk, ábralo con clic derecho y "Ejecutar como administrador", y pulse "Programar ahora".'
+  }
+  return 'No se pudo programar el respaldo automático. Pulse "Programar ahora" para volver a intentar. Si sigue igual, avise a TICs.'
 }
 
 export function armarRevision(
@@ -252,7 +265,7 @@ export function armarRevision(
     arreglo:
       d.frase === 'ok'
         ? undefined
-        : 'Sin ella no se puede sacar un respaldo. TICs la guarda una vez en la PC servidor, con el usuario de Windows que usa el HelpDesk (Manual técnico, Respaldos). Para restaurar, el asistente la pedirá.',
+        : 'Sin ella no se puede sacar un respaldo. Póngala más abajo, en Frase de los respaldos, con el usuario de Windows que usa el HelpDesk en esta PC. Para restaurar, el asistente la pedirá.',
     afecta: ['backup']
   })
 
@@ -262,7 +275,10 @@ export function armarRevision(
     estado: d.tarea ? 'ok' : 'aviso',
     arreglo: d.tarea
       ? undefined
-      : 'No está programado. TICs lo programa una vez en la PC servidor (Manual técnico, Respaldos).',
+      : d.frase === 'ok'
+        ? 'No está programado. En la PC servidor, pulse "Programar ahora".'
+        : 'No está programado. Se programa solo al poner la frase de los respaldos.',
+    sePuedeProgramar: !d.tarea && d.frase === 'ok',
     afecta: ['backup']
   })
 

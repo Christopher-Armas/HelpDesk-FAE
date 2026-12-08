@@ -25,6 +25,7 @@ export type ClaveColumna =
   | 'custodio'
   | 'cedula'
   | 'usuario'
+  | 'tag'
   | 'correo'
   | 'reparto'
   | 'directoria'
@@ -144,7 +145,7 @@ export const COLUMNAS_EQUIPO: ColumnaEquipo[] = [
   },
   {
     clave: 'directorioActivo',
-    titulo: 'Directorio Activo',
+    titulo: 'Dominio',
     grupo: 'Red',
     ancho: 13,
     resumen: true,
@@ -174,6 +175,14 @@ export const COLUMNAS_EQUIPO: ColumnaEquipo[] = [
     resumen: false,
     // Sin usuario de Windows, el custodio (usuarioDeEquipo)
     valor: (e) => o(usuarioDeEquipo(e))
+  },
+  {
+    clave: 'tag',
+    titulo: 'TAG (OCS)',
+    grupo: 'Quién lo tiene',
+    ancho: 13,
+    resumen: false,
+    valor: (e) => o(e.tag)
   },
   {
     clave: 'correo',

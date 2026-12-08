@@ -1,4 +1,4 @@
-// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 071) en un
+// Prueba la base completa (db/base_completa.sql, que equivale a las migraciones 001 a 074) en un
 // esquema temporal, dentro de una transaccion que al final se deshace: no queda nada en la base real.
 // Necesita config.json (usuario postgres) y el escalafon cargado.
 import { readFileSync } from 'fs'
@@ -168,7 +168,10 @@ describe('migraciones', () => {
       '068_ubicacion_ninguna',
       '069_categorias_por_tipo_de_problema',
       '070_eliminar_tecnico',
-      '071_reparto_de_trabajo'
+      '071_parque_por_reparto',
+      '072_control_de_pcs',
+      '073_eliminar_pc_de_la_lista',
+      '074_reparto_de_trabajo'
     ])
   })
 
@@ -457,11 +460,9 @@ describe('migraciones', () => {
   describe('007: imágenes en la base', () => {
     const guardar = 'INSERT INTO imagenes (clave, descripcion, tipo, datos) VALUES ($1, $2, $3, $4)'
 
-    it('guarda el sello y el icono reales con su huella SHA-256', async () => {
-      // Los originales de las imagenes estan en el material interno desde el 2026-11-20
-      const originales = join(raiz, 'DESARROLADORES', 'imagenes_fuente', 'db', 'imagenes')
-      const sello = readFileSync(join(originales, 'sello_fae.svg'))
-      const icono = readFileSync(join(originales, 'icono_app.png'))
+    it('guarda un SVG y un PNG reales con su huella SHA-256', async () => {
+      const sello = readFileSync(join(raiz, 'src', 'renderer', 'src', 'assets', 'ondas-menu.svg'))
+      const icono = readFileSync(join(raiz, 'resources', 'icon.png'))
       await db.query(guardar, ['sello_prueba', 'Sello', 'image/svg+xml', sello])
       await db.query(guardar, ['icono_prueba', 'Icono', 'image/png', icono])
       const fila = await uno<{ tamano: number; sha256: string }>(
@@ -2477,13 +2478,14 @@ describe('migraciones', () => {
         `SELECT detalle FROM clasificar_inventario($1) WHERE codigo = 'EQ-1'`,
         [carga]
       )
-      expect(detalle).toMatch(/pasa del reparto .*; ip/)
+      expect(detalle).toBe('ip')
       const vista = await uno<{ v: Record<string, number> }>(
         'SELECT vista_previa_inventario($1) AS v',
         [carga]
       )
-      expect(vista.v).toMatchObject({ actualizados: 1 })
-      await db.query('SELECT aplicar_inventario($1)', [carga])
+      expect(vista.v).toMatchObject({ actualizados: 1, deOtroReparto: 1 })
+      // Desde la 071 solo cambia de reparto si se confirma
+      await db.query('SELECT aplicar_inventario($1, true)', [carga])
       const fila = await uno<{ responsable_cedula: string; reparto_id: number; ip: string }>(
         `SELECT responsable_cedula, reparto_id, ip FROM equipos WHERE codigo = 'EQ-1'`
       )
@@ -2666,6 +2668,204 @@ describe('migraciones', () => {
         /ya es de otro equipo/
       )
       await debeFallar(`SELECT registrar_equipo('1712345675', '{}', 'PC-1')`, [], /no consta/)
+    })
+
+    describe('071: el parque de cualquier reparto', () => {
+      interface Fila {
+        accion: string
+        detalle: string | null
+        otro_reparto: string | null
+        custodio_distinto: string | null
+        de_baja: boolean
+      }
+      const clasificar = async (carga: number): Promise<Fila[]> =>
+        (
+          await db.query<Fila>(
+            `SELECT accion, detalle, otro_reparto, custodio_distinto, de_baja
+             FROM clasificar_inventario($1) ORDER BY fila`,
+            [carga]
+          )
+        ).rows
+      const aplicar = async (carga: number, mover = false): Promise<Record<string, number>> =>
+        (
+          await uno<{ v: Record<string, number> }>('SELECT aplicar_inventario($1, $2) AS v', [
+            carga,
+            mover
+          ])
+        ).v
+      const leer = (serial: string): Promise<Record<string, unknown>> =>
+        uno('SELECT e.*, situacion_equipo(e) AS situacion FROM equipos e WHERE serial = $1', [
+          serial
+        ])
+      let nuevo: number
+
+      it('crea un reparto sin repetirlo, y sus tickets salen con sus siglas', async () => {
+        const crear = async (nombre: string): Promise<number> =>
+          (await uno<{ id: number }>('SELECT crear_reparto($1) AS id', [nombre])).id
+        nuevo = await crear('  prueba   uno ')
+        expect(await crear('PRUEBA UNO')).toBe(nuevo)
+        await debeFallar(`SELECT crear_reparto('  ')`, [], /siglas/)
+        const t = await uno<{ numero: number; sigla: string }>(
+          `SELECT numero, sigla FROM reservar_ticket_del_anio('PC-1', $1)`,
+          [nuevo]
+        )
+        expect(t).toEqual({ numero: 1, sigla: 'PRUEBA UNO' })
+      })
+
+      it('guarda lo que trae OCS y anota el INGRESO; sin TAG queda sin custodio', async () => {
+        const carga = await preparar(nuevo, [
+          {
+            fila: 2,
+            serial: 'OCS-1',
+            nombre: 'PC-OCS-1',
+            mac: 'AA:BB:CC:00:00:01',
+            ip: '10.9.0.1',
+            usuario: 'jperez',
+            tag_ocs: cedulaConTelefono,
+            responsable_cedula: cedulaConTelefono
+          },
+          { fila: 3, serial: 'OCS-2', nombre: 'PC-OCS-2', ip: '10.9.0.2', usuario: 'HP' },
+          // Datos que la tabla no aceptaria: quedan vacios y la carga sigue
+          { fila: 4, serial: 'OCS-3', tag_ocs: '123', correo: 'nada', conexion: 'OTRA' }
+        ])
+        expect(await aplicar(carga)).toMatchObject({ nuevos: 3, sinResponsable: 2 })
+        expect(await leer('OCS-1')).toMatchObject({
+          reparto_id: nuevo,
+          usuario: 'jperez',
+          tag_ocs: cedulaConTelefono,
+          responsable_cedula: cedulaConTelefono,
+          propiedad: 'INSTITUCIONAL',
+          situacion: 'CON RESPONSABLE'
+        })
+        expect(await leer('OCS-2')).toMatchObject({
+          usuario: 'HP',
+          responsable_texto: null,
+          situacion: 'SIN CUSTODIO'
+        })
+        expect(await leer('OCS-3')).toMatchObject({ tag_ocs: null, correo: null, conexion: null })
+        const { rows } = await db.query(
+          `SELECT m.tipo, m.a_cedula, m.usuario, m.motivo FROM equipos_movimientos m
+           JOIN equipos e ON e.id = m.equipo_id WHERE e.serial LIKE 'OCS-%' ORDER BY e.serial`
+        )
+        expect(rows).toHaveLength(3)
+        expect(rows[0]).toEqual({
+          tipo: 'INGRESO',
+          a_cedula: cedulaConTelefono,
+          usuario: 'admin',
+          motivo: 'Carga de inventario: activos.xlsx'
+        })
+      })
+
+      it('una segunda carga parcial no borra nada; el mismo archivo no cambia nada', async () => {
+        await aplicar(await preparar(nuevo, [{ fila: 2, serial: 'OCS-1', memoria: '16 GB' }]))
+        expect(await leer('OCS-1')).toMatchObject({
+          memoria: '16 GB',
+          usuario: 'jperez',
+          ip: '10.9.0.1',
+          tag_ocs: cedulaConTelefono
+        })
+        const otra = await preparar(nuevo, [{ fila: 2, serial: 'OCS-1', memoria: '16 GB' }])
+        expect((await clasificar(otra))[0]).toMatchObject({ accion: 'SIN CAMBIOS', detalle: null })
+      })
+
+      it('conserva el custodio que ya tiene y muestra la diferencia; al que no tiene se lo pone', async () => {
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'OCS-1', responsable_cedula: cedulaSinTelefono, ip: '10.9.0.11' },
+          { fila: 3, serial: 'OCS-2', responsable_cedula: cedulaSinTelefono }
+        ])
+        const [uno1, dos] = await clasificar(carga)
+        expect(uno1).toMatchObject({ accion: 'ACTUALIZADO', detalle: 'ip' })
+        expect(uno1.custodio_distinto).toBeTruthy()
+        expect(dos).toMatchObject({ detalle: 'responsable', custodio_distinto: null })
+        expect(await aplicar(carga)).toMatchObject({ custodioDistinto: 1 })
+        expect(await leer('OCS-1')).toMatchObject({
+          responsable_cedula: cedulaConTelefono,
+          ip: '10.9.0.11'
+        })
+        expect(await leer('OCS-2')).toMatchObject({ responsable_cedula: cedulaSinTelefono })
+        const { tipo } = await uno<{ tipo: string }>(
+          `SELECT m.tipo FROM equipos_movimientos m JOIN equipos e ON e.id = m.equipo_id
+           WHERE e.serial = 'OCS-2' ORDER BY m.id DESC LIMIT 1`
+        )
+        expect(tipo).toBe('CAMBIO DE CUSTODIO')
+      })
+
+      it('un equipo en la bodega sigue ahí y uno dado de baja no se toca', async () => {
+        const mover = (serial: string, tipo: string): Promise<unknown> =>
+          db.query(
+            `SELECT mover_equipo((SELECT id FROM equipos WHERE serial = $1), $2, NULL, 'Prueba', 'ADMIN', 'PC-1')`,
+            [serial, tipo]
+          )
+        await mover('OCS-2', 'A BODEGA')
+        await mover('OCS-3', 'BAJA')
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'OCS-2', responsable_cedula: cedulaConTelefono, memoria: '4 GB' },
+          { fila: 3, serial: 'OCS-3', responsable_cedula: cedulaConTelefono, memoria: '4 GB' }
+        ])
+        expect(await aplicar(carga)).toMatchObject({ actualizados: 1, sinCambios: 1, deBaja: 1 })
+        expect(await leer('OCS-2')).toMatchObject({ situacion: 'EN BODEGA', memoria: '4 GB' })
+        expect(await leer('OCS-3')).toMatchObject({ situacion: 'BAJA', memoria: null })
+      })
+
+      it('un equipo de otro reparto se actualiza, y solo se mueve si se confirma', async () => {
+        const [otro] = await repartos()
+        const filas = [{ fila: 2, serial: 'OCS-1', memoria: '32 GB' }]
+        const carga = await preparar(otro, filas)
+        expect((await clasificar(carga))[0].otro_reparto).toBe('PRUEBA UNO')
+        await aplicar(carga)
+        expect(await leer('OCS-1')).toMatchObject({ reparto_id: nuevo, memoria: '32 GB' })
+        // Ya sin datos que cambiar: moverlo tambien cuenta como actualizado
+        expect(await aplicar(await preparar(otro, filas), true)).toMatchObject({
+          actualizados: 1,
+          sinCambios: 0
+        })
+        expect(await leer('OCS-1')).toMatchObject({ reparto_id: otro })
+        await aplicar(await preparar(nuevo, filas), true)
+      })
+
+      it('la misma IP o nombre con otra serie es otro equipo; la MAC se reconoce con guiones', async () => {
+        await db.query(`UPDATE equipos SET mac = 'AA-BB-CC-00-00-01' WHERE serial = 'OCS-1'`)
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'OCS-9', nombre: 'PC-OCS-1', ip: '10.9.0.11' },
+          { fila: 3, mac: 'AA:BB:CC:00:00:01', sistema: 'Windows 11' },
+          // Solo el nombre: es el que ya estaba
+          { fila: 4, nombre: 'PC-OCS-2', sistema: 'Windows 10' }
+        ])
+        expect((await clasificar(carga)).map((f) => f.accion)).toEqual([
+          'NUEVO',
+          'ACTUALIZADO',
+          'ACTUALIZADO'
+        ])
+        await aplicar(carga)
+        expect(await leer('OCS-1')).toMatchObject({ nombre: 'PC-OCS-1', sistema: 'Windows 11' })
+      })
+
+      it('dos PCs distintas con la IP de un equipo sin serie: una es ese equipo y la otra es nueva', async () => {
+        await aplicar(await preparar(nuevo, [{ fila: 2, ip: '10.9.0.50' }]))
+        const carga = await preparar(nuevo, [
+          { fila: 2, serial: 'IP-A', ip: '10.9.0.50' },
+          { fila: 3, serial: 'IP-B', ip: '10.9.0.50' }
+        ])
+        expect((await clasificar(carga)).map((f) => f.accion)).toEqual(['ACTUALIZADO', 'NUEVO'])
+      })
+
+      it('corregir la ficha no borra el TAG', async () => {
+        await db.query(
+          `SELECT editar_equipo(e.id, jsonb_build_object('serial', e.serial, 'nombre', 'PC-CORREGIDA',
+             'reparto_id', e.reparto_id), 'ADMIN', 'PC-1') FROM equipos e WHERE serial = 'OCS-1'`
+        )
+        expect(await leer('OCS-1')).toMatchObject({
+          nombre: 'PC-CORREGIDA',
+          tag_ocs: cedulaConTelefono
+        })
+      })
+
+      it('el formato de OCS Inventory ya viene guardado', async () => {
+        const { mapeo } = await uno<{ mapeo: Record<string, string> }>(
+          `SELECT mapeo FROM formatos_inventario WHERE nombre = 'OCS Inventory'`
+        )
+        expect(mapeo).toMatchObject({ tag: 'TAG', usuario: 'USERID', serial: 'SSN' })
+      })
     })
 
     it('035: guarda los formatos de archivo y reemplaza el que tiene el mismo nombre', async () => {
@@ -3509,6 +3709,162 @@ describe('migraciones', () => {
         [id, await maestro(), 'otra vez'],
         /ya fue eliminado/
       )
+    })
+  })
+
+  describe('072: bloquear una PC y cerrar su sesión a distancia', () => {
+    const A = 'a'.repeat(64)
+    const A2 = 'b'.repeat(64)
+    const OTRA = 'c'.repeat(64)
+    const SERVIDOR = 'd'.repeat(64)
+    let maestro: number
+
+    const pc = async (id: string, nombre: string, ip: string, usuario = ''): Promise<void> => {
+      await db.query(
+        `INSERT INTO presencia_clientes (cliente_id, nombre, ip, usuario, rol, version)
+         VALUES ($1, $2, $3, $4, '', '1.0.11')`,
+        [id, nombre, ip, usuario]
+      )
+    }
+    const bloqueada = async (id: string | null, ip: string): Promise<boolean> =>
+      (await uno<{ b: boolean }>('SELECT conexion_bloqueada($1, $2::inet) AS b', [id, ip])).b
+
+    beforeAll(async () => {
+      maestro = (await uno<{ id: number }>('SELECT id FROM administradores WHERE maestro LIMIT 1'))
+        .id
+      await pc(A, 'PC-AJENA', '10.9.0.5', 'PERSONA UNO')
+      await pc(A2, 'pc-ajena', '10.9.0.6')
+      await pc(OTRA, 'PC-TICS', '10.9.0.7', 'PERSONA DOS')
+      await pc(SERVIDOR, 'PC-SERVIDOR', '127.0.0.1')
+    })
+
+    it('solo el maestro, con motivo, y nunca el servidor ni la propia PC', async () => {
+      const sql = 'SELECT bloquear_pc($1, $2, $3, $4)'
+      await debeFallar(sql, [A, 0, 'x', OTRA], /administrador maestro/)
+      await debeFallar(sql, [A, maestro, ' ', OTRA], /motivo/)
+      await debeFallar(sql, [SERVIDOR, maestro, 'x', OTRA], /es el servidor/)
+      await debeFallar(sql, [OTRA, maestro, 'x', OTRA], /está usando/)
+      await debeFallar(sql, [A2, maestro, 'x', A], /está usando/)
+      await debeFallar('SELECT permitir_pc($1, $2)', [A, maestro], /no está bloqueada/)
+    })
+
+    it('bloquea la PC por identificador, por nombre y, en versiones anteriores, por IP', async () => {
+      await db.query('SELECT bloquear_pc($1, $2, $3, $4)', [A, maestro, 'No es de TICs', OTRA])
+      await debeFallar(
+        'SELECT bloquear_pc($1, $2, $3, $4)',
+        [A2, maestro, 'x', OTRA],
+        /ya está bloqueada/
+      )
+      expect(await bloqueada(A, '10.9.0.99')).toBe(true)
+      expect(await bloqueada(A2, '10.9.0.6')).toBe(true)
+      expect(await bloqueada(null, '10.9.0.5')).toBe(true)
+      expect(await bloqueada('', '10.9.0.5')).toBe(true)
+      expect(await bloqueada(OTRA, '10.9.0.5')).toBe(false)
+      expect(await bloqueada(null, '10.9.0.7')).toBe(false)
+      expect(await bloqueada(null, '10.9.0.200')).toBe(false)
+      expect(await bloqueada(A, '127.0.0.1')).toBe(false)
+      const fila = await uno<{ motivo: string; por: string }>(
+        'SELECT bloqueo_motivo AS motivo, bloqueo_por AS por FROM listar_pcs() WHERE cliente_id = $1',
+        [A]
+      )
+      expect(fila.motivo).toBe('No es de TICs')
+      expect(fila.por).toBeTruthy()
+    })
+
+    it('si la IP pasa a otra PC, la nueva no queda bloqueada', async () => {
+      await db.query('SAVEPOINT ip')
+      await db.query(
+        "UPDATE presencia_clientes SET ip = '10.9.0.5', ultimo_contacto = clock_timestamp() WHERE cliente_id = $1",
+        [OTRA]
+      )
+      expect(await bloqueada(null, '10.9.0.5')).toBe(false)
+      await db.query('ROLLBACK TO SAVEPOINT ip')
+    })
+
+    it('todas las formas de ingreso rechazan a la PC bloqueada', async () => {
+      await db.query('SAVEPOINT remota')
+      // La prueba corre en el servidor, que esta exento: se simula una PC de la red
+      await db.query(
+        'CREATE OR REPLACE FUNCTION verif_migraciones.ip_del_servidor(p_ip inet) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$'
+      )
+      await db.query("SELECT set_config('helpdesk.cliente', $1, true)", [A])
+      const intentos: [string, unknown[]][] = [
+        ['SELECT * FROM verificar_administrador($1, $2)', ['general', 'x']],
+        ['SELECT * FROM verificar_tecnico($1, $2)', [tecnico, 'x']],
+        ['SELECT * FROM verificar_solicitante($1, $2)', [cedulaConTelefono, 'x']],
+        ['SELECT crear_clave_tecnico($1, $2)', [tecnico, 'Clave-larga-2026']],
+        ['SELECT recuperar_clave($1, $2, $3)', ['general', 'x', 'Clave-larga-2026']]
+      ]
+      for (const [sql, datos] of intentos) await debeFallar(sql, datos, /bloqueada por TICs/)
+      expect((await uno<{ o: string }>("SELECT orden_para_pc($1, '') AS o", [A])).o).toBe(
+        'BLOQUEADA'
+      )
+      await db.query("SELECT set_config('helpdesk.cliente', $1, true)", [OTRA])
+      await db.query('SELECT * FROM verificar_tecnico($1, $2)', [tecnico, 'x'])
+      await db.query('ROLLBACK TO SAVEPOINT remota')
+    })
+
+    it('el identificador de la PC no reemplaza su nombre en el historial de tickets', async () => {
+      const fuente = readFileSync(join(raiz, 'src/main/db.ts'), 'utf-8')
+      const ajuste = /-c (helpdesk\.\w+)=/.exec(fuente)?.[1]
+      await db.query('SELECT set_config($1, $2, true)', [ajuste, A])
+      const id = await nuevoTicket()
+      const { rows } = await db.query('SELECT pc FROM ticket_historial WHERE ticket_id = $1', [id])
+      expect(rows.map((f) => f.pc)).toEqual(['PC-PRUEBA'])
+    })
+
+    it('al permitirla vuelve a entrar y el bloqueo queda en el registro', async () => {
+      // Desde cualquiera de las filas de la misma PC
+      await db.query('SELECT permitir_pc($1, $2)', [A2, maestro])
+      expect(await bloqueada(A, '10.9.0.5')).toBe(false)
+      const fila = await uno<{ motivo: string; por: string | null }>(
+        'SELECT motivo, permitida_por AS por FROM pcs_bloqueadas WHERE cliente_id = $1',
+        [A]
+      )
+      expect(fila.motivo).toBe('No es de TICs')
+      expect(fila.por).toBeTruthy()
+    })
+
+    it('073: elimina de la lista solo una PC sin contacto y sin bloqueo; si vuelve, aparece', async () => {
+      const eliminar = 'SELECT eliminar_pc($1, $2)'
+      const enLista = async (): Promise<boolean> =>
+        (
+          await uno<{ si: boolean }>(
+            'SELECT EXISTS (SELECT 1 FROM listar_pcs() WHERE cliente_id = $1) AS si',
+            [A]
+          )
+        ).si
+      await db.query('SAVEPOINT lista')
+      await debeFallar(eliminar, [A, 0], /administrador maestro/)
+      await debeFallar(eliminar, [A, maestro], /está conectada/)
+      await db.query(
+        "UPDATE presencia_clientes SET ultimo_contacto = clock_timestamp() - interval '1 day' WHERE cliente_id = $1",
+        [A]
+      )
+      await db.query('SELECT bloquear_pc($1, $2, $3, $4)', [A, maestro, 'x', OTRA])
+      await debeFallar(eliminar, [A, maestro], /está bloqueada/)
+      await db.query('SELECT permitir_pc($1, $2)', [A, maestro])
+      expect(await enLista()).toBe(true)
+      await db.query(eliminar, [A, maestro])
+      expect(await enLista()).toBe(false)
+      await db.query("SELECT registrar_presencia($1, 'PC-AJENA', '', '', '1.0.11')", [A])
+      expect(await enLista()).toBe(true)
+      await db.query('ROLLBACK TO SAVEPOINT lista')
+    })
+
+    it('cierra la sesión una sola vez y solo a la persona que estaba', async () => {
+      const cerrar = 'SELECT cerrar_sesion_pc($1, $2, $3)'
+      const orden = async (usuario: string): Promise<string> =>
+        (await uno<{ o: string }>('SELECT orden_para_pc($1, $2) AS o', [A, usuario])).o
+      await debeFallar(cerrar, [A, maestro, OTRA], /versión anterior/)
+      expect(await orden('PERSONA UNO')).toBe('')
+      await debeFallar(cerrar, [A, 0, OTRA], /administrador maestro/)
+      await debeFallar(cerrar, [A2, maestro, OTRA], /no tiene una sesión/)
+      await db.query(cerrar, [A, maestro, OTRA])
+      expect(await orden('PERSONA UNO')).toBe('CERRAR')
+      expect(await orden('PERSONA UNO')).toBe('')
+      await db.query(cerrar, [A, maestro, OTRA])
+      expect(await orden('PERSONA TRES')).toBe('')
     })
   })
 })

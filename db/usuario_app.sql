@@ -71,7 +71,9 @@ GRANT EXECUTE ON FUNCTION archivar_vencidos(), dias_espera(),
   activar_tecnico(INT, BOOLEAN), desbloquear_tecnico(INT),
   -- Control de equipos (033). Las de cargar inventario la app solo las deja usar al administrador.
   preparar_inventario(TEXT, INT, JSONB, INT, TEXT, TEXT), clasificar_inventario(INT),
-  vista_previa_inventario(INT), aplicar_inventario(INT), descartar_inventario(INT),
+  vista_previa_inventario(INT), aplicar_inventario(INT, BOOLEAN), descartar_inventario(INT),
+  -- Crear un reparto desde la carga del parque informatico (071), solo el administrador
+  crear_reparto(TEXT),
   -- Desde la 035: el equipo por su numero y los formatos de archivo
   asignar_responsable(INT, TEXT, TEXT), guardar_formato_inventario(TEXT, JSONB),
   -- Registrar un equipo desde Altas (037): tambien los tecnicos
@@ -133,6 +135,18 @@ GRANT EXECUTE ON FUNCTION registrar_clave_firma(TEXT, TEXT, TEXT) TO helpdesk_ap
 DO $$ BEGIN
   IF to_regprocedure('public.registrar_presencia(text,text,text,text,text)') IS NOT NULL THEN
     GRANT EXECUTE ON FUNCTION registrar_presencia(TEXT, TEXT, TEXT, TEXT, TEXT), listar_conexiones() TO helpdesk_app;
+  END IF;
+END $$;
+
+-- Control de las PCs (072): la tabla de bloqueos no se lee ni se escribe directo
+DO $$ BEGIN
+  IF to_regprocedure('public.listar_pcs()') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION listar_pcs(), orden_para_pc(TEXT, TEXT), conexion_bloqueada(TEXT, INET),
+      bloquear_pc(TEXT, INT, TEXT, TEXT), permitir_pc(TEXT, INT), cerrar_sesion_pc(TEXT, INT, TEXT)
+      TO helpdesk_app;
+  END IF;
+  IF to_regprocedure('public.eliminar_pc(text,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION eliminar_pc(TEXT, INT) TO helpdesk_app;
   END IF;
 END $$;
 

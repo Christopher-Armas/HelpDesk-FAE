@@ -3,9 +3,9 @@
 Guia tecnica para el equipo de desarrollo que recibe el sistema. Explica las piezas, donde esta cada
 regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en la nube, ver
 `PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
-`DESARROLADORES/guias/INSTALACION.md`.
+`INSTALACION.md`.
 
-Version descrita: 1.0.11, base con migraciones hasta `067_prioridad` (`db/base_completa.sql`).
+Version descrita: 1.0.11, base con migraciones hasta `073_eliminar_pc_de_la_lista` (`db/base_completa.sql`).
 
 ## 1. Vista general
 
@@ -40,7 +40,8 @@ PC de trabajo (Electron)                 PC servidor
 | `src/preload` | Puente seguro: lo unico que la pantalla puede llamar (`window.api`). |
 | `src/renderer/src` | Pantallas en React. `App.tsx` arma el menu y las rutas. |
 | `src/shared` | Tipos y funciones que usan los dos lados (formato del N.o, cedula, claves...). |
-| `db/base_completa.sql` | La base entera en un archivo (equivale a las migraciones 001 a 067). |
+| `db/base_completa.sql` | La base entera en un archivo (equivale a las migraciones 001 a 073). |
+| `db/migraciones` | Cambios para una base que ya existe (071 a 073), con su `LEEME.md`. |
 | `db/usuario_app.sql` | Permisos de la cuenta limitada `helpdesk_app`. |
 | `db/respaldos` | Scripts PowerShell de respaldo, copia a USB, restauracion y revision de la PC. |
 | `db/servidor` | `seguridad_servidor.ps1`: certificados TLS y reglas de acceso de PostgreSQL. |
@@ -48,7 +49,7 @@ PC de trabajo (Electron)                 PC servidor
 | `db/admin` | `crear_admin.mjs`: primer administrador. |
 | `scripts` | Preparar el certificado publico del instalador y el paquete de entrega. |
 | `build` | Pagina propia del instalador (NSIS): actualizar, reparar, desinstalar. |
-| `DESARROLADORES` | Material interno de los practicantes (bitacora, auditorias). No hace falta para compilar. |
+| `docs` | Esta guia, la instalacion, la guia corta del personal y los manuales en Word. |
 
 ## 3. Proceso principal y pantalla
 
@@ -71,7 +72,7 @@ PC de trabajo (Electron)                 PC servidor
 ### Cuentas
 - `postgres`: administracion, migraciones y respaldos. Solo entra desde la propia PC servidor.
 - `helpdesk_app`: la usan todas las PCs. Solo ejecuta las funciones permitidas y lee las tablas
-  necesarias (`db/migraciones/usuario_app.sql`). No puede leer claves ni administradores, ni borrar el
+  necesarias (`db/usuario_app.sql`). No puede leer claves ni administradores, ni borrar el
   registro de actividad.
 
 ### Tablas principales
@@ -82,13 +83,13 @@ PC de trabajo (Electron)                 PC servidor
 | Cuentas | `administradores` (con `maestro`), `tecnicos` (con cedula), `usuarios_solicitantes`, `ingresos` |
 | Equipos | `equipos`, `equipos_historial`, `equipos_movimientos`, `ubicaciones`, `cargas_inventario`, `formatos_inventario` |
 | Informes | `informes_tecnicos`, `numeracion_informes` |
-| Sistema | `configuracion` (plazos, firmas de la orden, identidad del servidor), `actividad`, `imagenes`, `presencia_clientes`, `migraciones` |
+| Sistema | `configuracion` (plazos, firmas de la orden, identidad del servidor), `actividad`, `imagenes`, `presencia_clientes`, `pcs_bloqueadas`, `migraciones` |
 
 Las tablas `versiones_app*` y `claves_firma` quedaron de la actualizacion desde el programa, que se
 quito (las versiones nuevas se instalan con el `.exe`).
 
 ### Funciones
-- Unas 160 funciones; unas 80 son `SECURITY DEFINER` (las que la app puede llamar). Cada una revisa
+- 147 funciones; unas 100 son `SECURITY DEFINER` (las que la app puede llamar). Cada una revisa
   sus reglas y lanza un mensaje en espanol que la pantalla muestra tal cual.
 - Los disparadores de `tickets` controlan los cambios de estado permitidos, plazos, que un ticket
   cerrado no se modifique, el historial y que el N.o y el reparto no cambien.
@@ -97,9 +98,8 @@ quito (las versiones nuevas se instalan con el `.exe`).
 - `db/base_completa.sql` crea una base nueva y vacia de una vez (estructura, funciones, bloqueos de
   funciones y catalogos iniciales). No trae personas, tickets ni equipos. Cada base nueva recibe su
   propio `servidor_id`. Despues se ejecuta `usuario_app.sql` (permisos de `helpdesk_app`).
-- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 067).
-- Un cambio nuevo de la base va en un archivo numerado desde `068` (junto a los anteriores, en
-  `DESARROLADORES/migraciones`), se aplica en orden, una sola vez,
+- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 073).
+- Un cambio nuevo de la base va en un archivo numerado desde `074` en `db/migraciones`, se aplica en orden, una sola vez,
   con `postgres`, y luego se vuelve a generar `base_completa.sql` con `pg_dump` desde una base
   construida solo con los cambios (sin datos reales). Un cambio aplicado **no se modifica**.
 - `npm run test:db` prueba la base completa en un esquema temporal (ver `db/base_completa.test.ts`).
@@ -117,28 +117,31 @@ quito (las versiones nuevas se instalan con el `.exe`).
     principio y nunca se repite aunque varias PCs generen a la vez.
   - El N.o sale del **reparto de la persona segun el escalafon**, en Altas y en el portal. Lo busca
     el proceso principal en la base al reservar (`tickets:reservar`); nadie lo elige a mano, para
-    evitar errores. Si la persona cambio de reparto, se corrige antes con "Actualizar datos".
-  - Las pantallas con tickets tienen el selector "Tickets de:" (un reparto o todos agrupados), que
+    evitar errores. Si la persona cambio de reparto, se corrige antes con "Modificar datos".
+  - Las pantallas con tickets tienen el selector "Filtrar por reparto" (un reparto o todos agrupados), que
     solo filtra lo que se ve (`utils/repartoVista.ts`).
-  - Para auditorias: "Resumen por reparto" (tickets por reparto y estado) y "Control de
-    numeracion" (`src/main/datos/numeracion.ts`): cada N.o dado es un ticket registrado o una
+  - Para auditorias: "Resumen por reparto" (tickets por reparto y estado) y "Auditoria
+    de secuencia" (`src/main/datos/numeracion.ts`): cada N.o dado es un ticket registrado o una
     reserva sin usar (`ticket_reservas`, con PC y hora); los faltantes sin explicacion deben ser 0.
   - El ticket guarda su reparto (`tickets.reparto_id`) y no cambia despues.
 - **Plazos** (tabla `configuracion`): `dias_atencion` 7, `dias_espera` 7 (equipo en TICs),
   `dias_repuesto` 30, `meses_archivado` 3, `dias_sin_recibir_fin_anio` 7. El archivado lo hace el HelpDesk abierto en el servidor (`src/main/automatico.ts`).
 - **Orden de trabajo**: `src/main/ordenTrabajo.ts` arma el HTML de la hoja y Electron lo pasa a PDF.
   En Modificacion se pueden llenar los espacios en blanco solo para imprimir. Las firmas del
-  supervisor y del jefe salen de "Firmas de la orden" (059 y 060).
-- **Encerar el sistema** (061 y 062): borra tickets, tecnicos e informes de prueba antes del uso real,
-  con respaldo previo. Se bloquea al empezar el uso real; el maestro lo desbloquea con su clave.
+  supervisor y del jefe salen de "Pies de firma" (059 y 060).
+- **Encerar el sistema** (061 y 062): borra tickets, tecnicos e informes y la numeracion vuelve a 001.
+  Solo el maestro, con su clave y el motivo. En la PC servidor saca un respaldo antes de borrar; desde
+  otra PC no puede sacarlo y lo avisa.
+- **Prioridad** (067): sale del grado del solicitante ("Prioridad por grado"); un caso prioritario pasa
+  a critica y sale primero en Atencion.
 
 ## 6. Roles
 
 | Rol | Entra con | Puede |
 |---|---|---|
 | Usuario solicitante | Cedula y clave | Registrar su orden e imprimirla (portal). |
-| Tecnico | Su nombre y clave | Tickets, panel de equipos, problemas comunes. |
-| Administrador | Usuario y clave | Todo, menos manejar administradores, backup y encerar. |
+| Tecnico | Su nombre y clave | Tickets, control y rastreo de equipos, problemas comunes. |
+| Administrador | Usuario y clave | Todo, menos manejar administradores, controlar PCs, backup, registro de actividad y encerar. |
 | Administrador maestro | Usuario y clave | Todo (057). Siempre queda al menos uno activo. |
 
 Claves con bcrypt en la base; 5 intentos fallidos bloquean 5 minutos; claves temporales de cambio
@@ -148,14 +151,19 @@ obligatorio. Hoy todos los tecnicos ven todos los tickets (no hay ambito por rep
 
 - Puertos: **TCP 5432** (PostgreSQL con TLS), **TCP 5443** (primer ingreso de una PC nueva),
   **UDP 5444** (descubrimiento en la red local, grupo 239.192.77.77).
-- **PC servidor**: al abrir sin configuracion detecta que PostgreSQL esta en la misma PC y muestra
-  la preparacion de TICs; se escribe una vez la clave de `helpdesk_app`.
+- Al abrir sin configuracion se pregunta si la PC es **cliente** o **servidor** (`TipoDePc.tsx`).
+- **PC servidor**: se escribe una vez la clave de `helpdesk_app`.
 - **PC nueva**: busca el servidor por UDP (o revisa la red local por 5443), comprueba el certificado
   y la identidad de la base (`servidor_id`), la persona entra con su cuenta y el servidor le entrega
   los datos de conexion. La clave queda cifrada con DPAPI de Windows.
 - **TLS**: autoridad de certificados propia (`db/servidor/seguridad_servidor.ps1`). El instalador
   lleva solo el certificado publico (`resources/conexion-publica.json`, con `npm run perfil:conexion`).
 - `pg_hba.conf`: solo `helpdesk_app`, con SSL y desde la red de la oficina; `postgres` solo local.
+- **Control de PCs** (072 y 073, `src/main/identidadPc.ts` y `src/shared/conexiones.ts`): cada conexion
+  dice que PC es (`helpdesk.cliente`) y las funciones de ingreso y recuperacion llaman a
+  `exigir_pc_permitida()`. El maestro bloquea, permite, cierra la sesion o quita de la lista una PC desde
+  "Conexiones en red". La PC servidor nunca queda bloqueada. Como todas las PCs usan la misma cuenta de la
+  base, esto no reemplaza al firewall ni a `pg_hba.conf`.
 - El descubrimiento no cruza a otras redes o VLAN: otros repartos necesitan la direccion del servidor.
 
 ## 8. Archivos de cada PC
@@ -172,6 +180,8 @@ En el servidor, `C:\ProgramData\HelpDesk\tls` tiene los certificados y la clave 
 
 - Tarea programada (`programar_respaldo.ps1`): respaldos a las 10:00 y 13:30 con `pg_dump`, cifrados con
   AES-256 (frase guardada con DPAPI), 30 dias. Prueba de restauracion cada 4 semanas.
+- La app crea esas tareas al poner la frase de los respaldos, o con "Programar ahora" en Backup y
+  restauracion. Corren con la sesion de Windows de ese usuario iniciada.
 - Desde la app (maestro): revisar la PC, copia a USB y restaurar en una base aparte.
 - Encerar saca un respaldo antes de borrar (`respaldoAhora` en `src/main/restaurar.ts`).
 

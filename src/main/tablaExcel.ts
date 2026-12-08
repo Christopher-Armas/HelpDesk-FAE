@@ -244,7 +244,7 @@ export async function leerHojas(ruta: string): Promise<{ archivo: string; hojas:
 }
 
 async function todasLasHojas(ruta: string): Promise<string[][][]> {
-  const lector = new ExcelJS.stream.xlsx.WorkbookReader(ruta, {
+  const lector = new ExcelJS.stream.xlsx.WorkbookReader(await conTextosPrimero(ruta), {
     sharedStrings: 'cache',
     styles: 'ignore',
     hyperlinks: 'ignore',

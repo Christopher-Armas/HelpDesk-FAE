@@ -87,9 +87,10 @@ export const COLUMNAS_PLANTILLA: {
   { clave: 'conexion', titulo: 'CONEXIÓN', ancho: 11, ayuda: 'CABLE, WIFI o SIN RED.' },
   {
     clave: 'directorioActivo',
-    titulo: 'DIRECTORIO ACTIVO',
+    titulo: 'DOMINIO',
     ancho: 13,
-    ayuda: 'AGREGADO o PENDIENTE: si el equipo está en el dominio.'
+    ayuda:
+      'AGREGADO si el PC ya está unido al dominio de la institución (Directorio Activo); PENDIENTE si todavía no. Si no lo sabe, déjelo vacío.'
   },
   {
     clave: 'usuario',
@@ -126,6 +127,62 @@ export const COLUMNAS_PLANTILLA: {
     ayuda: 'Si el custodio es un lugar (por ejemplo BODEGA TICS). Elija de la lista.'
   }
 ]
+
+// La plantilla de "Cargar parque informatico" (2026-12-07): el reparto se elige en la pantalla, y los
+// titulos son los que la carga reconoce sola (inventario.ts). Solo hace falta un dato que identifique
+// al equipo; el responsable puede quedar vacio.
+export const IDENTIFICAN_EQUIPO: ClavePlantilla[] = ['codigo', 'serial', 'nombre', 'ip', 'mac']
+const CAMBIOS_PARQUE: Partial<Record<ClavePlantilla, { titulo?: string; ayuda: string }>> = {
+  codigo: { ayuda: 'El del sticker de bodega. Si no tiene, déjelo vacío.' },
+  nombre: {
+    titulo: 'NOMBRE DEL EQUIPO',
+    ayuda: 'Como se ve en la red, por ejemplo PC-FINANZAS-01.'
+  },
+  usuario: {
+    titulo: 'USUARIO DE WINDOWS',
+    ayuda: 'Con el que se entra a Windows en ese equipo, por ejemplo jperez.'
+  },
+  almacenamiento: { ayuda: 'Tipo y tamaño, por ejemplo SSD 512 GB o HDD 1 TB.' },
+  directoria: { ayuda: 'Elija de la lista. Si no está, puede escribirla.' },
+  cedula: {
+    titulo: 'TAG (CÉDULA)',
+    ayuda:
+      'La cédula de quien usa el equipo, 10 cifras. Es el mismo TAG de OCS y vincula el equipo con la persona del escalafón.'
+  },
+  custodio: {
+    titulo: 'RESPONSABLE',
+    ayuda: 'Grado y nombres. Solo si no tiene la cédula.'
+  }
+}
+// Por prioridad (pedido de Christopher): quien lo usa, el bien de bodega, la
+// cuenta de Windows con el dominio y al final los datos del PC
+const ORDEN_PARQUE: ClavePlantilla[] = [
+  'cedula',
+  'custodio',
+  'directoria',
+  'seccion',
+  'correo',
+  'codigo',
+  'propiedad',
+  'usuario',
+  'directorioActivo',
+  'nombre',
+  'tipo',
+  'marca',
+  'modelo',
+  'serial',
+  'procesador',
+  'memoria',
+  'almacenamiento',
+  'sistema',
+  'ip',
+  'mac',
+  'conexion'
+]
+export const COLUMNAS_PARQUE = ORDEN_PARQUE.map((clave) => ({
+  ...COLUMNAS_PLANTILLA.find((c) => c.clave === clave)!,
+  ...CAMBIOS_PARQUE[clave]
+}))
 
 // La fila de titulos es la de la plantilla si tiene exactamente estos titulos, en este orden
 export const TITULOS_PLANTILLA = COLUMNAS_PLANTILLA.map((c) => normalizarTitulo(c.titulo))
@@ -272,7 +329,7 @@ export function revisarPlantilla(
     }
     const directorioActivo = v.directorioActivo.toUpperCase()
     if (directorioActivo && !DIRECTORIO_ACTIVO.includes(directorioActivo)) {
-      problemas.push(`el Directorio Activo "${v.directorioActivo}" debe ser AGREGADO o PENDIENTE`)
+      problemas.push(`el dominio "${v.directorioActivo}" debe ser AGREGADO o PENDIENTE`)
     }
     const correo = v.correo.toLowerCase()
     if (correo && !correoValido(correo)) problemas.push(`el correo "${v.correo}" no es válido`)

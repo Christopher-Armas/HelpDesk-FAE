@@ -2,13 +2,17 @@
 
 1. Abra **HelpDesk TI**, como abre Word.
 2. Escriba su **cedula** y su **clave**. Pulse **Ingresar**.
-3. Describa que problema tiene y elija el equipo, si corresponde.
-4. Pulse **Enviar orden de trabajo**. El programa le mostrara el numero de su solicitud.
+3. Pulse **Generar orden de trabajo** y revise sus datos.
+4. Pulse **Generar ticket**. El programa le mostrara el numero de su solicitud.
+5. Elija el equipo o servicio, describa que pasa y pulse **Registrar ticket**.
+
+En **Inicio** puede ver en que estado estan sus ordenes.
 
 La primera vez, su clave es su numero de cedula. El programa le pedira elegir
 una clave propia. Si no puede entrar, pida ayuda a TICs.
 
-Al abrir el programa, busca HelpDesk automaticamente en la red de la oficina.
+Si al abrirlo pregunta como se usara la computadora, elija **Cliente**. El programa
+busca HelpDesk automaticamente en la red de la oficina.
 Espere a que indique **Conexion encontrada** e ingrese. Usted no necesita
 elegir servidor, escribir direcciones ni conocer claves de conexion.
 

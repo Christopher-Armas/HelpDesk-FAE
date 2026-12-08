@@ -1,6 +1,6 @@
 import BotonConAyuda from './BotonConAyuda'
 import { Dropdown } from 'antd'
-import { DownOutlined, KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
+import { DownOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons'
 import InterruptorTema from './InterruptorTema'
 
 // Menu de perfil de la barra superior (2026-11-30, pedido de Christopher), el mismo para
@@ -20,6 +20,13 @@ function MenuPerfil({
   // Guardando o imprimiendo: no se deja cambiar la clave ni salir
   ocupado?: boolean
 }): React.JSX.Element {
+  const iniciales = nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((palabra) => palabra[0])
+    .join('')
+    .toLocaleUpperCase('es')
   return (
     <Dropdown
       trigger={['click']}
@@ -58,7 +65,9 @@ function MenuPerfil({
         className="boton-perfil"
         aria-label="Menú de perfil"
       >
-        <UserOutlined />
+        <span className="perfil-avatar" aria-hidden="true">
+          {iniciales}
+        </span>
         <span className="perfil-textos">
           <span className="perfil-nombre">{nombre}</span>
           <span className="perfil-rol">{rol}</span>

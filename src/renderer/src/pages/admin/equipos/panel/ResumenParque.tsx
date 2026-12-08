@@ -4,11 +4,28 @@ import { memo, useState } from 'react'
 import { Button, Card, Col, Collapse, Empty, Pagination, Row, Space, Typography } from 'antd'
 import {
   TITULOS_COMPONENTE,
+  type CampoComponente,
   type ResumenComponentes,
   type FiltroComponente
 } from '../../../../../../shared/parqueInformatico'
+import dibujoProcesador from '../../../../assets/menu/procesador.svg'
+import dibujoGeneracion from '../../../../assets/menu/generacion.svg'
+import dibujoRam from '../../../../assets/menu/ram.svg'
+import dibujoDisco from '../../../../assets/menu/disco.svg'
+import dibujoCapacidad from '../../../../assets/menu/capacidad.svg'
+import dibujoSistema from '../../../../assets/menu/sistema.svg'
+import './ResumenParque.css'
 
 const COLORES = ['#2e95e8', '#f9bc28', '#37a99b', '#9b6de3', '#fa4d2b', '#2e95e8']
+const DIBUJOS: Record<CampoComponente, string> = {
+  familia: dibujoProcesador,
+  generacion: dibujoGeneracion,
+  ram: dibujoRam,
+  disco: dibujoDisco,
+  capacidad: dibujoCapacidad,
+  sistema: dibujoSistema
+}
+
 function ResumenParque({
   grupos,
   total,
@@ -41,15 +58,18 @@ function ResumenParque({
                     <Card
                       size="small"
                       title={
-                        <EtiquetaConAyuda
-                          ayuda={
-                            campo === 'generacion'
-                              ? 'La generación se toma del texto o se estima por el código de los Intel Core i3/i5/i7/i9 clásicos; no valida que el modelo exista. AMD y Core Ultra no se convierten a generaciones Intel.'
-                              : 'Los grupos conservan los valores reportados. Las capacidades de RAM y discos no se redondean a capacidades comerciales.'
-                          }
-                        >
-                          {TITULOS_COMPONENTE[campo]}
-                        </EtiquetaConAyuda>
+                        <span className="componente-titulo">
+                          <img src={DIBUJOS[campo]} alt="" draggable={false} />
+                          <EtiquetaConAyuda
+                            ayuda={
+                              campo === 'generacion'
+                                ? 'La generación se toma del texto o se estima por el código de los Intel Core i3/i5/i7/i9 clásicos; no valida que el modelo exista. AMD y Core Ultra no se convierten a generaciones Intel.'
+                                : 'Los grupos conservan los valores reportados. Las capacidades de RAM y discos no se redondean a capacidades comerciales.'
+                            }
+                          >
+                            {TITULOS_COMPONENTE[campo]}
+                          </EtiquetaConAyuda>
+                        </span>
                       }
                       loading={cargando}
                       style={{ height: '100%' }}
@@ -60,9 +80,7 @@ function ResumenParque({
                           style={{
                             listStyle: 'none',
                             padding: 0,
-                            margin: 0,
-                            maxHeight: 240,
-                            overflowY: 'auto'
+                            margin: 0
                           }}
                         >
                           {filas

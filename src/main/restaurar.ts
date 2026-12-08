@@ -4,12 +4,18 @@ import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { manejar } from './ipcSeguro'
-import { exigirMaestro } from './sesion'
+import { confirmarClaveMaestro, exigirMaestro } from './sesion'
 import { estaConectado } from './conexion'
 import { anotar } from './registroErrores'
 import { lanzarAparte, powershell } from './lanzarAparte'
 import { rutaConfig } from './configuracion'
-import { armarRevision, type DatosRevision, type Revision } from '../shared/revisionRespaldo'
+import {
+  armarRevision,
+  problemaProgramar,
+  type DatosRevision,
+  type Revision
+} from '../shared/revisionRespaldo'
+import { problemaFrase, type FraseCambiada } from '../shared/fraseRespaldo'
 
 // Backup y restauracion desde la app: quienes se quedan con el sistema no son tecnicos. Abre los scripts con ventanas de db/respaldos: asistente_restaurar.ps1
 // (restaurar) y copiar_a_usb.ps1 (backup externo).
@@ -138,12 +144,90 @@ export function respaldoAhora(): Promise<string> {
           return
         }
         const motivo = err ? err.message.split('\n')[0] : 'no apareció el archivo del respaldo'
-        anotar('ERROR', 'respaldo antes de encerar', motivo)
+        anotar('ERROR', 'respaldo desde la app', motivo)
         rechazar(
           new Error(
             'No se pudo sacar el respaldo, así que no se borró nada. Revise Backup y restauración.'
           )
         )
+      }
+    )
+  })
+}
+
+// Guarda la frase de los respaldos con guardar_clave_respaldo.ps1. La frase va por la entrada
+// estandar, nunca en la linea de comandos, y no se anota en ningun registro.
+function guardarFrase(frase: string): Promise<void> {
+  const ruta = script('guardar_clave_respaldo.ps1')
+  if (!existsSync(ruta)) {
+    return Promise.reject(
+      new Error(
+        'Falta el archivo guardar_clave_respaldo.ps1. Vuelva a instalar el HelpDesk en esta PC.'
+      )
+    )
+  }
+  return new Promise((resolver, rechazar) => {
+    const proceso = execFile(
+      powershell(),
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ruta, '-DesdeApp'],
+      { windowsHide: true, timeout: 60000, encoding: 'utf8' },
+      (_err, salida) => {
+        const respuesta = salida.trim().split(/\r?\n/).pop() ?? ''
+        if (respuesta === 'GUARDADA') {
+          resolver()
+          return
+        }
+        anotar('ERROR', 'frase de respaldo', respuesta || 'PowerShell no respondió')
+        rechazar(
+          new Error(
+            respuesta === 'OTRO_USUARIO'
+              ? 'No se cambió la frase: los respaldos de esta PC usan otro usuario de Windows. Entre a Windows con ese usuario y vuelva a intentar.'
+              : respuesta === 'SIN_PERMISO'
+                ? 'No se cambió la frase: Windows no dejó guardarla. Cierre HelpDesk, ábralo con clic derecho y "Ejecutar como administrador", y vuelva a intentar.'
+                : 'No se pudo cambiar la frase. Sigue la anterior. Avise a TICs.'
+          )
+        )
+      }
+    )
+    // Si PowerShell no llega a abrirse, la falla ya la da execFile
+    proceso.stdin?.on('error', () => {})
+    proceso.stdin?.end(Buffer.from(frase, 'utf8').toString('base64') + '\n')
+  })
+}
+
+// Programa en Windows el respaldo diario y la prueba de restauracion (programar_respaldo.ps1), con el
+// usuario de Windows que tiene abierta la app. Las tareas que ya existen no se tocan.
+function programarRespaldo(): Promise<void> {
+  const ruta = script('programar_respaldo.ps1')
+  if (!existsSync(ruta)) {
+    return Promise.reject(
+      new Error(
+        'Falta el archivo programar_respaldo.ps1. Vuelva a instalar el HelpDesk en esta PC.'
+      )
+    )
+  }
+  return new Promise((resolver, rechazar) => {
+    execFile(
+      powershell(),
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        ruta,
+        '-DesdeApp',
+        '-Config',
+        rutaConfig()
+      ],
+      { windowsHide: true, timeout: 60000, encoding: 'utf8' },
+      (_err, salida) => {
+        const respuesta = salida.trim().split(/\r?\n/).pop() ?? ''
+        if (respuesta === 'PROGRAMADO') {
+          resolver()
+          return
+        }
+        anotar('ERROR', 'programar respaldo', respuesta || 'PowerShell no respondió')
+        rechazar(new Error(problemaProgramar(respuesta)))
       }
     )
   })
@@ -234,6 +318,38 @@ export function registrarIpcRestaurar(): void {
       `Ábralo a mano: en la carpeta ${carpetaScripts()}, clic derecho en copiar_a_usb.ps1 y "Ejecutar con PowerShell".`
     )
   })
+
+  // Programar el respaldo automatico si falta (boton de la Revision de esta PC)
+  manejar('respaldo:programar', async (): Promise<void> => {
+    await exigirMaestro()
+    if (!esPcServidor()) {
+      throw new Error('El respaldo automático solo se programa en la PC servidor.')
+    }
+    return programarRespaldo()
+  })
+
+  // Poner o cambiar la frase de los respaldos, con la clave del maestro. Despues se programa el
+  // respaldo automatico, si falta, y se saca un respaldo: asi el mas nuevo ya se abre con la frase
+  // nueva. La frase queda guardada aunque falle lo demas: respaldo es null si no salio, y
+  // sinProgramar dice por que no se pudo programar.
+  manejar(
+    'respaldo:frase',
+    async (_e, clave: unknown, fraseRecibida: unknown): Promise<FraseCambiada> => {
+      await exigirMaestro()
+      if (!esPcServidor()) throw new Error('La frase solo se puede cambiar en la PC servidor.')
+      const frase = String(fraseRecibida ?? '')
+      const problema = problemaFrase(frase)
+      if (problema) throw new Error(problema)
+      if (frase === clave) throw new Error('La frase debe ser distinta de su clave.')
+      await confirmarClaveMaestro(clave)
+      await guardarFrase(frase)
+      const sinProgramar = await programarRespaldo().then(
+        () => null,
+        (err: Error) => err.message
+      )
+      return { respaldo: await respaldoAhora().catch(() => null), sinProgramar }
+    }
+  )
 
   manejar('restaurar:abrir', async (_e, desde: unknown): Promise<void> => {
     if (!esPcServidor()) throw new Error('Restaurar el sistema solo se puede en la PC servidor.')

@@ -8,16 +8,23 @@ import { InfoCircleOutlined } from '@ant-design/icons'
 // sale al pasar el mouse, en vez de un parrafo largo que se lee una sola vez y ocupa espacio.
 function TituloWidget({
   icono,
+  imagen,
   children,
   ayuda
 }: {
-  icono: React.ReactNode
+  icono?: React.ReactNode
+  // Dibujo en vez del icono (Reporte de equipos)
+  imagen?: string
   children: React.ReactNode
   ayuda?: React.ReactNode
 }): React.JSX.Element {
   return (
     <span className="widget-titulo">
-      <span className="widget-icono">{icono}</span>
+      {imagen ? (
+        <img className="widget-dibujo" src={imagen} alt="" draggable={false} />
+      ) : (
+        <span className="widget-icono">{icono}</span>
+      )}
       {children}
       {ayuda && (
         <Tooltip title={ayuda} placement="bottomLeft" styles={{ root: { maxWidth: 440 } }}>

@@ -17,7 +17,8 @@ import type {
   TicketConsulta,
   FirmasOrden
 } from '../shared/tipos'
-import { nombreDeEquipo } from '../shared/inventario'
+import { nombreDeEquipo, type DirectoriaCatalogo } from '../shared/inventario'
+import { generarPlantilla } from './plantillaEquiposExcel'
 import { TODAS_LAS_COLUMNAS, columnasElegidas } from '../shared/columnasEquipo'
 import { nombreHoja, numeroDelTicket } from '../shared/nombres'
 import {
@@ -393,6 +394,30 @@ export async function actaPdf(
   await guardarPdf(ruta, htmlActa(movimiento, equipo, logo, marcaAgua), {
     margins: { top: 0.6, bottom: 0.6, left: 0.8, right: 0.8 }
   })
+  return ruta
+}
+
+// Plantilla vacia de "Cargar parque informatico" (2026-12-07), para el reparto que no tiene OCS
+export async function plantillaParqueExcel(
+  ventana: BrowserWindow | null,
+  directorias: DirectoriaCatalogo[]
+): Promise<string | null> {
+  const ruta = await preguntarRuta(ventana, 'xlsx', 'Excel', 'Plantilla parque informático')
+  if (!ruta) return null
+  await guardarArchivo(ruta, () =>
+    generarPlantilla(
+      ruta,
+      {
+        repartos: [],
+        directorias: directorias.map((d) => ({
+          nombre: d.nombre,
+          secciones: d.secciones.map((s) => s.nombre)
+        })),
+        ubicaciones: []
+      },
+      true
+    )
+  )
   return ruta
 }
 
