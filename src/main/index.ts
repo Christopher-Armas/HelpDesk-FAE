@@ -32,6 +32,7 @@ import { escuchar, manejar } from './ipcSeguro'
 import { anotar, anotarError, iniciarRegistro } from './registroErrores'
 import { registrarIpcRegistro } from './ipc/registro'
 import { registrarIpcConfiguracion } from './configuracionInicial'
+import { registrarIpcPrepararServidor } from './prepararServidor'
 import { registrarInicioAutomatico } from './inicioCliente'
 import { registrarServidorAutomatico } from './inicioServidor'
 import { recargarConexionInicial } from './db'
@@ -200,6 +201,7 @@ void app
     // Sin configuracion se busca el servidor y se pide solo la cuenta habitual.
     // La preparacion manual del equipo principal queda disponible con --preparar-servidor.
     registrarIpcConfiguracion()
+    registrarIpcPrepararServidor()
     registrarInicioAutomatico(async (sesion) => {
       await recargarConexionInicial()
       adoptarSesionInicial(sesion)

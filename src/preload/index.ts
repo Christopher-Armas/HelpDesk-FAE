@@ -79,6 +79,11 @@ import type {
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
 import type { FraseCambiada } from '../shared/fraseRespaldo'
+import type {
+  AvancePreparacion,
+  ClavesServidor,
+  EstadoPreparacion
+} from '../shared/prepararServidor'
 import type { EntradaRegistro } from '../shared/registroErrores'
 import type {
   DatosConfiguracion,
@@ -513,6 +518,15 @@ const api = {
     ipcRenderer.invoke('configuracion:probar', datos),
   guardarConfiguracion: (datos: DatosConfiguracion): Promise<string> =>
     ipcRenderer.invoke('configuracion:guardar', datos),
+  // Preparar una PC servidor nueva
+  estadoPreparacion: (): Promise<EstadoPreparacion> => ipcRenderer.invoke('preparacion:estado'),
+  avancePreparacion: (): Promise<AvancePreparacion | null> =>
+    ipcRenderer.invoke('preparacion:avance'),
+  elegirInstaladorPostgres: (): Promise<EstadoPreparacion> =>
+    ipcRenderer.invoke('preparacion:elegir'),
+  prepararServidor: (): Promise<ClavesServidor> => ipcRenderer.invoke('preparacion:preparar'),
+  abrirTrasPreparar: (): Promise<void> => ipcRenderer.invoke('preparacion:abrir'),
+  copiaParaClientes: (): Promise<string | null> => ipcRenderer.invoke('preparacion:copia'),
   alCambiarConexion: (funcion: (conectado: boolean) => void): (() => void) => {
     const oyente = (_e: unknown, conectado: boolean): void => funcion(conectado)
     ipcRenderer.on('conexion:cambio', oyente)

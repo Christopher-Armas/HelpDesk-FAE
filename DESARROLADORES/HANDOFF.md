@@ -51,6 +51,15 @@ grande: buscar en ella por tema o fecha, no leerla entera.
   y oscura. Partir de ahi y cambiar poco a la vez.
 - Ayudas en nota gris al pasar el mouse, sin recuadros azules.
 
+## Asistente del servidor (rama `asistente-servidor`, sin unir a `main`)
+
+- Prepara un servidor nuevo desde la app: `src/main/prepararServidor.ts` y `db/servidor/preparar_servidor.ps1`.
+  No toca una PC que ya tiene PostgreSQL.
+- Probado completo el 2026-12-07 en dos maquinas virtuales limpias con Windows Server 2022 (servidor y cliente).
+- [ ] Probarlo en Windows 10 u 11 y en dos PCs fisicas. Despues, decidir si se une a `main`.
+- Para armar el instalador desde otra copia del repositorio, `node_modules` debe ser una carpeta real: con un enlace
+  a la de otra copia, el instalador sale sin todos los modulos y la app no abre.
+
 ## Pendientes para cerrar
 
 ### Parque informatico por reparto (071)

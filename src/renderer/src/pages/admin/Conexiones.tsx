@@ -1,4 +1,5 @@
 import BotonConAyuda from '../../components/BotonConAyuda'
+import BotonCopiaClientes from '../../components/BotonCopiaClientes'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Alert, App, Card, Form, Input, Modal, Space, Table, Tag, Typography } from 'antd'
 import { CopyOutlined, DesktopOutlined } from '@ant-design/icons'
@@ -277,6 +278,7 @@ function Conexiones(): React.JSX.Element {
                 >
                   {automatico?.activo ? 'Desactivar' : 'Activar en el equipo principal'}
                 </BotonConAyuda>
+                {automatico?.activo && <BotonCopiaClientes />}
               </div>
             </div>
           </div>

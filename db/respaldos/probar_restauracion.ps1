@@ -70,7 +70,8 @@ try {
   $actual = Contar $db.database
   $problemas = @()
   if ($restaurada.Migraciones -ne $actual.Migraciones) { $problemas += 'las migraciones no son las mismas' }
-  if ($restaurada.Personal -le 0) { $problemas += 'el personal esta vacio' }
+  # En un servidor nuevo todavia no hay personal: solo es una falla si la base en uso si lo tiene
+  if ($restaurada.Personal -le 0 -and $actual.Personal -gt 0) { $problemas += 'el personal esta vacio' }
   if ($restaurada.Tickets -gt $actual.Tickets) { $problemas += 'tiene mas tickets que la base en uso' }
   $resumen = "personal $($restaurada.Personal), tickets $($restaurada.Tickets) (ahora $($actual.Tickets)), historial $($restaurada.Historial)"
   if ($problemas) {

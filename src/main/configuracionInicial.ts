@@ -38,7 +38,7 @@ function sugerido(): { rol: RolPc | null; servidor: string | null } {
 // Si esta PC tiene la base: PostgreSQL responde en ella misma (127.0.0.1:5432). Asi la PC servidor
 // muestra sola la Configuracion inicial de servidor, sin abrir ningun script (las PCs de los
 // tecnicos no tienen PostgreSQL). Prueba corta: si no responde en 0,8 s, no es servidor.
-function baseEnEstaPc(): Promise<boolean> {
+export function baseEnEstaPc(): Promise<boolean> {
   return new Promise((resolver) => {
     const s = new Socket()
     const fin = (si: boolean): void => {
@@ -142,7 +142,8 @@ async function probarEn(host: string, d: DatosConfiguracion): Promise<string | n
   }
 }
 
-async function guardar(d: DatosConfiguracion): Promise<string> {
+// Con reabrir en false no se vuelve a abrir sola: el asistente muestra antes las claves
+export async function guardar(d: DatosConfiguracion, reabrir = true): Promise<string> {
   const { falla, servidor } = await probarConexion(d)
   if (falla || !servidor) throw new Error(falla ?? 'No se encontró el servidor.')
   const db: Record<string, unknown> = {
@@ -178,7 +179,7 @@ async function guardar(d: DatosConfiguracion): Promise<string> {
   }
   const config: Record<string, unknown> = { db }
   // La PC servidor usa ademas la conexion "admin" (postgres) para los respaldos y la restauracion;
-  // su clave no va aqui: la guarda TICs con guardar_clave_postgres.ps1
+  // su clave no va aqui: la guarda el asistente (prepararServidor.ts) o guardar_clave_postgres.ps1
   if (d.rol === 'servidor') {
     config.admin = { host: '127.0.0.1', port: PUERTO, database: BASE, user: 'postgres' }
     activarConexionAutomatica()
@@ -195,6 +196,7 @@ async function guardar(d: DatosConfiguracion): Promise<string> {
     'configuración',
     `Configurada como ${d.rol === 'servidor' ? 'PC servidor' : 'PC cliente'} (${servidor})`
   )
+  if (!reabrir) return servidor
   // Se vuelve a abrir con la configuracion nueva
   setTimeout(() => {
     app.relaunch()

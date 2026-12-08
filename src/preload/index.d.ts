@@ -78,6 +78,11 @@ import type {
 import type { DatosInformeTecnico } from '../shared/informeTecnico'
 import type { Revision } from '../shared/revisionRespaldo'
 import type { FraseCambiada } from '../shared/fraseRespaldo'
+import type {
+  AvancePreparacion,
+  ClavesServidor,
+  EstadoPreparacion
+} from '../shared/prepararServidor'
 import type { EntradaRegistro } from '../shared/registroErrores'
 import type {
   DatosConfiguracion,
@@ -331,6 +336,12 @@ declare global {
       desactivarServidorAutomatico: () => Promise<EstadoServidorAutomatico>
       probarConfiguracion: (datos: DatosConfiguracion) => Promise<ResultadoConexion>
       guardarConfiguracion: (datos: DatosConfiguracion) => Promise<string>
+      estadoPreparacion: () => Promise<EstadoPreparacion>
+      avancePreparacion: () => Promise<AvancePreparacion | null>
+      elegirInstaladorPostgres: () => Promise<EstadoPreparacion>
+      prepararServidor: () => Promise<ClavesServidor>
+      abrirTrasPreparar: () => Promise<void>
+      copiaParaClientes: () => Promise<string | null>
       alCambiarConexion: (funcion: (conectado: boolean) => void) => () => void
       // Actualizar escalafon (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>

@@ -60,7 +60,7 @@ import BotonVolver from './components/BotonVolver'
 import Administracion from './pages/admin/Administracion'
 import Ayuda from './pages/Ayuda'
 import { InventarioEquipos, ReportesTickets, SeguimientoPlazos } from './pages/admin/MenusTarjetas'
-import ConfiguracionInicial from './pages/ConfiguracionInicial'
+import PrepararServidor from './pages/PrepararServidor'
 import TipoDePc, { type TipoPc } from './pages/TipoDePc'
 import InicioAutomatico from './pages/InicioAutomatico'
 import type { EstadoConfiguracion } from '../../shared/configuracionInicial'
@@ -990,7 +990,7 @@ function App(): React.JSX.Element {
               !tipoPc ? (
                 <TipoDePc alElegir={setTipoPc} />
               ) : tipoPc === 'servidor' ? (
-                <ConfiguracionInicial estado={configuracion} alVolver={() => setTipoPc(null)} />
+                <PrepararServidor estado={configuracion} alVolver={() => setTipoPc(null)} />
               ) : (
                 <InicioAutomatico
                   alEntrar={(s) => {
