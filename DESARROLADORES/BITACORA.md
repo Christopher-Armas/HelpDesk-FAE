@@ -805,6 +805,22 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - TIC-00072 corregido, bajas fuera del Rastreo y eliminar equipos (migracion 078)
+
+- **TIC-00072** (escritorio ULTRATECH, de la matriz, de MAYO CATI LISANO):
+  - se habia asignado por error a SPNR POZO GUDINO SHETHERY JAVIER en pruebas el 2026-11-30, y hoy se le dio baja "ERA UNA PRUEBA";
+  - con respaldo `antes_corregir_TIC00072_20261209_0944.backup`, se paso a ACTIVO y se devolvio a MAYO CATI LISANO con un CAMBIO DE CUSTODIO de correccion; el historial queda completo.
+- **Rastreo** (`rastreo:consultar`): los equipos de baja no se rastrean ni cuentan como de la persona. Siguen en el Panel y en su historial. Altas y el portal ya los excluian.
+- **078** (`DESARROLADORES/migraciones/078_eliminar_equipo.sql`):
+  - tabla `equipos_eliminados`: fila entera, movimientos e historial en JSON, motivo, quien y cuando;
+  - `eliminar_equipo(id, motivo, admin)`: solo maestro, motivo obligatorio, sin tickets. Borra el equipo, sus movimientos e historial, y suelta `inventario_nuevo`.
+  - Permiso en `usuario_app.sql`. Aplicada en la oficina con respaldo `antes_078_20261209_0949.backup`.
+  - `base_completa.sql` regenerada (001-077 mas la 078) e identica. Probada en una base temporal: elimina y registra; rechaza sin maestro y sin motivo.
+- **Programa:**
+  - canal `panel-equipos:eliminar` (exigirMaestro, registro de actividad);
+  - boton rojo "Eliminar del parque" en la ficha del equipo, solo para el maestro, con motivo obligatorio.
+- Tipos y lint sin errores.
+
 ### 2026-12-09 (PC de la oficina) - Quitar de la lista una cuenta del portal (migracion 077)
 
 - Pedido de Christopher: que dos cuentas del portal no aparezcan en la lista, sin borrarlas. Primero se borraron por error y se restauraron del respaldo `D:/Respaldos_HelpDesk/antes_borrar_cuentas_portal_20261209_0858.backup` (mismos id y claves).

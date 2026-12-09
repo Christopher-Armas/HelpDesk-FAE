@@ -30,20 +30,23 @@ export function registrarIpcRastreo(): void {
   manejar('rastreo:consultar', async (): Promise<PanelRastreo> => {
     exigirSesion()
     const sesion = obtenerSesion()
-    const [equipos, personal, versiones, permiteCambios] = await Promise.all([
+    // Los equipos de baja no se rastrean ni cuentan como de la persona (2026-12-09): siguen en su
+    // historial y en el Panel de equipos
+    const [todos, personal, versiones, permiteCambios] = await Promise.all([
       equiposDelPanel('', null),
       pool.query<PersonaRastreo>(`SELECT p.cedula, concat_ws(' ',g.nombre,p.nombres) AS nombre,
         p.reparto_id AS "repartoId", r.nombre AS reparto, p.directoria_id AS "directoriaId",
         d.nombre AS directoria, p.seccion_id AS "seccionId", s.nombre AS seccion, p.vigente
         FROM personal p JOIN grados g ON g.id=p.grado_id JOIN repartos r ON r.id=p.reparto_id
         LEFT JOIN directorias d ON d.id=p.directoria_id LEFT JOIN secciones s ON s.id=p.seccion_id
-        WHERE EXISTS(SELECT 1 FROM equipos e WHERE e.responsable_cedula=p.cedula)
+        WHERE EXISTS(SELECT 1 FROM equipos e WHERE e.responsable_cedula=p.cedula AND e.estado <> 'BAJA')
         ORDER BY p.nombres`),
       pool.query<{ id: number; version: string }>(
-        'SELECT id, actualizado_en::text AS version FROM equipos'
+        "SELECT id, actualizado_en::text AS version FROM equipos WHERE estado <> 'BAJA'"
       ),
       disponible()
     ])
+    const equipos = todos.filter((e) => e.situacion !== 'BAJA')
     if (obtenerSesion() !== sesion) throw new Error('La sesión cambió. Vuelva a ingresar.')
     // No recortar una persona con varios equipos al preparar una propuesta.
     if (versiones.rows.length > equipos.length)

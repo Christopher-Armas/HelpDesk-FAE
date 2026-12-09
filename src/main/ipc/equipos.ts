@@ -69,7 +69,7 @@ import { leerArchivoInventario, type LecturaInventario } from '../inventarioExce
 import { EXTENSIONES_TABLA } from '../tablaExcel'
 import { pool } from '../db'
 import { manejar } from '../ipcSeguro'
-import { exigirAdministrador, exigirSesion, obtenerSesion } from '../sesion'
+import { exigirAdministrador, exigirMaestro, exigirSesion, obtenerSesion } from '../sesion'
 import { paginaDelParque } from '../datos/equipos'
 import {
   CAMPOS_COMPONENTE,
@@ -312,6 +312,18 @@ export function registrarIpcEquipos(): void {
       )
     }
   )
+  // Eliminar del parque un equipo metido por error (078): solo el maestro, con motivo y sin tickets;
+  // queda en equipos_eliminados
+  manejar('panel-equipos:eliminar', async (_e, id: unknown, motivo: unknown): Promise<string> => {
+    await exigirMaestro()
+    const m = texto(motivo, 300)
+    if (!m) throw new Error('Escriba el motivo para eliminar el equipo.')
+    const { rows } = await pool.query<{ codigo: string }>(
+      'SELECT eliminar_equipo($1, $2, $3) AS codigo',
+      [entero(id, 'el equipo'), m, obtenerSesion()?.id]
+    )
+    return rows[0].codigo
+  })
   // Acta de entrega-recepcion de un movimiento (paso 4): devuelve donde se guardo el PDF, o null
   manejar('panel-equipos:acta', async (e, movimiento: unknown): Promise<string | null> => {
     exigirSesion()

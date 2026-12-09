@@ -180,6 +180,50 @@ function PanelEquipos(): React.JSX.Element {
   }, [cargar, inicial, abrirId, asignarA, situacionInicial])
 
   // Despues de ingresar, corregir o mover: la lista, las cifras y la ficha abierta al dia
+  // Eliminar del parque un equipo metido por error (078, solo el maestro): pide el motivo
+  function eliminarEquipo(e: Equipo): void {
+    let motivo = ''
+    modal.confirm({
+      title: `¿Eliminar ${nombreDeEquipo(e)} del parque informático?`,
+      content: (
+        <>
+          <p>
+            Solo para un equipo metido por error y sin tickets. Deja de aparecer en el parque; queda
+            un registro con sus datos, el motivo, quién y cuándo.
+          </p>
+          <Input.TextArea
+            maxLength={300}
+            autoSize={{ minRows: 2 }}
+            placeholder="Motivo (obligatorio)"
+            aria-label="Motivo para eliminar el equipo"
+            onChange={(ev) => {
+              motivo = ev.target.value
+            }}
+          />
+        </>
+      ),
+      okText: 'Sí, eliminar del parque',
+      okButtonProps: { danger: true },
+      cancelText: 'Volver',
+      onOk: async () => {
+        if (!motivo.trim()) {
+          message.error('Escriba el motivo para eliminar el equipo.')
+          return Promise.reject(new Error('Falta el motivo'))
+        }
+        try {
+          const codigo = await window.api.eliminarEquipo(e.id, motivo.trim())
+          message.success(`Equipo ${codigo} eliminado del parque informático.`)
+          setAbierto(null)
+          await cargar(texto, filtro, repartoId)
+        } catch (err) {
+          message.error(limpiarError(err))
+          return Promise.reject(err)
+        }
+        return undefined
+      }
+    })
+  }
+
   async function refrescar(id: number): Promise<void> {
     await cargar(texto, filtro, repartoId)
     try {
@@ -558,6 +602,7 @@ function PanelEquipos(): React.JSX.Element {
         alEditar={(e) => setFormulario(e)}
         alMover={(e, tipo) => setMovimiento({ equipo: e, tipo })}
         alActa={imprimirActa}
+        alEliminar={eliminarEquipo}
       />
       {/* Se crean al abrirse (key), asi cada vez empiezan limpios */}
       {formulario !== undefined && (

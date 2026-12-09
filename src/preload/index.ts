@@ -307,6 +307,9 @@ const api = {
     ipcRenderer.invoke('panel-equipos:ingresar', ficha, custodio),
   editarEquipo: (id: number, ficha: FichaEquipoDatos): Promise<Equipo> =>
     ipcRenderer.invoke('panel-equipos:editar', id, ficha),
+  // Eliminar del parque un equipo metido por error (078, solo el maestro); devuelve su codigo TIC
+  eliminarEquipo: (id: number, motivo: string): Promise<string> =>
+    ipcRenderer.invoke('panel-equipos:eliminar', id, motivo),
   moverEquipo: (
     id: number,
     tipo: TipoMovimiento,

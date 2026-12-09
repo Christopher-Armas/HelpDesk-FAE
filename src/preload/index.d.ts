@@ -231,6 +231,8 @@ declare global {
       agregarUbicacion: (nombre: string) => Promise<number>
       ingresarEquipo: (ficha: FichaEquipoDatos, custodio: CustodioNuevo) => Promise<Equipo>
       editarEquipo: (id: number, ficha: FichaEquipoDatos) => Promise<Equipo>
+
+      eliminarEquipo: (id: number, motivo: string) => Promise<string>
       moverEquipo: (
         id: number,
         tipo: TipoMovimiento,

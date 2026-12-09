@@ -23,6 +23,7 @@ import {
 import BotonConAyuda from '../../../../components/BotonConAyuda'
 import PanelLateral from '../../../../components/PanelLateral'
 import { fechaHora, limpiarError } from '../../../../utils/formato'
+import { useSesion } from '../../../../utils/sesion'
 
 // Ficha del equipo en un panel a la derecha: sus datos, quien lo tiene y sus movimientos, con las
 // acciones para moverlo o corregirlo. Desde el 2026-12-01 es un componente aparte (antes estaba
@@ -65,7 +66,8 @@ function FichaEquipo({
   alCerrar,
   alEditar,
   alMover,
-  alActa
+  alActa,
+  alEliminar
 }: {
   equipo: Equipo | null
   // Cambia cada vez que el equipo se mueve o se corrige, para volver a pedir sus movimientos
@@ -77,7 +79,10 @@ function FichaEquipo({
   alMover?: (e: Equipo, tipo: Mover) => void
   // Acta de entrega-recepcion de un movimiento (paso 4)
   alActa: (movimiento: number) => void
+  // Eliminar del parque un equipo metido por error (078); el boton solo lo ve el maestro
+  alEliminar?: (e: Equipo) => void
 }): React.JSX.Element {
+  const maestro = useSesion()?.maestro === true
   // Los movimientos se guardan con el equipo y la version que se pidieron: si no coinciden con los
   // de ahora, todavia se estan cargando
   const [leidos, setLeidos] = useState<{ clave: string; lista: Movimiento[] } | null>(null)
@@ -171,6 +176,18 @@ function FichaEquipo({
                   Dar de baja
                 </BotonConAyuda>
               )}
+            </Space>
+          )}
+          {maestro && alEliminar && (
+            <Space wrap style={{ marginBottom: 16 }}>
+              <BotonConAyuda
+                ayuda="Solo para un equipo metido por error y sin tickets. Lo quita del parque informático; queda un registro con sus datos, el motivo, quién y cuándo. Si el equipo existe y ya no se usa, use Dar de baja."
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => alEliminar(equipo)}
+              >
+                Eliminar del parque
+              </BotonConAyuda>
             </Space>
           )}
           <Descriptions size="small" bordered column={2} style={{ marginBottom: 16 }}>

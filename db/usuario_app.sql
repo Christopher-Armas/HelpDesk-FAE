@@ -279,4 +279,11 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Eliminar un equipo del parque (078): solo con esta funcion; la base exige un maestro
+DO $$ BEGIN
+  IF to_regprocedure('eliminar_equipo(integer,text,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION eliminar_equipo(INT, TEXT, INT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;
