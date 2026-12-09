@@ -80,6 +80,7 @@ import type {
   ResumenEquipos,
   SituacionEquipo,
   TipoMovimiento,
+  FirmaInforme,
   FirmasOrden,
   GradoPrioridad,
   NivelPrioridad,
@@ -187,6 +188,10 @@ const api = {
     ipcRenderer.invoke('usuarios:crear-admin', usuario, nombre, maestro),
   // Firmas de la orden de trabajo (059): leer con sesion, guardar solo el administrador
   firmasOrden: (): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:obtener'),
+  // Firma del informe tecnico (080)
+  firmaInforme: (): Promise<FirmaInforme> => ipcRenderer.invoke('firmas:informe'),
+  guardarFirmaInforme: (datos: FirmaInforme): Promise<FirmaInforme> =>
+    ipcRenderer.invoke('firmas:guardar-informe', datos),
   guardarFirmaOrden: (
     quien: 'supervisor' | 'jefe',
     nombre: string,

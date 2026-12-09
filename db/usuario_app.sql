@@ -294,4 +294,11 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Firma del informe tecnico (080): la guarda el administrador en Pies de firma
+DO $$ BEGIN
+  IF to_regprocedure('guardar_firma_informe(text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION guardar_firma_informe(TEXT, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

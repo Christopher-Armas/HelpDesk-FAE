@@ -57,6 +57,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'panel-equipos:mover': ['Movió un equipo', 'equipoMovido'],
   'panel-equipos:eliminar': ['Eliminó un equipo del parque informático'],
   'hoja-orden:guardar': ['Guardó los datos escritos en la hoja de trabajo'],
+  'firmas:guardar-informe': ['Guardó la firma del informe técnico'],
   'panel-equipos:agregar-ubicacion': ['Agregó una ubicación'],
   'panel-equipos:acta': ['Imprimió un acta de entrega'],
   'panel-equipos:excel': ['Descargó el Excel de equipos'],

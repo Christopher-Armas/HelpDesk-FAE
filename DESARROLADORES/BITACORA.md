@@ -805,6 +805,21 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - Firma del informe tecnico en Pies de firma (migracion 080), buscar al tecnico nuevo y cedula que carga el nombre
+
+- Pedidos de Christopher.
+- **Nuevo tecnico** (Usuarios y claves): la cedula se reemplaza por `CampoCedula`, que busca por cedula o por apellidos. Al elegir, se llenan el grado y el nombre, la cedula y el correo.
+- **080** (`DESARROLADORES/migraciones/080_firma_del_informe_tecnico.sql`):
+  - `guardar_firma_informe(clave, valor)` para `informe_firma_nombre`, `informe_firma_grado` e `informe_firma_cargo` en `configuracion`;
+  - EXECUTE para `helpdesk_app`. Aplicada en la oficina con respaldo `antes_080_20261209_1128.backup`.
+  - `base_completa.sql` regenerada (001-079 mas la 080) e identica.
+- **Firma del informe tecnico:**
+  - canales `firmas:informe` y `firmas:guardar-informe` (administrador);
+  - en Pies de firma, tarjeta "Pie de firma: Informe tecnico" con buscador de personas, grado, nombre y cargo;
+  - el informe tecnico la toma al abrirse y se puede cambiar solo para ese informe. El numero del informe no se toco.
+- **Pies de firma** de la orden: al escribir una cedula valida en la casilla de cedula se cargan el grado y el nombre del escalafon, como en la hoja.
+- Tipos y lint sin errores.
+
 ### 2026-12-09 (PC de la oficina) - Nuevo tecnico pide el correo si no lo tiene
 
 - Pedido de Christopher: al registrar un tecnico, que pida el correo si no tiene.

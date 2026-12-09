@@ -42,6 +42,7 @@ import { fechaHora, limpiarError } from '../../utils/formato'
 import { useSesion } from '../../utils/sesion'
 import TituloWidget from '../../components/TituloWidget'
 import CuentasSolicitantes from './CuentasSolicitantes'
+import CampoCedula from '../../components/CampoCedula'
 
 // "Usuarios y claves" (migracion 032, solo administrador): administradores y tecnicos.
 // - Administrador nuevo o restablecido: la base genera una clave temporal que se muestra UNA vez;
@@ -253,24 +254,6 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
 
   // Tecnico nuevo (2026-11-27): con la cedula se busca en el escalafon y se llenan solos el grado y
   // nombre; su reparto y correo se ven aqui y la cedula queda vinculada (salen en la orden)
-  async function buscarTecnicoNuevo(cedula: string): Promise<void> {
-    setPersonaVin(null)
-    if (!/^\d{10}$/.test(cedula)) return
-    setBuscandoVin(true)
-    try {
-      const p = await window.api.buscarPersona(cedula)
-      setPersonaVin(p)
-      if (p) {
-        setNombre(`${p.grado} ${p.nombres}`)
-        setCorreoVin(p.correo ?? '')
-      }
-    } catch {
-      setPersonaVin(null)
-    } finally {
-      setBuscandoVin(false)
-    }
-  }
-
   async function guardarNuevo(): Promise<void> {
     setGuardando(true)
     try {
@@ -762,30 +745,20 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
           )}
           {nuevo === 'tecnico' && (
             <CampoConAyuda
-              ayuda="Vincula al técnico con su ficha del escalafón y completa sus datos para la orden de trabajo."
-              label="Cédula del técnico"
-              help={
-                buscandoVin
-                  ? 'Buscando en el escalafón...'
-                  : personaVin
-                    ? `${personaVin.grado} ${personaVin.nombres} · ${personaVin.reparto}`
-                    : cedulaVin.length === 10
-                      ? 'No consta en el escalafón: escriba el grado y nombre abajo'
-                      : undefined
-              }
-              validateStatus={
-                cedulaVin.length === 10 && !buscandoVin && !personaVin ? 'warning' : undefined
-              }
+              ayuda="Vincula al técnico con su ficha del escalafón y completa sus datos para la orden de trabajo. Si no sabe la cédula, búsquelo por apellidos y nombre."
+              label="Cédula o nombre del técnico"
             >
-              <Input
-                value={cedulaVin}
-                maxLength={10}
-                inputMode="numeric"
-                placeholder="0000000000"
-                onChange={(e) => {
-                  const c = e.target.value.replace(/\D/g, '')
-                  setCedulaVin(c)
-                  void buscarTecnicoNuevo(c)
+              {/* Busca por cedula o por nombre (2026-12-09); si no consta, se escribe el grado y el
+                  nombre abajo */}
+              <CampoCedula
+                enfocar
+                onPersona={(p) => {
+                  setPersonaVin(p)
+                  setCedulaVin(p?.cedula ?? '')
+                  if (p) {
+                    setNombre(`${p.grado} ${p.nombres}`)
+                    setCorreoVin(p.correo ?? '')
+                  }
                 }}
               />
             </CampoConAyuda>

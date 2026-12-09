@@ -131,6 +131,22 @@ function FormularioInforme({
   const [firmaNombre, setFirmaNombre] = useState(recordado.firmaNombre ?? '')
   const [firmaGrado, setFirmaGrado] = useState(recordado.firmaGrado ?? '')
   const [firmaCargo, setFirmaCargo] = useState(recordado.firmaCargo ?? 'Técnico Dpto. TIC DIRACE.')
+  // La firma guardada en Pies de firma (080, 2026-12-09) sale sola; se puede cambiar para este informe
+  useEffect(() => {
+    let vigente = true
+    window.api
+      .firmaInforme()
+      .then((f) => {
+        if (!vigente || !f.nombre) return
+        setFirmaNombre(f.nombre)
+        setFirmaGrado(f.grado)
+        if (f.cargo) setFirmaCargo(f.cargo)
+      })
+      .catch(() => undefined)
+    return () => {
+      vigente = false
+    }
+  }, [])
   const [sugerencias, setSugerencias] = useState<{ value: string; label: string }[]>([])
   const encontrados = useRef(new Map<string, Equipo>())
   const [guardando, setGuardando] = useState(false)

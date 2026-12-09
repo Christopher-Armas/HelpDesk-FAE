@@ -790,6 +790,13 @@ export interface RecordatorioEscalafon {
 // Firmas de la orden de trabajo. Supervisor y jefe: guardados en Firmas de la orden (059 y 060),
 // se pueden cambiar sobre la hoja solo para esa impresion (2026-11-25 y 26). Vacios: queda la linea
 // para firmar a mano.
+// Firma del informe tecnico (080): quien lo firma, guardado una vez en Pies de firma
+export interface FirmaInforme {
+  nombre: string
+  grado: string
+  cargo: string
+}
+
 export interface FirmasOrden {
   // El nombre (solo letras en mayuscula) y la cedula (10 cifras) de cada uno (2026-11-25)
   supervisor: string
