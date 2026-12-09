@@ -805,6 +805,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - Modificacion guarda el equipo en TICs sin todos los datos
+
+- Pedido de Christopher: que Modificacion deje guardar sin llenar todos los campos.
+- Equipo en TICs de un ticket abierto: "Quien deja el equipo" y "Modelo del equipo" pasan a ser opcionales en la pantalla y en `modificacion:guardar-abierto`. Si se escribe a la persona, su cedula se sigue validando. `guardarAbierto` guarda los vacios como NULL, lo que permiten las restricciones de `tickets`.
+- Se mantiene:
+  - un ticket SOLUCIONADO exige trabajo realizado, falla encontrada y categoria, por la restriccion de la base;
+  - en la hoja solo se rechaza una C.I. mal escrita en las firmas; vacias ya se podian dejar.
+- Tipos y lint sin errores.
+
 ### 2026-12-09 (PC de la oficina) - Altas lleva al Control de equipos y buscador en Usuarios y claves
 
 - Pedidos de Christopher:

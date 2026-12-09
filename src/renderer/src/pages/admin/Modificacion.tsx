@@ -267,7 +267,8 @@ function Modificacion(): React.JSX.Element {
     const corrigeEquipo = ([ESTADOS.PENDIENTE, ESTADOS.EN_PROCESO] as number[]).includes(o.estadoId)
     const teniaEquipo = !!o.equipoRecibidoEn
     const equipoCambio = dejoEquipo !== teniaEquipo
-    const equipoCompleto = !dejoEquipo || (!!dejaEquipo && modeloEquipo.trim() !== '')
+    // Quien deja el equipo y el modelo son opcionales (2026-12-09)
+    const equipoCompleto = true
     // El equipo ya salio de TICs (devuelto o entregado): para reactivar, la persona lo trae de nuevo
     const equipoAfuera = !!o.equipoRecibidoEn && !!o.equipoDevueltoEn
     const sinTecnico = o.tecnicoId === null
@@ -394,12 +395,12 @@ function Modificacion(): React.JSX.Element {
               trabajo: trabajoCambio ? trabajo.trim() : null,
               equipo: !equipoCambio
                 ? null
-                : dejoEquipo && dejaEquipo
+                : dejoEquipo
                   ? {
                       dejo: true,
                       datos: {
-                        entregadoPor: dejaEquipo.nombre,
-                        entregadoCedula: dejaEquipo.cedula,
+                        entregadoPor: dejaEquipo?.nombre ?? '',
+                        entregadoCedula: dejaEquipo?.cedula ?? '',
                         modelo: modeloEquipo.trim()
                       }
                     }
@@ -632,18 +633,18 @@ function Modificacion(): React.JSX.Element {
                   <CampoConAyuda
                     ayuda="Escriba la cédula de quien deja el equipo en TICs, aunque sea distinto del solicitante."
                     label="Quién deja el equipo"
-                    required
                   >
                     <CampoPersonaEquipo
                       solicitante={{ cedula: o.cedula, nombre: o.solicitante }}
                       onChange={setDejaEquipo}
                     />
                   </CampoConAyuda>
-                  <Form.Item label="Modelo del equipo" required>
+                  <Form.Item label="Modelo del equipo">
                     <Input
                       value={modeloEquipo}
                       onChange={(e) => setModeloEquipo(e.target.value)}
                       maxLength={120}
+                      placeholder="Opcional"
                     />
                   </Form.Item>
                 </>

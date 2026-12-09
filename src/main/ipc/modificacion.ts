@@ -44,21 +44,23 @@ export function registrarIpcModificacion(): void {
     ponerCategoria(hostname(), entero(id, 'el ticket'), entero(categoriaId, 'la categoría'))
   )
 
-  // Lo que se cambio de un ticket abierto, guardado junto. Se vuelve a validar:
-  // si dejo el equipo, quien lo deja (con su cedula) y el modelo son obligatorios, como en Altas.
+  // Lo que se cambio de un ticket abierto, guardado junto. Desde el 2026-12-09 quien deja el equipo y
+  // el modelo son opcionales en Modificacion; si se escribe a la persona, su cedula se valida.
   manejar('modificacion:guardar-abierto', (_e, id: unknown, cambios: unknown) => {
     const c = (cambios ?? {}) as Partial<CambiosAbierto>
     let equipo: CambiosAbierto['equipo'] = null
     if (c.equipo?.dejo === true) {
       const e = (c.equipo.datos ?? {}) as Partial<DatosEquipo>
-      const deja = personaEquipo(e.entregadoPor, e.entregadoCedula, 'quién deja el equipo')
+      const conPersona =
+        String(e.entregadoPor ?? '').trim() !== '' || String(e.entregadoCedula ?? '').trim() !== ''
+      const deja = conPersona
+        ? personaEquipo(e.entregadoPor, e.entregadoCedula, 'quién deja el equipo')
+        : { nombre: '', cedula: '' }
+      const modelo = String(e.modelo ?? '').trim()
+      if (modelo.length > 120) throw new Error('El modelo del equipo es demasiado largo.')
       equipo = {
         dejo: true,
-        datos: {
-          entregadoPor: deja.nombre,
-          entregadoCedula: deja.cedula,
-          modelo: texto(e.modelo, 'el modelo del equipo')
-        }
+        datos: { entregadoPor: deja.nombre, entregadoCedula: deja.cedula, modelo }
       }
     } else if (c.equipo?.dejo === false) {
       equipo = { dejo: false }

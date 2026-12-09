@@ -88,8 +88,9 @@ export async function guardarAbierto(pc: string, id: number, c: CambiosAbierto):
     if (c.equipo?.dejo) {
       await actualizar(
         conEquipo,
-        `equipo_recibido_en = coalesce(equipo_recibido_en, now()), equipo_entregado_por = $3,
-         equipo_entregado_cedula = $4, equipo_marca_modelo = $5`,
+        `equipo_recibido_en = coalesce(equipo_recibido_en, now()),
+         equipo_entregado_por = nullif(btrim($3), ''), equipo_entregado_cedula = nullif(btrim($4), ''),
+         equipo_marca_modelo = nullif(btrim($5), '')`,
         [c.equipo.datos.entregadoPor, c.equipo.datos.entregadoCedula, c.equipo.datos.modelo]
       )
     } else if (c.equipo) {
@@ -102,11 +103,10 @@ export async function guardarAbierto(pc: string, id: number, c: CambiosAbierto):
     // Prioridad y caso prioritario (067): solo si cambiaron, para no dejar una nota vacia en el
     // historial. Con caso prioritario la base la deja en Critica.
     if (c.prioridad) {
-      await actualizar(
-        abiertos,
-        `prioridad = $3::smallint, caso_prioritario = $4`,
-        [c.prioridad.nivel, c.prioridad.casoPrioritario]
-      )
+      await actualizar(abiertos, `prioridad = $3::smallint, caso_prioritario = $4`, [
+        c.prioridad.nivel,
+        c.prioridad.casoPrioritario
+      ])
     }
   })
 }
