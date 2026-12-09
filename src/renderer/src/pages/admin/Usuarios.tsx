@@ -61,6 +61,28 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
   const esMaestroSesion = sesion?.maestro === true
   const [administradores, setAdministradores] = useState<UsuarioAdministrador[]>([])
   const [tecnicos, setTecnicos] = useState<UsuarioTecnico[]>([])
+  // Buscar por nombre (2026-12-09): filtra la tabla de tecnicos y la de administradores mientras se
+  // escribe, sin importar mayusculas ni tildes; tambien la cedula del tecnico y el usuario del admin
+  const [busqueda, setBusqueda] = useState('')
+  const normal = (t: string | null | undefined): string =>
+    (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+  const buscado = normal(busqueda.trim())
+  const tecnicosVistos = buscado
+    ? tecnicos.filter((t) => normal(`${t.nombres} ${t.cedula ?? ''}`).includes(buscado))
+    : tecnicos
+  const administradoresVistos = buscado
+    ? administradores.filter((a) => normal(`${a.nombre} ${a.usuario}`).includes(buscado))
+    : administradores
+  const buscador = (
+    <Input.Search
+      allowClear
+      placeholder="Buscar por nombre"
+      aria-label="Buscar por nombre"
+      style={{ maxWidth: 320 }}
+      value={busqueda}
+      onChange={(e) => setBusqueda(e.target.value)}
+    />
+  )
   // Tecnicos eliminados dejando registro (070)
   const [eliminados, setEliminados] = useState<TecnicoEliminado[]>([])
   const [eliminando, setEliminando] = useState<UsuarioTecnico | null>(null)
@@ -555,17 +577,19 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
               label: error ? 'Administradores' : `Administradores (${administradores.length})`,
               children: (
                 <>
-                  <Button
-                    icon={<PlusOutlined />}
-                    style={{ marginBottom: 12 }}
-                    onClick={() => setNuevo('admin')}
-                  >
-                    Nuevo administrador
-                  </Button>
+                  <Space wrap style={{ marginBottom: 12 }}>
+                    <Button icon={<PlusOutlined />} onClick={() => setNuevo('admin')}>
+                      Nuevo administrador
+                    </Button>
+                    {buscador}
+                  </Space>
                   <Table<UsuarioAdministrador>
                     rowKey="id"
                     size="middle"
-                    dataSource={administradores}
+                    dataSource={administradoresVistos}
+                    locale={{
+                      emptyText: buscado ? 'Ningún administrador con ese nombre.' : undefined
+                    }}
                     columns={columnasAdmin}
                     pagination={false}
                   />
@@ -577,17 +601,17 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
               label: error ? 'Técnicos' : `Técnicos (${tecnicos.length})`,
               children: (
                 <>
-                  <Button
-                    icon={<PlusOutlined />}
-                    style={{ marginBottom: 12 }}
-                    onClick={() => setNuevo('tecnico')}
-                  >
-                    Nuevo técnico
-                  </Button>
+                  <Space wrap style={{ marginBottom: 12 }}>
+                    <Button icon={<PlusOutlined />} onClick={() => setNuevo('tecnico')}>
+                      Nuevo técnico
+                    </Button>
+                    {buscador}
+                  </Space>
                   <Table<UsuarioTecnico>
                     rowKey="id"
                     size="middle"
-                    dataSource={tecnicos}
+                    dataSource={tecnicosVistos}
+                    locale={{ emptyText: buscado ? 'Ningún técnico con ese nombre.' : undefined }}
                     columns={columnasTecnico}
                     pagination={false}
                   />

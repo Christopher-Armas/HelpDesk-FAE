@@ -805,6 +805,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - Altas lleva al Control de equipos y buscador en Usuarios y claves
+
+- Pedidos de Christopher:
+  - Altas, debajo de la ficha del equipo elegido: boton "Abrir en Control de equipos". Abre el Panel con la ficha de ese equipo (estado `buscar`, `abrirId`, `desdeAltas`) para corregir, cambiar custodio, dar de baja o eliminar; Altas se conserva.
+  - Usuarios y claves: buscador "Buscar por nombre" en las pestanas de tecnicos y administradores. Filtra mientras se escribe, sin importar mayusculas ni tildes; tambien la cedula del tecnico y el usuario del administrador.
+- Tipos y lint sin errores.
+
 ### 2026-12-09 (PC de la oficina) - TIC-00072 corregido, bajas fuera del Rastreo y eliminar equipos (migracion 078)
 
 - **TIC-00072** (escritorio ULTRATECH, de la matriz, de MAYO CATI LISANO):

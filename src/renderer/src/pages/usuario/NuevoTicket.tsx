@@ -892,6 +892,22 @@ function NuevoTicket({ alCambiarEnCurso }: Props): React.JSX.Element {
                     ]}
                   />
                   {equipo && <FichaEquipo equipo={equipo} />}
+                  {/* Corregir, dar de baja o eliminar el equipo se hace en Control de equipos
+                      (2026-12-09): abre su ficha alli; Altas se conserva con lo escrito */}
+                  {equipo && (
+                    <BotonConAyuda
+                      ayuda="Abre la ficha de este equipo en Control de equipos para corregir sus datos, cambiar el custodio, darlo de baja o eliminarlo si se metió por error. Lo escrito en el ticket se conserva."
+                      icon={<ExportOutlined />}
+                      style={{ marginTop: 8 }}
+                      onClick={() =>
+                        navegar('/panel-equipos', {
+                          state: { buscar: equipo.codigoTic, abrirId: equipo.id, desdeAltas: true }
+                        })
+                      }
+                    >
+                      Abrir en Control de equipos
+                    </BotonConAyuda>
+                  )}
                 </CampoConAyuda>
 
                 {/* Si el problema no es de un equipo (red, cableado...), no hay codigo ni equipo que
