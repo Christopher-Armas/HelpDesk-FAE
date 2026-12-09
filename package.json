@@ -1,6 +1,6 @@
 {
   "name": "helpdesk-ti",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "HelpDesk TI - Mesa de ayuda de TICs",
   "main": "./out/main/index.js",
   "author": "TICs FAE",
