@@ -36,6 +36,7 @@ import { ayudaCategoria, iconoCategoria } from './iconoCategoria'
 import { borrarBorrador, guardarBorrador, leerBorrador } from '../utils/borradorAtencion'
 import { equipoPorAsignar, equipoPorRegistrar } from '../../../shared/equipoPorRegistrar'
 import { categoriaSugerida } from '../../../shared/servicioAfectado'
+import BotonDarDeBaja from './BotonDarDeBaja'
 
 // Las que siguen en una ventana aparte; tomar y solucionar se hacen en la hoja
 type Accion = 'espera' | 'devolver' | 'reabrir' | 'retomar'
@@ -386,7 +387,21 @@ function PanelTicket({
           texto={soloDevolver ? 'Equipos por devolver' : 'Atención técnica'}
           onClick={alCerrar}
         />
-        {!soloLectura && <Space wrap>{botones[ticket.estadoId]}</Space>}
+        {!soloLectura && (
+          <Space wrap>
+            {botones[ticket.estadoId]}
+            {/* Dar de baja (2026-12-09): solo el administrador y solo si esta abierto */}
+            {!soloDevolver && (
+              <BotonDarDeBaja
+                ticket={ticket}
+                alTerminar={async () => {
+                  await alCambiar()
+                  alCerrar()
+                }}
+              />
+            )}
+          </Space>
+        )}
       </div>
       <Card
         title={

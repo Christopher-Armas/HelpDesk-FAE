@@ -805,6 +805,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - Nombres en las firmas de los reportes y dar de baja desde Modificacion y Atencion
+
+- Pedido de Christopher: nombres de los responsables en los informes del mes y en todos los reportes en PDF.
+  - `reportes.ts`, `firmasHtml()` reemplaza las firmas en blanco (`FIRMAS_HTML`) en `htmlReporte`, `informePdf` y `equiposPdf`.
+  - Tecnico: quien genera el reporte, si es tecnico, con su cedula. Un administrador no tiene cedula y deja la linea en blanco.
+  - Supervisor y jefe de departamento: con su C.I., desde Firmas de la orden (`leerFirmasOrden`). En la oficina: SUBS. CAJAMARCA YUNGA MARCO OSWALDO y CAPT. ANALUISA GUERRERO LUIS MARCELO.
+  - Lo que falte queda para escribir a mano.
+- Pedido de Christopher: dar de baja un ticket desde Modificacion y Atencion tecnica.
+  - `components/BotonDarDeBaja.tsx` tiene las mismas reglas que Bajas: solo el administrador, solo ESPERANDO ATENCION o SIENDO ATENDIDO, motivo obligatorio, confirmacion y `anularTicket`.
+  - En Modificacion va en las acciones de la orden y despues se vuelve a leer la orden.
+  - En Atencion tecnica va en la cabecera del ticket; despues se recarga la bandeja y se cierra.
+- Tipos y lint sin errores; pruebas del programa pasan.
+
 ### 2026-12-09 (PC de la oficina) - Modificacion guarda el equipo en TICs sin todos los datos
 
 - Pedido de Christopher: que Modificacion deje guardar sin llenar todos los campos.

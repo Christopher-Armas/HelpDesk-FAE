@@ -49,6 +49,7 @@ import { firmasListas, useFirmasOrden } from '../../utils/firmas'
 import SelectorReparto, { TituloGrupo } from '../../components/SelectorReparto'
 import { filtrarReparto, gruposReparto, useRepartoVista } from '../../utils/repartoVista'
 import BotonVolver from '../../components/BotonVolver'
+import BotonDarDeBaja from '../../components/BotonDarDeBaja'
 
 // Sigue el orden de la hoja "Orden de trabajo" de TIC DIRACE.
 // - La orden se busca por cedula: salen los tickets de esa persona, solo con
@@ -485,6 +486,12 @@ function Modificacion(): React.JSX.Element {
           }
           extra={
             <Space wrap>
+              {/* Dar de baja (2026-12-09): solo el administrador y solo si esta abierto; despues se
+                  vuelve a leer la orden para verla ANULADA */}
+              <BotonDarDeBaja
+                ticket={o}
+                alTerminar={async () => setOrden(await window.api.obtenerOrden(o.id))}
+              />
               <BotonConAyuda
                 ayuda={
                   sinGuardar
