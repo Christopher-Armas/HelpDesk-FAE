@@ -112,6 +112,8 @@ const api = {
     ipcRenderer.invoke('usuarios:solicitantes'),
   habilitarSolicitante: (cedula: string): Promise<string> =>
     ipcRenderer.invoke('usuarios:habilitar-solicitante', cedula),
+  quitarSolicitante: (id: number): Promise<void> =>
+    ipcRenderer.invoke('usuarios:quitar-solicitante', id),
   activarSolicitante: (id: number, activo: boolean): Promise<void> =>
     ipcRenderer.invoke('usuarios:activar-solicitante', id, activo),
   datosSolicitud: (): Promise<{ persona: Persona | null; equipos: Equipo[] }> =>

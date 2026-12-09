@@ -87,6 +87,14 @@ export function registrarIpcSolicitudes(): void {
       throw new Error('Datos de usuario inválidos.')
     await pool.query('SELECT activar_solicitante($1, $2)', [id, activo])
   })
+  // Quitar de la lista (077): la cuenta no se borra; queda desactivada y oculta. Vuelve si se
+  // habilita otra vez a la persona
+  manejar('usuarios:quitar-solicitante', async (_e, id: unknown) => {
+    exigirAdministrador()
+    if (!Number.isInteger(id) || Number(id) <= 0) throw new Error('Datos de usuario inválidos.')
+    const s = obtenerSesion()
+    await pool.query('SELECT quitar_solicitante($1, $2)', [id, s?.nombre ?? s?.usuario ?? ''])
+  })
   manejar('solicitudes:datos', async () => {
     const s = await usuarioActivo()
     const [persona, equipos] = await Promise.all([

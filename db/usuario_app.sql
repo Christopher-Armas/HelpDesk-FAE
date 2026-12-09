@@ -271,4 +271,12 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+
+-- Quitar de la lista una cuenta del portal (077), solo el administrador
+DO $$ BEGIN
+  IF to_regprocedure('quitar_solicitante(integer,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION quitar_solicitante(INT, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

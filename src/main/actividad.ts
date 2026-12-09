@@ -87,6 +87,7 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'usuarios:habilitar-solicitante': ['Habilitó a un usuario solicitante', 'persona'],
   'usuarios:habilitar-lote': ['Habilitó usuarios solicitantes por grupo'],
   'usuarios:activar-solicitante': ['Activó o desactivó a un usuario solicitante'],
+  'usuarios:quitar-solicitante': ['Quitó de la lista una cuenta del portal'],
   'sesion:cambiar-clave': ['Cambió su clave'],
   'solicitudes:registrar': ['Registró una solicitud (portal)'],
   'solicitudes:actualizar-datos': ['Actualizó sus datos (portal)'],

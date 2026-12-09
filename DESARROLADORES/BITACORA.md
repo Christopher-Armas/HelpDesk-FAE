@@ -805,6 +805,21 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - Quitar de la lista una cuenta del portal (migracion 077)
+
+- Pedido de Christopher: que dos cuentas del portal no aparezcan en la lista, sin borrarlas. Primero se borraron por error y se restauraron del respaldo `D:/Respaldos_HelpDesk/antes_borrar_cuentas_portal_20261209_0858.backup` (mismos id y claves).
+- **077** (`DESARROLADORES/migraciones/077_quitar_cuenta_del_portal.sql`):
+  - `usuarios_solicitantes.quitada_en` y `quitada_por`;
+  - `listar_solicitantes()` sin las quitadas;
+  - `habilitar_solicitante()` las devuelve a la lista;
+  - `quitar_solicitante(id, quien)` desactiva y oculta. La habilitacion por grupos no reactiva las quitadas.
+- Permiso en `usuario_app.sql`. Aplicada en la oficina con respaldo `antes_077_20261209_0901.backup`.
+- `base_completa.sql` regenerada (001-076 mas la 077) y comprobada identica.
+- Canal `usuarios:quitar-solicitante` (administrador, queda en el registro de actividad).
+- Boton rojo "Quitar de la lista", con confirmacion, en Cuentas del portal.
+- En la oficina se quitaron 1726052374 (ARMAS) y 1712722527 (POZO GUDINO HAIDEE).
+- Tipos y lint sin errores; 342 pruebas pasan.
+
 ### 2026-12-08 (PC de la oficina) - Entrega sin guias en texto ni archivos locales de herramientas
 
 - Pedido de Christopher: en lo entregado solo lo del programa.

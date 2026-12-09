@@ -108,6 +108,7 @@ declare global {
       listarSolicitantes: () => Promise<UsuarioSolicitante[]>
       habilitarSolicitante: (cedula: string) => Promise<string>
       activarSolicitante: (id: number, activo: boolean) => Promise<void>
+      quitarSolicitante: (id: number) => Promise<void>
       datosSolicitud: () => Promise<{ persona: Persona | null; equipos: Equipo[] }>
       registrarSolicitud: (datos: {
         clave: string

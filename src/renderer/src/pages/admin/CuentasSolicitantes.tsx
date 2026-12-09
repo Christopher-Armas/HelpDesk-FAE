@@ -131,6 +131,28 @@ export default function CuentasSolicitantes(): React.JSX.Element {
       okText: 'Ya la anoté'
     })
   }
+  // Quitar de la lista (077): no se borra; si se habilita otra vez a la persona, vuelve
+  function quitar(u: UsuarioSolicitante): void {
+    modal.confirm({
+      title: '¿Quitar esta cuenta de la lista?',
+      content: `La cuenta de ${u.nombre} queda desactivada y deja de aparecer aquí. No se borra: sus órdenes se conservan y, si vuelve a necesitar acceso, se le habilita de nuevo.`,
+      okText: 'Sí, quitar de la lista',
+      okButtonProps: { danger: true },
+      cancelText: 'Volver',
+      onOk: async () => {
+        setOcupado(u.id)
+        try {
+          await window.api.quitarSolicitante(u.id)
+          message.success('Cuenta quitada de la lista.')
+          await cargar()
+        } catch (err) {
+          message.error(limpiarError(err))
+        } finally {
+          setOcupado(null)
+        }
+      }
+    })
+  }
   function restablecer(u: UsuarioSolicitante): void {
     modal.confirm({
       title: 'Restablecer acceso del usuario',
@@ -369,6 +391,14 @@ export default function CuentasSolicitantes(): React.JSX.Element {
                   }}
                 >
                   {u.activo ? 'Desactivar' : 'Activar'}
+                </BotonConAyuda>
+                <BotonConAyuda
+                  ayuda="Desactiva la cuenta y la oculta de esta lista. No se borra: si la persona vuelve a necesitar acceso, se la habilita de nuevo."
+                  danger
+                  disabled={ocupado !== null}
+                  onClick={() => quitar(u)}
+                >
+                  Quitar de la lista
                 </BotonConAyuda>
               </Space>
             )
