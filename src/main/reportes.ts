@@ -8,6 +8,8 @@ import { imagenComoDatos as imagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
 import { leerFirmasOrden } from './firmasOrden'
+import { pool } from './db'
+import { obtenerSesion } from './sesion'
 import { htmlActa } from './actaEntrega'
 import type {
   DatosInforme,
@@ -62,22 +64,41 @@ function columnasDe(tickets: TicketConsulta[]): typeof COLUMNAS {
 
 const TITULO = 'Reporte de tickets - HelpDesk TIC DIRACE'
 
-// Firmas al final de los reportes en PDF (formato de oficio): el tecnico y el supervisor lado a lado y el jefe de departamento centrado debajo, cada
-// uno con el espacio para firmar, una linea corta y debajo el espacio para el nombre y el cargo. Se
-// llenan a mano.
+// Firmas al final de los reportes en PDF (formato de oficio): el tecnico y el supervisor lado a lado y
+// el jefe de departamento centrado debajo, cada uno con el espacio para firmar, la linea, el nombre y
+// el cargo. Desde el 2026-12-09 los nombres salen solos (firmasHtml); si falta alguno, se escribe a
+// mano.
 const FIRMAS_CSS = `
     .firmas { display: flex; flex-wrap: wrap; justify-content: space-around; row-gap: 24px;
       margin-top: 56px; page-break-inside: avoid; }
     .firma { width: 36%; text-align: center; font-size: 10px; }
     .firma .espacio { height: 48px; border-bottom: 1px solid #000; }
-    .firma .nombre { height: 14px; margin-top: 4px; }
+    .firma .nombre { min-height: 14px; margin-top: 4px; }
     .firma .rol { font-weight: bold; }`
-const FIRMAS_HTML = `<div class="firmas">${['TÉCNICO', 'SUPERVISOR', 'JEFE DE DEPARTAMENTO']
-  .map(
-    (rol) =>
-      `<div class="firma"><div class="espacio"></div><div class="nombre"></div><div class="rol">${rol}</div></div>`
-  )
-  .join('')}</div>`
+// El tecnico es quien genera el reporte, con su cedula (un administrador no tiene cedula: su linea
+// queda para escribir a mano). El supervisor y el jefe, los guardados en Firmas de la orden (059).
+async function firmasHtml(): Promise<string> {
+  const guardadas = await leerFirmasOrden().catch(() => null)
+  const sesion = obtenerSesion()
+  let tecnico = ''
+  let tecnicoCi = ''
+  if (sesion?.rol === 'tecnico') {
+    tecnico = sesion.nombre
+    const { rows } = await pool
+      .query<{ cedula: string | null }>('SELECT cedula FROM tecnicos WHERE id = $1', [sesion.id])
+      .catch(() => ({ rows: [] as { cedula: string | null }[] }))
+    tecnicoCi = rows[0]?.cedula ?? ''
+  }
+  const firma = (rol: string, nombre: string, ci: string): string =>
+    `<div class="firma"><div class="espacio"></div><div class="nombre">${escapar(nombre.trim())}${
+      ci.trim() ? `<br>C.I.: ${escapar(ci.trim())}` : ''
+    }</div><div class="rol">${rol}</div></div>`
+  return `<div class="firmas">${[
+    firma('TÉCNICO', tecnico, tecnicoCi),
+    firma('SUPERVISOR', guardadas?.supervisor ?? '', guardadas?.supervisorCi ?? ''),
+    firma('JEFE DE DEPARTAMENTO', guardadas?.jefe ?? '', guardadas?.jefeCi ?? '')
+  ].join('')}</div>`
+}
 
 async function preguntarRuta(
   ventana: BrowserWindow | null,
@@ -193,7 +214,7 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
     <div class="resumen"><span>Total: <b>${datos.tickets.length}</b></span>${resumen}</div>
     <table><thead><tr>${columnas.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
     <tbody>${filas || `<tr><td colspan="${columnas.length}">Sin tickets.</td></tr>`}</tbody></table>
-    ${FIRMAS_HTML}
+    ${await firmasHtml()}
   </body></html>`
 }
 
@@ -267,7 +288,7 @@ export async function informePdf(
     </div></header>
     <div class="cifras">${cifras}</div>
     ${tablas}
-    ${FIRMAS_HTML}
+    ${await firmasHtml()}
   </body></html>`
   await guardarPdf(ruta, html, {
     margins: { top: 0.5, bottom: 0.6, left: 0.5, right: 0.5 },
@@ -595,7 +616,7 @@ export async function equiposPdf(
     <div class="resumen"><span>Total: <b>${equipos.length}</b></span>${resumen}</div>
     <table><thead><tr>${columnas.map(([t]) => `<th>${t}</th>`).join('')}</tr></thead>
     <tbody>${filas || `<tr><td colspan="${columnas.length}">Sin equipos.</td></tr>`}</tbody></table>
-    ${FIRMAS_HTML}
+    ${await firmasHtml()}
   </body></html>`
   await guardarPdf(ruta, html, {
     landscape: true,
