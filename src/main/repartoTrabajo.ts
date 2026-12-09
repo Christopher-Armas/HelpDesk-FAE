@@ -52,7 +52,8 @@ const POR_TICKET = new Set([
   'modificacion:categoria',
   'modificacion:guardar-abierto',
   'modificacion:reactivar',
-  'bajas:anular'
+  'bajas:anular',
+  'hoja-orden:guardar'
 ])
 
 const SIN_REPARTO =

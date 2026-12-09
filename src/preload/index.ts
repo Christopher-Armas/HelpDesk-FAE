@@ -437,6 +437,11 @@ const api = {
 
   // Bajas: los tickets dados de baja y dar de baja uno (ANULADO, con motivo)
   ticketsAnulados: (): Promise<TicketConsulta[]> => ipcRenderer.invoke('bajas:listar'),
+  // Lo escrito sobre la hoja de trabajo (079), con las claves "x-<campo>-<id>"
+  hojaOrden: (ids: number[]): Promise<Record<string, string>> =>
+    ipcRenderer.invoke('hoja-orden:leer', ids),
+  guardarHoja: (id: number, porTicket: Record<string, string>): Promise<void> =>
+    ipcRenderer.invoke('hoja-orden:guardar', id, porTicket),
   anularTicket: (id: number, motivo: string): Promise<void> =>
     ipcRenderer.invoke('bajas:anular', id, motivo),
 

@@ -10,7 +10,8 @@ import { logosOrden } from '../logos'
 import { leerFirmasOrden } from '../firmasOrden'
 import { htmlOrdenes, type Orden } from '../ordenTrabajo'
 import { CLAVES_IMAGEN, imagenComoDatos } from '../datos/imagenes'
-import { exigirAdministrador } from '../sesion'
+import { exigirAdministrador, exigirSesion, obtenerSesion } from '../sesion'
+import { guardarHoja, hojasGuardadas } from '../datos/hojaOrden'
 import {
   MAX_ORDENES,
   type DatosInforme,
@@ -241,6 +242,8 @@ export function registrarIpcReportes(): void {
     // Lo que la base no tiene y se lleno sobre la hoja solo para imprimir ("x-<campo>-<id>"): de
     // los tickets que se imprimen, como texto corto
     const impresos = new Set(ordenes.map((o) => String(o.ticket.id)))
+    // Primero lo guardado de la hoja (079); lo escrito ahora en la pantalla va encima
+    Object.assign(porTicket, await hojasGuardadas(ordenes.map((o) => o.ticket.id)))
     for (const [k, v] of Object.entries(escritos)) {
       const m = /^x-[a-zA-Z]+-(\d+)$/.exec(k)
       if (m && impresos.has(m[1])) porTicket[k] = texto(v).slice(0, 500)
@@ -268,16 +271,33 @@ export function registrarIpcReportes(): void {
             jefeCi: ''
           }))
         : { supervisor: '', supervisorCi: '', jefe: '', jefeCi: '' }
+      // Solo para ver: tambien con lo guardado de la hoja (079)
+      const conHoja = verSolo
+        ? { ...firmas, porTicket: await hojasGuardadas(ordenes.map((o) => o.ticket.id)) }
+        : firmas
       return htmlOrdenes(
         ordenes,
         logo,
         marcaAgua,
-        firmas,
+        conHoja,
         !verSolo,
         modificar === true ? { categorias: await listarCategorias() } : undefined
       )
     }
   )
+  // Lo escrito sobre la hoja de trabajo (079): leerlo al abrir la orden y guardarlo en Modificacion
+  manejar('hoja-orden:leer', (_e, ids: unknown): Promise<Record<string, string>> => {
+    exigirSesion()
+    const lista = Array.isArray(ids) ? ids.map(Number).filter((n) => Number.isInteger(n)) : []
+    return hojasGuardadas(lista.slice(0, 200))
+  })
+  manejar('hoja-orden:guardar', (_e, id: unknown, porTicket: unknown): Promise<void> => {
+    exigirSesion()
+    const n = Number(id)
+    if (!Number.isInteger(n) || n <= 0) throw new Error('Falta el ticket.')
+    const s = obtenerSesion()
+    return guardarHoja(n, (porTicket ?? {}) as Record<string, unknown>, s?.nombre ?? '')
+  })
   // Logos del encabezado de la orden, para mostrarla en pantalla igual que la hoja impresa
   manejar('orden:logos', (): Promise<LogosOrden> => logosOrden())
   // Abre el archivo recien guardado con su programa de Windows (Excel o el lector de PDF).

@@ -77,6 +77,8 @@ function Modificacion(): React.JSX.Element {
   const [hojaHtml, setHojaHtml] = useState<string | null>(null)
   // Al cancelar, la hoja se vuelve a dibujar con lo guardado
   const [vueltaHoja, setVueltaHoja] = useState(0)
+  // Lo escrito sobre la hoja y guardado en la base (079): repuestos, estado final, tipo de equipo...
+  const [hojaGuardada, setHojaGuardada] = useState<Record<string, string>>({})
   // Firmas y lo que la base no tiene (oficina, serie, repuestos...): se llenan sobre la hoja solo
   // para imprimir desde aqui (2026-11-25), igual que en Consulta
   // Empiezan con las guardadas en Firmas de la orden (2026-11-27)
@@ -177,7 +179,17 @@ function Modificacion(): React.JSX.Element {
       // despues de guardar, asi muestra lo corregido
       setHojaHtml(null)
       setFirmas((f) => ({ ...f, porTicket: {} }))
+      setHojaGuardada({})
       if (encontrada) {
+        // Lo guardado de la hoja: se pone en sus campos y la hoja se vuelve a dibujar con ello
+        window.api
+          .hojaOrden([id])
+          .then((guardada) => {
+            setHojaGuardada(guardada)
+            setFirmas((f) => ({ ...f, porTicket: { ...guardada } }))
+            setVueltaHoja((v) => v + 1)
+          })
+          .catch(() => undefined)
         window.api
           .vistaOrdenes([id], true, true)
           .then(setHojaHtml)
@@ -288,10 +300,20 @@ function Modificacion(): React.JSX.Element {
     const gradoSolicitante = o.solicitante.split(' ')[0] ?? ''
     const nivelGrado = (prioridadesGrado.find((g) => g.nombre === gradoSolicitante)?.prioridad ??
       1) as NivelPrioridad
-    const hayCambio = trabajoCambio || categoriaCambio
+    // Lo escrito sobre la hoja de esta orden ("x-<campo>-<id>"), sin vacios, para comparar
+    const deLaHoja = (m: Record<string, string> | undefined): string =>
+      JSON.stringify(
+        Object.entries(m ?? {})
+          .filter(([k, v]) => k.startsWith('x-') && k.endsWith(`-${o.id}`) && String(v).trim())
+          .map(([k, v]) => [k, String(v).trim()])
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+      )
+    const hojaCambio = deLaHoja(firmas.porTicket) !== deLaHoja(hojaGuardada)
+    const hayCambio = trabajoCambio || categoriaCambio || hojaCambio
     // Abierto: lo que cambio entre categoria, trabajo y equipo, y si esta listo para guardar
-    const hayCambioAbierto =
+    const cambioDeOrden =
       categoriaCambio || trabajoCambio || (corrigeEquipo && equipoCambio) || prioridadCambio
+    const hayCambioAbierto = cambioDeOrden || hojaCambio
     const cambioAbiertoCompleto =
       (!categoriaCambio || categorias.some((c) => c.id === categoriaId)) &&
       (!equipoCambio || equipoCompleto)
@@ -320,6 +342,12 @@ function Modificacion(): React.JSX.Element {
                 </p>
               </>
             )}
+            {hojaCambio && (
+              <p>
+                <b>Datos escritos en la hoja:</b> se guardan y salen al volver a abrir o imprimir la
+                orden.
+              </p>
+            )}
           </>
         ),
         okText: 'Sí, guardar',
@@ -327,13 +355,18 @@ function Modificacion(): React.JSX.Element {
         onOk: async () => {
           setGuardando(true)
           try {
-            await window.api.corregirTrabajo(o.id, trabajo, categoriaId as number)
+            if (trabajoCambio || categoriaCambio) {
+              await window.api.corregirTrabajo(o.id, trabajo, categoriaId as number)
+            }
+            if (hojaCambio) await window.api.guardarHoja(o.id, firmas.porTicket ?? {})
             aviso.success(
               trabajoCambio && categoriaCambio
                 ? 'Trabajo realizado y categoría corregidos'
                 : categoriaCambio
                   ? 'Categoría corregida'
-                  : 'Trabajo realizado corregido'
+                  : trabajoCambio
+                    ? 'Trabajo realizado corregido'
+                    : 'Datos de la hoja guardados'
             )
           } catch (err) {
             aviso.error(limpiarError(err))
@@ -384,6 +417,12 @@ function Modificacion(): React.JSX.Element {
                   : 'Se borran quién dejó el equipo, su cédula y el modelo.'}
               </p>
             )}
+            {hojaCambio && (
+              <p>
+                <b>Datos escritos en la hoja:</b> se guardan y salen al volver a abrir o imprimir la
+                orden.
+              </p>
+            )}
           </>
         ),
         okText: 'Sí, guardar',
@@ -391,23 +430,25 @@ function Modificacion(): React.JSX.Element {
         onOk: async () => {
           setGuardando(true)
           try {
-            await window.api.guardarAbierto(o.id, {
-              categoriaId: categoriaCambio ? (categoriaId ?? null) : null,
-              trabajo: trabajoCambio ? trabajo.trim() : null,
-              equipo: !equipoCambio
-                ? null
-                : dejoEquipo
-                  ? {
-                      dejo: true,
-                      datos: {
-                        entregadoPor: dejaEquipo?.nombre ?? '',
-                        entregadoCedula: dejaEquipo?.cedula ?? '',
-                        modelo: modeloEquipo.trim()
+            if (hojaCambio) await window.api.guardarHoja(o.id, firmas.porTicket ?? {})
+            if (cambioDeOrden)
+              await window.api.guardarAbierto(o.id, {
+                categoriaId: categoriaCambio ? (categoriaId ?? null) : null,
+                trabajo: trabajoCambio ? trabajo.trim() : null,
+                equipo: !equipoCambio
+                  ? null
+                  : dejoEquipo
+                    ? {
+                        dejo: true,
+                        datos: {
+                          entregadoPor: dejaEquipo?.nombre ?? '',
+                          entregadoCedula: dejaEquipo?.cedula ?? '',
+                          modelo: modeloEquipo.trim()
+                        }
                       }
-                    }
-                  : { dejo: false },
-              prioridad: prioridadCambio ? prioridadVista : null
-            })
+                    : { dejo: false },
+                prioridad: prioridadCambio ? prioridadVista : null
+              })
             aviso.success('Cambios guardados')
           } catch (err) {
             aviso.error(limpiarError(err))
@@ -557,6 +598,7 @@ function Modificacion(): React.JSX.Element {
                     setTrabajo(o.solucion ?? '')
                     setDejoEquipo(teniaEquipo)
                     setPrioridadNueva(null)
+                    setFirmas((f) => ({ ...f, porTicket: { ...hojaGuardada } }))
                     setVueltaHoja((v) => v + 1)
                   }}
                 >

@@ -805,6 +805,27 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - Lo escrito en la hoja se guarda (migracion 079) y firma del tecnico solo si el reporte es de uno
+
+- Pedido de Christopher: en Modificacion, marcar algo en la hoja (por ejemplo "Cableado" en repuestos) no dejaba guardar, porque esos recuadros eran solo para imprimir. Ahora se guarda cualquier cosa.
+- **079** (`DESARROLADORES/migraciones/079_datos_de_la_hoja.sql`):
+  - `hoja_orden_datos(ticket_id, datos jsonb {campo: valor}, actualizado_en, actualizado_por)`;
+  - `guardar_hoja_orden(ticket, datos, quien)`: reemplaza; descarta claves raras y vacios;
+  - SELECT y EXECUTE para `helpdesk_app`.
+  - Aplicada en la oficina con respaldo `antes_079_20261209_1058.backup`. `base_completa.sql` regenerada (001-078 mas la 079) e identica. Probada en la base real dentro de un ROLLBACK.
+- **Programa:**
+  - `datos/hojaOrden.ts` (`hojasGuardadas`, `guardarHoja`); canales `hoja-orden:leer` y `hoja-orden:guardar` (este ultimo limitado al reparto del tecnico);
+  - `reportes:ordenes` imprime con lo guardado y encima lo escrito; `reportes:vista-ordenes` (solo ver) muestra lo guardado.
+- **Modificacion:**
+  - al abrir, carga lo guardado y redibuja la hoja;
+  - cualquier cambio en la hoja activa "Guardar cambios" y se guarda; en un solucionado, sin tocar el trabajo ni la categoria si no cambiaron;
+  - Cancelar vuelve a lo guardado.
+- Pedido de Christopher: firma del tecnico en los reportes solo si el reporte es de un tecnico.
+  - `firmasHtml(tecnico)`: el reporte de tickets lleva la firma del tecnico (nombre y C.I.) si todos los tickets impresos son de un mismo tecnico; si hay varios, sin esa firma.
+  - El informe del mes o del trimestre y el reporte de equipos van sin firma de tecnico.
+  - Supervisor y jefe siempre.
+- Tipos y lint sin errores.
+
 ### 2026-12-09 (PC de la oficina) - Nombres en las firmas de los reportes y dar de baja desde Modificacion y Atencion
 
 - Pedido de Christopher: nombres de los responsables en los informes del mes y en todos los reportes en PDF.

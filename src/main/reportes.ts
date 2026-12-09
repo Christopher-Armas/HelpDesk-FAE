@@ -8,8 +8,6 @@ import { imagenComoDatos as imagen } from './datos/imagenes'
 import { escapar, htmlOrdenes, type Orden } from './ordenTrabajo'
 import { logosOrden } from './logos'
 import { leerFirmasOrden } from './firmasOrden'
-import { pool } from './db'
-import { obtenerSesion } from './sesion'
 import { htmlActa } from './actaEntrega'
 import type {
   DatosInforme,
@@ -75,29 +73,28 @@ const FIRMAS_CSS = `
     .firma .espacio { height: 48px; border-bottom: 1px solid #000; }
     .firma .nombre { min-height: 14px; margin-top: 4px; }
     .firma .rol { font-weight: bold; }`
-// El tecnico es quien genera el reporte, con su cedula (un administrador no tiene cedula: su linea
-// queda para escribir a mano). El supervisor y el jefe, los guardados en Firmas de la orden (059).
-async function firmasHtml(): Promise<string> {
+// Firma del tecnico solo si el reporte es de un solo tecnico (2026-12-09, pedido de TICs): con su
+// nombre y su C.I.; si es de todos los tecnicos, no lleva esa firma. El supervisor y el jefe, siempre,
+// con los guardados en Firmas de la orden (059).
+async function firmasHtml(tecnico: { nombre: string; ci: string } | null = null): Promise<string> {
   const guardadas = await leerFirmasOrden().catch(() => null)
-  const sesion = obtenerSesion()
-  let tecnico = ''
-  let tecnicoCi = ''
-  if (sesion?.rol === 'tecnico') {
-    tecnico = sesion.nombre
-    const { rows } = await pool
-      .query<{ cedula: string | null }>('SELECT cedula FROM tecnicos WHERE id = $1', [sesion.id])
-      .catch(() => ({ rows: [] as { cedula: string | null }[] }))
-    tecnicoCi = rows[0]?.cedula ?? ''
-  }
   const firma = (rol: string, nombre: string, ci: string): string =>
     `<div class="firma"><div class="espacio"></div><div class="nombre">${escapar(nombre.trim())}${
       ci.trim() ? `<br>C.I.: ${escapar(ci.trim())}` : ''
     }</div><div class="rol">${rol}</div></div>`
   return `<div class="firmas">${[
-    firma('TÉCNICO', tecnico, tecnicoCi),
+    tecnico ? firma('TÉCNICO', tecnico.nombre, tecnico.ci) : '',
     firma('SUPERVISOR', guardadas?.supervisor ?? '', guardadas?.supervisorCi ?? ''),
     firma('JEFE DE DEPARTAMENTO', guardadas?.jefe ?? '', guardadas?.jefeCi ?? '')
   ].join('')}</div>`
+}
+
+// El tecnico del reporte de tickets: el unico que aparece en los tickets impresos; con varios, null
+function tecnicoUnico(tickets: TicketConsulta[]): { nombre: string; ci: string } | null {
+  const con = tickets.filter((t) => t.tecnico)
+  const nombres = new Set(con.map((t) => t.tecnico))
+  if (nombres.size !== 1) return null
+  return { nombre: con[0].tecnico ?? '', ci: con.find((t) => t.tecnicoCedula)?.tecnicoCedula ?? '' }
 }
 
 async function preguntarRuta(
@@ -214,7 +211,7 @@ async function htmlReporte(datos: DatosReporte): Promise<string> {
     <div class="resumen"><span>Total: <b>${datos.tickets.length}</b></span>${resumen}</div>
     <table><thead><tr>${columnas.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
     <tbody>${filas || `<tr><td colspan="${columnas.length}">Sin tickets.</td></tr>`}</tbody></table>
-    ${await firmasHtml()}
+    ${await firmasHtml(tecnicoUnico(datos.tickets))}
   </body></html>`
 }
 

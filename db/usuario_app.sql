@@ -286,4 +286,12 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Lo escrito sobre la hoja de trabajo (079): leerlo y guardarlo con su funcion
+DO $$ BEGIN
+  IF to_regclass('hoja_orden_datos') IS NOT NULL THEN
+    GRANT SELECT ON hoja_orden_datos TO helpdesk_app;
+    GRANT EXECUTE ON FUNCTION guardar_hoja_orden(INT, JSONB, TEXT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

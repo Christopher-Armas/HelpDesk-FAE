@@ -318,6 +318,9 @@ declare global {
       ticketsDeEtapa: (etapa: EtapaSinSolucion) => Promise<TicketsDeEtapa>
       // Bajas
       ticketsAnulados: () => Promise<TicketConsulta[]>
+
+      hojaOrden: (ids: number[]) => Promise<Record<string, string>>
+      guardarHoja: (id: number, porTicket: Record<string, string>) => Promise<void>
       anularTicket: (id: number, motivo: string) => Promise<void>
       // Reportes
       ticketsReporte: (desde: string, hasta: string) => Promise<TicketConsulta[]>
