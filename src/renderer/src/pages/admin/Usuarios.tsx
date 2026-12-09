@@ -65,7 +65,10 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
   // escribe, sin importar mayusculas ni tildes; tambien la cedula del tecnico y el usuario del admin
   const [busqueda, setBusqueda] = useState('')
   const normal = (t: string | null | undefined): string =>
-    (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    (t ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
   const buscado = normal(busqueda.trim())
   const tecnicosVistos = buscado
     ? tecnicos.filter((t) => normal(`${t.nombres} ${t.cedula ?? ''}`).includes(buscado))
@@ -548,10 +551,15 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
   ]
 
   const usuarioValido = /^[a-z0-9._-]{3,30}$/.test(usuario.trim().toLowerCase())
+  // Tecnico nuevo del escalafon sin correo registrado: hay que escribirlo
+  const faltaCorreoVin = !!personaVin && !personaVin.correo && !correoVin.trim()
   const nuevoListo =
     !!nombre.trim() &&
     (nuevo === 'tecnico'
-      ? !buscandoVin && (!correoVin || /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correoVin))
+      ? !buscandoVin &&
+        (!correoVin || /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correoVin)) &&
+        // Si la persona no tiene correo en el escalafon, se pide (2026-12-09)
+        !faltaCorreoVin
       : usuarioValido)
 
   return (
@@ -784,8 +792,13 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
           )}
           {nuevo === 'tecnico' && personaVin && (
             <CampoConAyuda
-              ayuda="Correo institucional de la ficha del técnico en el escalafón. Si lo cambia aquí, también se actualizará allí."
+              ayuda="Correo institucional de la ficha del técnico en el escalafón. Si no tiene, escríbalo: es obligatorio y se guarda también allí."
               label="Correo institucional"
+              required={!personaVin.correo}
+              validateStatus={faltaCorreoVin ? 'warning' : undefined}
+              help={
+                faltaCorreoVin ? 'No tiene correo registrado: escríbalo para continuar' : undefined
+              }
             >
               <Input
                 value={correoVin}

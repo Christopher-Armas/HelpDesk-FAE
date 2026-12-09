@@ -805,6 +805,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 (PC de la oficina) - Nuevo tecnico pide el correo si no lo tiene
+
+- Pedido de Christopher: al registrar un tecnico, que pida el correo si no tiene.
+- `Usuarios.tsx`: si la cedula del tecnico nuevo esta en el escalafon y esa persona no tiene correo, el campo "Correo institucional" es obligatorio (aviso "No tiene correo registrado: escribalo para continuar") y no deja crear el tecnico sin el. Se guarda tambien en el escalafon, como antes. Si ya tiene correo, sigue siendo opcional cambiarlo.
+
 ### 2026-12-09 (PC de la oficina) - Lo escrito en la hoja se guarda (migracion 079) y firma del tecnico solo si el reporte es de uno
 
 - Pedido de Christopher: en Modificacion, marcar algo en la hoja (por ejemplo "Cableado" en repuestos) no dejaba guardar, porque esos recuadros eran solo para imprimir. Ahora se guarda cualquier cosa.
