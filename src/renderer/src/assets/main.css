@@ -1309,8 +1309,8 @@ body .ant-card.widget-cifra .ant-statistic-content-suffix {
 }
 
 /* Pestanas al estilo de los widgets, en todas las pantallas: cada una es una
-   pildora gris claro con las esquinas redondeadas; la elegida queda blanca, con sombra suave y el
-   texto en azul noche. Sin la raya de abajo. En Atencion tecnica cada una lleva su icono y el
+   pildora celeste con las esquinas redondeadas y el texto azul; la elegida queda azul con el texto
+   blanco (2026-12-10: en blanco se perdian sobre la tarjeta). Sin la raya de abajo. En Atencion tecnica cada una lleva su icono y el
    contador del color de su estado (pestana-widget). */
 body .ant-tabs-top > .ant-tabs-nav::before {
   border-bottom: none;
@@ -1321,8 +1321,8 @@ body .ant-tabs .ant-tabs-ink-bar {
 body .ant-tabs .ant-tabs-tab {
   padding: 7px 14px;
   border-radius: 6px;
-  background: #f5f7fa;
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  background: #e6effb;
+  border: 1px solid #c9daf3;
   transition:
     background 0.15s ease,
     box-shadow 0.15s ease;
@@ -1330,17 +1330,24 @@ body .ant-tabs .ant-tabs-tab {
 body .ant-tabs .ant-tabs-tab + .ant-tabs-tab {
   margin-left: 8px;
 }
+body .ant-tabs .ant-tabs-tab .ant-tabs-tab-btn {
+  color: #0b3a6e;
+}
 body .ant-tabs .ant-tabs-tab:hover {
-  background: #eef3fb;
+  background: #d6e5f9;
 }
 body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active {
-  background: #ffffff;
-  border-color: rgba(22, 119, 255, 0.18);
-  box-shadow: 0 2px 8px rgba(15, 35, 70, 0.08);
+  background: #1f5fc9;
+  border-color: #1f5fc9;
+  box-shadow: 0 2px 8px rgba(15, 35, 70, 0.18);
 }
 body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: #0b3a6e;
+  color: #ffffff;
   font-weight: 500;
+}
+/* El icono de la pestana elegida, sobre blanco para que se vea en el azul */
+body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .pestana-widget .widget-icono {
+  background: #ffffff;
 }
 .pestana-widget {
   display: inline-flex;

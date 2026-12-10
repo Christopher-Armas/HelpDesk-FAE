@@ -131,8 +131,12 @@ html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab {
 html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab:hover {
   background: var(--oscuro-hover);
 }
+html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab .ant-tabs-tab-btn {
+  color: var(--oscuro-texto, #e5e7eb);
+}
 html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active {
-  background: var(--oscuro-superficie);
+  background: #1f5fc9;
+  border-color: #1f5fc9;
 }
 html[data-tema='oscuro'] body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   color: var(--oscuro-acento);

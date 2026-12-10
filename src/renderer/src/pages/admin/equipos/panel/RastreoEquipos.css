@@ -48,27 +48,7 @@ html[data-tema]
   border-color: #1e40af;
 }
 
-/* La pestana elegida se reconoce por borde, fondo y texto de mayor peso. */
-html[data-tema] body .rastreo-equipos .ant-tabs > .ant-tabs-nav .ant-tabs-tab:hover {
-  border-color: var(--rastreo-borde);
-}
-
-html[data-tema] body .rastreo-equipos .ant-tabs > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active {
-  background: var(--rastreo-suave);
-  border-color: var(--rastreo-borde);
-  box-shadow: inset 0 -2px 0 var(--rastreo-borde);
-}
-
-html[data-tema]
-  body
-  .rastreo-equipos
-  .ant-tabs
-  > .ant-tabs-nav
-  .ant-tabs-tab.ant-tabs-tab-active
-  .ant-tabs-tab-btn {
-  color: var(--rastreo-enlace);
-  font-weight: 600;
-}
+/* Las pestanas son las mismas de todas las pantallas (main.css, 2026-12-10) */
 
 html[data-tema] body .rastreo-equipos .ant-btn:focus-visible,
 html[data-tema] body .rastreo-equipos .ant-tabs-tab-btn:focus-visible {
