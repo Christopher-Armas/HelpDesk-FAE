@@ -2237,3 +2237,24 @@ html[data-tema='oscuro'] .franja-reparto-nota {
   max-width: 280px;
   margin-bottom: 16px;
 }
+
+/* Reparto de las pantallas de equipos (2026-12-10): grande y arriba a la izquierda, con su etiqueta */
+.filtro-reparto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.filtro-reparto-etiqueta {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--azul-profundo);
+}
+.filtro-reparto-lista {
+  width: 320px;
+  max-width: 100%;
+}
+.filtro-reparto-detalle {
+  color: rgba(0, 0, 0, 0.55);
+}

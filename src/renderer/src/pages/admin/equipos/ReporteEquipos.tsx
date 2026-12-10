@@ -27,7 +27,7 @@ import {
   ToolOutlined,
   UserOutlined
 } from '@ant-design/icons'
-import type { Equipo, SituacionEquipo } from '../../../../../shared/tipos'
+import type { Equipo, ParqueDeReparto, SituacionEquipo } from '../../../../../shared/tipos'
 import { SITUACIONES_EQUIPO } from '../../../../../shared/tipos'
 import { TIPOS_EQUIPO } from '../../../../../shared/plantillaEquipos'
 import TituloWidget from '../../../components/TituloWidget'
@@ -118,6 +118,15 @@ function ReporteEquipos(): React.JSX.Element {
   }
   const sinColumnas = elegidas.length === 0
   const [error, setError] = useState('')
+  // Cuantos repartos tienen su parque cargado y cuantos estan vacios (2026-12-10)
+  const [parque, setParque] = useState<ParqueDeReparto[]>([])
+  useEffect(() => {
+    window.api
+      .parqueDeRepartos()
+      .then(setParque)
+      .catch(() => setParque([]))
+  }, [])
+  const conParque = parque.filter((p) => p.equipos > 0).length
 
   useEffect(() => {
     window.api
@@ -302,14 +311,22 @@ function ReporteEquipos(): React.JSX.Element {
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
-              <Form.Item label="Reparto" style={{ marginBottom: 12 }}>
+              <Form.Item
+                label="Reparto"
+                style={{ marginBottom: 12 }}
+                extra={
+                  parque.length > 0
+                    ? `${conParque} repartos con parque cargado, ${parque.length - conParque} vacíos`
+                    : undefined
+                }
+              >
                 <Select
                   mode="multiple"
                   allowClear
                   value={f.repartos}
                   onChange={(v) => cambiar('repartos', v)}
                   options={opcionesDe('repartos')}
-                  placeholder="Todos"
+                  placeholder="Todos los repartos"
                 />
               </Form.Item>
             </Col>

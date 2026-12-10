@@ -85,6 +85,7 @@ import type {
   DatosFijosInforme,
   DirectoriaDeUnidad,
   InformeEmitido,
+  ParqueDeReparto,
   RevisionCargaInventario,
   SiglasInforme,
   SiglasPropias,
@@ -263,6 +264,8 @@ const api = {
     directorias: DirectoriaDeUnidad[]
   ): Promise<VistaPreviaInventario> =>
     ipcRenderer.invoke('equipos:aplicar', carga, mover, directorias),
+  // Cuantos equipos en uso tiene cada reparto (selectores de reparto, 2026-12-10)
+  parqueDeRepartos: (): Promise<ParqueDeReparto[]> => ipcRenderer.invoke('equipos:parque-repartos'),
   // Responsables por confirmar y directorias nuevas de una carga (085)
   revisarCargaInventario: (carga: number): Promise<RevisionCargaInventario> =>
     ipcRenderer.invoke('equipos:revisar-carga', carga),

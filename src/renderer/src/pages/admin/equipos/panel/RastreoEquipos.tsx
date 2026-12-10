@@ -1,3 +1,4 @@
+import FiltroReparto from '../../../../components/FiltroReparto'
 import EtiquetaConAyuda from '../../../../components/EtiquetaConAyuda'
 import BotonConAyuda from '../../../../components/BotonConAyuda'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -270,6 +271,15 @@ export default function RastreoEquipos(): React.JSX.Element {
             label: <span>Consultar ubicaciones</span>,
             children: (
               <>
+                <FiltroReparto
+                  valor={reparto}
+                  alCambiar={(v) => {
+                    setReparto(v ?? undefined)
+                    setDirectoria(undefined)
+                    setSeccion(undefined)
+                    setSeleccionadas([])
+                  }}
+                />
                 <Space wrap style={{ marginBottom: 16 }}>
                   <Input
                     aria-label="Buscar equipo o persona"
@@ -279,23 +289,6 @@ export default function RastreoEquipos(): React.JSX.Element {
                     placeholder="Código, cédula, persona, IP o ubicación"
                     onChange={(e) => {
                       setTexto(e.target.value)
-                      setSeleccionadas([])
-                    }}
-                  />
-
-                  <Select
-                    aria-label="Reparto del equipo"
-                    allowClear
-                    showSearch
-                    optionFilterProp="label"
-                    style={{ width: 190 }}
-                    placeholder="Todos los repartos"
-                    value={reparto}
-                    options={opciones('reparto')}
-                    onChange={(v) => {
-                      setReparto(v)
-                      setDirectoria(undefined)
-                      setSeccion(undefined)
                       setSeleccionadas([])
                     }}
                   />

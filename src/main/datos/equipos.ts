@@ -33,6 +33,7 @@ import type {
   SituacionEquipo,
   TipoMovimiento,
   DirectoriaDeUnidad,
+  ParqueDeReparto,
   RevisionCargaInventario,
   VistaPreviaInventario
 } from '../../shared/tipos'
@@ -291,6 +292,16 @@ export async function revisarCargaInventario(carga: number): Promise<RevisionCar
     unidades: r.unidades.map((u) => ({ ...u, propuesta: abreviarUnidad(u.texto) })),
     directorias: directorias.rows
   }
+}
+
+// Cuantos equipos en uso tiene cada reparto, tambien los que no tienen ninguno (2026-12-10)
+export async function parqueDeRepartos(): Promise<ParqueDeReparto[]> {
+  const { rows } = await pool.query<ParqueDeReparto>(
+    `SELECT r.id, r.nombre, count(e.id)::int AS equipos
+     FROM repartos r LEFT JOIN equipos e ON e.reparto_id = r.id AND e.estado = 'ACTIVO'
+     GROUP BY r.id, r.nombre ORDER BY r.nombre`
+  )
+  return rows
 }
 
 // Elige el responsable de una fila por confirmar, o lo deja sin responsable (null)

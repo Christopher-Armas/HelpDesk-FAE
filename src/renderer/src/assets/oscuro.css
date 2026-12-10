@@ -692,3 +692,11 @@ html[data-tema='oscuro'] body .pantalla-inicio .ant-card.tipo-pc-opcion {
 html[data-tema='oscuro'] body .pantalla-inicio .ant-card.tipo-pc-opcion:hover {
   border-color: #1677ff;
 }
+
+/* Reparto de las pantallas de equipos (2026-12-10) */
+html[data-tema='oscuro'] .filtro-reparto-etiqueta {
+  color: var(--oscuro-texto);
+}
+html[data-tema='oscuro'] .filtro-reparto-detalle {
+  color: var(--oscuro-texto-2);
+}

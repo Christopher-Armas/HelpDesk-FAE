@@ -84,6 +84,7 @@ import type {
   DatosFijosInforme,
   DirectoriaDeUnidad,
   InformeEmitido,
+  ParqueDeReparto,
   RevisionCargaInventario,
   SiglasInforme,
   SiglasPropias,
@@ -215,6 +216,7 @@ declare global {
         directorias: DirectoriaDeUnidad[]
       ) => Promise<VistaPreviaInventario>
       revisarCargaInventario: (carga: number) => Promise<RevisionCargaInventario>
+      parqueDeRepartos: () => Promise<ParqueDeReparto[]>
       elegirResponsableInventario: (
         carga: number,
         fila: number,

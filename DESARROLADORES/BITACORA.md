@@ -805,6 +805,14 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-10 (PC de la oficina) - Reparto grande y a la izquierda en las pantallas de equipos, con parques cargados y vacios
+- Pedido de Christopher despues de cargar el Excel de COEDMA con COED (67 equipos nuevos, 33 con cedula, 34 con el nombre del Excel por confirmar, 21 directorias propias de COED).
+- Componente `FiltroReparto`: selector grande arriba a la izquierda con la etiqueta Reparto. Primero "Todos los repartos" con el total; despues "Con parque cargado" (cada reparto con sus equipos en uso) y "Sin parque, vacios". Al lado, cuantos repartos hay de cada tipo. En Control de equipos, Parque informatico, Rastreo, Consulta de equipos y Equipos sin responsable (este antes no tenia filtro de reparto).
+- Canal `equipos:parque-repartos` (`parqueDeRepartos`): equipos en uso por reparto, tambien los que no tienen.
+- Cargar parque informatico: la lista de repartos separa cargados y vacios con sus equipos. Reporte de equipos: dice cuantos repartos tienen parque y cuantos estan vacios.
+- Carga: "No", "No tiene", "Sin marca" en la marca o el modelo es vacio. En la oficina quedaron 5 equipos de COED con marca "NO" de la carga anterior (sin limpiar).
+- Verificado: tipos y lint sin errores. Falta ver las pantallas.
+
 ### 2026-12-10 (PC de la oficina) - Carga inteligente del parque informatico (085, version 1.1.10)
 - Pedido de Christopher con el Excel de COEDMA (68 equipos, sin cedulas ni directoria, "No" en el codigo del bien). Simulado con el escalafon de la oficina: antes entraban 50 (17 filas "No" se tomaban como el mismo codigo); ahora entran 67 (falla solo la fila 27, codigo 6740733 repetido de verdad en el archivo).
 - Por indicacion del ingeniero se carga con el reparto COED (ahi esta el personal en el escalafon), aunque BAMAS lo absorba.

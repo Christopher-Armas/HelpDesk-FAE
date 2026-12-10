@@ -252,6 +252,14 @@ export interface EventoEquipo {
   pc: string | null
 }
 
+// Cuantos equipos en uso tiene cada reparto (2026-12-10): para ver en los selectores de reparto
+// cuales tienen su parque cargado y cuales estan vacios
+export interface ParqueDeReparto {
+  id: number
+  nombre: string
+  equipos: number
+}
+
 // Lo que el administrador decide antes de aplicar una carga del parque (085)
 export interface RevisionCargaInventario {
   // Responsables por confirmar: el texto del archivo y las personas posibles

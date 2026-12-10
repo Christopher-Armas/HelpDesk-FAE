@@ -1,19 +1,8 @@
+import FiltroReparto from '../../../components/FiltroReparto'
 import BotonConAyuda from '../../../components/BotonConAyuda'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowRightOutlined, UserAddOutlined, UserDeleteOutlined } from '@ant-design/icons'
-import {
-  Button,
-  Alert,
-  App,
-  Card,
-  Descriptions,
-  Input,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography
-} from 'antd'
+import { Button, Alert, App, Card, Descriptions, Input, Space, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { Equipo, Persona } from '../../../../../shared/tipos'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
@@ -64,9 +53,6 @@ function EquiposSinResponsable(): React.JSX.Element {
 
   // Los de un reparto o los de todos (null), como en las demas pantallas de equipos (2026-12-10)
   const [repartoId, setRepartoId] = useState<number | null>(null)
-  const repartos = [...new Map(equipos.map((e) => [e.repartoId, e.reparto])).entries()]
-    .map(([id, nombre]) => ({ value: id, label: nombre }))
-    .sort((a, b) => a.label.localeCompare(b.label))
 
   const texto = filtro.trim().toUpperCase()
   const visibles = equipos.filter(
@@ -158,28 +144,20 @@ function EquiposSinResponsable(): React.JSX.Element {
         </TituloWidget>
       }
       extra={
-        <Space wrap>
-          <Select<number>
-            aria-label="Reparto de los equipos"
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            placeholder="Todos los repartos"
-            style={{ width: 200 }}
-            value={repartoId ?? undefined}
-            options={repartos}
-            onChange={(id) => setRepartoId(id ?? null)}
-          />
-          <Input.Search
-            allowClear
-            placeholder="Filtrar por código, serie, nombre…"
-            style={{ width: 280 }}
-            value={filtro}
-            onChange={(e) => setFiltro(e.target.value)}
-          />
-        </Space>
+        <Input.Search
+          allowClear
+          placeholder="Filtrar por código, serie, nombre…"
+          style={{ width: 280 }}
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value)}
+        />
       }
     >
+      <FiltroReparto
+        valor={repartoId}
+        alCambiar={setRepartoId}
+        detalle={`${visibles.length} equipos sin responsable`}
+      />
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <Table<Equipo>
         rowKey="id"

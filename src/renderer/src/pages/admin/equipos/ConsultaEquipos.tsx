@@ -1,3 +1,4 @@
+import FiltroReparto from '../../../components/FiltroReparto'
 import BotonConAyuda from '../../../components/BotonConAyuda'
 import AyudaControl from '../../../components/AyudaControl'
 import { useEffect, useState } from 'react'
@@ -7,7 +8,6 @@ import {
   Descriptions,
   Input,
   Segmented,
-  Select,
   Space,
   Table,
   Tabs,
@@ -16,12 +16,7 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DesktopOutlined, FileTextOutlined, FilterOutlined } from '@ant-design/icons'
-import type {
-  Equipo,
-  EventoEquipo,
-  ItemEscalafon,
-  TicketConsulta
-} from '../../../../../shared/tipos'
+import type { Equipo, EventoEquipo, TicketConsulta } from '../../../../../shared/tipos'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import OrdenConsulta from '../../../components/OrdenConsulta'
 import { colorEstado, fechaHora, limpiarError, numeroTicket } from '../../../utils/formato'
@@ -240,7 +235,6 @@ function FichaEquipo({
 type FiltroResponsable = 'todos' | 'con' | 'sin'
 
 function ConsultaEquipos(): React.JSX.Element {
-  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
   const [repartoId, setRepartoId] = useState<number | null>(null)
   const [responsable, setResponsable] = useState<FiltroResponsable>('todos')
   const [texto, setTexto] = useState('')
@@ -252,10 +246,6 @@ function ConsultaEquipos(): React.JSX.Element {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    window.api
-      .listarRepartos()
-      .then(setRepartos)
-      .catch(() => {})
     window.api
       .buscarEquipos('', null, null)
       .then(setEquipos)
@@ -355,6 +345,13 @@ function ConsultaEquipos(): React.JSX.Element {
   // busqueda" y "Resultados", columna "Opciones" con iconos
   return (
     <Card title={<TituloWidget icono={<DesktopOutlined />}>Consulta de equipos</TituloWidget>}>
+      <FiltroReparto
+        valor={repartoId}
+        alCambiar={(v) => {
+          setRepartoId(v)
+          void buscar(texto, v, responsable)
+        }}
+      />
       <Card
         type="inner"
         size="small"
@@ -375,20 +372,6 @@ function ConsultaEquipos(): React.JSX.Element {
             }}
             onSearch={(v) => void buscar(v, repartoId, responsable)}
             loading={cargando}
-          />
-
-          <Select
-            allowClear
-            showSearch
-            placeholder="Todos los repartos"
-            style={{ width: 200 }}
-            optionFilterProp="label"
-            value={repartoId ?? undefined}
-            onChange={(v) => {
-              setRepartoId(v ?? null)
-              void buscar(texto, v ?? null, responsable)
-            }}
-            options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
           />
 
           <AyudaControl ayuda="Filtra según si el equipo tiene vinculada la cédula de su responsable. No asigna ni cambia responsables.">

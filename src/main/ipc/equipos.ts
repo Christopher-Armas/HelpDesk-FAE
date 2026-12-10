@@ -34,6 +34,7 @@ import {
 import {
   aplicarInventario,
   elegirResponsableInventario,
+  parqueDeRepartos,
   revisarCargaInventario,
   asignarResponsable,
   buscarEquipos,
@@ -79,7 +80,11 @@ import {
   type ConsultaParque,
   type FiltroComponente
 } from '../../shared/parqueInformatico'
-import type { DirectoriaDeUnidad, RevisionCargaInventario } from '../../shared/tipos'
+import type {
+  DirectoriaDeUnidad,
+  ParqueDeReparto,
+  RevisionCargaInventario
+} from '../../shared/tipos'
 
 // Control de equipos (migraciones 033, 035 a 037): solo para el administrador, menos lo que usa
 // Altas (los equipos de la persona, de quien es un codigo, buscar otro equipo y registrar uno nuevo)
@@ -498,6 +503,11 @@ export function registrarIpcEquipos(): void {
       return resumen
     }
   )
+  // Cuantos equipos tiene cada reparto, para los selectores de reparto de las pantallas de equipos
+  manejar('equipos:parque-repartos', (): Promise<ParqueDeReparto[]> => {
+    exigirSesion()
+    return parqueDeRepartos()
+  })
   // Lo que hay que decidir antes de aplicar: responsables por confirmar y directorias nuevas (085)
   manejar('equipos:revisar-carga', (_e, carga: unknown): Promise<RevisionCargaInventario> => {
     exigirAdministrador()

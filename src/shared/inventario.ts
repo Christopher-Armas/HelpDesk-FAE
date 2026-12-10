@@ -362,7 +362,7 @@ export function normalizarMac(valor: string): string | null {
 
 // Lo mismo en la marca y el modelo: OCS los trae asi de los equipos que no los tienen grabados
 const SIN_MARCA =
-  /^(TO BE FILLED BY O\.?E\.?M\.?|DEFAULT STRING|SYSTEM MANUFACTURER|SYSTEM PRODUCT NAME|NOT SPECIFIED|O\.?E\.?M\.?|N\/?A|NONE|-+)$/i
+  /^(TO BE FILLED BY O\.?E\.?M\.?|DEFAULT STRING|SYSTEM MANUFACTURER|SYSTEM PRODUCT NAME|NOT SPECIFIED|O\.?E\.?M\.?|N\/?A|NONE|NO|NO TIENE|SIN MARCA|SIN MODELO|-+)$/i
 
 const marcaOModelo = (valor: string, maximo: number): string | null => {
   const t = limpio(valor, maximo)

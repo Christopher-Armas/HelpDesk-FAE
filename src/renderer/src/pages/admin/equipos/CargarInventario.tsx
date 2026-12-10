@@ -56,6 +56,7 @@ import type {
   DirectoriaDeUnidad,
   ErrorInventario,
   ItemEscalafon,
+  ParqueDeReparto,
   VistaPreviaInventario
 } from '../../../../../shared/tipos'
 import { limpiarError } from '../../../utils/formato'
@@ -251,6 +252,8 @@ function CargarInventario(): React.JSX.Element {
   const { modal, message } = App.useApp()
   const navegar = useNavigate()
   const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
+  // Cuantos equipos tiene ya cada reparto: la lista separa los cargados de los vacios (2026-12-10)
+  const [parque, setParque] = useState<ParqueDeReparto[]>([])
   const [repartoId, setRepartoId] = useState<number | undefined>()
   const [archivo, setArchivo] = useState<ArchivoInventario | null>(null)
   const [mapeo, setMapeo] = useState<MapeoInventario>({})
@@ -282,7 +285,27 @@ function CargarInventario(): React.JSX.Element {
       .listarRepartos()
       .then(setRepartos)
       .catch((err) => setError(`No se pudo cargar la lista de repartos: ${limpiarError(err)}`))
-  }, [])
+    window.api
+      .parqueDeRepartos()
+      .then(setParque)
+      .catch(() => setParque([]))
+  }, [aplicada])
+  const equiposDe = new Map(parque.map((p) => [p.id, p.equipos]))
+  const cargados = repartos.filter((r) => (equiposDe.get(r.id) ?? 0) > 0)
+  const vacios = repartos.filter((r) => (equiposDe.get(r.id) ?? 0) === 0)
+  const opcionesReparto = [
+    {
+      label: `Con parque cargado (${cargados.length})`,
+      options: cargados.map((r) => ({
+        value: r.id,
+        label: `${r.nombre} · ${equiposDe.get(r.id)} equipos`
+      }))
+    },
+    {
+      label: `Sin parque, vacíos (${vacios.length})`,
+      options: vacios.map((r) => ({ value: r.id, label: `${r.nombre} · vacío` }))
+    }
+  ]
 
   const paso = preparada ? 2 : archivo ? 1 : 0
   const problema = archivo ? problemaDeMapeo(mapeo, archivo.titulos.length) : null
@@ -557,7 +580,7 @@ function CargarInventario(): React.JSX.Element {
                   onChange={setRepartoId}
                   optionFilterProp="label"
                   placeholder="Elija el reparto"
-                  options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
+                  options={opcionesReparto}
                 />
                 <BotonConAyuda
                   ayuda="Agrega un reparto que todavía no está en la lista y lo deja elegido."

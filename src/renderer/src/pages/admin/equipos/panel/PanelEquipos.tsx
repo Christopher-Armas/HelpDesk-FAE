@@ -1,3 +1,4 @@
+import FiltroReparto from '../../../../components/FiltroReparto'
 import BotonConAyuda from '../../../../components/BotonConAyuda'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
@@ -11,7 +12,6 @@ import {
   Input,
   Row,
   Segmented,
-  Select,
   Space,
   Table,
   Tag,
@@ -32,12 +32,7 @@ import {
   ToolOutlined,
   UserOutlined
 } from '@ant-design/icons'
-import type {
-  Equipo,
-  ItemEscalafon,
-  ResumenEquipos,
-  SituacionEquipo
-} from '../../../../../../shared/tipos'
+import type { Equipo, ResumenEquipos, SituacionEquipo } from '../../../../../../shared/tipos'
 import { nombreDeEquipo, usuarioDeEquipo } from '../../../../../../shared/inventario'
 import CifraWidget from '../../../../components/CifraWidget'
 import TituloWidget from '../../../../components/TituloWidget'
@@ -93,7 +88,6 @@ function PanelEquipos(): React.JSX.Element {
   const [filtro, setFiltro] = useState<Filtro>(asignarA ? 'EN BODEGA' : situacionInicial)
   // null: todos los repartos (071)
   const [repartoId, setRepartoId] = useState<number | null>(null)
-  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState<Equipo | null>(null)
@@ -155,10 +149,6 @@ function PanelEquipos(): React.JSX.Element {
     void Promise.resolve().then(() =>
       cargar(inicial, asignarA ? 'EN BODEGA' : situacionInicial, null)
     )
-    window.api
-      .listarRepartos()
-      .then((lista) => vigente && setRepartos(lista))
-      .catch(() => undefined)
     if (abrirId) {
       window.api
         .equipoDelPanel(abrirId)
@@ -434,6 +424,7 @@ function PanelEquipos(): React.JSX.Element {
           }
         </Typography.Paragraph>
       )}
+      <FiltroReparto valor={repartoId} alCambiar={elegirReparto} />
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         {cifras.map((c) => (
           <Col key={c.titulo} flex="1 1 180px">
@@ -474,17 +465,6 @@ function PanelEquipos(): React.JSX.Element {
             }}
             onSearch={(v) => void cargar(v, filtro, repartoId)}
             loading={cargando}
-          />
-          <Select<number>
-            aria-label="Reparto de los equipos"
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            placeholder="Todos los repartos"
-            style={{ width: 210 }}
-            value={repartoId ?? undefined}
-            options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-            onChange={(id) => elegirReparto(id ?? null)}
           />
           <Segmented<Filtro>
             value={filtro}

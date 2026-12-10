@@ -1,8 +1,8 @@
+import FiltroReparto from '../../../../components/FiltroReparto'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Alert, Card, Select } from 'antd'
+import { Alert, Card } from 'antd'
 import { PieChartOutlined } from '@ant-design/icons'
-import type { ItemEscalafon } from '../../../../../../shared/tipos'
 import type { FiltroComponente, PaginaParque } from '../../../../../../shared/parqueInformatico'
 import TituloWidget from '../../../../components/TituloWidget'
 import { limpiarError } from '../../../../utils/formato'
@@ -13,23 +13,11 @@ import DetalleComponente from './DetalleComponente'
 // (antes estaba arriba de Control de equipos). Se puede ver de todos los repartos o de uno.
 function ParqueInformatico(): React.JSX.Element {
   const navegar = useNavigate()
-  const [repartos, setRepartos] = useState<ItemEscalafon[]>([])
   const [repartoId, setRepartoId] = useState<number | null>(null)
   const [parque, setParque] = useState<PaginaParque | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [detalle, setDetalle] = useState<FiltroComponente | null>(null)
-
-  useEffect(() => {
-    let vigente = true
-    window.api
-      .listarRepartos()
-      .then((l) => vigente && setRepartos(l))
-      .catch(() => undefined)
-    return () => {
-      vigente = false
-    }
-  }, [])
 
   useEffect(() => {
     let vigente = true
@@ -49,22 +37,16 @@ function ParqueInformatico(): React.JSX.Element {
   }, [repartoId])
 
   return (
-    <Card
-      title={<TituloWidget icono={<PieChartOutlined />}>Parque informático</TituloWidget>}
-      extra={
-        <Select<number>
-          aria-label="Reparto de los equipos"
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          placeholder="Todos los repartos"
-          style={{ width: 240 }}
-          value={repartoId ?? undefined}
-          options={repartos.map((r) => ({ value: r.id, label: r.nombre }))}
-          onChange={(id) => setRepartoId(id ?? null)}
-        />
-      }
-    >
+    <Card title={<TituloWidget icono={<PieChartOutlined />}>Parque informático</TituloWidget>}>
+      <FiltroReparto
+        valor={repartoId}
+        alCambiar={setRepartoId}
+        detalle={
+          parque && !cargando
+            ? `${parque.totalConsulta} equipos ${repartoId ? 'de este reparto' : 'de todos los repartos'}`
+            : null
+        }
+      />
       {error && <Alert type="error" showIcon style={{ marginBottom: 16 }} title={error} />}
       <ResumenParque
         grupos={parque?.grupos ?? []}
