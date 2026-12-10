@@ -2172,3 +2172,9 @@ html[data-tema='oscuro'] .franja-reparto {
 html[data-tema='oscuro'] .franja-reparto-nota {
   color: #a1a1aa;
 }
+
+/* Cuentas de TICs: tarjeta para crear una cuenta (2026-12-10) */
+.cuentas-tarjeta-nueva {
+  max-width: 280px;
+  margin-bottom: 16px;
+}

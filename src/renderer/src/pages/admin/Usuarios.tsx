@@ -26,11 +26,13 @@ import {
   DeleteOutlined,
   IdcardOutlined,
   KeyOutlined,
-  PlusOutlined,
   StopOutlined,
   UnlockOutlined
 } from '@ant-design/icons'
 import BotonOpcion from '../../components/BotonOpcion'
+import dibujoNuevoAdmin from '../../assets/menu/nuevo-administrador.svg'
+import dibujoNuevoTecnico from '../../assets/menu/nuevo-tecnico.svg'
+import '../Inicio.css'
 import MenuAcciones from '../../components/MenuAcciones'
 import type {
   Persona,
@@ -56,6 +58,32 @@ const ultimo = (fecha: string | null): string => (fecha ? fechaHora(fecha) : 'Nu
 
 // grupo (2026-12-02): las cuentas del personal (solicitantes) y las de TICs
 // (tecnicos y administradores) van en pantallas separadas para no mezclarlas
+
+// Tarjeta grande con dibujo para crear una cuenta (2026-12-10), como las de Administracion
+function TarjetaNueva({
+  imagen,
+  nombre,
+  detalle,
+  alPulsar
+}: {
+  imagen: string
+  nombre: string
+  detalle: string
+  alPulsar: () => void
+}): React.JSX.Element {
+  return (
+    <div className="inicio-tarjetas cuentas-tarjeta-nueva">
+      <button type="button" className="inicio-tarjeta inicio-tarjeta-dibujo" onClick={alPulsar}>
+        <span className="inicio-tarjeta-icono-grande" aria-hidden>
+          <img src={imagen} alt="" draggable={false} />
+        </span>
+        <span className="inicio-tarjeta-nombre">{nombre}</span>
+        <span className="inicio-tarjeta-detalle">{detalle}</span>
+      </button>
+    </div>
+  )
+}
+
 function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element {
   const { message, modal } = App.useApp()
   const sesion = useSesion()
@@ -568,12 +596,13 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
               label: error ? 'Administradores' : `Administradores (${administradores.length})`,
               children: (
                 <>
-                  <Space wrap style={{ marginBottom: 12 }}>
-                    <Button icon={<PlusOutlined />} onClick={() => setNuevo('admin')}>
-                      Nuevo administrador
-                    </Button>
-                    {buscador}
-                  </Space>
+                  <TarjetaNueva
+                    imagen={dibujoNuevoAdmin}
+                    nombre="Nuevo administrador"
+                    detalle="Crear la cuenta de un administrador del sistema"
+                    alPulsar={() => setNuevo('admin')}
+                  />
+                  <div style={{ marginBottom: 12 }}>{buscador}</div>
                   <Table<UsuarioAdministrador>
                     rowKey="id"
                     size="middle"
@@ -592,12 +621,13 @@ function Usuarios({ grupo }: { grupo: 'personal' | 'tics' }): React.JSX.Element 
               label: error ? 'Técnicos' : `Técnicos (${tecnicos.length})`,
               children: (
                 <>
-                  <Space wrap style={{ marginBottom: 12 }}>
-                    <Button icon={<PlusOutlined />} onClick={() => setNuevo('tecnico')}>
-                      Nuevo técnico
-                    </Button>
-                    {buscador}
-                  </Space>
+                  <TarjetaNueva
+                    imagen={dibujoNuevoTecnico}
+                    nombre="Nuevo técnico"
+                    detalle="Crear la cuenta de un técnico desde el escalafón"
+                    alPulsar={() => setNuevo('tecnico')}
+                  />
+                  <div style={{ marginBottom: 12 }}>{buscador}</div>
                   <Table<UsuarioTecnico>
                     rowKey="id"
                     size="middle"

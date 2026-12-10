@@ -9,6 +9,7 @@ import {
   FolderOutlined,
   HistoryOutlined,
   OrderedListOutlined,
+  PieChartOutlined,
   RollbackOutlined,
   SearchOutlined,
   StopOutlined,
@@ -17,6 +18,7 @@ import {
 } from '@ant-design/icons'
 import dibujoControl from '../../assets/menu/control-equipos.svg'
 import dibujoRastreo from '../../assets/menu/rastreo-equipos.svg'
+import dibujoParque from '../../assets/menu/procesador.svg'
 import dibujoPases from '../../assets/menu/pases.svg'
 import dibujoConsulta from '../../assets/menu/consulta-equipos.svg'
 import dibujoSinResponsable from '../../assets/menu/equipos-sin-responsable.svg'
@@ -171,6 +173,13 @@ export function InventarioEquipos({
       imagen: dibujoRastreo,
       nombre: 'Rastreo de equipos',
       detalle: 'Por dónde pasó cada equipo y quién lo tuvo'
+    },
+    {
+      ruta: '/parque-informatico',
+      icono: PieChartOutlined,
+      imagen: dibujoParque,
+      nombre: 'Parque informático',
+      detalle: 'Procesadores, memoria, discos y sistemas'
     }
   ]
   if (esAdmin)

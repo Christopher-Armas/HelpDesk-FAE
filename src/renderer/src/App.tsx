@@ -69,6 +69,7 @@ import CargarInventario from './pages/admin/equipos/CargarInventario'
 import EquiposSinResponsable from './pages/admin/equipos/EquiposSinResponsable'
 import ConsultaEquipos from './pages/admin/equipos/ConsultaEquipos'
 import PanelEquipos from './pages/admin/equipos/panel/PanelEquipos'
+import ParqueInformatico from './pages/admin/equipos/panel/ParqueInformatico'
 import IngresarEquipo from './pages/admin/equipos/IngresarEquipo'
 import AsignarEquipo from './pages/admin/equipos/AsignarEquipo'
 import RastreoEquipos from './pages/admin/equipos/panel/RastreoEquipos'
@@ -176,6 +177,8 @@ const secciones: {
     soloAdmin: false,
     opciones: [
       { key: '/panel-equipos', label: 'Control de equipos' },
+      // Fuera de Control de equipos, en su pantalla (2026-12-10)
+      { key: '/parque-informatico', label: 'Parque informático' },
       // Rastreo al menu (guia de botones, 2026-11-30): antes solo se llegaba con un boton del Panel
       { key: '/rastreo-equipos', label: 'Rastreo de equipos' },
       // La misma pantalla de Administracion, para que el tecnico llegue desde sus tarjetas (075)
@@ -708,6 +711,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     }
                   />
                   <Route path="/panel-equipos" element={<PanelEquipos />} />
+                  <Route path="/parque-informatico" element={<ParqueInformatico />} />
                   {/* Pantalla propia para ingresar un equipo (tecnicos y administradores) */}
                   <Route path="/ingresar-equipo" element={<IngresarEquipo />} />
                   <Route path="/asignar-equipo" element={<AsignarEquipo />} />

@@ -811,6 +811,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - El informe ya no recuerda nada en cada PC: borra el localStorage `informeTecnico`. PARA sale de la base (082); la firma empieza vacia y se elige entre los tecnicos habilitados.
 - En casa se quitaron de `configuracion` los textos de prueba `informe_para_nombre` y `informe_codigo`. Respaldo previo: `HelpDesk_2026-12-10_0001`.
 - Verificado: tipos, lint sin errores, 174 pruebas, 169 de base, base_completa = 082 + 083. Falta ver la pantalla.
+- Despues: Parque informatico sale de Control de equipos a su pantalla (`/parque-informatico`, tarjeta en Inventario de equipos y opcion del menu, con filtro de reparto; ver un equipo abre su ficha en Control de equipos). Cuentas de TICs: Nuevo administrador y Nuevo tecnico como tarjetas grandes con dibujo (`nuevo-administrador.svg`, `nuevo-tecnico.svg`). Pendiente: actualizar el manual de usuario con estos cambios.
 
 ### 2026-12-09 - Informe tecnico: codigo, PARA y firma sin escribirlos cada vez (082)
 - En la oficina el informe salio con Nro. y PARA vacios: se recordaban solo en la PC donde se escribieron (localStorage). Ningun cambio del codigo de hoy los borra; lo probable es otra PC, otro usuario de Windows o una reinstalacion.

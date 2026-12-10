@@ -48,8 +48,6 @@ import { avisoGuardado } from '../../../../utils/avisoGuardado'
 import FormularioEquipo from './FormularioEquipo'
 import FichaEquipo, { type Mover } from './FichaEquipo'
 import MovimientoEquipo from './MovimientoEquipo'
-import ResumenParque from './ResumenParque'
-import DetalleComponente from './DetalleComponente'
 import type { FiltroComponente, PaginaParque } from '../../../../../../shared/parqueInformatico'
 import BotonVolver from '../../../../components/BotonVolver'
 
@@ -105,12 +103,6 @@ function PanelEquipos(): React.JSX.Element {
   const [movimiento, setMovimiento] = useState<{ equipo: Equipo; tipo: Mover } | null>(null)
   const [componente, setComponente] = useState<FiltroComponente | null>(null)
   const [parque, setParque] = useState<PaginaParque | null>(null)
-  const [detalleComponente, setDetalleComponente] = useState<{
-    filtro: FiltroComponente
-    texto: string
-    situacion: SituacionEquipo | null
-    repartoId: number | null
-  } | null>(null)
   const solicitud = useRef(0)
   const mostrados = equipos ?? []
 
@@ -463,25 +455,6 @@ function PanelEquipos(): React.JSX.Element {
           </Col>
         ))}
       </Row>
-      <ResumenParque
-        grupos={parque?.grupos ?? []}
-        total={parque?.totalConsulta ?? 0}
-        cargando={cargando}
-        seleccionado={detalleComponente?.filtro ?? componente}
-        alFiltrar={(c) => {
-          if (c)
-            setDetalleComponente({
-              filtro: c,
-              texto,
-              situacion: filtro === 'TODOS' ? null : filtro,
-              repartoId
-            })
-          else {
-            setDetalleComponente(null)
-            void cargar(texto, filtro, repartoId)
-          }
-        }}
-      />
       <Card
         type="inner"
         size="small"
@@ -584,16 +557,6 @@ function PanelEquipos(): React.JSX.Element {
         />
       </Card>
 
-      {detalleComponente && (
-        <DetalleComponente
-          {...detalleComponente}
-          alCerrar={() => setDetalleComponente(null)}
-          alVer={(e) => {
-            setDetalleComponente(null)
-            setAbierto(e)
-          }}
-        />
-      )}
       <FichaEquipo
         equipo={abierto}
         version={version}
