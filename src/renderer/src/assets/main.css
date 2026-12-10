@@ -277,22 +277,54 @@ body .menu-lateral .ant-menu-dark.ant-menu-inline .ant-menu-sub.ant-menu-inline 
   background: var(--marco-submenu);
 }
 body .ventana .menu-lateral .ant-menu-dark .ant-menu-item:not(.ant-menu-item-disabled),
-body .ventana .menu-lateral .ant-menu-dark .ant-menu-submenu:not(.ant-menu-submenu-disabled) > .ant-menu-submenu-title {
+body
+  .ventana
+  .menu-lateral
+  .ant-menu-dark
+  .ant-menu-submenu:not(.ant-menu-submenu-disabled)
+  > .ant-menu-submenu-title {
   color: var(--marco-texto);
 }
-body .ventana .menu-lateral .ant-menu-dark .ant-menu-item:not(.ant-menu-item-disabled):not(.ant-menu-item-selected):is(:hover, :active, .ant-menu-item-active),
-body .ventana .menu-lateral .ant-menu-dark .ant-menu-submenu:not(.ant-menu-submenu-disabled):not(.ant-menu-submenu-selected) > .ant-menu-submenu-title:is(:hover, :active) {
+body
+  .ventana
+  .menu-lateral
+  .ant-menu-dark
+  .ant-menu-item:not(.ant-menu-item-disabled):not(.ant-menu-item-selected):is(
+    :hover,
+    :active,
+    .ant-menu-item-active
+  ),
+body
+  .ventana
+  .menu-lateral
+  .ant-menu-dark
+  .ant-menu-submenu:not(.ant-menu-submenu-disabled):not(.ant-menu-submenu-selected)
+  > .ant-menu-submenu-title:is(:hover, :active) {
   color: var(--marco-texto);
   background: var(--marco-hover);
 }
-body .ventana .menu-lateral .ant-menu-dark .ant-menu-item.ant-menu-item-selected:not(.ant-menu-item-disabled),
-body .ventana .menu-lateral .ant-menu-dark .ant-menu-submenu.ant-menu-submenu-selected:not(.ant-menu-submenu-disabled) > .ant-menu-submenu-title {
+body
+  .ventana
+  .menu-lateral
+  .ant-menu-dark
+  .ant-menu-item.ant-menu-item-selected:not(.ant-menu-item-disabled),
+body
+  .ventana
+  .menu-lateral
+  .ant-menu-dark
+  .ant-menu-submenu.ant-menu-submenu-selected:not(.ant-menu-submenu-disabled)
+  > .ant-menu-submenu-title {
   color: #fff;
   /* El mismo degradado de la opcion elegida en las listas desplegables */
   background: linear-gradient(90deg, #0b3a6e 0%, #1677ff 100%);
   box-shadow: 0 6px 14px rgba(22, 119, 255, 0.3);
 }
-body .ventana .menu-lateral .ant-menu-dark :is(.ant-menu-item, .ant-menu-submenu-title) :is(.ant-menu-item-icon, .ant-menu-submenu-arrow) {
+body
+  .ventana
+  .menu-lateral
+  .ant-menu-dark
+  :is(.ant-menu-item, .ant-menu-submenu-title)
+  :is(.ant-menu-item-icon, .ant-menu-submenu-arrow) {
   color: inherit;
 }
 body .menu-lateral .ant-menu-dark :is(.ant-menu-item, .ant-menu-submenu-title):focus-visible {
@@ -1200,6 +1232,26 @@ body
   border-color: #0b3a6e;
   color: #0b3a6e;
   font-weight: 500;
+}
+/* Botones secundarios en todas las pantallas (2026-12-10): celestes con borde y texto azul, como
+   las pestanas; en blanco se perdian sobre las tarjetas. El modo oscuro tiene los suyos. */
+html:not([data-tema='oscuro'])
+  body
+  .ant-btn.ant-btn-default.ant-btn-variant-outlined:not(.ant-btn-dangerous):not(:disabled):not(
+    .inicio-boton-claro
+  ) {
+  background: #e6effb;
+  border-color: #9fbde8;
+  color: #0b3a6e;
+}
+html:not([data-tema='oscuro'])
+  body
+  .ant-btn.ant-btn-default.ant-btn-variant-outlined:not(.ant-btn-dangerous):not(:disabled):not(
+    .inicio-boton-claro
+  ):hover {
+  background: #d6e5f9;
+  border-color: #1f5fc9;
+  color: #1f5fc9;
 }
 .acciones-final {
   display: flex;
