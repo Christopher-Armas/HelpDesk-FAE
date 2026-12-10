@@ -8,6 +8,7 @@ import {
   Card,
   Descriptions,
   Input,
+  Select,
   Space,
   Table,
   Tag,
@@ -61,14 +62,21 @@ function EquiposSinResponsable(): React.JSX.Element {
 
   useEffect(cargar, [cargar])
 
+  // Los de un reparto o los de todos (null), como en las demas pantallas de equipos (2026-12-10)
+  const [repartoId, setRepartoId] = useState<number | null>(null)
+  const repartos = [...new Map(equipos.map((e) => [e.repartoId, e.reparto])).entries()]
+    .map(([id, nombre]) => ({ value: id, label: nombre }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+
   const texto = filtro.trim().toUpperCase()
-  const visibles = texto
-    ? equipos.filter((e) =>
+  const visibles = equipos.filter(
+    (e) =>
+      (repartoId === null || e.repartoId === repartoId) &&
+      (!texto ||
         [e.codigo, e.codigoTic, e.serial, e.nombre, e.responsableTexto, e.reparto, lugarDe(e)].some(
           (v) => v?.toUpperCase().includes(texto)
-        )
-      )
-    : equipos
+        ))
+  )
 
   function abrir(e: Equipo | null): void {
     setActivo(e)
@@ -150,13 +158,26 @@ function EquiposSinResponsable(): React.JSX.Element {
         </TituloWidget>
       }
       extra={
-        <Input.Search
-          allowClear
-          placeholder="Filtrar por código, serie, nombre, reparto…"
-          style={{ width: 300 }}
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-        />
+        <Space wrap>
+          <Select<number>
+            aria-label="Reparto de los equipos"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="Todos los repartos"
+            style={{ width: 200 }}
+            value={repartoId ?? undefined}
+            options={repartos}
+            onChange={(id) => setRepartoId(id ?? null)}
+          />
+          <Input.Search
+            allowClear
+            placeholder="Filtrar por código, serie, nombre…"
+            style={{ width: 280 }}
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          />
+        </Space>
       }
     >
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
@@ -217,9 +238,7 @@ function EquiposSinResponsable(): React.JSX.Element {
               </Descriptions.Item>
               <Descriptions.Item label="Serie">{activo.serial || '-'}</Descriptions.Item>
               <Descriptions.Item label="Reparto">{activo.reparto || '-'}</Descriptions.Item>
-              <Descriptions.Item label="Ubicación">
-                {lugarDe(activo) || '-'}
-              </Descriptions.Item>
+              <Descriptions.Item label="Ubicación">{lugarDe(activo) || '-'}</Descriptions.Item>
               <Descriptions.Item label="Custodio en inventario anterior">
                 {activo.responsableTexto || '-'}
               </Descriptions.Item>
