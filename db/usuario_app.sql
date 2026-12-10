@@ -319,4 +319,14 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Carga inteligente del parque (085): directorias por reparto y responsables por confirmar. La app
+-- solo las deja usar al administrador.
+DO $$ BEGIN
+  IF to_regprocedure('revisar_carga_inventario(integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION agregar_directoria_reparto(INT, TEXT), revisar_carga_inventario(INT),
+      elegir_responsable_inventario(INT, INT, TEXT), aplicar_inventario(INT, BOOLEAN, JSONB)
+      TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

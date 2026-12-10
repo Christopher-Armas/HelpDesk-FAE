@@ -33,6 +33,8 @@ import {
 } from '../../shared/tipos'
 import {
   aplicarInventario,
+  elegirResponsableInventario,
+  revisarCargaInventario,
   asignarResponsable,
   buscarEquipos,
   catalogoDirectorias,
@@ -77,6 +79,7 @@ import {
   type ConsultaParque,
   type FiltroComponente
 } from '../../shared/parqueInformatico'
+import type { DirectoriaDeUnidad, RevisionCargaInventario } from '../../shared/tipos'
 
 // Control de equipos (migraciones 033, 035 a 037): solo para el administrador, menos lo que usa
 // Altas (los equipos de la persona, de quien es un codigo, buscar otro equipo y registrar uno nuevo)
@@ -468,11 +471,44 @@ export function registrarIpcEquipos(): void {
   // mover: el administrador confirmo pasar a este reparto los equipos que estan en otro (071)
   manejar(
     'equipos:aplicar',
-    async (_e, carga: unknown, mover: unknown): Promise<VistaPreviaInventario> => {
+    async (
+      _e,
+      carga: unknown,
+      mover: unknown,
+      directorias: unknown
+    ): Promise<VistaPreviaInventario> => {
       exigirAdministrador()
-      const resumen = await aplicarInventario(entero(carga, 'la carga'), mover === true)
+      // Las directorias de las unidades del archivo (085): crear una con su nombre o usar una que ya
+      // existe; lo demas no se toma
+      const decididas: DirectoriaDeUnidad[] = (Array.isArray(directorias) ? directorias : [])
+        .slice(0, 500)
+        .map((d) => {
+          const u = (d ?? {}) as Record<string, unknown>
+          const directoriaId = Number(u.directoriaId)
+          return {
+            texto: texto(u.texto, 100),
+            nombre: u.nombre ? texto(u.nombre, 10) : undefined,
+            directoriaId:
+              Number.isInteger(directoriaId) && directoriaId > 0 ? directoriaId : undefined
+          }
+        })
+        .filter((d) => d.texto && (d.nombre || d.directoriaId))
+      const resumen = await aplicarInventario(entero(carga, 'la carga'), mover === true, decididas)
       leido = null
       return resumen
+    }
+  )
+  // Lo que hay que decidir antes de aplicar: responsables por confirmar y directorias nuevas (085)
+  manejar('equipos:revisar-carga', (_e, carga: unknown): Promise<RevisionCargaInventario> => {
+    exigirAdministrador()
+    return revisarCargaInventario(entero(carga, 'la carga'))
+  })
+  manejar(
+    'equipos:elegir-responsable',
+    (_e, carga: unknown, fila: unknown, cedula: unknown): Promise<void> => {
+      exigirAdministrador()
+      const c = cedula === null || cedula === undefined || cedula === '' ? null : texto(cedula, 10)
+      return elegirResponsableInventario(entero(carga, 'la carga'), entero(fila, 'la fila'), c)
     }
   )
   // Un reparto que todavia no esta, desde la carga del parque informatico (071)

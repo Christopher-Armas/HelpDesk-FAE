@@ -2,7 +2,7 @@ import AyudaControl from '../../../components/AyudaControl'
 import BotonConAyuda from '../../../components/BotonConAyuda'
 import CampoConAyuda from '../../../components/CampoConAyuda'
 import EtiquetaConAyuda from '../../../components/EtiquetaConAyuda'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ApartmentOutlined,
   BankOutlined,
@@ -53,12 +53,14 @@ import type {
   ArchivoInventario,
   CambioInventario,
   CargaInventarioPreparada,
+  DirectoriaDeUnidad,
   ErrorInventario,
   ItemEscalafon,
   VistaPreviaInventario
 } from '../../../../../shared/tipos'
 import { limpiarError } from '../../../utils/formato'
 import CargasAnteriores from './CargasAnteriores'
+import RevisionCarga from './RevisionCarga'
 import { avisoGuardado } from '../../../utils/avisoGuardado'
 import TituloWidget from '../../../components/TituloWidget'
 import CifraWidget from '../../../components/CifraWidget'
@@ -265,6 +267,15 @@ function CargarInventario(): React.JSX.Element {
   // Crear un reparto: null, la ventana esta cerrada
   const [nuevoReparto, setNuevoReparto] = useState<string | null>(null)
   const [creando, setCreando] = useState(false)
+  // Las directorias decididas para las unidades del archivo y si estan bien escritas (085)
+  const [directorias, setDirectorias] = useState<{ lista: DirectoriaDeUnidad[]; listas: boolean }>({
+    lista: [],
+    listas: true
+  })
+  const alCambiarDirectorias = useCallback(
+    (lista: DirectoriaDeUnidad[], listas: boolean) => setDirectorias({ lista, listas }),
+    []
+  )
 
   useEffect(() => {
     window.api
@@ -362,6 +373,10 @@ function CargarInventario(): React.JSX.Element {
     modal.confirm({
       title: `¿Aplicar el inventario a ${preparada.reparto}?`,
       content: `Se agregan ${v.nuevos} equipos nuevos y se actualizan ${v.actualizados}. ${
+        directorias.lista.some((d) => d.nombre)
+          ? `Se crean ${new Set(directorias.lista.flatMap((d) => (d.nombre ? [d.nombre] : []))).size} directorías propias de ${preparada.reparto}. `
+          : ''
+      }${
         v.deOtroReparto === 0
           ? ''
           : mover
@@ -373,7 +388,7 @@ function CargarInventario(): React.JSX.Element {
       onOk: async () => {
         setOcupado('aplicando')
         try {
-          setAplicada(await window.api.aplicarInventario(v.carga, mover))
+          setAplicada(await window.api.aplicarInventario(v.carga, mover, directorias.lista))
           setPreparada(null)
           setArchivo(null)
           message.success('Inventario aplicado')
@@ -469,6 +484,7 @@ function CargarInventario(): React.JSX.Element {
             <BotonConAyuda
               ayuda="Aplica al inventario los cambios de la revisión. Compruebe primero los equipos y responsables propuestos."
               type="primary"
+              disabled={!directorias.listas}
               onClick={aplicar}
               loading={ocupado === 'aplicando'}
             >
@@ -632,6 +648,11 @@ function CargarInventario(): React.JSX.Element {
             )}
           </Descriptions>
           <Cifras v={preparada.vistaPrevia} />
+          <RevisionCarga
+            key={preparada.vistaPrevia.carga}
+            carga={preparada.vistaPrevia.carga}
+            alCambiar={alCambiarDirectorias}
+          />
           {preparada.vistaPrevia.deOtroReparto > 0 && (
             <div style={{ marginBottom: 16 }}>
               <AyudaControl ayuda="Si no lo marca, se actualizan los datos de esos equipos pero siguen en el reparto donde están.">

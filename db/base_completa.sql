@@ -1,5 +1,5 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a las migraciones 001 a 084 aplicadas en orden. Para actualizar una base que ya existe se
+-- Equivale a las migraciones 001 a 085 aplicadas en orden. Para actualizar una base que ya existe se
 -- usan las de DESARROLADORES/migraciones. No trae personas, tickets ni equipos: el escalafon se carga
 -- desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
@@ -9,7 +9,7 @@
 --   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 --
 -- Administrador inicial: usuario general, clave temporal GENERAL (pide cambiarla al entrar).
--- Generada con pg_dump 18.6 el 2026-12-10 (base_completa 001-083 mas la 084).
+-- Generada con pg_dump 18.6 el 2026-12-10 (base_completa 001-084 mas la 085).
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -255,8 +255,34 @@ BEGIN
   IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
     RAISE EXCEPTION 'La directoría va abreviada: solo letras, sin números y máximo 10 (por ejemplo DIGTIC).';
   END IF;
-  INSERT INTO directorias (nombre) VALUES (v_nombre) ON CONFLICT (nombre) DO NOTHING;
-  SELECT id INTO v_id FROM directorias WHERE nombre = v_nombre;
+  INSERT INTO directorias (nombre) VALUES (v_nombre) ON CONFLICT (reparto_id, nombre) DO NOTHING;
+  SELECT id INTO v_id FROM directorias WHERE nombre = v_nombre AND reparto_id IS NULL;
+  RETURN v_id;
+END;
+$_$;
+
+
+--
+-- Name: agregar_directoria_reparto(integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.agregar_directoria_reparto(p_reparto integer, p_nombre text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $_$
+DECLARE
+  v_nombre TEXT := normalizar_abreviado(p_nombre);
+  v_id     INT;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN
+    RAISE EXCEPTION 'Ese reparto no existe.';
+  END IF;
+  IF v_nombre !~ '^[A-ZÁÉÍÓÚÜÑ]{2,}( [A-ZÁÉÍÓÚÜÑ]+)*$' OR length(v_nombre) > 10 THEN
+    RAISE EXCEPTION 'La directoría % va abreviada: solo letras, sin números y máximo 10.', p_nombre;
+  END IF;
+  INSERT INTO directorias (reparto_id, nombre) VALUES (p_reparto, v_nombre)
+  ON CONFLICT (reparto_id, nombre) DO NOTHING;
+  SELECT id INTO v_id FROM directorias WHERE nombre = v_nombre AND reparto_id = p_reparto;
   RETURN v_id;
 END;
 $_$;
@@ -710,6 +736,49 @@ BEGIN
   WHERE id = p_carga;
   DELETE FROM inventario_nuevo WHERE carga_id = p_carga;
   RETURN v_resumen;
+END;
+$$;
+
+
+--
+-- Name: aplicar_inventario(integer, boolean, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.aplicar_inventario(p_carga integer, p_mover boolean, p_directorias jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_reparto INT;
+  v_u       RECORD;
+  v_id      INT;
+BEGIN
+  SELECT reparto_id INTO v_reparto FROM cargas_inventario
+  WHERE id = p_carga AND aplicada_en IS NULL FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa carga no existe o ya se aplicó. Vuelva a elegir el archivo.';
+  END IF;
+  FOR v_u IN
+    SELECT u.texto, u.nombre, u."directoriaId" AS directoria_id
+    FROM jsonb_to_recordset(coalesce(p_directorias, '[]')) AS u(texto TEXT, nombre TEXT, "directoriaId" INT)
+  LOOP
+    IF v_u.directoria_id IS NOT NULL THEN
+      SELECT id INTO v_id FROM directorias
+      WHERE id = v_u.directoria_id AND (reparto_id IS NULL OR reparto_id = v_reparto);
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'La directoría elegida para % no es de este reparto.', v_u.texto;
+      END IF;
+    ELSIF nullif(btrim(v_u.nombre), '') IS NOT NULL THEN
+      v_id := agregar_directoria_reparto(v_reparto, v_u.nombre);
+    ELSE
+      CONTINUE;
+    END IF;
+    UPDATE inventario_nuevo
+    SET directoria_id = v_id, seccion_id = NULL
+    WHERE carga_id = p_carga AND directoria_id IS NULL
+      AND upper(coalesce(ubicacion, area)) = upper(btrim(v_u.texto));
+  END LOOP;
+  RETURN aplicar_inventario(p_carga, p_mover);
 END;
 $$;
 
@@ -1622,7 +1691,9 @@ CREATE TABLE public.inventario_nuevo (
     propiedad character varying(13),
     conexion character varying(7),
     directorio_activo character varying(9),
-    tag_ocs character varying(10)
+    tag_ocs character varying(10),
+    candidatos jsonb,
+    responsable_dudoso boolean DEFAULT false NOT NULL
 );
 
 
@@ -1932,6 +2003,32 @@ BEGIN
           'Datos corregidos por ' || coalesce(nullif(btrim(p_usuario), ''), 'SIN NOMBRE') || ': '
             || (SELECT string_agg(k, ', ' ORDER BY k) FROM jsonb_object_keys(v_cambios) k),
           v_cambios, p_pc);
+END;
+$$;
+
+
+--
+-- Name: elegir_responsable_inventario(integer, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.elegir_responsable_inventario(p_carga integer, p_fila integer, p_cedula text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM cargas_inventario WHERE id = p_carga AND aplicada_en IS NULL) THEN
+    RAISE EXCEPTION 'Esa carga no existe o ya se aplicó. Vuelva a elegir el archivo.';
+  END IF;
+  IF p_cedula IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM inventario_nuevo n, jsonb_array_elements(coalesce(n.candidatos, '[]')) c
+       WHERE n.carga_id = p_carga AND n.fila = p_fila AND c ->> 'cedula' = p_cedula) THEN
+    RAISE EXCEPTION 'Esa persona no es de las posibles para el equipo.';
+  END IF;
+  UPDATE inventario_nuevo SET responsable_cedula = p_cedula
+  WHERE carga_id = p_carga AND fila = p_fila AND responsable_dudoso;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Esa fila no tiene un responsable por confirmar.';
+  END IF;
 END;
 $$;
 
@@ -3318,6 +3415,8 @@ DECLARE
   v_carga  INT;
   -- Las filas reconocidas solo por el nombre o la IP
   v_dudosas INT[];
+  v_fila   RECORD;
+  v_equipo INT;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM repartos WHERE id = p_reparto) THEN
     RAISE EXCEPTION 'Elija el reparto de los equipos.';
@@ -3334,7 +3433,7 @@ BEGIN
   INSERT INTO inventario_nuevo (carga_id, fila, codigo, responsable_cedula, responsable_texto,
     serial, marca, modelo, nombre, mac, ip, sistema, almacenamiento, procesador, memoria,
     ubicacion, area, otros, directoria_id, seccion_id, usuario, correo, tipo, propiedad, conexion,
-    directorio_activo, tag_ocs)
+    directorio_activo, tag_ocs, candidatos, responsable_dudoso)
   SELECT v_carga, f.fila,
          nullif(upper(regexp_replace(btrim(f.codigo), '\s+', ' ', 'g')), ''),
          -- La cedula solo si es de alguien vigente en el escalafon
@@ -3345,7 +3444,9 @@ BEGIN
          nullif(btrim(f.almacenamiento), ''), nullif(btrim(f.procesador), ''),
          nullif(btrim(f.memoria), ''), nullif(btrim(f.ubicacion), ''), nullif(btrim(f.area), ''),
          nullif(f.otros, '{}'::JSONB),
-         (SELECT d.id FROM directorias d WHERE d.id = f.directoria_id),
+         -- La directoria solo si es general o de este reparto
+         (SELECT d.id FROM directorias d WHERE d.id = f.directoria_id
+            AND (d.reparto_id IS NULL OR d.reparto_id = p_reparto)),
          -- La seccion solo si es de esa directoria
          (SELECT s.id FROM secciones s WHERE s.id = f.seccion_id AND s.directoria_id = f.directoria_id),
          nullif(btrim(f.usuario), ''),
@@ -3355,12 +3456,18 @@ BEGIN
          CASE WHEN f.propiedad IN ('INSTITUCIONAL', 'PERSONAL') THEN f.propiedad END,
          CASE WHEN f.conexion IN ('CABLE', 'WIFI', 'SIN RED') THEN f.conexion END,
          CASE WHEN f.directorio_activo IN ('AGREGADO', 'PENDIENTE') THEN f.directorio_activo END,
-         CASE WHEN f.tag_ocs ~ '^[0-9]{10}$' THEN f.tag_ocs END
+         CASE WHEN f.tag_ocs ~ '^[0-9]{10}$' THEN f.tag_ocs END,
+         -- Las personas posibles (solo las vigentes del escalafon)
+         nullif((SELECT jsonb_agg(c) FROM jsonb_array_elements(coalesce(f.candidatos, '[]')) c
+                 WHERE EXISTS (SELECT 1 FROM personal p
+                               WHERE p.cedula = c ->> 'cedula' AND p.vigente)), '[]'::JSONB),
+         coalesce(f.responsable_dudoso, false)
   FROM jsonb_to_recordset(p_filas) AS f(fila INT, codigo TEXT, responsable_cedula TEXT,
     responsable_texto TEXT, serial TEXT, marca TEXT, modelo TEXT, nombre TEXT, mac TEXT, ip TEXT,
     sistema TEXT, almacenamiento TEXT, procesador TEXT, memoria TEXT, ubicacion TEXT, area TEXT,
     otros JSONB, directoria_id INT, seccion_id INT, usuario TEXT, correo TEXT, tipo TEXT,
-    propiedad TEXT, conexion TEXT, directorio_activo TEXT, tag_ocs TEXT);
+    propiedad TEXT, conexion TEXT, directorio_activo TEXT, tag_ocs TEXT, candidatos JSONB,
+    responsable_dudoso BOOLEAN);
 
   -- Que equipo ya existente es cada fila. Primero lo seguro: el codigo del bien, la serie y la MAC
   -- (la MAC no si la serie es otra: un adaptador de red pasa de una laptop a otra).
@@ -3399,6 +3506,29 @@ BEGIN
     AND EXISTS (SELECT 1 FROM inventario_nuevo m
                 WHERE m.carga_id = v_carga AND m.equipo_id = n.equipo_id AND m.fila < n.fila
                   AND (m.serial <> n.serial OR mac_limpia(m.mac) <> mac_limpia(n.mac)));
+
+  -- Sin ningun dato que lo identifique (085): dentro del reparto, el equipo sin identificar del
+  -- mismo responsable, marca y procesador, uno por fila y en orden
+  FOR v_fila IN
+    SELECT n.fila, n.responsable_cedula, n.responsable_texto, n.marca, n.procesador
+    FROM inventario_nuevo n
+    WHERE n.carga_id = v_carga AND n.equipo_id IS NULL AND n.codigo IS NULL AND n.serial IS NULL
+      AND n.mac IS NULL AND n.nombre IS NULL AND n.ip IS NULL
+    ORDER BY n.fila
+  LOOP
+    SELECT e.id INTO v_equipo FROM equipos e
+    WHERE e.reparto_id = p_reparto AND e.estado = 'ACTIVO' AND e.codigo IS NULL
+      AND e.serial IS NULL AND e.mac IS NULL AND e.nombre IS NULL AND e.ip IS NULL
+      AND (e.responsable_cedula = v_fila.responsable_cedula
+           OR upper(e.responsable_texto) = upper(v_fila.responsable_texto))
+      AND upper(e.marca) IS NOT DISTINCT FROM upper(v_fila.marca)
+      AND upper(e.procesador) IS NOT DISTINCT FROM upper(v_fila.procesador)
+      AND NOT EXISTS (SELECT 1 FROM inventario_nuevo m WHERE m.carga_id = v_carga AND m.equipo_id = e.id)
+    ORDER BY e.id LIMIT 1;
+    IF FOUND THEN
+      UPDATE inventario_nuevo SET equipo_id = v_equipo WHERE carga_id = v_carga AND fila = v_fila.fila;
+    END IF;
+  END LOOP;
 
   -- Si dos filas resultan ser el mismo equipo (una por codigo y otra por serie, por ejemplo), vale
   -- la primera y las otras cuentan como filas con error. Lo mismo con un codigo del bien repetido.
@@ -3851,17 +3981,19 @@ CREATE FUNCTION public.renombrar_directoria(p_id integer, p_nombre text, p_admin
     SET search_path TO 'public'
     AS $$
 DECLARE
-  v_antes TEXT;
-  v_nuevo TEXT := validar_abreviado(p_nombre, 'directoría');
+  v_antes   TEXT;
+  v_reparto INT;
+  v_nuevo   TEXT := validar_abreviado(p_nombre, 'directoría');
 BEGIN
-  SELECT nombre INTO v_antes FROM directorias WHERE id = p_id FOR UPDATE;
+  SELECT nombre, reparto_id INTO v_antes, v_reparto FROM directorias WHERE id = p_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'La directoría ya no existe.';
   END IF;
-  IF v_nuevo = v_antes THEN
+  IF v_antes = v_nuevo THEN
     RETURN;
   END IF;
-  IF EXISTS (SELECT 1 FROM directorias WHERE nombre = v_nuevo) THEN
+  IF EXISTS (SELECT 1 FROM directorias WHERE nombre = v_nuevo
+             AND reparto_id IS NOT DISTINCT FROM v_reparto) THEN
     RAISE EXCEPTION 'Ya existe la directoría %: use "Unir" para juntarlas.', v_nuevo;
   END IF;
   UPDATE directorias SET nombre = v_nuevo WHERE id = p_id;
@@ -4044,6 +4176,38 @@ CREATE FUNCTION public.restablecer_clave_tecnico(p_id integer) RETURNS void
     AS $$
   UPDATE tecnicos SET clave_cifrada = NULL, intentos_fallidos = 0, bloqueado_hasta = NULL
   WHERE id = p_id
+$$;
+
+
+--
+-- Name: revisar_carga_inventario(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.revisar_carga_inventario(p_carga integer) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT jsonb_build_object(
+    'dudosos', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('fila', n.fila, 'texto', n.responsable_texto,
+               'candidatos', coalesce(n.candidatos, '[]'), 'elegida', n.responsable_cedula)
+             ORDER BY n.fila)
+      FROM inventario_nuevo n
+      LEFT JOIN equipos e ON e.id = n.equipo_id
+      WHERE n.carga_id = p_carga AND n.responsable_dudoso
+        -- Un equipo que ya tiene custodio no lo cambia la carga
+        AND (e.id IS NULL OR (e.responsable_cedula IS NULL AND e.responsable_texto IS NULL
+                              AND e.ubicacion_id IS NULL))), '[]'),
+    'unidades', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('texto', u.texto, 'filas', u.filas) ORDER BY u.texto)
+      FROM (SELECT upper(coalesce(n.ubicacion, n.area)) AS texto, count(*) AS filas
+            FROM inventario_nuevo n
+            WHERE n.carga_id = p_carga AND n.directoria_id IS NULL
+              AND coalesce(n.ubicacion, n.area) IS NOT NULL
+            GROUP BY 1) u), '[]'),
+    'sinIdentificar', (SELECT count(*) FROM inventario_nuevo n
+                       WHERE n.carga_id = p_carga AND n.equipo_id IS NULL AND n.codigo IS NULL
+                         AND n.serial IS NULL AND n.mac IS NULL AND n.nombre IS NULL AND n.ip IS NULL))
 $$;
 
 
@@ -5449,7 +5613,8 @@ CREATE TABLE public.configuracion (
 
 CREATE TABLE public.directorias (
     id integer NOT NULL,
-    nombre public.nombre_abreviado NOT NULL
+    nombre public.nombre_abreviado NOT NULL,
+    reparto_id integer
 );
 
 
@@ -6411,28 +6576,28 @@ INSERT INTO public.configuracion (clave, valor, descripcion) VALUES ('dias_sin_r
 -- Data for Name: directorias; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (1, 'INFRA');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (2, 'RELINTER');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (3, 'LOGISTICA');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (4, 'DIRABA');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (5, 'DIPLAN');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (6, 'RRHH');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (7, 'DIRTIC');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (8, 'DIRACE');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (9, 'DIRSIS');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (10, 'SEGRAL');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (11, 'MANTO');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (12, 'ESTMAYOR');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (13, 'CONTRATOS');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (14, 'COMSOC');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (15, 'DIRSIN');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (16, 'SANIDAD');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (17, 'DEFAEREA');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (18, 'COMGRAL');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (19, 'FINANZAS');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (20, 'JURIDICO');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (21, 'INTELIG');
-INSERT INTO public.directorias (id, nombre) OVERRIDING SYSTEM VALUE VALUES (22, 'INSPEC');
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (1, 'INFRA', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (2, 'RELINTER', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (3, 'LOGISTICA', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (4, 'DIRABA', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (5, 'DIPLAN', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (6, 'RRHH', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (7, 'DIRTIC', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (8, 'DIRACE', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (9, 'DIRSIS', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (10, 'SEGRAL', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (11, 'MANTO', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (12, 'ESTMAYOR', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (13, 'CONTRATOS', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (14, 'COMSOC', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (15, 'DIRSIN', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (16, 'SANIDAD', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (17, 'DEFAEREA', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (18, 'COMGRAL', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (19, 'FINANZAS', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (20, 'JURIDICO', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (21, 'INTELIG', NULL);
+INSERT INTO public.directorias (id, nombre, reparto_id) OVERRIDING SYSTEM VALUE VALUES (22, 'INSPEC', NULL);
 
 
 --
@@ -6609,6 +6774,7 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('081_equipos_libre
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('082_datos_fijos_del_informe', '2026-12-09 23:36:02.778972-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('083_registro_de_informes', '2026-12-10 00:01:27.979986-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('084_siglas_informe_por_reparto', '2026-12-10 08:53:48.270099-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('085_carga_inteligente_parque', '2026-12-10 09:43:46.933525-05');
 
 
 --
@@ -7125,19 +7291,19 @@ ALTER TABLE ONLY public.configuracion
 
 
 --
--- Name: directorias directorias_nombre_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.directorias
-    ADD CONSTRAINT directorias_nombre_key UNIQUE (nombre);
-
-
---
 -- Name: directorias directorias_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.directorias
     ADD CONSTRAINT directorias_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: directorias directorias_reparto_nombre_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.directorias
+    ADD CONSTRAINT directorias_reparto_nombre_key UNIQUE NULLS NOT DISTINCT (reparto_id, nombre);
 
 
 --
@@ -7818,6 +7984,14 @@ ALTER TABLE ONLY public.cargas_inventario
 
 
 --
+-- Name: directorias directorias_reparto_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.directorias
+    ADD CONSTRAINT directorias_reparto_id_fkey FOREIGN KEY (reparto_id) REFERENCES public.repartos(id);
+
+
+--
 -- Name: equipos equipo_seccion_de_su_directoria; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8181,6 +8355,13 @@ REVOKE ALL ON FUNCTION public.administradores_maestros() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION agregar_directoria_reparto(p_reparto integer, p_nombre text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.agregar_directoria_reparto(p_reparto integer, p_nombre text) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION agregar_ubicacion(p_nombre text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -8213,6 +8394,13 @@ REVOKE ALL ON FUNCTION public.aplicar_escalafon(p_carga integer, p_confirmar_poc
 --
 
 REVOKE ALL ON FUNCTION public.aplicar_inventario(p_carga integer, p_mover boolean) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION aplicar_inventario(p_carga integer, p_mover boolean, p_directorias jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.aplicar_inventario(p_carga integer, p_mover boolean, p_directorias jsonb) FROM PUBLIC;
 
 
 --
@@ -8423,6 +8611,13 @@ REVOKE ALL ON FUNCTION public.deshacer_carga(p_carga integer, p_motivo text, p_u
 --
 
 REVOKE ALL ON FUNCTION public.editar_equipo(p_equipo integer, p_datos jsonb, p_usuario text, p_pc text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION elegir_responsable_inventario(p_carga integer, p_fila integer, p_cedula text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.elegir_responsable_inventario(p_carga integer, p_fila integer, p_cedula text) FROM PUBLIC;
 
 
 --
@@ -8822,6 +9017,13 @@ REVOKE ALL ON FUNCTION public.restablecer_clave_administrador(p_id integer) FROM
 --
 
 REVOKE ALL ON FUNCTION public.restablecer_clave_tecnico(p_id integer) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION revisar_carga_inventario(p_carga integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.revisar_carga_inventario(p_carga integer) FROM PUBLIC;
 
 
 --

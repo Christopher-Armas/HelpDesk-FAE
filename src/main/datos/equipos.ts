@@ -8,7 +8,8 @@ import {
   type PaginaParque
 } from '../../shared/parqueInformatico'
 import {
-  cruzarResponsable,
+  abreviarUnidad,
+  buscarResponsable,
   directoriaDe,
   macBuscada,
   nombreDeEquipo,
@@ -17,6 +18,7 @@ import {
   type DirectoriaCatalogo,
   type FilaInventario,
   type FormatoInventario,
+  type CandidatoResponsable,
   type PersonaParaCruce
 } from '../../shared/inventario'
 import type {
@@ -30,6 +32,8 @@ import type {
   ResumenEquipos,
   SituacionEquipo,
   TipoMovimiento,
+  DirectoriaDeUnidad,
+  RevisionCargaInventario,
   VistaPreviaInventario
 } from '../../shared/tipos'
 
@@ -96,15 +100,19 @@ function aEquipo(f: QueryResultRow): Equipo {
 // ninguna, queda sin responsable para asignarlo a mano.
 // Desde el 2026-11-10 el cruce por nombre tambien usa el grado y el reparto del inventario, y se
 // reconoce la directoria y la seccion de cada equipo (036).
+// Desde la 085 solo se asigna solo el responsable seguro (buscarResponsable); los dudosos llevan
+// sus personas posibles para elegir en la vista previa.
 export type FilaParaPreparar = FilaInventario & {
   responsableCedula: string | null
   directoriaId: number | null
   seccionId: number | null
+  candidatos: CandidatoResponsable[]
+  responsableDudoso: boolean
 }
 
 export async function catalogoDirectorias(): Promise<DirectoriaCatalogo[]> {
   const { rows } = await pool.query<DirectoriaCatalogo>(
-    `SELECT d.id, d.nombre,
+    `SELECT d.id, d.nombre, d.reparto_id AS "repartoId",
             coalesce(json_agg(json_build_object('id', s.id, 'nombre', s.nombre) ORDER BY s.nombre)
                      FILTER (WHERE s.id IS NOT NULL), '[]') AS secciones
      FROM directorias d LEFT JOIN secciones s ON s.directoria_id = d.id
@@ -117,31 +125,59 @@ export async function cruzarResponsables(
   filas: FilaInventario[],
   repartoId: number
 ): Promise<FilaParaPreparar[]> {
-  const [personal, grados, directorias] = await Promise.all([
-    pool.query<{ cedula: string; nombres: string; grado: string; reparto_id: number }>(
-      `SELECT p.cedula, p.nombres, g.nombre AS grado, p.reparto_id
-       FROM personal p JOIN grados g ON g.id = p.grado_id`
+  const [personal, grados, directorias, usaGenerales] = await Promise.all([
+    // Solo las personas vigentes: la base no acepta de responsable a quien ya no consta
+    pool.query<{
+      cedula: string
+      nombres: string
+      grado: string
+      reparto_id: number
+      reparto: string
+    }>(
+      `SELECT p.cedula, p.nombres, g.nombre AS grado, p.reparto_id, r.nombre AS reparto
+       FROM personal p JOIN grados g ON g.id = p.grado_id JOIN repartos r ON r.id = p.reparto_id
+       WHERE p.vigente`
     ),
     pool.query<{ nombre: string }>('SELECT nombre FROM grados'),
-    catalogoDirectorias()
+    catalogoDirectorias(),
+    // Un reparto de la sede ya tiene equipos con las directorias generales (085)
+    pool.query<{ usa: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM equipos e JOIN directorias d ON d.id = e.directoria_id
+                      WHERE e.reparto_id = $1 AND d.reparto_id IS NULL) AS usa`,
+      [repartoId]
+    )
   ])
   const personas: PersonaParaCruce[] = personal.rows.map((p) => ({
     cedula: p.cedula,
     palabras: new Set(palabrasNombre(p.nombres)),
     grado: p.grado,
-    repartoId: p.reparto_id
+    repartoId: p.reparto_id,
+    nombre: `${p.grado} ${p.nombres}`,
+    reparto: p.reparto
   }))
   const palabrasGrado = new Set(grados.rows.flatMap((g) => palabrasNombre(g.nombre)))
+  // Las directorias con que se reconoce cada equipo (085): las propias del reparto y las generales
+  // si el reparto es de la sede (ya las usa) o todavia no tiene propias. Asi FINANZAS de un comando
+  // de afuera no se toma por la FINANZAS de la sede.
+  const conGenerales = usaGenerales.rows[0].usa
+  const catalogo = directorias.filter(
+    (d) => d.repartoId === repartoId || (d.repartoId == null && conGenerales)
+  )
   return filas.map((f) => {
-    const lugar = directoriaDe(f.ubicacion, f.area, directorias)
-    const cruce = f.cedula
-      ? f.cedula
+    // Sin directoria en el archivo, la seccion puede ser la unidad ("EDUCACION MILITAR", 085)
+    const lugar = f.ubicacion
+      ? directoriaDe(f.ubicacion, f.area, catalogo)
+      : directoriaDe(f.area, null, catalogo)
+    const buscado: ReturnType<typeof buscarResponsable> = f.cedula
+      ? { cedula: f.cedula, dudoso: false, candidatos: [] }
       : f.responsable
-        ? cruzarResponsable(f.responsable, personas, palabrasGrado, repartoId)
-        : null
+        ? buscarResponsable(f.responsable, personas, palabrasGrado, repartoId)
+        : { cedula: null, dudoso: false, candidatos: [] }
     return {
       ...f,
-      responsableCedula: cruce && cruce !== 'varias' ? cruce : null,
+      responsableCedula: buscado.cedula,
+      candidatos: buscado.candidatos,
+      responsableDudoso: buscado.dudoso,
       directoriaId: lugar?.directoriaId ?? null,
       seccionId: lugar?.seccionId ?? null
     }
@@ -182,7 +218,9 @@ export async function prepararInventario(
     propiedad: f.propiedad,
     conexion: f.conexion,
     directorio_activo: f.directorioActivo,
-    tag_ocs: f.tag
+    tag_ocs: f.tag,
+    candidatos: f.candidatos,
+    responsable_dudoso: f.responsableDudoso
   }))
   const { rows } = await pool.query<{ carga: number }>(
     'SELECT preparar_inventario($1, $2, $3, $4, $5, $6) AS carga',
@@ -215,15 +253,53 @@ export async function prepararInventario(
 }
 
 // mover: pasar al reparto de la carga los equipos que estan en otro (071)
+// Aplica la carga con las directorias que decidio el administrador para las unidades del archivo
+// (085): las nuevas se crean como propias del reparto
 export async function aplicarInventario(
   carga: number,
-  mover: boolean
+  mover: boolean,
+  directorias: DirectoriaDeUnidad[]
 ): Promise<VistaPreviaInventario> {
   const { rows } = await pool.query<{ v: VistaPreviaInventario }>(
-    'SELECT aplicar_inventario($1, $2) AS v',
-    [carga, mover]
+    'SELECT aplicar_inventario($1, $2, $3) AS v',
+    [carga, mover, JSON.stringify(directorias)]
   )
   return rows[0].v
+}
+
+// Lo que hay que decidir antes de aplicar (085): responsables por confirmar, unidades que no son una
+// directoria conocida (con su abreviatura propuesta) y las directorias que se pueden elegir: las
+// propias del reparto y las generales
+export async function revisarCargaInventario(carga: number): Promise<RevisionCargaInventario> {
+  const [revision, directorias] = await Promise.all([
+    pool.query<{
+      r: Omit<RevisionCargaInventario, 'directorias' | 'unidades'> & {
+        unidades: { texto: string; filas: number }[]
+      }
+    }>('SELECT revisar_carga_inventario($1) AS r', [carga]),
+    pool.query<{ id: number; nombre: string; propia: boolean }>(
+      `SELECT d.id, d.nombre, d.reparto_id IS NOT NULL AS propia
+       FROM directorias d JOIN cargas_inventario c ON c.id = $1
+       WHERE d.reparto_id IS NULL OR d.reparto_id = c.reparto_id
+       ORDER BY d.reparto_id IS NULL, d.nombre`,
+      [carga]
+    )
+  ])
+  const r = revision.rows[0].r
+  return {
+    ...r,
+    unidades: r.unidades.map((u) => ({ ...u, propuesta: abreviarUnidad(u.texto) })),
+    directorias: directorias.rows
+  }
+}
+
+// Elige el responsable de una fila por confirmar, o lo deja sin responsable (null)
+export async function elegirResponsableInventario(
+  carga: number,
+  fila: number,
+  cedula: string | null
+): Promise<void> {
+  await pool.query('SELECT elegir_responsable_inventario($1, $2, $3)', [carga, fila, cedula])
 }
 
 // Un reparto que todavia no esta (071). Si ya existe, devuelve el mismo.

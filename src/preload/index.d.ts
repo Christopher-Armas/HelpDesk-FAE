@@ -82,7 +82,9 @@ import type {
   TipoMovimiento,
   FirmaInforme,
   DatosFijosInforme,
+  DirectoriaDeUnidad,
   InformeEmitido,
+  RevisionCargaInventario,
   SiglasInforme,
   SiglasPropias,
   TecnicoFirma,
@@ -207,7 +209,17 @@ declare global {
         mapeo: Partial<Record<string, number>>,
         nombreFormato: string | null
       ) => Promise<CargaInventarioPreparada>
-      aplicarInventario: (carga: number, mover: boolean) => Promise<VistaPreviaInventario>
+      aplicarInventario: (
+        carga: number,
+        mover: boolean,
+        directorias: DirectoriaDeUnidad[]
+      ) => Promise<VistaPreviaInventario>
+      revisarCargaInventario: (carga: number) => Promise<RevisionCargaInventario>
+      elegirResponsableInventario: (
+        carga: number,
+        fila: number,
+        cedula: string | null
+      ) => Promise<void>
       crearReparto: (nombre: string) => Promise<ItemEscalafon>
       descartarInventario: (carga: number) => Promise<void>
       cargasAnteriores: () => Promise<CargaAnterior[] | null>

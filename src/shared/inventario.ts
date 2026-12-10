@@ -331,7 +331,7 @@ export function normalizarCodigo(valor: string): string {
 // Lo que se escribe en la columna del codigo cuando el equipo no tiene sticker ("S/N", "N/A",
 // "EQ. NUEVO", "PERSONAL"...). No es un codigo: si se tomara, todos esos equipos serian uno solo.
 export const SIN_CODIGO =
-  /^(S\/?N|SN|N\/?A|NA|NINGUNO|SIN CODIGO|SIN CÓDIGO|EQ\.? NUEVO|NUEVO|PERSONAL|-+|\.+|X+|0+)$/
+  /^(S\/?N|SN|N\/?A|NA|NO|NO TIENE|NO APLICA|SIN|NINGUNO|NINGUNA|SIN CODIGO|SIN CÓDIGO|EQ\.? NUEVO|NUEVO|PERSONAL|-+|\.+|X+|0+)$/
 
 // Lo que ponen los fabricantes cuando no grabaron el numero de serie (muy comun en equipos viejos
 // y clones). No es una serie: el equipo queda con "serie no disponible".
@@ -383,6 +383,9 @@ export function normalizarTag(valor: string): string | null {
 // Lo que a veces viene como responsable y no es una persona: la marca o la cuenta de fabrica
 const NO_ES_PERSONA =
   /^(HP|LENOVO|DELL|ASUS|ACER|ADMIN|ADMINISTRADOR|ADMINISTRATOR|USER|USUARIO|INVITADO|GUEST|SOPORTE|TICS?|SISTEMAS|PC|EQUIPO|S\/?N|N\/?A|NINGUNO|-+|\.+|X+|0+)$/
+// Una nota en vez de una persona ("SIN USO, SIN SECRETARIA ACTUAL", "SIN USUARIO ACTUAL (ANT TCRN.
+// PABLO PICO)", "VACANTE"): no se busca en el escalafon y se guarda como nota en los otros datos (085)
+const NOTA_SIN_PERSONA = /^(SIN|NO TIENE|NO HAY|VACANTE|DISPONIBLE|LIBRE|DESOCUPAD[OA])(\s|,|$)/
 
 // OCS trae la RAM y el disco en MB y sin unidad ("8192"). Un numero chico no se toca: no se sabe que es.
 const conUnidad = (valor: string | null, minimo: number): string | null => {
@@ -407,8 +410,9 @@ const CONEXIONES: ['CABLE' | 'WIFI' | 'SIN RED', RegExp][] = [
   ['SIN RED', /^(SINRED|SINCONEXION|NINGUNA)$/]
 ]
 const DIRECTORIO: ['AGREGADO' | 'PENDIENTE', RegExp][] = [
-  ['AGREGADO', /^(AGREGADO|SI)$/],
-  ['PENDIENTE', /^(PENDIENTE|NO)$/]
+  // "Si Dominio FAE" / "No Dominio FAE" (inventario de COEDMA, 085)
+  ['AGREGADO', /^(AGREGADO|SI|SIDOMINIO\w*)$/],
+  ['PENDIENTE', /^(PENDIENTE|NO|NODOMINIO\w*)$/]
 ]
 
 // Lo escrito en un buscador, si es una MAC: con separadores de cualquier tipo (aunque este
@@ -481,6 +485,13 @@ const COLUMNA_DE_ORDEN = new Set([
   'NUMERAL'
 ])
 
+// "SIN", "N/A" o "NINGUNA" en la directoria o la seccion es que no la tiene (085)
+const SIN_LUGAR = /^(SIN|S\/?N|N\/?A|NA|NINGUNA|NINGUNO|-+|\.+)$/
+const lugarEscrito = (valor: string): string | null => {
+  const t = limpio(valor, 100)?.toUpperCase() ?? null
+  return t && !SIN_LUGAR.test(t) ? t : null
+}
+
 // Revisa las filas de datos con el mapeo elegido. titulos: la fila de titulos (para los "otros
 // datos"); numeroPrimeraFila: la fila del archivo donde empiezan los datos, para que los errores
 // digan la fila que ve el usuario. Las filas vacias se saltan.
@@ -513,6 +524,10 @@ export function revisarInventario(
 
     let codigo: string | null = normalizarCodigo(celda(fila, 'codigo'))
     if (!codigo || SIN_CODIGO.test(codigo)) codigo = null
+    // Un codigo del bien siempre lleva cifras: un texto sin ninguna ("(OFICINA CON LLAVE)") es una
+    // nota y se guarda en los otros datos (085)
+    const notaCodigo = codigo && !/\d/.test(codigo) ? limpio(celda(fila, 'codigo'), 200) : null
+    if (notaCodigo) codigo = null
     const serial = normalizarSerie(celda(fila, 'serial'))
     const mac = normalizarMac(celda(fila, 'mac'))
     const nombre = limpio(celda(fila, 'nombre'), 120)?.toUpperCase() ?? null
@@ -526,7 +541,26 @@ export function revisarInventario(
       return error('El código del bien parece una capacidad (GB): ¿columna corrida?')
     }
     if (codigo && codigo.length > 30) return error('El código del bien tiene más de 30 caracteres.')
-    if (!codigo && !serial && !mac && !nombre && !ip) {
+    // Sin codigo, serie, MAC, nombre ni IP el equipo entra igual si la fila lo describe (al menos dos
+    // datos como responsable, marca, procesador o seccion): queda sin identificar y en otra carga se
+    // reconoce por su responsable, marca y procesador (085). Una fila con un solo dato suelto (un
+    // total, una nota) no es un equipo.
+    const describen = (
+      [
+        'responsable',
+        'usuario',
+        'tipo',
+        'marca',
+        'modelo',
+        'procesador',
+        'memoria',
+        'almacenamiento',
+        'sistema',
+        'ubicacion',
+        'area'
+      ] as DatoEquipo[]
+    ).filter((d) => celda(fila, d).trim()).length
+    if (!codigo && !serial && !mac && !nombre && !ip && describen < 2) {
       return error(
         'No se puede reconocer el equipo: no tiene código del bien, serie, MAC, nombre ni IP.'
       )
@@ -582,6 +616,9 @@ export function revisarInventario(
       /^PERSONAL$/i.test(celda(fila, d).trim())
     )
     if (dicePersonal) otros['Equipo'] = 'PERSONAL'
+    if (notaCodigo) otros['Nota en el código del bien'] = notaCodigo
+    const sinPersona = responsable && NOTA_SIN_PERSONA.test(responsable) ? responsable : null
+    if (sinPersona) otros['Nota del responsable'] = sinPersona
     titulos.forEach((t, c) => {
       const titulo = limpio(t, 60)
       const valor = limpio(fila[c], 200)
@@ -599,7 +636,8 @@ export function revisarInventario(
       nombre,
       tag,
       cedula,
-      responsable: responsable && !NO_ES_PERSONA.test(responsable) ? responsable : null,
+      responsable:
+        responsable && !sinPersona && !NO_ES_PERSONA.test(responsable) ? responsable : null,
       usuario: limpio(celda(fila, 'usuario'), 100),
       correo: correo && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo) ? correo : null,
       tipo: limpio(celda(fila, 'tipo'), 30)?.toUpperCase() ?? null,
@@ -614,8 +652,8 @@ export function revisarInventario(
       ip,
       conexion: deLista(celda(fila, 'conexion'), CONEXIONES),
       directorioActivo: deLista(celda(fila, 'directorioActivo'), DIRECTORIO),
-      ubicacion: limpio(celda(fila, 'ubicacion'), 100)?.toUpperCase() ?? null,
-      area: limpio(celda(fila, 'area'), 100)?.toUpperCase() ?? null,
+      ubicacion: lugarEscrito(celda(fila, 'ubicacion')),
+      area: lugarEscrito(celda(fila, 'area')),
       otros: Object.keys(otros).length > 0 ? otros : null
     })
   })
@@ -638,6 +676,10 @@ export interface PersonaParaCruce {
   // Grado segun el escalafon ("SUBS") y reparto (2026-11-10: ayudan cuando el nombre es corto)
   grado?: string
   repartoId?: number
+  // "SGOS SORIA GAVILEMA DIEGO PAUL", para mostrarla entre las personas posibles (085)
+  nombre?: string
+  // Sigla del reparto, para decir "en COED" entre las personas posibles (085)
+  reparto?: string
 }
 
 // Como escriben el grado en los inventarios hechos a mano y a que grados del escalafon corresponde.
@@ -694,11 +736,120 @@ export function cruzarResponsable(
   return encontradas.length > 1 ? 'varias' : null
 }
 
+// Una persona posible para un responsable por confirmar, con por que no es segura
+export interface CandidatoResponsable {
+  cedula: string
+  nombre: string
+  motivo: string
+}
+
+// Lo que dice la carga inteligente del responsable (085): la cedula si es seguro, o las personas
+// posibles para elegir en la vista previa
+export interface ResponsableBuscado {
+  cedula: string | null
+  dudoso: boolean
+  candidatos: CandidatoResponsable[]
+}
+
+// Dos palabras iguales o con una letra de diferencia (una de mas, de menos o cambiada): "JHONN" y
+// "JHON", "RRIERA" y "RIERA", "GISELLA" y "GISELA"
+function casiIgual(a: string, b: string): boolean {
+  if (a === b) return true
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i++
+  const resto = (x: string, desde: number): string => x.slice(desde)
+  return (
+    resto(a, i + 1) === resto(b, i + 1) ||
+    resto(a, i + 1) === resto(b, i) ||
+    resto(a, i) === resto(b, i + 1)
+  )
+}
+
+// Busca al responsable por su nombre, como cruzarResponsable, pero solo lo da por seguro si queda una
+// sola persona con el mismo grado (si el texto lo dice) y del reparto de la carga. Si no, devuelve las
+// personas posibles (hasta 5, las mas parecidas primero): otro grado (un ascenso), otro reparto,
+// varias personas o un nombre con una letra de diferencia. Sin nadie parecido, sin candidatos.
+export function buscarResponsable(
+  texto: string,
+  personas: PersonaParaCruce[],
+  grados: Set<string>,
+  repartoId: number
+): ResponsableBuscado {
+  const nada: ResponsableBuscado = { cedula: null, dudoso: false, candidatos: [] }
+  const todas = palabrasNombre(texto)
+  const delTexto = new Set(todas.flatMap((p) => (grados.has(p) ? [p] : (ALIAS_GRADO[p] ?? []))))
+  const palabras = todas.filter((p) => !grados.has(p) && !ALIAS_GRADO[p] && !NO_NOMBRE.has(p))
+  if (palabras.length < 2) return nada
+  let parecido = false
+  let posibles = personas.filter((p) => palabras.every((w) => p.palabras.has(w)))
+  if (posibles.length === 0) {
+    // Una letra de diferencia, solo en palabras de 4 letras o mas
+    parecido = true
+    posibles = personas.filter((p) =>
+      palabras.every(
+        (w) => p.palabras.has(w) || (w.length >= 4 && [...p.palabras].some((q) => casiIgual(w, q)))
+      )
+    )
+  }
+  if (posibles.length === 0) return nada
+  const mismoGrado = (p: PersonaParaCruce): boolean =>
+    delTexto.size === 0 || (p.grado !== undefined && delTexto.has(p.grado))
+  const mismoReparto = (p: PersonaParaCruce): boolean => p.repartoId === repartoId
+  // Las mas parecidas primero: mismo grado y mismo reparto
+  const puntos = (p: PersonaParaCruce): number =>
+    (mismoGrado(p) ? 2 : 0) + (mismoReparto(p) ? 1 : 0)
+  posibles = [...posibles].sort((a, b) => puntos(b) - puntos(a))
+  const mejores = posibles.filter((p) => puntos(p) === 3)
+  if (!parecido && mejores.length === 1) {
+    return { cedula: mejores[0].cedula, dudoso: false, candidatos: [] }
+  }
+  return {
+    cedula: null,
+    dudoso: true,
+    candidatos: posibles.slice(0, 5).map((p) => ({
+      cedula: p.cedula,
+      nombre: p.nombre ?? p.cedula,
+      motivo:
+        [
+          parecido && 'nombre parecido',
+          !mismoGrado(p) && `grado ${p.grado ?? 'distinto'}`,
+          !mismoReparto(p) && `en ${p.reparto ?? 'otro reparto'}`,
+          posibles.length > 1 && 'hay varias personas'
+        ]
+          .filter(Boolean)
+          .join(', ') || 'revisar'
+    }))
+  }
+}
+
 // Catalogo de directorias con sus secciones (migracion 024)
 export interface DirectoriaCatalogo {
   id: number
   nombre: string
   secciones: { id: number; nombre: string }[]
+  // El reparto de una directoria propia (085); null en las generales de la sede
+  repartoId?: number | null
+}
+
+// Palabras que no cuentan para abreviar una unidad
+const SIN_PESO = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'Y', 'E', 'EN', 'PARA'])
+
+// La abreviatura que se propone para una unidad del archivo que no esta en el catalogo (085), como
+// se escriben las directorias: solo letras y hasta 10. Una palabra, sus primeras 10 letras
+// ("FINANZAS"); varias, las 3 primeras de cada una ("EDUCACION MILITAR" queda EDUMIL). Se puede
+// cambiar en la vista previa.
+export function abreviarUnidad(texto: string): string {
+  const palabras = sinTildes(texto)
+    .toUpperCase()
+    .split(/[^A-ZÑ]+/)
+    .filter((p) => p.length > 1 && !SIN_PESO.has(p))
+  if (palabras.length === 0) return ''
+  if (palabras.length === 1) return palabras[0].slice(0, 10)
+  return palabras
+    .map((p) => p.slice(0, 3))
+    .join('')
+    .slice(0, 10)
 }
 
 // Como escriben las directorias en los inventarios hechos a mano (ya sin espacios ni tildes)

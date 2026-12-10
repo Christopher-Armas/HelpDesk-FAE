@@ -1,6 +1,6 @@
 # Estado para retomar - HelpDesk TI
 
-Actualizado: 2026-12-10 (PC de la oficina), con la migracion 084 (siglas del informe tecnico) y la version 1.1.9.
+Actualizado: 2026-12-10 (PC de la oficina), con las migraciones 084 (siglas del informe tecnico) y 085 (carga inteligente del parque) y la version 1.1.10.
 Leer esto primero. El detalle y el historial estan en `BITACORA.md`, que es muy
 grande: buscar en ella por tema o fecha, no leerla entera.
 
@@ -10,16 +10,16 @@ grande: buscar en ella por tema o fecha, no leerla entera.
   definitiva a TICs y la documentacion de la ESPE (7 al 11 de diciembre).
 - Se trabaja en `main`. `diseno-helpdesk` quedo en `a6a8990` (2026-12-05).
 - El proyecto compila, pasa las pruebas y arma el instalador sin esta carpeta (comprobado el 2026-12-07).
-- Version en `package.json`: 1.1.9. Electron 45.4.1.
-- Ultima migracion: 084 (siglas del informe tecnico y numeracion por siglas). La siguiente es la 085.
+- Version en `package.json`: 1.1.10. Electron 45.4.1.
+- Ultima migracion: 085 (carga inteligente del parque y directorias por reparto). La siguiente es la 086.
 - De la 071 a la 073 estan aplicadas en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
 - El codigo nuevo necesita la 071: sin ella fallan las busquedas de equipos. Orden en cada PC:
   respaldo, migracion 071, `db/usuario_app.sql` y despues la app.
 
 | PC | Base | Codigo |
 |---|---|---|
-| Casa (Christopher) | 083 desde el 2026-12-10; falta la 084 | Falta la 1.1.9 |
-| Oficina (servidor) | 084 desde el 2026-12-10 (tiene tambien la 081 vieja de la oficina, sin efecto) | Al dia |
+| Casa (Christopher) | 083 desde el 2026-12-10; faltan la 084 y la 085 | Falta la 1.1.10 |
+| Oficina (servidor) | 085 desde el 2026-12-10 (tiene tambien la 081 vieja de la oficina, sin efecto) | Al dia |
 | Laptop de Rosa | 070 desde el 2026-12-03 (`HelpDesk_prueba_respaldo`) | Falta traer la renovacion visual del 5 |
 
 ## Mapa rapido

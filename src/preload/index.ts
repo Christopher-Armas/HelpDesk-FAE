@@ -83,7 +83,9 @@ import type {
   TipoMovimiento,
   FirmaInforme,
   DatosFijosInforme,
+  DirectoriaDeUnidad,
   InformeEmitido,
+  RevisionCargaInventario,
   SiglasInforme,
   SiglasPropias,
   TecnicoFirma,
@@ -254,8 +256,21 @@ const api = {
     nombreFormato: string | null
   ): Promise<CargaInventarioPreparada> =>
     ipcRenderer.invoke('equipos:preparar', repartoId, mapeo, nombreFormato),
-  aplicarInventario: (carga: number, mover: boolean): Promise<VistaPreviaInventario> =>
-    ipcRenderer.invoke('equipos:aplicar', carga, mover),
+  // Con las directorias decididas para las unidades del archivo (085)
+  aplicarInventario: (
+    carga: number,
+    mover: boolean,
+    directorias: DirectoriaDeUnidad[]
+  ): Promise<VistaPreviaInventario> =>
+    ipcRenderer.invoke('equipos:aplicar', carga, mover, directorias),
+  // Responsables por confirmar y directorias nuevas de una carga (085)
+  revisarCargaInventario: (carga: number): Promise<RevisionCargaInventario> =>
+    ipcRenderer.invoke('equipos:revisar-carga', carga),
+  elegirResponsableInventario: (
+    carga: number,
+    fila: number,
+    cedula: string | null
+  ): Promise<void> => ipcRenderer.invoke('equipos:elegir-responsable', carga, fila, cedula),
   crearReparto: (nombre: string): Promise<ItemEscalafon> =>
     ipcRenderer.invoke('equipos:crear-reparto', nombre),
   // Deshacer una carga (074). null: la base todavia no tiene esa opcion

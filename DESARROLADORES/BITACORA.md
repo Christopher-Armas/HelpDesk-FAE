@@ -805,6 +805,19 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-10 (PC de la oficina) - Carga inteligente del parque informatico (085, version 1.1.10)
+- Pedido de Christopher con el Excel de COEDMA (68 equipos, sin cedulas ni directoria, "No" en el codigo del bien). Simulado con el escalafon de la oficina: antes entraban 50 (17 filas "No" se tomaban como el mismo codigo); ahora entran 67 (falla solo la fila 27, codigo 6740733 repetido de verdad en el archivo).
+- Por indicacion del ingeniero se carga con el reparto COED (ahi esta el personal en el escalafon), aunque BAMAS lo absorba.
+- Lectura (`inventario.ts`): "NO", "NO TIENE", "SIN"... no son codigo; un codigo sin cifras es una nota (queda en otros datos); "Si/No Dominio FAE" es AGREGADO/PENDIENTE; "SIN USO...", "SIN USUARIO ACTUAL..." no son personas (nota en otros datos); "SIN" o "N/A" en directoria o seccion es vacio. Un equipo sin codigo, serie, MAC, nombre ni IP entra si la fila trae al menos 2 datos que lo describen.
+- Responsable (`buscarResponsable`): seguro solo si queda una persona vigente con el mismo grado y del reparto de la carga; si no, hasta 5 personas posibles (otro grado, otro reparto, varias o una letra de diferencia: JHONN/JHON, RRIERA/RIERA). Con COEDMA: 33 seguros, 27 por confirmar, 7 sin responsable. `cruzarResponsable` queda igual (sus pruebas).
+- Migracion 085: `directorias.reparto_id` (null = generales de la sede; unico por reparto y nombre), `agregar_directoria_reparto`, `renombrar_directoria` revisa el nombre dentro del reparto; `inventario_nuevo.candidatos` y `responsable_dudoso`; `preparar_inventario` reconoce al equipo sin identificar por responsable, marca y procesador dentro del reparto; `revisar_carga_inventario`, `elegir_responsable_inventario` y `aplicar_inventario(carga, mover, directorias)` que crea las directorias propias del reparto.
+- Sin directoria en el archivo, la seccion es la unidad; las directorias se reconocen con las propias del reparto y con las generales solo si el reparto ya las usa (la sede). Asi FINANZAS de COED no se toma por la de la sede.
+- Pantalla: vista previa con "Responsables por confirmar" (se elige entre las personas posibles o se deja vacio) y "Directorias del archivo que no estan en el catalogo" (crear con la abreviatura propuesta, EDUMIL, CULFIS..., usar una que existe o no poner). `RevisionCarga.tsx`.
+- `db/base_completa.sql` regenerada (base_completa 084 + 085) y comprobada en una base vacia con `db/usuario_app.sql`. Aplicada en la oficina con respaldo previo (`antes_085_*.backup`).
+- Verificado: tipos y lint sin errores; simulacion del Excel de COEDMA con el codigo real. No se corrieron las pruebas. Falta probar la carga en la app.
+- Pendiente: las pantallas que eligen directoria (personas, ficha del equipo) muestran todas sin decir de que reparto son.
+- En casa: pull, respaldo, migraciones 084 y 085 y `db/usuario_app.sql`.
+
 ### 2026-12-10 (PC de la oficina) - Siglas del informe tecnico (084), aviso al salir del escalafon y ubicacion de equipos sin responsable (version 1.1.9)
 - Oficina puesta al dia: pull hasta f4435b8 y migraciones 081 (equipos libres), 082 y 083 + `db/usuario_app.sql`, con respaldo previo. El commit local de la oficina del 9 (081 vieja del informe) quedo en la rama local `respaldo-oficina-2026-12-09`: casa lo rehizo como 082. En la base de la oficina sigue anotada la 081 vieja; la 082 reemplaza su funcion.
 - Escalafon del Excel del 1-dic aplicado en la oficina el 2026-12-10 a las 08:23, despues de comprobar que los numeros cuadraban.

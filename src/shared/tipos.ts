@@ -252,6 +252,31 @@ export interface EventoEquipo {
   pc: string | null
 }
 
+// Lo que el administrador decide antes de aplicar una carga del parque (085)
+export interface RevisionCargaInventario {
+  // Responsables por confirmar: el texto del archivo y las personas posibles
+  dudosos: {
+    fila: number
+    texto: string | null
+    candidatos: { cedula: string; nombre: string; motivo: string }[]
+    elegida: string | null
+  }[]
+  // Unidades del archivo que no son una directoria conocida del reparto, con la abreviatura
+  // propuesta y las directorias que ya hay para elegir una
+  unidades: { texto: string; filas: number; propuesta: string }[]
+  directorias: { id: number; nombre: string; propia: boolean }[]
+  // Equipos sin codigo, serie, MAC, nombre ni IP que entran como nuevos
+  sinIdentificar: number
+}
+
+// La directoria decidida para una unidad del archivo: crear una del reparto con ese nombre, usar una
+// que ya existe, o nada (no se pone)
+export interface DirectoriaDeUnidad {
+  texto: string
+  nombre?: string
+  directoriaId?: number
+}
+
 export interface VistaPreviaInventario {
   carga: number
   filasValidas: number

@@ -181,7 +181,8 @@ describe('migraciones', () => {
       '081_equipos_libres_escalafon',
       '082_datos_fijos_del_informe',
       '083_registro_de_informes',
-      '084_siglas_informe_por_reparto'
+      '084_siglas_informe_por_reparto',
+      '085_carga_inteligente_parque'
     ])
   })
 
