@@ -16,7 +16,7 @@ import {
 import { CloseOutlined, FilePdfOutlined, FileSearchOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import ImagenBase from '../../../components/ImagenBase'
-import type { Equipo } from '../../../../../shared/tipos'
+import type { Equipo, TecnicoFirma } from '../../../../../shared/tipos'
 import { fechaInforme, type DatosInformeTecnico } from '../../../../../shared/informeTecnico'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
 import { limpiarError } from '../../../utils/formato'
@@ -131,17 +131,29 @@ function FormularioInforme({
   const [firmaNombre, setFirmaNombre] = useState(recordado.firmaNombre ?? '')
   const [firmaGrado, setFirmaGrado] = useState(recordado.firmaGrado ?? '')
   const [firmaCargo, setFirmaCargo] = useState(recordado.firmaCargo ?? 'Técnico Dpto. TIC DIRACE.')
-  // La firma guardada en Pies de firma (080, 2026-12-09) sale sola; se puede cambiar para este informe
+  // El codigo y PARA guardados (082) salen solos en cualquier PC; se pueden cambiar para este informe
   useEffect(() => {
     let vigente = true
     window.api
-      .firmaInforme()
-      .then((f) => {
-        if (!vigente || !f.nombre) return
-        setFirmaNombre(f.nombre)
-        setFirmaGrado(f.grado)
-        if (f.cargo) setFirmaCargo(f.cargo)
+      .datosInforme()
+      .then((d) => {
+        if (!vigente) return
+        if (d.codigo) setCodigo(d.codigo)
+        if (d.paraNombre) setParaNombre(d.paraNombre)
+        if (d.paraCargo) setParaCargo(d.paraCargo)
       })
+      .catch(() => undefined)
+    return () => {
+      vigente = false
+    }
+  }, [])
+  // Quien firma se elige entre los tecnicos habilitados (2026-12-09): llena su nombre y su grado
+  const [tecnicos, setTecnicos] = useState<TecnicoFirma[]>([])
+  useEffect(() => {
+    let vigente = true
+    window.api
+      .tecnicosFirmaInforme()
+      .then((t) => vigente && setTecnicos(t))
       .catch(() => undefined)
     return () => {
       vigente = false
@@ -248,6 +260,14 @@ function FormularioInforme({
       const ruta = await window.api.informeTecnicoPdf(datos)
       if (!ruta) return
       setVuelta((v) => v + 1)
+      // El codigo y PARA quedan guardados para el proximo informe de cualquier PC (082)
+      window.api
+        .recordarDatosInforme({
+          codigo: datos.codigo,
+          paraNombre: datos.paraNombre,
+          paraCargo: datos.paraCargo
+        })
+        .catch(() => undefined)
       // Se recuerdan PARA y la firma para el proximo informe, solo en esta PC
       try {
         localStorage.setItem(
@@ -552,6 +572,29 @@ function FormularioInforme({
           </div>
 
           <div className="hoja-firma">
+            {/* Elegir quien firma entre los tecnicos habilitados: llena su nombre y su grado.
+                No sale en el PDF. */}
+            <AyudaControl ayuda="Elija al técnico que firma: se llenan su nombre y su grado. Solo salen los técnicos habilitados.">
+              <Select
+                className="hoja-buscar-firma"
+                showSearch
+                allowClear
+                placeholder="Buscar técnico que firma"
+                optionFilterProp="label"
+                value={null}
+                options={tecnicos.map((t) => ({
+                  value: t.id,
+                  label: [t.grado, t.nombre].filter(Boolean).join(' ')
+                }))}
+                onChange={(id) => {
+                  const t = tecnicos.find((x) => x.id === id)
+                  if (!t) return
+                  setFirmaNombre(t.nombre.toUpperCase())
+                  setFirmaGrado(t.grado ? `${t.grado}.` : '')
+                }}
+                notFoundContent="No hay técnicos habilitados con ese nombre"
+              />
+            </AyudaControl>
             {linea(firmaNombre, setFirmaNombre, '', 300, 'Nombre de quien firma')}
             {linea(firmaGrado, setFirmaGrado, '', 300, 'Grado de quien firma')}
             {linea(

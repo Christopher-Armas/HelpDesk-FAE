@@ -812,6 +812,20 @@ export interface FirmaInforme {
   cargo: string
 }
 
+// Tecnico habilitado que puede firmar el informe tecnico, con el grado y nombre del escalafon
+export interface TecnicoFirma {
+  id: number
+  nombre: string
+  grado: string
+}
+
+// Lo que se repite en cada informe tecnico (082): el codigo del numero y a quien va dirigido
+export interface DatosFijosInforme {
+  codigo: string
+  paraNombre: string
+  paraCargo: string
+}
+
 export interface FirmasOrden {
   // El nombre (solo letras en mayuscula) y la cedula (10 cifras) de cada uno (2026-11-25)
   supervisor: string

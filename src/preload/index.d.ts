@@ -81,6 +81,8 @@ import type {
   SituacionEquipo,
   TipoMovimiento,
   FirmaInforme,
+  DatosFijosInforme,
+  TecnicoFirma,
   FirmasOrden,
   GradoPrioridad,
   NivelPrioridad,
@@ -167,6 +169,9 @@ declare global {
       tipoAdministrador: (id: number, maestro: boolean) => Promise<void>
       firmasOrden: () => Promise<FirmasOrden>
       firmaInforme: () => Promise<FirmaInforme>
+      datosInforme: () => Promise<DatosFijosInforme>
+      recordarDatosInforme: (datos: DatosFijosInforme) => Promise<DatosFijosInforme>
+      tecnicosFirmaInforme: () => Promise<TecnicoFirma[]>
       guardarFirmaInforme: (datos: FirmaInforme) => Promise<FirmaInforme>
       guardarFirmaOrden: (
         quien: 'supervisor' | 'jefe',

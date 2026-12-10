@@ -82,6 +82,8 @@ import type {
   SituacionEquipo,
   TipoMovimiento,
   FirmaInforme,
+  DatosFijosInforme,
+  TecnicoFirma,
   FirmasOrden,
   GradoPrioridad,
   NivelPrioridad,
@@ -191,6 +193,11 @@ const api = {
   firmasOrden: (): Promise<FirmasOrden> => ipcRenderer.invoke('firmas:obtener'),
   // Firma del informe tecnico (080)
   firmaInforme: (): Promise<FirmaInforme> => ipcRenderer.invoke('firmas:informe'),
+  datosInforme: (): Promise<DatosFijosInforme> => ipcRenderer.invoke('firmas:datos-informe'),
+  recordarDatosInforme: (datos: DatosFijosInforme): Promise<DatosFijosInforme> =>
+    ipcRenderer.invoke('firmas:recordar-datos-informe', datos),
+  tecnicosFirmaInforme: (): Promise<TecnicoFirma[]> =>
+    ipcRenderer.invoke('firmas:tecnicos-informe'),
   guardarFirmaInforme: (datos: FirmaInforme): Promise<FirmaInforme> =>
     ipcRenderer.invoke('firmas:guardar-informe', datos),
   guardarFirmaOrden: (

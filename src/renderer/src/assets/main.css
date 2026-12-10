@@ -1482,6 +1482,10 @@ body .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   margin: 0 0 10px 0;
   font-family: system-ui, sans-serif;
 }
+.hoja-buscar-firma {
+  width: 100%;
+  margin-bottom: 8px;
+}
 .hoja-firma {
   margin: 60px 0 0 28px;
   display: flex;

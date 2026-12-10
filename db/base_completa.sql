@@ -1,5 +1,5 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a las migraciones 001 a 081 aplicadas en orden. Para actualizar una base que ya existe se
+-- Equivale a las migraciones 001 a 082 aplicadas en orden. Para actualizar una base que ya existe se
 -- usan las de DESARROLADORES/migraciones. No trae personas, tickets ni equipos: el escalafon se carga
 -- desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
@@ -9,7 +9,7 @@
 --   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 --
 -- Administrador inicial: usuario general, clave temporal GENERAL (pide cambiarla al entrar).
--- Generada con pg_dump 18.6 el 2026-12-09 (base_completa 001-080 mas la 081).
+-- Generada con pg_dump 18.6 el 2026-12-09 (base_completa 001-081 mas la 082).
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -2366,15 +2366,22 @@ $_$;
 CREATE FUNCTION public.guardar_firma_informe(p_clave text, p_valor text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $$
+    AS $_$
 DECLARE
   v_valor TEXT := nullif(btrim(regexp_replace(coalesce(p_valor, ''), '\s+', ' ', 'g')), '');
 BEGIN
-  IF p_clave NOT IN ('informe_firma_nombre', 'informe_firma_grado', 'informe_firma_cargo') THEN
-    RAISE EXCEPTION 'Solo se guarda el nombre, el grado y el cargo de quien firma el informe tecnico.';
+  IF p_clave NOT IN ('informe_firma_nombre', 'informe_firma_grado', 'informe_firma_cargo',
+                     'informe_codigo', 'informe_para_nombre', 'informe_para_cargo') THEN
+    RAISE EXCEPTION 'Solo se guardan la firma, el codigo y el destinatario del informe tecnico.';
   END IF;
   IF length(coalesce(v_valor, '')) > 150 THEN
-    RAISE EXCEPTION 'Cada dato de la firma admite hasta 150 caracteres.';
+    RAISE EXCEPTION 'Cada dato del informe admite hasta 150 caracteres.';
+  END IF;
+  IF p_clave = 'informe_codigo' AND v_valor IS NOT NULL THEN
+    v_valor := upper(v_valor);
+    IF v_valor !~ '^[A-Z0-9]+(-[A-Z0-9]+)*$' OR length(v_valor) > 30 THEN
+      RAISE EXCEPTION 'El codigo del informe solo lleva letras, numeros y guiones (por ejemplo FA-JI-H).';
+    END IF;
   END IF;
   IF v_valor IS NULL THEN
     DELETE FROM configuracion WHERE clave = p_clave;
@@ -2384,12 +2391,15 @@ BEGIN
       CASE p_clave
         WHEN 'informe_firma_nombre' THEN 'Nombre de quien firma el informe tecnico'
         WHEN 'informe_firma_grado' THEN 'Grado de quien firma el informe tecnico'
-        ELSE 'Cargo de quien firma el informe tecnico'
+        WHEN 'informe_firma_cargo' THEN 'Cargo de quien firma el informe tecnico'
+        WHEN 'informe_codigo' THEN 'Codigo del numero del informe tecnico'
+        WHEN 'informe_para_nombre' THEN 'Grado y nombre de a quien va dirigido el informe tecnico'
+        ELSE 'Cargo de a quien va dirigido el informe tecnico'
       END)
     ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor;
   END IF;
 END
-$$;
+$_$;
 
 
 --
@@ -6496,6 +6506,7 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('078_eliminar_equi
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('079_datos_de_la_hoja', '2026-12-09 10:59:15.775666-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('080_firma_del_informe_tecnico', '2026-12-09 11:28:58.636984-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('081_equipos_libres_escalafon', '2026-12-09 22:44:04.067475-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('082_datos_fijos_del_informe', '2026-12-09 23:36:02.778972-05');
 
 
 --

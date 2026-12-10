@@ -2,7 +2,7 @@ import { pool } from './db'
 import { manejar } from './ipcSeguro'
 import { exigirAdministrador, exigirSesion } from './sesion'
 import { validarCedula } from '../shared/cedula'
-import type { FirmaInforme, FirmasOrden } from '../shared/tipos'
+import type { DatosFijosInforme, FirmaInforme, FirmasOrden, TecnicoFirma } from '../shared/tipos'
 
 // Nombre y C.I. del supervisor y del jefe de departamento que salen en la orden de trabajo (059 y
 // 060). Los escribe el administrador en Administracion del sistema > Firmas de la orden; en la hoja se
@@ -44,7 +44,73 @@ export async function leerFirmaInforme(): Promise<FirmaInforme> {
   }
 }
 
+// Codigo del numero y PARA del informe tecnico (082). Sin la 082, vacios.
+const CLAVES_DATOS = {
+  codigo: 'informe_codigo',
+  paraNombre: 'informe_para_nombre',
+  paraCargo: 'informe_para_cargo'
+} as const
+const CAMPOS_DATOS = ['codigo', 'paraNombre', 'paraCargo'] as const
+
+export async function leerDatosInforme(): Promise<DatosFijosInforme> {
+  const { rows } = await pool
+    .query<{ clave: string; valor: string }>(
+      'SELECT clave, valor FROM configuracion WHERE clave = ANY($1::text[])',
+      [Object.values(CLAVES_DATOS)]
+    )
+    .catch(() => ({ rows: [] as { clave: string; valor: string }[] }))
+  const valor = (clave: string): string => rows.find((f) => f.clave === clave)?.valor ?? ''
+  return {
+    codigo: valor(CLAVES_DATOS.codigo),
+    paraNombre: valor(CLAVES_DATOS.paraNombre),
+    paraCargo: valor(CLAVES_DATOS.paraCargo)
+  }
+}
+
+// Lo guarda cada informe al exportarse: el siguiente, en cualquier PC, sale con lo ultimo que se uso
+async function guardarDatosInforme(datos: unknown): Promise<DatosFijosInforme> {
+  const d = (datos ?? {}) as Partial<DatosFijosInforme>
+  const cliente = await pool.connect()
+  try {
+    await cliente.query('BEGIN')
+    for (const campo of CAMPOS_DATOS) {
+      const valor = String(d[campo] ?? '').slice(0, 150)
+      if (!valor.trim()) continue
+      await cliente.query('SELECT guardar_firma_informe($1, $2)', [CLAVES_DATOS[campo], valor])
+    }
+    await cliente.query('COMMIT')
+  } catch (err) {
+    await cliente.query('ROLLBACK').catch(() => {})
+    throw err
+  } finally {
+    cliente.release()
+  }
+  return leerDatosInforme()
+}
+
 export function registrarIpcFirmasOrden(): void {
+  manejar('firmas:datos-informe', (): Promise<DatosFijosInforme> => {
+    exigirSesion()
+    return leerDatosInforme()
+  })
+  manejar('firmas:recordar-datos-informe', (_e, datos: unknown): Promise<DatosFijosInforme> => {
+    exigirSesion()
+    return guardarDatosInforme(datos)
+  })
+  // Los tecnicos habilitados, para elegir quien firma el informe tecnico (2026-12-09)
+  manejar('firmas:tecnicos-informe', async (): Promise<TecnicoFirma[]> => {
+    exigirSesion()
+    const { rows } = await pool.query<TecnicoFirma>(
+      `SELECT t.id, coalesce(p.nombres, t.nombres) AS nombre,
+              coalesce(nullif(g.nombre, 'SINDE'), '') AS grado
+       FROM tecnicos t
+       LEFT JOIN personal p ON p.cedula = t.cedula
+       LEFT JOIN grados g ON g.id = p.grado_id
+       WHERE t.activo
+       ORDER BY 2`
+    )
+    return rows
+  })
   manejar('firmas:informe', (): Promise<FirmaInforme> => {
     exigirSesion()
     return leerFirmaInforme()

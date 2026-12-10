@@ -805,6 +805,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 - Informe tecnico: codigo, PARA y firma sin escribirlos cada vez (082)
+- En la oficina el informe salio con Nro. y PARA vacios: se recordaban solo en la PC donde se escribieron (localStorage). Ningun cambio del codigo de hoy los borra; lo probable es otra PC, otro usuario de Windows o una reinstalacion.
+- Migracion 082: `guardar_firma_informe` tambien guarda `informe_codigo`, `informe_para_nombre` e `informe_para_cargo`. Cada informe exportado los guarda (`firmas:recordar-datos-informe`) y el siguiente, en cualquier PC, sale con ellos.
+- Pedido del usuario: quien firma se elige entre los tecnicos habilitados (`firmas:tecnicos-informe`, `tecnicos.activo`) y se llenan nombre y grado; no sale en el PDF. Se quito de Pies de firma la tarjeta del informe tecnico (080): quedan Supervisor y Jefe.
+- Verificado: tipos, lint sin errores, 174 pruebas, 169 de base, base_completa = 081 + 082. Falta probar la pantalla.
+
 ### 2026-12-09 - Escalafon: equipos sin responsable y nombre en las filas con error (081, version 1.1.8)
 - Error de la oficina al aplicar el escalafon: "update o delete en personal viola la llave foranea equipos_responsable_cedula_fkey". Quien ya no constaba y no tenia tickets se eliminaba, aunque seguia como responsable de un equipo; la carga entera se cancelaba.
 - Migracion 081 (pedido del ingeniero): `persona_con_historia` tambien cuenta equipos y movimientos, asi esa persona queda NO VIGENTE. Los equipos activos de quien ya no consta o pasa a otro reparto quedan sin responsable, con su movimiento (`pc` = `ESCALAFON n`) y la nota en el detalle de la persona. Si el equipo ya esta en el reparto nuevo, se queda con la persona. Los dados de baja no se tocan.
