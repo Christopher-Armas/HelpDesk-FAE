@@ -28,6 +28,12 @@ import PanelLateral from '../../../components/PanelLateral'
 // boton abre un panel a la derecha con el equipo y el buscador de personas; mientras esta abierto,
 // la fila se marca en azul para no perder el hilo. [Siguiente sin asignar] pasa al proximo equipo.
 
+// Donde esta el equipo (2026-12-10): la directoria y la seccion que tiene guardadas siguen aunque
+// quede sin responsable (por ejemplo al actualizar el escalafon), y ayudan a saber a quien asignarlo.
+// Despues, la ubicacion y el area escritas del inventario anterior.
+const lugarDe = (e: Equipo): string =>
+  [e.directoria, e.seccion, e.ubicacion, e.area].filter(Boolean).join(' / ')
+
 function EquiposSinResponsable(): React.JSX.Element {
   const { message } = App.useApp()
   const [equipos, setEquipos] = useState<Equipo[]>([])
@@ -58,7 +64,7 @@ function EquiposSinResponsable(): React.JSX.Element {
   const texto = filtro.trim().toUpperCase()
   const visibles = texto
     ? equipos.filter((e) =>
-        [e.codigo, e.serial, e.nombre, e.responsableTexto, e.reparto, e.ubicacion, e.area].some(
+        [e.codigo, e.codigoTic, e.serial, e.nombre, e.responsableTexto, e.reparto, lugarDe(e)].some(
           (v) => v?.toUpperCase().includes(texto)
         )
       )
@@ -111,7 +117,7 @@ function EquiposSinResponsable(): React.JSX.Element {
     {
       title: 'Ubicación',
       key: 'ubicacion',
-      render: (_: unknown, e) => [e.ubicacion, e.area].filter(Boolean).join(' / ') || '-'
+      render: (_: unknown, e) => lugarDe(e) || '-'
     },
     {
       title: 'Custodio en inventario anterior',
@@ -212,7 +218,7 @@ function EquiposSinResponsable(): React.JSX.Element {
               <Descriptions.Item label="Serie">{activo.serial || '-'}</Descriptions.Item>
               <Descriptions.Item label="Reparto">{activo.reparto || '-'}</Descriptions.Item>
               <Descriptions.Item label="Ubicación">
-                {[activo.ubicacion, activo.area].filter(Boolean).join(' / ') || '-'}
+                {lugarDe(activo) || '-'}
               </Descriptions.Item>
               <Descriptions.Item label="Custodio en inventario anterior">
                 {activo.responsableTexto || '-'}

@@ -99,6 +99,8 @@ const ACCIONES: Record<string, [string, Detalle?]> = {
   'reportes:pdf': ['Descargó un reporte en PDF'],
   'reportes:informe': ['Descargó un informe'],
   'reportes:informe-tecnico': ['Descargó un informe técnico'],
+  // El primer dato es el id del reparto: se anotan las siglas
+  'reportes:guardar-siglas-informe': ['Cambió las siglas del informe de un reparto', 'segundo'],
   'reportes:ordenes': ['Imprimió órdenes de trabajo'],
   'reportes:equipos': ['Descargó un reporte de equipos'],
   'respaldo:usb': ['Sacó el backup externo'],

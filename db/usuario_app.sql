@@ -310,4 +310,13 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Siglas del informe tecnico y numeracion por siglas (084)
+DO $$ BEGIN
+  IF to_regprocedure('emitir_informe_siglas(text,smallint,text,text,text,text,text,text,integer)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION guardar_siglas_informe(INT, TEXT),
+      proximo_informe_siglas(TEXT, SMALLINT),
+      emitir_informe_siglas(TEXT, SMALLINT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INT) TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

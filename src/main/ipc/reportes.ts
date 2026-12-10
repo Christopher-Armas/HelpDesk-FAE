@@ -4,7 +4,13 @@ import { ticketsEntreFechas, ticketsPorNumeros } from '../datos/consulta'
 import { equipoPorCodigo } from '../datos/equipos'
 import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
-import { informesEmitidos, proximoInforme } from '../datos/informes'
+import {
+  guardarSiglasInforme,
+  informesEmitidos,
+  listarSiglasInforme,
+  proximoInforme,
+  siglasPropias
+} from '../datos/informes'
 import { controlNumeracion } from '../datos/numeracion'
 import { logosOrden } from '../logos'
 import { leerFirmasOrden } from '../firmasOrden'
@@ -19,6 +25,8 @@ import {
   type LogosOrden,
   type TicketConsulta,
   type ControlNumeracion,
+  type SiglasInforme,
+  type SiglasPropias,
   FirmasOrden
 } from '../../shared/tipos'
 import { manejar } from '../ipcSeguro'
@@ -50,14 +58,13 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
     throw new Error('Agregue al menos un equipo a la tabla.')
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t(d.fecha))) throw new Error('Falta la fecha del informe.')
-  // El codigo (046): letras y cifras en mayusculas, separadas por guiones, como FA-JI-H
+  // Las siglas (084): letras y cifras en mayusculas, separadas por guiones, como FA-JI-H
   if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(t(d.codigo, 30).toUpperCase())) {
-    throw new Error('El código del informe solo lleva letras, cifras y guiones, como FA-JI-H.')
+    throw new Error('Escriba las siglas del informe: letras, números y guiones, como FA-JI-H.')
   }
   // Todos los campos son obligatorios
   // El nombre de PARA es opcional (2026-12-09): sin el, sale solo el cargo
   const campos = [
-    d.codigo,
     d.ciudad,
     d.paraCargo,
     d.asunto,
@@ -77,8 +84,8 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
     throw new Error('Llene todos los campos del informe y de la tabla.')
   }
   return {
+    // Las siglas escritas en la hoja (084); el numero lo pone la base al guardar
     codigo: t(d.codigo, 30).toUpperCase(),
-    // Lo pone la base al guardar (046)
     numero: '',
     fecha: t(d.fecha, 10),
     ciudad: t(d.ciudad, 60),
@@ -179,14 +186,39 @@ export function registrarIpcReportes(): void {
     exigirAdministrador()
     return informePdf(BrowserWindow.fromWebContents(e.sender), informeValido(datos))
   })
-  // El numero que tendria el proximo informe tecnico (046), para mostrarlo en la pantalla
+  // El informe tecnico lo hacen tecnicos y administradores (084). Las siglas del reparto de quien
+  // lo hace, para llenarlas solas en la hoja
+  manejar('reportes:siglas-propias', (): Promise<SiglasPropias> => {
+    exigirSesion()
+    return siglasPropias(obtenerSesion())
+  })
+  // El numero que tendria el proximo informe con esas siglas, para mostrarlo en la hoja (084)
   manejar(
     'reportes:proximo-informe',
-    async (_e, codigo: unknown, anio: unknown): Promise<string> => {
-      exigirAdministrador()
+    async (_e, siglas: unknown, anio: unknown): Promise<string> => {
+      exigirSesion()
       const a = Number(anio)
       if (!Number.isInteger(a) || a < 2000 || a > 2999) throw new Error('Falta el año del informe.')
-      return numeroInforme(String(codigo ?? '').slice(0, 30), a, await proximoInforme(a))
+      const s = String(siglas ?? '')
+        .trim()
+        .toUpperCase()
+        .slice(0, 30)
+      if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(s)) throw new Error('Siglas no válidas.')
+      return numeroInforme(s, a, await proximoInforme(s, a))
+    }
+  )
+  // Siglas del informe de cada reparto (084): las pone el administrador
+  manejar('reportes:siglas-informe', (): Promise<SiglasInforme[]> => {
+    exigirAdministrador()
+    return listarSiglasInforme()
+  })
+  manejar(
+    'reportes:guardar-siglas-informe',
+    (_e, reparto: unknown, siglas: unknown): Promise<string | null> => {
+      exigirAdministrador()
+      const id = Number(reparto)
+      if (!Number.isInteger(id)) throw new Error('Falta el reparto.')
+      return guardarSiglasInforme(id, String(siglas ?? '').slice(0, 40))
     }
   )
   // Registro de informes tecnicos emitidos (083)
@@ -194,9 +226,9 @@ export function registrarIpcReportes(): void {
     exigirAdministrador()
     return informesEmitidos()
   })
-  // Informe tecnico de equipos: solo el administrador, como los demas informes
+  // Informe tecnico de equipos: tecnicos y administradores (084)
   manejar('reportes:informe-tecnico', (e, datos: DatosInformeTecnico) => {
-    exigirAdministrador()
+    exigirSesion()
     return informeTecnicoPdf(BrowserWindow.fromWebContents(e.sender), informeTecnicoValido(datos))
   })
   // Ordenes de trabajo de uno o varios tickets (los de un mes, un ano o los elegidos), en un solo

@@ -32,6 +32,7 @@ import TituloWidget from '../../../components/TituloWidget'
 import BotonVolver from '../../../components/BotonVolver'
 import BotonConAyuda from '../../../components/BotonConAyuda'
 import AyudaControl from '../../../components/AyudaControl'
+import { useSesion } from '../../../utils/sesion'
 
 // Informe tecnico de equipos (con el modelo de TICs). Se entra desde Reportes, o desde un ticket NO SOLUCIONADO (Esperando pieza), que
 // trae su equipo. Se elige el tipo en un cuadro y se llena el informe con las partes del modelo
@@ -80,9 +81,8 @@ interface Fila {
   novedad: string
 }
 
-// Codigo del numero del modelo de TICs (FA-JI-H-2026-0105-O): fijo, no se escribe (2026-12-09). El
-// numero sigue la secuencia del ano en la base (046)
-const CODIGO_INFORME = 'FA-JI-H'
+// Las siglas del numero (FA-JI-H-2026-0105-O) se escriben en la hoja; salen solas las del reparto
+// de quien hace el informe. El numero sigue la secuencia de esas siglas en el ano (084).
 
 // Ya no se recuerda nada en cada PC (2026-12-10): PARA sale de la base (082) y la firma se elige
 // entre los tecnicos habilitados. Se borra lo que haya quedado de antes.
@@ -104,7 +104,8 @@ function FormularioInforme({
   equipoInicial: Equipo | null
 }): React.JSX.Element {
   const siguiente = useRef(2)
-  const codigo = CODIGO_INFORME
+  // Siglas del numero (084): salen las del reparto de quien lo hace y se pueden escribir
+  const [siglas, setSiglas] = useState('')
   const [proximo, setProximo] = useState('')
   const [vuelta, setVuelta] = useState(0)
   const [fecha, setFecha] = useState<Dayjs>(dayjs())
@@ -188,32 +189,48 @@ function FormularioInforme({
       .catch(() => setSugerencias([]))
   }
 
-  const codigoValido = /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(codigo.trim())
-  const anio = fecha.year()
-  // El numero que tendra el informe (046): se vuelve a pedir al cambiar el codigo, el ano o despues
-  // de guardar uno. Es una vista: el numero de verdad lo aparta la base al guardar.
+  // Las siglas guardadas del reparto de quien lo hace salen solas, si todavia no se escribio nada
   useEffect(() => {
     let vigente = true
-    if (!codigoValido) {
+    window.api
+      .siglasPropias()
+      .then((p) => vigente && p.siglas && setSiglas((s) => s || p.siglas!))
+      .catch(() => undefined)
+    return () => {
+      vigente = false
+    }
+  }, [])
+
+  const siglasLimpias = siglas.trim().toUpperCase()
+  const siglasValidas = /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(siglasLimpias)
+  const anio = fecha.year()
+  // El numero que tendra el informe (084): sigue la secuencia de esas siglas en el ano; sin
+  // informes con esas siglas empieza en 0001. Se vuelve a pedir al cambiar las siglas, el ano o
+  // despues de guardar uno. Es una vista: el numero de verdad lo aparta la base al guardar.
+  useEffect(() => {
+    let vigente = true
+    if (!siglasValidas) {
       queueMicrotask(() => vigente && setProximo(''))
       return () => {
         vigente = false
       }
     }
     window.api
-      .proximoInformeTecnico(codigo.trim(), anio)
+      .proximoInformeTecnico(siglasLimpias, anio)
       .then((n) => vigente && setProximo(n))
       .catch(() => vigente && setProximo(''))
     return () => {
       vigente = false
     }
-  }, [codigo, codigoValido, anio, vuelta])
+  }, [siglasLimpias, siglasValidas, anio, vuelta])
 
   // Lo que falta para poder descargar: todos los campos son obligatorios
   const vacio = (v: string): boolean => !v.trim()
   const faltan = [
-    vacio(codigo) && 'el código del informe',
-    !vacio(codigo) && !codigoValido && 'un código con solo letras, cifras y guiones (como FA-JI-H)',
+    vacio(siglas) && 'las siglas del número (como FA-JI-H)',
+    !vacio(siglas) &&
+      !siglasValidas &&
+      'unas siglas con solo letras, números y guiones (como FA-JI-H)',
     vacio(ciudad) && 'la ciudad',
     vacio(paraCargo) && 'el cargo de PARA',
     vacio(asunto) && 'el asunto',
@@ -231,7 +248,8 @@ function FormularioInforme({
 
   async function descargar(): Promise<void> {
     const datos: DatosInformeTecnico = {
-      codigo: codigo.trim().toUpperCase(),
+      // Las siglas escritas; el numero lo pone la base al guardar (084)
+      codigo: siglasLimpias,
       numero: '',
       fecha: fecha.format('YYYY-MM-DD'),
       ciudad: ciudad.trim(),
@@ -258,10 +276,11 @@ function FormularioInforme({
       const ruta = await window.api.informeTecnicoPdf(datos)
       if (!ruta) return
       setVuelta((v) => v + 1)
-      // El codigo y PARA quedan guardados para el proximo informe de cualquier PC (082)
+      // PARA queda guardado para el proximo informe de cualquier PC (082). El codigo ya no se usa:
+      // son las siglas del reparto (084)
       window.api
         .recordarDatosInforme({
-          codigo: datos.codigo,
+          codigo: '',
           paraNombre: datos.paraNombre,
           paraCargo: datos.paraCargo
         })
@@ -319,8 +338,8 @@ function FormularioInforme({
       maxLength={largo}
     />
   )
-  // El numero que tendra el informe, sin el codigo (el codigo se escribe al lado)
-  const restoNumero = proximo ? proximo.slice(codigo.trim().length) : `-${anio}-____-O`
+  // El numero que tendra el informe, sin las siglas (las siglas se escriben al lado)
+  const restoNumero = proximo ? proximo.slice(siglasLimpias.length) : `-${anio}-____-O`
 
   return (
     <>
@@ -356,9 +375,19 @@ function FormularioInforme({
 
           <div className="hoja-numero">
             Nro.{' '}
-            <AyudaControl ayuda="El número es automático: sigue la secuencia del año y se aparta al guardar el PDF.">
+            <AyudaControl ayuda="Escriba las siglas, como FA-JI-H. El número es automático: si no hay informes con esas siglas en el año empieza en 0001, si hay sigue la secuencia. Se aparta al guardar el PDF.">
               <span>
-                {codigo}
+                <Input
+                  className="campo-hoja campo-codigo"
+                  variant="borderless"
+                  placeholder="SIGLAS"
+                  aria-label="Siglas del número del informe"
+                  value={siglas}
+                  maxLength={30}
+                  status={siglas.trim() && !siglasValidas ? 'error' : undefined}
+                  onChange={(e) => setSiglas(e.target.value.toUpperCase())}
+                  style={{ width: `${Math.max(siglas.length, 6) + 2}ch` }}
+                />
                 {restoNumero}
               </span>
             </AyudaControl>
@@ -673,6 +702,8 @@ function InformeTecnico(): React.JSX.Element {
   const [equipo, setEquipo] = useState<Equipo | null>(null)
   const [tipo, setTipo] = useState<string | null>(null)
   const [error, setError] = useState('')
+  // Los tecnicos tambien hacen informes (084); el Registro de informes es del administrador
+  const esAdmin = useSesion()?.rol === 'admin'
 
   // Desde un ticket: se trae su equipo por el codigo del bien
   useEffect(() => {
@@ -711,13 +742,15 @@ function InformeTecnico(): React.JSX.Element {
             onClick={() => setTipo(null)}
           />
         ) : (
-          <BotonConAyuda
-            ayuda="Lista de los informes técnicos emitidos, con su número, fecha, equipos, firma y quién los generó."
-            icon={<UnorderedListOutlined />}
-            onClick={() => setTipo(REGISTRO)}
-          >
-            Registro de informes
-          </BotonConAyuda>
+          esAdmin && (
+            <BotonConAyuda
+              ayuda="Lista de los informes técnicos emitidos, con su número, fecha, equipos, firma y quién los generó."
+              icon={<UnorderedListOutlined />}
+              onClick={() => setTipo(REGISTRO)}
+            >
+              Registro de informes
+            </BotonConAyuda>
+          )
         )
       }
     >

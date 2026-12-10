@@ -84,6 +84,8 @@ import type {
   FirmaInforme,
   DatosFijosInforme,
   InformeEmitido,
+  SiglasInforme,
+  SiglasPropias,
   TecnicoFirma,
   FirmasOrden,
   GradoPrioridad,
@@ -474,9 +476,15 @@ const api = {
   // Informe tecnico de equipos en PDF; null si se cancela
   informeTecnicoPdf: (datos: DatosInformeTecnico): Promise<string | null> =>
     ipcRenderer.invoke('reportes:informe-tecnico', datos),
-  // El numero que tendria el proximo informe tecnico (046), por ejemplo FA-JI-H-2026-0001-O
-  proximoInformeTecnico: (codigo: string, anio: number): Promise<string> =>
-    ipcRenderer.invoke('reportes:proximo-informe', codigo, anio),
+  // Las siglas del reparto de quien hace el informe, para llenarlas solas en la hoja (084)
+  siglasPropias: (): Promise<SiglasPropias> => ipcRenderer.invoke('reportes:siglas-propias'),
+  // El numero que tendria el proximo informe con esas siglas, por ejemplo FA-JI-H-2026-0001-O (084)
+  proximoInformeTecnico: (siglas: string, anio: number): Promise<string> =>
+    ipcRenderer.invoke('reportes:proximo-informe', siglas, anio),
+  // Siglas del informe de cada reparto (084)
+  siglasInforme: (): Promise<SiglasInforme[]> => ipcRenderer.invoke('reportes:siglas-informe'),
+  guardarSiglasInforme: (reparto: number, siglas: string): Promise<string | null> =>
+    ipcRenderer.invoke('reportes:guardar-siglas-informe', reparto, siglas),
   // Control de numeracion por reparto de un ano (auditorias)
   controlNumeracion: (anio: number): Promise<ControlNumeracion> =>
     ipcRenderer.invoke('reportes:control-numeracion', anio),
@@ -507,6 +515,8 @@ const api = {
 
   // Le dice al proceso principal si hay un ticket generado sin registrar (para avisar al cerrar)
   avisarTicketEnCurso: (numero: string | null): void => ipcRenderer.send('altas:en-curso', numero),
+  // Igual para otro trabajo a medias (escalafon revisado sin aplicar): el texto del aviso
+  avisarPendiente: (texto: string | null): void => ipcRenderer.send('pantalla:pendiente', texto),
 
   // Avisa cuando cualquier PC registra o cambia un ticket. Devuelve la funcion para dejar de escuchar.
   alCambiarTickets: (funcion: () => void): (() => void) => {

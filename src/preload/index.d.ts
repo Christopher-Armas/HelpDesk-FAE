@@ -83,6 +83,8 @@ import type {
   FirmaInforme,
   DatosFijosInforme,
   InformeEmitido,
+  SiglasInforme,
+  SiglasPropias,
   TecnicoFirma,
   FirmasOrden,
   GradoPrioridad,
@@ -339,7 +341,10 @@ declare global {
       reportePdf: (datos: DatosReporte) => Promise<string | null>
       informePdf: (datos: DatosInforme) => Promise<string | null>
       informeTecnicoPdf: (datos: DatosInformeTecnico) => Promise<string | null>
-      proximoInformeTecnico: (codigo: string, anio: number) => Promise<string>
+      siglasPropias: () => Promise<SiglasPropias>
+      proximoInformeTecnico: (siglas: string, anio: number) => Promise<string>
+      siglasInforme: () => Promise<SiglasInforme[]>
+      guardarSiglasInforme: (reparto: number, siglas: string) => Promise<string | null>
       vistaOrdenes: (ids: number[], editable?: boolean, modificar?: boolean) => Promise<string>
       controlNumeracion: (anio: number) => Promise<ControlNumeracion>
       ordenesPdf: (ids: number[], firmas: FirmasOrden) => Promise<string | null>
@@ -348,6 +353,7 @@ declare global {
       abrirArchivo: (ruta: string) => Promise<string>
 
       avisarTicketEnCurso: (numero: string | null) => void
+      avisarPendiente: (texto: string | null) => void
       alCambiarTickets: (funcion: () => void) => () => void
       botonVentana: (accion: 'minimizar' | 'maximizar' | 'cerrar') => void
       ventanaMaximizada: () => Promise<boolean>

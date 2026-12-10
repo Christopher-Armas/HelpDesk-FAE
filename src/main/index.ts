@@ -45,6 +45,12 @@ escuchar('altas:en-curso', (_evento, numero: unknown) => {
   ticketEnCurso = typeof numero === 'string' ? numero.slice(0, 20) : null
 })
 
+// Trabajo a medias de otra pantalla (escalafon revisado sin aplicar): su aviso para cerrar
+let trabajoPendiente: string | null = null
+escuchar('pantalla:pendiente', (_evento, texto: unknown) => {
+  trabajoPendiente = typeof texto === 'string' ? texto.slice(0, 200) : null
+})
+
 // Botones propios de minimizar, maximizar y cerrar (BotonesVentana.tsx). Cerrar pasa por close(),
 // asi sigue preguntando si queda un ticket sin registrar.
 escuchar('ventana:boton', (evento, accion: unknown) => {
@@ -114,6 +120,19 @@ function createWindow(): void {
 
   // Si queda un ticket generado sin registrar, pregunta antes de cerrar
   mainWindow.on('close', (evento) => {
+    if (ticketEnCurso === null && trabajoPendiente !== null) {
+      const salir = dialog.showMessageBoxSync(mainWindow, {
+        type: 'warning',
+        title: 'Cambios sin aplicar',
+        message: trabajoPendiente,
+        detail: 'Si cierra ahora, no se guarda nada y tendrá que volver a elegir el archivo.',
+        buttons: ['Cancelar', 'Cerrar sin aplicar'],
+        defaultId: 0,
+        cancelId: 0
+      })
+      if (salir === 0) evento.preventDefault()
+      return
+    }
     if (ticketEnCurso === null) return
     const numero = ticketEnCurso
     const respuesta = dialog.showMessageBoxSync(mainWindow, {

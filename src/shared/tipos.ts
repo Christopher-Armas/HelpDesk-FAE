@@ -825,6 +825,21 @@ export interface InformeEmitido {
   pc: string
 }
 
+// Siglas guardadas del informe tecnico de un reparto (084), como FA-JI-H. null: sin siglas
+export interface SiglasInforme {
+  id: number
+  reparto: string
+  siglas: string | null
+}
+
+// Las siglas que salen solas en la hoja del informe: las del reparto de trabajo de quien lo hace
+// (084). null si no tiene reparto o el reparto no tiene siglas: se escriben en la hoja.
+export interface SiglasPropias {
+  repartoId: number | null
+  reparto: string | null
+  siglas: string | null
+}
+
 // Tecnico habilitado que puede firmar el informe tecnico, con el grado y nombre del escalafon
 export interface TecnicoFirma {
   id: number

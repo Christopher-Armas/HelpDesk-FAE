@@ -805,6 +805,16 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-10 (PC de la oficina) - Siglas del informe tecnico (084), aviso al salir del escalafon y ubicacion de equipos sin responsable (version 1.1.9)
+- Oficina puesta al dia: pull hasta f4435b8 y migraciones 081 (equipos libres), 082 y 083 + `db/usuario_app.sql`, con respaldo previo. El commit local de la oficina del 9 (081 vieja del informe) quedo en la rama local `respaldo-oficina-2026-12-09`: casa lo rehizo como 082. En la base de la oficina sigue anotada la 081 vieja; la 082 reemplaza su funcion.
+- Escalafon del Excel del 1-dic aplicado en la oficina el 2026-12-10 a las 08:23, despues de comprobar que los numeros cuadraban.
+- Pedido de Christopher: con un Excel del escalafon revisado sin aplicar, salir de la pantalla (menu, Administracion, campana, cerrar sesion o la X de la ventana) pregunta y deja Cancelar para quedarse. Si sale, la carga de paso se descarta. `App.tsx` (`irA`, `confirmarSalida`), canal `pantalla:pendiente` en el proceso principal.
+- Pedido de Christopher: Equipos sin responsable muestra la directoria y la seccion que el equipo ya tenia (no se pierden al liberar el equipo; la columna Ubicacion solo mostraba el texto viejo del inventario).
+- Migracion 084 (pedido de Christopher): las siglas del numero del informe tecnico se escriben en la hoja; el numero sigue la secuencia de esas siglas en el ano (sin informes con esas siglas empieza en 0001). `emitir_informe_siglas` (con candado por siglas y ano) y `proximo_informe_siglas`. `repartos.siglas_informe`: salen solas en la hoja de quien trabaja en ese reparto y, si el reparto no tiene, quedan las primeras que se usen. Pantalla nueva Administracion > Siglas del informe (`/siglas-informe`). Los tecnicos tambien hacen informes; el Registro de informes sigue solo para el administrador. Las funciones de la 046 y la 083 se conservan para las PCs con la version anterior.
+- `db/base_completa.sql` regenerada (base_completa 083 + 084) y comprobada en una base vacia con `db/usuario_app.sql`.
+- Verificado: tipos y lint sin errores. No se corrieron las pruebas. Falta probar en la app el aviso del escalafon y el informe con siglas.
+- En casa: pull, respaldo, migracion 084 y `db/usuario_app.sql`.
+
 ### 2026-12-10 - Registro de informes tecnicos (083) y nada recordado por PC
 - Migracion 083: `informes_tecnicos` guarda tambien `para`, `firma`, `equipos` y `usuario`; nueva `emitir_informe_tecnico` de 8 datos (llama a la de 4). Los informes de antes quedan sin esos datos.
 - Informe tecnico > Registro de informes: lista de los emitidos con numero, fecha, asunto, equipos, firma, PARA y quien lo genero, con buscador (`reportes:informes-emitidos`, solo administrador).

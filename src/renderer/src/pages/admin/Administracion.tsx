@@ -5,6 +5,7 @@ import {
   CloudServerOutlined,
   DesktopOutlined,
   EditOutlined,
+  FileTextOutlined,
   FlagOutlined,
   HistoryOutlined,
   IdcardOutlined,
@@ -19,6 +20,7 @@ import dibujoPases from '../../assets/menu/pases.svg'
 import dibujoCuentasTics from '../../assets/menu/cuentas-tics.svg'
 import dibujoConexiones from '../../assets/menu/conexiones.svg'
 import dibujoFirmas from '../../assets/menu/firmas.svg'
+import dibujoSiglas from '../../assets/menu/informe-mes.svg'
 import dibujoPrioridad from '../../assets/menu/prioridad.svg'
 import dibujoBackup from '../../assets/menu/backup.svg'
 import dibujoActividad from '../../assets/menu/actividad.svg'
@@ -93,6 +95,14 @@ function Administracion({ nombre, rol }: { nombre: string; rol: string }): React
       nombre: 'Pies de firma',
       detalle: 'Supervisor y jefe en la orden de trabajo',
       ir: ir('/firmas-orden')
+    },
+    {
+      clave: 'siglas-informe',
+      icono: FileTextOutlined,
+      imagen: dibujoSiglas,
+      nombre: 'Siglas del informe',
+      detalle: 'Siglas del informe técnico de cada reparto',
+      ir: ir('/siglas-informe')
     },
     {
       clave: 'prioridad',

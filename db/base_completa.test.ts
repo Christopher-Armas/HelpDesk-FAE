@@ -180,7 +180,8 @@ describe('migraciones', () => {
       '080_firma_del_informe_tecnico',
       '081_equipos_libres_escalafon',
       '082_datos_fijos_del_informe',
-      '083_registro_de_informes'
+      '083_registro_de_informes',
+      '084_siglas_informe_por_reparto'
     ])
   })
 

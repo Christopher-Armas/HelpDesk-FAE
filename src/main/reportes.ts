@@ -27,7 +27,7 @@ import {
   numeroInforme,
   type DatosInformeTecnico
 } from '../shared/informeTecnico'
-import { emitirInforme, proximoInforme } from './datos/informes'
+import { emitirInforme, proximoInforme, siglasPropias } from './datos/informes'
 import { obtenerSesion } from './sesion'
 import { hostname } from 'os'
 
@@ -307,8 +307,9 @@ export async function informeTecnicoPdf(
   // El numero (046): se propone el nombre con el proximo numero y se aparta recien cuando ya se
   // eligio donde guardar, asi un informe cancelado no gasta numero. Si otra PC guardo antes, el
   // informe lleva el siguiente (el archivo puede quedar con el nombre propuesto).
+  // Las siglas son las escritas en la hoja y el numero sigue la secuencia de esas siglas (084)
   const anio = Number(datos.fecha.slice(0, 4))
-  const propuesto = numeroInforme(datos.codigo, anio, await proximoInforme(anio))
+  const propuesto = numeroInforme(datos.codigo, anio, await proximoInforme(datos.codigo, anio))
   const ruta = await preguntarRuta(
     ventana,
     'pdf',
@@ -319,7 +320,9 @@ export async function informeTecnicoPdf(
   // Comprobar el logo antes de apartar el numero del informe.
   const logo = await imagen('logo_informe_tecnico')
   const sesion = obtenerSesion()
-  const n = await emitirInforme(hostname(), anio, datos.codigo, datos.asunto, {
+  // El reparto de quien lo hace se anota, y si no tiene siglas guardadas quedan estas
+  const { repartoId } = await siglasPropias(sesion)
+  const n = await emitirInforme(datos.codigo, repartoId, hostname(), anio, datos.asunto, {
     para: [datos.paraNombre, datos.paraCargo].filter((t) => t.trim()).join(', '),
     firma: [datos.firmaGrado, datos.firmaNombre].filter((t) => t.trim()).join(' '),
     equipos: datos.equipos.map((e) => `${e.codigo} (${e.equipo})`).join(', '),

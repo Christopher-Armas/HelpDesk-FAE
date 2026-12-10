@@ -52,6 +52,7 @@ import BackupYRestauracion from './pages/admin/BackupYRestauracion'
 import RegistroErrores from './pages/admin/RegistroErrores'
 import RegistroActividad from './pages/admin/RegistroActividad'
 import FirmasOrden from './pages/admin/FirmasOrden'
+import SiglasInforme from './pages/admin/SiglasInforme'
 import PrioridadGrados from './pages/admin/PrioridadGrados'
 import EncerarSistema from './pages/admin/EncerarSistema'
 import ProblemasComunes from './pages/ProblemasComunes'
@@ -193,7 +194,8 @@ const secciones: {
     // Los dos reportes de equipos, cada uno con su boton (2026-12-07)
     key: 'informe-tecnico',
     label: 'Informe técnico',
-    soloAdmin: true,
+    // Los tecnicos tambien hacen informes (084)
+    soloAdmin: false,
     opciones: [{ key: '/informe-tecnico', label: 'Informe técnico' }]
   },
   {
@@ -220,6 +222,8 @@ const secciones: {
       { key: '/conexiones', label: 'Conexiones en red' },
       // Nombres del supervisor y del jefe en la orden de trabajo (059)
       { key: '/firmas-orden', label: 'Pies de firma' },
+      // Siglas del numero del informe tecnico de cada reparto (084)
+      { key: '/siglas-informe', label: 'Siglas del informe' },
       // Prioridad de los tickets segun el grado del solicitante (067)
       { key: '/prioridad-grados', label: 'Prioridad por grado' },
       // Recuperar el ultimo respaldo si el sistema falla (2026-11-18, solo en la PC servidor)
@@ -280,6 +284,33 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const { pathname } = ubicacion
+  // Trabajo a medias de la pantalla actual (escalafon revisado sin aplicar): su aviso. Mientras
+  // haya uno, salir de la pantalla pide confirmar y se puede cancelar para quedarse.
+  const [pendiente, setPendiente] = useState<string | null>(null)
+  const alCambiarPendiente = useCallback((texto: string | null) => {
+    setPendiente(texto)
+    // Tambien al cerrar la ventana (proceso principal)
+    window.api.avisarPendiente(texto)
+  }, [])
+  function confirmarSalida(salir: () => void): void {
+    if (pendiente === null) {
+      salir()
+      return
+    }
+    modal.confirm({
+      title: 'Cambios sin aplicar',
+      content: `${pendiente} Si sale ahora, no se guarda nada y tendrá que volver a elegir el archivo.`,
+      okText: 'Salir sin aplicar',
+      cancelText: 'Cancelar',
+      okButtonProps: { danger: true },
+      autoFocusButton: 'cancel',
+      onOk: salir
+    })
+  }
+  function irA(ruta: string, estado?: { ticket: number }): void {
+    if (ruta === pathname && !estado) return
+    confirmarSalida(() => void navegar(ruta, estado ? { state: estado } : undefined))
+  }
   // Opcion del menu de la pantalla actual. Ingresar equipo no esta en el menu: se marca
   // Inventario de equipos, de donde se abre
   // Asignar equipo (2026-12-01) se abre desde Altas: se marca Altas
@@ -306,7 +337,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
   // Clic en un aviso de la campana: ir a Atencion con ese ticket abierto, y abrir su seccion
   const abrirTicket = (id: number): void => {
     setAbiertas(['ingreso'])
-    void navegar('/atencion', { state: { ticket: id } })
+    irA('/atencion', { ticket: id })
   }
 
   // Numero del ticket generado en Altas y todavia sin registrar
@@ -371,7 +402,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
       }
     }
     if (enCurso === null) {
-      void salir()
+      confirmarSalida(() => void salir())
       return
     }
     modal.confirm({
@@ -468,9 +499,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               })
             }}
             items={items}
-            onClick={({ key }) => {
-              void navegar(key)
-            }}
+            onClick={({ key }) => irA(key)}
           />
         </ConfigProvider>
       </Sider>
@@ -494,7 +523,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
               escalafon={escalafon?.toca ? escalafon : null}
               alAbrirEscalafon={() => {
                 setAbiertas(['base'])
-                void navegar('/escalafon')
+                irA('/escalafon')
               }}
             />
             {/* Menu de perfil: modo de pantalla, Cambiar clave (administradores y tecnicos,
@@ -549,7 +578,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                 <div style={{ marginBottom: 16 }}>
                   <BotonVolver
                     texto={botonDeRuta(pathname)!.texto}
-                    onClick={() => void navegar(botonDeRuta(pathname)!.ruta)}
+                    onClick={() => irA(botonDeRuta(pathname)!.ruta)}
                   />
                 </div>
               )}
@@ -644,13 +673,10 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                       </RutaProtegida>
                     }
                   />
+                  {/* Tecnicos y administradores (084) */}
                   <Route
                     path="/informe-tecnico"
-                    element={
-                      <RutaProtegida permitido={esAdmin}>
-                        <InformeTecnico key={ubicacion.key} />
-                      </RutaProtegida>
-                    }
+                    element={<InformeTecnico key={ubicacion.key} />}
                   />
                   <Route
                     path="/administracion"
@@ -664,7 +690,7 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     path="/escalafon"
                     element={
                       <RutaProtegida permitido={esAdmin}>
-                        <Escalafon />
+                        <Escalafon alCambiarPendiente={alCambiarPendiente} />
                       </RutaProtegida>
                     }
                   />
@@ -755,6 +781,14 @@ function Principal({ sesion, alSalir, alCambiarSesion }: PropsPrincipal): React.
                     element={
                       <RutaProtegida permitido={esAdmin}>
                         <FirmasOrden />
+                      </RutaProtegida>
+                    }
+                  />
+                  <Route
+                    path="/siglas-informe"
+                    element={
+                      <RutaProtegida permitido={esAdmin}>
+                        <SiglasInforme />
                       </RutaProtegida>
                     }
                   />

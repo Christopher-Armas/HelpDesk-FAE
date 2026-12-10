@@ -1,6 +1,6 @@
 import AyudaControl from '../../components/AyudaControl'
 import BotonConAyuda from '../../components/BotonConAyuda'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CheckOutlined,
   DeleteOutlined,
@@ -168,7 +168,11 @@ function Resumen({ r }: { r: VistaPreviaEscalafon }): React.JSX.Element {
   )
 }
 
-function Escalafon(): React.JSX.Element {
+function Escalafon({
+  alCambiarPendiente
+}: {
+  alCambiarPendiente: (texto: string | null) => void
+}): React.JSX.Element {
   const { message, modal } = App.useApp()
   const [cargas, setCargas] = useState<CargaEscalafon[]>([])
   const [aviso, setAviso] = useState<RecordatorioEscalafon | null>(null)
@@ -202,6 +206,24 @@ function Escalafon(): React.JSX.Element {
     // La primera carga va en una promesa: React no quiere cambios de estado directos en el efecto
     void Promise.resolve().then(cargarHistorial)
   }, [cargarHistorial])
+
+  // Con un archivo revisado sin aplicar, salir de la pantalla o cerrar pide confirmar (App.tsx)
+  const cargaPendiente = preparada?.vistaPrevia.carga ?? null
+  const pendienteRef = useRef<number | null>(null)
+  useEffect(() => {
+    pendienteRef.current = cargaPendiente
+    alCambiarPendiente(cargaPendiente === null ? null : 'Tiene el escalafón revisado sin aplicar.')
+  }, [cargaPendiente, alCambiarPendiente])
+  // Si sale sin aplicar, la carga de paso se descarta y el aviso se quita
+  useEffect(
+    () => () => {
+      const carga = pendienteRef.current
+      if (carga === null) return
+      alCambiarPendiente(null)
+      window.api.descartarEscalafon(carga).catch(() => {})
+    },
+    [alCambiarPendiente]
+  )
 
   async function elegir(): Promise<void> {
     setError('')
