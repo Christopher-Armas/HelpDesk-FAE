@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/seleccionEquipo'
+import type { EstadoBase } from '../shared/versionBase'
 import type { ClaveImagen } from '../shared/imagenes'
 import type { ConsultaParque, PaginaParque, FiltroComponente } from '../shared/parqueInformatico'
 import type {
@@ -558,6 +559,8 @@ const api = {
 
   // Conexion con el servidor: si responde ahora, y aviso cuando se cae o vuelve
   estadoConexion: (): Promise<boolean> => ipcRenderer.invoke('conexion:estado'),
+  // Si la base tiene la ultima migracion que necesita esta version (2026-12-10)
+  estadoBase: (): Promise<EstadoBase> => ipcRenderer.invoke('base:estado'),
   panelConexiones: (): Promise<PanelConexiones> => ipcRenderer.invoke('conexiones:listar'),
   // Control de las PCs (072), solo el administrador maestro
   bloquearPc: (id: string, motivo: string): Promise<string> =>

@@ -1,5 +1,6 @@
 import type { CierreRemoto, PanelConexiones } from '../shared/conexiones'
 import type { ConsultaEquipoTicket, PaginaEquipoTicket } from '../shared/seleccionEquipo'
+import type { EstadoBase } from '../shared/versionBase'
 import type {
   EstadoInicio,
   EstadoServidorAutomatico,
@@ -374,6 +375,7 @@ declare global {
       alCambiarVentana: (funcion: (maximizada: boolean) => void) => () => void
       listarAvisos: () => Promise<AvisoCampana[]>
       estadoConexion: () => Promise<boolean>
+      estadoBase: () => Promise<EstadoBase>
       panelConexiones: () => Promise<PanelConexiones>
       bloquearPc: (id: string, motivo: string) => Promise<string>
       permitirPc: (id: string) => Promise<string>

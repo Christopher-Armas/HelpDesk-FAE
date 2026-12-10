@@ -16,6 +16,16 @@ export function mensajeErrorConexion(err: unknown): string | undefined {
   ) {
     return 'Se perdió la conexión con el equipo principal. Espere un momento y vuelva a intentar.'
   }
+  // Falta una funcion, tabla o columna: la app es mas nueva que la base (2026-12-10, le paso a Rosa con
+  // proximo_informe_siglas). Se dice que falta actualizar la base, no el texto de PostgreSQL.
+  if (
+    /^(42883|42P01|42703)$/.test(codigo) ||
+    /no existe la (función|relación|columna)|(function|relation|column) .* does not exist/i.test(
+      mensaje
+    )
+  ) {
+    return 'La base de datos no está al día con esta versión de HelpDesk: falta aplicar una actualización de la base. Solicite a TICs que la actualice; mientras tanto, esta opción no funciona.'
+  }
   if (/^(53300|57P03)$/.test(codigo)) {
     return 'El equipo principal está ocupado. Espere un momento y vuelva a intentar.'
   }

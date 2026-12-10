@@ -805,6 +805,15 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-10 (PC de la oficina) - Aviso si la base va atrasada respecto de la app
+- A Rosa le salio "no existe la funcion proximo_informe_siglas(unknown, smallint)" al guardar un informe: su laptop tiene el codigo nuevo y su base no tiene la 084 (estaba en la 070 el 2026-12-03).
+- `src/shared/versionBase.ts` (`MIGRACION_NECESARIA`: numero 85 y la funcion `aplicar_inventario(integer,boolean,jsonb)`). Canal `base:estado` (conexion.ts): revisa si existe esa funcion (lo ve cualquier usuario, aunque la base sea vieja) y, si puede, lee hasta que migracion llega. `AvisoConexion.tsx` muestra al entrar una franja roja: que actualizacion necesita, cual tiene el servidor y que avisen a TICs.
+- `erroresConexion.ts`: si igual falla por una funcion, tabla o columna que no existe (42883, 42P01, 42703), se dice que la base no esta al dia en vez del texto de PostgreSQL.
+- `db/usuario_app.sql`: `GRANT SELECT ON migraciones` para que la app lea el numero. Aplicado en la oficina.
+- LEEME de migraciones: paso 5, subir `MIGRACION_NECESARIA` con cada migracion que use el codigo.
+- Laptop de Rosa: respaldo, aplicar en orden las migraciones que le faltan (desde la 071 hasta la 085, comparando con su tabla `migraciones`) y `db/usuario_app.sql`.
+- Verificado: tipos y lint sin errores; la revision como `helpdesk_app` en la base de la oficina da al dia (85).
+
 ### 2026-12-10 (PC de la oficina) - Reparto grande y a la izquierda en las pantallas de equipos, con parques cargados y vacios
 - Pedido de Christopher despues de cargar el Excel de COEDMA con COED (67 equipos nuevos, 33 con cedula, 34 con el nombre del Excel por confirmar, 21 directorias propias de COED).
 - Componente `FiltroReparto`: selector grande arriba a la izquierda con la etiqueta Reparto. Primero "Todos los repartos" con el total; despues "Con parque cargado" (cada reparto con sus equipos en uso) y "Sin parque, vacios". Al lado, cuantos repartos hay de cada tipo. En Control de equipos, Parque informatico, Rastreo, Consulta de equipos y Equipos sin responsable (este antes no tenia filtro de reparto).

@@ -10,6 +10,26 @@ import { buscarServidor } from './buscarServidor'
 import { identificarServidor } from './identidadServidor'
 import { manejar } from './ipcSeguro'
 import { anotar, anotarError } from './registroErrores'
+import { MIGRACION_NECESARIA, type EstadoBase } from '../shared/versionBase'
+
+// La base del servidor tiene lo que esta version necesita (2026-12-10): si falta la ultima migracion,
+// la pantalla avisa al entrar. El numero solo sale si el usuario de la app puede leer migraciones.
+async function estadoBase(): Promise<EstadoBase> {
+  const { rows } = await pool.query<{ esta: boolean }>(
+    'SELECT to_regprocedure($1) IS NOT NULL AS esta',
+    [MIGRACION_NECESARIA.funcion]
+  )
+  let ultima: number | null = null
+  try {
+    const r = await pool.query<{ n: number | null }>(
+      "SELECT max(substring(version from '^[0-9]+')::int) AS n FROM migraciones"
+    )
+    ultima = r.rows[0]?.n ?? null
+  } catch {
+    // Sin permiso para leerla (base anterior a la 085): basta con saber si falta la funcion
+  }
+  return { alDia: rows[0].esta, necesita: MIGRACION_NECESARIA.numero, ultima }
+}
 
 const REVISAR_MS = 10_000
 const FALLAS_PARA_BUSCAR = 3
@@ -116,6 +136,7 @@ export function vigilarConexion(): void {
   if (iniciado) return
   iniciado = true
   manejar('conexion:estado', (): boolean => conectado)
+  manejar('base:estado', (): Promise<EstadoBase> => estadoBase())
   app.once('before-quit', () => {
     detenido = true
     if (revision) clearTimeout(revision)

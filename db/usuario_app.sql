@@ -319,6 +319,9 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- La app lee hasta que migracion tiene la base, para avisar si va atrasada (2026-12-10)
+GRANT SELECT ON migraciones TO helpdesk_app;
+
 -- Carga inteligente del parque (085): directorias por reparto y responsables por confirmar. La app
 -- solo las deja usar al administrador.
 DO $$ BEGIN

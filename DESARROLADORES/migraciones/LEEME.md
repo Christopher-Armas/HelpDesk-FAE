@@ -17,3 +17,6 @@ existentes y despues se vuelve a generar `db/base_completa.sql`:
 3. Poner la cabecera de `db/base_completa.sql`, quitar las lineas `\restrict` y `\unrestrict` y dejar
    `servidor_id` como `gen_random_uuid()::text`.
 4. Comprobar: cargarla en otra base vacia, compararla con la del paso 1 y correr `npm run test:db`.
+5. Si el codigo usa algo de la migracion nueva, poner su numero y una funcion que crea en
+   `src/shared/versionBase.ts` (`MIGRACION_NECESARIA`): asi la app avisa al entrar si la base del
+   servidor va atrasada, en vez de fallar a la mitad de una pantalla.
