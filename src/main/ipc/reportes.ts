@@ -55,10 +55,10 @@ function informeTecnicoValido(d: DatosInformeTecnico): DatosInformeTecnico {
     throw new Error('El código del informe solo lleva letras, cifras y guiones, como FA-JI-H.')
   }
   // Todos los campos son obligatorios
+  // El nombre de PARA es opcional (2026-12-09): sin el, sale solo el cargo
   const campos = [
     d.codigo,
     d.ciudad,
-    d.paraNombre,
     d.paraCargo,
     d.asunto,
     d.antecedente,

@@ -70,6 +70,9 @@ interface Fila {
   novedad: string
 }
 
+// Codigo del numero del modelo de TICs (FA-JI-H-2026-0105-O): sale solo; se puede cambiar (2026-12-09)
+const CODIGO_INFORME = 'FA-JI-H'
+
 // Lo que se recuerda en esta PC para el proximo informe (no son datos de la base)
 const RECORDAR = [
   'codigo',
@@ -102,7 +105,7 @@ function FormularioInforme({
   const recordado = leerRecordado()
   const siguiente = useRef(2)
   // El codigo lo escribe el tecnico (FA-JI-H); el ano y el numero los pone la app al guardar (046)
-  const [codigo, setCodigo] = useState(recordado.codigo ?? '')
+  const [codigo, setCodigo] = useState(recordado.codigo || CODIGO_INFORME)
   const [proximo, setProximo] = useState('')
   const [vuelta, setVuelta] = useState(0)
   const [fecha, setFecha] = useState<Dayjs>(dayjs())
@@ -216,7 +219,6 @@ function FormularioInforme({
     vacio(codigo) && 'el código del informe',
     !vacio(codigo) && !codigoValido && 'un código con solo letras, cifras y guiones (como FA-JI-H)',
     vacio(ciudad) && 'la ciudad',
-    vacio(paraNombre) && 'el nombre de PARA',
     vacio(paraCargo) && 'el cargo de PARA',
     vacio(asunto) && 'el asunto',
     vacio(antecedente) && 'el antecedente',
@@ -396,7 +398,7 @@ function FormularioInforme({
           <div className="hoja-para">
             <b>PARA:</b>
             <div>
-              {linea(paraNombre, setParaNombre, '', 300, 'Grado y nombre de a quién va dirigido')}
+              {linea(paraNombre, setParaNombre, '', 300, 'Grado y nombre (opcional)')}
               {linea(paraCargo, setParaCargo, 'campo-mayusculas', 300, 'Su cargo')}
             </div>
             <b>ASUNTO:</b>

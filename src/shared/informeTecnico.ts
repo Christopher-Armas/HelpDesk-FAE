@@ -147,7 +147,7 @@ export function htmlInformeTecnico(d: DatosInformeTecnico, sello: string): strin
     <div class="fecha">${escapar(d.ciudad)}, ${escapar(fechaInforme(d.fecha))}</div>
     <div class="para">
       <b class="etiqueta">PARA:</b>
-      <div>${escapar(d.paraNombre)}<br><b>${escapar(d.paraCargo.toUpperCase())}</b></div>
+      <div>${d.paraNombre.trim() ? `${escapar(d.paraNombre)}<br>` : ''}<b>${escapar(d.paraCargo.toUpperCase())}</b></div>
       <b class="etiqueta">ASUNTO:</b>
       <div>${escapar(d.asunto)}. -</div>
     </div>
