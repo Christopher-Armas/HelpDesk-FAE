@@ -805,6 +805,12 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-10 (PC de la oficina) - Manuales actualizados a la version 1.1.10
+- Manual de usuario: informe tecnico con siglas en la hoja y numero por siglas, tambien para tecnicos (Registro solo administrador); selector Reparto en las pantallas de equipos (todos, con parque cargado y vacios); Parque informatico en su pantalla; Equipos sin responsable con ubicacion y custodio anterior; carga inteligente del parque (sin codigo, responsables por confirmar, directorias del archivo); Siglas del informe en Administracion; aviso al salir del escalafon sin aplicar; franja roja si la base va atrasada.
+- Manual tecnico: version 1.1.10 en la portada; migraciones 001 a 085 y su carpeta real (DESARROLADORES/migraciones, no db/migraciones); `src/shared/versionBase.ts`; apartado 11.3 (directorias por reparto, carga inteligente, siglas del informe); base atrasada en Respaldos y actualizaciones y en Solucion de problemas.
+- Generados con el paquete `docx` 9.16.2 instalado aparte (NODE_PATH), sin capturas nuevas: las 44 y 11 imagenes de antes se conservan.
+- Paquete de instalacion 1.1.10 rearmado con los manuales nuevos y copiado a la flash (E:\HelpDesk_TI_1.1.10).
+
 ### 2026-12-10 (PC de la oficina) - Aviso si la base va atrasada respecto de la app
 - A Rosa le salio "no existe la funcion proximo_informe_siglas(unknown, smallint)" al guardar un informe: su laptop tiene el codigo nuevo y su base no tiene la 084 (estaba en la 070 el 2026-12-03).
 - `src/shared/versionBase.ts` (`MIGRACION_NECESARIA`: numero 85 y la funcion `aplicar_inventario(integer,boolean,jsonb)`). Canal `base:estado` (conexion.ts): revisa si existe esa funcion (lo ve cualquier usuario, aunque la base sea vieja) y, si puede, lee hasta que migracion llega. `AvisoConexion.tsx` muestra al entrar una franja roja: que actualizacion necesita, cual tiene el servidor y que avisen a TICs.

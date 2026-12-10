@@ -143,9 +143,9 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['Gestión de tickets', 'Registro con número automático por reparto y año, prioridad según el grado, atención con estados y plazos, modificación, consulta y bajas.'],
       ['Seguimiento y plazos', 'Equipos por devolver, en espera de repuesto, tickets archivados y tickets anulados.'],
       ['Reportes de tickets', 'Reporte personalizado, informes del mes y del trimestre, resumen por reparto y auditoría de secuencia.'],
-      ['Informe técnico y Reporte de equipos', 'Informe de un equipo en el formato de TICs y listado exportable.'],
-      ['Inventario de equipos', 'Control, rastreo y consulta de equipos, responsables y movimientos.'],
-      ['Administración', 'Escalafón, parque informático por reparto, cuentas del personal y de TICs, conexiones en red y control de PCs, pies de firma, prioridad por grado, respaldos, registro de actividad y encerar.'],
+      ['Informe técnico y Reporte de equipos', 'Informe de un equipo en el formato de TICs, hecho por técnicos y administradores, con las siglas escritas en la hoja y número automático por siglas y año (migración 084), y listado exportable.'],
+      ['Inventario de equipos', 'Control, parque informático, rastreo y consulta de equipos, responsables y movimientos, de un reparto o de todos (el selector Reparto dice qué repartos tienen su parque cargado y cuáles están vacíos).'],
+      ['Administración', 'Escalafón, carga inteligente del parque informático por reparto (migración 085), cuentas del personal y de TICs, conexiones en red y control de PCs, pies de firma, siglas del informe técnico, prioridad por grado, respaldos, registro de actividad y encerar.'],
       ['Portal de usuario', 'El personal registra su propia orden de trabajo y ve su estado.']
     ], [2600, 6426]),
 
@@ -157,8 +157,9 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['src/preload', 'Puente seguro: expone a las pantallas solo las funciones permitidas como window.api.'],
       ['src/renderer', 'Pantallas en React: pages (una por opción del menú) y components (piezas reutilizables).'],
       ['src/shared', 'Tipos y reglas comunes a las tres partes.'],
-      ['db/base_completa.sql', 'La base entera en un archivo (equivale a las migraciones 001 a 075). Junto a ella, usuario_app.sql con los permisos de la cuenta limitada.'],
-      ['db/migraciones', 'Cambios para una base que ya existe (071 a 075), con su LEEME.'],
+      ['db/base_completa.sql', 'La base entera en un archivo (equivale a las migraciones 001 a 085). Junto a ella, usuario_app.sql con los permisos de la cuenta limitada.'],
+      ['DESARROLADORES/migraciones', 'Cambios numerados para una base que ya existe (001 a 085), con su LEEME. Están en el código fuente; no van en el paquete de instalación.'],
+      ['src/shared/versionBase.ts', 'La última migración que necesita esta versión del programa (MIGRACION_NECESARIA). Se sube con cada migración nueva.'],
       ['db/imagenes', 'Lote de las 15 imágenes institucionales y su carga en la base.'],
       ['db/respaldos, db/servidor', 'Respaldos, restauración y preparación del servidor (TLS).'],
       ['scripts', 'Preparación del instalador y del certificado público.'],
@@ -250,6 +251,10 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['meses_actualizar_escalafon', '6', 'Aviso para actualizar el escalafón.'],
       ['minimo_escalafon_pct', '80', 'Mínimo del personal esperado en un escalafón nuevo.']
     ], [2900, 1000, 5126]),
+    h2('11.3. DIRECTORÍAS POR REPARTO, CARGA DEL PARQUE E INFORME TÉCNICO'),
+    vineta('**Directorías por reparto** (migración 085): cada directoría puede ser de un reparto (directorias.reparto_id). Las que no tienen reparto son las generales de la sede. El nombre no se repite dentro del mismo reparto, así la FINANZAS de un comando de afuera no se confunde con la de la sede.'),
+    vineta('**Carga inteligente del parque** (migración 085): al leer el Excel, "No", "S/N" o un texto sin números en el código del bien no son un código, y "Sin uso" o "Sin usuario actual" no son una persona (quedan como nota). El responsable sin cédula se busca por su nombre en el escalafón: si queda una sola persona vigente con el mismo grado y del reparto de la carga, se asigna sola; si no, la vista previa muestra hasta cinco personas posibles para elegir (elegir_responsable_inventario). Las unidades del archivo que no son una directoría conocida se crean como directorías propias del reparto al aplicar (aplicar_inventario de tres datos). Un equipo sin código, serie, MAC, nombre ni IP entra sin identificar y en otra carga se reconoce por su responsable, marca y procesador.'),
+    vineta('**Informe técnico** (migración 084): las siglas del número se escriben en la hoja y el número sigue la secuencia de esas siglas en el año (emitir_informe_siglas, con un candado para que dos PCs no saquen el mismo número). Cada reparto puede tener sus siglas guardadas (repartos.siglas_informe), que salen solas en la hoja de quien trabaja en ese reparto.'),
 
     h1('12. PROCESO PRINCIPAL (CONTROLADORES)'),
     h2('12.1. DEFINICIÓN'),
@@ -289,7 +294,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
 
     h1('13. BASE DE DATOS (MODELO)'),
     h2('13.1. DEFINICIÓN'),
-    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Una base nueva se crea con db/base_completa.sql; una base que ya existe se actualiza con los cambios numerados de db/migraciones. La tabla migraciones dice hasta cuál está (001 a 075).'),
+    p('El modelo está en PostgreSQL. Las tablas guardan los datos y las funciones aplican las reglas: así, aunque alguien se conecte con otro programa, la cuenta limitada solo puede hacer lo que las funciones permiten. Una base nueva se crea con db/base_completa.sql; una base que ya existe se actualiza con los cambios numerados de DESARROLADORES/migraciones. La tabla migraciones dice hasta cuál está (001 a 085).'),
     h2('13.2. EJEMPLO DEL MODELO EN EL SISTEMA HELPDESK TI'),
     p('Función que aparta el siguiente número del ticket del reparto y deja registrada la reserva con la PC que la pidió:'),
     ...codigo([
@@ -371,7 +376,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     h2('17.1. PREPARAR EL SERVIDOR'),
     ...pasos([
       'Instalar PostgreSQL 18 y crear la base **HelpDesk**. Si ya hay una base en uso, hacer primero un respaldo.',
-      'Base nueva: crearla con **db/base_completa.sql**. Base que ya existe: aplicar en orden las de **db/migraciones** que falten (071 a 073, para una base que está en la 070); la tabla **migraciones** indica cuáles ya están.',
+      'Base nueva: crearla con **db/base_completa.sql**. Base que ya existe: aplicar en orden las de **DESARROLADORES/migraciones** que falten (por ejemplo, de la 071 a la 085 para una base que está en la 070); la tabla **migraciones** indica cuáles ya están.',
       'Ejecutar **db/usuario_app.sql** para crear la cuenta limitada y sus permisos.',
       'Cargar las imágenes: **node db/imagenes/cargar_imagenes.mjs --revisar** y después **--cargar**.',
       'Crear la primera cuenta de administrador con **db/admin/crear_admin.mjs**.',
@@ -392,6 +397,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     vineta('En la PC servidor, al poner la frase en **Backup y restauración > Frase de los respaldos**, HelpDesk programa solo el respaldo automático: dos veces al día y cifrado. Si falta, se usa el botón **Programar ahora** de esa página. La PC debe quedar encendida y con la sesión de Windows iniciada (puede estar bloqueada). Además, hacer una copia semanal a USB.'),
     vineta('Desde la app, **Backup y restauración** revisa el estado, hace el respaldo externo y restaura el sistema.'),
     vineta('Una versión nueva se instala abriendo el instalador nuevo en cada PC y pulsando **Actualizar**: cierra el HelpDesk abierto y conserva la configuración, los datos y el registro de errores. El instalador no aplica migraciones: se aplican aparte con respaldo previo.'),
+    vineta('**Base atrasada:** cada versión sabe qué migración necesita (src/shared/versionBase.ts). Si la base del servidor no la tiene, al entrar sale una franja roja que dice qué actualización falta y hasta cuál tiene el servidor, y si una opción usa algo que falta, el mensaje dice que la base no está al día en vez del error de PostgreSQL. Se arregla con respaldo, las migraciones que falten en orden y db/usuario_app.sql. Por eso, primero se actualiza la base y después se instala la versión nueva en las PCs.'),
 
     h1('19. SEGURIDAD DEL SISTEMA'),
     p('La seguridad del HelpDesk TI se organiza por capas: quién puede entrar, qué puede hacer la aplicación en la base de datos, cómo se protege el programa instalado, cómo se guardan los respaldos, cómo llegan las actualizaciones y cómo se cuidan los datos personales. Cada medida de este capítulo está implementada en esta versión.'),
@@ -469,7 +475,9 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
       ['Dice que la PC está bloqueada.', 'El administrador maestro la bloqueó.', 'Conexiones en red > Permitir.'],
       ['Error 28P01 en el registro.', 'Cambió la clave de helpdesk_app.', 'Cerrar y abrir HelpDesk; si sigue, volver a preparar esa PC.'],
       ['Hojas e informes sin logos.', 'Faltan las imágenes en la base.', 'node db/imagenes/cargar_imagenes.mjs --revisar'],
-      ['No se archivan los tickets vencidos.', 'Ninguna PC tiene HelpDesk abierto.', 'Mantener HelpDesk abierto en el servidor.']
+      ['No se archivan los tickets vencidos.', 'Ninguna PC tiene HelpDesk abierto.', 'Mantener HelpDesk abierto en el servidor.'],
+      ['Franja roja: la base de datos del servidor no está al día con esta versión.', 'Se instaló una versión nueva y la base no tiene sus migraciones.', 'Respaldo, aplicar en orden las migraciones que falten y db/usuario_app.sql (sección 17.1).'],
+      ['Mensaje: la base de datos no está al día con esta versión de HelpDesk.', 'Una opción usa una función, tabla o columna que la base todavía no tiene.', 'Lo mismo que la fila anterior.']
     ], [2600, 3000, 3426]),
     p('Cada PC guarda su registro de errores en **%APPDATA%\\helpdesk-ti\\registros**, visible en **Ayuda > Registro de errores**.')
   ]
@@ -491,7 +499,7 @@ module.exports = function generar(salida, dirCapturas, dirDiagramas, logo) {
     new Paragraph({ spacing: { before: 1400 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Manual Técnico', bold: true, size: 22 })] }),
     new Paragraph({ children: [new TextRun({ text: 'Para:', bold: true, size: 22 })] }),
     ...['Sistema HelpDesk TI', 'Departamento de Tecnologías de la Información y Comunicaciones', 'Fuerza Aérea Ecuatoriana'].map((t) => new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: t, bold: true, size: 22 })] })),
-    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: 'Versión 1.0.11', size: 22 })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: 'Versión 1.1.10', size: 22 })] }),
     new Paragraph({ spacing: { after: 300 }, children: [new TextRun({ text: 'Preparado por:', bold: true, size: 22 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Armas Piarpuezan Christopher Joel      ', size: 22 }), new TextRun({ text: 'cjarmas1@espe.edu.ec', size: 22, color: '0563C1', underline: {} })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [new TextRun({ text: 'Quito Soto Rosa Silvana      ', size: 22 }), new TextRun({ text: 'rsquito@espe.edu.ec', size: 22, color: '0563C1', underline: {} })] }),
