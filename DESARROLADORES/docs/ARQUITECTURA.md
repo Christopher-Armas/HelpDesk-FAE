@@ -5,7 +5,7 @@ regla y como se arma, se instala y se mantiene. Para publicarlo en la red o en l
 `PASO_A_LA_WEB.md`. Para el uso diario, el manual de usuario. Para preparar un servidor,
 `INSTALACION.md`.
 
-Version descrita: 1.1.0, base con migraciones hasta `076_reparto_de_trabajo` (`db/base_completa.sql`).
+Version descrita: 1.1.10, base con migraciones hasta `085_carga_inteligente_parque` (`db/base_completa.sql`).
 
 ## 1. Vista general
 
@@ -40,7 +40,7 @@ PC de trabajo (Electron)                 PC servidor
 | `src/preload` | Puente seguro: lo unico que la pantalla puede llamar (`window.api`). |
 | `src/renderer/src` | Pantallas en React. `App.tsx` arma el menu y las rutas. |
 | `src/shared` | Tipos y funciones que usan los dos lados (formato del N.o, cedula, claves...). |
-| `db/base_completa.sql` | La base entera en un archivo (equivale a las migraciones 001 a 076). |
+| `db/base_completa.sql` | La base entera en un archivo (equivale a las migraciones 001 a 085). |
 | `db/usuario_app.sql` | Permisos de la cuenta limitada `helpdesk_app`. |
 | `db/respaldos` | Scripts PowerShell de respaldo, copia a USB, restauracion y revision de la PC. |
 | `db/servidor` | `seguridad_servidor.ps1`: certificados TLS y reglas de acceso de PostgreSQL. |
@@ -97,9 +97,10 @@ quito (las versiones nuevas se instalan con el `.exe`).
 - `db/base_completa.sql` crea una base nueva y vacia de una vez (estructura, funciones, bloqueos de
   funciones y catalogos iniciales). No trae personas, tickets ni equipos. Cada base nueva recibe su
   propio `servidor_id`. Despues se ejecuta `usuario_app.sql` (permisos de `helpdesk_app`).
-- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 076). Los archivos de cada
-  cambio, del 001 al 076, quedan como historial en `DESARROLADORES/migraciones` del repositorio.
-- Un cambio nuevo de la base va en un archivo numerado desde `077`, se aplica en orden, una sola vez,
+- La tabla `migraciones` sigue diciendo hasta que cambio esta la base (001 a 085). Los archivos de cada
+  cambio, del 001 al 085, quedan como historial en `DESARROLADORES/migraciones` del repositorio
+  (`db/migraciones` en el paquete para Desarrollo de Software).
+- Un cambio nuevo de la base va en un archivo numerado desde `086`, se aplica en orden, una sola vez,
   con `postgres`, y luego se vuelve a generar `base_completa.sql` con `pg_dump` desde una base
   construida solo con los cambios (sin datos reales). Un cambio aplicado **no se modifica**.
 - `npm run test:db` prueba la base completa en un esquema temporal (ver `db/base_completa.test.ts`).

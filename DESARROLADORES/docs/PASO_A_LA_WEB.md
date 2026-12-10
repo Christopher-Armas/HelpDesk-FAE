@@ -7,7 +7,7 @@ Leer antes `ARQUITECTURA.md`.
 
 ## 1. Lo que se conserva tal cual
 
-- **La base de datos** (PostgreSQL 18, migraciones 001 a 075): tablas, funciones, disparadores,
+- **La base de datos** (PostgreSQL 18, migraciones 001 a 085): tablas, funciones, disparadores,
   numeracion por reparto, registro de actividad, conservacion de datos (LOPDP). Es el nucleo y no
   depende de Electron.
 - **Las consultas** de `src/main/datos/*.ts` y el cuerpo de cada canal de `src/main/ipc/*.ts`: son
@@ -49,7 +49,9 @@ nunca se expone** y los permisos se revisan en el servidor.
 
 ### 2.4 Tecnicos y administradores por reparto
 Disenado en el manual tecnico, capitulo 16.
-- `tecnicos.reparto_id` y `administradores.reparto_id` (vacio = nivel Fuerza).
+- Ya hecho (076): `tecnicos.reparto_id` y `administradores.reparto_id` (reparto de trabajo, vacio =
+  nivel Fuerza). El programa de escritorio ya filtra los tickets del tecnico por su reparto
+  (`src/main/repartoTrabajo.ts`); en la web ese filtro va en la API.
 - Las funciones SQL de Atencion, Consulta, Modificacion, Bajas, incidencias, reportes y equipos
   reciben la cuenta y devuelven solo su ambito; la API lo vuelve a revisar con la sesion.
 - El N.o de los tickets ya sale del reparto de la persona (escalafon), asi que no cambia en la web.

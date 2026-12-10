@@ -45,9 +45,10 @@ actualizar un servidor en uso, como el de la oficina, tampoco se usa el asistent
 2. Respaldar la base vigente de la oficina y ensayar los cambios sobre una copia.
    No reemplazarla con la base de casa, que puede contener datos de ensayo.
 3. Revisar PostgreSQL y la tabla `migraciones` de la base. Esta version requiere
-   hasta `076_reparto_de_trabajo` y despues `db/usuario_app.sql`. Una base que ya
+   hasta `085_carga_inteligente_parque` y despues `db/usuario_app.sql`. Una base que ya
    existe se actualiza con las migraciones pendientes, en orden y con autorizacion:
-   ver `DESARROLADORES/migraciones/LEEME.md` en el repositorio. Una base nueva y vacia se crea con un
+   ver `DESARROLADORES/migraciones/LEEME.md` en el repositorio (`db/migraciones` en el paquete para
+   Desarrollo de Software). Si la base va atrasada, la app lo avisa al entrar. Una base nueva y vacia se crea con un
    solo archivo:
 
    ```powershell

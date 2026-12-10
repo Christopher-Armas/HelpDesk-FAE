@@ -805,6 +805,11 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-10 (PC de la oficina) - Paquete completo para Desarrollo de Software (version 1.1.10)
+- Pedido de Christopher: un paquete limpio para que los ingenieros de Desarrollo de Software lo suban a su servidor o nube y, si deciden, lo lleven a su portal web. Solo la version actual, sin historial de git.
+- `dist/HelpDesk-TI-1.1.10-Desarrollo-de-Software(.zip)`: `1_CODIGO_FUENTE` (de `preparar_entrega.mjs`, con `db/migraciones` 001 a 085 y `docs/guias` ARQUITECTURA, INSTALACION y PASO_A_LA_WEB), `2_INSTALACION` (paquete CLIENTES/SERVIDOR con los manuales nuevos), `3_MANUALES` (usuario, tecnico, SRS, hoja de claves), `LEEME.md` (que es, como ponerlo en marcha, compilar y pasar a la web) y `SHA256SUMS.txt`. 520 archivos, 167 MB comprimido. Revisado: sin referencias internas, claves, respaldos ni cedulas. Copiado a la flash (E:).
+- Guias al dia: version 1.1.10, migraciones hasta la 085, la siguiente la 086; PASO_A_LA_WEB 2.4 dice que el reparto de trabajo (076) ya esta hecho.
+
 ### 2026-12-10 (PC de la oficina) - Manuales actualizados a la version 1.1.10
 - Manual de usuario: informe tecnico con siglas en la hoja y numero por siglas, tambien para tecnicos (Registro solo administrador); selector Reparto en las pantallas de equipos (todos, con parque cargado y vacios); Parque informatico en su pantalla; Equipos sin responsable con ubicacion y custodio anterior; carga inteligente del parque (sin codigo, responsables por confirmar, directorias del archivo); Siglas del informe en Administracion; aviso al salir del escalafon sin aplicar; franja roja si la base va atrasada.
 - Manual tecnico: version 1.1.10 en la portada; migraciones 001 a 085 y su carpeta real (DESARROLADORES/migraciones, no db/migraciones); `src/shared/versionBase.ts`; apartado 11.3 (directorias por reparto, carga inteligente, siglas del informe); base atrasada en Respaldos y actualizaciones y en Solucion de problemas.
