@@ -177,7 +177,8 @@ describe('migraciones', () => {
       '077_quitar_cuenta_del_portal',
       '078_eliminar_equipo',
       '079_datos_de_la_hoja',
-      '080_firma_del_informe_tecnico'
+      '080_firma_del_informe_tecnico',
+      '081_equipos_libres_escalafon'
     ])
   })
 
@@ -1818,6 +1819,103 @@ describe('migraciones', () => {
       expect(await aplicar(otra)).toMatchObject({ reactivados: 1, noVigentes: 0, eliminados: 0 })
       expect(await persona(conTicket)).toMatchObject({ vigente: true })
     })
+
+    it('081: los equipos de quien sale o cambia de reparto quedan sin responsable', async () => {
+      // Se deshace al final: las pruebas que siguen cuentan con el escalafon de antes
+      await db.query('SAVEPOINT prueba_081')
+      try {
+        await probarEquiposLibres()
+      } finally {
+        await db.query('ROLLBACK TO SAVEPOINT prueba_081')
+      }
+    })
+
+    async function probarEquiposLibres(): Promise<void> {
+      const filas = await excelActual()
+      // Tres personas sin historia: una sale, otra pasa a otro reparto y otra pasa al reparto
+      // donde ya esta su equipo
+      const { cedulas } = await uno<{ cedulas: string[] }>(
+        `SELECT array_agg(cedula) AS cedulas FROM (
+           SELECT p.cedula FROM personal p
+           WHERE p.vigente AND NOT persona_con_historia(p.cedula) ORDER BY p.cedula LIMIT 3) x`
+      )
+      const [sale, cambia, llega] = cedulas
+      const reparto = (c: string): string => (filas.find((f) => f.cedula === c) as Fila).reparto
+      const { otro } = await uno<{ otro: string }>(
+        'SELECT nombre AS otro FROM repartos WHERE nombre <> $1 ORDER BY id LIMIT 1',
+        [reparto(cambia)]
+      )
+      const { destino, destinoId } = await uno<{ destino: string; destinoId: number }>(
+        'SELECT nombre AS destino, id AS "destinoId" FROM repartos WHERE nombre <> $1 ORDER BY id LIMIT 1',
+        [reparto(llega)]
+      )
+      const equipo = async (cedula: string, repartoId?: number): Promise<number> =>
+        (
+          await uno<{ id: number }>(
+            `INSERT INTO equipos (codigo, reparto_id, responsable_cedula)
+             VALUES ($1, coalesce($2, (SELECT reparto_id FROM personal WHERE cedula = $3)), $3)
+             RETURNING id`,
+            [`PRUEBA-081-${cedula}`, repartoId ?? null, cedula]
+          )
+        ).id
+      const deSale = await equipo(sale)
+      const deCambia = await equipo(cambia)
+      const deLlega = await equipo(llega, destinoId)
+
+      const carga = await preparar(
+        filas
+          .filter((f) => f.cedula !== sale)
+          .map((f) =>
+            f.cedula === cambia
+              ? { ...f, reparto: otro }
+              : f.cedula === llega
+                ? { ...f, reparto: destino }
+                : f
+          )
+      )
+      // Antes de aplicar se ven los dos que quedan libres; quien sale ya no se elimina
+      expect(await vistaPrevia(carga)).toMatchObject({
+        equiposLibres: 2,
+        eliminados: 0,
+        noVigentes: 1
+      })
+      const antes = await db.query<{ equipo_id: number; motivo: string }>(
+        'SELECT equipo_id, motivo FROM equipos_que_quedan_libres($1) ORDER BY equipo_id',
+        [carga]
+      )
+      expect(antes.rows).toEqual([
+        { equipo_id: deSale, motivo: 'ya no consta en el escalafón' },
+        { equipo_id: deCambia, motivo: `pasa a ${otro}` }
+      ])
+
+      // Antes del 081 fallaba con equipos_responsable_cedula_fkey
+      expect(await aplicar(carga)).toMatchObject({ equiposLibres: 2 })
+      expect(await persona(sale)).toMatchObject({ vigente: false })
+      const situacion = async (id: number): Promise<string> =>
+        (
+          await uno<{ s: string }>('SELECT situacion_equipo(e) AS s FROM equipos e WHERE id = $1', [
+            id
+          ])
+        ).s
+      expect(await situacion(deSale)).toBe('SIN CUSTODIO')
+      expect(await situacion(deCambia)).toBe('SIN CUSTODIO')
+      expect(await situacion(deLlega)).toBe('CON RESPONSABLE')
+
+      // Queda el movimiento, el detalle de la persona y la lista de la carga aplicada
+      const { movimientos } = await uno<{ movimientos: number }>(
+        `SELECT count(*)::int AS movimientos FROM equipos_movimientos
+         WHERE pc = 'ESCALAFON ' || $1 AND tipo = 'CAMBIO DE CUSTODIO' AND a_cedula IS NULL`,
+        [carga]
+      )
+      expect(movimientos).toBe(2)
+      const { detalle } = await uno<{ detalle: string }>(
+        'SELECT detalle FROM cargas_escalafon_detalle WHERE carga_id = $1 AND cedula = $2',
+        [carga, sale]
+      )
+      expect(detalle).toMatch(/deja sin responsable: /)
+      const despues = await db.query('SELECT equipo_id FROM equipos_que_quedan_libres($1)', [carga])
+      expect(despues.rows.map((f) => f.equipo_id).sort()).toEqual([deSale, deCambia].sort())
+    }
 
     it('un Excel con mucho menos personal pide confirmación y no cambia nada', async () => {
       const filas = await excelActual()

@@ -172,5 +172,13 @@ describe('revisarFilas', () => {
       [9, 'Sin grado.'],
       [10, 'Sexo desconocido: "X" (debe ser M o F).']
     ])
+    // El nombre sale aunque la cedula este mal o falte
+    expect(errores.map((e) => e.nombres)).toEqual([
+      'PEREZ LOPEZ JUAN',
+      'PEREZ LOPEZ JUAN',
+      'SIN CEDULA',
+      'PEREZ LOPEZ JUAN',
+      'PEREZ LOPEZ JUAN'
+    ])
   })
 })

@@ -25,6 +25,7 @@ import type {
   AvisoCampana,
   BandejaAtencion,
   CambioEscalafon,
+  EquipoLibreEscalafon,
   CargaEscalafon,
   CargaPreparada,
   Categoria,
@@ -382,6 +383,7 @@ declare global {
       // Actualizar escalafon (021)
       elegirExcelEscalafon: () => Promise<CargaPreparada | null>
       cambiosEscalafon: (carga: number) => Promise<CambioEscalafon[]>
+      equiposLibresEscalafon: (carga: number) => Promise<EquipoLibreEscalafon[]>
       aplicarEscalafon: (carga: number, confirmarPocos: boolean) => Promise<VistaPreviaEscalafon>
       descartarEscalafon: (carga: number) => Promise<void>
       cargasEscalafon: () => Promise<CargaEscalafon[]>

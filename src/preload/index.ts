@@ -26,6 +26,7 @@ import type {
   AvisoCampana,
   BandejaAtencion,
   CambioEscalafon,
+  EquipoLibreEscalafon,
   CargaEscalafon,
   CargaPreparada,
   Categoria,
@@ -587,6 +588,8 @@ const api = {
     ipcRenderer.invoke('escalafon:elegir'),
   cambiosEscalafon: (carga: number): Promise<CambioEscalafon[]> =>
     ipcRenderer.invoke('escalafon:cambios', carga),
+  equiposLibresEscalafon: (carga: number): Promise<EquipoLibreEscalafon[]> =>
+    ipcRenderer.invoke('escalafon:equipos-libres', carga),
   aplicarEscalafon: (carga: number, confirmarPocos: boolean): Promise<VistaPreviaEscalafon> =>
     ipcRenderer.invoke('escalafon:aplicar', carga, confirmarPocos),
   descartarEscalafon: (carga: number): Promise<void> =>

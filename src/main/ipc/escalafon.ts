@@ -5,7 +5,9 @@ import {
   cambiosDeCarga,
   descartarCarga,
   detalleDeCarga,
+  equiposLibres,
   listarCargas,
+  nombresDeCedulas,
   prepararCarga,
   recordatorio
 } from '../datos/escalafon'
@@ -20,6 +22,7 @@ import {
   type CambioEscalafon,
   type CargaEscalafon,
   type CargaPreparada,
+  type EquipoLibreEscalafon,
   type RecordatorioEscalafon,
   type VistaPreviaEscalafon
 } from '../../shared/tipos'
@@ -68,10 +71,15 @@ export function registrarIpcEscalafon(): void {
       obtenerSesion()?.usuario ?? 'administrador',
       hostname()
     )
+    // Si la fila no trae nombre, el de la base para esa cedula (si esta)
+    const errores = lectura.errores.slice(0, MAX_ERRORES_ESCALAFON)
+    const deLaBase = await nombresDeCedulas(
+      errores.filter((f) => !f.nombres && f.cedula).map((f) => f.cedula)
+    ).catch(() => new Map<string, string>())
     return {
       archivo: lectura.archivo,
       vistaPrevia,
-      errores: lectura.errores.slice(0, MAX_ERRORES_ESCALAFON),
+      errores: errores.map((f) => ({ ...f, nombres: f.nombres || deLaBase.get(f.cedula) || '' })),
       totalErrores: lectura.errores.length
     }
   })
@@ -79,6 +87,11 @@ export function registrarIpcEscalafon(): void {
   manejar('escalafon:cambios', (_e, carga: unknown): Promise<CambioEscalafon[]> => {
     exigirAdministrador()
     return cambiosDeCarga(numeroCarga(carga))
+  })
+
+  manejar('escalafon:equipos-libres', (_e, carga: unknown): Promise<EquipoLibreEscalafon[]> => {
+    exigirAdministrador()
+    return equiposLibres(numeroCarga(carga))
   })
 
   manejar(

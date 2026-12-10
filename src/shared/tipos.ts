@@ -732,6 +732,8 @@ export interface VistaPreviaEscalafon {
   sinCambios: number
   noVigentes: number
   eliminados: number
+  // Equipos que quedan sin responsable (081): de quien ya no consta o cambia de reparto
+  equiposLibres?: number
   gradosNuevos: string[]
   repartosNuevos: string[]
 }
@@ -740,6 +742,19 @@ export interface VistaPreviaEscalafon {
 export interface ErrorEscalafon {
   fila: number
   cedula: string
+  // Del archivo o, si ahi falta, de la base
+  nombres: string
+  motivo: string
+}
+
+// Un equipo que queda sin responsable con una carga del escalafon (081)
+export interface EquipoLibreEscalafon {
+  equipoId: number
+  equipo: string
+  tipo: string | null
+  reparto: string
+  cedula: string
+  persona: string | null
   motivo: string
 }
 

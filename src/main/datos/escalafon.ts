@@ -2,6 +2,7 @@ import { pool } from '../db'
 import type {
   CambioEscalafon,
   CargaEscalafon,
+  EquipoLibreEscalafon,
   RecordatorioEscalafon,
   VistaPreviaEscalafon
 } from '../../shared/tipos'
@@ -48,6 +49,27 @@ export async function aplicarCarga(
     [carga, confirmarPocos]
   )
   return rows[0].r
+}
+
+// Equipos que quedan sin responsable (081): antes de aplicar, los que se van a liberar; despues, los
+// que se liberaron
+export async function equiposLibres(carga: number): Promise<EquipoLibreEscalafon[]> {
+  const { rows } = await pool.query<EquipoLibreEscalafon>(
+    `SELECT equipo_id AS "equipoId", equipo, tipo, reparto, cedula, persona, motivo
+     FROM equipos_que_quedan_libres($1)`,
+    [carga]
+  )
+  return rows
+}
+
+// Nombres de la base para las filas con error que no traen nombre en el archivo
+export async function nombresDeCedulas(cedulas: string[]): Promise<Map<string, string>> {
+  if (cedulas.length === 0) return new Map()
+  const { rows } = await pool.query<{ cedula: string; nombres: string }>(
+    'SELECT cedula, nombres FROM personal WHERE cedula = ANY($1)',
+    [cedulas]
+  )
+  return new Map(rows.map((f) => [f.cedula, f.nombres]))
 }
 
 export async function descartarCarga(carga: number): Promise<void> {

@@ -805,6 +805,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-09 - Escalafon: equipos sin responsable y nombre en las filas con error (081, version 1.1.8)
+- Error de la oficina al aplicar el escalafon: "update o delete en personal viola la llave foranea equipos_responsable_cedula_fkey". Quien ya no constaba y no tenia tickets se eliminaba, aunque seguia como responsable de un equipo; la carga entera se cancelaba.
+- Migracion 081 (pedido del ingeniero): `persona_con_historia` tambien cuenta equipos y movimientos, asi esa persona queda NO VIGENTE. Los equipos activos de quien ya no consta o pasa a otro reparto quedan sin responsable, con su movimiento (`pc` = `ESCALAFON n`) y la nota en el detalle de la persona. Si el equipo ya esta en el reparto nuevo, se queda con la persona. Los dados de baja no se tocan.
+- `equipos_que_quedan_libres(carga)`: antes de aplicar, los que se van a liberar; despues, los que se liberaron. La pantalla los muestra antes de aplicar y en "Ver detalle".
+- Filas con error del Excel: ahora muestran el nombre de la fila o, si falta, el de la base.
+- Verificado: tipos, lint sin errores, 174 pruebas, 169 de base (con una nueva del caso), base_completa regenerada e igual a base_completa 080 + 081, simulacion en una copia de la base de casa. Aplicada en casa con respaldo previo. Falta probar la pantalla con un Excel y aplicarla en la oficina: respaldo, 081 y `db/usuario_app.sql`.
+
 ### 2026-12-09 (PC de la oficina) - Firma del informe tecnico en Pies de firma (migracion 080), buscar al tecnico nuevo y cedula que carga el nombre
 
 - Pedidos de Christopher.

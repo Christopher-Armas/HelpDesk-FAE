@@ -23,6 +23,8 @@ export interface ErrorFilaEscalafon {
   // Numero de fila en el Excel, como lo ve el usuario
   fila: number
   cedula: string
+  // Como viene en el archivo, para saber de quien es la fila aunque la cedula este mal
+  nombres: string
   motivo: string
 }
 
@@ -196,8 +198,10 @@ export function revisarFilas(
     const numero = numeroPrimeraFila + i
     if (fila.every((v) => !v.trim())) return
     const cedula = normalizarCedula(celda(fila, 'cedula'))
+    // Si el archivo trae APELLIDOS y NOMBRES en columnas separadas, van juntos como en el escalafon
+    const nombres = limpiarTexto(`${celda(fila, 'apellidos')} ${celda(fila, 'nombres')}`)
     const error = (motivo: string): void => {
-      errores.push({ fila: numero, cedula, motivo })
+      errores.push({ fila: numero, cedula, nombres, motivo })
     }
 
     const revision = revisarCedula(cedula)
@@ -206,8 +210,6 @@ export function revisarFilas(
     const anterior = vistas.get(cedula)
     if (anterior !== undefined) return error(`Cédula repetida (ya está en la fila ${anterior}).`)
 
-    // Si el archivo trae APELLIDOS y NOMBRES en columnas separadas, van juntos como en el escalafon
-    const nombres = limpiarTexto(`${celda(fila, 'apellidos')} ${celda(fila, 'nombres')}`)
     const grado = limpiarTexto(celda(fila, 'grado'))
     const reparto = limpiarTexto(celda(fila, 'reparto'))
     const sexo = normalizarSexo(celda(fila, 'sexo'))

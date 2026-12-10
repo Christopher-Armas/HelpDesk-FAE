@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   CheckOutlined,
   DeleteOutlined,
+  DesktopOutlined,
   SyncOutlined,
   TeamOutlined,
   UserAddOutlined,
@@ -32,6 +33,7 @@ import type {
   CambioEscalafon,
   CargaEscalafon,
   CargaPreparada,
+  EquipoLibreEscalafon,
   ErrorEscalafon,
   RecordatorioEscalafon,
   VistaPreviaEscalafon
@@ -46,8 +48,9 @@ import CifraWidget from '../../components/CifraWidget'
 // 1. Elegir el Excel: se lee, se revisa cada fila y se carga en una tabla de paso. No cambia nada.
 // 2. Revisar el resumen: nuevos, actualizados, reactivados, no vigentes, eliminados y filas con error.
 // 3. Aplicar: todo o nada. Queda registrado quien lo hizo, cuando y que cambio.
-// Quien ya no consta y tiene tickets queda NO vigente (no puede generar tickets); quien no consta y
-// no tiene nada se elimina.
+// Quien ya no consta y tiene tickets o equipos queda NO vigente (no puede generar tickets); quien no
+// consta y no tiene nada se elimina. Los equipos de quien ya no consta o cambia de reparto quedan sin
+// responsable (081): se ven antes de aplicar y en el detalle de cada carga.
 
 const COLOR_ACCION: Record<AccionEscalafon, string> = {
   NUEVO: 'green',
@@ -74,10 +77,39 @@ const columnasCambios: ColumnsType<CambioEscalafon> = [
 ]
 
 const columnasErrores: ColumnsType<ErrorEscalafon> = [
-  { title: 'Fila', dataIndex: 'fila', width: 80 },
-  { title: 'Cédula', dataIndex: 'cedula', width: 130, render: (c: string) => c || '-' },
+  { title: 'Fila', dataIndex: 'fila', width: 70 },
+  { title: 'Cédula', dataIndex: 'cedula', width: 120, render: (c: string) => c || '-' },
+  { title: 'Nombres', dataIndex: 'nombres', ellipsis: true, render: (n: string) => n || '-' },
   { title: 'Motivo', dataIndex: 'motivo', ellipsis: true }
 ]
+
+// Equipos que quedan sin responsable (081)
+const columnasEquiposLibres: ColumnsType<EquipoLibreEscalafon> = [
+  { title: 'Equipo', dataIndex: 'equipo', width: 110 },
+  { title: 'Tipo', dataIndex: 'tipo', width: 120, render: (t: string | null) => t || '-' },
+  { title: 'Reparto del equipo', dataIndex: 'reparto', width: 140 },
+  {
+    title: 'Estaba a cargo de',
+    dataIndex: 'persona',
+    ellipsis: true,
+    render: (p: string | null, f) => p || f.cedula
+  },
+  { title: 'Por qué', dataIndex: 'motivo', ellipsis: true }
+]
+
+function TablaEquiposLibres({ filas }: { filas: EquipoLibreEscalafon[] }): React.JSX.Element {
+  return (
+    <Table
+      rowKey="equipoId"
+      size="middle"
+      tableLayout="fixed"
+      scroll={{ x: 760 }}
+      columns={columnasEquiposLibres}
+      dataSource={filas}
+      pagination={{ pageSize: 10, showSizeChanger: false }}
+    />
+  )
+}
 
 // Los numeros del resumen, en el mismo orden antes y despues de aplicar. Cada numero en su casilla:
 // 6 por fila en pantalla ancha, 3 en una mediana y 2 en una angosta.
@@ -142,6 +174,7 @@ function Escalafon(): React.JSX.Element {
   const [aviso, setAviso] = useState<RecordatorioEscalafon | null>(null)
   const [preparada, setPreparada] = useState<CargaPreparada | null>(null)
   const [cambios, setCambios] = useState<CambioEscalafon[]>([])
+  const [libres, setLibres] = useState<EquipoLibreEscalafon[]>([])
   const [confirmoCompleto, setConfirmoCompleto] = useState(false)
   const [ocupado, setOcupado] = useState<'leyendo' | 'aplicando' | null>(null)
   const [error, setError] = useState('')
@@ -149,6 +182,7 @@ function Escalafon(): React.JSX.Element {
   const [detalle, setDetalle] = useState<{
     carga: CargaEscalafon
     filas: CambioEscalafon[]
+    libres: EquipoLibreEscalafon[]
   } | null>(null)
 
   const cargarHistorial = useCallback(async (): Promise<void> => {
@@ -175,7 +209,13 @@ function Escalafon(): React.JSX.Element {
     try {
       const resultado = await window.api.elegirExcelEscalafon()
       if (!resultado) return
-      setCambios(await window.api.cambiosEscalafon(resultado.vistaPrevia.carga))
+      const carga = resultado.vistaPrevia.carga
+      const [lista, equipos] = await Promise.all([
+        window.api.cambiosEscalafon(carga),
+        window.api.equiposLibresEscalafon(carga)
+      ])
+      setCambios(lista)
+      setLibres(equipos)
       setConfirmoCompleto(false)
       setPreparada(resultado)
     } catch (err) {
@@ -194,6 +234,7 @@ function Escalafon(): React.JSX.Element {
     }
     setPreparada(null)
     setCambios([])
+    setLibres([])
   }
 
   function aplicar(): void {
@@ -213,8 +254,14 @@ function Escalafon(): React.JSX.Element {
             <li>{r.reactivados} reactivadas</li>
             <li>{r.noVigentes} pasan a no vigentes (ya no podrán generar tickets)</li>
             <li>
-              <b>{r.eliminados} se eliminan</b> (no constan y no tienen tickets)
+              <b>{r.eliminados} se eliminan</b> (no constan y no tienen tickets ni equipos)
             </li>
+            {libres.length > 0 && (
+              <li>
+                <b>{libres.length} equipos quedan sin responsable</b> (de quien ya no consta o
+                cambia de reparto)
+              </li>
+            )}
           </ul>
           <p>Se aplica todo de una vez. Queda registrado con su usuario.</p>
         </>
@@ -227,8 +274,13 @@ function Escalafon(): React.JSX.Element {
           const hecho = await window.api.aplicarEscalafon(r.carga, confirmoCompleto)
           setPreparada(null)
           setCambios([])
+          setLibres([])
           message.success(
-            `Escalafón actualizado: ${hecho.nuevos} nuevos, ${hecho.actualizados} actualizados, ${hecho.noVigentes} no vigentes y ${hecho.eliminados} eliminados`
+            `Escalafón actualizado: ${hecho.nuevos} nuevos, ${hecho.actualizados} actualizados, ${hecho.noVigentes} no vigentes y ${hecho.eliminados} eliminados` +
+              (hecho.equiposLibres
+                ? `. ${hecho.equiposLibres} equipos quedaron sin responsable: están en el detalle de esta carga.`
+                : ''),
+            8
           )
           await cargarHistorial()
         } catch (err) {
@@ -242,7 +294,11 @@ function Escalafon(): React.JSX.Element {
 
   async function verDetalle(carga: CargaEscalafon): Promise<void> {
     try {
-      setDetalle({ carga, filas: await window.api.detalleCargaEscalafon(carga.id) })
+      const [filas, equipos] = await Promise.all([
+        window.api.detalleCargaEscalafon(carga.id),
+        window.api.equiposLibresEscalafon(carga.id)
+      ])
+      setDetalle({ carga, filas, libres: equipos })
     } catch (err) {
       setError(`No se pudo traer el detalle: ${limpiarError(err)}`)
     }
@@ -288,9 +344,16 @@ function Escalafon(): React.JSX.Element {
               columnas. Si es un Excel antiguo (.xls), guárdelo antes como .xlsx o CSV.
               <br />
               <br />
-              Quien ya no consta y tiene tickets queda <b>no vigente</b>: se conservan sus tickets,
-              pero ya no puede generar nuevos. Quien ya no consta y no tiene tickets se elimina. Si
-              alguien vuelve a aparecer en otro Excel, se reactiva solo.
+              Quien ya no consta y tiene tickets o equipos queda <b>no vigente</b>: se conservan sus
+              tickets, pero ya no puede generar nuevos. Quien ya no consta y no tiene nada se
+              elimina. Si alguien vuelve a aparecer en otro Excel, se reactiva solo.
+              <br />
+              <br />
+              Los equipos de quien ya no consta o pasa a otro reparto quedan <b>
+                sin responsable
+              </b>{' '}
+              y se ven en la lista antes de aplicar. Después se buscan en Control de equipos con el
+              filtro Sin responsable.
             </>
           }
         >
@@ -403,6 +466,19 @@ function Escalafon(): React.JSX.Element {
             pagination={{ pageSize: 10, showSizeChanger: false }}
           />
 
+          {libres.length > 0 && (
+            <>
+              <Divider titlePlacement="start">
+                <DesktopOutlined /> Equipos que quedan sin responsable ({libres.length})
+              </Divider>
+              <Typography.Paragraph type="secondary">
+                Al aplicar, quedan libres para asignarlos a otra persona. Queda anotado en el
+                historial de cada equipo.
+              </Typography.Paragraph>
+              <TablaEquiposLibres filas={libres} />
+            </>
+          )}
+
           {preparada.totalErrores > 0 && (
             <>
               <Divider titlePlacement="start">
@@ -415,7 +491,7 @@ function Escalafon(): React.JSX.Element {
                 rowKey="fila"
                 size="middle"
                 tableLayout="fixed"
-                scroll={{ x: 500 }}
+                scroll={{ x: 700 }}
                 columns={columnasErrores}
                 dataSource={preparada.errores}
                 pagination={{ pageSize: 10, showSizeChanger: false }}
@@ -458,6 +534,14 @@ function Escalafon(): React.JSX.Element {
           dataSource={detalle?.filas ?? []}
           pagination={{ pageSize: 10, showSizeChanger: false }}
         />
+        {detalle && detalle.libres.length > 0 && (
+          <>
+            <Divider titlePlacement="start">
+              Equipos que quedaron sin responsable ({detalle.libres.length})
+            </Divider>
+            <TablaEquiposLibres filas={detalle.libres} />
+          </>
+        )}
       </Modal>
     </Card>
   )

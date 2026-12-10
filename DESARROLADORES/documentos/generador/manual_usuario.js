@@ -190,7 +190,7 @@ module.exports = function generar(salida, dirCapturas, logo) {
     ...captura('equipos-sin-responsable', 'Equipos sin responsable'),
     h3('5.1.4 Sección Administración'),
     ...captura('administracion', 'Administración'),
-    p('**Actualizar escalafón:** se elige el Excel o CSV del escalafón. El sistema muestra un resumen de nuevos, actualizados, no vigentes y eliminados; no se cambia nada hasta pulsar **Aplicar**. Abajo queda el historial de actualizaciones.'),
+    p('**Actualizar escalafón:** se elige el Excel o CSV del escalafón. El sistema muestra un resumen de nuevos, actualizados, no vigentes y eliminados; no se cambia nada hasta pulsar **Aplicar**. Las filas con error dicen el número de fila, la cédula y el nombre de la persona. Los equipos de quien ya no consta o pasa a otro reparto quedan **sin responsable**: se ven en una lista antes de aplicar y en el detalle de cada actualización, y después se buscan en Control de equipos con el filtro Sin responsable. Abajo queda el historial de actualizaciones.'),
     ...captura('escalafon', 'Actualizar escalafón'),
     p('**Cargar parque informático:** registra o actualiza los equipos de un reparto desde el Excel o CSV que exporta OCS Inventory, la matriz de activos o la plantilla del programa.'),
     ...pasos([

@@ -1,6 +1,6 @@
 # Estado para retomar - HelpDesk TI
 
-Actualizado: 2026-12-07 (PC de casa), con los documentos y la carpeta listos para la entrega.
+Actualizado: 2026-12-09 (PC de casa), con la migracion 081 del escalafon.
 Leer esto primero. El detalle y el historial estan en `BITACORA.md`, que es muy
 grande: buscar en ella por tema o fecha, no leerla entera.
 
@@ -10,16 +10,16 @@ grande: buscar en ella por tema o fecha, no leerla entera.
   definitiva a TICs y la documentacion de la ESPE (7 al 11 de diciembre).
 - Se trabaja en `main`. `diseno-helpdesk` quedo en `a6a8990` (2026-12-05).
 - El proyecto compila, pasa las pruebas y arma el instalador sin esta carpeta (comprobado el 2026-12-07).
-- Version en `package.json`: 1.1.0. Electron 45.4.1.
-- Ultima migracion: 076 (reparto de trabajo de cada cuenta). La siguiente es la 077.
+- Version en `package.json`: 1.1.8. Electron 45.4.1.
+- Ultima migracion: 081 (equipos que quedan sin responsable al actualizar el escalafon). La siguiente es la 082.
 - De la 071 a la 073 estan aplicadas en la base de casa desde el 2026-12-07. Faltan la oficina y la laptop de Rosa.
 - El codigo nuevo necesita la 071: sin ella fallan las busquedas de equipos. Orden en cada PC:
   respaldo, migracion 071, `db/usuario_app.sql` y despues la app.
 
 | PC | Base | Codigo |
 |---|---|---|
-| Casa (Christopher) | 073 desde el 2026-12-07 | Al dia |
-| Oficina (servidor) | 070 desde el 2026-12-03 | Falta traer la renovacion visual del 5 |
+| Casa (Christopher) | 081 desde el 2026-12-09 | Al dia |
+| Oficina (servidor) | Sin confirmar; falta la 081 (el escalafon fallo ahi el 2026-12-09) | Falta la 1.1.8 |
 | Laptop de Rosa | 070 desde el 2026-12-03 (`HelpDesk_prueba_respaldo`) | Falta traer la renovacion visual del 5 |
 
 ## Mapa rapido
