@@ -82,6 +82,7 @@ import type {
   TipoMovimiento,
   FirmaInforme,
   DatosFijosInforme,
+  InformeEmitido,
   TecnicoFirma,
   FirmasOrden,
   GradoPrioridad,
@@ -170,6 +171,7 @@ declare global {
       firmasOrden: () => Promise<FirmasOrden>
       firmaInforme: () => Promise<FirmaInforme>
       datosInforme: () => Promise<DatosFijosInforme>
+      informesEmitidos: () => Promise<InformeEmitido[]>
       recordarDatosInforme: (datos: DatosFijosInforme) => Promise<DatosFijosInforme>
       tecnicosFirmaInforme: () => Promise<TecnicoFirma[]>
       guardarFirmaInforme: (datos: FirmaInforme) => Promise<FirmaInforme>

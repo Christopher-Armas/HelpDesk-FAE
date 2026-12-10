@@ -302,4 +302,12 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Registro de informes (083): a quien iba, quien firmo, los equipos y quien lo genero
+DO $$ BEGIN
+  IF to_regprocedure('emitir_informe_tecnico(smallint,text,text,text,text,text,text,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION emitir_informe_tecnico(SMALLINT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
+      TO helpdesk_app;
+  END IF;
+END $$;
+
 COMMIT;

@@ -28,6 +28,7 @@ import {
   type DatosInformeTecnico
 } from '../shared/informeTecnico'
 import { emitirInforme, proximoInforme } from './datos/informes'
+import { obtenerSesion } from './sesion'
 import { hostname } from 'os'
 
 // Reportes en Excel y PDF con los tickets que se ven en la pantalla Reportes.
@@ -317,7 +318,13 @@ export async function informeTecnicoPdf(
   if (!ruta) return null
   // Comprobar el logo antes de apartar el numero del informe.
   const logo = await imagen('logo_informe_tecnico')
-  const n = await emitirInforme(hostname(), anio, datos.codigo, datos.asunto)
+  const sesion = obtenerSesion()
+  const n = await emitirInforme(hostname(), anio, datos.codigo, datos.asunto, {
+    para: [datos.paraNombre, datos.paraCargo].filter((t) => t.trim()).join(', '),
+    firma: [datos.firmaGrado, datos.firmaNombre].filter((t) => t.trim()).join(' '),
+    equipos: datos.equipos.map((e) => `${e.codigo} (${e.equipo})`).join(', '),
+    usuario: sesion ? (sesion.usuario ?? sesion.nombre) : ''
+  })
   datos = { ...datos, numero: numeroInforme(datos.codigo, anio, n) }
   await guardarPdf(ruta, htmlInformeTecnico(datos, logo), {
     displayHeaderFooter: true,

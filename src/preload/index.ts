@@ -83,6 +83,7 @@ import type {
   TipoMovimiento,
   FirmaInforme,
   DatosFijosInforme,
+  InformeEmitido,
   TecnicoFirma,
   FirmasOrden,
   GradoPrioridad,
@@ -194,6 +195,8 @@ const api = {
   // Firma del informe tecnico (080)
   firmaInforme: (): Promise<FirmaInforme> => ipcRenderer.invoke('firmas:informe'),
   datosInforme: (): Promise<DatosFijosInforme> => ipcRenderer.invoke('firmas:datos-informe'),
+  informesEmitidos: (): Promise<InformeEmitido[]> =>
+    ipcRenderer.invoke('reportes:informes-emitidos'),
   recordarDatosInforme: (datos: DatosFijosInforme): Promise<DatosFijosInforme> =>
     ipcRenderer.invoke('firmas:recordar-datos-informe', datos),
   tecnicosFirmaInforme: (): Promise<TecnicoFirma[]> =>

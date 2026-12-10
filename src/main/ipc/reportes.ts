@@ -4,7 +4,7 @@ import { ticketsEntreFechas, ticketsPorNumeros } from '../datos/consulta'
 import { equipoPorCodigo } from '../datos/equipos'
 import { informePdf, informeTecnicoPdf, ordenesPdf, reporteExcel, reportePdf } from '../reportes'
 import { numeroInforme, type DatosInformeTecnico } from '../../shared/informeTecnico'
-import { proximoInforme } from '../datos/informes'
+import { informesEmitidos, proximoInforme } from '../datos/informes'
 import { controlNumeracion } from '../datos/numeracion'
 import { logosOrden } from '../logos'
 import { leerFirmasOrden } from '../firmasOrden'
@@ -189,6 +189,11 @@ export function registrarIpcReportes(): void {
       return numeroInforme(String(codigo ?? '').slice(0, 30), a, await proximoInforme(a))
     }
   )
+  // Registro de informes tecnicos emitidos (083)
+  manejar('reportes:informes-emitidos', () => {
+    exigirAdministrador()
+    return informesEmitidos()
+  })
   // Informe tecnico de equipos: solo el administrador, como los demas informes
   manejar('reportes:informe-tecnico', (e, datos: DatosInformeTecnico) => {
     exigirAdministrador()

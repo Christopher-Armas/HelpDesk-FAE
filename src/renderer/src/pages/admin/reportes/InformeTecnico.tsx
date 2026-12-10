@@ -11,15 +11,23 @@ import {
   message,
   Row,
   Select,
+  Table,
   Typography
 } from 'antd'
-import { CloseOutlined, FilePdfOutlined, FileSearchOutlined, PlusOutlined } from '@ant-design/icons'
+import {
+  CloseOutlined,
+  FilePdfOutlined,
+  FileSearchOutlined,
+  PlusOutlined,
+  UnorderedListOutlined
+} from '@ant-design/icons'
+import type { ColumnsType } from 'antd/es/table'
 import dayjs, { type Dayjs } from 'dayjs'
 import ImagenBase from '../../../components/ImagenBase'
-import type { Equipo, TecnicoFirma } from '../../../../../shared/tipos'
+import type { Equipo, InformeEmitido, TecnicoFirma } from '../../../../../shared/tipos'
 import { fechaInforme, type DatosInformeTecnico } from '../../../../../shared/informeTecnico'
 import { nombreDeEquipo } from '../../../../../shared/inventario'
-import { limpiarError } from '../../../utils/formato'
+import { fechaHora, limpiarError } from '../../../utils/formato'
 import TituloWidget from '../../../components/TituloWidget'
 import BotonVolver from '../../../components/BotonVolver'
 import BotonConAyuda from '../../../components/BotonConAyuda'
@@ -55,6 +63,8 @@ const TIPOS_INFORME = [
 
 // Un solo informe con varios equipos, cada uno con su pieza
 const VARIOS = 'GENERAL'
+// La lista de informes emitidos (083), en la misma pantalla
+const REGISTRO = 'REGISTRO'
 
 // Lo que manda el ticket NO SOLUCIONADO al abrir el informe
 export interface DesdeTicket {
@@ -74,15 +84,12 @@ interface Fila {
 // numero sigue la secuencia del ano en la base (046)
 const CODIGO_INFORME = 'FA-JI-H'
 
-// Lo que se recuerda en esta PC para el proximo informe (no son datos de la base)
-const RECORDAR = ['paraNombre', 'paraCargo', 'firmaNombre', 'firmaGrado', 'firmaCargo'] as const
-type Recordado = Partial<Record<(typeof RECORDAR)[number], string>>
-const leerRecordado = (): Recordado => {
-  try {
-    return JSON.parse(localStorage.getItem('informeTecnico') ?? '{}') as Recordado
-  } catch {
-    return {}
-  }
+// Ya no se recuerda nada en cada PC (2026-12-10): PARA sale de la base (082) y la firma se elige
+// entre los tecnicos habilitados. Se borra lo que haya quedado de antes.
+try {
+  localStorage.removeItem('informeTecnico')
+} catch {
+  // Sin acceso al almacenamiento no hay nada que borrar
 }
 
 // Marca y modelo como en la tabla del modelo: "modelo / marca"
@@ -96,17 +103,14 @@ function FormularioInforme({
   pieza: string | null
   equipoInicial: Equipo | null
 }): React.JSX.Element {
-  const recordado = leerRecordado()
   const siguiente = useRef(2)
   const codigo = CODIGO_INFORME
   const [proximo, setProximo] = useState('')
   const [vuelta, setVuelta] = useState(0)
   const [fecha, setFecha] = useState<Dayjs>(dayjs())
   const [ciudad, setCiudad] = useState('Quito D.M.')
-  const [paraNombre, setParaNombre] = useState(recordado.paraNombre ?? '')
-  const [paraCargo, setParaCargo] = useState(
-    recordado.paraCargo ?? 'Director de la Administración Central FAE'
-  )
+  const [paraNombre, setParaNombre] = useState('')
+  const [paraCargo, setParaCargo] = useState('Director de la Administración Central FAE')
   const [asunto, setAsunto] = useState(
     pieza ? `Informe técnico ${pieza}` : 'Informe técnico de equipos'
   )
@@ -124,9 +128,9 @@ function FormularioInforme({
   const [analisis, setAnalisis] = useState('')
   const [conclusion, setConclusion] = useState('')
   const [recomendacion, setRecomendacion] = useState('')
-  const [firmaNombre, setFirmaNombre] = useState(recordado.firmaNombre ?? '')
-  const [firmaGrado, setFirmaGrado] = useState(recordado.firmaGrado ?? '')
-  const [firmaCargo, setFirmaCargo] = useState(recordado.firmaCargo ?? 'Técnico Dpto. TIC DIRACE.')
+  const [firmaNombre, setFirmaNombre] = useState('')
+  const [firmaGrado, setFirmaGrado] = useState('')
+  const [firmaCargo, setFirmaCargo] = useState('Técnico Dpto. TIC DIRACE.')
   // PARA guardado (082) sale solo en cualquier PC; se puede cambiar para este informe
   useEffect(() => {
     let vigente = true
@@ -262,15 +266,6 @@ function FormularioInforme({
           paraCargo: datos.paraCargo
         })
         .catch(() => undefined)
-      // Se recuerdan PARA y la firma para el proximo informe, solo en esta PC
-      try {
-        localStorage.setItem(
-          'informeTecnico',
-          JSON.stringify(Object.fromEntries(RECORDAR.map((k) => [k, datos[k]])))
-        )
-      } catch {
-        // Si no se puede guardar, solo no se recuerda
-      }
       aviso.success({
         content: (
           <>
@@ -600,6 +595,79 @@ function FormularioInforme({
   )
 }
 
+// Registro de informes (083): los informes tecnicos emitidos, con su numero, a quien iba, quien lo
+// firmo, los equipos y quien lo genero. Solo para ver.
+const columnasRegistro: ColumnsType<InformeEmitido> = [
+  { title: 'Nro.', dataIndex: 'numero', width: 190 },
+  { title: 'Fecha', dataIndex: 'fecha', width: 150, render: (f: string) => fechaHora(f) },
+  { title: 'Asunto', dataIndex: 'asunto', ellipsis: true },
+  {
+    title: 'Equipos',
+    dataIndex: 'equipos',
+    ellipsis: true,
+    render: (t: string | null) => t || '-'
+  },
+  { title: 'Firma', dataIndex: 'firma', ellipsis: true, render: (t: string | null) => t || '-' },
+  { title: 'Para', dataIndex: 'para', ellipsis: true, render: (t: string | null) => t || '-' },
+  {
+    title: 'Generado por',
+    dataIndex: 'usuario',
+    width: 150,
+    ellipsis: true,
+    render: (u: string | null, f) => [u, f.pc].filter(Boolean).join(' / ')
+  }
+]
+
+function RegistroInformes(): React.JSX.Element {
+  const [informes, setInformes] = useState<InformeEmitido[] | null>(null)
+  const [texto, setTexto] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let vigente = true
+    window.api
+      .informesEmitidos()
+      .then((l) => vigente && setInformes(l))
+      .catch((err) => vigente && setError(limpiarError(err)))
+    return () => {
+      vigente = false
+    }
+  }, [])
+
+  const buscado = texto.trim().toLowerCase()
+  const filas = (informes ?? []).filter(
+    (i) =>
+      !buscado ||
+      [i.numero, i.asunto, i.equipos, i.firma, i.para, i.usuario, i.pc].some((v) =>
+        (v ?? '').toLowerCase().includes(buscado)
+      )
+  )
+
+  return (
+    <>
+      {error && <Alert type="error" showIcon style={{ marginBottom: 16 }} title={error} />}
+      <Input.Search
+        allowClear
+        placeholder="Buscar por número, asunto, equipo, firma o PC"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        style={{ maxWidth: 420, marginBottom: 16 }}
+      />
+      <Table
+        rowKey="id"
+        size="middle"
+        tableLayout="fixed"
+        scroll={{ x: 1100 }}
+        loading={informes === null && !error}
+        columns={columnasRegistro}
+        dataSource={filas}
+        pagination={{ pageSize: 15, showSizeChanger: false }}
+        locale={{ emptyText: 'Todavía no se ha emitido ningún informe técnico.' }}
+      />
+    </>
+  )
+}
+
 function InformeTecnico(): React.JSX.Element {
   const desde = (useLocation().state as { desdeTicket?: DesdeTicket } | null)?.desdeTicket ?? null
   const [equipo, setEquipo] = useState<Equipo | null>(null)
@@ -629,10 +697,29 @@ function InformeTecnico(): React.JSX.Element {
     <Card
       title={
         <TituloWidget icono={<FileSearchOutlined />}>
-          {tipo ? `Informe técnico - ${tipo}` : 'Informe técnico'}
+          {tipo === REGISTRO
+            ? 'Registro de informes'
+            : tipo
+              ? `Informe técnico - ${tipo}`
+              : 'Informe técnico'}
         </TituloWidget>
       }
-      extra={tipo && <BotonVolver texto="Elegir otro" onClick={() => setTipo(null)} />}
+      extra={
+        tipo ? (
+          <BotonVolver
+            texto={tipo === REGISTRO ? 'Volver' : 'Elegir otro'}
+            onClick={() => setTipo(null)}
+          />
+        ) : (
+          <BotonConAyuda
+            ayuda="Lista de los informes técnicos emitidos, con su número, fecha, equipos, firma y quién los generó."
+            icon={<UnorderedListOutlined />}
+            onClick={() => setTipo(REGISTRO)}
+          >
+            Registro de informes
+          </BotonConAyuda>
+        )
+      }
     >
       {desde && (
         <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
@@ -641,7 +728,9 @@ function InformeTecnico(): React.JSX.Element {
       )}
       {error && <Alert type="error" showIcon style={{ marginBottom: 16 }} message={error} />}
 
-      {tipo ? (
+      {tipo === REGISTRO ? (
+        <RegistroInformes />
+      ) : tipo ? (
         // key: al cambiar de tipo el formulario empieza de nuevo
         <FormularioInforme
           key={tipo}

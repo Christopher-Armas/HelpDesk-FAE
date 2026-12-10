@@ -179,7 +179,8 @@ describe('migraciones', () => {
       '079_datos_de_la_hoja',
       '080_firma_del_informe_tecnico',
       '081_equipos_libres_escalafon',
-      '082_datos_fijos_del_informe'
+      '082_datos_fijos_del_informe',
+      '083_registro_de_informes'
     ])
   })
 

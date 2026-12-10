@@ -805,6 +805,13 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 
 ## Historial
 
+### 2026-12-10 - Registro de informes tecnicos (083) y nada recordado por PC
+- Migracion 083: `informes_tecnicos` guarda tambien `para`, `firma`, `equipos` y `usuario`; nueva `emitir_informe_tecnico` de 8 datos (llama a la de 4). Los informes de antes quedan sin esos datos.
+- Informe tecnico > Registro de informes: lista de los emitidos con numero, fecha, asunto, equipos, firma, PARA y quien lo genero, con buscador (`reportes:informes-emitidos`, solo administrador).
+- El informe ya no recuerda nada en cada PC: borra el localStorage `informeTecnico`. PARA sale de la base (082); la firma empieza vacia y se elige entre los tecnicos habilitados.
+- En casa se quitaron de `configuracion` los textos de prueba `informe_para_nombre` y `informe_codigo`. Respaldo previo: `HelpDesk_2026-12-10_0001`.
+- Verificado: tipos, lint sin errores, 174 pruebas, 169 de base, base_completa = 082 + 083. Falta ver la pantalla.
+
 ### 2026-12-09 - Informe tecnico: codigo, PARA y firma sin escribirlos cada vez (082)
 - En la oficina el informe salio con Nro. y PARA vacios: se recordaban solo en la PC donde se escribieron (localStorage). Ningun cambio del codigo de hoy los borra; lo probable es otra PC, otro usuario de Windows o una reinstalacion.
 - Migracion 082: `guardar_firma_informe` tambien guarda `informe_codigo`, `informe_para_nombre` e `informe_para_cargo`. Cada informe exportado los guarda (`firmas:recordar-datos-informe`) y el siguiente, en cualquier PC, sale con ellos.

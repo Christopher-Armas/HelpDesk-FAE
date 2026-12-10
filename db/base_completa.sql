@@ -1,5 +1,5 @@
 -- Base completa del HelpDesk: estructura, funciones, permisos internos y catalogos iniciales.
--- Equivale a las migraciones 001 a 082 aplicadas en orden. Para actualizar una base que ya existe se
+-- Equivale a las migraciones 001 a 083 aplicadas en orden. Para actualizar una base que ya existe se
 -- usan las de DESARROLADORES/migraciones. No trae personas, tickets ni equipos: el escalafon se carga
 -- desde la app y los datos reales vuelven con un respaldo (db/respaldos).
 --
@@ -9,7 +9,7 @@
 --   psql -U postgres -d HelpDesk -X -v ON_ERROR_STOP=1 -v clave='...' -f db/usuario_app.sql
 --
 -- Administrador inicial: usuario general, clave temporal GENERAL (pide cambiarla al entrar).
--- Generada con pg_dump 18.6 el 2026-12-09 (base_completa 001-081 mas la 082).
+-- Generada con pg_dump 18.6 el 2026-12-09 (base_completa 001-082 mas la 083).
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -2065,6 +2065,29 @@ BEGIN
           coalesce(nullif(btrim(p_pc), ''), 'SIN NOMBRE'));
   RETURN v_numero;
 END;
+$$;
+
+
+--
+-- Name: emitir_informe_tecnico(smallint, text, text, text, text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.emitir_informe_tecnico(p_anio smallint, p_codigo text, p_asunto text, p_pc text, p_para text, p_firma text, p_equipos text, p_usuario text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_numero INT;
+BEGIN
+  v_numero := emitir_informe_tecnico(p_anio, p_codigo, p_asunto, p_pc);
+  UPDATE informes_tecnicos
+  SET para = left(nullif(btrim(p_para), ''), 300),
+      firma = left(nullif(btrim(p_firma), ''), 300),
+      equipos = left(nullif(btrim(p_equipos), ''), 2000),
+      usuario = left(nullif(btrim(p_usuario), ''), 200)
+  WHERE anio = p_anio AND numero = v_numero;
+  RETURN v_numero;
+END;
 $$;
 
 
@@ -5627,6 +5650,10 @@ CREATE TABLE public.informes_tecnicos (
     asunto character varying(300) NOT NULL,
     pc character varying(100) NOT NULL,
     creado_en timestamp with time zone DEFAULT now() NOT NULL,
+    para character varying(300),
+    firma character varying(300),
+    equipos text,
+    usuario character varying(200),
     CONSTRAINT informes_tecnicos_anio_check CHECK (((anio >= 2000) AND (anio <= 2999))),
     CONSTRAINT informes_tecnicos_codigo_check CHECK (((codigo)::text ~ '^[A-Z0-9]+(-[A-Z0-9]+)*$'::text)),
     CONSTRAINT informes_tecnicos_numero_check CHECK ((numero > 0))
@@ -6507,6 +6534,7 @@ INSERT INTO public.migraciones (version, aplicada_en) VALUES ('079_datos_de_la_h
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('080_firma_del_informe_tecnico', '2026-12-09 11:28:58.636984-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('081_equipos_libres_escalafon', '2026-12-09 22:44:04.067475-05');
 INSERT INTO public.migraciones (version, aplicada_en) VALUES ('082_datos_fijos_del_informe', '2026-12-09 23:36:02.778972-05');
+INSERT INTO public.migraciones (version, aplicada_en) VALUES ('083_registro_de_informes', '2026-12-10 00:01:27.979986-05');
 
 
 --
@@ -6816,7 +6844,7 @@ SELECT pg_catalog.setval('public.grados_id_seq', 1, false);
 -- Name: informes_tecnicos_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.informes_tecnicos_id_seq', 1, false);
+SELECT pg_catalog.setval('public.informes_tecnicos_id_seq', 2, true);
 
 
 --
@@ -8341,6 +8369,13 @@ REVOKE ALL ON FUNCTION public.eliminar_tecnico(p_id integer, p_quien integer, p_
 --
 
 REVOKE ALL ON FUNCTION public.emitir_informe_tecnico(p_anio smallint, p_codigo text, p_asunto text, p_pc text) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION emitir_informe_tecnico(p_anio smallint, p_codigo text, p_asunto text, p_pc text, p_para text, p_firma text, p_equipos text, p_usuario text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.emitir_informe_tecnico(p_anio smallint, p_codigo text, p_asunto text, p_pc text, p_para text, p_firma text, p_equipos text, p_usuario text) FROM PUBLIC;
 
 
 --

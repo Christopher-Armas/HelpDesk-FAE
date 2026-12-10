@@ -812,6 +812,19 @@ export interface FirmaInforme {
   cargo: string
 }
 
+// Un informe tecnico emitido (046 y 083), para el Registro de informes
+export interface InformeEmitido {
+  id: number
+  numero: string
+  fecha: string
+  asunto: string
+  para: string | null
+  firma: string | null
+  equipos: string | null
+  usuario: string | null
+  pc: string
+}
+
 // Tecnico habilitado que puede firmar el informe tecnico, con el grado y nombre del escalafon
 export interface TecnicoFirma {
   id: number
