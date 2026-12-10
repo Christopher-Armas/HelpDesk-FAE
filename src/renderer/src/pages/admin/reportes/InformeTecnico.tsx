@@ -70,18 +70,12 @@ interface Fila {
   novedad: string
 }
 
-// Codigo del numero del modelo de TICs (FA-JI-H-2026-0105-O): sale solo; se puede cambiar (2026-12-09)
+// Codigo del numero del modelo de TICs (FA-JI-H-2026-0105-O): fijo, no se escribe (2026-12-09). El
+// numero sigue la secuencia del ano en la base (046)
 const CODIGO_INFORME = 'FA-JI-H'
 
 // Lo que se recuerda en esta PC para el proximo informe (no son datos de la base)
-const RECORDAR = [
-  'codigo',
-  'paraNombre',
-  'paraCargo',
-  'firmaNombre',
-  'firmaGrado',
-  'firmaCargo'
-] as const
+const RECORDAR = ['paraNombre', 'paraCargo', 'firmaNombre', 'firmaGrado', 'firmaCargo'] as const
 type Recordado = Partial<Record<(typeof RECORDAR)[number], string>>
 const leerRecordado = (): Recordado => {
   try {
@@ -104,8 +98,7 @@ function FormularioInforme({
 }): React.JSX.Element {
   const recordado = leerRecordado()
   const siguiente = useRef(2)
-  // El codigo lo escribe el tecnico (FA-JI-H); el ano y el numero los pone la app al guardar (046)
-  const [codigo, setCodigo] = useState(recordado.codigo || CODIGO_INFORME)
+  const codigo = CODIGO_INFORME
   const [proximo, setProximo] = useState('')
   const [vuelta, setVuelta] = useState(0)
   const [fecha, setFecha] = useState<Dayjs>(dayjs())
@@ -134,14 +127,13 @@ function FormularioInforme({
   const [firmaNombre, setFirmaNombre] = useState(recordado.firmaNombre ?? '')
   const [firmaGrado, setFirmaGrado] = useState(recordado.firmaGrado ?? '')
   const [firmaCargo, setFirmaCargo] = useState(recordado.firmaCargo ?? 'Técnico Dpto. TIC DIRACE.')
-  // El codigo y PARA guardados (082) salen solos en cualquier PC; se pueden cambiar para este informe
+  // PARA guardado (082) sale solo en cualquier PC; se puede cambiar para este informe
   useEffect(() => {
     let vigente = true
     window.api
       .datosInforme()
       .then((d) => {
         if (!vigente) return
-        if (d.codigo) setCodigo(d.codigo)
         if (d.paraNombre) setParaNombre(d.paraNombre)
         if (d.paraCargo) setParaCargo(d.paraCargo)
       })
@@ -369,17 +361,12 @@ function FormularioInforme({
 
           <div className="hoja-numero">
             Nro.{' '}
-            <AyudaControl ayuda="Escriba el código o prefijo del informe. El año, número consecutivo y terminación se completan automáticamente.">
-              <Input
-                className="campo-hoja campo-codigo"
-                variant="borderless"
-                value={codigo}
-                onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-                maxLength={30}
-                aria-label="Código del informe"
-              />
+            <AyudaControl ayuda="El número es automático: sigue la secuencia del año y se aparta al guardar el PDF.">
+              <span>
+                {codigo}
+                {restoNumero}
+              </span>
             </AyudaControl>
-            {restoNumero}
           </div>
 
           <div className="hoja-fecha">

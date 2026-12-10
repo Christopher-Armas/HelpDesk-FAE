@@ -810,6 +810,7 @@ Lo que un usuario puede hacer sin querer, o lo que puede pasar en la oficina, y 
 - Migracion 082: `guardar_firma_informe` tambien guarda `informe_codigo`, `informe_para_nombre` e `informe_para_cargo`. Cada informe exportado los guarda (`firmas:recordar-datos-informe`) y el siguiente, en cualquier PC, sale con ellos.
 - Pedido del usuario: quien firma se elige entre los tecnicos habilitados (`firmas:tecnicos-informe`, `tecnicos.activo`) y se llenan nombre y grado; no sale en el PDF. Se quito de Pies de firma la tarjeta del informe tecnico (080): quedan Supervisor y Jefe.
 - Pedido del usuario: el Nro. no se pide. El codigo sale solo como FA-JI-H (el del modelo de TICs) y el nombre de PARA es opcional: sin el, el PDF lleva solo el cargo.
+- Despues: el codigo queda fijo y sin campo (`CODIGO_INFORME`); el numero sigue la secuencia del ano de `numeracion_informes`. El nombre de PARA real no esta en el repo ni en esta PC (solo en el localStorage o los PDF de la oficina y en el modelo que tiene Rosa): pendiente recuperarlo.
 - Verificado: tipos, lint sin errores, 174 pruebas, 169 de base, base_completa = 081 + 082. Falta probar la pantalla.
 
 ### 2026-12-09 - Escalafon: equipos sin responsable y nombre en las filas con error (081, version 1.1.8)
